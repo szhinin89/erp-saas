@@ -24,6 +24,21 @@ public sealed class SalesOrderPersistencePostgreSqlTests(SalesWarehouseA6Fixture
 {
     private readonly Guid _actor = Guid.NewGuid();
 
+    [Fact]
+    public async Task El_correlativo_comercial_conserva_la_baseline_y_la_columna_fisica()
+    {
+        await using var db = f.Context();
+        db.Database.HasPendingModelChanges().Should().BeFalse();
+        (await db.Database.GetAppliedMigrationsAsync())
+            .Should().Equal("20261101012214_InitialProductionBaseline");
+        (await db.Database.GetPendingMigrationsAsync()).Should().BeEmpty();
+        var entity = db.Model.FindEntityType(typeof(SalesOrderSequence))!;
+        var table = Microsoft.EntityFrameworkCore.Metadata.StoreObjectIdentifier.Table(
+            "sales_order_sequences", null);
+        entity.FindProperty(nameof(SalesOrderSequence.NextOrderNumber))!
+            .GetColumnName(table).Should().Be("current_seq");
+    }
+
     private SalesOrder NewOrder(
         string number,
         Guid? warehouseId = null,
@@ -115,7 +130,7 @@ public sealed class SalesOrderPersistencePostgreSqlTests(SalesWarehouseA6Fixture
         var before = (
             Orders: await read.SalesOrders.CountAsync(),
             Lines: await read.SalesOrderLines.CountAsync(),
-            Sequence: await read.SalesOrderSequences.AsNoTracking().Select(s => s.CurrentSeq).SingleAsync()
+            Sequence: await read.SalesOrderSequences.AsNoTracking().Select(s => s.NextOrderNumber).SingleAsync()
         );
 
         await using var db = f.Context();
@@ -129,7 +144,7 @@ public sealed class SalesOrderPersistencePostgreSqlTests(SalesWarehouseA6Fixture
 
         (await read.SalesOrders.CountAsync()).Should().Be(before.Orders);
         (await read.SalesOrderLines.CountAsync()).Should().Be(before.Lines);
-        (await read.SalesOrderSequences.AsNoTracking().Select(s => s.CurrentSeq).SingleAsync())
+        (await read.SalesOrderSequences.AsNoTracking().Select(s => s.NextOrderNumber).SingleAsync())
             .Should().Be(before.Sequence);
     }
 

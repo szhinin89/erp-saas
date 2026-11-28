@@ -9,6 +9,10 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
 
 ## A. Aceptaciones y validaciones funcionales
 
+- Correctivo F1 de CI #1256: colisión de nombres del correlativo comercial de Pedidos, reproducida y corregida
+  aisladamente sobre `a5c27a3dd`; pendiente gate del propietario, commit y CI SUCCESS. Evidencia y alcance
+  en [STATUS](../../STATUS.md). No incluye F1-B ni autoriza reservas.
+
 - IAM-V1-F2 (IMPLEMENTADO, pendiente solo la aceptación del propietario; autorizado 2026-11-10; CI #1144
   SUCCESS valida su contenido; IAM-V1-F3 ya CLOSED con CI #1146 SUCCESS y aceptación del propietario
   2026-11-11, evidencia en [STATUS](../../STATUS.md); sin siguiente fase IAM autorizada): administración de Perfiles, Permisos y Usuarios, visibilidad

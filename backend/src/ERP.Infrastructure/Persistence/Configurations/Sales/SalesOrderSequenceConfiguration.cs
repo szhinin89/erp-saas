@@ -23,7 +23,7 @@ public sealed class SalesOrderSequenceConfiguration : IEntityTypeConfiguration<S
         builder.Property(x => x.Id).HasColumnName("id").IsRequired();
         builder.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
         builder.Property(x => x.CompanyId).HasColumnName("company_id").IsRequired();
-        builder.Property(x => x.CurrentSeq).HasColumnName("current_seq").IsRequired();
+        builder.Property(x => x.NextOrderNumber).HasColumnName("current_seq").IsRequired();
         builder.Property(x => x.CreatedAt).HasColumnName("created_at").IsRequired();
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").IsRequired();
 

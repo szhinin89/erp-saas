@@ -250,8 +250,8 @@ public sealed class SalesOrderTests
     {
         var sequence = SalesOrderSequence.Create(Tenant, Company);
 
-        sequence.CaptureAndIncrement().Should().Be("PED-00000001");
-        sequence.CaptureAndIncrement().Should().Be("PED-00000002");
-        sequence.CurrentSeq.Should().Be(3);
+        sequence.CaptureNextOrderNumber().Should().Be("PED-00000001");
+        sequence.CaptureNextOrderNumber().Should().Be("PED-00000002");
+        sequence.NextOrderNumber.Should().Be(3);
     }
 }

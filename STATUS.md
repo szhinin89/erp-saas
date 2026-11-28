@@ -1,5 +1,16 @@
 # Project Status
 
+## Correctivo F1 — CI #1256: colisión de nombres del correlativo de Pedidos (2026-11-28)
+
+BUG REAL reproducido sobre `a5c27a3dd8aefa753718bd7d029d6c7822764d60`: SEQ-GATE-01 y SEQ-GATE-02
+detectaban los nombres de la secuencia comercial independiente como si fueran numeración documental protegida.
+Correctivo aislado de F1-B: `NextOrderNumber` y `CaptureNextOrderNumber`, con mapeo a `current_seq`;
+sin cambios funcionales, fiscales, de lock, transacción ni esquema. Baseline única conservada.
+Pruebas del agente: gates documentales y persistencia PostgreSQL de Pedidos 29/29; formato PED 1/1;
+API focal de numeración, concurrencia e idempotencia 5/5; guardrails de capas, dependencias, aislamiento
+y documentación PASS. Pendientes el gate del propietario, su commit y CI SUCCESS;
+no constituye cierre de F1 ni aceptación de F1-B.
+
 ## PEDIDOS-VENTA-V1 F1 — Orden de Pedido en borrador: IMPLEMENTADA Y ACEPTADA, pendiente de CI para su cierre formal (2026-11-28)
 
 Autorizada por el propietario el 2026-11-27 sobre `694cd75dc88baa1ebe2969652f61fb86f27bc1c6`

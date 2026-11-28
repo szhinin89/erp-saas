@@ -44,6 +44,6 @@ public sealed class SalesOrderSequenceRepository : ISalesOrderSequenceRepository
             await _db.SalesOrderSequences.AddAsync(sequence, ct);
         }
 
-        return sequence.CaptureAndIncrement();
+        return sequence.CaptureNextOrderNumber();
     }
 }

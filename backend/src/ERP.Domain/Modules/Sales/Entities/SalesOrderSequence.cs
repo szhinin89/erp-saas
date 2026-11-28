@@ -17,7 +17,7 @@ public sealed class SalesOrderSequence : BaseEntity, ITenantScopedEntity, ICompa
     public Guid CompanyId { get; private set; }
 
     /// <summary>Próximo número a emitir. Empieza en 1: el primer pedido es "PED-00000001".</summary>
-    public int CurrentSeq { get; private set; }
+    public int NextOrderNumber { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
@@ -34,22 +34,22 @@ public sealed class SalesOrderSequence : BaseEntity, ITenantScopedEntity, ICompa
             Id = Guid.NewGuid(),
             TenantId = tenantId,
             CompanyId = companyId,
-            CurrentSeq = 1,
+            NextOrderNumber = 1,
             CreatedAt = now,
             UpdatedAt = now,
         };
     }
 
     /// <summary>Devuelve el número vigente formateado e incrementa el contador.</summary>
-    public string CaptureAndIncrement()
+    public string CaptureNextOrderNumber()
     {
-        if (CurrentSeq < 1 || CurrentSeq > MaxValue)
+        if (NextOrderNumber < 1 || NextOrderNumber > MaxValue)
             throw new DomainRuleViolationException(
                 "La numeración de pedidos de la empresa está agotada o es inválida."
             );
 
-        var formatted = Prefix + CurrentSeq.ToString("D8", CultureInfo.InvariantCulture);
-        CurrentSeq++;
+        var formatted = Prefix + NextOrderNumber.ToString("D8", CultureInfo.InvariantCulture);
+        NextOrderNumber++;
         UpdatedAt = DateTime.UtcNow;
         return formatted;
     }

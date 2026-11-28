@@ -17204,7 +17204,7 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
-                    b.Property<int>("CurrentSeq")
+                    b.Property<int>("NextOrderNumber")
                         .HasColumnType("integer")
                         .HasColumnName("current_seq");
 
