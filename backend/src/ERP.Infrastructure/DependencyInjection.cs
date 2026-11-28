@@ -1053,6 +1053,14 @@ public static class DependencyInjection
             ERP.Infrastructure.Persistence.Repositories.Sales.SalesReturnRepository
         >();
         services.AddScoped<
+            ERP.Domain.Modules.Sales.Interfaces.ISalesOrderRepository,
+            ERP.Infrastructure.Persistence.Repositories.Sales.SalesOrderRepository
+        >();
+        services.AddScoped<
+            ERP.Domain.Modules.Sales.Interfaces.ISalesOrderSequenceRepository,
+            ERP.Infrastructure.Persistence.Repositories.Sales.SalesOrderSequenceRepository
+        >();
+        services.AddScoped<
             ERP.Application.Modules.Sales.IInvoiceItemSearchRepository,
             ERP.Infrastructure.Persistence.Repositories.Sales.InvoiceItemSearchRepository
         >();

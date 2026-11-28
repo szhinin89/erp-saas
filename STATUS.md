@@ -1,13 +1,98 @@
 # Project Status
 
-## CUSTOMER-ADVANCES-V1 CA-F6 — Pantallas, navegación y permisos — ACEPTADO por el propietario, pendiente de CI (2026-11-27)
+## PEDIDOS-VENTA-V1 F1 — Orden de Pedido en borrador: IMPLEMENTADA Y ACEPTADA, pendiente de CI para su cierre formal (2026-11-28)
+
+Autorizada por el propietario el 2026-11-27 sobre `694cd75dc88baa1ebe2969652f61fb86f27bc1c6`
+([inventario](docs/agent/PEDIDOS-VENTA-V1-IMPLEMENTATION-PLAN-01.md#71-f1-autorizada-alcance-inventario-y-límites),
+[decisiones](docs/decisions/ADR-049-sales-order-v1-architecture.md#16-registro-de-f0-y-f1-27112026)). **Aceptada por el
+propietario (técnica, visual y operativa, con la ampliación tributaria) en el gate definitivo del 2026-11-28, con commit
+local autorizado. Pendiente de push, CI SUCCESS y cierre formal: no está CLOSED y PEDIDOS-VENTA-V1 no está completo.**
+F2–F9 no autorizadas. La SSOT funcional en `docs/architecture/` corresponde a F9. F0 cuenta solo como verificación
+estática.
+
+- **Prueba operativa del propietario (2026-11-28)**, con las pantallas del ERP y la API real de desarrollo, PED-00000001:
+
+  | Paso | Subtotal | Descuento | Base imponible | IVA | Total |
+  |---|---:|---:|---:|---:|---:|
+  | Creación con dos líneas | $24.00 | $0.60 | — | $3.51 | $26.91 |
+  | Edición: se incorpora una tercera línea | $36.00 | $0.60 | $35.40 | $5.31 | $40.71 |
+
+  Cancelación satisfactoria: se conservan las tres líneas y sus valores; el historial muestra creación, edición y
+  cancelación con actor, fecha y motivo; cancelado, desaparecen las acciones de edición y cancelación.
+- **No acreditado por la prueba manual:** ICE, IRBPNR y demás escenarios tributarios especiales, concurrencia y
+  aislamiento cuentan solo con evidencia automatizada.
+
+- **Ampliación tributaria (2026-11-27, DT-1 a DT-5):** «Total con impuestos (referencial)» en alta, edición, listado,
+  detalle e historial, con subtotal, descuento, base por tarifa, IVA, ICE porcentual y específico e IRBPNR. Calcula solo
+  el backend (`POST /api/v1/sales/orders/calculate`, sin guardar ni numerar) con el resolutor extraído del borrador de
+  factura, compartido sin cambiar su comportamiento; impuestos guardados por línea y sin recálculo al consultar o
+  cancelar. La pantalla descarta respuestas atrasadas y no permite guardar un cálculo en curso o rechazado
+  ([decisiones](docs/decisions/ADR-049-sales-order-v1-architecture.md#164-ampliación-tributaria-de-f1-27112026)).
+- **Entregado:** crear, editar, cancelar con motivo, listar, ver e historial de pedidos en Borrador de la sucursal activa;
+  número `PED-00000001` por tenant y empresa; idempotencia del alta por `clientRequestId`; versión de fila en edición y
+  cancelación; precio y descuento validados al guardar con las reglas de Ventas; búsqueda de ítems propia sin costos;
+  permisos `sales.orders.view/create/update` sin concesiones automáticas; menú «Gestión de Ventas» y pantallas es/en.
+  Sin reservas, Kardex, factura, CxC, Caja ni contabilidad.
+- **Esquema:** tablas del pedido en la baseline única, incluida `sales_order_line_taxes` y las columnas de importes de
+  línea (reemplazan `ice_code`). En PostgreSQL 16 desechable: aplicación, reversión, reaplicación, esquema idéntico, una
+  sola migración y modelo sin cambios pendientes; 207 → 208 tablas, sin diferencias fuera del pedido ni en datos semilla.
+- **Verificación sobre el código final (agente), focalizada y sin suite completa:** API (Pedidos, contratos OpenAPI,
+  errores y regresiones HTTP de devoluciones, anulaciones, autorización, preferencias y bodegas) 490/490, con paridad
+  línea a línea pedido–borrador de factura; Domain (Ventas, Kernel, impuestos) 434/434; Application (Ventas e impuestos
+  especiales) 435/435; Architecture 158/158; Infrastructure focalizada 276/277, con un fallo por conexión anulada por
+  Docker en Empleados cuya clase, junto con Pedidos y SQL crudo, pasó al repetirse (72/72); frontend afectado 121/121;
+  `tsc -b`, lint (0 errores), build, `architecture:check`, guardrail PowerShell, Stack Audit y `git diff --check`.
+- **Alineación funcional previa al gate (2026-11-27):** el propietario aceptó técnicamente dominio, persistencia,
+  numeración, baseline y reglas compartidas, sin autorizar todavía el commit. Ajustes: buscar ítems y consultar precios
+  con `sales.orders.create` **o** `sales.orders.update`; el formulario muestra cliente, condición de pago y bodegas ya
+  registrados aunque falten permisos de esos catálogos; la presentación de una línea guardada en Borrador se cambia sin
+  cambiar su identidad; una consulta fallida de precios o de ICE rechaza el guardado; el total en pantalla usa la misma
+  base y redondeo de la factura. Sin cambio de esquema.
+- **Contratos confirmados:** total = suma de líneas (base `cantidad × precio − descuento` más impuestos), precios sin
+  impuestos; condición de pago por ADR-033; cancelar es terminal sin idempotencia propia: repetir con la versión anterior
+  responde 409 y una nueva intención con la versión vigente, 422 `SALES_ORDER_INVALID_STATE`.
+- **Base de desarrollo:** el agente no la modificó ni la recreó. Su lectura del 2026-11-27 encontró el esquema anterior a
+  la ampliación; es anterior a la prueba operativa del 2026-11-28 y el agente no la repitió. Una base creada antes de la
+  ampliación exige recreación autorizada por el propietario (DT-5).
+- **Revisión visual (API simulada; capturas tributarias con importes ilustrativos):** listado, alta, selección de cliente y de ítems, edición de cantidades y
+  presentaciones, detalle, historial y cancelación en escritorio, laptop y móvil, sin desborde horizontal del documento.
+  En móvil las tablas y el buscador de ítems compartido con Ventas se desplazan dentro de su contenedor. Esa revisión
+  del agente no acredita API ni datos reales; la prueba real es la del propietario.
+- **Límites:** buscar o cambiar el cliente, elegir otra condición de pago u otra bodega exige los permisos propios de
+  esas API, que Pedidos no concede; sin ellos no se puede completar un alta; la condición de pago es obligatoria en
+  pantalla; la idempotencia cubre el alta; el detalle y la edición requieren además `sales.orders.view` para acceder desde
+  el menú.
+- **Verificación operativa previa del propietario (2026-11-27, anterior a la ampliación tributaria):** PED-00000001 creado en Borrador; líneas $19.00 (con 5 % de
+  descuento) y $20.00, total referencial sin impuestos $39.00, consistente en formulario, listado y detalle.
+- **Consolidación visual (2026-11-27; aceptada el 2026-11-28; cifras de verificación de esa entrega):** cabecera compacta; líneas en
+  grilla editable desde 961 px y en tarjeta en pantallas menores, con un solo estado de formulario; observación de línea
+  bajo demanda; barra de acciones oficial fija (`.pg-actions-bar` con `.shell-sticky-context`); resumen del detalle como
+  en Anticipos; anchos y filtros del listado; la presentación muestra el nombre configurado. Sin cambios de backend,
+  contratos, cálculos ni permisos. Verificado: frontend afectado 119/119, `tsc -b`, lint (0 errores), build,
+  `architecture:check`, guardrail PowerShell, Stack Audit y `git diff --check`; revisión con API simulada en 1440, 1024,
+  768, 390 y 320 px, con 1, 5 y 30 líneas. Backend y baseline no se repitieron.
+- **Límite visual:** sin presentación configurada, o en un pedido cancelado, se muestra el código de unidad registrado
+  (p. ej. `19`, «Unidad» en el catálogo SRI): su nombre exige ampliar el contrato o un permiso de catálogo.
+- **Límite tributario:** los códigos de ICE específico sin valor unitario en el catálogo calculan 0.00, igual que la
+  factura; la base de IVA mostrada es la de la línea (el IVA se calcula sobre base más ICE, como en la factura). El
+  catálogo solo distingue activo o inactivo (sin vigencia por fechas). La comparación y confirmación de diferencias al
+  facturar (DT-2) corresponde a F5/F6 y no está implementada.
+- **Dashboard:** regenerado en el gate con la metodología `git-tracked-v1`; la matriz V1 se mantiene en Global 75/75,
+  Core 43/43 y Employees 5/5. Pedidos figura en el
+  [registro funcional](docs/ProgressDashboard/data/functional-v1-source.json) como ampliación fuera de V1 (`future`).
+- **Contexto:** el cierre formal de Anticipos (CI #1255 SUCCESS) se integra documentalmente en el mismo gate, sin commit
+  propio.
+
+## CUSTOMER-ADVANCES-V1 CA-F6 — Pantallas, navegación y permisos — CLOSED; CUSTOMER-ADVANCES-V1 CLOSED (CI #1255 SUCCESS, 2026-11-27)
 
 Alcance ERP V1.1 ([ADR-052](docs/decisions/ADR-052-customer-advances-v1-architecture.md) ACCEPTED). Autorizada por el
 propietario el 2026-11-27, con sus ajustes tras CI #1254 SUCCESS, sobre
 `21ad867f63e632f0d437af84f9078b7f3ca1cc4e`. **Implementación aceptada técnicamente por el propietario en el gate
-definitivo del 2026-11-27**, con commit local de ese gate. **CA-F6 y CUSTOMER-ADVANCES-V1 no están CLOSED:** faltan push,
-CI SUCCESS y cierre formal. No cuenta en la matriz funcional V1. Contrato vigente:
-[customer-advances.md](docs/architecture/customer-advances.md#11-pantallas).
+definitivo del 2026-11-27**. Publicada en `694cd75dc88baa1ebe2969652f61fb86f27bc1c6`;
+[CI #1255 SUCCESS](https://github.com/szhinin89/erp-saas/actions/runs/46076434736), verificado por el propietario
+directamente en GitHub. **El propietario declaró el cierre formal de CA-F6 y de CUSTOMER-ADVANCES-V1 el 2026-11-27**
+(CA-F1 a CA-F5 ya CLOSED). No cuenta en la matriz funcional V1. Contrato vigente:
+[customer-advances.md](docs/architecture/customer-advances.md#11-pantallas). La evidencia siguiente es la del gate.
 
 - **Entregado:** listado, registro, detalle e historial, aplicación (desde el anticipo y desde CxC), devolución, reversas,
   anulación, menú y permisos asignables desde perfiles; textos es/en. Sin cambio de esquema.
@@ -427,6 +512,8 @@ sigue Abierto.
 > El propietario aprobó formalmente el ADR-049 el 17/11/2026. **Solo es una aprobación de diseño y documentación:** no hay
 > código, endpoints, permisos, migraciones ni cambios de base de datos, y **ninguna fase de implementación está
 > autorizada** (cada una requiere autorización expresa y lista exacta de rutas). No se ejecutó CI ni suites.
+>
+> Registro histórico del 17/11/2026; el estado vigente está en la entrada PEDIDOS-VENTA-V1 F1 al inicio de este documento.
 
 - **Alcance aprobado:** Ventas → Gestión de Ventas → Orden de Pedido V1 (único documento de V1; sin Cotizaciones ni CRM).
 - **Decisiones aprobadas:** DEC-01 a DEC-06 y OPS-01. DEC-01: extensiones mínimas de Ventas e Inventario, fase por

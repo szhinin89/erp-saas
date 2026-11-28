@@ -1314,6 +1314,10 @@
       "name": "Ride"
     },
     {
+      "description": "PEDIDOS-VENTA-V1 F1 (ADR-049) \u2014 \u00D3rdenes de Pedido en borrador: alta, edici\u00F3n, cancelaci\u00F3n,\r\nconsultas e historial. Controller delgado: HTTP \u2192 MediatR \u2192 \u0060Result\u0060. Ning\u00FAn permiso de\r\nFacturaci\u00F3n concede estas operaciones. Sin \u0060[AppFeature]\u0060: la navegaci\u00F3n es la del Kernel.",
+      "name": "SalesOrders"
+    },
+    {
       "description": "P0-03 (ERP_CORE_SUMAK_READINESS_AUDIT.md, 2026-07-30): la pantalla de consulta de CxC\r\n(/finance/receivables) consume este controller. Sin [AppFeature]: AppFeatureDiscoveryService\r\nusa Permission como clave \u00FAnica de men\u00FA (Dictionary\u003Cstring, DiscoveryRow\u003E) \u2014 reutilizar\r\n$\u0022perm:{SalesPermissions.View}\u0022 (ya usado por SalesController para \u0022Ventas\u0022) colisionar\u00EDa y\r\nsilenciosamente ocultar\u00EDa uno de los dos \u00EDtems de men\u00FA. Registrar un permiso granular nuevo\r\n(p. ej. finance.receivables.view) queda fuera de este alcance \u2014 ver informe de cierre P0-03.\r\nLa pantalla es alcanzable hoy solo por URL directa. La liquidaci\u00F3n (registrar cobro) vive en\r\nFinancePaymentsController/RegisterCollectionCommand, no aqu\u00ED.",
       "name": "SalesReceivables"
     },

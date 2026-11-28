@@ -1,9 +1,9 @@
 ﻿{
-    "generated":  "2026-11-27 16:37:01",
+    "generated":  "2026-11-28 09:02:21",
     "coverage":  {
-                     "mappedFeaturePoints":  53,
-                     "totalFeaturePoints":  312,
-                     "percentage":  16.99
+                     "mappedFeaturePoints":  57,
+                     "totalFeaturePoints":  316,
+                     "percentage":  18.04
                  },
     "domains":  [
                     {
@@ -193,7 +193,7 @@
                                         {
                                             "name":  "Sales",
                                             "score":  81.5,
-                                            "features":  19,
+                                            "features":  23,
                                             "processes":  [
                                                               {
                                                                   "name":  "Venta",

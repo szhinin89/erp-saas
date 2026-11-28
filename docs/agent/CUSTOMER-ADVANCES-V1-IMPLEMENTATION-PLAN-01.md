@@ -1,4 +1,4 @@
-# Anticipos de Clientes V1 — Plan de implementación (CA-F1 a CA-F5 cerradas; CA-F6 aceptada, pendiente de CI)
+# Anticipos de Clientes V1 — Plan de implementación (CA-F1 a CA-F6 cerradas; funcionalidad CLOSED)
 
 Decisiones: [ADR-052](../decisions/ADR-052-customer-advances-v1-architecture.md) (**ACCEPTED**, 2026-11-26). Reglas y mecanismos:
 [diseño](../decisions/CUSTOMER-ADVANCES-V1-DESIGN-01.md). Estado de entrega: [STATUS](../../STATUS.md); cola:
@@ -6,7 +6,7 @@ Decisiones: [ADR-052](../decisions/ADR-052-customer-advances-v1-architecture.md)
 
 **Este plan no autoriza ninguna fase por sí mismo.** Estado (2026-11-27): CA-F0 aprobada; **CA-F1 CLOSED** (CI #1249
 SUCCESS); **CA-F2 CLOSED** (CI #1250 SUCCESS); **CA-F3 CLOSED** (CI #1252 SUCCESS);
-**CA-F4 CLOSED** (CI #1253 SUCCESS); **CA-F5 CLOSED** (CI #1254 SUCCESS); **CA-F6 aceptada por el propietario (2026-11-27), pendiente de push, CI y cierre formal**.
+**CA-F4 CLOSED** (CI #1253 SUCCESS); **CA-F5 CLOSED** (CI #1254 SUCCESS); **CA-F6 CLOSED y CUSTOMER-ADVANCES-V1 CLOSED** (CI #1255 SUCCESS; cierre formal del propietario).
 Cada fase requiere el ADR aprobado, autorización expresa del propietario con su lista de
 rutas (incluidos los componentes protegidos), gate del propietario y staging y commit del propietario
 ([flujo por fase](../architecture/enforcement.md#flujo-obligatorio-del-agente-por-fase)). Sin suite completa; PostgreSQL real
@@ -239,8 +239,8 @@ snapshot de OpenAPI. Sin clases de prueba nuevas (la de API de CA-F3 pasa a parc
 
 ## CA-F6 — Frontend, menú y cierre
 
-**Estado (2026-11-27): ACEPTADO por el propietario en el gate definitivo, pendiente de push, CI SUCCESS y cierre
-formal.** Resultado y prueba operativa en [STATUS](../../STATUS.md); contrato en la
+**Estado (2026-11-27): CLOSED** — aceptada en el gate definitivo, publicada en `694cd75dc` con CI #1255 SUCCESS y
+cierre formal del propietario. Resultado y prueba operativa en [STATUS](../../STATUS.md); contrato en la
 [SSOT](../architecture/customer-advances.md#11-pantallas). Rutas ajustadas fuera de la lista: rutas en
 `customerAdvanceRoutes.tsx`, facade de sucursales de sesión, etiquetas de dos permisos en el catálogo de asignación y la
 expectativa de navegación del Kernel. Ajustes autorizados: filtro opcional `customerId` en la consulta de CxC (query,

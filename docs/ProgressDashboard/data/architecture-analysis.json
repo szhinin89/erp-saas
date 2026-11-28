@@ -1,23 +1,23 @@
 ﻿{
-    "Generated":  "2026-11-27 16:35:38",
+    "Generated":  "2026-11-28 09:00:06",
     "Layers":  {
                    "Domain":  {
-                                  "Files":  742
+                                  "Files":  752
                               },
                    "Application":  {
-                                       "Commands":  2334,
-                                       "Validators":  992,
-                                       "Queries":  1320,
-                                       "Files":  1225
+                                       "Commands":  2348,
+                                       "Validators":  1007,
+                                       "Queries":  1339,
+                                       "Files":  1237
                                    },
                    "Infrastructure":  {
-                                          "DbContext":  425,
-                                          "Files":  528,
-                                          "Repository":  614
+                                          "DbContext":  429,
+                                          "Files":  535,
+                                          "Repository":  623
                                       },
                    "API":  {
-                               "Controllers":  545,
-                               "Files":  162
+                               "Controllers":  550,
+                               "Files":  163
                            }
                },
     "Violations":  [

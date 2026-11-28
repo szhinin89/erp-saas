@@ -47,6 +47,8 @@ public sealed class ApiErrorContractTests
         [ApiResponseCodes.Common.DomainRuleViolation] = 422,
         [ApiResponseCodes.Common.BadRequest] = 400,
         [ApiResponseCodes.MasterData.BpHasActiveEmployment] = 400,
+        [ApiResponseCodes.SalesOrders.InvalidState] = 422,
+        [ApiResponseCodes.SalesOrders.ReasonRequired] = 422,
         [ApiResponseCodes.Employees.NotFound] = 404,
         [ApiResponseCodes.Employees.AlreadyExists] = 409,
         [ApiResponseCodes.Employees.BpInactive] = 400,

@@ -27,9 +27,25 @@ public static class SalesModule
         LabelKey = "app.nav.item.sales.operation",
         SortOrder = 10,
         Id = "e4000000-0000-4000-9000-000000000010",
-        PermissionsAnyCsv = SalesPermissions.View
+        // El grupo también debe verse para un perfil que solo gestiona pedidos.
+        PermissionsAnyCsv = SalesPermissions.View + "," + SalesOrderPermissions.View
     )]
     public const string OperationGroup = "/sales/operation-group";
+
+    // PEDIDOS-VENTA-V1 F1 (ADR-049, PV-NAV-01) — opción permanente "Gestión de Ventas"; el único
+    // documento disponible es la Orden de Pedido. Permisos propios: no usa ni concede sales.*.
+    [NavItem(
+        "Gestión de Ventas",
+        Permission = SalesOrderPermissions.View,
+        LabelKey = "app.nav.item.sales.orders",
+        SortOrder = 5,
+        Id = "d1000000-0000-4000-9000-000000000005",
+        ParentId = "e4000000-0000-4000-9000-000000000010",
+        RelatedActionPermissionsCsv = SalesOrderPermissions.Create
+            + ","
+            + SalesOrderPermissions.Update
+    )]
+    public const string Orders = "/sales/orders";
 
     // ADMIN-PERMISSIONS-SSOT-KERNEL-02: Create/Update como acciones relacionadas — a diferencia de
     // CustomersModule.Receivables (mismo permiso base, pero solo lectura), esta pantalla sí crea/

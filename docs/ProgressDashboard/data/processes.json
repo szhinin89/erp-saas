@@ -8,8 +8,8 @@
                           "status":  "verified",
                           "evidence":  [
                                            "backend/src/ERP.Application/Modules/Sales/SalesMapper.cs",
-                                           "backend/src/ERP.Application/Modules/Sales/SalesReturnMapper.cs",
-                                           "backend/src/ERP.Application/Modules/Sales/Communications/SalesElectronicDocumentCommunicationContributor.cs"
+                                           "backend/src/ERP.Application/Modules/Sales/SalesOrderMapper.cs",
+                                           "backend/src/ERP.Application/Modules/Sales/SalesReturnMapper.cs"
                                        ]
                       },
                       {
@@ -18,8 +18,8 @@
                           "status":  "verified",
                           "evidence":  [
                                            "backend/src/ERP.Application/Modules/Sales/DTOs/SalesDtos.cs",
-                                           "backend/src/ERP.Application/Modules/Sales/EventHandlers/SalesReturnAuditHandler.cs",
-                                           "backend/src/ERP.Application/Modules/Sales/Services/ISalesInvoiceEmissionStrategy.cs"
+                                           "backend/src/ERP.Application/Modules/Sales/EventHandlers/SalesOrderAuditHandler.cs",
+                                           "backend/src/ERP.Application/Modules/Sales/EventHandlers/SalesReturnAuditHandler.cs"
                                        ]
                       },
                       {

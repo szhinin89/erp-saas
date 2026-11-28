@@ -1176,6 +1176,18 @@
       "missing": "Ampliación ERP V1.1 (ADR-052), fuera de la matriz V1. CA-F6 aceptada por el propietario el 2026-11-27; pendiente de CI y cierre formal según STATUS."
     },
     {
+      "id": "Sales-Ext-01",
+      "module": "Sales",
+      "name": "Órdenes de Pedido de venta (PEDIDOS-VENTA-V1 F1)",
+      "scope": "future",
+      "implementation": {
+        "path": "FEATURES.md",
+        "contains": "| Órdenes de Pedido de venta"
+      },
+      "approval": null,
+      "missing": "Ampliación fuera de la matriz V1 (ADR-049). F1 aceptada por el propietario el 2026-11-28; pendiente de CI y cierre formal según STATUS; F2–F9 no autorizadas."
+    },
+    {
       "id": "Future-01",
       "module": "Future",
       "name": "CRM, BI/Data Warehouse, IA y aplicación móvil",
@@ -1327,6 +1339,10 @@
     {
       "label": "Cuentas por cobrar — corrección de cobros",
       "module": "Finance"
+    },
+    {
+      "label": "Órdenes de Pedido de venta — F1 (ADR-049)",
+      "module": "Sales"
     },
     {
       "label": "Devolución de Ventas (SalesReturn) + Nota de Crédito SRI",

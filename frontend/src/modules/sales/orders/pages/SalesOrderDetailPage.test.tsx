@@ -1,0 +1,184 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { I18nProvider } from "../../../../i18n/i18n";
+
+const granted = new Set<string>();
+
+vi.mock("../../../../access/usePermissionsUi", () => ({
+  usePermissionsUi: () => ({ canShow: (key: string) => granted.has(key) }),
+}));
+vi.mock("../api/salesOrderService", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../api/salesOrderService")>()),
+  salesOrderService: { getById: vi.fn(), history: vi.fn(), cancel: vi.fn() },
+}));
+vi.mock("../../../../lib/messages", () => ({
+  message: { success: vi.fn(), error: vi.fn() },
+}));
+
+import { salesOrderService, type SalesOrderDto } from "../api/salesOrderService";
+import { SalesOrderDetailPage } from "./SalesOrderDetailPage";
+
+const ORDER: SalesOrderDto = {
+  id: "ord-1",
+  orderNumber: "PED-00000001",
+  orderDate: "2026-11-27",
+  status: "Draft",
+  customerId: "cust-1",
+  customerName: "Cliente Uno",
+  customerTaxId: "1710034065",
+  paymentTermId: "term-1",
+  paymentTermName: "Contado",
+  notes: null,
+  totals: {
+    subtotal: 60,
+    totalDiscount: 0,
+    taxableBase: 60,
+    totalTax: 9,
+    totalAmount: 69,
+    taxes: [
+      { taxCode: "2", taxRateCode: "4", taxName: "IVA 15%", rate: 15, taxableBase: 60, taxAmount: 9 },
+    ],
+  },
+  rowVersion: 7,
+  cancelledReason: null,
+  cancelledAt: null,
+  createdAt: "2026-11-27T10:00:00Z",
+  updatedAt: null,
+  lines: [
+    {
+      id: "line-1",
+      itemId: "item-1",
+      itemSku: "SKU-1",
+      itemName: "Producto",
+      description: "SKU-1 — Producto",
+      warehouseId: "wh-1",
+      warehouseName: "Principal",
+      packagingLevelId: null,
+      uomCode: "UNIT",
+      baseUomCode: "UNIT",
+      conversionFactor: 1,
+      quantity: 3,
+      quantityInBaseUom: 3,
+      unitPrice: 20,
+      discountPct: 0,
+      discountAmount: 0,
+      taxableBase: 60,
+      taxInclusiveTotal: 69,
+      taxes: [
+        {
+          taxCode: "2",
+          taxRateCode: "4",
+          taxName: "IVA 15%",
+          rate: 15,
+          taxableBase: 60,
+          taxAmount: 9,
+        },
+      ],
+      vatCode: "4",
+      listPrice: 20,
+      priceListName: "PVP",
+      notes: null,
+      availablePresentations: [],
+    },
+  ],
+};
+
+const view = () =>
+  render(
+    <I18nProvider>
+      <MemoryRouter initialEntries={["/sales/orders/ord-1"]}>
+        <Routes>
+          <Route path="/sales/orders/:id" element={<SalesOrderDetailPage />} />
+        </Routes>
+      </MemoryRouter>
+    </I18nProvider>,
+  );
+
+beforeEach(() => {
+  granted.clear();
+  vi.mocked(salesOrderService.getById).mockResolvedValue(ORDER);
+  vi.mocked(salesOrderService.history).mockResolvedValue([
+    {
+      id: "audit-1",
+      action: "Created",
+      userName: "Operador",
+      occurredAtUtc: "2026-11-27T10:00:00Z",
+      reason: null,
+      totalAmount: 69,
+      previous: null,
+      current: null,
+    },
+  ]);
+});
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe("SalesOrderDetailPage", () => {
+  it("sin permiso de edición no muestra editar ni cancelar", async () => {
+    view();
+
+    expect(await screen.findByRole("heading", { name: "PED-00000001" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Editar" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cancelar pedido" })).toBeNull();
+  });
+
+  it("solo ofrece las pestañas y acciones implementadas", async () => {
+    granted.add("sales.orders.update");
+    view();
+    await screen.findByRole("heading", { name: "PED-00000001" });
+
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+      "Resumen",
+      "Historial",
+    ]);
+    for (const label of [/confirm/i, /reserv/i, /prepar/i, /factur/i, /entreg/i])
+      expect(screen.queryByRole("button", { name: label })).toBeNull();
+  });
+
+  it("muestra el historial al abrir su pestaña", async () => {
+    view();
+    await screen.findByRole("heading", { name: "PED-00000001" });
+
+    fireEvent.click(screen.getByRole("tab", { name: "Historial" }));
+
+    expect(await screen.findByText("Creado")).toBeTruthy();
+    expect(screen.getByText(/Operador/)).toBeTruthy();
+  });
+
+  it("cancelar exige motivo y envía la versión leída", async () => {
+    granted.add("sales.orders.update");
+    vi.mocked(salesOrderService.cancel).mockResolvedValue({
+      ...ORDER,
+      status: "Cancelled",
+      cancelledReason: "Cliente desiste",
+      rowVersion: 8,
+    });
+    view();
+    await screen.findByRole("heading", { name: "PED-00000001" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar pedido" }));
+    const dialog = screen.getByRole("dialog");
+    const confirm = within(dialog).getByRole("button", { name: "Cancelar pedido" });
+    fireEvent.click(confirm);
+    expect(await within(dialog).findByText("El motivo es obligatorio.")).toBeTruthy();
+    expect(salesOrderService.cancel).not.toHaveBeenCalled();
+
+    fireEvent.change(within(dialog).getByRole("textbox"), {
+      target: { value: "Cliente desiste" },
+    });
+    fireEvent.click(confirm);
+
+    await waitFor(() =>
+      expect(salesOrderService.cancel).toHaveBeenCalledWith("ord-1", {
+        rowVersion: 7,
+        reason: "Cliente desiste",
+      }),
+    );
+    expect(await screen.findByText("Pedido cancelado.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Editar" })).toBeNull();
+  });
+});

@@ -805,6 +805,34 @@
                                           ]
                          },
                          {
+                             "name":  "Sales Order Calculation",
+                             "status":  "implemented",
+                             "evidence":  [
+                                              "backend/src/ERP.Application/Modules/Sales/UseCases/SalesOrderCalculationUseCases.cs"
+                                          ]
+                         },
+                         {
+                             "name":  "Sales Order Cancel",
+                             "status":  "implemented",
+                             "evidence":  [
+                                              "backend/src/ERP.Application/Modules/Sales/UseCases/SalesOrderCancelUseCases.cs"
+                                          ]
+                         },
+                         {
+                             "name":  "Sales Order Draft",
+                             "status":  "implemented",
+                             "evidence":  [
+                                              "backend/src/ERP.Application/Modules/Sales/UseCases/SalesOrderDraftUseCases.cs"
+                                          ]
+                         },
+                         {
+                             "name":  "Sales Order",
+                             "status":  "implemented",
+                             "evidence":  [
+                                              "backend/src/ERP.Application/Modules/Sales/UseCases/SalesOrderQueryUseCases.cs"
+                                          ]
+                         },
+                         {
                              "name":  "Sales Receivable",
                              "status":  "implemented",
                              "evidence":  [

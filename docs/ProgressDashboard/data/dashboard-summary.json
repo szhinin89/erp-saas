@@ -1,5 +1,5 @@
 ﻿{
-    "generated":  "2026-11-27 16:37:33",
+    "generated":  "2026-11-28 09:02:52",
     "source":  "dashboard-model-v12.json, completion-intelligence.json",
     "method":  {
                    "productionReadinessScore":  "avg(Architecture, ModuleHealth, Quality, Security, Dependencies) -- same formula analyze-completion.ps1 uses internally to derive its published band",
@@ -11,10 +11,10 @@
                },
     "securityStatus":  "RED",
     "debtStatus":  "GREEN",
-    "productionReadinessScore":  70.31,
+    "productionReadinessScore":  70.3,
     "productionStatus":  "NOT READY",
     "maturity":  "Controlled",
-    "confidenceScore":  66.61,
+    "confidenceScore":  66.6,
     "risk":  {
                  "architectureRisk":  "LOW",
                  "securityRisk":  "CRITICAL",
@@ -25,11 +25,11 @@
     "productionDecision":  "NOT READY",
     "decisionBlockers":  [
                              "Security blockers - Security score 26%",
-                             "Quality blockers - Quality score 45.75%"
+                             "Quality blockers - Quality score 45.7%"
                          ],
     "quickRecommendations":  [
                                  "Remove detected secrets (80 found)",
-                                 "Improve automated tests and code quality (current: 45.75%)",
+                                 "Improve automated tests and code quality (current: 45.7%)",
                                  "Review security configuration (13 anonymous access points detected)"
                              ],
     "qualityGateDetail":  {
@@ -65,7 +65,7 @@
                     {
                         "order":  2,
                         "title":  "Quality Improvement",
-                        "detail":  "Score: 45.75%",
+                        "detail":  "Score: 45.7%",
                         "priority":  "HIGH"
                     },
                     {
@@ -84,12 +84,12 @@
                            {
                                "gate":  "Quality Gate",
                                "status":  "FAILED",
-                               "detail":  "Score 45.75%"
+                               "detail":  "Score 45.7%"
                            }
                        ],
     "trend":  {
-                  "current":  68.3,
-                  "previous":  68.31,
+                  "current":  68.29,
+                  "previous":  68.3,
                   "change":  -0.01,
                   "status":  "Declining",
                   "comparable":  true

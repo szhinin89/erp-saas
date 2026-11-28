@@ -1,0 +1,232 @@
+import { apiGet, apiPost, apiPut } from "../../../lib/apiEnvelope";
+import type { InvoiceItemSearchResultDto } from "../../api/invoiceItemSearchService";
+import type { SalesItemPricingDto } from "../../api/salesItemPricingService";
+
+/** Ruta de la pantalla «Gestión de Ventas» (Órdenes de Pedido). */
+export const SALES_ORDERS_ROUTE = "/sales/orders";
+
+/** Permisos propios de pedidos: ninguno concede Facturación ni se concede desde ella. */
+export const SALES_ORDER_PERMISSIONS = {
+  view: "sales.orders.view",
+  create: "sales.orders.create",
+  update: "sales.orders.update",
+} as const;
+
+export type SalesOrderStatus = "Draft" | "Cancelled";
+
+/** Impuesto de una línea: «2» IVA, «3» ICE, «5» IRBPNR. Lo calcula el servidor. */
+export interface SalesOrderTaxDto {
+  taxCode: string;
+  taxRateCode: string;
+  taxName: string;
+  rate: number | null;
+  taxableBase: number;
+  taxAmount: number;
+}
+
+export interface SalesOrderTotalsDto {
+  subtotal: number;
+  totalDiscount: number;
+  taxableBase: number;
+  totalTax: number;
+  totalAmount: number;
+  taxes: SalesOrderTaxDto[];
+}
+
+export interface SalesOrderCalculatedLineDto {
+  discountAmount: number;
+  taxableBase: number;
+  taxInclusiveTotal: number;
+  taxes: SalesOrderTaxDto[];
+}
+
+export interface SalesOrderCalculationDto {
+  /** En el mismo orden de la solicitud. */
+  lines: SalesOrderCalculatedLineDto[];
+  totals: SalesOrderTotalsDto;
+}
+
+export interface SalesOrderCalculationRequest {
+  customerId: string | null;
+  lines: Omit<SalesOrderLinePayload, "id" | "warehouseId" | "notes">[];
+}
+
+export interface SalesOrderLineDto {
+  id: string;
+  itemId: string;
+  itemSku: string | null;
+  itemName: string | null;
+  description: string;
+  warehouseId: string | null;
+  warehouseName: string | null;
+  packagingLevelId: string | null;
+  uomCode: string;
+  baseUomCode: string;
+  conversionFactor: number;
+  quantity: number;
+  quantityInBaseUom: number;
+  unitPrice: number;
+  discountPct: number;
+  discountAmount: number;
+  taxableBase: number;
+  taxInclusiveTotal: number;
+  taxes: SalesOrderTaxDto[];
+  vatCode: string;
+  listPrice: number | null;
+  priceListName: string | null;
+  notes: string | null;
+  /** Solo en el detalle de un borrador: presentaciones activas del ítem. */
+  availablePresentations: { id: string; name: string; uomCode: string; baseQuantity: number }[];
+}
+
+export interface SalesOrderDto {
+  id: string;
+  orderNumber: string;
+  orderDate: string;
+  status: SalesOrderStatus;
+  customerId: string;
+  customerName: string;
+  customerTaxId: string;
+  paymentTermId: string;
+  paymentTermName: string;
+  notes: string | null;
+  totals: SalesOrderTotalsDto;
+  rowVersion: number;
+  cancelledReason: string | null;
+  cancelledAt: string | null;
+  createdAt: string;
+  updatedAt: string | null;
+  lines: SalesOrderLineDto[];
+}
+
+export interface SalesOrderListItemDto {
+  id: string;
+  orderNumber: string;
+  orderDate: string;
+  status: SalesOrderStatus;
+  customerId: string;
+  customerName: string;
+  customerTaxId: string;
+  lineCount: number;
+  totalAmount: number;
+}
+
+export interface SalesOrderListResponse {
+  items: SalesOrderListItemDto[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface SalesOrderListFilters {
+  search?: string;
+  status?: SalesOrderStatus | "";
+  customerId?: string | null;
+  fromDate?: string;
+  toDate?: string;
+}
+
+export interface SalesOrderSnapshotDto {
+  status: string;
+  orderDate: string;
+  customerName: string;
+  paymentTermName: string;
+  notes: string | null;
+  totalAmount: number;
+  subtotal: number;
+  totalDiscount: number;
+  taxes: SalesOrderTaxDto[];
+  lines: {
+    lineId: string;
+    description: string;
+    quantity: number;
+    uomCode: string;
+    unitPrice: number;
+    discountPct: number;
+    taxableBase: number;
+    taxInclusiveTotal: number;
+  }[];
+}
+
+export interface SalesOrderHistoryEntryDto {
+  id: string;
+  action: "Created" | "Updated" | "Cancelled";
+  userName: string;
+  occurredAtUtc: string;
+  reason: string | null;
+  totalAmount: number;
+  previous: SalesOrderSnapshotDto | null;
+  current: SalesOrderSnapshotDto | null;
+}
+
+export interface SalesOrderLinePayload {
+  id: string | null;
+  itemId: string;
+  quantity: number;
+  unitPrice: number;
+  discountPct: number;
+  warehouseId: string | null;
+  packagingLevelId: string | null;
+  description: string;
+  notes: string | null;
+}
+
+export interface SalesOrderPayload {
+  orderDate: string;
+  customerId: string;
+  paymentTermId: string;
+  notes: string | null;
+  lines: SalesOrderLinePayload[];
+}
+
+const BASE = "/api/v1/sales/orders";
+
+export const salesOrderService = {
+  list: (page: number, pageSize: number, filters: SalesOrderListFilters = {}) => {
+    const params = new URLSearchParams();
+    params.set("page", String(page));
+    params.set("pageSize", String(pageSize));
+    if (filters.search?.trim()) params.set("search", filters.search.trim());
+    if (filters.status) params.set("status", filters.status);
+    if (filters.customerId) params.set("customerId", filters.customerId);
+    if (filters.fromDate) params.set("fromDate", filters.fromDate);
+    if (filters.toDate) params.set("toDate", filters.toDate);
+    return apiGet<SalesOrderListResponse>(`${BASE}?${params.toString()}`);
+  },
+
+  getById: (id: string) => apiGet<SalesOrderDto>(`${BASE}/${id}`),
+
+  history: (id: string) => apiGet<SalesOrderHistoryEntryDto[]>(`${BASE}/${id}/history`),
+
+  /** Importes e impuestos sin guardar, con las mismas reglas del guardado. */
+  calculate: (payload: SalesOrderCalculationRequest) =>
+    apiPost<SalesOrderCalculationDto>(`${BASE}/calculate`, payload),
+
+  create: (payload: SalesOrderPayload & { clientRequestId: string }) =>
+    apiPost<SalesOrderDto>(BASE, payload),
+
+  update: (id: string, payload: SalesOrderPayload & { rowVersion: number }) =>
+    apiPut<SalesOrderDto>(`${BASE}/${id}`, payload),
+
+  cancel: (id: string, payload: { rowVersion: number; reason: string }) =>
+    apiPost<SalesOrderDto>(`${BASE}/${id}/cancel`, payload),
+
+  /** Misma búsqueda que Ventas con la autorización de Pedidos; el servidor no envía costos. */
+  searchItems: async (params: {
+    q: string;
+    warehouseId?: string;
+    pageSize?: number;
+    customerId?: string;
+  }): Promise<InvoiceItemSearchResultDto[]> => {
+    const found = await apiGet<Omit<InvoiceItemSearchResultDto, "averageCost">[]>(
+      `${BASE}/item-search`,
+      { params },
+    );
+    return found.map((item) => ({ ...item, averageCost: null }));
+  },
+
+  itemPricing: (itemId: string, customerId?: string) =>
+    apiGet<SalesItemPricingDto>(`${BASE}/items/${itemId}/pricing`, {
+      params: customerId ? { customerId } : undefined,
+    }),
+};

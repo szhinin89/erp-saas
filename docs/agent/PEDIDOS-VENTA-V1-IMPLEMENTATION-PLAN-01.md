@@ -1,11 +1,11 @@
 # PEDIDOS-VENTA-V1 — Plan de implementación por fases
 
-**Estado: ADR-049 ACCEPTED (aprobación formal del propietario, 17/11/2026) — diseño aprobado, NO implementado. F0 PENDING / NO AUTORIZADA; ninguna fase está autorizada para programación.**
+**Estado (27/11/2026): ADR-049 ACCEPTED. F0 evaluada como verificación estática; F1 implementada y aceptada por el propietario (28/11/2026), pendiente de CI para su cierre formal (§7.1); F2–F9 no autorizadas ni implementadas.**
 Documento de planificación, no normativa ni segunda SSOT. Arquitectura y justificación:
 [ADR-049](../decisions/ADR-049-sales-order-v1-architecture.md). Comportamiento propuesto:
 [especificación funcional](../decisions/PEDIDOS-VENTA-V1-FUNCTIONAL-SPEC-01.md) (incluye la matriz de trazabilidad,
 Anexo A, y las pruebas, §19). Estado de entrega: [STATUS](../../STATUS.md). Cola:
-[WORK_QUEUE](WORK_QUEUE.md) — registra `PEDIDOS-VENTA-V1-F0` como PENDING / NO AUTORIZADA; este plan **no** autoriza trabajo por existir.
+[WORK_QUEUE](WORK_QUEUE.md) (registra el CI y cierre pendientes de F1); este plan **no** autoriza trabajo por existir.
 
 **Toda implementación posterior requiere autorización expresa del propietario, fase por fase.** La aprobación de las
 decisiones DEC-01 a DEC-06 **no** es autorización para programar. Una incompatibilidad no autoriza al agente a inventar
@@ -26,7 +26,7 @@ implementación** (una fase que todavía no puede ejecutarse con seguridad).
 | DEC-05 | **APROBADA — A1 + B1 + C1** | Anulación devuelve saldo en Confirmado; Cerrado se conserva; incidencia auditada y regularización con evidencia real |
 | DEC-06 | **APROBADA — opción B (expresa)** | **Una sola migración inicial consolidada** (§3.1) |
 | OPS-01 | **APROBADA / RESUELTA** | Sin vigencia configurada: se permite crear y editar el Borrador; **Confirmar se rechaza** sin efectos y con mensaje a Preferencias operativas; sin duración predeterminada ni fecha manual; VER-11 sigue pendiente |
-| VER-01..VER-14 | Pendientes (evidencia) | Definidas en la especificación, Anexo B.5 |
+| VER-01..VER-14 | Evaluadas por lectura en F0; varias requieren evidencia ejecutada en su fase | Definidas en la especificación, Anexo B.5; resultado en [ADR-049 §16](../decisions/ADR-049-sales-order-v1-architecture.md#16-registro-de-f0-y-f1-27112026) |
 | TP-01..TP-20 | Propuestas | Sin aprobación; TP-05 y TP-16 además exigen evidencia |
 | AMB-01..AMB-11 | Interpretaciones provisionales | No son decisiones definitivas |
 
@@ -47,13 +47,13 @@ implementación** (una fase que todavía no puede ejecutarse con seguridad).
 
 ## 2. Mapa de fases
 
-Ninguna fase está autorizada. «Bloqueos» son las verificaciones, definiciones operativas y listas de rutas que deben
+Solo F1 está autorizada (F0 ya fue evaluada). «Bloqueos» son las verificaciones, definiciones operativas y listas de rutas que deben
 resolverse **antes** de pedir la autorización de esa fase.
 
 | Fase | Objetivo | Requisitos que cubre | Depende de | Bloqueos | Autorización |
 |---|---|---|---|---|---|
-| **F0** | Verificaciones y autorizaciones (solo lectura/documental; no es programación) | VER-01..VER-14; demostración de TP-16 | ADR-049 Accepted | — | **PENDING / NO AUTORIZADA** (requiere autorización expresa) |
-| **F1** | Pedido comercial: borrador, edición, cancelación de borrador, listado, detalle, historial, permisos, menú. **Sin «Confirmar»** | PV-COM-01, PV-NAV-01, PV-FUT-01; parte de PV-SEC-01, PV-EDI-01, PV-CAN-01, PV-EST-01 | F0, ADR aprobado | VER-01, VER-07, VER-14; lista exacta | No autorizada |
+| **F0** | Verificaciones y autorizaciones (solo lectura/documental; no es programación) | VER-01..VER-14; demostración de TP-16 | ADR-049 Accepted | — | Evaluada como verificación estática (27/11/2026) |
+| **F1** | Pedido comercial: borrador, edición, cancelación de borrador, listado, detalle, historial, permisos, menú. **Sin «Confirmar»** | PV-COM-01, PV-NAV-01, PV-FUT-01; parte de PV-SEC-01, PV-EDI-01, PV-CAN-01, PV-EST-01 | F0, ADR aprobado | VER-01, VER-07, VER-14 resueltos; lista exacta aprobada | **Aceptada; pendiente de CI y cierre formal** |
 | **F2** | Inventario: reservas y protección de egresos (cuatro casos) | PV-RES-05; base de PV-RES-01..04 | F0 | VER-10, VER-13, VER-14; lista exacta | No autorizada |
 | **F3** | Reservas del pedido: confirmar, completar, liberar, extender, vencimiento por empresa; edición y cancelación sin facturación | PV-RES-01..04, PV-EDI-01, PV-CAN-01, PV-EST-01 (Confirmado) | F1, F2 | VER-11; lista exacta | No autorizada |
 | **F4** | Preparación y reconciliación previa | PV-PREP-01 | F3 | Lista exacta | No autorizada |
@@ -210,6 +210,38 @@ baseline única.
 | Evidencia | Común + salida de las pruebas de F1, del inventario de rutas y las evidencias del §3.1 |
 | Siguiente fase | F2 requiere VER-10, VER-13 y VER-14 resueltos y su lista exacta aprobada |
 
+### 7.1 F1 autorizada: alcance, inventario y límites
+
+Autorizada el 27/11/2026 sobre `694cd75dc88baa1ebe2969652f61fb86f27bc1c6` con las decisiones y autorizaciones A-1 a A-4 de
+[ADR-049 §16.1](../decisions/ADR-049-sales-order-v1-architecture.md#161-decisiones-del-propietario-para-f1). La tabla de la
+§7 es la propuesta original; el inventario aprobado es el siguiente. Rutas backend relativas a `backend/src/ERP.*`.
+
+| Grupo | Rutas |
+|---|---|
+| Existentes (19) | `Domain/Kernel/Modules/SalesModule.cs`, `Domain.Tests/Kernel/KernelRegistryTests.cs`, `Application/Modules/Sales/UseCases/SalesDraftUseCases.cs` (A-1), `Application/Common/ApiResponseCodes.cs` y `MessageCatalog.cs`, `Infrastructure/Persistence/ErpDbContext.cs`, `Infrastructure/Persistence/Repositories/WarehouseRepository.cs` (A-2), `Infrastructure/DependencyInjection.cs`, los tres archivos de la baseline (A-3), `API.Tests/Extensions/ApiErrorContractTests.cs`, `API.Tests/Swagger/OpenApiContractTests.cs` y `OpenApiContractTests.Phase2D.cs`, `API.Tests/Snapshots/companies-openapi.json`, `frontend/src/routes/catalogRoutes.tsx`, `frontend/src/i18n/locales/es.json` y `en.json`, `tools/ci/backend-test-groups.json` |
+| Nuevos (45) | Domain: `SalesOrderPermissions`, entidades `SalesOrder`, `SalesOrderLine`, `SalesOrderAudit` y `SalesOrderSequence`, `SalesOrderStatus`, `SalesOrderEvents` y dos interfaces. Application: DTOs, mapper, `SalesLinePackagingResolver`, `SalesOrderLineBuilder`, tres archivos de casos de uso y `SalesOrderAuditHandler`. Infrastructure: cuatro configuraciones y dos repositorios. API: `SalesOrdersController`. Cinco archivos de prueba backend. Frontend: `routes/salesOrderRoutes.tsx` y su prueba y, en `modules/sales/orders/`, servicio, esquema y su prueba, hook, tres páginas con sus pruebas, tres componentes y `sales-orders.css` |
+| Ampliación puntual de A-1 (1) | `Application/Modules/Sales/Services/SalesLineCommercialRules.cs` |
+| Documentación (6) | `STATUS.md`, `docs/agent/WORK_QUEUE.md`, este plan, ADR-049, la especificación funcional y `docs/navigation/MENU_MAP.md` |
+
+**Entregado:** borrador, edición, cancelación con motivo, listado, detalle, historial, numeración, permisos y menú. Sin
+Confirmar, reservas, preparación, selección, entregas ni cierre. Evidencia y límites en [STATUS](../../STATUS.md).
+
+**Gate definitivo (28/11/2026):** F1 aceptada por el propietario, con la ampliación tributaria y la consolidación visual,
+y commit local autorizado; el cierre formal requiere push y CI SUCCESS.
+
+**Alineación previa al gate (27/11/2026):** autorizada sobre las mismas rutas, sin archivos nuevos: permisos de las
+consultas auxiliares (`create` o `update`), hidratación de los datos del propio pedido, cambio de presentación en
+Borrador, rechazo ante consultas fallidas de precio o ICE y redondeo del total. El propietario incluye además en el mismo
+gate el cierre documental de Anticipos (`STATUS.md`, `FEATURES.md`, `WORK_QUEUE.md` y su plan).
+
+**Ampliación tributaria de F1 (27/11/2026):** autorizada con DT-1 a DT-5
+([ADR-049 §16.4](../decisions/ADR-049-sales-order-v1-architecture.md#164-ampliación-tributaria-de-f1-27112026)).
+Rutas adicionales: `SalesLineTaxResolver.cs`, `SalesOrderTaxCalculator.cs`, `SalesOrderCalculationUseCases.cs`,
+`SalesOrderLineTax.cs`, `SalesOrderLineTaxConfiguration.cs`, `useSalesOrderTotals.ts`, `SalesOrderTotals.tsx` y su
+prueba; además, extracción en `SalesDraftUseCases.cs` y nueva integración de la baseline única. Nuevo contrato
+`POST /api/v1/sales/orders/calculate`. F5 y F6 incorporan la comparación y confirmación de diferencias; F8, el total con
+impuestos.
+
 ## 8. Fase 2 — Inventario: reservas y protección de egresos
 
 | Campo | Contenido |
@@ -295,7 +327,7 @@ baseline única.
 | Guardrails | Comunes + F-http y DS |
 | Riesgos | R-03, R-06, R-12; que el cliente edite datos comerciales por API |
 | Rollback | Común; las ventas directas no dependen de la fase |
-| Criterios de aceptación | `PUT` directo con otro precio/cantidad/cliente ⇒ 422; ventas directas sin cambios; selección ≤ `Sel`; liberación solo con vínculo `Selected` y factura Borrador |
+| Criterios de aceptación | `PUT` directo con otro precio/cantidad/cliente ⇒ 422; ventas directas sin cambios; selección ≤ `Sel`; liberación solo con vínculo `Selected` y factura Borrador; las diferencias comerciales y tributarias frente al pedido se muestran y se confirman (DT-2) |
 | Evidencia | Común + lista exacta de rutas aprobada |
 | Siguiente fase | F6 |
 

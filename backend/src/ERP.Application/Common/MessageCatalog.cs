@@ -284,6 +284,18 @@ public static class MessageCatalog
             "Communication attachment could not be resolved by its owner module.",
             ApiErrorCategory.Validation
         ),
+        [ApiResponseCodes.SalesOrders.InvalidState] = new(
+            ApiSeverity.Error,
+            "El estado del pedido no permite esta operación.",
+            "Sales order state does not allow the operation.",
+            ApiErrorCategory.Validation
+        ),
+        [ApiResponseCodes.SalesOrders.ReasonRequired] = new(
+            ApiSeverity.Error,
+            "El motivo es obligatorio.",
+            "A reason is required.",
+            ApiErrorCategory.Validation
+        ),
         [ApiResponseCodes.Employees.NotFound] = new(
             ApiSeverity.Error,
             "El empleado no existe.",

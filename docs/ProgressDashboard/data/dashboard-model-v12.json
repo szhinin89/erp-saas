@@ -1,18 +1,18 @@
 ﻿{
-    "Generated":  "2026-11-27 16:36:33",
+    "Generated":  "2026-11-28 09:02:01",
     "EngineeringScore":  {
-                             "Generated":  "2026-11-27 16:36:26",
+                             "Generated":  "2026-11-28 09:01:57",
                              "Architecture":  100,
                              "ModuleHealth":  79.82,
-                             "Quality":  45.75,
+                             "Quality":  45.7,
                              "Security":  26,
                              "Dependencies":  100,
-                             "Overall":  68.30
+                             "Overall":  68.29
                          },
     "QualityGate":  {
-                        "Generated":  "2026-11-27 16:36:32",
+                        "Generated":  "2026-11-28 09:02:00",
                         "Status":  "RED",
-                        "EngineeringScore":  68.30,
+                        "EngineeringScore":  68.29,
                         "Warnings":  [
                                          "Engineering score needs improvement",
                                          "High number of possible secrets detected",
@@ -24,8 +24,8 @@
                                       ]
                     },
     "Trend":  {
-                  "Generated":  "2026-11-27 16:36:29",
-                  "Snapshots":  57,
+                  "Generated":  "2026-11-28 09:02:00",
+                  "Snapshots":  58,
                   "History":  [
                                   {
                                       "Date":  "2026-07-15 20:38:00",
@@ -367,6 +367,12 @@
                                       "Date":  "2026-11-27 16:36:28",
                                       "File":  "dashboard-2026-11-27-1636-v2.json",
                                       "Score":  68.3,
+                                      "Method":  "git-tracked-v1"
+                                  },
+                                  {
+                                      "Date":  "2026-11-28 09:01:58",
+                                      "File":  "dashboard-2026-11-28-0901-v2.json",
+                                      "Score":  68.29,
                                       "Method":  "git-tracked-v1"
                                   }
                               ],
@@ -727,8 +733,8 @@
                    "Count":  38
                },
     "Security":  {
-                     "Generated":  "2026-11-27 16:36:21",
-                     "FilesAnalyzed":  5104,
+                     "Generated":  "2026-11-28 09:01:55",
+                     "FilesAnalyzed":  5157,
                      "SecretsFound":  80,
                      "SecretFiles":  [
                                          "backend\\src\\ERP.API\\Program.cs",
@@ -850,8 +856,8 @@
                      "Warnings":  109
                  },
     "TechnicalDebt":  {
-                          "Generated":  "2026-11-27 16:36:07",
-                          "FilesAnalyzed":  5097,
+                          "Generated":  "2026-11-28 09:01:45",
+                          "FilesAnalyzed":  5150,
                           "TODO":  52,
                           "FIXME":  0,
                           "HACK":  0,
@@ -950,6 +956,10 @@
                                                  "Lines":  701
                                              },
                                              {
+                                                 "File":  "backend\\src\\ERP.API.Tests\\Integration\\SalesOrderApiTests.cs",
+                                                 "Lines":  1657
+                                             },
+                                             {
                                                  "File":  "backend\\src\\ERP.API.Tests\\Integration\\SalesPreferencesIntegrityHttpTests.cs",
                                                  "Lines":  575
                                              },
@@ -963,7 +973,7 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.API.Tests\\Swagger\\OpenApiContractTests.cs",
-                                                 "Lines":  875
+                                                 "Lines":  880
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.API.Tests\\Unit\\RefreshTokenServiceTests.cs",
@@ -971,7 +981,7 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application\\Common\\MessageCatalog.cs",
-                                                 "Lines":  636
+                                                 "Lines":  648
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application\\Modules\\Accounting\\Queries\\JournalEntrySourceResolution.cs",
@@ -1075,7 +1085,7 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs",
-                                                 "Lines":  1876
+                                                 "Lines":  1682
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application\\Modules\\Settings\\Operations\\UseCases\\UpdateOperationalPreferences\\UpdateOperationalPreferencesCommandHandler.cs",
@@ -1443,7 +1453,7 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Domain.Tests\\Kernel\\KernelRegistryTests.cs",
-                                                 "Lines":  1195
+                                                 "Lines":  1225
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Domain.Tests\\Payables\\SupplierPaymentTests.cs",
@@ -1471,23 +1481,23 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure\\DependencyInjection.cs",
-                                                 "Lines":  1273
+                                                 "Lines":  1281
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.cs",
-                                                 "Lines":  12853
+                                                 "Lines":  13162
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.Designer.cs",
-                                                 "Lines":  24048
+                                                 "Lines":  24630
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure\\Migrations\\ErpDbContextModelSnapshot.cs",
-                                                 "Lines":  24045
+                                                 "Lines":  24627
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure\\Persistence\\ErpDbContext.cs",
-                                                 "Lines":  596
+                                                 "Lines":  603
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure\\Persistence\\Repositories\\Inventory\\StockRepository.cs",
@@ -1995,31 +2005,31 @@
                                              },
                                              {
                                                  "File":  "frontend\\src\\routes\\catalogRoutes.tsx",
-                                                 "Lines":  612
+                                                 "Lines":  614
                                              }
                                          ],
                           "CriticalFindings":  8
                       },
     "Architecture":  {
-                         "Generated":  "2026-11-27 16:35:38",
+                         "Generated":  "2026-11-28 09:00:06",
                          "Layers":  {
                                         "Domain":  {
-                                                       "Files":  742
+                                                       "Files":  752
                                                    },
                                         "Application":  {
-                                                            "Commands":  2334,
-                                                            "Validators":  992,
-                                                            "Queries":  1320,
-                                                            "Files":  1225
+                                                            "Commands":  2348,
+                                                            "Validators":  1007,
+                                                            "Queries":  1339,
+                                                            "Files":  1237
                                                         },
                                         "Infrastructure":  {
-                                                               "DbContext":  425,
-                                                               "Files":  528,
-                                                               "Repository":  614
+                                                               "DbContext":  429,
+                                                               "Files":  535,
+                                                               "Repository":  623
                                                            },
                                         "API":  {
-                                                    "Controllers":  545,
-                                                    "Files":  162
+                                                    "Controllers":  550,
+                                                    "Files":  163
                                                 }
                                     },
                          "Violations":  [
@@ -2027,7 +2037,7 @@
                                         ]
                      },
     "Dependencies":  {
-                         "Generated":  "2026-11-27 16:35:46",
+                         "Generated":  "2026-11-28 09:00:42",
                          "Violations":  [
 
                                         ],

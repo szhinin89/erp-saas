@@ -1,6 +1,6 @@
 ﻿{
-    "Generated":  "2026-11-27 16:36:07",
-    "FilesAnalyzed":  5097,
+    "Generated":  "2026-11-28 09:01:45",
+    "FilesAnalyzed":  5150,
     "TODO":  52,
     "FIXME":  0,
     "HACK":  0,
@@ -99,6 +99,10 @@
                            "Lines":  701
                        },
                        {
+                           "File":  "backend\\src\\ERP.API.Tests\\Integration\\SalesOrderApiTests.cs",
+                           "Lines":  1657
+                       },
+                       {
                            "File":  "backend\\src\\ERP.API.Tests\\Integration\\SalesPreferencesIntegrityHttpTests.cs",
                            "Lines":  575
                        },
@@ -112,7 +116,7 @@
                        },
                        {
                            "File":  "backend\\src\\ERP.API.Tests\\Swagger\\OpenApiContractTests.cs",
-                           "Lines":  875
+                           "Lines":  880
                        },
                        {
                            "File":  "backend\\src\\ERP.API.Tests\\Unit\\RefreshTokenServiceTests.cs",
@@ -120,7 +124,7 @@
                        },
                        {
                            "File":  "backend\\src\\ERP.Application\\Common\\MessageCatalog.cs",
-                           "Lines":  636
+                           "Lines":  648
                        },
                        {
                            "File":  "backend\\src\\ERP.Application\\Modules\\Accounting\\Queries\\JournalEntrySourceResolution.cs",
@@ -224,7 +228,7 @@
                        },
                        {
                            "File":  "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs",
-                           "Lines":  1876
+                           "Lines":  1682
                        },
                        {
                            "File":  "backend\\src\\ERP.Application\\Modules\\Settings\\Operations\\UseCases\\UpdateOperationalPreferences\\UpdateOperationalPreferencesCommandHandler.cs",
@@ -592,7 +596,7 @@
                        },
                        {
                            "File":  "backend\\src\\ERP.Domain.Tests\\Kernel\\KernelRegistryTests.cs",
-                           "Lines":  1195
+                           "Lines":  1225
                        },
                        {
                            "File":  "backend\\src\\ERP.Domain.Tests\\Payables\\SupplierPaymentTests.cs",
@@ -620,23 +624,23 @@
                        },
                        {
                            "File":  "backend\\src\\ERP.Infrastructure\\DependencyInjection.cs",
-                           "Lines":  1273
+                           "Lines":  1281
                        },
                        {
                            "File":  "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.cs",
-                           "Lines":  12853
+                           "Lines":  13162
                        },
                        {
                            "File":  "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.Designer.cs",
-                           "Lines":  24048
+                           "Lines":  24630
                        },
                        {
                            "File":  "backend\\src\\ERP.Infrastructure\\Migrations\\ErpDbContextModelSnapshot.cs",
-                           "Lines":  24045
+                           "Lines":  24627
                        },
                        {
                            "File":  "backend\\src\\ERP.Infrastructure\\Persistence\\ErpDbContext.cs",
-                           "Lines":  596
+                           "Lines":  603
                        },
                        {
                            "File":  "backend\\src\\ERP.Infrastructure\\Persistence\\Repositories\\Inventory\\StockRepository.cs",
@@ -1144,7 +1148,7 @@
                        },
                        {
                            "File":  "frontend\\src\\routes\\catalogRoutes.tsx",
-                           "Lines":  612
+                           "Lines":  614
                        }
                    ],
     "CriticalFindings":  8

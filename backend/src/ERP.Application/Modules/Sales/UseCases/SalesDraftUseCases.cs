@@ -6,6 +6,7 @@ using ERP.Application.Modules.Companies.UseCases.PrecisionPolicy;
 using ERP.Application.Modules.Pricing.DTOs;
 using ERP.Application.Modules.Pricing.Services;
 using ERP.Application.Modules.Sales.DTOs;
+using ERP.Application.Modules.Sales.Services;
 using ERP.Domain.Common;
 using ERP.Domain.Configuration.Interfaces;
 using ERP.Domain.MasterData.Interfaces;
@@ -1138,62 +1139,6 @@ public sealed class GetSalesInvoiceListHandler
     }
 }
 
-// SALES-PRESENTATIONS-02 — inspirado en PurchaseLinePackagingResolver (Purchases). A diferencia
-// de Compras, esta fase no consume ItemSupplierCode (Ventas no tiene proveedor) ni IsSaleDefault
-// (decisión explícita: no auto-seleccionar presentación todavía, ver comentario en Resolve).
-file sealed record SalesLinePackagingSnapshot(
-    Guid? PackagingLevelId,
-    string UomCode,
-    string BaseUomCode,
-    decimal ConversionFactor
-);
-
-file static class SalesLinePackagingResolver
-{
-    /// <summary>
-    /// PackagingLevelId null → venta en unidad base (comportamiento actual preservado, factor 1).
-    /// PackagingLevelId informado → venta por presentación; debe pertenecer al ítem y estar activa.
-    /// No consume IsSaleDefault automáticamente en esta fase — queda para una fase posterior que
-    /// decida si auto-seleccionar la presentación de venta por defecto del ítem.
-    /// </summary>
-    public static (SalesLinePackagingSnapshot? Snapshot, string? Error) Resolve(
-        Item item,
-        Guid? packagingLevelId,
-        string description
-    )
-    {
-        if (!packagingLevelId.HasValue)
-            return (
-                new SalesLinePackagingSnapshot(null, item.DefaultUomCode, item.DefaultUomCode, 1m),
-                null
-            );
-
-        var selected = item.PackagingLevels.FirstOrDefault(p =>
-            p.Id == packagingLevelId.Value && p.IsActive
-        );
-        if (selected is null)
-            return (
-                null,
-                $"Línea '{description}': la presentación seleccionada no pertenece al ítem o está inactiva."
-            );
-
-        if (selected.BaseQuantity <= 0)
-            throw new ERP.Domain.Exceptions.DomainRuleViolationException(
-                "La cantidad base del empaque debe ser mayor a cero."
-            );
-
-        return (
-            new SalesLinePackagingSnapshot(
-                selected.Id,
-                selected.UomCode,
-                item.DefaultUomCode,
-                selected.BaseQuantity
-            ),
-            null
-        );
-    }
-}
-
 file static class SalesLineBuilder
 {
     public static async Task<LinesBuildResult> BuildAsync(
@@ -1253,34 +1198,13 @@ file static class SalesLineBuilder
                 MidpointRounding.AwayFromZero
             );
 
-            // POS-DISCOUNT-RULES-01 (sales.pos.allow_manual_discount / max_discount_percent):
-            // l.DiscountPct es siempre un descuento MANUAL de línea — un descuento por lista de
-            // precios/promoción ya viene reflejado en l.UnitPrice (precio ya resuelto más bajo),
-            // nunca en este campo, así que no hay riesgo de bloquear un descuento automático del
-            // pricing engine aquí (regla 4/5 del bloque). No confundir con el piso de precio por
-            // ítem (item.SaleConfig.MaxDiscountPercent, más abajo) — ese valida el precio unitario
-            // contra el catálogo del producto, es un mecanismo distinto y ya existente.
-            if (l.DiscountPct != 0m)
-            {
-                if (!salesPosPreferences.AllowManualDiscount)
-                    return new(
-                        null!,
-                        Result<SalesInvoiceDto>.ValidationFailure(
-                            $"Línea '{l.Description}': esta empresa no permite aplicar descuentos manuales."
-                        )
-                    );
-
-                if (
-                    salesPosPreferences.MaxDiscountPercent > 0m
-                    && l.DiscountPct > salesPosPreferences.MaxDiscountPercent
-                )
-                    return new(
-                        null!,
-                        Result<SalesInvoiceDto>.ValidationFailure(
-                            $"Línea '{l.Description}': el descuento máximo permitido es {salesPosPreferences.MaxDiscountPercent}%."
-                        )
-                    );
-            }
+            var discountError = SalesLineCommercialRules.ManualDiscountError(
+                l.Description,
+                l.DiscountPct,
+                salesPosPreferences
+            );
+            if (discountError is not null)
+                return new(null!, Result<SalesInvoiceDto>.ValidationFailure(discountError));
 
             var vatCode = l.VatCode;
             var iceCode = l.IceCode;
@@ -1371,47 +1295,30 @@ file static class SalesLineBuilder
                 // se cumplen ambas condiciones: (a) el ítem tiene ItemSpecialTaxConfiguration activa
                 // para ese impuesto, (b) la empresa está marcada responsable de aplicarlo en ventas.
                 // La compra nunca se consulta aquí — Ventas jamás copia impuestos desde Compras.
-                var iceConfig = item.SpecialTaxConfigurations.FirstOrDefault(c =>
-                    c.IsActive && c.SriTaxCategoryCode == SriTaxCategoryCodes.Ice
+                (iceCode, irbpnrCode) = SalesItemSpecialTaxCodes.Resolve(
+                    item,
+                    companyResponsibleCodes
                 );
-                iceCode =
-                    iceConfig is not null
-                    && companyResponsibleCodes.Contains(SriTaxCategoryCodes.Ice)
-                        ? iceConfig.TaxCatalogCode
-                        : null;
-
-                var irbpnrConfig = item.SpecialTaxConfigurations.FirstOrDefault(c =>
-                    c.IsActive && c.SriTaxCategoryCode == SriTaxCategoryCodes.Irbpnr
-                );
-                irbpnrCode =
-                    irbpnrConfig is not null
-                    && companyResponsibleCodes.Contains(SriTaxCategoryCodes.Irbpnr)
-                        ? irbpnrConfig.TaxCatalogCode
-                        : null;
 
                 // Pricing Engine v2 (SSOT del precio de venta) — ya resuelto en batch arriba
                 // (una sola llamada para todo el Draft, con el mismo PricingContext(itemId,
                 // customerId) que usa la lectura de Sales) — aquí solo se consume el resultado
-                // para validar el piso de descuento configurado en el maestro del ítem. El precio
-                // resuelto es siempre por unidad base — al vender por presentación (ej. caja x12),
-                // el piso de descuento se escala por conversionFactor (SALES-PRESENTATIONS-02);
-                // no se crea una tabla de precios por presentación, ni se toca PricingResolver.
+                // para validar el piso de descuento configurado en el maestro del ítem.
                 if (pricingByItemId.TryGetValue(item.Id, out var resolvedPricing))
                 {
                     pricingResultValue = resolvedPricing;
-                    var resolvedPrice = resolvedPricing.UnitPrice * conversionFactor;
-                    var maxDiscountPercent = item.SaleConfig.MaxDiscountPercent;
-                    if (maxDiscountPercent.HasValue)
-                    {
-                        var minAllowed = resolvedPrice * (1 - maxDiscountPercent.Value / 100m);
-                        if (unitPrice < minAllowed)
-                            return new(
-                                null!,
-                                Result<SalesInvoiceDto>.ValidationFailure(
-                                    $"Línea '{l.Description}': el precio ingresado excede el descuento máximo permitido para este producto ({maxDiscountPercent.Value}%)."
-                                )
-                            );
-                    }
+                    var floorError = SalesLineCommercialRules.PriceFloorError(
+                        l.Description,
+                        unitPrice,
+                        resolvedPricing.UnitPrice,
+                        conversionFactor,
+                        item.SaleConfig.MaxDiscountPercent
+                    );
+                    if (floorError is not null)
+                        return new(
+                            null!,
+                            Result<SalesInvoiceDto>.ValidationFailure(floorError)
+                        );
                 }
             }
 
@@ -1444,9 +1351,9 @@ file static class SalesLineBuilder
                 quantityDecimals: precision.QuantityDecimals
             );
 
-            var taxResult = await SalesTaxHelper.ResolveTaxesAsync(line, tax, irbpnrCode, ct);
-            if (taxResult is not null)
-                return new(null!, taxResult);
+            var taxError = await SalesLineTaxResolver.ResolveTaxesAsync(line, tax, irbpnrCode, ct);
+            if (taxError is not null)
+                return new(null!, Result<SalesInvoiceDto>.ValidationFailure(taxError));
 
             // SALES-HISTORICAL-PRICING-SNAPSHOT-01 — snapshot comercial histórico, resuelto con
             // los mismos datos reales ya usados arriba (pricing/costing/bodega vigentes en este
@@ -1770,106 +1677,5 @@ file static class SalesPaymentHelper
 
         public static PaymentsBuildResult Fail(string msg) =>
             new(null, 0m, Result<SalesInvoiceDto>.ValidationFailure(msg));
-    }
-}
-
-file static class SalesTaxHelper
-{
-    /// <summary>
-    /// TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.4/§5.1) — <paramref name="irbpnrCatalogCode"/> ya
-    /// viene decidido por <see cref="SalesLineBuilder"/> (ItemSpecialTaxConfiguration del ítem AND
-    /// CompanySpecialTaxResponsibility de la empresa); este helper solo resuelve el catálogo SRI y
-    /// escribe el snapshot — nunca decide si aplica.
-    /// </summary>
-    public static async Task<Result<SalesInvoiceDto>?> ResolveTaxesAsync(
-        SalesInvoiceDetail line,
-        ISriTaxResolver tax,
-        string? irbpnrCatalogCode,
-        CancellationToken ct
-    )
-    {
-        var vatResult = await tax.GetVatRateWithNameAsync(line.VatCode, ct);
-        if (vatResult is null)
-            return Result<SalesInvoiceDto>.ValidationFailure(
-                $"Código IVA '{line.VatCode}' no encontrado o inactivo."
-            );
-
-        decimal iceRate = 0;
-        string? iceName = null;
-        var iceCalculationType = SriTaxCalculationType.Percentage;
-        decimal? iceExactAmount = null;
-        if (!string.IsNullOrWhiteSpace(line.IceCode))
-        {
-            // Paridad con Compras (PurchaseDraftUseCases.TaxHelper) — usa el catálogo completo (no
-            // el legacy GetIceRateWithNameAsync, que exige Percentage) para soportar también ICE
-            // "específico" en Ventas (ADR-032 §3.3, cierra el gap detectado en la auditoría previa).
-            var iceEntry = await tax.GetIceCatalogEntryAsync(line.IceCode, ct);
-            if (iceEntry is null)
-                return Result<SalesInvoiceDto>.ValidationFailure(
-                    $"Código ICE '{line.IceCode}' no encontrado o inactivo."
-                );
-            iceName = iceEntry.Name;
-            iceCalculationType = iceEntry.CalculationType;
-            if (iceEntry.CalculationType == SriTaxCalculationType.Specific)
-                iceExactAmount = Math.Round(
-                    (iceEntry.UnitValue ?? 0m) * line.QuantityInBaseUom,
-                    ERP.Domain.Common.FiscalPrecision.TaxAmount,
-                    MidpointRounding.AwayFromZero
-                );
-            else
-                iceRate = iceEntry.Percentage ?? 0m;
-        }
-
-        line.ApplyTaxes(
-            line.VatCode,
-            vatResult.Rate,
-            vatResult.Name,
-            line.IceCode,
-            iceRate,
-            iceName,
-            iceCalculationType,
-            iceExactAmount
-        );
-
-        // IRBPNR no tiene campos escalares legacy — vive únicamente en Taxes, fijado vía
-        // ReplaceTaxes (nunca toca la fila de VAT/ICE que ApplyTaxes acaba de sincronizar).
-        if (!string.IsNullOrWhiteSpace(irbpnrCatalogCode))
-        {
-            var irbpnrEntry = await tax.GetIrbpnrCatalogEntryAsync(irbpnrCatalogCode, ct);
-            if (irbpnrEntry is null)
-                return Result<SalesInvoiceDto>.ValidationFailure(
-                    $"Código IRBPNR '{irbpnrCatalogCode}' no encontrado o inactivo."
-                );
-
-            var irbpnrAmount =
-                irbpnrEntry.CalculationType == SriTaxCalculationType.Specific
-                    ? Math.Round(
-                        (irbpnrEntry.UnitValue ?? 0m) * line.QuantityInBaseUom,
-                        ERP.Domain.Common.FiscalPrecision.TaxAmount,
-                        MidpointRounding.AwayFromZero
-                    )
-                    : Math.Round(
-                        line.TaxableBase * (irbpnrEntry.Percentage ?? 0m) / 100m,
-                        ERP.Domain.Common.FiscalPrecision.TaxAmount,
-                        MidpointRounding.AwayFromZero
-                    );
-
-            line.ReplaceTaxes([
-                ERP.Domain.Modules.Sales.Entities.SalesInvoiceDetailTax.Create(
-                    line.Id,
-                    line.TenantId,
-                    SriTaxCategoryCodes.Irbpnr,
-                    irbpnrCatalogCode,
-                    irbpnrEntry.Name,
-                    irbpnrEntry.Percentage ?? irbpnrEntry.UnitValue,
-                    irbpnrEntry.CalculationType,
-                    line.TaxableBase,
-                    irbpnrAmount,
-                    SalesTaxSource.Calculated
-                ),
-            ]);
-        }
-
-        return null;
     }
 }

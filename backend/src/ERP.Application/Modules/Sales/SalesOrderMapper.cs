@@ -1,0 +1,97 @@
+using ERP.Application.Common.Idempotency;
+using ERP.Application.Modules.Sales.DTOs;
+using ERP.Domain.Modules.Sales.Entities;
+using ERP.Domain.Modules.Sales.Events;
+
+namespace ERP.Application.Modules.Sales;
+
+/// <summary>Proyecta los valores registrados del pedido: nunca recalcula precios ni impuestos.</summary>
+internal static class SalesOrderMapper
+{
+    public static SalesOrderDto ToDto(
+        SalesOrder order,
+        IReadOnlyDictionary<Guid, IReadOnlyList<SalesOrderPresentationDto>>? presentations = null
+    ) =>
+        new(
+            order.Id,
+            order.OrderNumber,
+            order.OrderDate,
+            order.Status.ToString(),
+            order.CustomerId,
+            order.CustomerName,
+            order.CustomerTaxId,
+            order.PaymentTermId,
+            order.PaymentTermName,
+            order.Notes,
+            order.Totals,
+            order.RowVersion,
+            order.CancelledReason,
+            order.CancelledAt,
+            order.CreatedAt,
+            order.UpdatedAt,
+            order
+                .Lines.Select(l =>
+                    ToLineDto(l, presentations?.GetValueOrDefault(l.ItemId) ?? [])
+                )
+                .ToList()
+        );
+
+    public static SalesOrderListItemDto ToListItem(SalesOrder order) =>
+        new(
+            order.Id,
+            order.OrderNumber,
+            order.OrderDate,
+            order.Status.ToString(),
+            order.CustomerId,
+            order.CustomerName,
+            order.CustomerTaxId,
+            order.Lines.Count,
+            order.TotalAmount
+        );
+
+    public static SalesOrderHistoryEntryDto ToHistoryEntry(SalesOrderAudit audit) =>
+        new(
+            audit.Id,
+            audit.Action,
+            audit.UserName,
+            audit.OccurredAtUtc,
+            audit.Reason,
+            audit.TotalAmount,
+            Read(audit.PreviousSnapshot),
+            Read(audit.NewSnapshot)
+        );
+
+    private static SalesOrderSnapshot? Read(string? json) =>
+        json is null ? null : CanonicalRequestFingerprint.Deserialize<SalesOrderSnapshot>(json);
+
+    private static SalesOrderLineDto ToLineDto(
+        SalesOrderLine line,
+        IReadOnlyList<SalesOrderPresentationDto> presentations
+    ) =>
+        new(
+            line.Id,
+            line.ItemId,
+            line.ItemSku,
+            line.ItemName,
+            line.Description,
+            line.WarehouseId,
+            line.WarehouseName,
+            line.PackagingLevelId,
+            line.UomCode,
+            line.BaseUomCode,
+            line.ConversionFactor,
+            line.Quantity,
+            line.QuantityInBaseUom,
+            line.UnitPrice,
+            line.DiscountPct,
+            line.DiscountAmount,
+            line.TaxableBase,
+            line.TaxInclusiveTotal,
+            line.Taxes.Select(t => t.ToData()).ToList(),
+            line.VatCode,
+            line.ListPrice,
+            line.PriceListName,
+            line.Notes,
+            presentations
+        );
+}

@@ -328,4 +328,11 @@ public static class ApiResponseCodes
         /// <summary>Advertencia (no es error) de la baja: el usuario vinculado conserva membresía activa.</summary>
         public const string ActiveMembership = "ACTIVE_MEMBERSHIP";
     }
+
+    /// <summary>PEDIDOS-VENTA-V1 F1 (ADR-049) — Orden de Pedido de venta.</summary>
+    public static class SalesOrders
+    {
+        public const string InvalidState = "SALES_ORDER_INVALID_STATE";
+        public const string ReasonRequired = "SALES_ORDER_REASON_REQUIRED";
+    }
 }

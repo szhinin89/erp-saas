@@ -541,6 +541,9 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     /// <summary>CUSTOMER-ADVANCES-V1: registro y consultas (CA-F3, 4), aplicación, reversa y aplicaciones por CxC (CA-F4, 3), devolución, reversas y anulación (CA-F5, 4).</summary>
     private static readonly string[] Phase2B7CustomerAdvances = ["CustomerAdvance"];
 
+    /// <summary>PEDIDOS-VENTA-V1 F1: Órdenes de Pedido en borrador (8), documentadas desde su creación.</summary>
+    private static readonly string[] Phase2B8SalesOrders = ["SalesOrders"];
+
     /// <summary>
     /// Único controlador sin metadatos añadidos: <c>OrgConfig</c> (API pública congelada, ya cumplía).
     /// </summary>
@@ -561,6 +564,7 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
                 .. Phase2B5LotD2,
                 .. Phase2B6Employees,
                 .. Phase2B7CustomerAdvances,
+                .. Phase2B8SalesOrders,
             ]
         );
 
@@ -721,11 +725,12 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     public void El_inventario_total_no_omite_ni_duplica_operaciones()
     {
         var all = Operations().ToList();
-        all.Should().HaveCount(549);
+        all.Should().HaveCount(558);
         all.Select(o => o.Op["operationId"]!.GetValue<string>()).Should().OnlyHaveUniqueItems();
         all.Select(o => $"{o.Method} {o.Path}").Should().OnlyHaveUniqueItems();
 
-        DocumentedOperations().Should().HaveCount(545);
+        DocumentedOperations().Should().HaveCount(554);
+        OperationsOf(Phase2B8SalesOrders).Should().HaveCount(9);
         OperationsOf(Phase2B7CustomerAdvances).Should().HaveCount(11);
         OperationsOf(Phase2B6Employees).Should().HaveCount(18);
         OperationsOf(NotDocumentedControllers).Should().HaveCount(4);

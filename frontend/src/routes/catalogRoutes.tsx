@@ -1,6 +1,7 @@
 import { Route, Navigate } from "react-router-dom";
 import { lazyNamedPage } from "./lazyPage";
 import { customerAdvanceRoutes } from "./customerAdvanceRoutes";
+import { salesOrderRoutes } from "./salesOrderRoutes";
 import { SupplierCreditDetailLegacyRedirect } from "./legacyRedirects";
 
 const GeographyPage = lazyNamedPage(
@@ -480,6 +481,7 @@ export const catalogRoutes = [
     element={<AccountsReceivablePage />}
   />,
   ...customerAdvanceRoutes,
+  ...salesOrderRoutes,
   <Route
     key="suppliers-credits"
     path="/suppliers/credits"

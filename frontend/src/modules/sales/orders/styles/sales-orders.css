@@ -1,0 +1,286 @@
+/* Gestión de Ventas (Órdenes de Pedido) — solo composición propia. Campos, tablas, filtros, botones,
+   resumen, tarjeta de línea y barra de acciones reutilizan el Design System; el buscador de ítems
+   usa los estilos de Ventas. */
+
+/* ── Cabecera compacta ────────────────────────────────────────── */
+.so-header {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 2fr);
+  align-items: start;
+  gap: var(--space-3);
+}
+
+/* ── Líneas: una sola estructura; grilla en escritorio y tarjeta en pantallas reducidas ── */
+.so-lines {
+  --so-cols: 28px minmax(190px, 1fr) minmax(100px, 128px) 80px 96px 100px 128px 36px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.so-lines__header,
+.so-line__grid {
+  display: grid;
+  grid-template-columns: var(--so-cols);
+  column-gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+
+.so-lines__header {
+  border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+
+.so-lines__num {
+  text-align: right;
+}
+
+/* La tarjeta oficial aporta la estructura; aquí las filas forman una sola grilla continua. */
+.so-line.zh-line-card {
+  max-width: none;
+  overflow: visible;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.so-line.zh-line-card:last-child {
+  border-bottom-width: 0;
+}
+
+.so-line__grid {
+  grid-template-areas:
+    "index product presentation quantity price discount total delete"
+    ". notes notes notes notes notes notes notes";
+  align-items: start;
+}
+
+.so-line__index {
+  grid-area: index;
+}
+
+.so-line__product {
+  grid-area: product;
+  min-width: 0;
+}
+
+.so-line__title {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.so-line__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.so-line__warehouse {
+  flex: 0 1 220px;
+  min-width: 0;
+}
+
+.so-line__presentation {
+  grid-area: presentation;
+}
+
+.so-line__quantity {
+  grid-area: quantity;
+}
+
+.so-line__price {
+  grid-area: price;
+}
+
+.so-line__discount {
+  grid-area: discount;
+}
+
+.so-line__total {
+  grid-area: total;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.so-amount {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.table.so-lines-table th {
+  white-space: nowrap;
+}
+
+.so-line__tax {
+  font-size: var(--text-label-sm-size);
+  white-space: nowrap;
+}
+
+/* ── Desglose del documento: filas rótulo / importe, alineado al final como en Gastos ── */
+.so-totals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: min(100%, 420px);
+  margin: 0 0 0 auto;
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.so-totals__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.so-totals__row dd {
+  margin: 0;
+}
+
+.so-totals__row--grand {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+  font-weight: 600;
+}
+
+.so-line__delete {
+  grid-area: delete;
+  justify-self: end;
+}
+
+.so-line__notes {
+  grid-area: notes;
+  margin-top: var(--space-1);
+}
+
+/* Con la barra de acciones fija, el navegador deja el control enfocado por encima de ella. */
+html:has(.so-actionbar) {
+  scroll-padding-bottom: 140px;
+}
+
+/* En la grilla el encabezado nombra las columnas: los rótulos quedan solo para lectores. */
+@media (min-width: 961px) {
+  .so-line__grid .zh-field-label,
+  .so-line__total-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .so-line__total {
+    position: relative;
+  }
+}
+
+/* ── Barra de acciones del documento: oficial, fija al final del área de trabajo ── */
+.so-actionbar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  padding-block: var(--space-3);
+  background: var(--color-surface);
+}
+
+.so-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+}
+
+/* ── Listado: «Pedido» toma el espacio restante sin separar en exceso las demás columnas ── */
+.table.so-list-table th:nth-child(n + 3) {
+  width: 14%;
+}
+
+@media (max-width: 1100px) {
+  .so-header {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 960px) {
+  .so-lines__header {
+    display: none;
+  }
+
+  .so-line__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-areas:
+      "product product total delete"
+      "presentation quantity price discount"
+      "notes notes notes notes";
+    row-gap: var(--space-2);
+  }
+
+  .so-line__index {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .so-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .table.so-lines-table td:nth-child(2) {
+    min-width: 180px;
+  }
+
+  .table.so-list-table th,
+  .table.so-list-table td {
+    padding-inline: 6px;
+  }
+
+  .table.so-list-table th:nth-child(n + 3) {
+    width: auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .table.so-lines-table td:nth-child(2) {
+    min-width: 150px;
+  }
+
+  .so-actionbar {
+    gap: var(--space-2);
+    padding-block: var(--space-2);
+  }
+
+  .so-actionbar .pg-actions-info {
+    flex: none;
+    justify-content: space-between;
+    padding-block: 4px;
+  }
+
+  .so-header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .so-line__grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "product product"
+      "total delete"
+      "presentation quantity"
+      "price discount"
+      "notes notes";
+  }
+
+  .so-line__total {
+    align-items: flex-start;
+  }
+}

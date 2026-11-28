@@ -1,13 +1,13 @@
 # PEDIDOS-VENTA-V1 — Especificación funcional: Gestión de Ventas → Orden de Pedido V1
 
-**Estado: ADR-049 ACCEPTED (aprobación formal del propietario, 17/11/2026) — diseño aprobado, NO implementado; F0 PENDING / NO AUTORIZADA.**
-Diseño propuesto. **Nada de lo descrito está implementado ni autorizado para implementar.** Las decisiones DEC-01 a
-DEC-06 ya están **aprobadas por el propietario** y consolidadas aquí, y el ADR-049 está **Accepted**; la aceptación no autoriza programar. No es una SSOT: la
-SSOT funcional del módulo nace cuando exista código y pruebas
+**Estado (28/11/2026): ADR-049 ACCEPTED; F1 (pedido en Borrador y Cancelado) implementada, aceptada y pendiente de CI;
+el resto del diseño no está implementado ni autorizado.** Diseño propuesto. Las decisiones DEC-01 a DEC-06 están
+**aprobadas por el propietario** y consolidadas aquí; la aceptación del ADR no autoriza programar. No es una SSOT: la
+SSOT funcional del módulo se crea al cierre documental, solo con lo implementado y probado
 ([SSOT por módulo](../architecture/enforcement.md)). Documentos hermanos:
 [ADR-049](ADR-049-sales-order-v1-architecture.md) (arquitectura) y
 [plan de implementación](../agent/PEDIDOS-VENTA-V1-IMPLEMENTATION-PLAN-01.md) (fases).
-Estado de entrega: [STATUS](../../STATUS.md). Cola de trabajo: [WORK_QUEUE](../agent/WORK_QUEUE.md) (registra F0 como PENDING / NO AUTORIZADA).
+Estado de entrega: [STATUS](../../STATUS.md). Cola de trabajo: [WORK_QUEUE](../agent/WORK_QUEUE.md) (registra el CI y cierre pendientes de F1).
 
 ## 0. Convenciones de este documento
 
@@ -159,7 +159,7 @@ AMB-01 a AMB-03.
 | Campo | Tipo / regla |
 |---|---|
 | `TenantId`, `CompanyId`, `BranchId` | Obligatorios, desde el contexto; `BranchId` nunca viene del cliente ni cambia ([Branch Ownership Rule](../architecture/architecture.md#branch-ownership-rule-obligatoria)) |
-| Número de pedido | Correlativo interno **[VERIFICAR VER-01]** (mecanismo de numeración no comprobado) |
+| Número de pedido | `PED-00000001`, correlativo por tenant y empresa, secuencia propia transaccional ([ADR-049 §16.1](ADR-049-sales-order-v1-architecture.md#161-decisiones-del-propietario-para-f1)) |
 | Fecha del pedido | `DateOnly` (día de la empresa, `ICompanyClock`); [ADR-034](ADR-034-temporal-contract-single-source.md) |
 | Cliente | `BusinessPartner` activo con rol cliente; se guarda `CustomerId` + nombre de presentación |
 | Condición de pago | Snapshot `PaymentTermSnapshot` resuelto con el mismo servicio de borradores de factura ([ADR-033](ADR-033-payment-term-ssot-and-document-schedules.md)); AMB-02 |
@@ -181,7 +181,7 @@ Vigencia de reservas (**DEC-03 aprobada**): `expires_on` y los días aplicados s
 | Cantidad y cantidad base | `numeric(20,6)`; > 0 |
 | Precio unitario | `numeric(22,10)`; ≥ 0; resuelto con `IPricingResolver` (ADR-021); VER-03 |
 | Descuento % | `numeric(9,6)`; 0–100 |
-| Códigos IVA/ICE | Referencias del catálogo oficial; **no** se copian tarifas ni se calculan impuestos legales (TP-14) |
+| Impuestos | IVA, ICE e IRBPNR según el ítem, la responsabilidad de la empresa y el catálogo, calculados con los mecanismos de Facturación y guardados por línea (código, tarifa, base, importe). Referenciales; los legales los fija la factura ([ADR-049 §16.4](ADR-049-sales-order-v1-architecture.md#164-ampliación-tributaria-de-f1-27112026)) |
 | Observaciones | Texto libre acotado |
 
 ### 4.3 Registros de operación (libros) [PROPUESTA TP-02, TP-08, TP-17]
@@ -271,8 +271,11 @@ Las líneas de **Servicio** no tienen reserva, preparación ni entrega; cuentan 
 - **Validaciones:** §8.
 - **Efectos permitidos:** persistir el pedido en Borrador **sin reservar existencias**; editar libremente mientras
   sea Borrador. La **confirmación** establece el compromiso comercial.
-- **Efectos prohibidos:** reservar, generar Kardex, factura, CxC o contabilidad al guardar un borrador; calcular
-  impuestos legales (los fija la factura al autorizar; TP-14).
+- **Impuestos:** el pedido muestra subtotal, descuento, base por tarifa, cada impuesto y el **total con impuestos
+  (referencial)**, calculados solo por el backend; lo guardado no se recalcula al consultar ni al cancelar. Un cálculo
+  rechazado o incompleto no se guarda.
+- **Efectos prohibidos:** reservar, generar Kardex, factura, CxC o contabilidad al guardar un borrador; fijar valores
+  fiscales (los fija la factura al autorizar; TP-14).
 - **Errores:** §17. **Concurrencia:** `RowVersion` en la edición; conflicto ⇒ 409 con recarga.
 - **Pruebas:** AT-COM-01 a AT-COM-03 (F1).
 
@@ -319,7 +322,7 @@ cantidad base `q_v`, estado `Consumed`) y se suman por línea de pedido `L`:
 | Preparado pendiente de entrega | `Pp = max(0, P − D)` |
 | Entregable restante por vínculo | `E_v = max(0, H_v − Dv_v − D_v − Rg_in_v)`; `E = Σ E_v` |
 | Entrega sin respaldo fiscal | `Esr_v = max(0, D_v − H_v − Rg_out_v)`; `Esr = Σ Esr_v` (la entrega histórica supera lo hoy habilitado y no está regularizada) |
-| Total referencial del pedido | `Σ importes de líneas de factura vinculadas vigentes + Σ (saldo × precio vigente × (1 − desc%))`, sin impuestos; el saldo editable cumple `S = 0` |
+| Total con impuestos (referencial) | `Σ totales de línea de factura vinculadas vigentes + Σ total con impuestos del saldo`, calculado como en la factura (base = `Q × precio × (1 − desc%)` más ICE, IVA e IRBPNR); el saldo editable cumple `S = 0` |
 
 **Reporte del pedido:** se muestran **ambos hechos sin contradicción**: lo históricamente facturado (`Ih`) y el estado
 vigente de sus comprobantes (`I`, `Ia`, `H`).
@@ -590,7 +593,8 @@ línea; para corregir se libera primero la selección con la operación de **§1
   vigente). Quedan bloqueados: cliente, líneas (ítem, cantidad, presentación, precio, descuento, bodega) y condición
   de pago. Las observaciones del documento y el vencimiento se tratan como AMB-08.
 - **Impuestos:** los fija el proceso oficial al autorizar (`AuthorizeSalesInvoiceHandler` recalcula con el catálogo
-  vigente); el pedido no los congela.
+  vigente); los guardados en el pedido son referenciales. Si la factura difiere del pedido en valores comerciales o
+  tributarios, se muestran las diferencias y se exige confirmación (DT-2).
 - **Pruebas:** AT-FAC-02a a AT-FAC-02d (F5).
 
 ### 12.3 PV-FAC-03 — Facturación oficial [APROBADO]
@@ -908,7 +912,7 @@ facturación parcial **y** cancelación; no es Cancelado.
 | 7.2 Reducir cantidad 20→15 (motivo) | 15 | 7 | 8 | 0 | 8 | 0 | 0 | 0 | 14 | 7 | ninguno | ninguno |
 
 7.1: el saldo comercial es 12 uds; valor de referencia `12 × 11.00 × (1 − 0.05) = 125.40` (`132.00 − 6.60`); total
-referencial `80.00 + 125.40 = 205.40` sin impuestos; el historial guarda valores anteriores y nuevos. 7.2: `Q ≥ I + S + X
+base referencial `80.00 + 125.40 = 205.40` antes de impuestos; el historial guarda valores anteriores y nuevos. 7.2: `Q ≥ I + S + X
 = 8`; como `R = 12 > Q − X − I = 7`, se libera 5 como parte de la edición (`F = 15 − 0 − 8 − 7 = 0`); `P = 8 ≤ 8 + 7`.
 Lateral: con `S = 4` en la línea (borrador sin autorizar) la edición se rechaza `…LINE_HAS_ACTIVE_SELECTION`.
 
@@ -1275,6 +1279,11 @@ Son interpretaciones de trabajo, **no decisiones definitivas**; el propietario p
 | AMB-11 | Vigencia al completar o extender (DEC-03) | Completar no modifica el vencimiento vigente; extender aplica a las reservas vigentes del pedido |
 
 ### B.5 Contratos técnicos pendientes (`VER`) — se comprueban en la Fase 0 del plan
+
+**Registro 27/11/2026:** verificación estática de F0 y decisiones de F1 (D-1 A: precio y descuento se validan al guardar y
+se revalidarán al facturar; D-2 B: búsqueda de ítems propia del pedido; número `PED-00000001` por tenant y empresa) en
+[ADR-049 §16](ADR-049-sales-order-v1-architecture.md#16-registro-de-f0-y-f1-27112026). La tabla conserva el enunciado
+original de cada verificación.
 
 No son nuevas decisiones comerciales: cada una verifica cómo implementar una regla ya aprobada.
 

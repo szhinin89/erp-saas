@@ -1,5 +1,5 @@
 ﻿{
-    "generated":  "2026-11-27 16:37:31",
+    "generated":  "2026-11-28 09:02:51",
     "source":  "architecture-progress.json, modules.json, domains.json, database-analysis.json, migration-analysis.json, frontend-analysis.json, backend-analysis.json",
     "method":  {
                    "layerToStage":  "Contiguous-window search over stages[] (real array order); a window is a candidate only if its average pct exactly equals the already-published layers[].pct. If multiple window sizes match, the largest is preferred (a multi-stage exact match is far less likely to be coincidental than a single-stage one); accepted as verified only if that largest match is unique. Ambiguous cases are reported (candidateCount) instead of guessed.",
@@ -103,7 +103,7 @@
                        "migrations":  null,
                        "frontendStats":  {
                                              "statistics":  {
-                                                                "SourceFiles":  1382,
+                                                                "SourceFiles":  1400,
                                                                 "Pages":  0,
                                                                 "Components":  157,
                                                                 "Hooks":  10,
@@ -431,10 +431,10 @@
 
                                          ],
                        "databaseStats":  {
-                                             "DbContext":  425,
-                                             "DbSets":  213,
-                                             "EntityConfigurations":  225,
-                                             "Repositories":  614,
+                                             "DbContext":  429,
+                                             "DbSets":  218,
+                                             "EntityConfigurations":  230,
+                                             "Repositories":  623,
                                              "Migrations":  3
                                          },
                        "migrations":  {
@@ -443,17 +443,17 @@
                                                              {
                                                                  "name":  "ErpDbContextModelSnapshot",
                                                                  "modified":  "2026-11-26 20:26:41",
-                                                                 "sizeKB":  998.32
+                                                                 "sizeKB":  1022.04
                                                              },
                                                              {
                                                                  "name":  "20261101012214_InitialProductionBaseline.Designer",
                                                                  "modified":  "2026-11-26 20:26:41",
-                                                                 "sizeKB":  998.45
+                                                                 "sizeKB":  1022.16
                                                              },
                                                              {
                                                                  "name":  "20261101012214_InitialProductionBaseline",
                                                                  "modified":  "2026-11-26 20:26:41",
-                                                                 "sizeKB":  754.77
+                                                                 "sizeKB":  772.85
                                                              }
                                                          ]
                                       },

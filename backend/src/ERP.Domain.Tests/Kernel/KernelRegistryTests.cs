@@ -616,6 +616,36 @@ public sealed class KernelRegistryTests
     }
 
     [Fact]
+    public void Navigation_sales_orders_has_its_own_permissions_and_does_not_alter_billing()
+    {
+        // PEDIDOS-VENTA-V1 F1: «Gestión de Ventas» bajo el grupo Ventas, con permisos propios.
+        var navigation = KernelRegistry.Navigation;
+        var operation = navigation.Single(n => n.RoutePath == "/sales/operation-group");
+        var orders = navigation.Single(n => n.RoutePath == "/sales/orders");
+
+        orders.GroupCode.Should().Be("sales");
+        orders.ParentItemId.Should().Be(operation.Id);
+        orders.LabelKey.Should().Be("app.nav.item.sales.orders");
+        orders.PermissionKey.Should().Be(ERP.Domain.Kernel.Permissions.SalesOrderPermissions.View);
+        orders.RelatedActionPermissionKeys.Should()
+            .Equal("sales.orders.create", "sales.orders.update");
+        operation.PermissionKeysAnyJson.Should()
+            .Contain("sales.view").And.Contain("sales.orders.view");
+        KernelRegistry.Permissions.Where(p => p.StartsWith("sales.orders.", StringComparison.Ordinal))
+            .Should()
+            .BeEquivalentTo(
+                ["sales.orders.view", "sales.orders.create", "sales.orders.update"],
+                "las claves de fases posteriores no se declaran todavía");
+        KernelRegistry.AssignablePermissionKeys.Should()
+            .Contain(["sales.orders.view", "sales.orders.create", "sales.orders.update"]);
+
+        var invoices = navigation.Single(n => n.RoutePath == "/sales");
+        invoices.PermissionKey.Should().Be(ERP.Domain.Kernel.Permissions.SalesPermissions.View);
+        invoices.RelatedActionPermissionKeys.Should()
+            .NotContain(k => k.StartsWith("sales.orders.", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Navigation_sales_group_follows_operacion_reportes_order()
     {
         // NAV-CONSOLIDATION-A01: sales configuration is removed with its only child.

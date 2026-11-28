@@ -2,9 +2,10 @@
 
 Estado: **Accepted** — aprobación formal del propietario registrada el **17/11/2026**.
 Las decisiones DEC-01 a DEC-06 (y OPS-01) fueron aprobadas por el propietario y están consolidadas aquí. **La aceptación
-del ADR aprueba el diseño; no autoriza código, endpoints, migraciones, permisos, cambios en módulos FROZEN/CLOSED ni
-ejecución alguna.** El diseño **no está implementado**. **Ninguna fase de implementación está autorizada** (F0 figura en
-la cola como PENDING / NO AUTORIZADA); cada fase requiere autorización expresa del propietario, con su lista exacta de rutas.
+del ADR aprueba el diseño; no autoriza fases:** cada una requiere autorización expresa con su lista exacta de rutas.
+Al 28/11/2026: F0 evaluada como **verificación estática**; **F1 implementada y aceptada por el propietario, pendiente de
+CI para su cierre formal** ([§16](#16-registro-de-f0-y-f1-27112026)); F2–F9 no autorizadas ni implementadas. Las secciones §1–§15
+conservan el análisis a la fecha de aprobación.
 
 Este ADR conserva el porqué de la arquitectura; el comportamiento funcional está en la
 [especificación](PEDIDOS-VENTA-V1-FUNCTIONAL-SPEC-01.md) (diseño propuesto, no SSOT) y el orden de trabajo en el
@@ -139,7 +140,7 @@ condicionan, pero no las convierten en aprobadas.
 | TP-11 | Cierre **evaluado por el sistema** tras cada operación; Cerrado y Cancelado terminales (DEC-05 B1: un pedido Cerrado se conserva) | Calculado desde operaciones reales |
 | TP-12 | **Catorce** claves `sales.orders.*` propuestas en un `SalesOrderPermissions` nuevo (las doce del encargo más liberar selección y regularizar incidencias) | Convención `modulo.recurso.accion`; no toca `SalesPermissions` ni `sales.update`; **no se modifica el catálogo real** |
 | TP-13 | `[NavItem]` hijo del grupo Ventas, `/sales/orders`, `SortOrder` 5, `LabelKey app.nav.item.sales.orders` | Sin renombrar ni mover Facturas ni Devoluciones |
-| TP-14 | Totales del pedido **referenciales**; los impuestos legales los fija la factura al autorizar | Evita un segundo motor de impuestos |
+| TP-14 | Totales del pedido **referenciales**; los valores legales los fija la factura al autorizar. Desde el 27/11/2026 incluyen impuestos calculados con los mecanismos de Facturación ([§16.4](#164-ampliación-tributaria-de-f1-27112026)) | Sin segundo motor de impuestos |
 | TP-15 | Campos editables de una factura con origen: pagos, cronograma de cobro y fecha de emisión | Datos legales/fiscales/de cobro; requiere revisión (AMB-08) |
 | TP-16 | Orden de locks: **pedido primero**, luego el canónico existente. **No está validado**: la Fase 0 debe demostrar la compatibilidad con autorización, secuenciales, stock y reintentos | Evita deadlocks si se confirma; sin evidencia no se fija |
 | TP-17 | Preparación, entrega, cancelación y vínculos como **libros append-only** por línea | Historial completo, sin DELETE |
@@ -380,7 +381,7 @@ Ninguna excepción adicional está aprobada. Una incompatibilidad no autoriza a 
 
 | ID | Qué debe comprobarse |
 |---|---|
-| VER-01 a VER-10 | Ver especificación, Anexo B.4 |
+| VER-01 a VER-10 | Ver especificación, Anexo B.5; resultado de la verificación estática en [§16.2](#162-verificación-estática-f0) |
 | **VER-11** | Sección, key, validador y resolver donde vive la vigencia en días (H-25), y cómo evitar superar el techo de ADR-046 (H-26) |
 | **VER-12** | Contratos oficiales de cada modalidad de regularización distinta de la refacturación (devolución física contra factura anulada, ajuste de existencias, recuperación de habilitación) |
 | **VER-13** | Que la regla `Quantity_after ≥ ReservedQuantity`, la excepción del consumo propio y los cuatro casos de §5.1 son implementables en el punto central **bajo el lock** sin alterar ADR-041 ni su valoración; confirmar los puntos de integración de §5.1 (`ApplyKardexMovement` línea 75 y `PendingMovement`/`AppendMovementAsync`) y la elegibilidad de productos no reservables |
@@ -424,6 +425,79 @@ Ninguna excepción adicional está aprobada. Una incompatibilidad no autoriza a 
 6. Antes de crear UI: auditoría de reutilización (plantillas revisadas, componentes a reutilizar y justificación).
 7. Cada fase cierra con pruebas focalizadas (PostgreSQL real para concurrencia/scope/locks), guardrails de la fase,
    gate del propietario, staging y commit del propietario ([flujo por fase](../architecture/enforcement.md#flujo-obligatorio-del-agente-por-fase)).
+
+## 16. Registro de F0 y F1 (27/11/2026)
+
+### 16.1 Decisiones del propietario para F1
+
+| ID | Aprobado |
+|---|---|
+| **D-1** | Opción A: el pedido aplica al guardar las reglas vigentes de precio y descuento; la facturación futura revalidará; los valores guardados nunca se modifican al consultarlos |
+| **D-2** | Opción B: búsqueda de ítems propia del pedido en `SalesOrdersController` con permiso de pedidos; no se concede `sales.view` |
+| **Numeración** | `PED-00000001`, correlativo por tenant y empresa, sin punto de emisión ni reinicio por sucursal o año; transaccional, inmutable y nunca reutilizado; secuencia propia, sin `MAX+1` ni cambios en ADR-019 ni en las secuencias SRI. Resuelve VER-01 y agrega `sales_order_sequences` al §8 |
+| **A-1** | Extraer la resolución de presentación a `SalesLinePackagingResolver.cs` y, por ampliación puntual, las dos validaciones comerciales a `SalesLineCommercialRules.cs`: implementación única compartida con Facturación, sin cambiar validaciones, cálculos, redondeos, mensajes ni códigos |
+| **A-2** | `WarehouseRepository.HasDocumentReferencesAsync` considera las líneas de pedido |
+| **A-3** | Integrar solo `sales_orders`, `sales_order_lines`, `sales_order_audits` y `sales_order_sequences` en la baseline única |
+| **A-4** | `SalesModule.cs`, `SalesOrderPermissions.cs` y `KernelRegistryTests.cs`: solo `sales.orders.view/create/update` y menú «Gestión de Ventas»; sin cambiar `KernelRegistry` ni conceder permisos automáticamente |
+
+### 16.2 Verificación estática F0
+
+Lectura de código sin ejecutar pruebas, build ni base de datos: «confirmado» significa demostrado por código.
+
+| VER | Resultado |
+|---|---|
+| 01 | Las secuencias de ADR-019 exigen punto de emisión: incompatibles; resuelto con secuencia propia |
+| 02 | `ElectronicDocument.CurrentState` basta; Ventas no tiene anulación SRI y una anulación externa no se reflejaría |
+| 03 | `CreateSalesDraft` acepta el precio recibido y solo valida piso y descuento contra valores vigentes (D-1) |
+| 04 | La bandera `readOnly` actual no sirve para el bloqueo comercial: F5 necesita una bandera separada |
+| 05 | La captura del secuencial participa de la transacción ambiente |
+| 06 | El reintento recarga `CurrentStock` y no restaura reservas ni vínculos modificados fuera del movimiento |
+| 07 | Permisos y menú derivan de `[NavItem]`; no se modifica `KernelRegistry` |
+| 08 | No demostrada; hipótesis: carrera de la propia prueba |
+| 09 | Cantidad, precio de venta, porcentaje y factor se toman de `CompanyPrecisionPolicy` |
+| 10 | No existe lista de alcance del congelamiento de Inventario; la delimita la lista de F2 |
+| 11 | Mecanismo disponible; hace falta una lectura sin valor por defecto. H-26 y R-15 están desactualizados: rige el límite de 150 líneas |
+| 12 | M2 y M4 incompatibles hoy; M3 no demostrable: siguen bloqueadas |
+| 13 | Implementable en el punto central bajo lock; demostración pendiente en F2 |
+| 14 | Procedimiento confirmado; ejecutado en F1 sobre PostgreSQL desechable |
+
+**Incompatibilidades técnicas:** TP-03 (el guardado del borrador de factura recrea las líneas y cambia sus ID), TP-05
+(un servicio externo no sobrevive al reintento) y precedencia del secuencial en F2/F3 (el rechazo central de stock
+llegaría después de capturar el número). **TP-03, TP-05, TP-11 y TP-16 siguen sin resolver.**
+
+### 16.3 Contratos y experimentos pendientes para fases posteriores
+
+- **F2:** protección central del §5.1 para todo egreso que deje la existencia física bajo la reserva, aunque siga
+  positiva; manejo del secuencial antes de activar reservas; método de consumo propio.
+- **F3:** vigencia por empresa sin valor predeterminado silencioso.
+- **F5:** conservar los ID de línea del borrador con origen (TP-03) y bloqueo comercial; TP-15/AMB-08.
+- **F6:** TP-16 y elección T1/T2 con evidencia; experimentos E-1 (CI-1201), E-2 (concurrencia T2 frente a transacción
+  tardía) y E-3 (pérdida de la reserva en el reintento).
+- **F8:** modalidades M2–M4 bloqueadas.
+
+### 16.4 Ampliación tributaria de F1 (27/11/2026)
+
+| ID | Aprobado por el propietario |
+|---|---|
+| **DT-1** | El total se denomina «Total con impuestos (referencial)» |
+| **DT-2** | Al facturar se presentan las diferencias comerciales y tributarias respecto del pedido y se exige confirmación (se implementa en F5/F6) |
+| **DT-3** | El backend es la única autoridad del cálculo; la pantalla no calcula impuestos |
+| **DT-4** | Se persisten fotografías tributarias por línea |
+| **DT-5** | No se recrea la base del propietario; las pruebas usan PostgreSQL desechable |
+
+- **Mecanismo:** `SalesLineTaxResolver` y `SalesItemSpecialTaxCodes` (extraídos del borrador de factura, compartidos) y
+  `SriTaxCalculator`. El pedido calcula sobre una línea de factura transitoria, nunca persistida; no tiene fórmulas
+  propias. Precios sin impuestos; base = cantidad × precio − descuento; total = suma de líneas redondeadas.
+- **Persistencia:** `sales_order_line_taxes` y, en la línea, `discount_amount`, `taxable_base` y `tax_inclusive_total`
+  (reemplazan `ice_code`), dentro de la baseline única. La cabecera no guarda totales. Consultar y cancelar no
+  recalculan; guardar y editar sí, con la configuración vigente.
+- **F3:** confirmar conserva los valores guardados, sin recalcular.
+- **F5:** el borrador de factura se calcula con la configuración vigente; antes de continuar se comparan pedido y
+  factura y se exige confirmación (DT-2). El pedido no se reescribe. La facturación parcial puede diferir en centavos
+  por el redondeo por línea.
+- **F6:** la autorización conserva su comportamiento: recalcula IVA e ICE porcentual con el catálogo activo y mantiene el
+  ICE específico y el IRBPNR del borrador; una diferencia respecto de lo confirmado debe mostrarse antes de autorizar.
+- **F8:** el total referencial combina lo facturado vigente y el saldo, ambos con impuestos.
 
 ## Referencias
 

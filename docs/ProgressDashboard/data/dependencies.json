@@ -1,5 +1,5 @@
 ﻿{
-    "generated":  "2026-11-27 16:37:22",
+    "generated":  "2026-11-28 09:02:46",
     "source":  "Static scan of backend/src/ERP.Application/Modules, ERP.Domain/Modules, ERP.Infrastructure (using ERP.* directives) + git log authorship per module folder",
     "method":  {
                    "edgeDetection":  "Regex match on \u0027using ERP.(Application|Domain|Infrastructure).(Modules.)?\u003cName\u003e\u0027 per .cs line; edge kept only if \u003cName\u003e matches an existing modules.json id",
@@ -294,12 +294,12 @@
                   },
                   {
                       "id":  "Sales",
-                      "filesScanned":  90,
+                      "filesScanned":  111,
                       "fanIn":  8,
                       "fanOut":  17,
                       "coupling":  25,
                       "instability":  0.68,
-                      "cohesionApprox":  0.375,
+                      "cohesionApprox":  0.384,
                       "busFactor":  2,
                       "isolated":  false,
                       "dependsOn":  [
@@ -1251,13 +1251,13 @@
                   {
                       "from":  "Sales",
                       "to":  "SriCatalogs",
-                      "referenceCount":  8,
+                      "referenceCount":  10,
                       "evidence":  [
+                                       "backend/src/ERP.Application/Modules/Sales/Services/SalesLineTaxResolver.cs",
                                        "backend/src/ERP.Application/Modules/Sales/Services/SalesReturnCreditNoteDataProvider.cs",
                                        "backend/src/ERP.Application/Modules/Sales/UseCases/PaymentMethodUseCases.cs",
                                        "backend/src/ERP.Application/Modules/Sales/UseCases/SalesDraftUseCases.cs",
-                                       "backend/src/ERP.Domain/Modules/Sales/Entities/SalesInvoice.cs",
-                                       "backend/src/ERP.Domain/Modules/Sales/Entities/SalesInvoiceDetail.cs"
+                                       "backend/src/ERP.Domain/Modules/Sales/Entities/SalesInvoice.cs"
                                    ]
                   },
                   {
@@ -1618,13 +1618,13 @@
                   {
                       "from":  "Sales",
                       "to":  "Pricing",
-                      "referenceCount":  7,
+                      "referenceCount":  11,
                       "evidence":  [
+                                       "backend/src/ERP.Application/Modules/Sales/Services/SalesOrderLineBuilder.cs",
+                                       "backend/src/ERP.Application/Modules/Sales/Services/SalesOrderLineBuilder.cs",
                                        "backend/src/ERP.Application/Modules/Sales/UseCases/InvoiceItemSearchUseCases.cs",
                                        "backend/src/ERP.Application/Modules/Sales/UseCases/InvoiceItemSearchUseCases.cs",
-                                       "backend/src/ERP.Application/Modules/Sales/UseCases/SalesDraftUseCases.cs",
-                                       "backend/src/ERP.Application/Modules/Sales/UseCases/SalesDraftUseCases.cs",
-                                       "backend/src/ERP.Application/Modules/Sales/UseCases/GetSalesItemPricing/GetSalesItemPricingQueryHandler.cs"
+                                       "backend/src/ERP.Application/Modules/Sales/UseCases/SalesDraftUseCases.cs"
                                    ]
                   },
                   {
@@ -1654,7 +1654,7 @@
                   {
                       "from":  "Sales",
                       "to":  "Company",
-                      "referenceCount":  22,
+                      "referenceCount":  25,
                       "evidence":  [
                                        "backend/src/ERP.Application/Modules/Sales/Services/ElectronicSalesInvoiceEmissionStrategy.cs",
                                        "backend/src/ERP.Application/Modules/Sales/Services/ElectronicSalesInvoiceEmissionStrategy.cs",
@@ -2590,13 +2590,13 @@
                   {
                       "from":  "Sales",
                       "to":  "Purchases",
-                      "referenceCount":  7,
+                      "referenceCount":  8,
                       "evidence":  [
                                        "backend/src/ERP.Application/Modules/Sales/Services/SalesInvoiceElectronicDocumentDataProvider.cs",
+                                       "backend/src/ERP.Application/Modules/Sales/Services/SalesLineTaxResolver.cs",
                                        "backend/src/ERP.Application/Modules/Sales/Services/SalesReturnCreditNoteDataProvider.cs",
                                        "backend/src/ERP.Application/Modules/Sales/UseCases/SalesDraftUseCases.cs",
-                                       "backend/src/ERP.Application/Modules/Sales/UseCases/SalesReturnDraftUseCases.cs",
-                                       "backend/src/ERP.Application/Modules/Sales/UseCases/GetSalesItemPricing/GetSalesItemPricingQueryHandler.cs"
+                                       "backend/src/ERP.Application/Modules/Sales/UseCases/SalesReturnDraftUseCases.cs"
                                    ]
                   },
                   {
@@ -2804,13 +2804,13 @@
                   {
                       "from":  "Sales",
                       "to":  "Audit",
-                      "referenceCount":  7,
+                      "referenceCount":  11,
                       "evidence":  [
+                                       "backend/src/ERP.Application/Modules/Sales/EventHandlers/SalesOrderAuditHandler.cs",
                                        "backend/src/ERP.Application/Modules/Sales/EventHandlers/SalesReturnAuditHandler.cs",
                                        "backend/src/ERP.Application/Modules/Sales/EventHandlers/SalesReturnAuditHandler.cs",
-                                       "backend/src/ERP.Domain/Modules/Sales/Entities/SalesReturnAudit.cs",
-                                       "backend/src/ERP.Domain/Modules/Sales/Events/SalesInvoiceCancelledEvent.cs",
-                                       "backend/src/ERP.Domain/Modules/Sales/Events/SalesReturnAuthorizedEvent.cs"
+                                       "backend/src/ERP.Application/Modules/Sales/UseCases/SalesOrderQueryUseCases.cs",
+                                       "backend/src/ERP.Domain/Modules/Sales/Entities/SalesOrderAudit.cs"
                                    ]
                   },
                   {
@@ -2877,13 +2877,13 @@
                   {
                       "from":  "Sales",
                       "to":  "Configuration",
-                      "referenceCount":  6,
+                      "referenceCount":  10,
                       "evidence":  [
                                        "backend/src/ERP.Application/Modules/Sales/Services/SalesInvoiceElectronicDocumentDataProvider.cs",
+                                       "backend/src/ERP.Application/Modules/Sales/Services/SalesLineCommercialRules.cs",
+                                       "backend/src/ERP.Application/Modules/Sales/Services/SalesOrderLineBuilder.cs",
                                        "backend/src/ERP.Application/Modules/Sales/Services/SalesReturnCreditNoteDataProvider.cs",
-                                       "backend/src/ERP.Application/Modules/Sales/UseCases/AuthorizeSalesUseCases.cs",
-                                       "backend/src/ERP.Application/Modules/Sales/UseCases/SalesDiscountUseCases.cs",
-                                       "backend/src/ERP.Application/Modules/Sales/UseCases/SalesDraftUseCases.cs"
+                                       "backend/src/ERP.Application/Modules/Sales/UseCases/AuthorizeSalesUseCases.cs"
                                    ]
                   },
                   {
@@ -2992,13 +2992,13 @@
                   {
                       "from":  "Sales",
                       "to":  "Common",
-                      "referenceCount":  59,
+                      "referenceCount":  80,
                       "evidence":  [
+                                       "backend/src/ERP.Application/Modules/Sales/SalesOrderMapper.cs",
                                        "backend/src/ERP.Application/Modules/Sales/Communications/SalesElectronicDocumentCommunicationContributor.cs",
+                                       "backend/src/ERP.Application/Modules/Sales/EventHandlers/SalesOrderAuditHandler.cs",
                                        "backend/src/ERP.Application/Modules/Sales/Services/SalesCreditRequirementPolicy.cs",
-                                       "backend/src/ERP.Application/Modules/Sales/Services/SalesInvoiceElectronicDocumentDataProvider.cs",
-                                       "backend/src/ERP.Application/Modules/Sales/Services/SalesInvoiceElectronicDocumentDataProvider.cs",
-                                       "backend/src/ERP.Application/Modules/Sales/Services/SalesReturnCreditNoteDataProvider.cs"
+                                       "backend/src/ERP.Application/Modules/Sales/Services/SalesInvoiceElectronicDocumentDataProvider.cs"
                                    ]
                   },
                   {
@@ -3016,12 +3016,13 @@
                   {
                       "from":  "Sales",
                       "to":  "Companies",
-                      "referenceCount":  4,
+                      "referenceCount":  8,
                       "evidence":  [
+                                       "backend/src/ERP.Application/Modules/Sales/Services/SalesOrderLineBuilder.cs",
+                                       "backend/src/ERP.Application/Modules/Sales/Services/SalesOrderLineBuilder.cs",
                                        "backend/src/ERP.Application/Modules/Sales/UseCases/SalesDraftUseCases.cs",
                                        "backend/src/ERP.Application/Modules/Sales/UseCases/SalesDraftUseCases.cs",
-                                       "backend/src/ERP.Application/Modules/Sales/UseCases/SalesReturnDraftUseCases.cs",
-                                       "backend/src/ERP.Application/Modules/Sales/UseCases/PreviewSalesRepricing/PreviewSalesRepricingQueryHandler.cs"
+                                       "backend/src/ERP.Application/Modules/Sales/UseCases/SalesOrderCalculationUseCases.cs"
                                    ]
                   },
                   {
@@ -3088,11 +3089,13 @@
                   {
                       "from":  "Sales",
                       "to":  "Items",
-                      "referenceCount":  3,
+                      "referenceCount":  10,
                       "evidence":  [
-                                       "backend/src/ERP.Application/Modules/Sales/UseCases/SalesDraftUseCases.cs",
-                                       "backend/src/ERP.Application/Modules/Sales/UseCases/SalesDraftUseCases.cs",
-                                       "backend/src/ERP.Application/Modules/Sales/UseCases/GetSalesItemPricing/GetSalesItemPricingQueryHandler.cs"
+                                       "backend/src/ERP.Application/Modules/Sales/Services/SalesLinePackagingResolver.cs",
+                                       "backend/src/ERP.Application/Modules/Sales/Services/SalesLineTaxResolver.cs",
+                                       "backend/src/ERP.Application/Modules/Sales/Services/SalesOrderLineBuilder.cs",
+                                       "backend/src/ERP.Application/Modules/Sales/Services/SalesOrderLineBuilder.cs",
+                                       "backend/src/ERP.Application/Modules/Sales/UseCases/SalesDraftUseCases.cs"
                                    ]
                   },
                   {
@@ -3259,13 +3262,13 @@
                   {
                       "from":  "Sales",
                       "to":  "Inventory",
-                      "referenceCount":  8,
+                      "referenceCount":  11,
                       "evidence":  [
+                                       "backend/src/ERP.Application/Modules/Sales/Services/SalesOrderLineBuilder.cs",
                                        "backend/src/ERP.Application/Modules/Sales/UseCases/AuthorizeSalesReturnUseCases.cs",
                                        "backend/src/ERP.Application/Modules/Sales/UseCases/AuthorizeSalesReturnUseCases.cs",
                                        "backend/src/ERP.Application/Modules/Sales/UseCases/AuthorizeSalesUseCases.cs",
-                                       "backend/src/ERP.Application/Modules/Sales/UseCases/AuthorizeSalesUseCases.cs",
-                                       "backend/src/ERP.Application/Modules/Sales/UseCases/CancelSalesUseCases.cs"
+                                       "backend/src/ERP.Application/Modules/Sales/UseCases/AuthorizeSalesUseCases.cs"
                                    ]
                   },
                   {

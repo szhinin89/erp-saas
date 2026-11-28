@@ -1,6 +1,6 @@
 # Mapa de menú ERP — SSOT de navegación
 
-**Tickets:** MAPA-MENU-ERP-SSOT-01, URLS-MENU-ALIGNMENT-01, NAV-CONSOLIDATION-A01, NAV-COVERAGE-H1..H4 · **Actualizado:** 2026-11-25
+**Tickets:** MAPA-MENU-ERP-SSOT-01, URLS-MENU-ALIGNMENT-01, NAV-CONSOLIDATION-A01, NAV-COVERAGE-H1..H4 · **Actualizado:** 2026-11-27
 
 Fuente de verdad **ejecutable** del menú: `backend/src/ERP.Domain/Kernel/Modules/*.cs`
 (atributos `[Module]`/`[NavItem]`, leídos por reflexión en `KernelRegistry`). Este documento es
@@ -85,6 +85,7 @@ Inventario                                  [Module("inventory")]
 
 Ventas                                      [Module("sales")]
 ├─ Ventas
+│  ├─ Gestión de Ventas                     /sales/orders
 │  ├─ Facturas y punto de venta             /sales
 │  └─ Devoluciones de venta                 /sales/returns
 └─ Reportes
@@ -240,6 +241,10 @@ Compras/Inventario/Contabilidad.
   `/finance/customer-advances` y el detalle `/finance/customer-advances/:id`, que no es un `[NavItem]` y hereda el
   acceso de la lista. La categoría «Cuentas por cobrar» es visible con `sales.view` o `finance.view`.
 
+- Rutas nuevas en PEDIDOS-VENTA-V1 F1 (sin URL anterior; no aplican redirects): `/sales/orders` y su alta, detalle y
+  edición (`/new`, `/:id`, `/:id/edit`), que no son `[NavItem]` y heredan el acceso de la lista. Requieren
+  `sales.orders.view`; `sales.view` no las concede. La categoría «Ventas» es visible con cualquiera de los dos.
+
 - Ruta nueva en BANK-CATALOG-01 (pantalla nueva, sin URL anterior — no aplica redirect legacy):
   `/settings/catalogs/banks`.
 
@@ -345,3 +350,5 @@ por el botón de Inicio del header, nunca desde el launcher de módulos.
   `SortOrder` 10 (primero en Empresa). El historial usa los nombres vigentes.
 - **2026-11-25 — EMP-E7**: módulo Empleados (`SortOrder` 25, entre Proveedores y Compras) con «Empleados» y «Catálogos
   laborales»; comportamiento en [employees.md](../architecture/employees.md).
+- **2026-11-27 — PEDIDOS-VENTA-V1 F1**: Ventas → Ventas → «Gestión de Ventas» (`/sales/orders`, `SortOrder` 5), sin
+  renombrar ni mover Facturas ni Devoluciones.

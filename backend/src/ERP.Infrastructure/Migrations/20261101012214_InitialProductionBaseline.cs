@@ -11941,6 +11941,300 @@ namespace ERP.Infrastructure.Migrations
                 table: "customer_advances",
                 columns: new[] { "tenant_id", "company_id", "customer_id" });
 
+            migrationBuilder.CreateTable(
+                name: "sales_order_audits",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    company_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    branch_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    order_number = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    total_amount = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
+                    previous_snapshot = table.Column<string>(type: "jsonb", nullable: true),
+                    new_snapshot = table.Column<string>(type: "jsonb", nullable: false),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    entity_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    action = table.Column<string>(type: "character varying(80)", maxLength: 80, nullable: false),
+                    user_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    user_name = table.Column<string>(type: "character varying(254)", maxLength: 254, nullable: false),
+                    occurred_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    correlation_id = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    request_id = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    source = table.Column<int>(type: "integer", nullable: false),
+                    reason = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_sales_order_audits", x => x.id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "sales_order_sequences",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    company_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    current_seq = table.Column<int>(type: "integer", nullable: false),
+                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_sales_order_sequences", x => x.id);
+                    table.CheckConstraint("chk_sales_order_sequences_current_seq_positive", "\"current_seq\" >= 1");
+                    table.ForeignKey(
+                        name: "FK_sales_order_sequences_company_company_id",
+                        column: x => x.company_id,
+                        principalTable: "company",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "sales_orders",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    company_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    branch_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    order_number = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    order_date = table.Column<DateOnly>(type: "date", nullable: false),
+                    customer_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    customer_name = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: false),
+                    customer_tax_id = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
+                    payment_term_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    payment_term_name = table.Column<string>(type: "character varying(120)", maxLength: 120, nullable: false),
+                    payment_term_installments = table.Column<int>(type: "integer", nullable: false),
+                    payment_term_days_between = table.Column<int>(type: "integer", nullable: false),
+                    notes = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
+                    status = table.Column<int>(type: "integer", nullable: false),
+                    cancelled_reason = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    cancelled_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    cancelled_by = table.Column<Guid>(type: "uuid", nullable: true),
+                    client_request_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    request_payload_hash = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    created_by = table.Column<Guid>(type: "uuid", nullable: false),
+                    updated_by = table.Column<Guid>(type: "uuid", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_sales_orders", x => x.id);
+                    table.CheckConstraint("chk_sales_orders_cancellation", "(\"status\" = 4) = (\"cancelled_reason\" IS NOT NULL AND \"cancelled_at\" IS NOT NULL AND \"cancelled_by\" IS NOT NULL)");
+                    table.CheckConstraint("chk_sales_orders_status", "\"status\" IN (1, 4)");
+                    table.ForeignKey(
+                        name: "FK_sales_orders_branches_branch_id",
+                        column: x => x.branch_id,
+                        principalTable: "branches",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_sales_orders_company_company_id",
+                        column: x => x.company_id,
+                        principalTable: "company",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_sales_orders_master_business_partners_customer_id",
+                        column: x => x.customer_id,
+                        principalTable: "master_business_partners",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_sales_orders_master_payment_terms_payment_term_id",
+                        column: x => x.payment_term_id,
+                        principalTable: "master_payment_terms",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "sales_order_lines",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    company_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    branch_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    order_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    sort_order = table.Column<int>(type: "integer", nullable: false),
+                    item_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    item_sku = table.Column<string>(type: "character varying(80)", maxLength: 80, nullable: true),
+                    item_name = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: true),
+                    description = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
+                    warehouse_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    warehouse_name = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: true),
+                    packaging_level_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    uom_code = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    base_uom_code = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    conversion_factor = table.Column<decimal>(type: "numeric(22,10)", nullable: false),
+                    quantity = table.Column<decimal>(type: "numeric(20,6)", nullable: false),
+                    quantity_in_base_uom = table.Column<decimal>(type: "numeric(20,6)", nullable: false),
+                    unit_price = table.Column<decimal>(type: "numeric(22,10)", nullable: false),
+                    discount_pct = table.Column<decimal>(type: "numeric(9,6)", nullable: false),
+                    discount_amount = table.Column<decimal>(type: "numeric(18,6)", nullable: false),
+                    taxable_base = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
+                    tax_inclusive_total = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
+                    vat_code = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: false),
+                    list_price = table.Column<decimal>(type: "numeric(22,10)", nullable: true),
+                    price_list_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    price_list_name = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: true),
+                    notes = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_sales_order_lines", x => x.id);
+                    table.CheckConstraint("chk_sales_order_lines_amounts", "\"discount_amount\" >= 0 AND \"taxable_base\" >= 0 AND \"tax_inclusive_total\" >= \"taxable_base\"");
+                    table.CheckConstraint("chk_sales_order_lines_discount", "\"discount_pct\" >= 0 AND \"discount_pct\" <= 100");
+                    table.CheckConstraint("chk_sales_order_lines_price", "\"unit_price\" >= 0");
+                    table.CheckConstraint("chk_sales_order_lines_quantities", "\"quantity\" > 0 AND \"quantity_in_base_uom\" > 0 AND \"conversion_factor\" > 0");
+                    table.ForeignKey(
+                        name: "FK_sales_order_lines_items_item_id",
+                        column: x => x.item_id,
+                        principalTable: "items",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_sales_order_lines_sales_orders_order_id",
+                        column: x => x.order_id,
+                        principalTable: "sales_orders",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_sales_order_lines_warehouses_warehouse_id",
+                        column: x => x.warehouse_id,
+                        principalTable: "warehouses",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "sales_order_line_taxes",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    company_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    branch_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    order_line_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    tax_code = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: false),
+                    tax_rate_code = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: false),
+                    tax_name = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    rate = table.Column<decimal>(type: "numeric(10,4)", nullable: true),
+                    calculation_type = table.Column<int>(type: "integer", nullable: false),
+                    taxable_base = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
+                    tax_amount = table.Column<decimal>(type: "numeric(18,2)", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_sales_order_line_taxes", x => x.id);
+                    table.CheckConstraint("chk_sales_order_line_taxes_amounts", "\"taxable_base\" >= 0 AND \"tax_amount\" >= 0");
+                    table.ForeignKey(
+                        name: "FK_sales_order_line_taxes_sales_order_lines_order_line_id",
+                        column: x => x.order_line_id,
+                        principalTable: "sales_order_lines",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_sales_order_audits_entity_occurred_at",
+                table: "sales_order_audits",
+                columns: new[] { "tenant_id", "entity_id", "occurred_at_utc" });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_sales_order_audits_user_occurred_at",
+                table: "sales_order_audits",
+                columns: new[] { "tenant_id", "user_id", "occurred_at_utc" });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_sales_order_line_taxes_tenant_company",
+                table: "sales_order_line_taxes",
+                columns: new[] { "tenant_id", "company_id" });
+
+            migrationBuilder.CreateIndex(
+                name: "uq_sales_order_line_taxes_line_code",
+                table: "sales_order_line_taxes",
+                columns: new[] { "order_line_id", "tax_code" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "ix_sales_order_lines_item",
+                table: "sales_order_lines",
+                column: "item_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_sales_order_lines_order",
+                table: "sales_order_lines",
+                column: "order_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_sales_order_lines_tenant_company",
+                table: "sales_order_lines",
+                columns: new[] { "tenant_id", "company_id" });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_sales_order_lines_warehouse",
+                table: "sales_order_lines",
+                column: "warehouse_id");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_sales_order_sequences_company_id",
+                table: "sales_order_sequences",
+                column: "company_id");
+
+            migrationBuilder.CreateIndex(
+                name: "uq_sales_order_sequences_tenant_company",
+                table: "sales_order_sequences",
+                columns: new[] { "tenant_id", "company_id" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_sales_orders_branch_id",
+                table: "sales_orders",
+                column: "branch_id");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_sales_orders_company_id",
+                table: "sales_orders",
+                column: "company_id");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_sales_orders_customer_id",
+                table: "sales_orders",
+                column: "customer_id");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_sales_orders_payment_term_id",
+                table: "sales_orders",
+                column: "payment_term_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_sales_orders_tenant_company_status_date",
+                table: "sales_orders",
+                columns: new[] { "tenant_id", "company_id", "status", "order_date" });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_sales_orders_tenant_customer",
+                table: "sales_orders",
+                columns: new[] { "tenant_id", "customer_id" });
+
+            migrationBuilder.CreateIndex(
+                name: "uq_sales_orders_tenant_client_request",
+                table: "sales_orders",
+                columns: new[] { "tenant_id", "client_request_id" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "uq_sales_orders_tenant_company_number",
+                table: "sales_orders",
+                columns: new[] { "tenant_id", "company_id", "order_number" },
+                unique: true);
+
             migrationBuilder.Sql(
                 """
                 CREATE UNIQUE INDEX IF NOT EXISTS uq_mbp_identification
@@ -12128,6 +12422,21 @@ namespace ERP.Infrastructure.Migrations
                 DROP INDEX IF EXISTS uq_mbp_identification;
                 """
             );
+
+            migrationBuilder.DropTable(
+                name: "sales_order_line_taxes");
+
+            migrationBuilder.DropTable(
+                name: "sales_order_audits");
+
+            migrationBuilder.DropTable(
+                name: "sales_order_lines");
+
+            migrationBuilder.DropTable(
+                name: "sales_order_sequences");
+
+            migrationBuilder.DropTable(
+                name: "sales_orders");
 
             migrationBuilder.DropTable(
                 name: "customer_advance_audit");

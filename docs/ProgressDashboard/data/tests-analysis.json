@@ -1,18 +1,18 @@
 ﻿{
-    "Generated":  "2026-11-27 16:35:32",
+    "Generated":  "2026-11-28 08:59:50",
     "Backend":  {
                     "TestProjects":  5,
-                    "TestFiles":  991,
+                    "TestFiles":  996,
                     "Projects":  [
                                      {
                                          "Project":  "ERP.API.Tests",
                                          "Path":  "backend\\src\\ERP.API.Tests",
-                                         "TestFiles":  143
+                                         "TestFiles":  144
                                      },
                                      {
                                          "Project":  "ERP.Application.Tests",
                                          "Path":  "backend\\src\\ERP.Application.Tests",
-                                         "TestFiles":  380
+                                         "TestFiles":  382
                                      },
                                      {
                                          "Project":  "ERP.Architecture.Tests",
@@ -22,16 +22,16 @@
                                      {
                                          "Project":  "ERP.Domain.Tests",
                                          "Path":  "backend\\src\\ERP.Domain.Tests",
-                                         "TestFiles":  133
+                                         "TestFiles":  134
                                      },
                                      {
                                          "Project":  "ERP.Infrastructure.Tests",
                                          "Path":  "backend\\src\\ERP.Infrastructure.Tests",
-                                         "TestFiles":  301
+                                         "TestFiles":  302
                                      }
                                  ]
                 },
     "Frontend":  {
-                     "TestFiles":  456
+                     "TestFiles":  462
                  }
 }

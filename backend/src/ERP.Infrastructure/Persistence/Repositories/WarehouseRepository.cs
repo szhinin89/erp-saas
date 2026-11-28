@@ -180,6 +180,7 @@ public sealed class WarehouseRepository : IWarehouseRepository
         || await _context.PurchaseReturnDetails.AnyAsync(d => d.WarehouseId == id, ct)
         || await _context.SalesInvoiceDetails.AnyAsync(d => d.WarehouseId == id, ct)
         || await _context.SalesReturnDetails.AnyAsync(d => d.WarehouseId == id, ct)
+        || await _context.SalesOrderLines.AnyAsync(d => d.WarehouseId == id, ct)
         || await _context.Set<SaleCostObligation>().AnyAsync(o => o.TenantId == tenantId && o.WarehouseId == id, ct)
         || await _context.Set<SaleCostAllocation>().AnyAsync(a => a.TenantId == tenantId && a.WarehouseId == id, ct);
 

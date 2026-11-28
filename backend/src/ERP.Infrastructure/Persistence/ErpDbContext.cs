@@ -522,6 +522,13 @@ public class ErpDbContext : DbContext
         Set<SalesReturnRefundAllocation>();
     public DbSet<SalesReturnAudit> SalesReturnAudits => Set<SalesReturnAudit>();
 
+    // PEDIDOS-VENTA-V1 F1 — Orden de Pedido
+    public DbSet<SalesOrder> SalesOrders => Set<SalesOrder>();
+    public DbSet<SalesOrderLine> SalesOrderLines => Set<SalesOrderLine>();
+    public DbSet<SalesOrderLineTax> SalesOrderLineTaxes => Set<SalesOrderLineTax>();
+    public DbSet<SalesOrderAudit> SalesOrderAudits => Set<SalesOrderAudit>();
+    public DbSet<SalesOrderSequence> SalesOrderSequences => Set<SalesOrderSequence>();
+
     // ── Finance BC ─────────────────────────────────────────────────────────
     public DbSet<CreditTerm> CreditTerms => Set<CreditTerm>();
     public DbSet<CreditInstallment> CreditInstallments => Set<CreditInstallment>();
