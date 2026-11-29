@@ -14,6 +14,19 @@ public sealed class SalesOrderTests
 {
     private static readonly Guid Tenant = Guid.NewGuid();
     private static readonly Guid Company = Guid.NewGuid();
+
+    /// <summary>F1-B — fuente única del estado operativo: un borrador nunca es facturado y una anulada vuelve a sin facturar.</summary>
+    [Theory]
+    [InlineData(SalesOrderStatus.Draft, null, SalesOrderOperationalState.NotInvoiced)]
+    [InlineData(SalesOrderStatus.Draft, SalesInvoiceStatus.Draft, SalesOrderOperationalState.InvoicingInProgress)]
+    [InlineData(SalesOrderStatus.Draft, SalesInvoiceStatus.Authorized, SalesOrderOperationalState.Invoiced)]
+    [InlineData(SalesOrderStatus.Draft, SalesInvoiceStatus.Cancelled, SalesOrderOperationalState.NotInvoiced)]
+    [InlineData(SalesOrderStatus.Cancelled, null, SalesOrderOperationalState.Cancelled)]
+    public void El_estado_operativo_combina_pedido_y_factura_vigente(
+        SalesOrderStatus status,
+        SalesInvoiceStatus? invoice,
+        SalesOrderOperationalState expected
+    ) => SalesOrderOperationalStates.Of(status, invoice).Should().Be(expected);
     private static readonly Guid Branch = Guid.NewGuid();
     private static readonly Guid User = Guid.NewGuid();
 
@@ -238,6 +251,47 @@ public sealed class SalesOrderTests
         FluentActions.Invoking(() => order.Cancel("otra", User))
             .Should().Throw<DomainRuleViolationException>();
         FluentActions.Invoking(() => order.UpdateDraft(Header(), [Line()], User))
+            .Should().Throw<DomainRuleViolationException>();
+    }
+
+    [Fact]
+    public void Facturar_y_liberar_quedan_en_el_historial_sin_cambiar_el_pedido()
+    {
+        var order = NewOrder();
+        var total = order.TotalAmount;
+        order.ClearDomainEvents();
+
+        order.RecordInvoiceLinked("DRAFT-1", User);
+        order.RecordInvoiceReleased("DRAFT-1", " No procede ", User);
+
+        order.Status.Should().Be(SalesOrderStatus.Draft);
+        order.TotalAmount.Should().Be(total);
+        var events = order.DomainEvents.Cast<SalesOrderAuditEvent>().ToList();
+        events.Select(e => e.Action).Should().Equal("InvoiceLinked", "InvoiceReleased");
+        events[0].Reason.Should().Be("Factura DRAFT-1");
+        events[1].Reason.Should().Be("Factura DRAFT-1: No procede");
+    }
+
+    [Fact]
+    public void El_vinculo_con_la_factura_exige_motivo_y_su_cierre_es_irreversible()
+    {
+        var order = NewOrder();
+        var link = SalesOrderInvoiceLink.Create(order, Guid.NewGuid(), User);
+
+        FluentActions.Invoking(() => link.Release(" ", User))
+            .Should().Throw<DomainRuleViolationException>();
+        link.IsOpen.Should().BeTrue();
+        link.Release("No procede", User);
+
+        link.IsOpen.Should().BeFalse();
+        link.IsReleased.Should().BeTrue();
+        link.ClosedBy.Should().Be(User);
+        link.CloseReason.Should().Be("No procede");
+        link.OrderId.Should().Be(order.Id);
+        link.BranchId.Should().Be(order.BranchId);
+        FluentActions.Invoking(() => link.Release("otra", User))
+            .Should().Throw<DomainRuleViolationException>();
+        FluentActions.Invoking(() => link.CloseAsInvoiceCancelled(User))
             .Should().Throw<DomainRuleViolationException>();
     }
 

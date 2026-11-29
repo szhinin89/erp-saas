@@ -426,14 +426,33 @@
     grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
   }
 }
+/* SALES-POS-RESPONSIVE-01 (defecto preexistente de Facturación, 28/11/2026): en una columna,
+   `1fr` (= minmax(auto, 1fr)) no bajaba del ancho mínimo del contenido (396px) y `.sf-layout`
+   (overflow: hidden) recortaba cabecera, cliente, buscador, bodega y «Emitir» a 390/320px. Las
+   filas comprimibles recortaban además el panel de cobro y montaban la barra inferior sobre el
+   contenido. En móvil las regiones conservan su alto natural, `.sf-layout` es el contenedor de
+   desplazamiento vertical (el marco del POS no se desplaza), la barra inferior queda fija abajo y
+   el detalle de líneas mantiene su desplazamiento interno. Escritorio no cambia. */
 @media (max-width: 768px) {
   .sf-layout {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(4, max-content);
     grid-template-areas: "header" "sidebar" "products" "footer";
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .sf-ophead {
     flex-wrap: wrap;
+  }
+  /* Selectores con contenedor: `.sf-ophead__context` se declara más abajo y `.sf-products` en
+     sales-product-card.css; el contenedor evita depender del orden de carga. */
+  .sf-ophead .sf-ophead__context {
+    flex-basis: 100%;
+  }
+  .sf-main .sf-products {
+    flex: none;
+    max-height: 60dvh;
   }
   .sf-sidebar {
     border-right: none;
@@ -450,9 +469,17 @@
   .sf-bottombar {
     flex-wrap: wrap;
     padding: var(--space-3) var(--space-4);
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
   }
   .sf-bottombar__spacer {
     display: none;
+  }
+  .sf-bottombar__primary-actions {
+    flex-wrap: wrap;
+    flex-shrink: 1;
+    min-width: 0;
   }
   .sf-bottombar__primary-actions,
   .sf-bottombar__secondary-actions {

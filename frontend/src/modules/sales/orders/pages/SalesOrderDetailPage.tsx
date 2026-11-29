@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Badge, LoadingState, PageShell, TableCard } from "../../../../components/PageShell";
+import { LoadingState, PageShell, TableCard } from "../../../../components/PageShell";
 import { ZHBtn, ZHGrid } from "../../../../components/zh/ZHForm";
 import { ZHCard } from "../../../../components/zh/ZHCard";
 import { ZHDataTable, type ZHDataTableColumn } from "../../../../components/zh/ZHDataTable";
@@ -21,13 +21,12 @@ import {
 } from "../api/salesOrderService";
 import { SalesOrderCancelModal } from "../components/SalesOrderCancelModal";
 import { SalesOrderHistory } from "../components/SalesOrderHistory";
+import { SalesOrderInvoicePanel } from "../components/SalesOrderInvoicePanel";
 import { SalesOrderTotals } from "../components/SalesOrderTotals";
-import {
-  salesOrderPresentationName,
-  salesOrderStatusKey,
-  salesOrderStatusVariant,
-  salesOrderTaxLabel,
-} from "../schemas/salesOrderSchema";
+import { SalesOrderStockValue } from "../components/SalesOrderStockValue";
+import { useSalesOrderStock } from "../hooks/useSalesOrderStock";
+import { SalesOrderStateBadge } from "../components/SalesOrderStateBadge";
+import { salesOrderPresentationName, salesOrderTaxLabel } from "../schemas/salesOrderSchema";
 import "../styles/sales-orders.css";
 
 type TabId = "summary" | "history";
@@ -57,7 +56,10 @@ export function SalesOrderDetailPage() {
     void load();
   }, [load]);
 
-  const canEdit = order?.status === "Draft" && canShow(SALES_ORDER_PERMISSIONS.update);
+  const canUpdate = order?.status === "Draft" && canShow(SALES_ORDER_PERMISSIONS.update);
+  // Con una factura asociada el pedido queda protegido (el servidor lo exige igualmente).
+  const canEdit = canUpdate && order.billing.canEdit;
+  const canCancel = canUpdate && order.billing.canCancel;
 
   return (
     <PageShell
@@ -69,18 +71,15 @@ export function SalesOrderDetailPage() {
           <ZHBtn type="button" variant="ghost" onClick={() => navigate(SALES_ORDERS_ROUTE)}>
             {t("common.back")}
           </ZHBtn>
+          {canCancel ? (
+            <ZHBtn type="button" variant="destructive" onClick={() => setCancelling(true)}>
+              {t("sales.orders.cancel.action")}
+            </ZHBtn>
+          ) : null}
           {canEdit ? (
-            <>
-              <ZHBtn type="button" variant="destructive" onClick={() => setCancelling(true)}>
-                {t("sales.orders.cancel.action")}
-              </ZHBtn>
-              <ZHBtn
-                type="button"
-                onClick={() => navigate(`${SALES_ORDERS_ROUTE}/${order.id}/edit`)}
-              >
-                {t("common.edit")}
-              </ZHBtn>
-            </>
+            <ZHBtn type="button" onClick={() => navigate(`${SALES_ORDERS_ROUTE}/${order.id}/edit`)}>
+              {t("common.edit")}
+            </ZHBtn>
           ) : null}
         </div>
       }
@@ -113,7 +112,10 @@ export function SalesOrderDetailPage() {
             onChange={setTab}
           />
           {tab === "summary" ? (
-            <OrderSummary order={order} />
+            <>
+              <SalesOrderInvoicePanel order={order} onChanged={load} />
+              <OrderSummary order={order} />
+            </>
           ) : (
             <SalesOrderHistory orderId={order.id} version={order.rowVersion} />
           )}
@@ -131,6 +133,8 @@ export function SalesOrderDetailPage() {
 
 function OrderSummary({ order }: { order: SalesOrderDto }) {
   const { t } = useI18n();
+  // La existencia es informativa y solo interesa mientras el pedido sigue en borrador.
+  const stock = useSalesOrderStock(order.status === "Draft" ? order.lines : []);
   const columns: ZHDataTableColumn<SalesOrderLineDto>[] = [
     {
       key: "item",
@@ -143,6 +147,16 @@ function OrderSummary({ order }: { order: SalesOrderDto }) {
             {salesOrderPresentationName(l, l.availablePresentations ?? [])}
           </span>
           {l.notes ? <span className="zh-text-muted">{l.notes}</span> : null}
+          {order.status === "Draft" ? (
+            <SalesOrderStockValue
+              stock={stock(order.lines.indexOf(l))}
+              presentationName={salesOrderPresentationName(l, l.availablePresentations ?? [])}
+              baseName={salesOrderPresentationName(
+                { packagingLevelId: null, uomCode: l.baseUomCode },
+                l.availablePresentations ?? [],
+              )}
+            />
+          ) : null}
         </div>
       ),
     },
@@ -197,10 +211,7 @@ function OrderSummary({ order }: { order: SalesOrderDto }) {
     [
       "common.status",
       <div key="s">
-        <Badge
-          variant={salesOrderStatusVariant(order.status)}
-          label={t(salesOrderStatusKey(order.status))}
-        />
+        <SalesOrderStateBadge state={order.billing.operationalState} />
       </div>,
     ],
     [

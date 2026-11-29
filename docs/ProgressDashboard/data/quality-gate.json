@@ -1,7 +1,7 @@
 ﻿{
-    "Generated":  "2026-11-28 09:02:00",
+    "Generated":  "2026-11-28 19:43:31",
     "Status":  "RED",
-    "EngineeringScore":  68.29,
+    "EngineeringScore":  68.28,
     "Warnings":  [
                      "Engineering score needs improvement",
                      "High number of possible secrets detected",

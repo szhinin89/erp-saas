@@ -5,7 +5,7 @@ namespace ERP.Domain.Modules.Sales.Entities;
 
 /// <summary>
 /// Auditoría de dominio (ADR-022) de la Orden de Pedido: alta, edición y cancelación del borrador,
-/// con los valores comerciales anteriores y nuevos. Append-only — nunca se edita ni se borra.
+/// y creación o liberación de su factura, con los valores comerciales anteriores y nuevos. Append-only — nunca se edita ni se borra.
 /// </summary>
 public sealed class SalesOrderAudit : AuditRecordBase, ICompanyOperationalEntity
 {

@@ -168,6 +168,49 @@ public sealed class SalesOrder : AuditableEntity, ITenantScopedEntity, ICompanyO
         );
     }
 
+    /// <summary>
+    /// Registra en el historial que se creó una factura desde el pedido. No cambia sus valores ni
+    /// su estado; la modificación del documento invalida ediciones concurrentes.
+    /// </summary>
+    public void RecordInvoiceLinked(string invoiceNumber, Guid userId)
+    {
+        EnsureDraft();
+        SetUpdated(userId);
+        var current = Snapshot();
+        RaiseDomainEvent(
+            new SalesOrderInvoiceLinkedEvent(
+                Id,
+                TenantId,
+                CompanyId,
+                BranchId,
+                OrderNumber,
+                userId,
+                current,
+                $"Factura {invoiceNumber}"
+            )
+        );
+    }
+
+    /// <summary>Registra en el historial la liberación manual de un borrador de factura.</summary>
+    public void RecordInvoiceReleased(string invoiceNumber, string reason, Guid userId)
+    {
+        EnsureDraft();
+        SetUpdated(userId);
+        var current = Snapshot();
+        RaiseDomainEvent(
+            new SalesOrderInvoiceReleasedEvent(
+                Id,
+                TenantId,
+                CompanyId,
+                BranchId,
+                OrderNumber,
+                userId,
+                current,
+                $"Factura {invoiceNumber}: {reason.Trim()}"
+            )
+        );
+    }
+
     private void ApplyHeader(SalesOrderHeader header)
     {
         if (header.CustomerId == Guid.Empty || string.IsNullOrWhiteSpace(header.CustomerName))

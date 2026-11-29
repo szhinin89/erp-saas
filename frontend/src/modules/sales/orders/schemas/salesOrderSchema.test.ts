@@ -34,6 +34,7 @@ const ORDER: SalesOrderDto = {
     ],
   },
   rowVersion: 7,
+  billing: { state: "None", invoiceId: null, invoiceNumber: null, canEdit: true, canCancel: true, operationalState: "NotInvoiced" },
   cancelledReason: null,
   cancelledAt: null,
   createdAt: "2026-11-27T10:00:00Z",

@@ -78,7 +78,12 @@ public sealed class SalesOrderHandlerTests
         var tenant = Mock.Of<ICurrentTenant>(t => t.TenantId == TenantId);
         var branch = Mock.Of<ICurrentBranch>(b => b.BranchId == BranchId);
         var user = Mock.Of<ICurrentUser>(u => u.UserId == Guid.NewGuid());
-        return (new CancelSalesOrderHandler(repo.Object, tenant, branch, user), repo);
+        var links = new Mock<ISalesOrderInvoiceLinkRepository>();
+        links
+            .Setup(r => r.GetByOrdersAsync(
+                TenantId, It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        return (new CancelSalesOrderHandler(repo.Object, links.Object, tenant, branch, user), repo);
     }
 
     private static void VerifyNotSaved(Mock<ISalesOrderRepository> repo) =>

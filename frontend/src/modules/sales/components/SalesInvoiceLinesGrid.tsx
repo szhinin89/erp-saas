@@ -11,6 +11,8 @@ interface SalesInvoiceLinesGridProps {
   backendLines?: SalesInvoiceDetailDto[];
   disabled: boolean;
   readOnly: boolean;
+  /** Filas sin edición comercial, conservando los avisos de validación del borrador. */
+  commercialLocked?: boolean;
   vatLabel: (code: string) => string;
   vatRates?: Record<string, number>;
   iceRates?: Record<string, number>;
@@ -48,6 +50,7 @@ export function SalesInvoiceLinesGrid({
   backendLines,
   disabled,
   readOnly,
+  commercialLocked = false,
   vatLabel,
   vatRates,
   iceRates,
@@ -101,7 +104,7 @@ export function SalesInvoiceLinesGrid({
           line={l}
           issues={issues.filter(issue => issue.key === l._key)}
           backendLine={backendLines?.[idx]}
-          disabled={disabled}
+          disabled={disabled || commercialLocked}
           readOnly={readOnly}
           vatLabel={vatLabel(l.vatCode)}
           vatRates={vatRates}

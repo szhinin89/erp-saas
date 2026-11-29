@@ -14,7 +14,7 @@ namespace ERP.Application.Modules.Sales.UseCases;
 
 public sealed record GetSalesOrderListQuery(
     string? Search = null,
-    SalesOrderStatus? Status = null,
+    SalesOrderOperationalState? State = null,
     Guid? CustomerId = null,
     DateOnly? FromDate = null,
     DateOnly? ToDate = null,
@@ -44,7 +44,7 @@ public sealed class GetSalesOrderListValidator : AbstractValidator<GetSalesOrder
     {
         RuleFor(x => x.Page).GreaterThanOrEqualTo(1);
         RuleFor(x => x.PageSize).InclusiveBetween(1, 100);
-        RuleFor(x => x.Status).IsInEnum();
+        RuleFor(x => x.State).IsInEnum();
         RuleFor(x => x.Search).MaximumLength(100);
         RuleFor(x => x)
             .Must(x => x.FromDate is null || x.ToDate is null || x.FromDate <= x.ToDate)
@@ -54,6 +54,7 @@ public sealed class GetSalesOrderListValidator : AbstractValidator<GetSalesOrder
 
 public sealed class GetSalesOrderListHandler(
     ISalesOrderRepository orders,
+    ISalesOrderInvoiceLinkRepository links,
     ICurrentTenant tenant,
     ICurrentBranch branch
 ) : IRequestHandler<GetSalesOrderListQuery, Result<SalesOrderListResponse>>
@@ -68,7 +69,7 @@ public sealed class GetSalesOrderListHandler(
             new SalesOrderSearchCriteria(
                 branch.BranchId,
                 q.Search,
-                q.Status,
+                q.State,
                 q.CustomerId,
                 q.FromDate,
                 q.ToDate
@@ -77,9 +78,12 @@ public sealed class GetSalesOrderListHandler(
             q.PageSize,
             ct
         );
+        var invoices = (
+            await links.GetByOrdersAsync(tenant.TenantId, items.Select(o => o.Id).ToList(), ct)
+        ).ToLookup(l => l.Link.OrderId);
         return Result<SalesOrderListResponse>.Success(
             new SalesOrderListResponse(
-                items.Select(SalesOrderMapper.ToListItem).ToList(),
+                items.Select(o => SalesOrderMapper.ToListItem(o, invoices[o.Id].ToList())).ToList(),
                 total,
                 q.Page,
                 q.PageSize
@@ -90,6 +94,7 @@ public sealed class GetSalesOrderListHandler(
 
 public sealed class GetSalesOrderByIdHandler(
     ISalesOrderRepository orders,
+    ISalesOrderInvoiceLinkRepository links,
     IItemRepository items,
     ICurrentTenant tenant,
     ICurrentBranch branch
@@ -104,7 +109,11 @@ public sealed class GetSalesOrderByIdHandler(
         return order is null
             ? Result<SalesOrderDto>.NotFound(SalesOrderMessages.NotFound)
             : Result<SalesOrderDto>.Success(
-                SalesOrderMapper.ToDto(order, await PresentationsAsync(order, ct))
+                SalesOrderMapper.ToDto(
+                    order,
+                    await PresentationsAsync(order, ct),
+                    await links.GetByOrdersAsync(tenant.TenantId, [order.Id], ct)
+                )
             );
     }
 

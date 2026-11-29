@@ -11,7 +11,16 @@ vi.mock("../../../../access/usePermissionsUi", () => ({
 }));
 vi.mock("../api/salesOrderService", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/salesOrderService")>()),
-  salesOrderService: { getById: vi.fn(), history: vi.fn(), cancel: vi.fn() },
+  salesOrderService: {
+    getById: vi.fn(),
+    history: vi.fn(),
+    cancel: vi.fn(),
+    stock: vi.fn(),
+    invoices: vi.fn(),
+    previewInvoice: vi.fn(),
+    createInvoice: vi.fn(),
+    releaseInvoice: vi.fn(),
+  },
 }));
 vi.mock("../../../../lib/messages", () => ({
   message: { success: vi.fn(), error: vi.fn() },
@@ -42,6 +51,7 @@ const ORDER: SalesOrderDto = {
     ],
   },
   rowVersion: 7,
+  billing: { state: "None", invoiceId: null, invoiceNumber: null, canEdit: true, canCancel: true, operationalState: "NotInvoiced" },
   cancelledReason: null,
   cancelledAt: null,
   createdAt: "2026-11-27T10:00:00Z",
@@ -99,6 +109,8 @@ const view = () =>
 beforeEach(() => {
   granted.clear();
   vi.mocked(salesOrderService.getById).mockResolvedValue(ORDER);
+  vi.mocked(salesOrderService.stock).mockResolvedValue([]);
+  vi.mocked(salesOrderService.invoices).mockResolvedValue({ billing: ORDER.billing, links: [] });
   vi.mocked(salesOrderService.history).mockResolvedValue([
     {
       id: "audit-1",
@@ -137,6 +149,57 @@ describe("SalesOrderDetailPage", () => {
     ]);
     for (const label of [/confirm/i, /reserv/i, /prepar/i, /factur/i, /entreg/i])
       expect(screen.queryByRole("button", { name: label })).toBeNull();
+  });
+
+  it("abrir, recargar, cambiar de pestaña y volver a la ventana no generan factura", async () => {
+    for (const key of [
+      "sales.orders.view",
+      "sales.orders.update",
+      "sales.orders.invoice",
+      "sales.orders.selection.release",
+      "sales.view",
+      "sales.create",
+    ])
+      granted.add(key);
+    const first = view();
+    expect(await screen.findByRole("button", { name: "Facturar pedido" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Historial" }));
+    await screen.findByText("Creado");
+    fireEvent.click(screen.getByRole("tab", { name: "Resumen" }));
+    window.dispatchEvent(new Event("focus"));
+    document.dispatchEvent(new Event("visibilitychange"));
+    first.unmount();
+    view();
+    await screen.findByRole("button", { name: "Facturar pedido" });
+    await waitFor(() => expect(salesOrderService.invoices).toHaveBeenCalledTimes(3));
+
+    expect(salesOrderService.previewInvoice).not.toHaveBeenCalled();
+    expect(salesOrderService.createInvoice).not.toHaveBeenCalled();
+    expect(salesOrderService.releaseInvoice).not.toHaveBeenCalled();
+  });
+
+  it("un pedido facturado muestra un solo estado operativo y prioriza la factura vigente", async () => {
+    granted.add("sales.view").add("sales.orders.update");
+    const billing = {
+      state: "Invoiced" as const,
+      invoiceId: "inv-1",
+      invoiceNumber: "001-001-000000001",
+      canEdit: false,
+      canCancel: false,
+      operationalState: "Invoiced" as const,
+    };
+    vi.mocked(salesOrderService.getById).mockResolvedValue({ ...ORDER, billing });
+    vi.mocked(salesOrderService.invoices).mockResolvedValue({ billing, links: [] });
+    view();
+
+    expect(await screen.findByText("Facturado")).toBeTruthy();
+    expect(screen.getByText("001-001-000000001")).toBeTruthy();
+    expect(screen.getByText("Confirmada")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Ver factura" })).toBeTruthy();
+    expect(screen.queryByText("Borrador")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Editar" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cancelar pedido" })).toBeNull();
   });
 
   it("muestra el historial al abrir su pestaña", async () => {

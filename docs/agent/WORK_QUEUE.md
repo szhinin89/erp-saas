@@ -9,10 +9,6 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
 
 ## A. Aceptaciones y validaciones funcionales
 
-- Correctivo F1 de CI #1256: colisión de nombres del correlativo comercial de Pedidos, reproducida y corregida
-  aisladamente sobre `a5c27a3dd`; pendiente gate del propietario, commit y CI SUCCESS. Evidencia y alcance
-  en [STATUS](../../STATUS.md). No incluye F1-B ni autoriza reservas.
-
 - IAM-V1-F2 (IMPLEMENTADO, pendiente solo la aceptación del propietario; autorizado 2026-11-10; CI #1144
   SUCCESS valida su contenido; IAM-V1-F3 ya CLOSED con CI #1146 SUCCESS y aceptación del propietario
   2026-11-11, evidencia en [STATUS](../../STATUS.md); sin siguiente fase IAM autorizada): administración de Perfiles, Permisos y Usuarios, visibilidad
@@ -92,7 +88,8 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
 
 - SPA-V1.1-DOC (**PLANIFICACIÓN DOCUMENTAL COMPLETA / ARQUITECTURA APROBADA / CI #1227 SUCCESS**): 13 áreas funcionales y 19 pantallas especificadas; [ADR-051](../decisions/ADR-051-spa-v1.1-architecture.md) ACCEPTED / APROBADO, SPA-SEL-01..12 y DP-01..03 aprobadas por el propietario el 2026-11-19, publicadas en `8e04e3a6d` y verificadas con [CI #1227 SUCCESS](https://github.com/szhinin89/erp-saas/actions/runs/44629184698). [Contrato central](../decisions/SPA-V1.1-CONTRACT-SPEC-01.md), [registro de aprobación §25](../decisions/SPA-V1.1-APPROVED-DECISIONS-01.md#25-aprobación-arquitectónica-de-adr-051-spa-sel-0112-y-dp-0103) y [plan F0–F8 documentado](../decisions/SPA-V1.1-IMPLEMENTATION-PLAN-01.md). La dependencia de Empleados cuenta con Empleados V1 CLOSED (2026-11-26) e `IEmployeeDirectory` (EMP-E6b) entregado, sin integración con SPA ni condiciones declaradas satisfechas. Pendientes reales: COND-01..13 según corresponda (parte arquitectónica de COND-13 aprobada, autorizaciones por fase pendientes); autorizaciones especiales de componentes protegidos y validaciones técnicas, jurídicas y fiscales aplicables. O-14 y O-24/V-01 siguen abiertos en su alcance; O-13 conserva aspectos parciales. La planificación general y la aprobación de ADR-051 están completadas; no se reabren decisiones aprobadas. **SPA no implementado; F0–F8 sin autorización de implementación**, tampoco preparación de solo lectura. El CI no acredita API real ni cierre funcional. Estado y conciliación CI #1202–#1227 SUCCESS, con #1201 FAILURE histórico e incidencia abierta, en [STATUS](../../STATUS.md).
 - PEDIDOS-VENTA-V1 (ampliación; [ADR-049](../decisions/ADR-049-sales-order-v1-architecture.md) ACCEPTED): F1 implementada y
-  aceptada por el propietario el 2026-11-28; **PENDING push, CI SUCCESS y cierre formal de F1**. F2–F9 **NO AUTORIZADAS**;
-  F5 y F6 no autorizables. Conserva la baseline única (DEC-06) y las restricciones FROZEN/CLOSED (DEC-01). Estado en
+  aceptada por el propietario el 2026-11-28 y **F1 CLOSED con CI #1257 SUCCESS sobre `f37013d6f`**, por cierre expreso del propietario. Alcance simplificado el 2026-11-28
+  ([ADR-049 §17](../decisions/ADR-049-sales-order-v1-architecture.md#17-alcance-simplificado-de-la-versión-actual-28112026)):
+  ampliación F1-B implementada y **aceptada operativamente por el propietario el 2026-11-28; PENDING de commit, push y CI** (sin cierre formal antes de CI SUCCESS); F2–F8 pasan a la siguiente versión. Conserva la baseline única (DEC-06) y las restricciones FROZEN/CLOSED (DEC-01). Estado en
   [STATUS](../../STATUS.md); [plan](PEDIDOS-VENTA-V1-IMPLEMENTATION-PLAN-01.md).
 - Otras ampliaciones futuras: [ROADMAP](../ROADMAP.md#ampliaciones-trasladadas-desde-la-cola-v1).

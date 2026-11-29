@@ -1,8 +1,8 @@
 ﻿{
-    "Generated":  "2026-11-28 08:59:42",
+    "Generated":  "2026-11-28 19:42:46",
     "FrontendRoot":  "frontend\\src",
     "Statistics":  {
-                       "SourceFiles":  1400,
+                       "SourceFiles":  1410,
                        "Pages":  0,
                        "Components":  157,
                        "Hooks":  10,

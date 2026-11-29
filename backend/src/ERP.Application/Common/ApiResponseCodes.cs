@@ -334,5 +334,13 @@ public static class ApiResponseCodes
     {
         public const string InvalidState = "SALES_ORDER_INVALID_STATE";
         public const string ReasonRequired = "SALES_ORDER_REASON_REQUIRED";
+        public const string HasActiveInvoice = "SALES_ORDER_HAS_ACTIVE_INVOICE";
+        public const string HasInvoiceHistory = "SALES_ORDER_HAS_INVOICE_HISTORY";
+        public const string AlreadyInvoiced = "SALES_ORDER_ALREADY_INVOICED";
+        public const string DifferencesUnconfirmed = "SALES_ORDER_INVOICE_DIFFERENCES_UNCONFIRMED";
+        public const string LinkNotActive = "SALES_ORDER_LINK_NOT_ACTIVE";
+        public const string InvoiceNotDraft = "SALES_ORDER_INVOICE_NOT_DRAFT";
+        public const string InvoiceReleased = "SALES_ORDER_INVOICE_RELEASED";
+        public const string CommercialDataLocked = "SALES_INVOICE_COMMERCIAL_DATA_LOCKED";
     }
 }

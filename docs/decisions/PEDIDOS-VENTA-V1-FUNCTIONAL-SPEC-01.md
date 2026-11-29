@@ -1,13 +1,19 @@
 # PEDIDOS-VENTA-V1 — Especificación funcional: Gestión de Ventas → Orden de Pedido V1
 
-**Estado (28/11/2026): ADR-049 ACCEPTED; F1 (pedido en Borrador y Cancelado) implementada, aceptada y pendiente de CI;
-el resto del diseño no está implementado ni autorizado.** Diseño propuesto. Las decisiones DEC-01 a DEC-06 están
+**Estado (28/11/2026): ADR-049 ACCEPTED; F1 (pedido en Borrador y Cancelado) CLOSED por autorización del propietario,
+con CI #1257 SUCCESS sobre `f37013d6f`; F1-B implementada y aceptada operativamente, pendiente de CI.
+Las fases siguientes no están implementadas ni autorizadas.** Diseño propuesto. Las decisiones DEC-01 a DEC-06 están
 **aprobadas por el propietario** y consolidadas aquí; la aceptación del ADR no autoriza programar. No es una SSOT: la
 SSOT funcional del módulo se crea al cierre documental, solo con lo implementado y probado
 ([SSOT por módulo](../architecture/enforcement.md)). Documentos hermanos:
 [ADR-049](ADR-049-sales-order-v1-architecture.md) (arquitectura) y
 [plan de implementación](../agent/PEDIDOS-VENTA-V1-IMPLEMENTATION-PLAN-01.md) (fases).
-Estado de entrega: [STATUS](../../STATUS.md). Cola de trabajo: [WORK_QUEUE](../agent/WORK_QUEUE.md) (registra el CI y cierre pendientes de F1).
+Estado de entrega: [STATUS](../../STATUS.md). Cola de trabajo: [WORK_QUEUE](../agent/WORK_QUEUE.md) (registra F1-B pendiente de CI).
+
+**Alcance de la versión actual (28/11/2026):** reservas, preparación, entregas y conciliación avanzada pasan a la
+siguiente versión; la carga a Facturación se hace completa y sin reservas, según
+[ADR-049 §17](ADR-049-sales-order-v1-architecture.md#17-alcance-simplificado-de-la-versión-actual-28112026), que
+prevalece sobre las secciones que dependan de reservas. El diseño siguiente se conserva sin cambios.
 
 ## 0. Convenciones de este documento
 
@@ -118,6 +124,11 @@ Título permanente **Gestión de Ventas**; la tabla lista **Órdenes de Pedido**
 (Borrador/Confirmado/Cerrado/Cancelado), indicadores (Reserva, Preparación, Facturación, Entrega), Total referencial,
 Alertas (reserva vencida, entrega sin respaldo fiscal). Filtros: estado, cliente, rango de fechas (`DateOnly`),
 indicador. Acción principal: **Nueva orden de pedido** (`sales.orders.create`).
+
+**Versión actual (F1-B, [ADR-049 §17](ADR-049-sales-order-v1-architecture.md#17-alcance-simplificado-de-la-versión-actual-28112026)):**
+sin reservas ni preparación, la columna Estado presenta un único estado operativo —Sin facturar, Facturación en
+proceso, Facturado (con el número oficial), Cancelado— y el filtro por estado se aplica en servidor sobre ese mismo
+estado. Los indicadores de reserva, preparación y entrega se conservan para la siguiente versión.
 
 ### 3.3 Formulario — alta y edición de borrador
 

@@ -1,5 +1,5 @@
 ﻿{
-    "generated":  "2026-11-28 09:03:05",
+    "generated":  "2026-11-28 19:44:17",
     "source":  "modules.json, features.json, processes.json, tasks.json, domains.json, dependencies.json, critical-path.json, impact.json, dashboard-model-v12.json, completion-intelligence.json, git log",
     "method":  {
                    "changeRiskFormula":  "riskScore = (100-score)*0.25 + min(coupling,20)/20*100*0.20 + min(largeFilesCount,10)/10*100*0.15 + RiskCategoryScore(impact.json risk: LOW=10/MEDIUM=40/HIGH=70/CRITICAL=100)*0.25 + min(transitiveDependents,15)/15*100*0.10 + (busFactor\u003c=1 ? 100 : 0)*0.05 -- bands: \u003c20 Safe, \u003c40 Low Risk, \u003c60 Medium Risk, \u003c80 High Risk, \u003e=80 Critical",
@@ -491,7 +491,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -506,7 +508,7 @@
                                        "relatedTasks":  [
                                                             "Refactor large file (572 lines): backend/src/ERP.Domain/Modules/Company/Entities/Company.cs"
                                                         ],
-                                       "percentOfErp":  104.11,
+                                       "percentOfErp":  104.09,
                                        "riskOfModifying":  "HIGH",
                                        "legacyRisks":  "1 possible secret(s) detected in module source"
                                    },
@@ -600,7 +602,7 @@
                                        "relatedTasks":  [
                                                             "Refactor large file (862 lines): backend/src/ERP.Infrastructure.Tests/Dashboard/DashboardKpiReaderTests.cs"
                                                         ],
-                                       "percentOfErp":  0.32,
+                                       "percentOfErp":  0.31,
                                        "riskOfModifying":  "MEDIUM",
                                        "legacyRisks":  "Unmapped business domain - no domains.json relationship"
                                    },
@@ -1112,7 +1114,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -1135,7 +1139,7 @@
                                                             "Refactor large file (547 lines): backend/src/ERP.Application.Tests/Payables/PayablesCompanyLevelBranchIndependenceTests.cs",
                                                             "Refactor large file (529 lines): backend/src/ERP.Infrastructure.Tests/Persistence/Payables/AccountsPayableSearchTests.cs"
                                                         ],
-                                       "percentOfErp":  100.95,
+                                       "percentOfErp":  100.94,
                                        "riskOfModifying":  "MEDIUM",
                                        "legacyRisks":  "Unmapped business domain - no domains.json relationship"
                                    },
@@ -1555,7 +1559,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -1570,7 +1576,7 @@
                                        "relatedTasks":  [
 
                                                         ],
-                                       "percentOfErp":  99.05,
+                                       "percentOfErp":  99.06,
                                        "riskOfModifying":  "MEDIUM",
                                        "legacyRisks":  "Unmapped business domain - no domains.json relationship"
                                    },
@@ -2081,7 +2087,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -2096,7 +2104,7 @@
                                        "relatedTasks":  [
                                                             "Refactor large file (559 lines): backend/src/ERP.Application.Tests/Companies/CompanyPrecisionPolicyUseCasesTests.cs"
                                                         ],
-                                       "percentOfErp":  104.75,
+                                       "percentOfErp":  104.72,
                                        "riskOfModifying":  "HIGH",
                                        "legacyRisks":  "1 possible secret(s) detected in module source"
                                    },
@@ -2659,7 +2667,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -2675,7 +2685,7 @@
                                                             "Refactor large file (990 lines): backend/src/ERP.Application.Tests/Auth/LoginHandlerTests.cs",
                                                             "Refactor large file (720 lines): backend/src/ERP.Application.Tests/Auth/SwitchCompanyHandlerTests.cs"
                                                         ],
-                                       "percentOfErp":  103.8,
+                                       "percentOfErp":  103.77,
                                        "riskOfModifying":  "HIGH",
                                        "legacyRisks":  "8 possible secret(s) detected in module source"
                                    },
@@ -2882,7 +2892,7 @@
                                        "relatedTasks":  [
                                                             "Refactor large file (543 lines): backend/src/ERP.Application.Tests/OrgConfig/CompanySalesPreferencesIntegrityTests.cs"
                                                         ],
-                                       "percentOfErp":  1.27,
+                                       "percentOfErp":  1.26,
                                        "riskOfModifying":  "MEDIUM",
                                        "legacyRisks":  {
 
@@ -3001,7 +3011,11 @@
                                                         },
                                                         {
                                                             "file":  "backend/src/ERP.API.Tests/Integration/SalesOrderApiTests.cs",
-                                                            "lines":  1657
+                                                            "lines":  1701
+                                                        },
+                                                        {
+                                                            "file":  "backend/src/ERP.API.Tests/Integration/SalesOrderInvoicingApiTests.cs",
+                                                            "lines":  1185
                                                         },
                                                         {
                                                             "file":  "backend/src/ERP.API.Tests/Integration/SalesPreferencesIntegrityHttpTests.cs",
@@ -3016,7 +3030,7 @@
                                                             "lines":  511
                                                         }
                                                     ],
-                                     "largeFilesCount":  22,
+                                     "largeFilesCount":  23,
                                      "globalTodo":  52,
                                      "globalFixme":  0,
                                      "globalHack":  0,
@@ -3076,10 +3090,11 @@
                                                             "Refactor large file (1977 lines): backend/src/ERP.API.Tests/Integration/CustomerAdvanceApplicationApiTests.cs",
                                                             "Refactor large file (1782 lines): backend/src/ERP.API.Tests/Integration/CustomerAdvanceApiTests.Compensations.cs",
                                                             "Refactor large file (1765 lines): backend/src/ERP.API.Tests/Integration/SalesReturnEndToEndTests.cs",
-                                                            "Refactor large file (1657 lines): backend/src/ERP.API.Tests/Integration/SalesOrderApiTests.cs",
+                                                            "Refactor large file (1701 lines): backend/src/ERP.API.Tests/Integration/SalesOrderApiTests.cs",
                                                             "Refactor large file (1642 lines): backend/src/ERP.API.Tests/Integration/InventoryAdjustmentsEndToEndTests.cs",
                                                             "Refactor large file (1566 lines): backend/src/ERP.API.Tests/Integration/PurchaseReturnEndToEndTests.cs",
                                                             "Refactor large file (1314 lines): backend/src/ERP.API.Tests/Integration/CustomerAdvanceApiTests.cs",
+                                                            "Refactor large file (1185 lines): backend/src/ERP.API.Tests/Integration/SalesOrderInvoicingApiTests.cs",
                                                             "Refactor large file (1079 lines): backend/src/ERP.API.Tests/Integration/IamIdentityIsolationHttpTests.cs",
                                                             "Refactor large file (1035 lines): backend/src/ERP.API.Tests/Integration/CajaVentasEndToEndTests.cs",
                                                             "Refactor large file (704 lines): backend/src/ERP.API.Tests/Integration/CompanyAccessProfilesIsolationHttpTests.cs",
@@ -3097,7 +3112,7 @@
                                                             "Refactor large file (511 lines): backend/src/ERP.API.Tests/Integration/SalesReturnInvoiceStateConcurrencyTests.cs",
                                                             "Review possible secrets in source files (80 real matches, excluding node_modules)"
                                                         ],
-                                       "percentOfErp":  0.95,
+                                       "percentOfErp":  0.94,
                                        "riskOfModifying":  "MEDIUM",
                                        "legacyRisks":  "Unmapped business domain - no domains.json relationship"
                                    },
@@ -3108,7 +3123,7 @@
                                            "inputs":  {
                                                           "score":  77.75,
                                                           "coupling":  3,
-                                                          "largeFilesCount":  22,
+                                                          "largeFilesCount":  23,
                                                           "riskOfModifying":  "MEDIUM",
                                                           "transitiveDependentCount":  0,
                                                           "busFactor":  1
@@ -3612,7 +3627,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -3632,7 +3649,7 @@
                                                             "Refactor large file (510 lines): frontend/src/modules/access/users/pages/UserConfigPage.tsx",
                                                             "Refactor large file (502 lines): frontend/src/modules/access/pages/PermissionsAssignmentPage.tsx"
                                                         ],
-                                       "percentOfErp":  107.28,
+                                       "percentOfErp":  107.23,
                                        "riskOfModifying":  "HIGH",
                                        "legacyRisks":  [
                                                            "8 possible secret(s) detected in module source",
@@ -3663,10 +3680,10 @@
                         "documentation":  70,
                         "backend":  90,
                         "frontend":  70,
-                        "filesScanned":  111,
+                        "filesScanned":  118,
                         "busFactor":  2,
-                        "lastEvidenceDate":  "2026-11-27",
-                        "featuresCount":  23,
+                        "lastEvidenceDate":  "2026-11-28",
+                        "featuresCount":  25,
                         "featureNames":  [
                                              "Get Daily Sales Report",
                                              "Get Sales Invoice Defaults",
@@ -3685,7 +3702,9 @@
                                              "Sales Order Calculation",
                                              "Sales Order Cancel",
                                              "Sales Order Draft",
+                                             "Sales Order Invoicing",
                                              "Sales Order",
+                                             "Sales Order Stock",
                                              "Sales Receivable",
                                              "Sales Return Draft",
                                              "Sales Return",
@@ -3709,9 +3728,9 @@
                                               "step":  "Quote / Draft",
                                               "status":  "verified",
                                               "evidence":  [
+                                                               "backend/src/ERP.Application/Modules/Sales/Behaviors/SalesOrderInvoiceGuardBehaviors.cs",
                                                                "backend/src/ERP.Application/Modules/Sales/DTOs/SalesDtos.cs",
-                                                               "backend/src/ERP.Application/Modules/Sales/EventHandlers/SalesOrderAuditHandler.cs",
-                                                               "backend/src/ERP.Application/Modules/Sales/EventHandlers/SalesReturnAuditHandler.cs"
+                                                               "backend/src/ERP.Application/Modules/Sales/DTOs/SalesOrderInvoicingDtos.cs"
                                                            ]
                                           },
                                           {
@@ -3721,7 +3740,7 @@
                                               "evidence":  [
                                                                "backend/src/ERP.Application/Modules/Sales/IInvoiceItemSearchRepository.cs",
                                                                "backend/src/ERP.Application/Modules/Sales/SalesMapper.cs",
-                                                               "backend/src/ERP.Application/Modules/Sales/SalesReturnMapper.cs"
+                                                               "backend/src/ERP.Application/Modules/Sales/SalesOrderMapper.cs"
                                                            ]
                                           },
                                           {
@@ -3740,8 +3759,8 @@
                                               "status":  "verified",
                                               "evidence":  [
                                                                "backend/src/ERP.Application/Modules/Sales/SalesMapper.cs",
-                                                               "backend/src/ERP.Application/Modules/Sales/Communications/SalesElectronicDocumentCommunicationContributor.cs",
-                                                               "backend/src/ERP.Application/Modules/Sales/DTOs/ReturnableLineDto.cs"
+                                                               "backend/src/ERP.Application/Modules/Sales/Behaviors/SalesOrderInvoiceGuardBehaviors.cs",
+                                                               "backend/src/ERP.Application/Modules/Sales/Communications/SalesElectronicDocumentCommunicationContributor.cs"
                                                            ]
                                           },
                                           {
@@ -3851,7 +3870,7 @@
                                                         },
                                                         {
                                                             "file":  "frontend/src/modules/sales/hooks/useSalesPage.ts",
-                                                            "lines":  2229
+                                                            "lines":  2251
                                                         },
                                                         {
                                                             "file":  "frontend/src/modules/sales/pages/SalesPage.moneyValues.test.tsx",
@@ -3863,7 +3882,7 @@
                                                         },
                                                         {
                                                             "file":  "frontend/src/modules/sales/pages/SalesPage.tsx",
-                                                            "lines":  805
+                                                            "lines":  810
                                                         },
                                                         {
                                                             "file":  "frontend/src/modules/sales/utils/salesCalc.test.ts",
@@ -4328,7 +4347,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -4343,24 +4364,24 @@
                                        "relatedTasks":  [
                                                             "Refactor large file (3296 lines): backend/src/ERP.Application.Tests/Sales/AuthorizeSalesInvoiceHandlerTests.cs",
                                                             "Refactor large file (2619 lines): backend/src/ERP.Application.Tests/Sales/CreateSalesDraftHandlerTests.cs",
-                                                            "Refactor large file (2229 lines): frontend/src/modules/sales/hooks/useSalesPage.ts",
+                                                            "Refactor large file (2251 lines): frontend/src/modules/sales/hooks/useSalesPage.ts",
                                                             "Refactor large file (1682 lines): backend/src/ERP.Application/Modules/Sales/UseCases/SalesDraftUseCases.cs",
                                                             "Refactor large file (1250 lines): backend/src/ERP.Application.Tests/Sales/AuthorizeSalesReturnHandlerTests.cs",
                                                             "Refactor large file (1103 lines): backend/src/ERP.Application.Tests/Sales/UpdateSalesDraftScheduleTests.cs",
                                                             "Refactor large file (946 lines): backend/src/ERP.Application.Tests/Sales/SalesInvoiceElectronicDocumentDataProviderTests.cs",
                                                             "Refactor large file (895 lines): frontend/src/modules/sales/utils/salesCalc.test.ts",
                                                             "Refactor large file (875 lines): backend/src/ERP.Application.Tests/Sales/SalesReturnCreditNoteDataProviderTests.cs",
-                                                            "Refactor large file (805 lines): frontend/src/modules/sales/pages/SalesPage.tsx",
+                                                            "Refactor large file (810 lines): frontend/src/modules/sales/pages/SalesPage.tsx",
                                                             "Refactor large file (742 lines): backend/src/ERP.Application/Modules/Sales/UseCases/AuthorizeSalesUseCases.cs",
                                                             "Refactor large file (690 lines): backend/src/ERP.Infrastructure.Tests/Persistence/Sales/UpdateSalesDraftAtomicityPostgreSqlTests.cs",
                                                             "Refactor large file (651 lines): backend/src/ERP.Domain/Modules/Sales/Entities/SalesInvoice.cs",
                                                             "Refactor large file (650 lines): frontend/src/modules/sales/hooks/useSalesCustomerRepricing.test.ts",
                                                             "Refactor large file (618 lines): backend/src/ERP.Application.Tests/Sales/GetSalesReceiptPrintPayloadHandlerTests.cs",
                                                             "Refactor large file (616 lines): backend/src/ERP.Application.Tests/Sales/SalesReturnDraftHandlerTests.cs",
-                                                            "Refactor large file (598 lines): frontend/src/modules/sales/components/SalesInvoiceLineGridRow.tsx",
                                                             "Refactor large file (598 lines): frontend/src/modules/sales/pages/SalesPage.moneyValues.test.tsx",
-                                                            "Refactor large file (594 lines): frontend/src/modules/sales/pages/SalesPage.ride.test.tsx",
+                                                            "Refactor large file (598 lines): frontend/src/modules/sales/components/SalesInvoiceLineGridRow.tsx",
                                                             "Refactor large file (594 lines): backend/src/ERP.Application.Tests/Sales/SalesDraftSpecialTaxTests.cs",
+                                                            "Refactor large file (594 lines): frontend/src/modules/sales/pages/SalesPage.ride.test.tsx",
                                                             "Refactor large file (578 lines): backend/src/ERP.Domain/Modules/Sales/Entities/SalesInvoiceDetail.cs",
                                                             "Refactor large file (548 lines): backend/src/ERP.Application.Tests/Sales/PreviewSalesRepricingQueryHandlerTests.cs",
                                                             "Refactor large file (546 lines): backend/src/ERP.Infrastructure.Tests/Persistence/Sales/SalesReturnRepositoryTests.cs",
@@ -4370,7 +4391,7 @@
                                                             "Refactor large file (521 lines): backend/src/ERP.Application/Modules/Sales/UseCases/PaymentMethodUseCases.cs",
                                                             "Refactor large file (517 lines): frontend/src/modules/sales/components/PaymentMethodsSection.tsx"
                                                         ],
-                                       "percentOfErp":  106.33,
+                                       "percentOfErp":  106.92,
                                        "riskOfModifying":  "HIGH",
                                        "legacyRisks":  [
                                                            "3 large file(s) (\u003e=500 lines)",
@@ -4902,7 +4923,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -4921,7 +4944,7 @@
                                                             "Refactor large file (554 lines): backend/src/ERP.Domain/Modules/Items/Entities/Item.cs",
                                                             "Refactor large file (529 lines): frontend/src/modules/items/catalog/wizard/TreeEditor.tsx"
                                                         ],
-                                       "percentOfErp":  106.96,
+                                       "percentOfErp":  106.92,
                                        "riskOfModifying":  "MEDIUM",
                                        "legacyRisks":  {
 
@@ -5700,7 +5723,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -5762,7 +5787,7 @@
                                                             "Refactor large file (512 lines): backend/src/ERP.Application.Tests/Purchases/PurchaseReception/BatchDownloadPurchaseReceptionXmlHandlerTests.cs",
                                                             "Refactor large file (501 lines): frontend/src/modules/purchases/pages/PurchaseReceptionPage.tsx"
                                                         ],
-                                       "percentOfErp":  109.81,
+                                       "percentOfErp":  109.75,
                                        "riskOfModifying":  "MEDIUM",
                                        "legacyRisks":  "5 large file(s) (\u003e=500 lines)"
                                    },
@@ -5893,7 +5918,7 @@
                                                             "Refactor large file (683 lines): backend/src/ERP.Infrastructure.Tests/Modules/Employees/BusinessPartnerEmploymentGuardPostgreSqlTests.cs",
                                                             "Refactor large file (549 lines): backend/src/ERP.API.Tests/Employees/EmployeesHttpAuthorizationTests.cs"
                                                         ],
-                                       "percentOfErp":  1.9,
+                                       "percentOfErp":  1.89,
                                        "riskOfModifying":  "MEDIUM",
                                        "legacyRisks":  "Unmapped business domain - no domains.json relationship"
                                    },
@@ -6321,7 +6346,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -6336,7 +6363,7 @@
                                        "relatedTasks":  [
 
                                                         ],
-                                       "percentOfErp":  99.05,
+                                       "percentOfErp":  99.06,
                                        "riskOfModifying":  "MEDIUM",
                                        "legacyRisks":  {
 
@@ -6443,7 +6470,7 @@
                                        "relatedTasks":  [
 
                                                         ],
-                                       "percentOfErp":  0.95,
+                                       "percentOfErp":  0.94,
                                        "riskOfModifying":  "MEDIUM",
                                        "legacyRisks":  {
 
@@ -6956,7 +6983,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -6975,7 +7004,7 @@
                                                             "Refactor large file (639 lines): backend/src/ERP.Domain.Tests/Retentions/RetentionDocumentTests.cs",
                                                             "Refactor large file (502 lines): backend/src/ERP.Domain.Tests/Retentions/RetentionSriAnnulmentDomainTests.cs"
                                                         ],
-                                       "percentOfErp":  101.58,
+                                       "percentOfErp":  101.57,
                                        "riskOfModifying":  "MEDIUM",
                                        "legacyRisks":  "Unmapped business domain - no domains.json relationship"
                                    },
@@ -7018,7 +7047,7 @@
                                      "largeFiles":  [
                                                         {
                                                             "file":  "backend/src/ERP.Application/Common/MessageCatalog.cs",
-                                                            "lines":  648
+                                                            "lines":  696
                                                         }
                                                     ],
                                      "largeFilesCount":  1,
@@ -7472,7 +7501,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -7485,7 +7516,7 @@
                                                                  "Settings / Update Operational Preferences"
                                                              ],
                                        "relatedTasks":  [
-                                                            "Refactor large file (648 lines): backend/src/ERP.Application/Common/MessageCatalog.cs"
+                                                            "Refactor large file (696 lines): backend/src/ERP.Application/Common/MessageCatalog.cs"
                                                         ],
                                        "percentOfErp":  100,
                                        "riskOfModifying":  "MEDIUM",
@@ -8027,7 +8058,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -8040,15 +8073,15 @@
                                                                  "Settings / Update Operational Preferences"
                                                              ],
                                        "relatedTasks":  [
-                                                            "Refactor large file (821 lines): backend/src/ERP.Application/Modules/Inventory/ItemMatching/UseCases/ResolveLines/ResolvePurchaseReceptionLinesHandler.cs",
                                                             "Refactor large file (821 lines): backend/src/ERP.Infrastructure/Persistence/Repositories/Inventory/StockRepository.cs",
+                                                            "Refactor large file (821 lines): backend/src/ERP.Application/Modules/Inventory/ItemMatching/UseCases/ResolveLines/ResolvePurchaseReceptionLinesHandler.cs",
                                                             "Refactor large file (705 lines): backend/src/ERP.Application.Tests/Inventory/Stock/StockAdjustmentBranchOwnershipTests.cs",
                                                             "Refactor large file (671 lines): backend/src/ERP.Application.Tests/Inventory/ItemMatching/ResolvePurchaseReceptionLinesHandlerTests.cs",
                                                             "Refactor large file (616 lines): backend/src/ERP.Application.Tests/Inventory/Stock/StockAdjustmentExecuteCancelTests.cs",
                                                             "Refactor large file (523 lines): frontend/src/modules/inventory/adjustments/hooks/useStockAdjustmentFormPage.ts",
                                                             "Refactor large file (512 lines): frontend/src/modules/inventory/adjustments/pages/StockAdjustmentFormPage.test.tsx"
                                                         ],
-                                       "percentOfErp":  110.44,
+                                       "percentOfErp":  110.38,
                                        "riskOfModifying":  "MEDIUM",
                                        "legacyRisks":  "1 large file(s) (\u003e=500 lines)"
                                    },
@@ -8567,7 +8600,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -8592,7 +8627,7 @@
                                                             "Refactor large file (511 lines): backend/src/ERP.Application/Modules/Finance/UseCases/RegisterSupplierCreditRefundUseCases.cs",
                                                             "Refactor large file (506 lines): backend/src/ERP.Application/Modules/Finance/UseCases/Payments/PaymentUseCases.cs"
                                                         ],
-                                       "percentOfErp":  102.53,
+                                       "percentOfErp":  102.52,
                                        "riskOfModifying":  "MEDIUM",
                                        "legacyRisks":  "2 large file(s) (\u003e=500 lines)"
                                    },
@@ -9067,7 +9102,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -9082,7 +9119,7 @@
                                        "relatedTasks":  [
                                                             "Refactor large file (573 lines): frontend/src/modules/branches/components/BranchGeneralSection.tsx"
                                                         ],
-                                       "percentOfErp":  102.22,
+                                       "percentOfErp":  102.2,
                                        "riskOfModifying":  "MEDIUM",
                                        "legacyRisks":  {
 
@@ -9504,7 +9541,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -9963,7 +10002,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -9979,7 +10020,7 @@
                                                             "Refactor large file (604 lines): frontend/src/modules/pricing/pages/PriceListExceptionsTab.tsx",
                                                             "Refactor large file (535 lines): frontend/src/modules/pricing/pages/PriceListsPage.tsx"
                                                         ],
-                                       "percentOfErp":  100.95,
+                                       "percentOfErp":  100.94,
                                        "riskOfModifying":  "MEDIUM",
                                        "legacyRisks":  {
 
@@ -10486,7 +10527,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -10511,7 +10554,7 @@
                                                             "Refactor large file (529 lines): backend/src/ERP.Application.Tests/Caja/CashSessionListSummaryHandlerTests.cs",
                                                             "Refactor large file (508 lines): backend/src/ERP.Application.Tests/Caja/SalesInvoiceAuthorizedHandlerTests.cs"
                                                         ],
-                                       "percentOfErp":  103.16,
+                                       "percentOfErp":  103.14,
                                        "riskOfModifying":  "MEDIUM",
                                        "legacyRisks":  "2 large file(s) (\u003e=500 lines)"
                                    },
@@ -11032,7 +11075,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -11051,8 +11096,8 @@
                                                             "Refactor large file (1042 lines): backend/src/ERP.Application/Modules/Expenses/UseCases/Documents/ExpenseDocumentDraftUseCases.cs",
                                                             "Refactor large file (818 lines): backend/src/ERP.Application/Modules/Expenses/UseCases/Documents/ExpenseDocumentConfirmUseCases.cs",
                                                             "Refactor large file (787 lines): backend/src/ERP.Application.Tests/Expenses/CancelExpenseDocumentUseCasesTests.cs",
-                                                            "Refactor large file (707 lines): frontend/src/modules/expenses/pages/ExpenseDocumentFormPage.tsx",
                                                             "Refactor large file (707 lines): backend/src/ERP.Application/Modules/Expenses/UseCases/Categories/ExpenseCategoryUseCases.cs",
+                                                            "Refactor large file (707 lines): frontend/src/modules/expenses/pages/ExpenseDocumentFormPage.tsx",
                                                             "Refactor large file (671 lines): backend/src/ERP.API.Tests/Expenses/ExpensesControllerTests.cs",
                                                             "Refactor large file (636 lines): backend/src/ERP.Application.Tests/Expenses/CreateConfirmedExpenseUseCasesTests.cs",
                                                             "Refactor large file (577 lines): frontend/src/modules/expenses/pages/ExpenseDocumentFormPage.retention.test.tsx",
@@ -11060,7 +11105,7 @@
                                                             "Refactor large file (510 lines): backend/src/ERP.Domain.Tests/Expenses/ExpenseDocumentTests.cs",
                                                             "Refactor large file (508 lines): frontend/src/modules/expenses/pages/ExpenseCategoriesPage.test.tsx"
                                                         ],
-                                       "percentOfErp":  99.68,
+                                       "percentOfErp":  99.69,
                                        "riskOfModifying":  "MEDIUM",
                                        "legacyRisks":  "Unmapped business domain - no domains.json relationship"
                                    },
@@ -11493,7 +11538,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -11508,7 +11555,7 @@
                                        "relatedTasks":  [
 
                                                         ],
-                                       "percentOfErp":  101.9,
+                                       "percentOfErp":  101.89,
                                        "riskOfModifying":  "HIGH",
                                        "legacyRisks":  "3 possible secret(s) detected in module source"
                                    },
@@ -11956,7 +12003,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -12413,7 +12462,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -12430,7 +12481,7 @@
                                                             "Refactor large file (736 lines): backend/src/ERP.Infrastructure.Tests/Ride/RidePipelineStorageAndCacheIntegrationTests.cs",
                                                             "Refactor large file (606 lines): backend/src/ERP.Infrastructure.Tests/Ride/ElectronicDocumentRideSourceXmlProviderTests.cs"
                                                         ],
-                                       "percentOfErp":  99.68,
+                                       "percentOfErp":  99.69,
                                        "riskOfModifying":  "MEDIUM",
                                        "legacyRisks":  {
 
@@ -12920,7 +12971,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -12933,8 +12986,8 @@
                                                                  "Settings / Update Operational Preferences"
                                                              ],
                                        "relatedTasks":  [
-                                                            "Refactor large file (719 lines): backend/src/ERP.Application.Tests/InitialLoad/ItemImportProcessorTests.cs",
                                                             "Refactor large file (719 lines): backend/src/ERP.Infrastructure.Tests/InitialLoad/PublishOpeningJournalEntryPostgreSqlTests.cs",
+                                                            "Refactor large file (719 lines): backend/src/ERP.Application.Tests/InitialLoad/ItemImportProcessorTests.cs",
                                                             "Refactor large file (695 lines): backend/src/ERP.Infrastructure.Tests/InitialLoad/OpeningBalanceReconciliationTests.cs",
                                                             "Refactor large file (685 lines): backend/src/ERP.Application/Modules/InitialLoad/Processors/ItemImportProcessor.cs",
                                                             "Refactor large file (621 lines): frontend/src/modules/initialLoad/components/OpeningReconciliationCard.test.tsx",
@@ -12942,7 +12995,7 @@
                                                             "Refactor large file (554 lines): backend/src/ERP.Application/Modules/InitialLoad/OpeningPosting/GetOpeningBalanceReconciliation.cs",
                                                             "Refactor large file (527 lines): backend/src/ERP.Application.Tests/InitialLoad/InitialPayableImportProcessorTests.cs"
                                                         ],
-                                       "percentOfErp":  102.53,
+                                       "percentOfErp":  102.52,
                                        "riskOfModifying":  "MEDIUM",
                                        "legacyRisks":  "Unmapped business domain - no domains.json relationship"
                                    },
@@ -13039,7 +13092,7 @@
                                        "relatedTasks":  [
                                                             "Refactor large file (529 lines): frontend/src/modules/items/catalog/wizard/TreeEditor.tsx"
                                                         ],
-                                       "percentOfErp":  0.32,
+                                       "percentOfErp":  0.31,
                                        "riskOfModifying":  "MEDIUM",
                                        "legacyRisks":  "Unmapped business domain - no domains.json relationship"
                                    },
@@ -13570,7 +13623,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -13591,7 +13646,7 @@
                                                             "Refactor large file (663 lines): backend/src/ERP.Application.Tests/ElectronicDocuments/ElectronicDocumentCorrectedRetransmissionTests.cs",
                                                             "Refactor large file (526 lines): backend/src/ERP.Application.Tests/ElectronicDocuments/ElectronicDocumentIssuerEmissionSwitchTests.cs"
                                                         ],
-                                       "percentOfErp":  102.53,
+                                       "percentOfErp":  102.52,
                                        "riskOfModifying":  "HIGH",
                                        "legacyRisks":  [
                                                            "1 large file(s) (\u003e=500 lines)",
@@ -14143,7 +14198,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -14800,7 +14857,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -14845,10 +14904,10 @@
                                                             "Refactor large file (522 lines): frontend/src/modules/accounting/pages/AccountingPostingsPage.tsx",
                                                             "Refactor large file (515 lines): backend/src/ERP.Application.Tests/Accounting/PostingRuleUseCasesTests.cs",
                                                             "Refactor large file (507 lines): backend/src/ERP.Application.Tests/Accounting/PurchaseReturnPostingAmountKindRemediationTests.cs",
-                                                            "Refactor large file (506 lines): frontend/src/modules/accounting/pages/AccountingPeriodsPage.tsx",
-                                                            "Refactor large file (506 lines): frontend/src/modules/accounting/pages/ChartOfAccountsPage.tsx"
+                                                            "Refactor large file (506 lines): frontend/src/modules/accounting/pages/ChartOfAccountsPage.tsx",
+                                                            "Refactor large file (506 lines): frontend/src/modules/accounting/pages/AccountingPeriodsPage.tsx"
                                                         ],
-                                       "percentOfErp":  100.95,
+                                       "percentOfErp":  100.94,
                                        "riskOfModifying":  "MEDIUM",
                                        "legacyRisks":  "Unmapped business domain - no domains.json relationship"
                                    },
@@ -15340,7 +15399,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -15356,7 +15417,7 @@
                                                             "Refactor large file (686 lines): backend/src/ERP.Infrastructure.Tests/Persistence/SriCatalogs/SriRetentionCatalogResolutionIntegrationTests.cs",
                                                             "Refactor large file (624 lines): backend/src/ERP.Infrastructure.Tests/Persistence/SriCatalogs/SriCatalogComplianceTests.cs"
                                                         ],
-                                       "percentOfErp":  99.05,
+                                       "percentOfErp":  99.06,
                                        "riskOfModifying":  "MEDIUM",
                                        "legacyRisks":  {
 
@@ -15844,7 +15905,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -15859,7 +15922,7 @@
                                        "relatedTasks":  [
 
                                                         ],
-                                       "percentOfErp":  99.68,
+                                       "percentOfErp":  99.69,
                                        "riskOfModifying":  "MEDIUM",
                                        "legacyRisks":  {
 
@@ -16275,7 +16338,9 @@
                                                                  "Sales / Sales Order Calculation",
                                                                  "Sales / Sales Order Cancel",
                                                                  "Sales / Sales Order Draft",
+                                                                 "Sales / Sales Order Invoicing",
                                                                  "Sales / Sales Order",
+                                                                 "Sales / Sales Order Stock",
                                                                  "Sales / Sales Receivable",
                                                                  "Sales / Sales Return Draft",
                                                                  "Sales / Sales Return",
@@ -16439,18 +16504,6 @@
                                                           "label":  "Refactor large file (765 lines): backend/src/ERP.Application.Tests/Accounting/AccountUseCasesTests.cs",
                                                           "domainId":  "unmapped",
                                                           "domainName":  null
-                                                      }
-                                                  ]
-                             },
-                             {
-                                 "file":  "backend/src/ERP.Application/Modules/Sales/DTOs/ReturnableLineDto.cs",
-                                 "referencedBy":  [
-                                                      {
-                                                          "type":  "Process",
-                                                          "module":  "Sales",
-                                                          "label":  "Venta / SRI Authorization",
-                                                          "domainId":  "sales",
-                                                          "domainName":  "Sales"
                                                       }
                                                   ]
                              },
@@ -17306,6 +17359,18 @@
                                                   ]
                              },
                              {
+                                 "file":  "backend/src/ERP.API.Tests/Integration/SalesOrderInvoicingApiTests.cs",
+                                 "referencedBy":  [
+                                                      {
+                                                          "type":  "Task",
+                                                          "module":  "Integration",
+                                                          "label":  "Refactor large file (1185 lines): backend/src/ERP.API.Tests/Integration/SalesOrderInvoicingApiTests.cs",
+                                                          "domainId":  "unmapped",
+                                                          "domainName":  null
+                                                      }
+                                                  ]
+                             },
+                             {
                                  "file":  "backend/src/ERP.API.Tests/Integration/SalesCancelCollectionConcurrencyTests.cs",
                                  "referencedBy":  [
                                                       {
@@ -17438,18 +17503,6 @@
                                                   ]
                              },
                              {
-                                 "file":  "backend/src/ERP.Application.Tests/Sales/AuthorizeSalesInvoiceHandlerTests.cs",
-                                 "referencedBy":  [
-                                                      {
-                                                          "type":  "Task",
-                                                          "module":  "Sales",
-                                                          "label":  "Refactor large file (3296 lines): backend/src/ERP.Application.Tests/Sales/AuthorizeSalesInvoiceHandlerTests.cs",
-                                                          "domainId":  "sales",
-                                                          "domainName":  "Sales"
-                                                      }
-                                                  ]
-                             },
-                             {
                                  "file":  "backend/src/ERP.Application/Modules/InitialLoad/UseCases/UploadImportFile",
                                  "referencedBy":  [
                                                       {
@@ -17546,14 +17599,14 @@
                                                   ]
                              },
                              {
-                                 "file":  "backend/src/ERP.Application/Modules/Caja/FundingRequests/CashFundingRequestUseCases.cs",
+                                 "file":  "backend/src/ERP.Application/Modules/Sales/UseCases/SalesOrderInvoicingUseCases.cs",
                                  "referencedBy":  [
                                                       {
-                                                          "type":  "Task",
-                                                          "module":  "Caja",
-                                                          "label":  "Refactor large file (739 lines): backend/src/ERP.Application/Modules/Caja/FundingRequests/CashFundingRequestUseCases.cs",
-                                                          "domainId":  "cash",
-                                                          "domainName":  "Cash"
+                                                          "type":  "Feature",
+                                                          "module":  "Sales",
+                                                          "label":  "Sales Order Invoicing",
+                                                          "domainId":  "sales",
+                                                          "domainName":  "Sales"
                                                       }
                                                   ]
                              },
@@ -17686,6 +17739,18 @@
                                                           "label":  "Operate Company",
                                                           "domainId":  "security",
                                                           "domainName":  "Security"
+                                                      }
+                                                  ]
+                             },
+                             {
+                                 "file":  "backend/src/ERP.Application/Modules/Caja/FundingRequests/CashFundingRequestUseCases.cs",
+                                 "referencedBy":  [
+                                                      {
+                                                          "type":  "Task",
+                                                          "module":  "Caja",
+                                                          "label":  "Refactor large file (739 lines): backend/src/ERP.Application/Modules/Caja/FundingRequests/CashFundingRequestUseCases.cs",
+                                                          "domainId":  "cash",
+                                                          "domainName":  "Cash"
                                                       }
                                                   ]
                              },
@@ -18961,7 +19026,7 @@
                                                       {
                                                           "type":  "Task",
                                                           "module":  null,
-                                                          "label":  "Refactor large file (1281 lines): backend/src/ERP.Infrastructure/DependencyInjection.cs",
+                                                          "label":  "Refactor large file (1285 lines): backend/src/ERP.Infrastructure/DependencyInjection.cs",
                                                           "domainId":  null,
                                                           "domainName":  null
                                                       }
@@ -19657,6 +19722,18 @@
                                                           "type":  "Feature",
                                                           "module":  "Pricing",
                                                           "label":  "Price Lists",
+                                                          "domainId":  "sales",
+                                                          "domainName":  "Sales"
+                                                      }
+                                                  ]
+                             },
+                             {
+                                 "file":  "backend/src/ERP.Application/Modules/Sales/DTOs/SalesOrderInvoicingDtos.cs",
+                                 "referencedBy":  [
+                                                      {
+                                                          "type":  "Process",
+                                                          "module":  "Sales",
+                                                          "label":  "Venta / Quote / Draft",
                                                           "domainId":  "sales",
                                                           "domainName":  "Sales"
                                                       }
@@ -20524,12 +20601,12 @@
                                                   ]
                              },
                              {
-                                 "file":  "backend/src/ERP.Application/Modules/Sales/EventHandlers/SalesOrderAuditHandler.cs",
+                                 "file":  "backend/src/ERP.Application.Tests/Sales/AuthorizeSalesInvoiceHandlerTests.cs",
                                  "referencedBy":  [
                                                       {
-                                                          "type":  "Process",
+                                                          "type":  "Task",
                                                           "module":  "Sales",
-                                                          "label":  "Venta / Quote / Draft",
+                                                          "label":  "Refactor large file (3296 lines): backend/src/ERP.Application.Tests/Sales/AuthorizeSalesInvoiceHandlerTests.cs",
                                                           "domainId":  "sales",
                                                           "domainName":  "Sales"
                                                       }
@@ -20626,13 +20703,6 @@
                                                           "type":  "Process",
                                                           "module":  "Sales",
                                                           "label":  "Venta / Customer",
-                                                          "domainId":  "sales",
-                                                          "domainName":  "Sales"
-                                                      },
-                                                      {
-                                                          "type":  "Process",
-                                                          "module":  "Sales",
-                                                          "label":  "Venta / Invoice",
                                                           "domainId":  "sales",
                                                           "domainName":  "Sales"
                                                       }
@@ -21067,6 +21137,13 @@
                                                           "label":  "Venta / Customer",
                                                           "domainId":  "sales",
                                                           "domainName":  "Sales"
+                                                      },
+                                                      {
+                                                          "type":  "Process",
+                                                          "module":  "Sales",
+                                                          "label":  "Venta / Invoice",
+                                                          "domainId":  "sales",
+                                                          "domainName":  "Sales"
                                                       }
                                                   ]
                              },
@@ -21316,7 +21393,7 @@
                                                       {
                                                           "type":  "Task",
                                                           "module":  "Common",
-                                                          "label":  "Refactor large file (648 lines): backend/src/ERP.Application/Common/MessageCatalog.cs",
+                                                          "label":  "Refactor large file (696 lines): backend/src/ERP.Application/Common/MessageCatalog.cs",
                                                           "domainId":  "unmapped",
                                                           "domainName":  null
                                                       }
@@ -21556,7 +21633,7 @@
                                                       {
                                                           "type":  "Task",
                                                           "module":  null,
-                                                          "label":  "Refactor large file (603 lines): backend/src/ERP.Infrastructure/Persistence/ErpDbContext.cs",
+                                                          "label":  "Refactor large file (604 lines): backend/src/ERP.Infrastructure/Persistence/ErpDbContext.cs",
                                                           "domainId":  null,
                                                           "domainName":  null
                                                       }
@@ -21628,7 +21705,7 @@
                                                       {
                                                           "type":  "Task",
                                                           "module":  "Integration",
-                                                          "label":  "Refactor large file (1657 lines): backend/src/ERP.API.Tests/Integration/SalesOrderApiTests.cs",
+                                                          "label":  "Refactor large file (1701 lines): backend/src/ERP.API.Tests/Integration/SalesOrderApiTests.cs",
                                                           "domainId":  "unmapped",
                                                           "domainName":  null
                                                       }
@@ -21688,7 +21765,7 @@
                                                       {
                                                           "type":  "Task",
                                                           "module":  null,
-                                                          "label":  "Refactor large file (1225 lines): backend/src/ERP.Domain.Tests/Kernel/KernelRegistryTests.cs",
+                                                          "label":  "Refactor large file (1243 lines): backend/src/ERP.Domain.Tests/Kernel/KernelRegistryTests.cs",
                                                           "domainId":  null,
                                                           "domainName":  null
                                                       }
@@ -21823,6 +21900,18 @@
                                                           "label":  "Enable Branch",
                                                           "domainId":  "configuration",
                                                           "domainName":  "Configuration"
+                                                      }
+                                                  ]
+                             },
+                             {
+                                 "file":  "backend/src/ERP.Application/Modules/Sales/UseCases/SalesOrderStockUseCases.cs",
+                                 "referencedBy":  [
+                                                      {
+                                                          "type":  "Feature",
+                                                          "module":  "Sales",
+                                                          "label":  "Sales Order Stock",
+                                                          "domainId":  "sales",
+                                                          "domainName":  "Sales"
                                                       }
                                                   ]
                              },
@@ -22057,7 +22146,7 @@
                                                       {
                                                           "type":  "Task",
                                                           "module":  "Sales",
-                                                          "label":  "Refactor large file (2229 lines): frontend/src/modules/sales/hooks/useSalesPage.ts",
+                                                          "label":  "Refactor large file (2251 lines): frontend/src/modules/sales/hooks/useSalesPage.ts",
                                                           "domainId":  "sales",
                                                           "domainName":  "Sales"
                                                       }
@@ -22132,6 +22221,25 @@
                                                           "label":  "Opening Balance Date",
                                                           "domainId":  "unmapped",
                                                           "domainName":  null
+                                                      }
+                                                  ]
+                             },
+                             {
+                                 "file":  "backend/src/ERP.Application/Modules/Sales/Behaviors/SalesOrderInvoiceGuardBehaviors.cs",
+                                 "referencedBy":  [
+                                                      {
+                                                          "type":  "Process",
+                                                          "module":  "Sales",
+                                                          "label":  "Venta / Quote / Draft",
+                                                          "domainId":  "sales",
+                                                          "domainName":  "Sales"
+                                                      },
+                                                      {
+                                                          "type":  "Process",
+                                                          "module":  "Sales",
+                                                          "label":  "Venta / SRI Authorization",
+                                                          "domainId":  "sales",
+                                                          "domainName":  "Sales"
                                                       }
                                                   ]
                              },
@@ -22645,7 +22753,7 @@
                                                       {
                                                           "type":  "Task",
                                                           "module":  "Sales",
-                                                          "label":  "Refactor large file (805 lines): frontend/src/modules/sales/pages/SalesPage.tsx",
+                                                          "label":  "Refactor large file (810 lines): frontend/src/modules/sales/pages/SalesPage.tsx",
                                                           "domainId":  "sales",
                                                           "domainName":  "Sales"
                                                       }
@@ -23493,18 +23601,6 @@
                                                   ]
                              },
                              {
-                                 "file":  "backend/src/ERP.Application/Modules/Sales/EventHandlers/SalesReturnAuditHandler.cs",
-                                 "referencedBy":  [
-                                                      {
-                                                          "type":  "Process",
-                                                          "module":  "Sales",
-                                                          "label":  "Venta / Quote / Draft",
-                                                          "domainId":  "sales",
-                                                          "domainName":  "Sales"
-                                                      }
-                                                  ]
-                             },
-                             {
                                  "file":  "backend/src/ERP.Infrastructure.Tests/Seeding/ExpensesCatalogBootstrapStepTests.cs",
                                  "referencedBy":  [
                                                       {
@@ -23866,14 +23962,14 @@
                              }
                          ],
     "executive":  {
-                      "engineeringScoreOverall":  68.29,
+                      "engineeringScoreOverall":  68.28,
                       "erpCompletion":  84,
                       "productionDecision":  "NOT READY",
                       "overallStatus":  "NOT READY",
                       "nextMilestone":  "Complete remaining Fiscal / SRI phases (75% done, 80 / 106 tareas)",
                       "blockers":  [
                                        "Security Score bajo: 26% (Secrets detectados: 80, endpoints anonimos: 13)",
-                                       "Quality Score bajo: 45.7%",
+                                       "Quality Score bajo: 45.65%",
                                        "Etapa incompleta: Futuro al 70% (35 / 50 tareas)",
                                        "Etapa incompleta: Fiscal / SRI al 75% (80 / 106 tareas)",
                                        "Etapa incompleta: Operaciones al 83% (81 / 98 tareas)"
@@ -23945,7 +24041,7 @@
                                         },
                                         {
                                             "module":  "Integration",
-                                            "largeFilesCount":  22
+                                            "largeFilesCount":  23
                                         },
                                         {
                                             "module":  "Expenses",
@@ -24814,7 +24910,17 @@
                           },
                           {
                               "type":  "Feature",
+                              "label":  "Sales / Sales Order Invoicing",
+                              "moduleId":  "Sales"
+                          },
+                          {
+                              "type":  "Feature",
                               "label":  "Sales / Sales Order",
+                              "moduleId":  "Sales"
+                          },
+                          {
+                              "type":  "Feature",
+                              "label":  "Sales / Sales Order Stock",
                               "moduleId":  "Sales"
                           },
                           {
@@ -25944,7 +26050,7 @@
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (2229 lines): frontend/src/modules/sales/hooks/useSalesPage.ts",
+                              "label":  "Refactor large file (2251 lines): frontend/src/modules/sales/hooks/useSalesPage.ts",
                               "moduleId":  null
                           },
                           {
@@ -25979,17 +26085,17 @@
                           },
                           {
                               "type":  "Task",
+                              "label":  "Refactor large file (1701 lines): backend/src/ERP.API.Tests/Integration/SalesOrderApiTests.cs",
+                              "moduleId":  null
+                          },
+                          {
+                              "type":  "Task",
                               "label":  "Refactor large file (1682 lines): backend/src/ERP.Application/Modules/Sales/UseCases/SalesDraftUseCases.cs",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
                               "label":  "Refactor large file (1664 lines): backend/src/ERP.Infrastructure.Tests/Finance/CustomerAdvancePersistencePostgreSqlTests.cs",
-                              "moduleId":  null
-                          },
-                          {
-                              "type":  "Task",
-                              "label":  "Refactor large file (1657 lines): backend/src/ERP.API.Tests/Integration/SalesOrderApiTests.cs",
                               "moduleId":  null
                           },
                           {
@@ -26004,12 +26110,12 @@
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (1642 lines): backend/src/ERP.Infrastructure.Tests/Expenses/RetentionExpenseEndToEndTests.cs",
+                              "label":  "Refactor large file (1642 lines): backend/src/ERP.API.Tests/Integration/InventoryAdjustmentsEndToEndTests.cs",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (1642 lines): backend/src/ERP.API.Tests/Integration/InventoryAdjustmentsEndToEndTests.cs",
+                              "label":  "Refactor large file (1642 lines): backend/src/ERP.Infrastructure.Tests/Expenses/RetentionExpenseEndToEndTests.cs",
                               "moduleId":  null
                           },
                           {
@@ -26079,17 +26185,17 @@
                           },
                           {
                               "type":  "Task",
+                              "label":  "Refactor large file (1285 lines): backend/src/ERP.Infrastructure/DependencyInjection.cs",
+                              "moduleId":  null
+                          },
+                          {
+                              "type":  "Task",
                               "label":  "Refactor large file (1282 lines): backend/src/ERP.Application.Tests/Purchases/AuthorizePurchaseReturnHandlerTests.cs",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
                               "label":  "Refactor large file (1282 lines): frontend/src/modules/purchases/utils/purchaseLinePresentation.test.ts",
-                              "moduleId":  null
-                          },
-                          {
-                              "type":  "Task",
-                              "label":  "Refactor large file (1281 lines): backend/src/ERP.Infrastructure/DependencyInjection.cs",
                               "moduleId":  null
                           },
                           {
@@ -26104,12 +26210,17 @@
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (1225 lines): backend/src/ERP.Domain.Tests/Kernel/KernelRegistryTests.cs",
+                              "label":  "Refactor large file (1243 lines): backend/src/ERP.Domain.Tests/Kernel/KernelRegistryTests.cs",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
                               "label":  "Refactor large file (1214 lines): backend/src/ERP.Application.Tests/Accounting/JournalEntrySourceResolverTests.cs",
+                              "moduleId":  null
+                          },
+                          {
+                              "type":  "Task",
+                              "label":  "Refactor large file (1185 lines): backend/src/ERP.API.Tests/Integration/SalesOrderInvoicingApiTests.cs",
                               "moduleId":  null
                           },
                           {
@@ -26209,12 +26320,12 @@
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (995 lines): backend/src/ERP.Application/Modules/Purchases/UseCases/PurchaseCreditNoteDraftUseCases.cs",
+                              "label":  "Refactor large file (995 lines): backend/src/ERP.Infrastructure.Tests/Finance/CollectionPostingIntegrationTests.cs",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (995 lines): backend/src/ERP.Infrastructure.Tests/Finance/CollectionPostingIntegrationTests.cs",
+                              "label":  "Refactor large file (995 lines): backend/src/ERP.Application/Modules/Purchases/UseCases/PurchaseCreditNoteDraftUseCases.cs",
                               "moduleId":  null
                           },
                           {
@@ -26344,12 +26455,12 @@
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (841 lines): backend/src/ERP.Application.Tests/Ride/RidePipelineTests.cs",
+                              "label":  "Refactor large file (841 lines): backend/src/ERP.Domain.Tests/Purchases/PurchaseReturnTests.cs",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (841 lines): backend/src/ERP.Domain.Tests/Purchases/PurchaseReturnTests.cs",
+                              "label":  "Refactor large file (841 lines): backend/src/ERP.Application.Tests/Ride/RidePipelineTests.cs",
                               "moduleId":  null
                           },
                           {
@@ -26364,12 +26475,12 @@
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (821 lines): backend/src/ERP.Application/Modules/Inventory/ItemMatching/UseCases/ResolveLines/ResolvePurchaseReceptionLinesHandler.cs",
+                              "label":  "Refactor large file (821 lines): backend/src/ERP.Infrastructure/Persistence/Repositories/Inventory/StockRepository.cs",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (821 lines): backend/src/ERP.Infrastructure/Persistence/Repositories/Inventory/StockRepository.cs",
+                              "label":  "Refactor large file (821 lines): backend/src/ERP.Application/Modules/Inventory/ItemMatching/UseCases/ResolveLines/ResolvePurchaseReceptionLinesHandler.cs",
                               "moduleId":  null
                           },
                           {
@@ -26399,12 +26510,12 @@
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (806 lines): backend/src/ERP.Domain.Tests/Purchases/PurchaseCreditNoteTests.cs",
+                              "label":  "Refactor large file (810 lines): frontend/src/modules/sales/pages/SalesPage.tsx",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (805 lines): frontend/src/modules/sales/pages/SalesPage.tsx",
+                              "label":  "Refactor large file (806 lines): backend/src/ERP.Domain.Tests/Purchases/PurchaseCreditNoteTests.cs",
                               "moduleId":  null
                           },
                           {
@@ -26504,12 +26615,17 @@
                           },
                           {
                               "type":  "Task",
+                              "label":  "Refactor large file (720 lines): backend/src/ERP.Application/Modules/Retentions/Services/RetentionAnnulmentService.cs",
+                              "moduleId":  null
+                          },
+                          {
+                              "type":  "Task",
                               "label":  "Refactor large file (720 lines): backend/src/ERP.Application.Tests/Auth/SwitchCompanyHandlerTests.cs",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (720 lines): backend/src/ERP.Application/Modules/Retentions/Services/RetentionAnnulmentService.cs",
+                              "label":  "Refactor large file (719 lines): backend/src/ERP.Infrastructure.Tests/InitialLoad/PublishOpeningJournalEntryPostgreSqlTests.cs",
                               "moduleId":  null
                           },
                           {
@@ -26524,11 +26640,6 @@
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (719 lines): backend/src/ERP.Infrastructure.Tests/InitialLoad/PublishOpeningJournalEntryPostgreSqlTests.cs",
-                              "moduleId":  null
-                          },
-                          {
-                              "type":  "Task",
                               "label":  "Refactor large file (717 lines): backend/src/ERP.Application.Tests/Purchases/PurchaseDraftRecoveryTests.cs",
                               "moduleId":  null
                           },
@@ -26539,17 +26650,12 @@
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (707 lines): frontend/src/modules/expenses/pages/ExpenseDocumentFormPage.tsx",
-                              "moduleId":  null
-                          },
-                          {
-                              "type":  "Task",
                               "label":  "Refactor large file (707 lines): backend/src/ERP.Application/Modules/Expenses/UseCases/Categories/ExpenseCategoryUseCases.cs",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (705 lines): backend/src/ERP.Application.Tests/Finance/RegisterCollectionCommandHandlerTests.cs",
+                              "label":  "Refactor large file (707 lines): frontend/src/modules/expenses/pages/ExpenseDocumentFormPage.tsx",
                               "moduleId":  null
                           },
                           {
@@ -26559,12 +26665,17 @@
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (704 lines): backend/src/ERP.API.Tests/Integration/CompanyAccessProfilesIsolationHttpTests.cs",
+                              "label":  "Refactor large file (705 lines): backend/src/ERP.Application.Tests/Finance/RegisterCollectionCommandHandlerTests.cs",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
                               "label":  "Refactor large file (704 lines): backend/src/ERP.Infrastructure.Tests/Accounting/PurchaseReturnCancelledPostingIntegrationTests.cs",
+                              "moduleId":  null
+                          },
+                          {
+                              "type":  "Task",
+                              "label":  "Refactor large file (704 lines): backend/src/ERP.API.Tests/Integration/CompanyAccessProfilesIsolationHttpTests.cs",
                               "moduleId":  null
                           },
                           {
@@ -26579,17 +26690,22 @@
                           },
                           {
                               "type":  "Task",
+                              "label":  "Refactor large file (696 lines): backend/src/ERP.Application/Common/MessageCatalog.cs",
+                              "moduleId":  null
+                          },
+                          {
+                              "type":  "Task",
                               "label":  "Refactor large file (695 lines): backend/src/ERP.Infrastructure.Tests/InitialLoad/OpeningBalanceReconciliationTests.cs",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (690 lines): backend/src/ERP.Infrastructure.Tests/Persistence/Sales/UpdateSalesDraftAtomicityPostgreSqlTests.cs",
+                              "label":  "Refactor large file (690 lines): backend/src/ERP.API.Tests/Integration/FinancialCommandIdempotencyFixture.cs",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (690 lines): backend/src/ERP.API.Tests/Integration/FinancialCommandIdempotencyFixture.cs",
+                              "label":  "Refactor large file (690 lines): backend/src/ERP.Infrastructure.Tests/Persistence/Sales/UpdateSalesDraftAtomicityPostgreSqlTests.cs",
                               "moduleId":  null
                           },
                           {
@@ -26624,17 +26740,17 @@
                           },
                           {
                               "type":  "Task",
+                              "label":  "Refactor large file (671 lines): backend/src/ERP.Application.Tests/Inventory/ItemMatching/ResolvePurchaseReceptionLinesHandlerTests.cs",
+                              "moduleId":  null
+                          },
+                          {
+                              "type":  "Task",
                               "label":  "Refactor large file (671 lines): backend/src/ERP.API.Tests/Expenses/ExpensesControllerTests.cs",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
                               "label":  "Refactor large file (671 lines): backend/src/ERP.Infrastructure.Tests/Accounting/SalesInvoiceAuthorizedPostingIntegrationTests.ReadinessGap.cs",
-                              "moduleId":  null
-                          },
-                          {
-                              "type":  "Task",
-                              "label":  "Refactor large file (671 lines): backend/src/ERP.Application.Tests/Inventory/ItemMatching/ResolvePurchaseReceptionLinesHandlerTests.cs",
                               "moduleId":  null
                           },
                           {
@@ -26719,11 +26835,6 @@
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (648 lines): backend/src/ERP.Application/Common/MessageCatalog.cs",
-                              "moduleId":  null
-                          },
-                          {
-                              "type":  "Task",
                               "label":  "Refactor large file (643 lines): backend/src/ERP.Application.Tests/Purchases/PurchaseCreditNoteTaxSummaryDraftUseCasesTests.cs",
                               "moduleId":  null
                           },
@@ -26744,12 +26855,12 @@
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (636 lines): backend/src/ERP.Application.Tests/Finance/ReverseSupplierCreditRefundUseCasesTests.cs",
+                              "label":  "Refactor large file (636 lines): backend/src/ERP.Application.Tests/Expenses/CreateConfirmedExpenseUseCasesTests.cs",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (636 lines): backend/src/ERP.Application.Tests/Expenses/CreateConfirmedExpenseUseCasesTests.cs",
+                              "label":  "Refactor large file (636 lines): backend/src/ERP.Application.Tests/Finance/ReverseSupplierCreditRefundUseCasesTests.cs",
                               "moduleId":  null
                           },
                           {
@@ -26789,12 +26900,12 @@
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (624 lines): backend/src/ERP.Domain/Modules/Purchases/Entities/PurchaseCreditNote.cs",
+                              "label":  "Refactor large file (624 lines): backend/src/ERP.Infrastructure.Tests/Persistence/SriCatalogs/SriCatalogComplianceTests.cs",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (624 lines): backend/src/ERP.Infrastructure.Tests/Persistence/SriCatalogs/SriCatalogComplianceTests.cs",
+                              "label":  "Refactor large file (624 lines): backend/src/ERP.Domain/Modules/Purchases/Entities/PurchaseCreditNote.cs",
                               "moduleId":  null
                           },
                           {
@@ -26854,17 +26965,22 @@
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (605 lines): backend/src/ERP.Application.Tests/Access/RevokeCompanyUserMembershipHandlerTests.cs",
-                              "moduleId":  null
-                          },
-                          {
-                              "type":  "Task",
                               "label":  "Refactor large file (605 lines): backend/src/ERP.Infrastructure.Tests/Communications/ElectronicDocumentCommunicationIntegrationTests.cs",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
+                              "label":  "Refactor large file (605 lines): backend/src/ERP.Application.Tests/Access/RevokeCompanyUserMembershipHandlerTests.cs",
+                              "moduleId":  null
+                          },
+                          {
+                              "type":  "Task",
                               "label":  "Refactor large file (604 lines): frontend/src/modules/pricing/pages/PriceListExceptionsTab.tsx",
+                              "moduleId":  null
+                          },
+                          {
+                              "type":  "Task",
+                              "label":  "Refactor large file (604 lines): backend/src/ERP.Infrastructure/Persistence/ErpDbContext.cs",
                               "moduleId":  null
                           },
                           {
@@ -26875,11 +26991,6 @@
                           {
                               "type":  "Task",
                               "label":  "Refactor large file (603 lines): backend/src/ERP.API.Tests/Integration/CashRegisterDefaultsEndToEndTests.cs",
-                              "moduleId":  null
-                          },
-                          {
-                              "type":  "Task",
-                              "label":  "Refactor large file (603 lines): backend/src/ERP.Infrastructure/Persistence/ErpDbContext.cs",
                               "moduleId":  null
                           },
                           {
@@ -26899,12 +27010,12 @@
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (598 lines): frontend/src/modules/sales/components/SalesInvoiceLineGridRow.tsx",
+                              "label":  "Refactor large file (598 lines): frontend/src/modules/sales/pages/SalesPage.moneyValues.test.tsx",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (598 lines): frontend/src/modules/sales/pages/SalesPage.moneyValues.test.tsx",
+                              "label":  "Refactor large file (598 lines): frontend/src/modules/sales/components/SalesInvoiceLineGridRow.tsx",
                               "moduleId":  null
                           },
                           {
@@ -26929,12 +27040,12 @@
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (594 lines): frontend/src/modules/sales/pages/SalesPage.ride.test.tsx",
+                              "label":  "Refactor large file (594 lines): backend/src/ERP.Application.Tests/Sales/SalesDraftSpecialTaxTests.cs",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (594 lines): backend/src/ERP.Application.Tests/Sales/SalesDraftSpecialTaxTests.cs",
+                              "label":  "Refactor large file (594 lines): frontend/src/modules/sales/pages/SalesPage.ride.test.tsx",
                               "moduleId":  null
                           },
                           {
@@ -26944,12 +27055,12 @@
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (591 lines): frontend/src/components/ReportPageTemplate.tsx",
+                              "label":  "Refactor large file (591 lines): backend/src/ERP.Application/Modules/Purchases/UseCases/PurchaseReturnDraftUseCases.cs",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (591 lines): backend/src/ERP.Application/Modules/Purchases/UseCases/PurchaseReturnDraftUseCases.cs",
+                              "label":  "Refactor large file (591 lines): frontend/src/components/ReportPageTemplate.tsx",
                               "moduleId":  null
                           },
                           {
@@ -26984,12 +27095,12 @@
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (578 lines): backend/src/ERP.Domain/Modules/Sales/Entities/SalesInvoiceDetail.cs",
+                              "label":  "Refactor large file (578 lines): backend/src/ERP.Application.Tests/Purchases/AuthorizePurchaseCreditNoteHandlerTests.cs",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (578 lines): backend/src/ERP.Application.Tests/Purchases/AuthorizePurchaseCreditNoteHandlerTests.cs",
+                              "label":  "Refactor large file (578 lines): backend/src/ERP.Domain/Modules/Sales/Entities/SalesInvoiceDetail.cs",
                               "moduleId":  null
                           },
                           {
@@ -27044,12 +27155,12 @@
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (559 lines): frontend/src/modules/supplier-payments/pages/SupplierPaymentFormPage.test.tsx",
+                              "label":  "Refactor large file (559 lines): frontend/src/modules/purchases/api/purchaseReceptionService.ts",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (559 lines): frontend/src/modules/purchases/api/purchaseReceptionService.ts",
+                              "label":  "Refactor large file (559 lines): frontend/src/modules/supplier-payments/pages/SupplierPaymentFormPage.test.tsx",
                               "moduleId":  null
                           },
                           {
@@ -27064,12 +27175,12 @@
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (555 lines): backend/src/ERP.Infrastructure.Tests/Persistence/AuthorizePurchaseReturnLockAConcurrencyTests.cs",
+                              "label":  "Refactor large file (555 lines): backend/src/ERP.API.Tests/Integration/BranchDefaultWarehouseHttpTests.cs",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (555 lines): backend/src/ERP.API.Tests/Integration/BranchDefaultWarehouseHttpTests.cs",
+                              "label":  "Refactor large file (555 lines): backend/src/ERP.Infrastructure.Tests/Persistence/AuthorizePurchaseReturnLockAConcurrencyTests.cs",
                               "moduleId":  null
                           },
                           {
@@ -27169,17 +27280,17 @@
                           },
                           {
                               "type":  "Task",
+                              "label":  "Refactor large file (529 lines): frontend/src/modules/items/catalog/wizard/TreeEditor.tsx",
+                              "moduleId":  null
+                          },
+                          {
+                              "type":  "Task",
                               "label":  "Refactor large file (529 lines): backend/src/ERP.Application.Tests/Caja/CashSessionListSummaryHandlerTests.cs",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
                               "label":  "Refactor large file (529 lines): backend/src/ERP.Infrastructure.Tests/Persistence/Payables/AccountsPayableSearchTests.cs",
-                              "moduleId":  null
-                          },
-                          {
-                              "type":  "Task",
-                              "label":  "Refactor large file (529 lines): frontend/src/modules/items/catalog/wizard/TreeEditor.tsx",
                               "moduleId":  null
                           },
                           {
@@ -27249,12 +27360,12 @@
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (515 lines): backend/src/ERP.Application.Tests/Accounting/PostingRuleUseCasesTests.cs",
+                              "label":  "Refactor large file (515 lines): frontend/src/components/zh/ZHMoneyValue.test.tsx",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (515 lines): frontend/src/components/zh/ZHMoneyValue.test.tsx",
+                              "label":  "Refactor large file (515 lines): backend/src/ERP.Application.Tests/Accounting/PostingRuleUseCasesTests.cs",
                               "moduleId":  null
                           },
                           {
@@ -27264,17 +27375,12 @@
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (512 lines): backend/src/ERP.Application.Tests/Purchases/PurchaseReception/BatchDownloadPurchaseReceptionXmlHandlerTests.cs",
-                              "moduleId":  null
-                          },
-                          {
-                              "type":  "Task",
                               "label":  "Refactor large file (512 lines): frontend/src/modules/inventory/adjustments/pages/StockAdjustmentFormPage.test.tsx",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (511 lines): backend/src/ERP.API.Tests/Integration/SalesReturnInvoiceStateConcurrencyTests.cs",
+                              "label":  "Refactor large file (512 lines): backend/src/ERP.Application.Tests/Purchases/PurchaseReception/BatchDownloadPurchaseReceptionXmlHandlerTests.cs",
                               "moduleId":  null
                           },
                           {
@@ -27284,12 +27390,17 @@
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (510 lines): backend/src/ERP.Domain.Tests/Expenses/ExpenseDocumentTests.cs",
+                              "label":  "Refactor large file (511 lines): backend/src/ERP.API.Tests/Integration/SalesReturnInvoiceStateConcurrencyTests.cs",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
                               "label":  "Refactor large file (510 lines): frontend/src/modules/access/users/pages/UserConfigPage.tsx",
+                              "moduleId":  null
+                          },
+                          {
+                              "type":  "Task",
+                              "label":  "Refactor large file (510 lines): backend/src/ERP.Domain.Tests/Expenses/ExpenseDocumentTests.cs",
                               "moduleId":  null
                           },
                           {
@@ -27314,22 +27425,22 @@
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (506 lines): frontend/src/modules/accounting/pages/AccountingPeriodsPage.tsx",
-                              "moduleId":  null
-                          },
-                          {
-                              "type":  "Task",
                               "label":  "Refactor large file (506 lines): frontend/src/modules/accounting/pages/ChartOfAccountsPage.tsx",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
-                              "label":  "Refactor large file (502 lines): frontend/src/modules/access/pages/PermissionsAssignmentPage.tsx",
+                              "label":  "Refactor large file (506 lines): frontend/src/modules/accounting/pages/AccountingPeriodsPage.tsx",
                               "moduleId":  null
                           },
                           {
                               "type":  "Task",
                               "label":  "Refactor large file (502 lines): backend/src/ERP.Domain.Tests/Retentions/RetentionSriAnnulmentDomainTests.cs",
+                              "moduleId":  null
+                          },
+                          {
+                              "type":  "Task",
+                              "label":  "Refactor large file (502 lines): frontend/src/modules/access/pages/PermissionsAssignmentPage.tsx",
                               "moduleId":  null
                           },
                           {
@@ -27411,11 +27522,6 @@
                               "type":  "File",
                               "label":  "backend/src/ERP.Application.Tests/Accounting/AccountUseCasesTests.cs",
                               "moduleId":  "Accounting"
-                          },
-                          {
-                              "type":  "File",
-                              "label":  "backend/src/ERP.Application/Modules/Sales/DTOs/ReturnableLineDto.cs",
-                              "moduleId":  "Sales"
                           },
                           {
                               "type":  "File",
@@ -27759,6 +27865,11 @@
                           },
                           {
                               "type":  "File",
+                              "label":  "backend/src/ERP.API.Tests/Integration/SalesOrderInvoicingApiTests.cs",
+                              "moduleId":  "Integration"
+                          },
+                          {
+                              "type":  "File",
                               "label":  "backend/src/ERP.API.Tests/Integration/SalesCancelCollectionConcurrencyTests.cs",
                               "moduleId":  "Integration"
                           },
@@ -27814,11 +27925,6 @@
                           },
                           {
                               "type":  "File",
-                              "label":  "backend/src/ERP.Application.Tests/Sales/AuthorizeSalesInvoiceHandlerTests.cs",
-                              "moduleId":  "Sales"
-                          },
-                          {
-                              "type":  "File",
                               "label":  "backend/src/ERP.Application/Modules/InitialLoad/UseCases/UploadImportFile",
                               "moduleId":  "InitialLoad"
                           },
@@ -27859,8 +27965,8 @@
                           },
                           {
                               "type":  "File",
-                              "label":  "backend/src/ERP.Application/Modules/Caja/FundingRequests/CashFundingRequestUseCases.cs",
-                              "moduleId":  "Caja"
+                              "label":  "backend/src/ERP.Application/Modules/Sales/UseCases/SalesOrderInvoicingUseCases.cs",
+                              "moduleId":  "Sales"
                           },
                           {
                               "type":  "File",
@@ -27916,6 +28022,11 @@
                               "type":  "File",
                               "label":  "backend/src/ERP.Application/Modules/Auth/UseCases/OperateCompany",
                               "moduleId":  "Auth"
+                          },
+                          {
+                              "type":  "File",
+                              "label":  "backend/src/ERP.Application/Modules/Caja/FundingRequests/CashFundingRequestUseCases.cs",
+                              "moduleId":  "Caja"
                           },
                           {
                               "type":  "File",
@@ -28709,6 +28820,11 @@
                           },
                           {
                               "type":  "File",
+                              "label":  "backend/src/ERP.Application/Modules/Sales/DTOs/SalesOrderInvoicingDtos.cs",
+                              "moduleId":  "Sales"
+                          },
+                          {
+                              "type":  "File",
                               "label":  "backend/src/ERP.Application.Tests/Purchases/PurchaseReception/CreatePurchaseReceptionDraftHandlerTests.cs",
                               "moduleId":  "Purchases"
                           },
@@ -29059,7 +29175,7 @@
                           },
                           {
                               "type":  "File",
-                              "label":  "backend/src/ERP.Application/Modules/Sales/EventHandlers/SalesOrderAuditHandler.cs",
+                              "label":  "backend/src/ERP.Application.Tests/Sales/AuthorizeSalesInvoiceHandlerTests.cs",
                               "moduleId":  "Sales"
                           },
                           {
@@ -29599,6 +29715,11 @@
                           },
                           {
                               "type":  "File",
+                              "label":  "backend/src/ERP.Application/Modules/Sales/UseCases/SalesOrderStockUseCases.cs",
+                              "moduleId":  "Sales"
+                          },
+                          {
+                              "type":  "File",
                               "label":  "backend/src/ERP.Application/Modules/Branches/UseCases/DisableBranch",
                               "moduleId":  "Branches"
                           },
@@ -29716,6 +29837,11 @@
                               "type":  "File",
                               "label":  "backend/src/ERP.Application/Modules/InitialLoad/UseCases/OpeningBalanceDate",
                               "moduleId":  "InitialLoad"
+                          },
+                          {
+                              "type":  "File",
+                              "label":  "backend/src/ERP.Application/Modules/Sales/Behaviors/SalesOrderInvoiceGuardBehaviors.cs",
+                              "moduleId":  "Sales"
                           },
                           {
                               "type":  "File",
@@ -30261,11 +30387,6 @@
                               "type":  "File",
                               "label":  "backend/src/ERP.Application/Modules/Companies/UseCases/GetSalesFiscalPolicy",
                               "moduleId":  "Companies"
-                          },
-                          {
-                              "type":  "File",
-                              "label":  "backend/src/ERP.Application/Modules/Sales/EventHandlers/SalesReturnAuditHandler.cs",
-                              "moduleId":  "Sales"
                           },
                           {
                               "type":  "File",

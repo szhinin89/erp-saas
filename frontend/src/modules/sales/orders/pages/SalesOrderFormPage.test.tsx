@@ -18,6 +18,9 @@ vi.mock("../api/salesOrderService", async (importOriginal) => ({
     searchItems: vi.fn(),
     itemPricing: vi.fn(),
     calculate: vi.fn(),
+    stock: vi.fn(),
+    previewInvoice: vi.fn(),
+    createInvoice: vi.fn(),
   },
 }));
 vi.mock("../../../inventory/facades/warehouseLookupFacade", () => ({
@@ -140,6 +143,7 @@ beforeEach(() => {
     async (request) => calculated(request) as never,
   );
   vi.mocked(salesOrderService.itemPricing).mockResolvedValue({ unitPrice: 15 } as never);
+  vi.mocked(salesOrderService.stock).mockResolvedValue([]);
 });
 afterEach(() => {
   cleanup();
@@ -187,6 +191,8 @@ describe("SalesOrderFormPage", () => {
     expect(salesOrderService.itemPricing).toHaveBeenCalledWith("item-s", "cust-1");
     expect(await screen.findByText("detalle abierto")).toBeTruthy();
     expect(message.success).toHaveBeenCalled();
+    expect(salesOrderService.previewInvoice).not.toHaveBeenCalled();
+    expect(salesOrderService.createInvoice).not.toHaveBeenCalled();
   });
 
   it("un reintento tras un fallo conserva la misma clave y muestra el rechazo del servidor", async () => {
@@ -225,6 +231,7 @@ describe("SalesOrderFormPage", () => {
       paymentTermId: "term-1",
       notes: null,
       rowVersion: 7,
+      billing: { state: "None", invoiceId: null, invoiceNumber: null, canEdit: true, canCancel: true },
       lines: [
         {
           id: "line-1",
@@ -273,6 +280,7 @@ describe("SalesOrderFormPage", () => {
     paymentTermName: "Crédito 30 días",
     notes: null,
     rowVersion: 3,
+    billing: { state: "None", invoiceId: null, invoiceNumber: null, canEdit: true, canCancel: true },
     lines: [
       {
         id: "line-1",
@@ -334,6 +342,9 @@ describe("SalesOrderFormPage", () => {
     expect(vi.mocked(salesOrderService.update).mock.calls[0][1]).toMatchObject({
       lines: [{ id: "line-1", packagingLevelId: "box", quantity: 2, unitPrice: 15 }],
     });
+    // Guardar el pedido nunca genera ni compara factura: eso es solo «Facturar pedido».
+    expect(salesOrderService.previewInvoice).not.toHaveBeenCalled();
+    expect(salesOrderService.createInvoice).not.toHaveBeenCalled();
   });
 
   it("quien puede consultar terceros cambia el cliente con el selector oficial", async () => {

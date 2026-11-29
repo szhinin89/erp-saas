@@ -10,7 +10,67 @@ export const SALES_ORDER_PERMISSIONS = {
   view: "sales.orders.view",
   create: "sales.orders.create",
   update: "sales.orders.update",
+  invoice: "sales.orders.invoice",
+  release: "sales.orders.selection.release",
 } as const;
+
+/** Permisos oficiales de Facturación: facturar o abrir la factura de un pedido también los exige. */
+export const SALES_BILLING_PERMISSIONS = { view: "sales.view", create: "sales.create" } as const;
+
+/** Situación derivada de la factura real: un borrador nunca es «facturado». */
+export interface SalesOrderBillingDto {
+  state: "None" | "Draft" | "Invoiced" | "Annulled";
+  invoiceId: string | null;
+  invoiceNumber: string | null;
+  canEdit: boolean;
+  canCancel: boolean;
+  /** Estado operativo único, derivado solo por el servidor; la interfaz lo presenta. */
+  operationalState: "NotInvoiced" | "InvoicingInProgress" | "Invoiced" | "Cancelled";
+}
+
+export interface SalesOrderInvoiceLinkDto {
+  invoiceId: string;
+  invoiceNumber: string;
+  issueDate: string;
+  invoiceStatus: "Draft" | "Authorized" | "Cancelled";
+  linkState: "Active" | "Released" | "InvoiceCancelled";
+  linkedAtUtc: string;
+  closedAtUtc: string | null;
+  closeReason: string | null;
+}
+
+export interface SalesOrderInvoicesDto {
+  billing: SalesOrderBillingDto;
+  links: SalesOrderInvoiceLinkDto[];
+}
+
+export interface SalesOrderInvoicePreviewDto {
+  orderTotals: SalesOrderTotalsDto;
+  currentTotals: SalesOrderTotalsDto;
+  hasDifferences: boolean;
+  confirmationToken: string;
+}
+
+export interface SalesInvoiceOrderOriginDto {
+  orderId: string;
+  orderNumber: string;
+  released: boolean;
+}
+
+export interface SalesOrderStockRequestLine {
+  itemId: string;
+  warehouseId: string | null;
+  packagingLevelId: string | null;
+}
+
+/** «Unavailable» significa que no se pudo determinar: nunca equivale a cero. */
+export interface SalesOrderStockLineDto {
+  status: "Available" | "NotTracked" | "Unavailable";
+  quantity: number | null;
+  uomCode: string | null;
+  baseQuantity: number | null;
+  baseUomCode: string | null;
+}
 
 export type SalesOrderStatus = "Draft" | "Cancelled";
 
@@ -97,6 +157,7 @@ export interface SalesOrderDto {
   createdAt: string;
   updatedAt: string | null;
   lines: SalesOrderLineDto[];
+  billing: SalesOrderBillingDto;
 }
 
 export interface SalesOrderListItemDto {
@@ -109,6 +170,7 @@ export interface SalesOrderListItemDto {
   customerTaxId: string;
   lineCount: number;
   totalAmount: number;
+  billing: SalesOrderBillingDto;
 }
 
 export interface SalesOrderListResponse {
@@ -120,7 +182,8 @@ export interface SalesOrderListResponse {
 
 export interface SalesOrderListFilters {
   search?: string;
-  status?: SalesOrderStatus | "";
+  /** Estado operativo (`NotInvoiced`, `InvoicingInProgress`, `Invoiced`, `Cancelled`); se filtra en servidor. */
+  state?: string;
   customerId?: string | null;
   fromDate?: string;
   toDate?: string;
@@ -150,7 +213,7 @@ export interface SalesOrderSnapshotDto {
 
 export interface SalesOrderHistoryEntryDto {
   id: string;
-  action: "Created" | "Updated" | "Cancelled";
+  action: "Created" | "Updated" | "Cancelled" | "InvoiceLinked" | "InvoiceReleased";
   userName: string;
   occurredAtUtc: string;
   reason: string | null;
@@ -187,7 +250,7 @@ export const salesOrderService = {
     params.set("page", String(page));
     params.set("pageSize", String(pageSize));
     if (filters.search?.trim()) params.set("search", filters.search.trim());
-    if (filters.status) params.set("status", filters.status);
+    if (filters.state) params.set("state", filters.state);
     if (filters.customerId) params.set("customerId", filters.customerId);
     if (filters.fromDate) params.set("fromDate", filters.fromDate);
     if (filters.toDate) params.set("toDate", filters.toDate);
@@ -210,6 +273,28 @@ export const salesOrderService = {
 
   cancel: (id: string, payload: { rowVersion: number; reason: string }) =>
     apiPost<SalesOrderDto>(`${BASE}/${id}/cancel`, payload),
+
+  /** Existencia informativa por línea, en el mismo orden. */
+  stock: (lines: SalesOrderStockRequestLine[]) =>
+    apiPost<SalesOrderStockLineDto[]>(`${BASE}/stock`, { lines }),
+
+  invoices: (id: string) => apiGet<SalesOrderInvoicesDto>(`${BASE}/${id}/invoices`),
+
+  previewInvoice: (id: string) =>
+    apiPost<SalesOrderInvoicePreviewDto>(`${BASE}/${id}/invoice-preview`, {}),
+
+  /** Crea el borrador oficial de factura o devuelve el vigente. */
+  createInvoice: (id: string, confirmationToken: string | null) =>
+    apiPost<{ invoiceId: string; reused: boolean }>(`${BASE}/${id}/invoice`, {
+      confirmationToken,
+    }),
+
+  releaseInvoice: (id: string, invoiceId: string, reason: string) =>
+    apiPost<SalesOrderInvoicesDto>(`${BASE}/${id}/invoices/${invoiceId}/release`, { reason }),
+
+  /** Pedido que originó una factura; null en una venta directa. */
+  originByInvoice: (invoiceId: string) =>
+    apiGet<SalesInvoiceOrderOriginDto | null>(`${BASE}/by-invoice/${invoiceId}`),
 
   /** Misma búsqueda que Ventas con la autorización de Pedidos; el servidor no envía costos. */
   searchItems: async (params: {

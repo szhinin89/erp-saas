@@ -1,5 +1,97 @@
 # Project Status
 
+## PEDIDOS-VENTA-V1 F1-B — Pedido → Factura: IMPLEMENTADA Y ACEPTADA OPERATIVAMENTE, pendiente de CI (2026-11-28)
+
+Alcance simplificado por decisión del propietario: reservas, preparación, entregas y conciliación avanzada pasan a la
+siguiente versión con su diseño conservado
+([ADR-049 §17](docs/decisions/ADR-049-sales-order-v1-architecture.md#17-alcance-simplificado-de-la-versión-actual-28112026)).
+Autorizada con las rutas del [plan §0.1](docs/agent/PEDIDOS-VENTA-V1-IMPLEMENTATION-PLAN-01.md#01-alcance-vigente-de-la-versión-actual-28112026)
+sobre `a5c27a3dd`. **Aceptación operativa del propietario registrada (evidencia abajo); pendiente de commit, push y CI.**
+No se declara el cierre formal antes de CI SUCCESS.
+
+**Alcance completado:** pedido comercial (F1); stock informativo por bodega y presentación; facturación completa
+mediante el proceso oficial; protección comercial; prevención de duplicados; liberación documental; trazabilidad;
+confirmación explícita; paridad informativa de líneas; estado operativo único; filtros en servidor; historial de
+facturación; SALES-POS-RESPONSIVE-01. El diseño de reservas se conserva para la siguiente versión.
+
+- **Stock:** existencia disponible (existencia menos reservado) por línea en su bodega y presentación, redondeada hacia
+  abajo, con la equivalencia en unidad base; se actualiza al cambiar bodega o presentación. Informativa: no bloquea el
+  guardado. Un servicio no la muestra; un fallo se informa como «no disponible», nunca como cero.
+- **Factura desde el pedido:** «Facturar pedido» (permisos `sales.orders.invoice` y `sales.create`) crea con el
+  borrador oficial de Facturación el pedido completo (cliente, ítems, presentaciones, cantidades, precios, descuentos,
+  bodegas, condición de pago y observaciones) y lo abre en `/sales?invoiceId=`. Facturación calcula impuestos, valida y
+  emite como siempre; el pedido no genera inventario, caja, cartera, contabilidad ni comprobantes. Si los valores
+  vigentes difieren de los del pedido se muestran y se exige confirmar (DT-2); el pedido no se reescribe.
+- **Experiencia operativa (decisión del propietario, 28/11/2026):** sin diferencias, el borrador se crea solo tras
+  confirmar en el diálogo oficial «Facturar pedido» (número y total; «Cancelar»/«Continuar»); con diferencias, su
+  diálogo es la única confirmación. Cancelar, cerrar o Escape no generan documentos. Indicadores derivados del estado
+  real, sin estados nuevos: «Sin facturar» → «Facturar pedido»; «Facturación en proceso» → «Continuar facturación»
+  (abre solo el borrador vinculado) y «Liberar factura»; «Facturado» con el número oficial → «Ver factura». En
+  Facturación el origen es compacto: «Origen: PED-… · Ver pedido». Motivo: el propietario no reconoció como intencional
+  el borrador DRAFT-a13fc2c7, creado por un solo clic sin confirmación (registro HTTP y auditoría: comparación y
+  creación desde la pestaña del pedido; abrir, guardar y consultar no generan facturas, acreditado con pruebas). Sin
+  cambios en backend, base ni baseline.
+- **Paridad informativa de líneas (28/11/2026):** la factura desde pedido se dibujaba en modo «factura emitida»
+  («Stock actual no consultado»); además, todo borrador reabierto —también el directo, defecto previo— perdía
+  existencias y tipo de precio, presentes solo en líneas recién agregadas (los snapshots en base son idénticos entre
+  ambos orígenes). Ahora un borrador reabierto, de cualquier origen, consulta existencias con la consulta oficial por
+  ítem ya usada al cambiar de bodega (helper único en `useSalesPage.ts`, una consulta por línea) y muestra el precio de
+  lista guardado con su tipo (PVP/lista); la factura desde pedido solo difiere en sus controles comerciales
+  deshabilitados. No cambian precios pactados, impuestos ni reglas: el bloqueo preventivo por existencias se aplica al
+  reabrir solo cuando la consulta prueba la política (sin disponible y sin venta permitida); en otro caso decide la
+  autorización del backend, como antes. Rutas protegidas autorizadas por el propietario: `useSalesPage.ts` y
+  `SalesInvoiceLineGridRow.tsx` (además de `SalesInvoiceLinesGrid.tsx`, ruta F1-B).
+- **Aceptación operativa observada por el propietario (28/11/2026, API real de desarrollo):** PED-00000001 facturado
+  en 001-001-000000001, total $2.79, cobro en efectivo; existencias 10 → 9. Es la **confirmación interna de la venta en
+  el ERP** («Confirmada»). El resultado electrónico del SRI es independiente: el rechazo observado en el ambiente de
+  pruebas del SRI se gestiona aparte y no forma parte de F1-B ni de esta aceptación.
+- **Consolidación visual (28/11/2026):** un único estado operativo derivado y no persistido —Sin facturar,
+  Facturación en proceso, Facturado, Cancelado— en listado, filtro y detalle (factura anulada = Sin facturar; un
+  borrador nunca es Facturado). Fuente única: `SalesOrderOperationalStates` (dominio), devuelto por el
+  servidor como `billing.operationalState`; la interfaz solo lo presenta. El filtro se aplica en servidor sobre todo el conjunto: el parámetro `status` de
+  `GET /sales/orders` se reemplazó por `state` (ampliación de contrato autorizada; sin cambios de base). El detalle
+  prioriza la factura vigente (número, estado interno «Borrador»/«Confirmada» con la presentación oficial de
+  Facturación, «Continuar facturación» o «Ver factura») y separa el historial de borradores liberados y facturas
+  anuladas, con sus motivos y referencias.
+- **Protección:** con origen en un pedido, Facturación rechaza por API cambios de cliente, ítems, descripciones,
+  cantidades, presentaciones, precios, descuentos, bodegas, código de IVA y condición de pago, y el descuento global
+  (`SALES_INVOICE_COMMERCIAL_DATA_LOCKED`); se completan pagos, cronograma y fecha de emisión. La pantalla muestra el
+  origen, el acceso al pedido y las líneas sin edición. Las ventas directas no cambian. Ningún handler de Facturación se
+  modificó: tres controles previos registrados en `Application/DependencyInjection.cs`.
+- **Trazabilidad:** `sales_order_invoice_links` con historial de vínculos (vigente, liberado, anulado), actor, fecha y
+  motivo; el pedido muestra la factura, su estado real y su referencia, y el historial registra creación y liberación.
+  Un borrador nunca figura como facturado.
+- **Duplicados:** bloqueo del pedido, índice único de vínculo vigente y transacción única; un rechazo no deja factura
+  ni vínculo.
+- **Liberación y anulación:** liberar (permiso `sales.orders.selection.release`, motivo) solo con la factura en
+  borrador; es irreversible y ese borrador ya no se modifica ni se autoriza. Anulada la factura, el pedido puede
+  volver a facturarse manualmente. Con factura vigente el pedido no se edita ni se cancela; con una factura autorizada
+  en su historial no se cancela.
+- **Concurrencia liberación–autorización:** exclusión por factura (candado de PostgreSQL) mantenida durante toda la
+  autorización. Acreditado en PostgreSQL real: con la liberación primero la autorización se rechaza sin efectos ni
+  consumo de secuencial; con la autorización primero la liberación se rechaza; la liberación espera mientras la
+  autorización está en curso; en carreras alternadas gana exactamente una (ambos desenlaces observados). Al quitar la
+  exclusión, cuatro de esas pruebas fallan. El rechazo ocurre antes del secuencial: no hay consumo por esta carrera.
+- **Esquema:** una tabla en la baseline única; en PostgreSQL 16 desechable: aplicación, reversión, reaplicación,
+  catálogo idéntico, una migración y modelo sin cambios; 208 → 209 tablas sin cambios en objetos previos.
+- **Límites:** la carga es completa (sin facturación parcial); facturar exige turno de caja abierto, como cualquier
+  factura, y el borrador queda en el turno de quien lo genera; si las reglas comerciales vigentes rechazan el pedido,
+  se corrige en el pedido; el resultado electrónico del SRI es independiente y se gestiona aparte; sin reservas,
+  preparación ni entregas (siguiente versión).
+
+## SALES-POS-RESPONSIVE-01 — Recorte de Facturación en móvil: CORREGIDO, incluido en la entrega F1-B (2026-11-28)
+
+Defecto preexistente de Facturación (presente en `f37013d6`, regla responsive de 5990ee502), funcionalmente
+independiente de F1-B; corrección autorizada por el propietario solo en `frontend/src/modules/sales/styles/sales-invoice.css`
+(bloque `@media (max-width: 768px)`). A 390/320 px la columna única `1fr` no bajaba de 396 px y `.sf-layout`
+(`overflow: hidden`) recortaba cabecera, cliente, buscador, bodega y «Emitir»; las filas comprimibles recortaban
+además el cobro y montaban la barra inferior sobre el contenido. Ahora: columna `minmax(0, 1fr)`, regiones con alto
+natural y `.sf-layout` como contenedor de desplazamiento vertical, barra inferior fija abajo con acciones que se
+reparten en filas, contexto de la cabecera en su propia fila y detalle de líneas con desplazamiento interno.
+Verificado con API simulada, factura directa y factura desde pedido (incluida una de 12 líneas), a 320×568, 320×800,
+390×667, 390×844, 768×1024, 1024×768 y 1440×900: sin desborde de página ni de regiones, todos los controles visibles y sin
+cubrir, barra inferior fija. A 1024 y 1440 la geometría es idéntica a `f37013d6`. Pendiente de CI con F1-B.
+
 ## Correctivo F1 — CI #1256: colisión de nombres del correlativo de Pedidos (2026-11-28)
 
 BUG REAL reproducido sobre `a5c27a3dd8aefa753718bd7d029d6c7822764d60`: SEQ-GATE-01 y SEQ-GATE-02
@@ -8,16 +100,19 @@ Correctivo aislado de F1-B: `NextOrderNumber` y `CaptureNextOrderNumber`, con ma
 sin cambios funcionales, fiscales, de lock, transacción ni esquema. Baseline única conservada.
 Pruebas del agente: gates documentales y persistencia PostgreSQL de Pedidos 29/29; formato PED 1/1;
 API focal de numeración, concurrencia e idempotencia 5/5; guardrails de capas, dependencias, aislamiento
-y documentación PASS. Pendientes el gate del propietario, su commit y CI SUCCESS;
-no constituye cierre de F1 ni aceptación de F1-B.
+y documentación PASS. Correctivo aprobado por el propietario y publicado en
+`f37013d6f9cc782a6f6c48634163ad1317db12d3`; **CI #1257 SUCCESS**, confirmado por el propietario.
+F1 CLOSED por autorización expresa del propietario; F1-B aceptada operativamente, pendiente de CI.
 
-## PEDIDOS-VENTA-V1 F1 — Orden de Pedido en borrador: IMPLEMENTADA Y ACEPTADA, pendiente de CI para su cierre formal (2026-11-28)
+## PEDIDOS-VENTA-V1 F1 — Orden de Pedido en borrador: CLOSED, CI #1257 SUCCESS (2026-11-28)
 
 Autorizada por el propietario el 2026-11-27 sobre `694cd75dc88baa1ebe2969652f61fb86f27bc1c6`
 ([inventario](docs/agent/PEDIDOS-VENTA-V1-IMPLEMENTATION-PLAN-01.md#71-f1-autorizada-alcance-inventario-y-límites),
 [decisiones](docs/decisions/ADR-049-sales-order-v1-architecture.md#16-registro-de-f0-y-f1-27112026)). **Aceptada por el
 propietario (técnica, visual y operativa, con la ampliación tributaria) en el gate definitivo del 2026-11-28, con commit
-local autorizado. Pendiente de push, CI SUCCESS y cierre formal: no está CLOSED y PEDIDOS-VENTA-V1 no está completo.**
+local autorizado. Publicada con el correctivo `f37013d6f9cc782a6f6c48634163ad1317db12d3` y CI #1257 SUCCESS,
+confirmado por el propietario, quien autoriza el cierre formal de F1. F1 CLOSED; F1-B sigue implementada localmente,
+pendiente de aceptación operativa; PEDIDOS-VENTA-V1 no está completo.**
 F2–F9 no autorizadas. La SSOT funcional en `docs/architecture/` corresponde a F9. F0 cuenta solo como verificación
 estática.
 

@@ -27,6 +27,7 @@ const ROW = {
   customerTaxId: "1710034065",
   lineCount: 2,
   totalAmount: 54,
+  billing: { state: "None" as const, invoiceId: null, invoiceNumber: null, canEdit: true, canCancel: true, operationalState: "NotInvoiced" as const },
 };
 
 const view = () =>
@@ -59,7 +60,39 @@ describe("SalesOrderListPage", () => {
     expect(screen.getByRole("heading", { name: "Gestión de Ventas" })).toBeTruthy();
     expect(await screen.findByText("PED-00000001")).toBeTruthy();
     expect(screen.getByText("Cliente Uno")).toBeTruthy();
-    expect(screen.getAllByText("Borrador").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Sin facturar").length).toBeGreaterThan(0);
+  });
+
+  it("presenta el estado operativo único que devuelve el servidor, sin duplicar Borrador y Facturación", async () => {
+    vi.mocked(salesOrderService.list).mockResolvedValue({
+      items: [
+        ROW,
+        { ...ROW, id: "o2", orderNumber: "PED-2", billing: { ...ROW.billing, state: "Draft", invoiceId: "i2", invoiceNumber: "DRAFT-1", canEdit: false, canCancel: false, operationalState: "InvoicingInProgress" } },
+        { ...ROW, id: "o3", orderNumber: "PED-3", billing: { ...ROW.billing, state: "Invoiced", invoiceId: "i3", invoiceNumber: "001-001-000000001", canEdit: false, canCancel: false, operationalState: "Invoiced" } },
+        { ...ROW, id: "o4", orderNumber: "PED-4", billing: { ...ROW.billing, state: "Annulled", invoiceId: "i4", invoiceNumber: "001-001-000000002", canCancel: false } },
+        { ...ROW, id: "o5", orderNumber: "PED-5", status: "Cancelled", billing: { ...ROW.billing, canEdit: false, canCancel: false, operationalState: "Cancelled" } },
+      ] as never,
+      total: 5,
+      page: 1,
+      pageSize: 25,
+    });
+    view();
+    await screen.findByText("PED-3");
+
+    const states = [...document.querySelectorAll("tbody tr")].map((row) =>
+      [...row.querySelectorAll(".badge")].map((b) => b.textContent).join("|"),
+    );
+    expect(states).toEqual([
+      "Sin facturar",
+      "Facturación en proceso",
+      "Facturado",
+      "Sin facturar",
+      "Cancelado",
+    ]);
+    expect(screen.getByText("001-001-000000001")).toBeTruthy();
+    expect(screen.queryByText("DRAFT-1")).toBeNull();
+    expect(screen.queryByText("Borrador")).toBeNull();
+    expect(screen.queryByRole("columnheader", { name: "Facturación" })).toBeNull();
   });
 
   it("solo quien puede crear ve la acción de alta", async () => {
@@ -83,15 +116,19 @@ describe("SalesOrderListPage", () => {
     expect(screen.queryByRole("option", { name: /confirmado|cerrado/i })).toBeNull();
   });
 
-  it("filtra en el servidor por estado", async () => {
+  it("filtra en el servidor por estado operativo, sobre todo el conjunto", async () => {
     view();
     await screen.findByText("PED-00000001");
 
-    fireEvent.change(screen.getByLabelText("Estado"), { target: { value: "Cancelled" } });
-
-    await waitFor(() =>
-      expect(salesOrderService.list).toHaveBeenLastCalledWith(1, 25, { status: "Cancelled" }),
-    );
+    expect(
+      [...(screen.getByLabelText("Estado") as HTMLSelectElement).options].map((o) => o.textContent),
+    ).toEqual(["Todos", "Sin facturar", "Facturación en proceso", "Facturado", "Cancelado"]);
+    for (const state of ["InvoicingInProgress", "Invoiced", "NotInvoiced", "Cancelled"]) {
+      fireEvent.change(screen.getByLabelText("Estado"), { target: { value: state } });
+      await waitFor(() =>
+        expect(salesOrderService.list).toHaveBeenLastCalledWith(1, 25, { state }),
+      );
+    }
   });
 
   it("informa el error y permite reintentar", async () => {

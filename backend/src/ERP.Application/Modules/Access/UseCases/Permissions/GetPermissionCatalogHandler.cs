@@ -96,6 +96,14 @@ public sealed class GetPermissionCatalogHandler
             "Devolver y revertir dinero",
             "Permite devolver dinero de anticipos, revertir devoluciones y revertir el ingreso."
         ),
+        [SalesOrderPermissions.Invoice] = (
+            "Facturar pedidos",
+            "Permite crear la factura de un pedido; requiere además crear facturas de venta."
+        ),
+        [SalesOrderPermissions.ReleaseSelection] = (
+            "Liberar factura de pedido",
+            "Permite liberar el borrador de factura de un pedido, que queda sin poder autorizarse."
+        ),
     };
 
     public Task<Result<PermissionCatalogDto>> HandleAsync(

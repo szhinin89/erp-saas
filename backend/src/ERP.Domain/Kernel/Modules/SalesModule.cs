@@ -44,6 +44,10 @@ public static class SalesModule
         RelatedActionPermissionsCsv = SalesOrderPermissions.Create
             + ","
             + SalesOrderPermissions.Update
+            + ","
+            + SalesOrderPermissions.Invoice
+            + ","
+            + SalesOrderPermissions.ReleaseSelection
     )]
     public const string Orders = "/sales/orders";
 

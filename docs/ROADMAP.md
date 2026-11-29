@@ -106,6 +106,10 @@ Fuera del alcance funcional V1 (depuración aprobada el 2026-11-26); sin autoriz
 - Compras (PURCHASES-RECEPTION-XML-ATTEMPT-01): historial persistente de intentos y resultados de consulta XML.
   Requiere backend y migración; antes de intervenir el handler congelado, revisar ADR-028/ADR-046, migraciones,
   privacidad y aislamiento, sin alterar contratos fiscales protegidos.
+- Pedidos de venta, siguiente versión (decisión del propietario del 28/11/2026): reservas, protección de existencias
+  comprometidas, vencimiento, liberación y consumo; facturación parcial; preparación, entregas, conciliación avanzada y
+  regularización de incidencias. El diseño se conserva en
+  [ADR-049 §17](decisions/ADR-049-sales-order-v1-architecture.md#17-alcance-simplificado-de-la-versión-actual-28112026).
 - Empleados: definición del propietario sobre las asignaciones futuras al dar de baja (limitación aceptada: hoy
   bloquea la baja; ver [Empleados](architecture/employees.md)). No reabre Empleados V1.
 - Design System: bloques 4–5 de [UIUX-GLOBAL-ARCHITECTURE-02](agent/UIUX-GLOBAL-ARCHITECTURE-02.md).

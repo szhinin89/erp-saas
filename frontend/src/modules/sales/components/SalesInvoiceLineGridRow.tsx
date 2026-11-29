@@ -130,7 +130,7 @@ export function SalesInvoiceLineGridRow({
   // (_basePrice, antes de que la lista de precios default aplique cualquier regla) — nunca el
   // ya-descontado `pvp`, que es el que efectivamente terminó en `unitPrice`. Fallback a `pvp`
   // solo para líneas recargadas de un borrador viejo sin el snapshot nuevo.
-  const listPrice = readOnly ? line._listPriceAtSale : (line._basePrice ?? pvp);
+  const listPrice = readOnly ? line._listPriceAtSale : (line._basePrice ?? pvp ?? line._listPriceAtSale);
   const priceListName = readOnly
     ? line._priceListNameAtSale
     : line._priceListName;

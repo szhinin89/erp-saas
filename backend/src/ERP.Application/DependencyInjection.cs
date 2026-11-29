@@ -10,6 +10,10 @@ using ERP.Application.Modules.InitialLoad.Interfaces;
 using ERP.Application.Modules.InitialLoad.Processors;
 using ERP.Application.Modules.Integration;
 using ERP.Application.Modules.Retentions.Services;
+using ERP.Application.Common;
+using ERP.Application.Modules.Sales.Behaviors;
+using ERP.Application.Modules.Sales.DTOs;
+using ERP.Application.Modules.Sales.UseCases;
 using ERP.Domain.Modules.InitialLoad.Enums;
 using FluentValidation;
 using MediatR;
@@ -198,6 +202,20 @@ public static class DependencyInjection
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(DomainRuleBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(CachingBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AccountingPostingDispatchBehavior<,>));
+        // PEDIDOS-VENTA-V1 F1-B: controles solo para facturas originadas en un pedido. Registrados al
+        // final para correr dentro de los controles de empresa y sucursal.
+        services.AddTransient<
+            IPipelineBehavior<UpdateSalesDraftCommand, Result<SalesInvoiceDto>>,
+            SalesOrderInvoiceUpdateGuardBehavior
+        >();
+        services.AddTransient<
+            IPipelineBehavior<ApplySalesDiscountCommand, Result<SalesInvoiceDto>>,
+            SalesOrderInvoiceDiscountGuardBehavior
+        >();
+        services.AddTransient<
+            IPipelineBehavior<AuthorizeSalesInvoiceCommand, Result<SalesInvoiceDto>>,
+            SalesOrderInvoiceAuthorizationGuardBehavior
+        >();
 
         // Carga Inicial (INITIAL-LOAD-ARCH-01): un IImportProcessor por ImportType, resuelto
         // como diccionario. Agregar un import type nuevo es agregar una implementación aquí —

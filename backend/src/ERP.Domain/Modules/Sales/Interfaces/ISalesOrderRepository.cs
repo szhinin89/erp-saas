@@ -6,7 +6,7 @@ namespace ERP.Domain.Modules.Sales.Interfaces;
 public sealed record SalesOrderSearchCriteria(
     Guid BranchId,
     string? Search,
-    SalesOrderStatus? Status,
+    SalesOrderOperationalState? State,
     Guid? CustomerId,
     DateOnly? FromDate,
     DateOnly? ToDate
@@ -22,6 +22,12 @@ public interface ISalesOrderRepository
         Guid id,
         CancellationToken ct = default
     );
+
+    /// <summary>
+    /// Bloquea la fila del pedido (<c>FOR UPDATE</c>) dentro de la transacción abierta por el
+    /// llamador; fuera del alcance tenant, empresa y sucursal no bloquea nada.
+    /// </summary>
+    Task LockForUpdateAsync(Guid tenantId, Guid branchId, Guid id, CancellationToken ct = default);
 
     /// <summary>Pedido registrado con esa intención en el tenant, de cualquier empresa o sucursal.</summary>
     Task<SalesOrder?> GetByClientRequestIdAsync(

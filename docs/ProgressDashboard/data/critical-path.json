@@ -1,5 +1,5 @@
 ﻿{
-    "generated":  "2026-11-28 09:02:48",
+    "generated":  "2026-11-28 19:44:05",
     "source":  "modules.json (completion proxy = module score), dependencies.json (real dependency graph), impact.json (features/processes/risk), tasks.json (evidence-matched tasks)",
     "disclaimer":  "No effort/velocity data exists in this pipeline, so no completion dates or durations are estimated here -- only real relationship counts (dependents, features, processes).",
     "method":  {
@@ -71,8 +71,8 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  16,
-                             "impactedFeaturePoints":  329,
-                             "percentOfErp":  104.11,
+                             "impactedFeaturePoints":  331,
+                             "percentOfErp":  104.09,
                              "riskOfModifying":  "HIGH",
                              "relatedTasks":  [
                                                   "Refactor large file (572 lines): backend/src/ERP.Domain/Modules/Company/Entities/Company.cs"
@@ -95,7 +95,7 @@
                                                     ],
                              "ownFeatures":  1,
                              "impactedFeaturePoints":  1,
-                             "percentOfErp":  0.32,
+                             "percentOfErp":  0.31,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
                                                   "Refactor large file (862 lines): backend/src/ERP.Infrastructure.Tests/Dashboard/DashboardKpiReaderTests.cs"
@@ -153,8 +153,8 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  6,
-                             "impactedFeaturePoints":  319,
-                             "percentOfErp":  100.95,
+                             "impactedFeaturePoints":  321,
+                             "percentOfErp":  100.94,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
                                                   "Refactor large file (2905 lines): backend/src/ERP.Infrastructure.Tests/Payables/SupplierPaymentEndToEndTests.cs",
@@ -215,8 +215,8 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  0,
-                             "impactedFeaturePoints":  313,
-                             "percentOfErp":  99.05,
+                             "impactedFeaturePoints":  315,
+                             "percentOfErp":  99.06,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
 
@@ -278,8 +278,8 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  18,
-                             "impactedFeaturePoints":  331,
-                             "percentOfErp":  104.75,
+                             "impactedFeaturePoints":  333,
+                             "percentOfErp":  104.72,
                              "riskOfModifying":  "HIGH",
                              "relatedTasks":  [
                                                   "Refactor large file (559 lines): backend/src/ERP.Application.Tests/Companies/CompanyPrecisionPolicyUseCasesTests.cs"
@@ -357,8 +357,8 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  15,
-                             "impactedFeaturePoints":  328,
-                             "percentOfErp":  103.8,
+                             "impactedFeaturePoints":  330,
+                             "percentOfErp":  103.77,
                              "riskOfModifying":  "HIGH",
                              "relatedTasks":  [
                                                   "Refactor large file (990 lines): backend/src/ERP.Application.Tests/Auth/LoginHandlerTests.cs",
@@ -405,7 +405,7 @@
                                                     ],
                              "ownFeatures":  4,
                              "impactedFeaturePoints":  4,
-                             "percentOfErp":  1.27,
+                             "percentOfErp":  1.26,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
                                                   "Refactor large file (543 lines): backend/src/ERP.Application.Tests/OrgConfig/CompanySalesPreferencesIntegrityTests.cs"
@@ -428,16 +428,17 @@
                                                     ],
                              "ownFeatures":  3,
                              "impactedFeaturePoints":  3,
-                             "percentOfErp":  0.95,
+                             "percentOfErp":  0.94,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
                                                   "Refactor large file (1977 lines): backend/src/ERP.API.Tests/Integration/CustomerAdvanceApplicationApiTests.cs",
                                                   "Refactor large file (1782 lines): backend/src/ERP.API.Tests/Integration/CustomerAdvanceApiTests.Compensations.cs",
                                                   "Refactor large file (1765 lines): backend/src/ERP.API.Tests/Integration/SalesReturnEndToEndTests.cs",
-                                                  "Refactor large file (1657 lines): backend/src/ERP.API.Tests/Integration/SalesOrderApiTests.cs",
+                                                  "Refactor large file (1701 lines): backend/src/ERP.API.Tests/Integration/SalesOrderApiTests.cs",
                                                   "Refactor large file (1642 lines): backend/src/ERP.API.Tests/Integration/InventoryAdjustmentsEndToEndTests.cs",
                                                   "Refactor large file (1566 lines): backend/src/ERP.API.Tests/Integration/PurchaseReturnEndToEndTests.cs",
                                                   "Refactor large file (1314 lines): backend/src/ERP.API.Tests/Integration/CustomerAdvanceApiTests.cs",
+                                                  "Refactor large file (1185 lines): backend/src/ERP.API.Tests/Integration/SalesOrderInvoicingApiTests.cs",
                                                   "Refactor large file (1079 lines): backend/src/ERP.API.Tests/Integration/IamIdentityIsolationHttpTests.cs",
                                                   "Refactor large file (1035 lines): backend/src/ERP.API.Tests/Integration/CajaVentasEndToEndTests.cs",
                                                   "Refactor large file (704 lines): backend/src/ERP.API.Tests/Integration/CompanyAccessProfilesIsolationHttpTests.cs",
@@ -515,8 +516,8 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  26,
-                             "impactedFeaturePoints":  339,
-                             "percentOfErp":  107.28,
+                             "impactedFeaturePoints":  341,
+                             "percentOfErp":  107.23,
                              "riskOfModifying":  "HIGH",
                              "relatedTasks":  [
                                                   "Refactor large file (1612 lines): backend/src/ERP.Application.Tests/Access/UpsertCompanyUserMembershipTests.cs",
@@ -579,31 +580,31 @@
                                                         "Compra",
                                                         "Venta"
                                                     ],
-                             "ownFeatures":  23,
-                             "impactedFeaturePoints":  336,
-                             "percentOfErp":  106.33,
+                             "ownFeatures":  25,
+                             "impactedFeaturePoints":  340,
+                             "percentOfErp":  106.92,
                              "riskOfModifying":  "HIGH",
                              "relatedTasks":  [
                                                   "Refactor large file (3296 lines): backend/src/ERP.Application.Tests/Sales/AuthorizeSalesInvoiceHandlerTests.cs",
                                                   "Refactor large file (2619 lines): backend/src/ERP.Application.Tests/Sales/CreateSalesDraftHandlerTests.cs",
-                                                  "Refactor large file (2229 lines): frontend/src/modules/sales/hooks/useSalesPage.ts",
+                                                  "Refactor large file (2251 lines): frontend/src/modules/sales/hooks/useSalesPage.ts",
                                                   "Refactor large file (1682 lines): backend/src/ERP.Application/Modules/Sales/UseCases/SalesDraftUseCases.cs",
                                                   "Refactor large file (1250 lines): backend/src/ERP.Application.Tests/Sales/AuthorizeSalesReturnHandlerTests.cs",
                                                   "Refactor large file (1103 lines): backend/src/ERP.Application.Tests/Sales/UpdateSalesDraftScheduleTests.cs",
                                                   "Refactor large file (946 lines): backend/src/ERP.Application.Tests/Sales/SalesInvoiceElectronicDocumentDataProviderTests.cs",
                                                   "Refactor large file (895 lines): frontend/src/modules/sales/utils/salesCalc.test.ts",
                                                   "Refactor large file (875 lines): backend/src/ERP.Application.Tests/Sales/SalesReturnCreditNoteDataProviderTests.cs",
-                                                  "Refactor large file (805 lines): frontend/src/modules/sales/pages/SalesPage.tsx",
+                                                  "Refactor large file (810 lines): frontend/src/modules/sales/pages/SalesPage.tsx",
                                                   "Refactor large file (742 lines): backend/src/ERP.Application/Modules/Sales/UseCases/AuthorizeSalesUseCases.cs",
                                                   "Refactor large file (690 lines): backend/src/ERP.Infrastructure.Tests/Persistence/Sales/UpdateSalesDraftAtomicityPostgreSqlTests.cs",
                                                   "Refactor large file (651 lines): backend/src/ERP.Domain/Modules/Sales/Entities/SalesInvoice.cs",
                                                   "Refactor large file (650 lines): frontend/src/modules/sales/hooks/useSalesCustomerRepricing.test.ts",
                                                   "Refactor large file (618 lines): backend/src/ERP.Application.Tests/Sales/GetSalesReceiptPrintPayloadHandlerTests.cs",
                                                   "Refactor large file (616 lines): backend/src/ERP.Application.Tests/Sales/SalesReturnDraftHandlerTests.cs",
-                                                  "Refactor large file (598 lines): frontend/src/modules/sales/components/SalesInvoiceLineGridRow.tsx",
                                                   "Refactor large file (598 lines): frontend/src/modules/sales/pages/SalesPage.moneyValues.test.tsx",
-                                                  "Refactor large file (594 lines): frontend/src/modules/sales/pages/SalesPage.ride.test.tsx",
+                                                  "Refactor large file (598 lines): frontend/src/modules/sales/components/SalesInvoiceLineGridRow.tsx",
                                                   "Refactor large file (594 lines): backend/src/ERP.Application.Tests/Sales/SalesDraftSpecialTaxTests.cs",
+                                                  "Refactor large file (594 lines): frontend/src/modules/sales/pages/SalesPage.ride.test.tsx",
                                                   "Refactor large file (578 lines): backend/src/ERP.Domain/Modules/Sales/Entities/SalesInvoiceDetail.cs",
                                                   "Refactor large file (548 lines): backend/src/ERP.Application.Tests/Sales/PreviewSalesRepricingQueryHandlerTests.cs",
                                                   "Refactor large file (546 lines): backend/src/ERP.Infrastructure.Tests/Persistence/Sales/SalesReturnRepositoryTests.cs",
@@ -665,8 +666,8 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  25,
-                             "impactedFeaturePoints":  338,
-                             "percentOfErp":  106.96,
+                             "impactedFeaturePoints":  340,
+                             "percentOfErp":  106.92,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
                                                   "Refactor large file (826 lines): frontend/src/modules/items/detail/components/CollectionSection.tsx",
@@ -730,8 +731,8 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  34,
-                             "impactedFeaturePoints":  347,
-                             "percentOfErp":  109.81,
+                             "impactedFeaturePoints":  349,
+                             "percentOfErp":  109.75,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
                                                   "Refactor large file (2433 lines): frontend/src/modules/purchases/hooks/usePurchasesPage.ts",
@@ -801,7 +802,7 @@
                                                     ],
                              "ownFeatures":  6,
                              "impactedFeaturePoints":  6,
-                             "percentOfErp":  1.9,
+                             "percentOfErp":  1.89,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
                                                   "Refactor large file (1306 lines): backend/src/ERP.Infrastructure.Tests/Modules/Employees/EmployeeManagementPostgreSqlTests.cs",
@@ -863,8 +864,8 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  0,
-                             "impactedFeaturePoints":  313,
-                             "percentOfErp":  99.05,
+                             "impactedFeaturePoints":  315,
+                             "percentOfErp":  99.06,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
 
@@ -887,7 +888,7 @@
                                                     ],
                              "ownFeatures":  3,
                              "impactedFeaturePoints":  3,
-                             "percentOfErp":  0.95,
+                             "percentOfErp":  0.94,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
 
@@ -942,8 +943,8 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  8,
-                             "impactedFeaturePoints":  321,
-                             "percentOfErp":  101.58,
+                             "impactedFeaturePoints":  323,
+                             "percentOfErp":  101.57,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
                                                   "Refactor large file (1013 lines): backend/src/ERP.Application.Tests/Retentions/RetentionIssuerTests.cs",
@@ -1037,11 +1038,11 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  0,
-                             "impactedFeaturePoints":  316,
+                             "impactedFeaturePoints":  318,
                              "percentOfErp":  100,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
-                                                  "Refactor large file (648 lines): backend/src/ERP.Application/Common/MessageCatalog.cs"
+                                                  "Refactor large file (696 lines): backend/src/ERP.Application/Common/MessageCatalog.cs"
                                               ]
                          },
                          {
@@ -1097,12 +1098,12 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  36,
-                             "impactedFeaturePoints":  349,
-                             "percentOfErp":  110.44,
+                             "impactedFeaturePoints":  351,
+                             "percentOfErp":  110.38,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
-                                                  "Refactor large file (821 lines): backend/src/ERP.Application/Modules/Inventory/ItemMatching/UseCases/ResolveLines/ResolvePurchaseReceptionLinesHandler.cs",
                                                   "Refactor large file (821 lines): backend/src/ERP.Infrastructure/Persistence/Repositories/Inventory/StockRepository.cs",
+                                                  "Refactor large file (821 lines): backend/src/ERP.Application/Modules/Inventory/ItemMatching/UseCases/ResolveLines/ResolvePurchaseReceptionLinesHandler.cs",
                                                   "Refactor large file (705 lines): backend/src/ERP.Application.Tests/Inventory/Stock/StockAdjustmentBranchOwnershipTests.cs",
                                                   "Refactor large file (671 lines): backend/src/ERP.Application.Tests/Inventory/ItemMatching/ResolvePurchaseReceptionLinesHandlerTests.cs",
                                                   "Refactor large file (616 lines): backend/src/ERP.Application.Tests/Inventory/Stock/StockAdjustmentExecuteCancelTests.cs",
@@ -1160,8 +1161,8 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  11,
-                             "impactedFeaturePoints":  324,
-                             "percentOfErp":  102.53,
+                             "impactedFeaturePoints":  326,
+                             "percentOfErp":  102.52,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
                                                   "Refactor large file (1664 lines): backend/src/ERP.Infrastructure.Tests/Finance/CustomerAdvancePersistencePostgreSqlTests.cs",
@@ -1232,8 +1233,8 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  10,
-                             "impactedFeaturePoints":  323,
-                             "percentOfErp":  102.22,
+                             "impactedFeaturePoints":  325,
+                             "percentOfErp":  102.2,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
                                                   "Refactor large file (573 lines): frontend/src/modules/branches/components/BranchGeneralSection.tsx"
@@ -1286,7 +1287,7 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  1,
-                             "impactedFeaturePoints":  314,
+                             "impactedFeaturePoints":  316,
                              "percentOfErp":  99.37,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
@@ -1342,8 +1343,8 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  6,
-                             "impactedFeaturePoints":  319,
-                             "percentOfErp":  100.95,
+                             "impactedFeaturePoints":  321,
+                             "percentOfErp":  100.94,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
                                                   "Refactor large file (604 lines): frontend/src/modules/pricing/pages/PriceListExceptionsTab.tsx",
@@ -1399,8 +1400,8 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  13,
-                             "impactedFeaturePoints":  326,
-                             "percentOfErp":  103.16,
+                             "impactedFeaturePoints":  328,
+                             "percentOfErp":  103.14,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
                                                   "Refactor large file (1428 lines): frontend/src/modules/caja/hooks/useCajaPage.test.tsx",
@@ -1465,8 +1466,8 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  2,
-                             "impactedFeaturePoints":  315,
-                             "percentOfErp":  99.68,
+                             "impactedFeaturePoints":  317,
+                             "percentOfErp":  99.69,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
                                                   "Refactor large file (1642 lines): backend/src/ERP.Infrastructure.Tests/Expenses/RetentionExpenseEndToEndTests.cs",
@@ -1475,8 +1476,8 @@
                                                   "Refactor large file (1042 lines): backend/src/ERP.Application/Modules/Expenses/UseCases/Documents/ExpenseDocumentDraftUseCases.cs",
                                                   "Refactor large file (818 lines): backend/src/ERP.Application/Modules/Expenses/UseCases/Documents/ExpenseDocumentConfirmUseCases.cs",
                                                   "Refactor large file (787 lines): backend/src/ERP.Application.Tests/Expenses/CancelExpenseDocumentUseCasesTests.cs",
-                                                  "Refactor large file (707 lines): frontend/src/modules/expenses/pages/ExpenseDocumentFormPage.tsx",
                                                   "Refactor large file (707 lines): backend/src/ERP.Application/Modules/Expenses/UseCases/Categories/ExpenseCategoryUseCases.cs",
+                                                  "Refactor large file (707 lines): frontend/src/modules/expenses/pages/ExpenseDocumentFormPage.tsx",
                                                   "Refactor large file (671 lines): backend/src/ERP.API.Tests/Expenses/ExpensesControllerTests.cs",
                                                   "Refactor large file (636 lines): backend/src/ERP.Application.Tests/Expenses/CreateConfirmedExpenseUseCasesTests.cs",
                                                   "Refactor large file (577 lines): frontend/src/modules/expenses/pages/ExpenseDocumentFormPage.retention.test.tsx",
@@ -1531,8 +1532,8 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  9,
-                             "impactedFeaturePoints":  322,
-                             "percentOfErp":  101.9,
+                             "impactedFeaturePoints":  324,
+                             "percentOfErp":  101.89,
                              "riskOfModifying":  "HIGH",
                              "relatedTasks":  [
 
@@ -1597,7 +1598,7 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  1,
-                             "impactedFeaturePoints":  314,
+                             "impactedFeaturePoints":  316,
                              "percentOfErp":  99.37,
                              "riskOfModifying":  "HIGH",
                              "relatedTasks":  [
@@ -1650,8 +1651,8 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  2,
-                             "impactedFeaturePoints":  315,
-                             "percentOfErp":  99.68,
+                             "impactedFeaturePoints":  317,
+                             "percentOfErp":  99.69,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
                                                   "Refactor large file (841 lines): backend/src/ERP.Application.Tests/Ride/RidePipelineTests.cs",
@@ -1706,12 +1707,12 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  11,
-                             "impactedFeaturePoints":  324,
-                             "percentOfErp":  102.53,
+                             "impactedFeaturePoints":  326,
+                             "percentOfErp":  102.52,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
-                                                  "Refactor large file (719 lines): backend/src/ERP.Application.Tests/InitialLoad/ItemImportProcessorTests.cs",
                                                   "Refactor large file (719 lines): backend/src/ERP.Infrastructure.Tests/InitialLoad/PublishOpeningJournalEntryPostgreSqlTests.cs",
+                                                  "Refactor large file (719 lines): backend/src/ERP.Application.Tests/InitialLoad/ItemImportProcessorTests.cs",
                                                   "Refactor large file (695 lines): backend/src/ERP.Infrastructure.Tests/InitialLoad/OpeningBalanceReconciliationTests.cs",
                                                   "Refactor large file (685 lines): backend/src/ERP.Application/Modules/InitialLoad/Processors/ItemImportProcessor.cs",
                                                   "Refactor large file (621 lines): frontend/src/modules/initialLoad/components/OpeningReconciliationCard.test.tsx",
@@ -1737,7 +1738,7 @@
                                                     ],
                              "ownFeatures":  1,
                              "impactedFeaturePoints":  1,
-                             "percentOfErp":  0.32,
+                             "percentOfErp":  0.31,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
                                                   "Refactor large file (529 lines): frontend/src/modules/items/catalog/wizard/TreeEditor.tsx"
@@ -1797,8 +1798,8 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  11,
-                             "impactedFeaturePoints":  324,
-                             "percentOfErp":  102.53,
+                             "impactedFeaturePoints":  326,
+                             "percentOfErp":  102.52,
                              "riskOfModifying":  "HIGH",
                              "relatedTasks":  [
                                                   "Refactor large file (1485 lines): backend/src/ERP.Application/Modules/ElectronicDocuments/Services/ElectronicDocumentIssuer.cs",
@@ -1882,7 +1883,7 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  3,
-                             "impactedFeaturePoints":  316,
+                             "impactedFeaturePoints":  318,
                              "percentOfErp":  100,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
@@ -1947,8 +1948,8 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  6,
-                             "impactedFeaturePoints":  319,
-                             "percentOfErp":  100.95,
+                             "impactedFeaturePoints":  321,
+                             "percentOfErp":  100.94,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
                                                   "Refactor large file (1458 lines): backend/src/ERP.Infrastructure.Tests/Accounting/SalesInvoiceAuthorizedPostingIntegrationTests.cs",
@@ -1983,8 +1984,8 @@
                                                   "Refactor large file (522 lines): frontend/src/modules/accounting/pages/AccountingPostingsPage.tsx",
                                                   "Refactor large file (515 lines): backend/src/ERP.Application.Tests/Accounting/PostingRuleUseCasesTests.cs",
                                                   "Refactor large file (507 lines): backend/src/ERP.Application.Tests/Accounting/PurchaseReturnPostingAmountKindRemediationTests.cs",
-                                                  "Refactor large file (506 lines): frontend/src/modules/accounting/pages/AccountingPeriodsPage.tsx",
-                                                  "Refactor large file (506 lines): frontend/src/modules/accounting/pages/ChartOfAccountsPage.tsx"
+                                                  "Refactor large file (506 lines): frontend/src/modules/accounting/pages/ChartOfAccountsPage.tsx",
+                                                  "Refactor large file (506 lines): frontend/src/modules/accounting/pages/AccountingPeriodsPage.tsx"
                                               ]
                          },
                          {
@@ -2043,8 +2044,8 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  0,
-                             "impactedFeaturePoints":  313,
-                             "percentOfErp":  99.05,
+                             "impactedFeaturePoints":  315,
+                             "percentOfErp":  99.06,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
                                                   "Refactor large file (686 lines): backend/src/ERP.Infrastructure.Tests/Persistence/SriCatalogs/SriRetentionCatalogResolutionIntegrationTests.cs",
@@ -2111,8 +2112,8 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  2,
-                             "impactedFeaturePoints":  315,
-                             "percentOfErp":  99.68,
+                             "impactedFeaturePoints":  317,
+                             "percentOfErp":  99.69,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
 
@@ -2164,7 +2165,7 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  1,
-                             "impactedFeaturePoints":  314,
+                             "impactedFeaturePoints":  316,
                              "percentOfErp":  99.37,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [

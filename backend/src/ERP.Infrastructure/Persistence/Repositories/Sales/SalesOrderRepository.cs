@@ -1,5 +1,6 @@
 using ERP.Application.Common;
 using ERP.Domain.Modules.Sales.Entities;
+using ERP.Domain.Modules.Sales.Enums;
 using ERP.Domain.Modules.Sales.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -33,6 +34,19 @@ public sealed class SalesOrderRepository : ISalesOrderRepository
                 .ThenInclude(l => l.Taxes)
             .FirstOrDefaultAsync(x => x.Id == id && x.BranchId == branchId, ct);
 
+    public Task LockForUpdateAsync(
+        Guid tenantId,
+        Guid branchId,
+        Guid id,
+        CancellationToken ct = default
+    ) =>
+        _company.HasCompanyContext
+            ? _db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT 1 FROM sales_orders WHERE tenant_id = {tenantId} AND company_id = {_company.CompanyId} AND branch_id = {branchId} AND id = {id} FOR UPDATE",
+                ct
+            )
+            : Task.CompletedTask;
+
     public Task<SalesOrder?> GetByClientRequestIdAsync(
         Guid tenantId,
         Guid clientRequestId,
@@ -63,8 +77,8 @@ public sealed class SalesOrderRepository : ISalesOrderRepository
                 || EF.Functions.ILike(x.CustomerTaxId, pattern, "\\")
             );
         }
-        if (criteria.Status is { } status)
-            query = query.Where(x => x.Status == status);
+        if (criteria.State is { } state)
+            query = WhereState(query, tenantId, state);
         if (criteria.CustomerId is { } customerId)
             query = query.Where(x => x.CustomerId == customerId);
         if (criteria.FromDate is { } from)
@@ -81,6 +95,46 @@ public sealed class SalesOrderRepository : ISalesOrderRepository
             .Include(x => x.Lines)
             .ToListAsync(ct);
         return (items, total);
+    }
+
+    /// <summary>
+    /// Estado operativo sobre todo el conjunto (en SQL, antes de paginar): traducción de
+    /// <see cref="SalesOrderOperationalStates.Of"/> sobre la factura del vínculo vigente (no liberado)
+    /// y su estado real; una factura anulada deja el pedido sin facturar.
+    /// </summary>
+    private IQueryable<SalesOrder> WhereState(
+        IQueryable<SalesOrder> query,
+        Guid tenantId,
+        SalesOrderOperationalState state
+    )
+    {
+        var current = _db
+            .SalesOrderInvoiceLinks.Where(l => l.TenantId == tenantId && l.ClosedAt == null)
+            .Join(
+                _db.SalesInvoices.Where(i => i.TenantId == tenantId),
+                l => l.InvoiceId,
+                i => i.Id,
+                (l, i) => new { l.OrderId, i.Status }
+            );
+        var draft = query.Where(x => x.Status == SalesOrderStatus.Draft);
+        return state switch
+        {
+            SalesOrderOperationalState.Cancelled => query.Where(x =>
+                x.Status == SalesOrderStatus.Cancelled
+            ),
+            SalesOrderOperationalState.InvoicingInProgress => draft.Where(x =>
+                current.Any(c => c.OrderId == x.Id && c.Status == SalesInvoiceStatus.Draft)
+            ),
+            SalesOrderOperationalState.Invoiced => draft.Where(x =>
+                current.Any(c => c.OrderId == x.Id && c.Status == SalesInvoiceStatus.Authorized)
+            ),
+            _ => draft.Where(x =>
+                !current.Any(c =>
+                    c.OrderId == x.Id
+                    && (c.Status == SalesInvoiceStatus.Draft || c.Status == SalesInvoiceStatus.Authorized)
+                )
+            ),
+        };
     }
 
     public Task AddAsync(SalesOrder order, CancellationToken ct = default) =>

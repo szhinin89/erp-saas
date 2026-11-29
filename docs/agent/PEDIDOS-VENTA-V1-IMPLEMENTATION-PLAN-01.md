@@ -1,11 +1,11 @@
 # PEDIDOS-VENTA-V1 — Plan de implementación por fases
 
-**Estado (27/11/2026): ADR-049 ACCEPTED. F0 evaluada como verificación estática; F1 implementada y aceptada por el propietario (28/11/2026), pendiente de CI para su cierre formal (§7.1); F2–F9 no autorizadas ni implementadas.**
+**Estado (28/11/2026): ADR-049 ACCEPTED. F0 evaluada como verificación estática; F1 CLOSED con CI #1257 SUCCESS sobre `f37013d6f`, por autorización expresa del propietario (§7.1); F1-B implementada y aceptada operativamente, pendiente de CI; F2–F9 no autorizadas ni implementadas.**
 Documento de planificación, no normativa ni segunda SSOT. Arquitectura y justificación:
 [ADR-049](../decisions/ADR-049-sales-order-v1-architecture.md). Comportamiento propuesto:
 [especificación funcional](../decisions/PEDIDOS-VENTA-V1-FUNCTIONAL-SPEC-01.md) (incluye la matriz de trazabilidad,
 Anexo A, y las pruebas, §19). Estado de entrega: [STATUS](../../STATUS.md). Cola:
-[WORK_QUEUE](WORK_QUEUE.md) (registra el CI y cierre pendientes de F1); este plan **no** autoriza trabajo por existir.
+[WORK_QUEUE](WORK_QUEUE.md) (registra F1-B pendiente de CI); este plan **no** autoriza trabajo por existir.
 
 **Toda implementación posterior requiere autorización expresa del propietario, fase por fase.** La aprobación de las
 decisiones DEC-01 a DEC-06 **no** es autorización para programar. Una incompatibilidad no autoriza al agente a inventar
@@ -30,6 +30,58 @@ implementación** (una fase que todavía no puede ejecutarse con seguridad).
 | TP-01..TP-20 | Propuestas | Sin aprobación; TP-05 y TP-16 además exigen evidencia |
 | AMB-01..AMB-11 | Interpretaciones provisionales | No son decisiones definitivas |
 
+## 0.1 Alcance vigente de la versión actual (28/11/2026)
+
+Alcance en [ADR-049 §17](../decisions/ADR-049-sales-order-v1-architecture.md#17-alcance-simplificado-de-la-versión-actual-28112026).
+Para esta versión, F2 a F8 pasan a la siguiente y se sustituyen por una sola ampliación, **F1-B: stock informativo, carga
+completa en Facturación y trazabilidad**, autorizada e implementada localmente el 28/11/2026, pendiente de aceptación. Las secciones §2–§13 conservan el
+plan original.
+
+**Solución mínima**
+
+- **Stock:** consulta propia del pedido sobre la lectura oficial `IStockRepository.GetStockByWarehouseAsync`, con la
+  bodega validada por `SalesWarehouseGuard`; disponible convertido con el factor de la presentación.
+- **Borrador:** comando del pedido que, en una transacción con el pedido bloqueado (`FOR UPDATE`), reutiliza el vínculo
+  vigente o envía `CreateSalesDraftCommand` y registra el vínculo. Unicidad por índice parcial sobre vínculos vigentes.
+- **Protección:** tres `IPipelineBehavior` propios sobre `UpdateSalesDraftCommand` (rechaza cambios comerciales),
+  `ApplySalesDiscountCommand` (rechaza) y `AuthorizeSalesInvoiceCommand` (rechaza vínculo liberado). Los handlers,
+  la entidad y el controlador de Facturación no se modifican.
+- **Liberación:** solo con la factura en Borrador; marca el vínculo y actualiza la fila de la factura para que una
+  autorización simultánea falle por su control de concurrencia (`xmin`).
+- **Persistencia:** `sales_order_invoice_links` en la baseline única. El estado de facturación se deriva de la factura.
+
+**Rutas propuestas.** Backend relativo a `backend/src/ERP.`; frontend a `frontend/src/`.
+
+| Grupo | Rutas |
+|---|---|
+| Nuevas backend (8) | `Domain/Modules/Sales/Entities/SalesOrderInvoiceLink.cs`; `Domain/Modules/Sales/Interfaces/ISalesOrderInvoiceLinkRepository.cs`; `Infrastructure/Persistence/Configurations/Sales/SalesOrderInvoiceLinkConfiguration.cs`; `Infrastructure/Persistence/Repositories/Sales/SalesOrderInvoiceLinkRepository.cs`; `Application/Modules/Sales/DTOs/SalesOrderInvoicingDtos.cs`; `Application/Modules/Sales/UseCases/SalesOrderInvoicingUseCases.cs` y `SalesOrderStockUseCases.cs`; `Application/Modules/Sales/Behaviors/SalesOrderInvoiceGuardBehaviors.cs` |
+| Nuevas pruebas backend (2) | `API.Tests/Integration/SalesOrderInvoicingApiTests.cs`; `Application.Tests/Sales/SalesOrderInvoicingHandlerTests.cs` |
+| Existentes del pedido y Kernel | `Domain/Modules/Sales/Entities/SalesOrder.cs` y `SalesOrderAudit.cs`; `Domain/Modules/Sales/Events/SalesOrderEvents.cs`; `Domain/Modules/Sales/Interfaces/ISalesOrderRepository.cs`; `Domain/Kernel/Permissions/SalesOrderPermissions.cs`; `Domain/Kernel/Modules/SalesModule.cs`; `Application/Modules/Sales/UseCases/SalesOrderDraftUseCases.cs`, `SalesOrderCancelUseCases.cs` y `SalesOrderQueryUseCases.cs`; `Application/Modules/Sales/DTOs/SalesOrderDtos.cs`; `Application/Modules/Sales/SalesOrderMapper.cs`; `Application/Modules/Sales/EventHandlers/SalesOrderAuditHandler.cs`; `Application/Common/ApiResponseCodes.cs` y `MessageCatalog.cs`; `Infrastructure/Persistence/Repositories/Sales/SalesOrderRepository.cs`; `API/Controllers/SalesOrdersController.cs` |
+| Existentes de registro | `Application/DependencyInjection.cs`; `Infrastructure/DependencyInjection.cs`; `Infrastructure/Persistence/ErpDbContext.cs`; los tres archivos de la baseline |
+| Pruebas existentes | `Domain.Tests/Kernel/KernelRegistryTests.cs`; `Domain.Tests/Sales/SalesOrderTests.cs`; `Application.Tests/Sales/SalesOrderHandlerTests.cs` y `SalesOrderAuditHandlerTests.cs`; `Infrastructure.Tests/Persistence/Sales/SalesOrderPersistencePostgreSqlTests.cs`; `API.Tests/Integration/SalesOrderApiTests.cs`; `API.Tests/Extensions/ApiErrorContractTests.cs`; `API.Tests/Swagger/OpenApiContractTests.cs` y `OpenApiContractTests.Phase2D.cs`; `API.Tests/Snapshots/companies-openapi.json` |
+| **Facturación (protegidas)** | `modules/sales/pages/SalesPage.tsx` (767 líneas según el guardrail, techo 773); `modules/sales/components/SalesInvoiceDetailsSection.tsx` y `SalesInvoiceLinesGrid.tsx` |
+| Nuevas frontend (7) | En `modules/sales/orders/`: `hooks/useSalesOrderStock.ts`, `hooks/useSalesInvoiceOrderOrigin.ts`, `components/SalesInvoiceOrderOrigin.tsx`, `components/SalesOrderInvoicePanel.tsx` y `SalesOrderInvoicePanel.test.tsx`; `modules/sales/pages/SalesPage.orderOrigin.test.tsx`; `modules/sales/orders/components/SalesOrderLinesEditor.stock.test.tsx` |
+| Existentes frontend | En `modules/sales/orders/`: `api/salesOrderService.ts`, `components/SalesOrderLinesEditor.tsx`, `pages/SalesOrderFormPage.tsx`, `SalesOrderDetailPage.tsx` y `SalesOrderListPage.tsx` con sus pruebas, `schemas/salesOrderSchema.ts` y su prueba, `components/SalesOrderHistory.tsx`, `styles/sales-orders.css`; `i18n/locales/es.json` y `en.json` |
+| Documentación | `STATUS.md`, `FEATURES.md`, `docs/agent/WORK_QUEUE.md`, `docs/ROADMAP.md`, ADR-049, la especificación, este plan y `docs/navigation/MENU_MAP.md` |
+
+**Ajustes de la implementación:** el hook de stock es `hooks/useSalesOrderStock.ts` y su presentación,
+`components/SalesOrderStockValue.tsx`; con autorización del propietario se agregaron las etiquetas de los dos permisos en
+`Application/Modules/Access/UseCases/Permissions/GetPermissionCatalogHandler.cs`. La exclusión es un candado de
+PostgreSQL por factura, tomado por los controles previos durante toda la operación protegida y, dentro de su
+transacción, por la liberación. Ajuste final de experiencia (28/11/2026, decisión del propietario): confirmación con
+`ZHConfirmModal` antes de crear, acciones por estado y origen compacto en Facturación; solo frontend del pedido
+(`SalesOrderInvoicePanel.tsx`, `SalesInvoiceOrderOrigin.tsx`, `sales-orders.css`, `es.json`/`en.json` y sus pruebas).
+
+**Sin intervención:** `SalesDraftUseCases.cs`, `AuthorizeSalesUseCases.cs`, `SalesDiscountUseCases.cs`,
+`CancelSalesUseCases.cs`, `SalesInvoice*`, `SalesController.cs`, `useSalesPage.ts`, `SalesInvoiceLineGridRow.tsx`, todo
+`Inventory/`, documentos electrónicos, secuencias y Caja.
+
+**Pruebas focalizadas:** stock por bodega y presentación, servicios y error de consulta; carga completa con paridad;
+doble clic y dos usuarios (PostgreSQL real); reutilización del borrador; rechazo de cambios comerciales y de descuento por
+API; edición de pagos, cronograma y fecha; liberación frente a autorización simultánea; anulación y nueva carga;
+aislamiento y permisos; baseline en PostgreSQL desechable. **Regresiones:** pruebas actuales de borrador, autorización,
+anulación y devolución de ventas, venta directa en `SalesPage` y Kernel.
+
 ## 1. Reglas del agente en la futura implementación (`PEDIDOS-AGENT-GUARD-01`)
 
 1. Ejecutar únicamente la fase expresamente autorizada.
@@ -53,7 +105,7 @@ resolverse **antes** de pedir la autorización de esa fase.
 | Fase | Objetivo | Requisitos que cubre | Depende de | Bloqueos | Autorización |
 |---|---|---|---|---|---|
 | **F0** | Verificaciones y autorizaciones (solo lectura/documental; no es programación) | VER-01..VER-14; demostración de TP-16 | ADR-049 Accepted | — | Evaluada como verificación estática (27/11/2026) |
-| **F1** | Pedido comercial: borrador, edición, cancelación de borrador, listado, detalle, historial, permisos, menú. **Sin «Confirmar»** | PV-COM-01, PV-NAV-01, PV-FUT-01; parte de PV-SEC-01, PV-EDI-01, PV-CAN-01, PV-EST-01 | F0, ADR aprobado | VER-01, VER-07, VER-14 resueltos; lista exacta aprobada | **Aceptada; pendiente de CI y cierre formal** |
+| **F1** | Pedido comercial: borrador, edición, cancelación de borrador, listado, detalle, historial, permisos, menú. **Sin «Confirmar»** | PV-COM-01, PV-NAV-01, PV-FUT-01; parte de PV-SEC-01, PV-EDI-01, PV-CAN-01, PV-EST-01 | F0, ADR aprobado | VER-01, VER-07, VER-14 resueltos; lista exacta aprobada | **CLOSED; CI #1257 SUCCESS** |
 | **F2** | Inventario: reservas y protección de egresos (cuatro casos) | PV-RES-05; base de PV-RES-01..04 | F0 | VER-10, VER-13, VER-14; lista exacta | No autorizada |
 | **F3** | Reservas del pedido: confirmar, completar, liberar, extender, vencimiento por empresa; edición y cancelación sin facturación | PV-RES-01..04, PV-EDI-01, PV-CAN-01, PV-EST-01 (Confirmado) | F1, F2 | VER-11; lista exacta | No autorizada |
 | **F4** | Preparación y reconciliación previa | PV-PREP-01 | F3 | Lista exacta | No autorizada |
@@ -227,7 +279,9 @@ Autorizada el 27/11/2026 sobre `694cd75dc88baa1ebe2969652f61fb86f27bc1c6` con la
 Confirmar, reservas, preparación, selección, entregas ni cierre. Evidencia y límites en [STATUS](../../STATUS.md).
 
 **Gate definitivo (28/11/2026):** F1 aceptada por el propietario, con la ampliación tributaria y la consolidación visual,
-y commit local autorizado; el cierre formal requiere push y CI SUCCESS.
+y commit local autorizado. **Cierre formal autorizado el 28/11/2026:** F1 CLOSED, con correctivo publicado
+en `f37013d6f9cc782a6f6c48634163ad1317db12d3` y CI #1257 SUCCESS confirmado por el propietario.
+F1-B aceptada operativamente, pendiente de CI.
 
 **Alineación previa al gate (27/11/2026):** autorizada sobre las mismas rutas, sin archivos nuevos: permisos de las
 consultas auxiliares (`create` o `update`), hidratación de los datos del propio pedido, cambio de presentación en

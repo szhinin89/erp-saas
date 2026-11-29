@@ -414,7 +414,7 @@ public sealed class SalesOrderApiTests : IClassFixture<SalesReturnFlowFixture>
         var order = await CreateAsync(Payload(ValidLine()));
         var id = order.GetProperty("id").GetGuid();
 
-        foreach (var operation in new[] { "confirm", "reserve", "prepare", "invoice", "deliver" })
+        foreach (var operation in new[] { "confirm", "reserve", "prepare", "deliver" })
             (await PostAsync($"{Orders}/{id}/{operation}", new { }))
                 .Status.Should()
                 .Be(HttpStatusCode.NotFound, operation);
@@ -775,8 +775,8 @@ public sealed class SalesOrderApiTests : IClassFixture<SalesReturnFlowFixture>
         var number = order.GetProperty("orderNumber").GetString();
 
         var byNumber = await GetDataAsync($"{Orders}?search={number}");
-        var byCustomer = await GetDataAsync($"{Orders}?customerId={customer}&status=Draft");
-        var cancelled = await GetDataAsync($"{Orders}?customerId={customer}&status=Cancelled");
+        var byCustomer = await GetDataAsync($"{Orders}?customerId={customer}&state=NotInvoiced");
+        var cancelled = await GetDataAsync($"{Orders}?customerId={customer}&state=Cancelled");
         var invalid = await SendAsync(HttpMethod.Get, $"{Orders}?pageSize=500", null);
 
         byNumber.GetProperty("total").GetInt32().Should().Be(1);
@@ -1298,6 +1298,8 @@ public sealed class SalesOrderAccessHttpTests : IAsyncLifetime
         SalesOrderPermissions.View,
         SalesOrderPermissions.Create,
         SalesOrderPermissions.Update,
+        SalesOrderPermissions.Invoice,
+        SalesOrderPermissions.ReleaseSelection,
     ];
 
     private readonly PostgreSqlTestWebAppFactory _factory = new(useHttpCompanyContext: true);
@@ -1344,13 +1346,21 @@ public sealed class SalesOrderAccessHttpTests : IAsyncLifetime
         actions
             .Select(a => a.GetProperty("label").GetString())
             .Should()
-            .Equal("Ver / Acceder", "Crear", "Actualizar");
+            .Equal(
+                "Ver / Acceder",
+                "Crear",
+                "Actualizar",
+                "Facturar pedidos",
+                "Liberar factura de pedido"
+            );
     }
 
     [Theory]
     [InlineData(SalesOrderPermissions.View)]
     [InlineData(SalesOrderPermissions.Create)]
     [InlineData(SalesOrderPermissions.Update)]
+    [InlineData(SalesOrderPermissions.Invoice)]
+    [InlineData(SalesOrderPermissions.ReleaseSelection)]
     public async Task Cada_permiso_habilita_solo_sus_operaciones(string granted)
     {
         var profile = await CreateProfileAsync([granted]);
@@ -1371,6 +1381,7 @@ public sealed class SalesOrderAccessHttpTests : IAsyncLifetime
         var view = granted == SalesOrderPermissions.View;
         var create = granted == SalesOrderPermissions.Create;
         var update = granted == SalesOrderPermissions.Update;
+        var release = granted == SalesOrderPermissions.ReleaseSelection;
         (HttpMethod Method, string Url, bool Allowed)[] operations =
         [
             (HttpMethod.Get, Orders, view),
@@ -1382,6 +1393,15 @@ public sealed class SalesOrderAccessHttpTests : IAsyncLifetime
             (HttpMethod.Post, $"{Orders}/calculate", create || update),
             (HttpMethod.Put, $"{Orders}/{id}", update),
             (HttpMethod.Post, $"{Orders}/{id}/cancel", update),
+            (HttpMethod.Post, $"{Orders}/stock", view || create || update),
+            (HttpMethod.Get, $"{Orders}/{id}/invoices", view),
+            (HttpMethod.Post, $"{Orders}/{id}/invoices/{id}/release", release),
+            // Facturar exige además crear en Facturación; ningún permiso de pedidos lo concede.
+            (HttpMethod.Post, $"{Orders}/{id}/invoice-preview", false),
+            (HttpMethod.Post, $"{Orders}/{id}/invoice", false),
+            (HttpMethod.Get, $"{Orders}/by-invoice/{id}", false),
+            (HttpMethod.Post, $"{Invoices}", false),
+            (HttpMethod.Post, $"{Invoices}/{id}/authorize", false),
         ];
         foreach (var (method, url, allowed) in operations)
         {
@@ -1389,6 +1409,30 @@ public sealed class SalesOrderAccessHttpTests : IAsyncLifetime
             var status = await UserAsync(method, url, body);
             (status != HttpStatusCode.Forbidden).Should().Be(allowed, $"{method} {url}");
         }
+    }
+
+    [Theory]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(true, true, true)]
+    public async Task Facturar_un_pedido_exige_permiso_de_pedidos_y_de_Facturacion(
+        bool orderPermission,
+        bool billingPermission,
+        bool allowed
+    )
+    {
+        string[] granted =
+        [
+            .. orderPermission ? [SalesOrderPermissions.Invoice] : Array.Empty<string>(),
+            .. billingPermission ? [SalesPermissions.Create] : Array.Empty<string>(),
+        ];
+        await AssignProfileAsync(await CreateProfileAsync(granted));
+        var id = Guid.NewGuid();
+
+        foreach (var url in new[] { $"{Orders}/{id}/invoice-preview", $"{Orders}/{id}/invoice" })
+            (await UserAsync(HttpMethod.Post, url, new { }) != HttpStatusCode.Forbidden)
+                .Should()
+                .Be(allowed, url);
     }
 
     [Fact]

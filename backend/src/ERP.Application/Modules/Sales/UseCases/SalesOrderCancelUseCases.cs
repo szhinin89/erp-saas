@@ -28,6 +28,7 @@ public sealed class CancelSalesOrderValidator : AbstractValidator<CancelSalesOrd
 /// <summary>Cancela un borrador: el documento y su historial se conservan, sin eliminación.</summary>
 public sealed class CancelSalesOrderHandler(
     ISalesOrderRepository orders,
+    ISalesOrderInvoiceLinkRepository links,
     ICurrentTenant tenant,
     ICurrentBranch branch,
     ICurrentUser user
@@ -58,8 +59,21 @@ public sealed class CancelSalesOrderHandler(
                 ApiResponseCodes.SalesOrders.InvalidState
             );
 
+        var invoices = await links.GetByOrdersAsync(tenant.TenantId, [order.Id], ct);
+        var billing = SalesOrderBillingDto.From(order.Status, invoices);
+        if (!billing.CanCancel)
+            return billing.State == SalesOrderBillingDto.Draft
+                ? Result<SalesOrderDto>.ValidationFailure(
+                    SalesOrderMessages.HasActiveInvoice,
+                    ApiResponseCodes.SalesOrders.HasActiveInvoice
+                )
+                : Result<SalesOrderDto>.ValidationFailure(
+                    SalesOrderMessages.HasInvoiceHistory,
+                    ApiResponseCodes.SalesOrders.HasInvoiceHistory
+                );
+
         order.Cancel(cmd.Reason, user.UserId);
         await orders.SaveChangesAsync(ct);
-        return Result<SalesOrderDto>.Success(SalesOrderMapper.ToDto(order));
+        return Result<SalesOrderDto>.Success(SalesOrderMapper.ToDto(order, links: invoices));
     }
 }

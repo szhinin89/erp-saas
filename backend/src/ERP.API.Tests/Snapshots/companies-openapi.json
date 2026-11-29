@@ -1314,7 +1314,7 @@
       "name": "Ride"
     },
     {
-      "description": "PEDIDOS-VENTA-V1 F1 (ADR-049) \u2014 \u00D3rdenes de Pedido en borrador: alta, edici\u00F3n, cancelaci\u00F3n,\r\nconsultas e historial. Controller delgado: HTTP \u2192 MediatR \u2192 \u0060Result\u0060. Ning\u00FAn permiso de\r\nFacturaci\u00F3n concede estas operaciones. Sin \u0060[AppFeature]\u0060: la navegaci\u00F3n es la del Kernel.",
+      "description": "PEDIDOS-VENTA-V1 (ADR-049) \u2014 \u00D3rdenes de Pedido: alta, edici\u00F3n, cancelaci\u00F3n, consultas,\r\nhistorial, stock informativo y su factura. Controller delgado: HTTP \u2192 MediatR \u2192 \u0060Result\u0060. Ning\u00FAn permiso de\r\nFacturaci\u00F3n concede estas operaciones. Sin \u0060[AppFeature]\u0060: la navegaci\u00F3n es la del Kernel.",
       "name": "SalesOrders"
     },
     {

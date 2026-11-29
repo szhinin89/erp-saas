@@ -826,10 +826,24 @@
                                           ]
                          },
                          {
+                             "name":  "Sales Order Invoicing",
+                             "status":  "implemented",
+                             "evidence":  [
+                                              "backend/src/ERP.Application/Modules/Sales/UseCases/SalesOrderInvoicingUseCases.cs"
+                                          ]
+                         },
+                         {
                              "name":  "Sales Order",
                              "status":  "implemented",
                              "evidence":  [
                                               "backend/src/ERP.Application/Modules/Sales/UseCases/SalesOrderQueryUseCases.cs"
+                                          ]
+                         },
+                         {
+                             "name":  "Sales Order Stock",
+                             "status":  "implemented",
+                             "evidence":  [
+                                              "backend/src/ERP.Application/Modules/Sales/UseCases/SalesOrderStockUseCases.cs"
                                           ]
                          },
                          {

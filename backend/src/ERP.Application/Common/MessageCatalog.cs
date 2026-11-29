@@ -290,6 +290,54 @@ public static class MessageCatalog
             "Sales order state does not allow the operation.",
             ApiErrorCategory.Validation
         ),
+        [ApiResponseCodes.SalesOrders.HasActiveInvoice] = new(
+            ApiSeverity.Error,
+            "El pedido tiene una factura asociada.",
+            "The sales order has an associated invoice.",
+            ApiErrorCategory.Validation
+        ),
+        [ApiResponseCodes.SalesOrders.HasInvoiceHistory] = new(
+            ApiSeverity.Error,
+            "El pedido tiene facturación autorizada en su historial.",
+            "The sales order has authorized billing in its history.",
+            ApiErrorCategory.Validation
+        ),
+        [ApiResponseCodes.SalesOrders.AlreadyInvoiced] = new(
+            ApiSeverity.Error,
+            "El pedido ya está facturado.",
+            "The sales order is already invoiced.",
+            ApiErrorCategory.Validation
+        ),
+        [ApiResponseCodes.SalesOrders.DifferencesUnconfirmed] = new(
+            ApiSeverity.Error,
+            "La factura difiere del pedido y requiere confirmación.",
+            "The invoice differs from the order and requires confirmation.",
+            ApiErrorCategory.Validation
+        ),
+        [ApiResponseCodes.SalesOrders.LinkNotActive] = new(
+            ApiSeverity.Error,
+            "La factura no está vigente para este pedido.",
+            "The invoice is not currently linked to this order.",
+            ApiErrorCategory.Validation
+        ),
+        [ApiResponseCodes.SalesOrders.InvoiceNotDraft] = new(
+            ApiSeverity.Error,
+            "La factura ya no está en borrador.",
+            "The invoice is no longer a draft.",
+            ApiErrorCategory.Validation
+        ),
+        [ApiResponseCodes.SalesOrders.InvoiceReleased] = new(
+            ApiSeverity.Error,
+            "La factura fue liberada de su pedido y no puede utilizarse.",
+            "The invoice was released from its order and cannot be used.",
+            ApiErrorCategory.Validation
+        ),
+        [ApiResponseCodes.SalesOrders.CommercialDataLocked] = new(
+            ApiSeverity.Error,
+            "Los datos comerciales de esta factura provienen de un pedido.",
+            "This invoice commercial data comes from a sales order.",
+            ApiErrorCategory.Validation
+        ),
         [ApiResponseCodes.SalesOrders.ReasonRequired] = new(
             ApiSeverity.Error,
             "El motivo es obligatorio.",

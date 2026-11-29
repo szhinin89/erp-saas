@@ -27,6 +27,8 @@ import {
   type SalesOrderFormValues,
   type SalesOrderLineValues,
 } from "../schemas/salesOrderSchema";
+import { useSalesOrderStock, type SalesOrderStockState } from "../hooks/useSalesOrderStock";
+import { SalesOrderStockValue } from "./SalesOrderStockValue";
 
 interface Props {
   warehouses: WarehouseDto[];
@@ -49,6 +51,7 @@ export function SalesOrderLinesEditor(props: Props) {
   } = useFormContext<SalesOrderFormValues>();
   const { fields, remove } = useFieldArray({ control, name: "lines", keyName: "fieldKey" });
   const lines = useWatch({ control, name: "lines" }) ?? [];
+  const stock = useSalesOrderStock(lines);
 
   return (
     <div className="zh-stack">
@@ -78,6 +81,7 @@ export function SalesOrderLinesEditor(props: Props) {
               index={index}
               line={lines[index] ?? field}
               calculated={props.calculated?.[index] ?? null}
+              stock={stock(index)}
               warehouses={props.warehouses}
               disabled={props.disabled}
               onRemove={() => remove(index)}
@@ -214,6 +218,7 @@ function LineRow({
   index,
   line,
   calculated,
+  stock,
   warehouses,
   disabled,
   onRemove,
@@ -221,6 +226,7 @@ function LineRow({
   index: number;
   line: SalesOrderLineValues;
   calculated: SalesOrderCalculatedLineDto | null;
+  stock: SalesOrderStockState;
   warehouses: WarehouseDto[];
   disabled: boolean;
   onRemove: () => void;
@@ -291,6 +297,13 @@ function LineRow({
             ) : (
               <span className="zh-text-muted">{t("sales.orders.lines.service")}</span>
             )}
+            <SalesOrderStockValue
+              stock={stock}
+              presentationName={
+                line.packagingLevels.find((p) => p.id === line.packagingLevelId)?.name ?? baseName
+              }
+              baseName={baseName}
+            />
             {showNotes ? null : (
               <ZHBtn
                 type="button"

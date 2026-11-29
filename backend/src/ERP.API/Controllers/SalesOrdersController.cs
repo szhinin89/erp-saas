@@ -14,8 +14,8 @@ using Microsoft.AspNetCore.Mvc.Filters;
 namespace ERP.API.Controllers;
 
 /// <summary>
-/// PEDIDOS-VENTA-V1 F1 (ADR-049) — Órdenes de Pedido en borrador: alta, edición, cancelación,
-/// consultas e historial. Controller delgado: HTTP → MediatR → <c>Result</c>. Ningún permiso de
+/// PEDIDOS-VENTA-V1 (ADR-049) — Órdenes de Pedido: alta, edición, cancelación, consultas,
+/// historial, stock informativo y su factura. Controller delgado: HTTP → MediatR → <c>Result</c>. Ningún permiso de
 /// Facturación concede estas operaciones. Sin <c>[AppFeature]</c>: la navegación es la del Kernel.
 /// </summary>
 [ApiController]
@@ -34,15 +34,15 @@ public sealed class SalesOrdersController : ControllerBase
     /// oficiales. Corre en la fase de autorización, antes de leer el cuerpo de la solicitud.
     /// </summary>
     [AttributeUsage(AttributeTargets.Method)]
-    private sealed class CanPrepareLinesAttribute : Attribute, IAsyncAuthorizationFilter
+    private class AnyOrderPermissionAttribute(params string[] keys)
+        : Attribute,
+            IAsyncAuthorizationFilter
     {
         public async Task OnAuthorizationAsync(AuthorizationFilterContext context)
         {
             var authorization =
                 context.HttpContext.RequestServices.GetRequiredService<IAuthorizationService>();
-            foreach (
-                var key in new[] { SalesOrderPermissions.Create, SalesOrderPermissions.Update }
-            )
+            foreach (var key in keys)
             {
                 var policy = $"{PermissionPolicyProvider.Prefix}{key}";
                 var result = await authorization.AuthorizeAsync(
@@ -57,9 +57,22 @@ public sealed class SalesOrdersController : ControllerBase
         }
     }
 
+    private sealed class CanPrepareLinesAttribute()
+        : AnyOrderPermissionAttribute(SalesOrderPermissions.Create, SalesOrderPermissions.Update);
+
+    private sealed class CanViewOrPrepareAttribute()
+        : AnyOrderPermissionAttribute(
+            SalesOrderPermissions.View,
+            SalesOrderPermissions.Create,
+            SalesOrderPermissions.Update
+        );
+
     /// <summary>Lista los pedidos de la sucursal activa, del más reciente al más antiguo.</summary>
     /// <param name="search">Número, nombre o identificación del cliente.</param>
-    /// <param name="status">Filtra por estado (<c>Draft</c> o <c>Cancelled</c>).</param>
+    /// <param name="state">
+    /// Filtra por estado operativo: <c>NotInvoiced</c>, <c>InvoicingInProgress</c>, <c>Invoiced</c> o
+    /// <c>Cancelled</c> (derivado del pedido y de su factura vigente).
+    /// </param>
     /// <param name="customerId">Filtra por cliente.</param>
     /// <param name="fromDate">Fecha del pedido desde (<c>YYYY-MM-DD</c>).</param>
     /// <param name="toDate">Fecha del pedido hasta (<c>YYYY-MM-DD</c>).</param>
@@ -74,7 +87,7 @@ public sealed class SalesOrdersController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> GetList(
         [FromQuery] string? search = null,
-        [FromQuery] SalesOrderStatus? status = null,
+        [FromQuery] SalesOrderOperationalState? state = null,
         [FromQuery] Guid? customerId = null,
         [FromQuery] DateOnly? fromDate = null,
         [FromQuery] DateOnly? toDate = null,
@@ -86,7 +99,7 @@ public sealed class SalesOrdersController : ControllerBase
             await _mediator.Send(
                 new GetSalesOrderListQuery(
                     search,
-                    status,
+                    state,
                     customerId,
                     fromDate,
                     toDate,
@@ -228,6 +241,151 @@ public sealed class SalesOrdersController : ControllerBase
         this.ToOkOrBadRequest(
             await _mediator.Send(
                 new CancelSalesOrderCommand(id, request.RowVersion, request.Reason),
+                ct
+            )
+        );
+
+    /// <summary>Existencia informativa de las líneas en su bodega y presentación.</summary>
+    /// <remarks>
+    /// Disponible = existencia menos reservado, de bodegas de la sucursal activa. No reserva ni
+    /// bloquea. <c>Unavailable</c> significa que no se pudo determinar y nunca equivale a cero.
+    /// </remarks>
+    /// <param name="query">Ítem, bodega y presentación por línea (máximo 200).</param>
+    /// <param name="ct">Token de cancelación.</param>
+    /// <response code="200">Existencia por línea, en el orden enviado.</response>
+    /// <response code="422">Datos inválidos o bodega ajena a la sucursal activa.</response>
+    [HttpPost("stock")]
+    [Authorize(Policy = "Session")]
+    [CanViewOrPrepare]
+    [ProducesResponseType(
+        typeof(ApiResponse<IReadOnlyList<SalesOrderStockLineDto>>),
+        StatusCodes.Status200OK
+    )]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> GetStock(
+        [FromBody] GetSalesOrderStockQuery query,
+        CancellationToken ct
+    ) => this.ToOkOrBadRequest(await _mediator.Send(query, ct), "OK");
+
+    /// <summary>Facturas relacionadas con el pedido y su situación de facturación.</summary>
+    /// <param name="id">Identificador del pedido.</param>
+    /// <param name="ct">Token de cancelación.</param>
+    /// <response code="200">Situación actual e historial de vínculos, sin importes.</response>
+    /// <response code="404">El pedido no existe en la sucursal activa.</response>
+    [HttpGet("{id:guid}/invoices")]
+    [Authorize(Policy = $"perm:{SalesOrderPermissions.View}")]
+    [ProducesResponseType(typeof(ApiResponse<SalesOrderInvoicesDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetInvoices(Guid id, CancellationToken ct) =>
+        this.ToOkOrNotFound(await _mediator.Send(new GetSalesOrderInvoicesQuery(id), ct));
+
+    /// <summary>Pedido que originó una factura.</summary>
+    /// <remarks>Consulta propia de Facturación: exige <c>sales.view</c>.</remarks>
+    /// <param name="invoiceId">Factura de venta.</param>
+    /// <param name="ct">Token de cancelación.</param>
+    /// <response code="200">Origen de la factura; sin datos si es una venta directa.</response>
+    [HttpGet("by-invoice/{invoiceId:guid}")]
+    [Authorize(Policy = $"perm:{SalesPermissions.View}")]
+    [ProducesResponseType(
+        typeof(ApiResponse<SalesInvoiceOrderOriginDto>),
+        StatusCodes.Status200OK
+    )]
+    public async Task<IActionResult> GetByInvoice(Guid invoiceId, CancellationToken ct) =>
+        this.ToOkOrBadRequest(
+            await _mediator.Send(new GetSalesInvoiceOrderOriginQuery(invoiceId), ct),
+            "OK"
+        );
+
+    /// <summary>Compara el pedido con la factura que se generaría, sin guardar nada.</summary>
+    /// <remarks>Exige <c>sales.orders.invoice</c> y <c>sales.create</c>.</remarks>
+    /// <param name="id">Identificador del pedido.</param>
+    /// <param name="ct">Token de cancelación.</param>
+    /// <response code="200">Totales del pedido, totales vigentes y si requieren confirmación.</response>
+    /// <response code="404">El pedido no existe en la sucursal activa.</response>
+    /// <response code="422">El pedido no es facturable o las reglas vigentes rechazan sus datos.</response>
+    [HttpPost("{id:guid}/invoice-preview")]
+    [Authorize(Policy = $"perm:{SalesOrderPermissions.Invoice}")]
+    [Authorize(Policy = $"perm:{SalesPermissions.Create}")]
+    [ProducesResponseType(
+        typeof(ApiResponse<SalesOrderInvoicePreviewDto>),
+        StatusCodes.Status200OK
+    )]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> PreviewInvoice(Guid id, CancellationToken ct) =>
+        this.ToOkOrBadRequest(
+            await _mediator.Send(new PreviewSalesOrderInvoiceQuery(id), ct),
+            "OK"
+        );
+
+    /// <summary>Cuerpo de <see cref="CreateInvoice"/>.</summary>
+    /// <param name="ConfirmationToken">Valores confirmados en la comparación previa.</param>
+    public sealed record CreateInvoiceRequest(string? ConfirmationToken = null);
+
+    /// <summary>Crea el borrador de factura del pedido completo o devuelve el vigente.</summary>
+    /// <remarks>
+    /// Usa el borrador oficial de Facturación (requiere turno de caja abierto) con sus validaciones.
+    /// Idempotente por pedido: mientras exista un borrador vigente se devuelve ese. No autoriza ni
+    /// produce inventario, caja, cuentas por cobrar ni contabilidad. Exige
+    /// <c>sales.orders.invoice</c> y <c>sales.create</c>.
+    /// </remarks>
+    /// <param name="id">Identificador del pedido.</param>
+    /// <param name="request">Confirmación de diferencias, cuando corresponda.</param>
+    /// <param name="ct">Token de cancelación.</param>
+    /// <response code="200">Borrador creado o reutilizado.</response>
+    /// <response code="404">El pedido no existe en la sucursal activa.</response>
+    /// <response code="422">Pedido no facturable, ya facturado, diferencias sin confirmar o regla de Facturación.</response>
+    [HttpPost("{id:guid}/invoice")]
+    [Authorize(Policy = $"perm:{SalesOrderPermissions.Invoice}")]
+    [Authorize(Policy = $"perm:{SalesPermissions.Create}")]
+    [ProducesResponseType(
+        typeof(ApiResponse<SalesOrderInvoiceCreatedDto>),
+        StatusCodes.Status200OK
+    )]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> CreateInvoice(
+        Guid id,
+        [FromBody] CreateInvoiceRequest request,
+        CancellationToken ct
+    ) =>
+        this.ToOkOrBadRequest(
+            await _mediator.Send(
+                new CreateSalesOrderInvoiceCommand(id, request.ConfirmationToken),
+                ct
+            )
+        );
+
+    /// <summary>Cuerpo de <see cref="ReleaseInvoice"/>.</summary>
+    /// <param name="Reason">Motivo; obligatorio, máximo 500 caracteres.</param>
+    public sealed record ReleaseInvoiceRequest(string Reason);
+
+    /// <summary>Libera el borrador de factura de un pedido.</summary>
+    /// <remarks>
+    /// Irreversible: el borrador se conserva y no puede modificarse ni autorizarse; el pedido vuelve
+    /// a poder editarse y facturarse. Exige <c>sales.orders.selection.release</c>.
+    /// </remarks>
+    /// <param name="id">Identificador del pedido.</param>
+    /// <param name="invoiceId">Borrador vigente del pedido.</param>
+    /// <param name="request">Motivo.</param>
+    /// <param name="ct">Token de cancelación.</param>
+    /// <response code="200">Vínculo liberado.</response>
+    /// <response code="404">El pedido no existe en la sucursal activa.</response>
+    /// <response code="422">Falta el motivo, el vínculo no está vigente o la factura no es borrador.</response>
+    [HttpPost("{id:guid}/invoices/{invoiceId:guid}/release")]
+    [Authorize(Policy = $"perm:{SalesOrderPermissions.ReleaseSelection}")]
+    [ProducesResponseType(typeof(ApiResponse<SalesOrderInvoicesDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> ReleaseInvoice(
+        Guid id,
+        Guid invoiceId,
+        [FromBody] ReleaseInvoiceRequest request,
+        CancellationToken ct
+    ) =>
+        this.ToOkOrBadRequest(
+            await _mediator.Send(
+                new ReleaseSalesOrderInvoiceCommand(id, invoiceId, request.Reason),
                 ct
             )
         );

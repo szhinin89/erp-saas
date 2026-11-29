@@ -50,7 +50,7 @@ function SalesOrderForm({ orderId }: { orderId: string | null }) {
   const title = orderId
     ? `${t("sales.orders.form.editTitle")} ${order?.orderNumber ?? ""}`.trim()
     : t("sales.orders.new");
-  const editable = !order || order.status === "Draft";
+  const editable = !order || (order.status === "Draft" && order.billing.canEdit);
 
   return (
     <PageShell
@@ -73,7 +73,14 @@ function SalesOrderForm({ orderId }: { orderId: string | null }) {
           </ZHBtn>
         </>
       ) : !editable ? (
-        <ZHPageNotice variant="warning" message={t("sales.orders.form.notDraft")} />
+        <ZHPageNotice
+          variant="warning"
+          message={t(
+            order?.status === "Draft"
+              ? "sales.orders.form.hasInvoice"
+              : "sales.orders.form.notDraft",
+          )}
+        />
       ) : (
         <FormProvider {...form}>
           <form className="zh-stack shell-sticky-context" noValidate onSubmit={(event) => void state.submit(event)}>

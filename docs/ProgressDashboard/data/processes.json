@@ -17,9 +17,9 @@
                           "module":  "Sales",
                           "status":  "verified",
                           "evidence":  [
+                                           "backend/src/ERP.Application/Modules/Sales/Behaviors/SalesOrderInvoiceGuardBehaviors.cs",
                                            "backend/src/ERP.Application/Modules/Sales/DTOs/SalesDtos.cs",
-                                           "backend/src/ERP.Application/Modules/Sales/EventHandlers/SalesOrderAuditHandler.cs",
-                                           "backend/src/ERP.Application/Modules/Sales/EventHandlers/SalesReturnAuditHandler.cs"
+                                           "backend/src/ERP.Application/Modules/Sales/DTOs/SalesOrderInvoicingDtos.cs"
                                        ]
                       },
                       {
@@ -29,7 +29,7 @@
                           "evidence":  [
                                            "backend/src/ERP.Application/Modules/Sales/IInvoiceItemSearchRepository.cs",
                                            "backend/src/ERP.Application/Modules/Sales/SalesMapper.cs",
-                                           "backend/src/ERP.Application/Modules/Sales/SalesReturnMapper.cs"
+                                           "backend/src/ERP.Application/Modules/Sales/SalesOrderMapper.cs"
                                        ]
                       },
                       {
@@ -48,8 +48,8 @@
                           "status":  "verified",
                           "evidence":  [
                                            "backend/src/ERP.Application/Modules/Sales/SalesMapper.cs",
-                                           "backend/src/ERP.Application/Modules/Sales/Communications/SalesElectronicDocumentCommunicationContributor.cs",
-                                           "backend/src/ERP.Application/Modules/Sales/DTOs/ReturnableLineDto.cs"
+                                           "backend/src/ERP.Application/Modules/Sales/Behaviors/SalesOrderInvoiceGuardBehaviors.cs",
+                                           "backend/src/ERP.Application/Modules/Sales/Communications/SalesElectronicDocumentCommunicationContributor.cs"
                                        ]
                       },
                       {

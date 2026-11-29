@@ -284,3 +284,53 @@ html:has(.so-actionbar) {
     align-items: flex-start;
   }
 }
+
+/* F1-B — existencia informativa y facturación del pedido. */
+.so-stock {
+  font-size: var(--text-label-sm-size);
+}
+
+.so-billing__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2, 8px);
+}
+
+.so-billing__header .so-actions {
+  margin-left: auto;
+}
+
+/* Factura (vigente o del historial): número, estado interno y acción en una sola fila. */
+.so-billing__invoice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2, 8px);
+}
+
+/* Origen compacto en Facturación: «Origen: PED-… · Ver pedido». */
+.so-origin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1, 4px);
+  margin: 0;
+  font-size: var(--text-label-sm-size);
+}
+
+.so-billing__compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3, 12px);
+}
+
+@media (max-width: 768px) {
+  .so-billing__header .so-actions {
+    margin-left: 0;
+  }
+
+  .so-billing__compare {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -20,6 +20,8 @@ interface SalesInvoiceDetailsSectionProps {
   lineIssues?: SalesLineIssue[];
   backendLines?: SalesInvoiceDetailDto[];
   readOnly: boolean;
+  /** La factura proviene de un pedido: sus líneas se muestran sin edición comercial. */
+  commercialLocked?: boolean;
   disabled: boolean;
   onRemoveLine: (key: number) => void;
   onUpdateLine: (key: number, field: string, value: unknown) => void;
@@ -52,6 +54,7 @@ export function SalesInvoiceDetailsSection({
   lineIssues,
   backendLines,
   readOnly,
+  commercialLocked = false,
   disabled,
   onRemoveLine,
   onUpdateLine,
@@ -82,7 +85,7 @@ export function SalesInvoiceDetailsSection({
   // UX retail: foco automático al buscador de productos al entrar a "Nueva
   // Venta" y después de cada "Nueva venta" tras emitir (ver productSearchFocusKey en useSalesPage.ts).
   useEffect(() => {
-    if (!disabled) searchInputRef.current?.focus();
+    if (!disabled && !commercialLocked) searchInputRef.current?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusSignal]);
 
@@ -233,7 +236,8 @@ export function SalesInvoiceDetailsSection({
 
   return (
     <>
-      {/* Search bar */}
+      {/* Search bar: sin agregar productos cuando las líneas provienen de un pedido. */}
+      {!commercialLocked && (
       <div className="sf-searchbar">
         <div className="sf-searchbar__input-wrap" ref={searchRef}>
           <span className="material-symbols-outlined sf-searchbar__icon">
@@ -294,6 +298,7 @@ export function SalesInvoiceDetailsSection({
           placeholder="Seleccione bodega"
         />
       </div>
+      )}
 
       {/* Product lines — grilla horizontal con cabecera de columnas visible
           (SALES-INVOICE-LINES-GRID-UX-01B), mismo patrón que el buscador de arriba. */}
@@ -304,6 +309,7 @@ export function SalesInvoiceDetailsSection({
           backendLines={backendLines}
           disabled={disabled}
           readOnly={readOnly}
+          commercialLocked={commercialLocked}
           vatLabel={vatLabel}
           vatRates={vatRates}
           iceRates={iceRates}

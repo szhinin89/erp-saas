@@ -23,6 +23,8 @@ import { CustomerPicker } from "../components/CustomerPicker";
 import { SalesPriceListContext } from "../components/SalesPriceListContext";
 import { SalesRepricingTable } from "../components/SalesRepricingTable";
 import { SalesInvoiceDetailsSection } from "../components/SalesInvoiceDetailsSection";
+import { SalesInvoiceOrderOrigin } from "../orders/components/SalesInvoiceOrderOrigin";
+import { useSalesInvoiceOrderOrigin } from "../orders/hooks/useSalesInvoiceOrderOrigin";
 import { PaymentDetailModal } from "../components/PaymentDetailModal";
 import { CreditSimulatorModal } from "../components/CreditSimulatorModal";
 import { QuickCustomerModal } from "../components/QuickCustomerModal";
@@ -53,6 +55,7 @@ export function SalesPage() {
   const openedFromParam = useRef(false);
   const [sriDiagnosticOpen, setSriDiagnosticOpen] = useState(false);
   const moneyDecimals = usePrecisionDecimals("money"); // texto de ayuda (04E)
+  const order = useSalesInvoiceOrderOrigin(ctx.editing?.id); // datos comerciales protegidos
   const { t } = useI18n();
 
   // Esta pantalla tiene layout propio (sf-layout) y no pasa por PageShell, así que
@@ -238,6 +241,7 @@ export function SalesPage() {
 
           {/* ── SIDEBAR — Cliente + Cobro (POS-OPERATIONAL-HEADER-01) ── */}
           <div className="sf-sidebar">
+            <SalesInvoiceOrderOrigin origin={order.origin} />
             {/* Cliente */}
             <div className="sf-sidebar__section sf-sidebar__section--customer">
               <div className="sf-sidebar__header zh-section-title">
@@ -259,8 +263,8 @@ export function SalesPage() {
                 <CustomerPicker
                   value={ctx.formWatch.customerId || null}
                   onChange={ctx.handleCustomerChange}
-                  disabled={ctx.fieldDisabled || ctx.repricingLoading}
-                  onCreateNew={ctx.openNewCustomerModal}
+                  disabled={ctx.fieldDisabled || ctx.repricingLoading || order.locked}
+                  onCreateNew={order.locked ? undefined : ctx.openNewCustomerModal}
                   onEditSelected={
                     ctx.customerProfile ? ctx.openEditCustomerModal : undefined
                   }
@@ -396,6 +400,7 @@ export function SalesPage() {
               lineIssues={ctx.lineIssues}
               backendLines={ctx.editing?.lines}
               readOnly={ctx.readOnly}
+              commercialLocked={order.locked}
               disabled={ctx.fieldDisabled}
               onRemoveLine={ctx.removeLine}
               onUpdateLine={ctx.updateLine}
@@ -480,7 +485,7 @@ export function SalesPage() {
                 Limpiar Todo
               </ZHBtn>
 
-              {ctx.isDraft && <EmitButton ctx={ctx} />}
+              {ctx.isDraft && !order.released && <EmitButton ctx={ctx} />}
 
               {ctx.editing &&
                 ctx.isElectronic &&

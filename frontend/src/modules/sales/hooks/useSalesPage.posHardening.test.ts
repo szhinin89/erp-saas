@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useSalesPage } from "./useSalesPage";
 import { apiGet, apiPost } from "../../lib/apiEnvelope";
 import { salesItemPricingService } from "../api/salesItemPricingService";
+import { salesService } from "../api/salesService";
 import { stockLookupFacade } from "../../inventory/facades/stockLookupFacade";
 import type { ItemWarehouseAvailabilityDto } from "../../inventory/facades/stockLookupFacade";
 import { TEST_PRECISION_POLICY } from "../../../test/precisionPolicyFixture";
@@ -228,6 +229,76 @@ describe("POS hardening: real hook, mocked transport only", () => {
     await act(async () => { resolveB(rows); });
     await act(async () => { resolveA(rows); });
     expect(result.current.lines[0]).toMatchObject({ warehouseId: "wh-2", _stockQty: 20, _stockWarehouse: "Alterna" });
+  });
+
+  // F1-B paridad: un borrador reabierto (directo o desde pedido) muestra las existencias actuales
+  // con la misma consulta oficial que la cascada de bodega; una factura emitida no consulta.
+  const savedInvoice = (status: string) =>
+    ({
+      id: "inv-1", status, customerId: "customer", customerName: "Cliente", customerTaxId: "1",
+      customerIdentificationType: "04", customerEmail: null, customerAddress: null,
+      issueDate: "2026-11-28", dueDate: null, notes: null, paymentTermId: null, docTypeCode: "01",
+      sriPaymentMethodCode: "01", payments: [], paymentSchedule: [], isPaymentScheduleManual: false,
+      pricingTraceabilityVersion: 1,
+      lines: [
+        { itemId: "beer", warehouseId: "wh-1", description: "PILSENER", quantity: 2, unitPrice: 2.4348,
+          vatCode: "10", discountPct: 0, iceCode: null, notes: null, packagingLevelId: null, uomCode: "19",
+          baseUomCode: "19", conversionFactor: 1, snapshotSku: "901002001", snapshotItemName: "PILSENER",
+          listPriceAtSale: 2.4348, priceListName: "Precio base", pricingSource: "BaseSalePrice",
+          priceListId: null, selectionSource: null, warehouseName: "Bodega Principal" },
+        { itemId: "svc", warehouseId: null, description: "Servicio", quantity: 1, unitPrice: 5,
+          vatCode: "10", discountPct: 0, iceCode: null, notes: null, packagingLevelId: null, uomCode: "19",
+          baseUomCode: "19", conversionFactor: 1, snapshotSku: "S", snapshotItemName: "Servicio",
+          listPriceAtSale: 5, priceListName: null, pricingSource: "BaseSalePrice", priceListId: null,
+          selectionSource: null, warehouseName: null },
+      ],
+    }) as never;
+
+  it("reabrir un borrador consulta las existencias de sus productos sin marcarlo modificado", async () => {
+    const { result } = await setup();
+    vi.spyOn(salesService, "getById").mockResolvedValue(savedInvoice("Draft"));
+    const stock = vi.spyOn(stockLookupFacade, "getWarehouseAvailability").mockResolvedValue([
+      { warehouseId: "wh-1", warehouseName: "Bodega Principal", canSell: true, reserved: 0, available: 10 },
+    ]);
+
+    await act(async () => { await result.current.loadForEdit("inv-1"); });
+
+    await waitFor(() => expect(result.current.lines[0]._stockQty).toBe(10));
+    expect(stock).toHaveBeenCalledTimes(1);
+    expect(stock).toHaveBeenCalledWith("beer");
+    expect(result.current.lines[0]).toMatchObject({ _stockWarehouse: "Bodega Principal", unitPrice: 2.4348 });
+    expect(result.current.lines[1]._stockQty).toBeUndefined();
+    expect(result.current.form.formState.isDirty).toBe(false);
+  });
+
+  it.each([
+    ["sin disponible y sin permiso de venta: advierte y bloquea como una captura", 0, false, true],
+    ["sin disponible pero vendible sin stock: no bloquea", 0, true, false],
+    ["con disponible insuficiente y política desconocida: decide el backend", 1, true, false],
+  ])("al reabrir, %s", async (_label, available, canSell, blocked) => {
+    const { result } = await setup();
+    vi.spyOn(salesService, "getById").mockResolvedValue(savedInvoice("Draft"));
+    vi.spyOn(stockLookupFacade, "getWarehouseAvailability").mockResolvedValue([
+      { warehouseId: "wh-1", warehouseName: "Bodega Principal", canSell, reserved: 0, available },
+    ]);
+
+    await act(async () => { await result.current.loadForEdit("inv-1"); });
+
+    await waitFor(() => expect(result.current.lines[0]._stockQty).toBe(available));
+    expect(result.current.lineIssues.some((issue) => issue.column === "stock")).toBe(blocked);
+  });
+
+  it("si la consulta falla no inventa existencias; una factura emitida no consulta", async () => {
+    const { result } = await setup();
+    const stock = vi.spyOn(stockLookupFacade, "getWarehouseAvailability").mockRejectedValue(new Error("403"));
+    vi.spyOn(salesService, "getById").mockResolvedValueOnce(savedInvoice("Draft"));
+    await act(async () => { await result.current.loadForEdit("inv-1"); });
+    await waitFor(() => expect(stock).toHaveBeenCalledTimes(1));
+    expect(result.current.lines[0]._stockQty).toBeUndefined();
+
+    vi.spyOn(salesService, "getById").mockResolvedValueOnce(savedInvoice("Authorized"));
+    await act(async () => { await result.current.loadForEdit("inv-1"); });
+    expect(stock).toHaveBeenCalledTimes(1);
   });
 
   it("Warehouse response cannot overwrite a line changed individually", async () => {

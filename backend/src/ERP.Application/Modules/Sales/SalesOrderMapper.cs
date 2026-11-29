@@ -2,6 +2,7 @@ using ERP.Application.Common.Idempotency;
 using ERP.Application.Modules.Sales.DTOs;
 using ERP.Domain.Modules.Sales.Entities;
 using ERP.Domain.Modules.Sales.Events;
+using ERP.Domain.Modules.Sales.Interfaces;
 
 namespace ERP.Application.Modules.Sales;
 
@@ -10,7 +11,8 @@ internal static class SalesOrderMapper
 {
     public static SalesOrderDto ToDto(
         SalesOrder order,
-        IReadOnlyDictionary<Guid, IReadOnlyList<SalesOrderPresentationDto>>? presentations = null
+        IReadOnlyDictionary<Guid, IReadOnlyList<SalesOrderPresentationDto>>? presentations = null,
+        IReadOnlyList<SalesOrderLinkedInvoice>? links = null
     ) =>
         new(
             order.Id,
@@ -33,10 +35,14 @@ internal static class SalesOrderMapper
                 .Lines.Select(l =>
                     ToLineDto(l, presentations?.GetValueOrDefault(l.ItemId) ?? [])
                 )
-                .ToList()
+                .ToList(),
+            SalesOrderBillingDto.From(order.Status, links ?? [])
         );
 
-    public static SalesOrderListItemDto ToListItem(SalesOrder order) =>
+    public static SalesOrderListItemDto ToListItem(
+        SalesOrder order,
+        IReadOnlyList<SalesOrderLinkedInvoice> links
+    ) =>
         new(
             order.Id,
             order.OrderNumber,
@@ -46,7 +52,8 @@ internal static class SalesOrderMapper
             order.CustomerName,
             order.CustomerTaxId,
             order.Lines.Count,
-            order.TotalAmount
+            order.TotalAmount,
+            SalesOrderBillingDto.From(order.Status, links)
         );
 
     public static SalesOrderHistoryEntryDto ToHistoryEntry(SalesOrderAudit audit) =>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Badge, PageShell, PageToolbar, TableCard } from "../../../../components/PageShell";
+import { PageShell, PageToolbar, TableCard } from "../../../../components/PageShell";
 import { ZHBtn, ZHField } from "../../../../components/zh/ZHForm";
 import { ZHDataTable, type ZHDataTableColumn } from "../../../../components/zh/ZHDataTable";
 import { ZHFilterBar } from "../../../../components/zh/ZHFilterBar";
@@ -17,9 +17,9 @@ import {
   salesOrderService,
   type SalesOrderListFilters,
   type SalesOrderListItemDto,
-  type SalesOrderStatus,
 } from "../api/salesOrderService";
-import { salesOrderStatusKey, salesOrderStatusVariant } from "../schemas/salesOrderSchema";
+import { SalesOrderStateBadge } from "../components/SalesOrderStateBadge";
+import { SALES_ORDER_STATES } from "../schemas/salesOrderSchema";
 import "../styles/sales-orders.css";
 
 const PAGE_SIZE = 25;
@@ -105,10 +105,18 @@ export function SalesOrderListPage() {
       render: (o) => <ZHMoneyValue precision="money" value={o.totalAmount} emphasis="strong" />,
     },
     {
+      // Un único estado operativo; facturado muestra además el número oficial de la factura.
       key: "status",
       header: t("common.status"),
       render: (o) => (
-        <Badge variant={salesOrderStatusVariant(o.status)} label={t(salesOrderStatusKey(o.status))} />
+        <div className="zh-stack">
+          <div>
+            <SalesOrderStateBadge state={o.billing.operationalState} />
+          </div>
+          {o.billing.operationalState === "Invoiced" && o.billing.invoiceNumber ? (
+            <span className="zh-text-muted">{o.billing.invoiceNumber}</span>
+          ) : null}
+        </div>
       ),
     },
     {
@@ -170,14 +178,15 @@ export function SalesOrderListPage() {
             </ZHField>
             <ZHField className="zh-filterbar__field" label={t("common.status")}>
               <ZhSelect
-                value={filters.status ?? ""}
-                onChange={(event) =>
-                  applyFilters({ status: event.target.value as SalesOrderStatus | "" })
-                }
+                value={filters.state ?? ""}
+                onChange={(event) => applyFilters({ state: event.target.value })}
               >
                 <option value="">{t("sales.orders.filters.all")}</option>
-                <option value="Draft">{t(salesOrderStatusKey("Draft"))}</option>
-                <option value="Cancelled">{t(salesOrderStatusKey("Cancelled"))}</option>
+                {SALES_ORDER_STATES.map((state) => (
+                  <option key={state} value={state}>
+                    {t(`sales.orders.state.${state}`)}
+                  </option>
+                ))}
               </ZhSelect>
             </ZHField>
             <ZHField className="zh-filterbar__field" label={t("sales.orders.filters.fromDate")}>

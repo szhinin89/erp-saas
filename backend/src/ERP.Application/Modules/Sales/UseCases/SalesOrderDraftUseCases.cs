@@ -135,6 +135,11 @@ internal static class SalesOrderMessages
 {
     public const string NotFound = "Pedido no encontrado.";
     public const string NotDraft = "Solo un pedido en borrador puede modificarse o cancelarse.";
+    public const string NotBillable = "Solo un pedido en borrador puede facturarse.";
+    public const string HasActiveInvoice =
+        "El pedido tiene una factura asociada. Libere el borrador o anule la factura antes de modificarlo.";
+    public const string HasInvoiceHistory =
+        "El pedido tiene una factura autorizada en su historial y no puede cancelarse.";
     public const string StaleVersion =
         "El pedido fue modificado por otro usuario. Vuelva a cargarlo e inténtelo de nuevo.";
     public const string ClientRequestConflict =
@@ -290,6 +295,7 @@ public sealed class UpdateSalesOrderHandler
     : IRequestHandler<UpdateSalesOrderCommand, Result<SalesOrderDto>>
 {
     private readonly ISalesOrderRepository _orders;
+    private readonly ISalesOrderInvoiceLinkRepository _links;
     private readonly SalesOrderLineBuilder _builder;
     private readonly ICurrentTenant _t;
     private readonly ICurrentBranch _b;
@@ -297,6 +303,7 @@ public sealed class UpdateSalesOrderHandler
 
     public UpdateSalesOrderHandler(
         ISalesOrderRepository orders,
+        ISalesOrderInvoiceLinkRepository links,
         IBusinessPartnerRepository partners,
         IBusinessPartnerRoleRepository roles,
         IPaymentTermDefaultResolver paymentTerms,
@@ -314,6 +321,7 @@ public sealed class UpdateSalesOrderHandler
     )
     {
         _orders = orders;
+        _links = links;
         _builder = new(partners, roles, paymentTerms, items, warehouses, pricing, taxes,
             preferences, precision, companyTaxes, t, c, b);
         _t = t;
@@ -339,6 +347,13 @@ public sealed class UpdateSalesOrderHandler
                 SalesOrderMessages.NotDraft,
                 ApiResponseCodes.SalesOrders.InvalidState
             );
+        // Leído después del pedido: una factura creada en paralelo cambia su versión (409).
+        var invoices = await _links.GetByOrdersAsync(_t.TenantId, [order.Id], ct);
+        if (!SalesOrderBillingDto.From(order.Status, invoices).CanEdit)
+            return Result<SalesOrderDto>.ValidationFailure(
+                SalesOrderMessages.HasActiveInvoice,
+                ApiResponseCodes.SalesOrders.HasActiveInvoice
+            );
 
         var content = new SalesOrderContent(
             cmd.OrderDate,
@@ -354,6 +369,6 @@ public sealed class UpdateSalesOrderHandler
         order.UpdateDraft(built.Header!, built.Lines!, _u.UserId);
         // El token xmin respalda la comparación anterior: una escritura concurrente falla (409).
         await _orders.SaveChangesAsync(ct);
-        return Result<SalesOrderDto>.Success(SalesOrderMapper.ToDto(order));
+        return Result<SalesOrderDto>.Success(SalesOrderMapper.ToDto(order, links: invoices));
     }
 }

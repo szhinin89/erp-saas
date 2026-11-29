@@ -1181,47 +1181,42 @@ export function useSalesPage() {
     [getValues, setValue],
   );
 
-  // Bodega de encabezado: default para líneas nuevas + cascada a líneas existentes
-  // que controlan inventario (una línea de servicio nunca adquiere bodega), recargando
-  // el stock de cada línea afectada con el mismo servicio que usa el selector por línea.
-  const handleWarehouseChange = useCallback(
-    (id: string) => {
+  // Existencias de cada línea en su bodega con la consulta oficial por ítem — único camino para
+  // la cascada de bodega de encabezado y para reabrir un borrador. Una respuesta obsoleta (otra
+  // carga de bodegas o de factura, o la línea ya cambió) se descarta; si la consulta falla, la
+  // línea conserva su valor anterior (nunca se fabrica un cero). Al reabrir, la línea no trae el
+  // control de existencias del buscador: `canSell` solo lo revela sin disponible; si no se conoce,
+  // la advertencia preventiva no se activa y decide la autorización del backend, como hasta ahora.
+  const loadLinesStock = useCallback(
+    (targets: SalesLineFormValues[], reopening: boolean) => {
       const version = ++warehouseLoadVersionRef.current;
-      setSelectedWarehouseId(id);
-      const currentLines = getValues("lines");
-      setValue(
-        "lines",
-        currentLines.map((l) =>
-          l._participatesInInventory ? { ...l, warehouseId: id, _stockQty: undefined, _stockWarehouse: undefined } : l,
-        ),
-        { shouldValidate: true, shouldDirty: true },
-      );
-
-      const affected = currentLines.filter((l) => l._participatesInInventory && l.itemId);
-      void Promise.all(
-        affected.map(async (l) => {
+      return Promise.all(
+        targets.map(async (l) => {
           const request = {};
           lineWarehouseRequestsRef.current.set(l._key, request);
           try {
             const options = await stockLookupFacade.getWarehouseAvailability(
               l.itemId!,
             );
-            const match = options.find((o) => o.warehouseId === id);
+            const match = options.find((o) => o.warehouseId === l.warehouseId);
             if (!match || version !== warehouseLoadVersionRef.current
                 || lineWarehouseRequestsRef.current.get(l._key) !== request) return;
             const latest = getValues("lines");
             setValue(
               "lines",
               latest.map((x) =>
-                x._key === l._key && x.itemId === l.itemId && x.warehouseId === id
+                x._key === l._key && x.itemId === l.itemId && x.warehouseId === l.warehouseId
                   ? {
                       ...x,
                       _stockQty: match.available,
                       _stockWarehouse: match.warehouseName,
+                      ...(reopening && {
+                        _stockControlEnabled: match.available <= 0 && !match.canSell,
+                      }),
                     }
                   : x,
               ),
-              { shouldDirty: true },
+              { shouldDirty: !reopening },
             );
           } catch {
             /* conserva el valor anterior si falla la consulta */
@@ -1230,6 +1225,25 @@ export function useSalesPage() {
       );
     },
     [getValues, setValue],
+  );
+
+  // Bodega de encabezado: default para líneas nuevas + cascada a líneas existentes
+  // que controlan inventario (una línea de servicio nunca adquiere bodega), recargando
+  // el stock de cada línea afectada con el mismo servicio que usa el selector por línea.
+  const handleWarehouseChange = useCallback(
+    (id: string) => {
+      setSelectedWarehouseId(id);
+      const currentLines = getValues("lines");
+      const moved = currentLines.map((l) =>
+        l._participatesInInventory ? { ...l, warehouseId: id, _stockQty: undefined, _stockWarehouse: undefined } : l,
+      );
+      setValue("lines", moved, { shouldValidate: true, shouldDirty: true });
+      void loadLinesStock(
+        moved.filter((l) => l._participatesInInventory && l.itemId),
+        false,
+      );
+    },
+    [getValues, setValue, loadLinesStock],
   );
 
   // ── Payment operations ─────────────────────────────────────────────
@@ -1462,6 +1476,14 @@ export function useSalesPage() {
           payments: mappedPayments,
         });
 
+        // Un borrador reabierto (directo o desde pedido) muestra las existencias actuales igual
+        // que una línea recién agregada; una factura emitida conserva solo su snapshot.
+        if (inv.status === "Draft")
+          void loadLinesStock(
+            mappedLines.filter((l) => l._participatesInInventory && l.itemId && l.warehouseId),
+            true,
+          );
+
         setLineKey(inv.lines.length + 1);
         setPayKey((inv.payments?.length ?? 0) + 1);
         // POS-CASH-TENDERED-01: el efectivo recibido persistido vuelve al POS al reabrir la venta.
@@ -1494,7 +1516,7 @@ export function useSalesPage() {
         );
       }
     },
-    [reset, tenantDefaults],
+    [reset, tenantDefaults, loadLinesStock],
   );
 
   // ── Draft persistence (compartido por Guardar y por el auto-guardado previo a Emitir) ──

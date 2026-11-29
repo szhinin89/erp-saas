@@ -16961,6 +16961,77 @@ namespace ERP.Infrastructure.Migrations
                     b.ToTable("sales_order_audits", (string)null);
                 });
 
+            modelBuilder.Entity("ERP.Domain.Modules.Sales.Entities.SalesOrderInvoiceLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<string>("CloseReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("close_reason");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<Guid?>("ClosedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("closed_by");
+
+                    b.Property<int?>("Closure")
+                        .HasColumnType("integer")
+                        .HasColumnName("closure");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<Guid>("InvoiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("invoice_id");
+
+                    b.Property<DateTime>("LinkedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("linked_at");
+
+                    b.Property<Guid>("LinkedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("linked_by");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InvoiceId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_sales_order_invoice_links_invoice");
+
+                    b.HasIndex("OrderId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_sales_order_invoice_links_open_order")
+                        .HasFilter("\"closed_at\" IS NULL");
+
+                    b.HasIndex("TenantId", "CompanyId")
+                        .HasDatabaseName("ix_sales_order_invoice_links_tenant_company");
+
+                    b.ToTable("sales_order_invoice_links", null, t =>
+                        {
+                            t.HasCheckConstraint("chk_sales_order_invoice_links_closure", "(\"closed_at\" IS NULL AND \"closed_by\" IS NULL AND \"closure\" IS NULL AND \"close_reason\" IS NULL) OR (\"closed_at\" IS NOT NULL AND \"closed_by\" IS NOT NULL AND \"closure\" IN (1, 2) AND \"close_reason\" IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("ERP.Domain.Modules.Sales.Entities.SalesOrderLine", b =>
                 {
                     b.Property<Guid>("Id")
@@ -24171,6 +24242,23 @@ namespace ERP.Infrastructure.Migrations
                         .HasForeignKey("PaymentTermId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("ERP.Domain.Modules.Sales.Entities.SalesOrderInvoiceLink", b =>
+                {
+                    b.HasOne("ERP.Domain.Modules.Sales.Entities.SalesInvoice", null)
+                        .WithMany()
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sales_order_invoice_links_invoice");
+
+                    b.HasOne("ERP.Domain.Modules.Sales.Entities.SalesOrder", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sales_order_invoice_links_order");
                 });
 
             modelBuilder.Entity("ERP.Domain.Modules.Sales.Entities.SalesOrderLine", b =>

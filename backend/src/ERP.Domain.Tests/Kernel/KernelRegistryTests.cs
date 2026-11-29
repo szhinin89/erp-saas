@@ -628,16 +628,34 @@ public sealed class KernelRegistryTests
         orders.LabelKey.Should().Be("app.nav.item.sales.orders");
         orders.PermissionKey.Should().Be(ERP.Domain.Kernel.Permissions.SalesOrderPermissions.View);
         orders.RelatedActionPermissionKeys.Should()
-            .Equal("sales.orders.create", "sales.orders.update");
+            .Equal(
+                "sales.orders.create",
+                "sales.orders.update",
+                "sales.orders.invoice",
+                "sales.orders.selection.release"
+            );
         operation.PermissionKeysAnyJson.Should()
             .Contain("sales.view").And.Contain("sales.orders.view");
         KernelRegistry.Permissions.Where(p => p.StartsWith("sales.orders.", StringComparison.Ordinal))
             .Should()
             .BeEquivalentTo(
-                ["sales.orders.view", "sales.orders.create", "sales.orders.update"],
+                [
+                    "sales.orders.view",
+                    "sales.orders.create",
+                    "sales.orders.update",
+                    "sales.orders.invoice",
+                    "sales.orders.selection.release",
+                ],
                 "las claves de fases posteriores no se declaran todavía");
         KernelRegistry.AssignablePermissionKeys.Should()
-            .Contain(["sales.orders.view", "sales.orders.create", "sales.orders.update"]);
+            .Contain(
+                [
+                    "sales.orders.view",
+                    "sales.orders.create",
+                    "sales.orders.update",
+                    "sales.orders.invoice",
+                    "sales.orders.selection.release",
+                ]);
 
         var invoices = navigation.Single(n => n.RoutePath == "/sales");
         invoices.PermissionKey.Should().Be(ERP.Domain.Kernel.Permissions.SalesPermissions.View);

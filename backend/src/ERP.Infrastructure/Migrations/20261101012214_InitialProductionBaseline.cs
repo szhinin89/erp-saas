@@ -12053,6 +12053,41 @@ namespace ERP.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "sales_order_invoice_links",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    company_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    branch_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    order_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    invoice_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    linked_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    linked_by = table.Column<Guid>(type: "uuid", nullable: false),
+                    closed_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    closed_by = table.Column<Guid>(type: "uuid", nullable: true),
+                    closure = table.Column<int>(type: "integer", nullable: true),
+                    close_reason = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_sales_order_invoice_links", x => x.id);
+                    table.CheckConstraint("chk_sales_order_invoice_links_closure", "(\"closed_at\" IS NULL AND \"closed_by\" IS NULL AND \"closure\" IS NULL AND \"close_reason\" IS NULL) OR (\"closed_at\" IS NOT NULL AND \"closed_by\" IS NOT NULL AND \"closure\" IN (1, 2) AND \"close_reason\" IS NOT NULL)");
+                    table.ForeignKey(
+                        name: "fk_sales_order_invoice_links_invoice",
+                        column: x => x.invoice_id,
+                        principalTable: "sales_invoices",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "fk_sales_order_invoice_links_order",
+                        column: x => x.order_id,
+                        principalTable: "sales_orders",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "sales_order_lines",
                 columns: table => new
                 {
@@ -12150,6 +12185,24 @@ namespace ERP.Infrastructure.Migrations
                 name: "ix_sales_order_audits_user_occurred_at",
                 table: "sales_order_audits",
                 columns: new[] { "tenant_id", "user_id", "occurred_at_utc" });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_sales_order_invoice_links_tenant_company",
+                table: "sales_order_invoice_links",
+                columns: new[] { "tenant_id", "company_id" });
+
+            migrationBuilder.CreateIndex(
+                name: "uq_sales_order_invoice_links_invoice",
+                table: "sales_order_invoice_links",
+                column: "invoice_id",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "uq_sales_order_invoice_links_open_order",
+                table: "sales_order_invoice_links",
+                column: "order_id",
+                unique: true,
+                filter: "\"closed_at\" IS NULL");
 
             migrationBuilder.CreateIndex(
                 name: "ix_sales_order_line_taxes_tenant_company",
@@ -12422,6 +12475,9 @@ namespace ERP.Infrastructure.Migrations
                 DROP INDEX IF EXISTS uq_mbp_identification;
                 """
             );
+
+            migrationBuilder.DropTable(
+                name: "sales_order_invoice_links");
 
             migrationBuilder.DropTable(
                 name: "sales_order_line_taxes");

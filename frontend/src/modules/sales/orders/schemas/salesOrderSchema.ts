@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { todayIso } from "../../../../lib/formatters/dateFormatters";
+import type { BadgeVariant } from "../../../../components/PageShell";
 import type {
+  SalesOrderBillingDto,
   SalesOrderDto,
   SalesOrderHistoryEntryDto,
   SalesOrderPayload,
-  SalesOrderStatus,
   SalesOrderTaxDto,
 } from "../api/salesOrderService";
 
@@ -155,11 +156,24 @@ export function salesOrderTaxLabel(tax: SalesOrderTaxDto, t: Translate): string 
   return `${name} ${tax.rate ?? 0}%`;
 }
 
-export const salesOrderStatusKey = (status: SalesOrderStatus) =>
-  `sales.orders.status.${status === "Draft" ? "draft" : "cancelled"}`;
+/**
+ * Estados operativos que el servidor deriva (SalesOrderOperationalStates) y filtra; la interfaz solo
+ * los ofrece como opciones de filtro y los presenta, nunca los calcula.
+ */
+export const SALES_ORDER_STATES = [
+  "NotInvoiced",
+  "InvoicingInProgress",
+  "Invoiced",
+  "Cancelled",
+] as const satisfies readonly SalesOrderBillingDto["operationalState"][];
+export type SalesOrderOperationalState = SalesOrderBillingDto["operationalState"];
 
-export const salesOrderStatusVariant = (status: SalesOrderStatus) =>
-  status === "Draft" ? ("info" as const) : ("neutral" as const);
+export const SALES_ORDER_STATE_VARIANTS = {
+  NotInvoiced: "info",
+  InvoicingInProgress: "warning",
+  Invoiced: "success",
+  Cancelled: "neutral",
+} as const satisfies Record<SalesOrderOperationalState, BadgeVariant>;
 
 /** Cambios de una edición en lenguaje comercial: solo lo que difiere entre antes y después. */
 export function describeSalesOrderChanges(

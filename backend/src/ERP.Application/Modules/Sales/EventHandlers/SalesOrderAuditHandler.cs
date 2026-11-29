@@ -13,13 +13,20 @@ namespace ERP.Application.Modules.Sales.EventHandlers;
 public sealed class SalesOrderAuditHandler(IAuditService audit, IAuditContext context)
     : INotificationHandler<SalesOrderDraftCreatedEvent>,
         INotificationHandler<SalesOrderDraftUpdatedEvent>,
-        INotificationHandler<SalesOrderCancelledEvent>
+        INotificationHandler<SalesOrderCancelledEvent>,
+        INotificationHandler<SalesOrderInvoiceLinkedEvent>,
+        INotificationHandler<SalesOrderInvoiceReleasedEvent>
 {
     public Task Handle(SalesOrderDraftCreatedEvent e, CancellationToken ct) => RecordAsync(e, ct);
 
     public Task Handle(SalesOrderDraftUpdatedEvent e, CancellationToken ct) => RecordAsync(e, ct);
 
     public Task Handle(SalesOrderCancelledEvent e, CancellationToken ct) => RecordAsync(e, ct);
+
+    public Task Handle(SalesOrderInvoiceLinkedEvent e, CancellationToken ct) => RecordAsync(e, ct);
+
+    public Task Handle(SalesOrderInvoiceReleasedEvent e, CancellationToken ct) =>
+        RecordAsync(e, ct);
 
     private Task RecordAsync(SalesOrderAuditEvent e, CancellationToken ct) =>
         audit.RecordAsync(

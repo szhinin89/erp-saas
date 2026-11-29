@@ -148,3 +148,53 @@ public sealed class SalesOrderCancelledEvent(
 {
     public override string Action => "Cancelled";
 }
+
+public sealed class SalesOrderInvoiceLinkedEvent(
+    Guid salesOrderId,
+    Guid tenantId,
+    Guid companyId,
+    Guid branchId,
+    string orderNumber,
+    Guid userId,
+    SalesOrderSnapshot current,
+    string reference
+)
+    : SalesOrderAuditEvent(
+        salesOrderId,
+        tenantId,
+        companyId,
+        branchId,
+        orderNumber,
+        userId,
+        current,
+        current,
+        reference
+    )
+{
+    public override string Action => "InvoiceLinked";
+}
+
+public sealed class SalesOrderInvoiceReleasedEvent(
+    Guid salesOrderId,
+    Guid tenantId,
+    Guid companyId,
+    Guid branchId,
+    string orderNumber,
+    Guid userId,
+    SalesOrderSnapshot current,
+    string reason
+)
+    : SalesOrderAuditEvent(
+        salesOrderId,
+        tenantId,
+        companyId,
+        branchId,
+        orderNumber,
+        userId,
+        current,
+        current,
+        reason
+    )
+{
+    public override string Action => "InvoiceReleased";
+}

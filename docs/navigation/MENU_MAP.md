@@ -244,6 +244,8 @@ Compras/Inventario/Contabilidad.
 - Rutas nuevas en PEDIDOS-VENTA-V1 F1 (sin URL anterior; no aplican redirects): `/sales/orders` y su alta, detalle y
   edición (`/new`, `/:id`, `/:id/edit`), que no son `[NavItem]` y heredan el acceso de la lista. Requieren
   `sales.orders.view`; `sales.view` no las concede. La categoría «Ventas» es visible con cualquiera de los dos.
+  F1-B agrega a la pantalla las acciones asignables `sales.orders.invoice` y `sales.orders.selection.release`, sin
+  rutas nuevas; facturar exige además `sales.create` y abrir la factura, `sales.view`.
 
 - Ruta nueva en BANK-CATALOG-01 (pantalla nueva, sin URL anterior — no aplica redirect legacy):
   `/settings/catalogs/banks`.

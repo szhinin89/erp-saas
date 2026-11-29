@@ -3,8 +3,10 @@
 Estado: **Accepted** — aprobación formal del propietario registrada el **17/11/2026**.
 Las decisiones DEC-01 a DEC-06 (y OPS-01) fueron aprobadas por el propietario y están consolidadas aquí. **La aceptación
 del ADR aprueba el diseño; no autoriza fases:** cada una requiere autorización expresa con su lista exacta de rutas.
-Al 28/11/2026: F0 evaluada como **verificación estática**; **F1 implementada y aceptada por el propietario, pendiente de
-CI para su cierre formal** ([§16](#16-registro-de-f0-y-f1-27112026)); F2–F9 no autorizadas ni implementadas. Las secciones §1–§15
+Al 28/11/2026: F0 evaluada como **verificación estática**; **F1 CLOSED por autorización expresa del propietario,
+con CI #1257 SUCCESS sobre `f37013d6f`** ([§16](#16-registro-de-f0-y-f1-27112026)); F1-B implementada y aceptada
+operativamente, pendiente de CI; F2–F9 no autorizadas ni implementadas. **El 28/11/2026 el propietario redujo el
+alcance de la versión actual ([§17](#17-alcance-simplificado-de-la-versión-actual-28112026)).** Las secciones §1–§15
 conservan el análisis a la fecha de aprobación.
 
 Este ADR conserva el porqué de la arquitectura; el comportamiento funcional está en la
@@ -498,6 +500,49 @@ llegaría después de capturar el número). **TP-03, TP-05, TP-11 y TP-16 siguen
 - **F6:** la autorización conserva su comportamiento: recalcula IVA e ICE porcentual con el catálogo activo y mantiene el
   ICE específico y el IRBPNR del borrador; una diferencia respecto de lo confirmado debe mostrarse antes de autorizar.
 - **F8:** el total referencial combina lo facturado vigente y el saldo, ambos con impuestos.
+
+## 17. Alcance simplificado de la versión actual (28/11/2026)
+
+Decisión expresa del propietario. **Prevalece sobre el alcance de §2, §3 y del plan para la versión actual.** El diseño
+de reservas, sus escenarios, contratos y decisiones se conservan íntegros para la siguiente versión; nada se elimina.
+Aprobar el alcance no autoriza programar: falta aprobar la lista de rutas del
+[plan §0.1](../agent/PEDIDOS-VENTA-V1-IMPLEMENTATION-PLAN-01.md#01-alcance-vigente-de-la-versión-actual-28112026).
+
+| Requisito | Versión actual | Siguiente versión |
+|---|---|---|
+| PV-COM-01, PV-NAV-01, PV-FUT-01 | Entregados en F1 | — |
+| Stock informativo (nuevo) | Existencia de la bodega por línea de producto; no bloquea ni reserva | — |
+| PV-FAC-01 | Carga **completa** del pedido en un borrador de factura | Selección parcial y saldo facturable |
+| PV-FAC-02 | Datos comerciales protegidos en frontend y backend; editables solo los legales, fiscales y de cobro | — |
+| PV-FAC-03 | Facturación oficial sin cambios de reglas | — |
+| PV-FAC-05 (DEC-04) | Liberación manual del vínculo; el borrador liberado queda no autorizable | Selecciones por línea |
+| DT-2 | Diferencias frente al pedido mostradas y confirmadas antes de crear el borrador | — |
+| PV-RES-01 a PV-RES-05, PV-FAC-04 | — | Reservas, vencimiento, liberación, consumo y protección de existencias |
+| PV-PREP-01, PV-ENT-01 | — | Preparación y entregas |
+| PV-REC-01 (DEC-05) | Solo A1: anulada la factura, el pedido puede volver a cargarse manualmente | Incidencias, regularización y cierre |
+| PV-EDI-01, PV-CAN-01 | Pedido protegido mientras exista una factura asociada | Edición y cancelación por cantidades |
+
+- **TP-03 ajustada:** con carga completa basta un vínculo por documento (pedido ↔ factura). Así la reconstrucción de
+  líneas del borrador deja de afectar la trazabilidad y no se modifica. El vínculo por línea pertenece a la facturación
+  parcial.
+- **Sin cambios** en reglas de Inventario, venta sin stock, Kardex, precios, descuentos, impuestos, Caja, cobros, CxC,
+  Anticipos, Contabilidad, emisión, SRI, secuenciales, autorizaciones y anulaciones.
+- **Implementación F1-B (28/11/2026, local):** se factura desde Borrador, sin «Confirmar». Vínculo
+  `sales_order_invoice_links` con estado vigente, liberado o anulado. Exclusión liberación–autorización con un candado
+  de PostgreSQL por factura que los controles previos mantienen durante toda la operación; la liberación lo toma tras
+  bloquear el pedido y antes de leer la factura. Un rechazo por liberación ocurre antes de capturar el secuencial.
+  Evidencia en [STATUS](../../STATUS.md).
+- **Experiencia operativa F1-B (decisión del propietario, 28/11/2026):** el borrador solo se crea tras una
+  confirmación explícita («Facturar pedido» → diálogo oficial con número y total, o el diálogo de diferencias como única
+  confirmación). Acciones e indicadores derivados del estado real de la factura, sin estados persistentes nuevos: «Sin
+  facturar» / «Facturación en proceso» («Continuar facturación» abre el borrador vinculado) / «Facturado» con número
+  oficial («Ver factura»). El mecanismo de vínculo, protección, concurrencia y trazabilidad no cambia.
+- **Estado operativo único (28/11/2026):** `SalesOrderOperationalStates` (dominio) es la única definición —Sin facturar,
+  Facturación en proceso, Facturado, Cancelado— combinando el estado persistido con la factura vigente; no se persiste.
+  El servidor la devuelve (`billing.operationalState`) y la aplica como filtro `state` del listado, en SQL y antes de
+  paginar (sustituye al filtro por estado persistido); la interfaz solo la presenta.
+- **Aceptación operativa (28/11/2026):** PED-00000001 → 001-001-000000001, $2.79, efectivo, existencias 10 → 9;
+  confirmación interna de la venta satisfactoria. El resultado electrónico del SRI queda fuera de F1-B. Pendiente de CI.
 
 ## Referencias
 

@@ -66,7 +66,7 @@ export function SalesOrderHistory({ orderId, version }: { orderId: string; versi
           <div className="zh-stack">
             {e.reason ? (
               <span>
-                {t("sales.orders.cancel.reason")}: {e.reason}
+                {e.action === "InvoiceLinked" ? e.reason : `${t("sales.orders.cancel.reason")}: ${e.reason}`}
               </span>
             ) : null}
             {changes.map((change) => (

@@ -15,4 +15,10 @@ public static class SalesOrderPermissions
 
     /// <summary>Editar y cancelar pedidos en borrador.</summary>
     public const string Update = "sales.orders.update";
+
+    /// <summary>Crear la factura de un pedido; exige además crear facturas en Facturación.</summary>
+    public const string Invoice = "sales.orders.invoice";
+
+    /// <summary>Liberar el borrador de factura de un pedido, que queda sin poder autorizarse.</summary>
+    public const string ReleaseSelection = "sales.orders.selection.release";
 }

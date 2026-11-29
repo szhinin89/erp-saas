@@ -1,5 +1,5 @@
 ﻿{
-    "generated":  "2026-11-28 09:02:49",
+    "generated":  "2026-11-28 19:44:06",
     "source":  "dashboard-model-v12.json (EngineeringScore, TechnicalDebt), architecture-progress.json (stage/phase weighted completion)",
     "disclaimer":  "This is a read-only simulation. No real JSON file is modified. Formulas are copied verbatim from calculate-engineering-score.ps1 and render-dashboard.ps1 -- see \u0027method\u0027 below.",
     "method":  {
@@ -10,8 +10,8 @@
                    "erpCompletionRecalc":  "(sum of done tasks across all stages, with the simulated stage/phase\u0027s done = its totalTasks) / architecture-progress.json global.totalTasks * 100"
                },
     "baseline":  {
-                     "engineeringScoreOverall":  68.29,
-                     "productionReadiness":  70.30,
+                     "engineeringScoreOverall":  68.28,
+                     "productionReadiness":  70.29,
                      "productionStatus":  "NOT READY",
                      "overallRisk":  "CRITICAL",
                      "erpCompletion":  84
@@ -23,19 +23,19 @@
                           "inputs":  {
                                          "architecture":  100,
                                          "moduleHealth":  79.82,
-                                         "quality":  45.7,
+                                         "quality":  45.65,
                                          "security":  80,
                                          "dependencies":  100,
                                          "criticalFindings":  8
                                      },
                           "engineeringScoreOverall":  {
-                                                          "baseline":  68.29,
-                                                          "simulated":  79.09,
+                                                          "baseline":  68.28,
+                                                          "simulated":  79.08,
                                                           "delta":  10.80
                                                       },
                           "productionReadiness":  {
-                                                      "baseline":  70.30,
-                                                      "simulated":  81.10,
+                                                      "baseline":  70.29,
+                                                      "simulated":  81.09,
                                                       "delta":  10.80
                                                   },
                           "productionStatus":  {
@@ -59,14 +59,14 @@
                                          "criticalFindings":  8
                                      },
                           "engineeringScoreOverall":  {
-                                                          "baseline":  68.29,
+                                                          "baseline":  68.28,
                                                           "simulated":  76.15,
-                                                          "delta":  7.86
+                                                          "delta":  7.87
                                                       },
                           "productionReadiness":  {
-                                                      "baseline":  70.30,
+                                                      "baseline":  70.29,
                                                       "simulated":  78.16,
-                                                      "delta":  7.86
+                                                      "delta":  7.87
                                                   },
                           "productionStatus":  {
                                                    "baseline":  "NOT READY",
@@ -89,14 +89,14 @@
                                          "criticalFindings":  8
                                      },
                           "engineeringScoreOverall":  {
-                                                          "baseline":  68.29,
+                                                          "baseline":  68.28,
                                                           "simulated":  86.95,
-                                                          "delta":  18.66
+                                                          "delta":  18.67
                                                       },
                           "productionReadiness":  {
-                                                      "baseline":  70.30,
+                                                      "baseline":  70.29,
                                                       "simulated":  88.96,
-                                                      "delta":  18.66
+                                                      "delta":  18.67
                                                   },
                           "productionStatus":  {
                                                    "baseline":  "NOT READY",

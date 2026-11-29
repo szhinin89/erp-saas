@@ -81,7 +81,8 @@ public sealed record SalesOrderDto(
     DateTime? CancelledAt,
     DateTime CreatedAt,
     DateTime? UpdatedAt,
-    IReadOnlyList<SalesOrderLineDto> Lines
+    IReadOnlyList<SalesOrderLineDto> Lines,
+    SalesOrderBillingDto Billing
 );
 
 /// <summary>Cálculo de una línea sin guardar, en el mismo orden de la solicitud.</summary>
@@ -106,7 +107,8 @@ public sealed record SalesOrderListItemDto(
     string CustomerName,
     string CustomerTaxId,
     int LineCount,
-    decimal TotalAmount
+    decimal TotalAmount,
+    SalesOrderBillingDto Billing
 );
 
 public sealed record SalesOrderListResponse(

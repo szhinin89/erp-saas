@@ -528,6 +528,7 @@ public class ErpDbContext : DbContext
     public DbSet<SalesOrderLineTax> SalesOrderLineTaxes => Set<SalesOrderLineTax>();
     public DbSet<SalesOrderAudit> SalesOrderAudits => Set<SalesOrderAudit>();
     public DbSet<SalesOrderSequence> SalesOrderSequences => Set<SalesOrderSequence>();
+    public DbSet<SalesOrderInvoiceLink> SalesOrderInvoiceLinks => Set<SalesOrderInvoiceLink>();
 
     // ── Finance BC ─────────────────────────────────────────────────────────
     public DbSet<CreditTerm> CreditTerms => Set<CreditTerm>();
