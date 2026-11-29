@@ -1,5 +1,5 @@
 ﻿{
-    "generated":  "2026-11-28 19:44:08",
+    "generated":  "2026-11-28 21:49:39",
     "source":  "dashboard-model-v12.json, completion-intelligence.json",
     "method":  {
                    "productionReadinessScore":  "avg(Architecture, ModuleHealth, Quality, Security, Dependencies) -- same formula analyze-completion.ps1 uses internally to derive its published band",
@@ -89,9 +89,9 @@
                        ],
     "trend":  {
                   "current":  68.28,
-                  "previous":  68.29,
-                  "change":  -0.01,
-                  "status":  "Declining",
+                  "previous":  68.28,
+                  "change":  0,
+                  "status":  "Stable",
                   "comparable":  true
               },
     "executiveFlags":  {

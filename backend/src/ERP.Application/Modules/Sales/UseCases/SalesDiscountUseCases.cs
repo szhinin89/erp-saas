@@ -1,5 +1,7 @@
 using ERP.Application.Common;
+using ERP.Application.Modules.Companies;
 using ERP.Application.Modules.Sales.DTOs;
+using ERP.Application.Modules.Sales.Services;
 using ERP.Domain.Configuration.Interfaces;
 using ERP.Domain.Modules.Sales.Interfaces;
 using MediatR;
@@ -18,13 +20,15 @@ public sealed class ApplySalesDiscountHandler
     private readonly ICurrentBranch _b;
     private readonly ICurrentUser _u;
     private readonly IOperationalPreferencesResolver _preferences;
+    private readonly ICompanyPrecisionPolicyProvider _precision;
 
     public ApplySalesDiscountHandler(
         ISalesInvoiceRepository repo,
         ICurrentTenant t,
         ICurrentBranch b,
         ICurrentUser u,
-        IOperationalPreferencesResolver preferences
+        IOperationalPreferencesResolver preferences,
+        ICompanyPrecisionPolicyProvider precision
     )
     {
         _repo = repo;
@@ -32,6 +36,7 @@ public sealed class ApplySalesDiscountHandler
         _b = b;
         _u = u;
         _preferences = preferences;
+        _precision = precision;
     }
 
     public async Task<Result<SalesInvoiceDto>> Handle(
@@ -42,6 +47,17 @@ public sealed class ApplySalesDiscountHandler
         var inv = await _repo.GetByIdAsync(_t.TenantId, cmd.InvoiceId, ct);
         if (inv is null || inv.BranchId != _b.BranchId)
             return Result<SalesInvoiceDto>.NotFound("Factura no encontrada.");
+
+        // SALES-OPERATIONAL-PRECISION-01: el porcentaje global respeta PercentageDecimals de la
+        // política de la empresa (misma regla que el descuento de línea) — se rechaza, no se redondea.
+        var percentageDecimals = (await _precision.GetEffectiveAsync(ct)).PercentageDecimals;
+        var scaleError = SalesLineCommercialRules.PercentageScaleError(
+            null,
+            cmd.DiscountPct,
+            percentageDecimals
+        );
+        if (scaleError is not null)
+            return Result<SalesInvoiceDto>.ValidationFailure(scaleError);
 
         // CONFIG-DYNAMIC-OPERATIONS-01 (sales.pos.allow_manual_discount / max_discount_percent):
         // este endpoint es la acción explícita de "aplicar descuento manual" del cajero — punto de

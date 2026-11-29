@@ -214,16 +214,19 @@ internal sealed class SalesOrderLineBuilder(
         if (!item.ParticipatesInInventory && input.WarehouseId is not null)
             return new(null, $"Línea '{label}': un servicio no admite bodega.");
 
-        if (decimal.Round(input.Quantity, precision.QuantityDecimals) != input.Quantity)
-            return new(
-                null,
-                $"Línea '{label}': la cantidad admite hasta {precision.QuantityDecimals} decimales."
+        var scaleError =
+            SalesLineCommercialRules.QuantityScaleError(
+                label,
+                input.Quantity,
+                precision.QuantityDecimals
+            )
+            ?? SalesLineCommercialRules.PercentageScaleError(
+                label,
+                input.DiscountPct,
+                precision.PercentageDecimals
             );
-        if (decimal.Round(input.DiscountPct, precision.PercentageDecimals) != input.DiscountPct)
-            return new(
-                null,
-                $"Línea '{label}': el descuento admite hasta {precision.PercentageDecimals} decimales."
-            );
+        if (scaleError is not null)
+            return new(null, scaleError);
 
         var unitPrice = Math.Round(
             input.UnitPrice,

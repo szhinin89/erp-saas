@@ -1,93 +1,29 @@
 ﻿{
     "Method":  "git-tracked-v1",
-    "Commit":  "f37013d6f9cc782a6f6c48634163ad1317db12d3",
+    "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
     "TreeDirty":  true,
     "TreeModified":  [
-                         "backend\\src\\ERP.API.Tests\\Extensions\\ApiErrorContractTests.cs",
-                         "backend\\src\\ERP.API.Tests\\Integration\\SalesOrderApiTests.cs",
-                         "backend\\src\\ERP.API.Tests\\Integration\\SalesOrderInvoicingApiTests.cs",
-                         "backend\\src\\ERP.API.Tests\\Snapshots\\companies-openapi.json",
-                         "backend\\src\\ERP.API.Tests\\Swagger\\OpenApiContractTests.cs",
-                         "backend\\src\\ERP.API.Tests\\Swagger\\OpenApiContractTests.Phase2D.cs",
-                         "backend\\src\\ERP.API\\Controllers\\SalesOrdersController.cs",
-                         "backend\\src\\ERP.Application.Tests\\Sales\\SalesOrderHandlerTests.cs",
+                         "backend\\src\\ERP.API.Tests\\Integration\\SalesOperationalPrecisionHttpTests.cs",
+                         "backend\\src\\ERP.API\\Controllers\\SalesController.cs",
+                         "backend\\src\\ERP.Application.Tests\\Sales\\CreateSalesDraftHandlerTests.cs",
+                         "backend\\src\\ERP.Application.Tests\\Sales\\SalesDiscountAndDraftBranchScopeTests.cs",
                          "backend\\src\\ERP.Application.Tests\\Sales\\SalesOrderInvoicingHandlerTests.cs",
-                         "backend\\src\\ERP.Application\\Common\\ApiResponseCodes.cs",
-                         "backend\\src\\ERP.Application\\Common\\MessageCatalog.cs",
-                         "backend\\src\\ERP.Application\\DependencyInjection.cs",
-                         "backend\\src\\ERP.Application\\Modules\\Access\\UseCases\\Permissions\\GetPermissionCatalogHandler.cs",
-                         "backend\\src\\ERP.Application\\Modules\\Sales\\Behaviors\\SalesOrderInvoiceGuardBehaviors.cs",
-                         "backend\\src\\ERP.Application\\Modules\\Sales\\DTOs\\SalesOrderDtos.cs",
-                         "backend\\src\\ERP.Application\\Modules\\Sales\\DTOs\\SalesOrderInvoicingDtos.cs",
-                         "backend\\src\\ERP.Application\\Modules\\Sales\\EventHandlers\\SalesOrderAuditHandler.cs",
-                         "backend\\src\\ERP.Application\\Modules\\Sales\\SalesOrderMapper.cs",
-                         "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderCancelUseCases.cs",
-                         "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderDraftUseCases.cs",
-                         "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderInvoicingUseCases.cs",
-                         "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderQueryUseCases.cs",
-                         "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderStockUseCases.cs",
-                         "backend\\src\\ERP.Domain.Tests\\Kernel\\KernelRegistryTests.cs",
-                         "backend\\src\\ERP.Domain.Tests\\Sales\\SalesOrderTests.cs",
-                         "backend\\src\\ERP.Domain\\Kernel\\Modules\\SalesModule.cs",
-                         "backend\\src\\ERP.Domain\\Kernel\\Permissions\\SalesOrderPermissions.cs",
-                         "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesOrder.cs",
-                         "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesOrderAudit.cs",
-                         "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesOrderInvoiceLink.cs",
-                         "backend\\src\\ERP.Domain\\Modules\\Sales\\Enums\\SalesOrderOperationalState.cs",
-                         "backend\\src\\ERP.Domain\\Modules\\Sales\\Events\\SalesOrderEvents.cs",
-                         "backend\\src\\ERP.Domain\\Modules\\Sales\\Interfaces\\ISalesOrderInvoiceLinkRepository.cs",
-                         "backend\\src\\ERP.Domain\\Modules\\Sales\\Interfaces\\ISalesOrderRepository.cs",
-                         "backend\\src\\ERP.Infrastructure\\DependencyInjection.cs",
-                         "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.cs",
-                         "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.Designer.cs",
-                         "backend\\src\\ERP.Infrastructure\\Migrations\\ErpDbContextModelSnapshot.cs",
-                         "backend\\src\\ERP.Infrastructure\\Persistence\\Configurations\\Sales\\SalesOrderInvoiceLinkConfiguration.cs",
-                         "backend\\src\\ERP.Infrastructure\\Persistence\\ErpDbContext.cs",
-                         "backend\\src\\ERP.Infrastructure\\Persistence\\Repositories\\Sales\\SalesOrderInvoiceLinkRepository.cs",
-                         "backend\\src\\ERP.Infrastructure\\Persistence\\Repositories\\Sales\\SalesOrderRepository.cs",
+                         "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesLineCommercialRules.cs",
+                         "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesOrderLineBuilder.cs",
+                         "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDiscountUseCases.cs",
+                         "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs",
                          "docs\\agent\\PEDIDOS-VENTA-V1-IMPLEMENTATION-PLAN-01.md",
                          "docs\\agent\\WORK_QUEUE.md",
+                         "docs\\architecture\\README.md",
+                         "docs\\architecture\\sales-orders.md",
                          "docs\\decisions\\ADR-049-sales-order-v1-architecture.md",
-                         "docs\\decisions\\PEDIDOS-VENTA-V1-FUNCTIONAL-SPEC-01.md",
-                         "docs\\navigation\\MENU_MAP.md",
-                         "docs\\ROADMAP.md",
+                         "docs\\decisions\\README.md",
                          "FEATURES.md",
-                         "frontend\\src\\i18n\\locales\\en.json",
-                         "frontend\\src\\i18n\\locales\\es.json",
-                         "frontend\\src\\modules\\sales\\components\\SalesInvoiceDetailsSection.tsx",
-                         "frontend\\src\\modules\\sales\\components\\SalesInvoiceLineGridRow.tsx",
-                         "frontend\\src\\modules\\sales\\components\\SalesInvoiceLinesGrid.parity.test.tsx",
-                         "frontend\\src\\modules\\sales\\components\\SalesInvoiceLinesGrid.tsx",
-                         "frontend\\src\\modules\\sales\\hooks\\useSalesPage.posHardening.test.ts",
-                         "frontend\\src\\modules\\sales\\hooks\\useSalesPage.ts",
-                         "frontend\\src\\modules\\sales\\orders\\api\\salesOrderService.ts",
-                         "frontend\\src\\modules\\sales\\orders\\components\\SalesInvoiceOrderOrigin.tsx",
-                         "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderHistory.tsx",
-                         "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderInvoicePanel.test.tsx",
-                         "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderInvoicePanel.tsx",
-                         "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderLinesEditor.stock.test.tsx",
-                         "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderLinesEditor.tsx",
-                         "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderStateBadge.tsx",
-                         "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderStockValue.tsx",
-                         "frontend\\src\\modules\\sales\\orders\\hooks\\useSalesInvoiceOrderOrigin.ts",
-                         "frontend\\src\\modules\\sales\\orders\\hooks\\useSalesOrderStock.ts",
-                         "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderDetailPage.test.tsx",
-                         "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderDetailPage.tsx",
-                         "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderFormPage.test.tsx",
-                         "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderFormPage.tsx",
-                         "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderListPage.test.tsx",
-                         "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderListPage.tsx",
-                         "frontend\\src\\modules\\sales\\orders\\schemas\\salesOrderSchema.test.ts",
-                         "frontend\\src\\modules\\sales\\orders\\schemas\\salesOrderSchema.ts",
-                         "frontend\\src\\modules\\sales\\orders\\styles\\sales-orders.css",
-                         "frontend\\src\\modules\\sales\\pages\\SalesPage.orderOrigin.test.tsx",
-                         "frontend\\src\\modules\\sales\\pages\\SalesPage.tsx",
-                         "frontend\\src\\modules\\sales\\styles\\sales-invoice.css",
                          "STATUS.md"
                      ],
     "Analyzers":  {
                       "analyze-architecture":  {
-                                                   "Commit":  "f37013d6f9cc782a6f6c48634163ad1317db12d3",
+                                                   "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
                                                    "Scope":  [
                                                                  "backend/src/ERP.Domain",
                                                                  "backend/src/ERP.Application",
@@ -105,49 +41,22 @@
 
                                                                          ],
                                                    "ModifiedInScope":  [
-                                                                           "backend\\src\\ERP.API\\Controllers\\SalesOrdersController.cs",
-                                                                           "backend\\src\\ERP.Application\\Common\\ApiResponseCodes.cs",
-                                                                           "backend\\src\\ERP.Application\\Common\\MessageCatalog.cs",
-                                                                           "backend\\src\\ERP.Application\\DependencyInjection.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Access\\UseCases\\Permissions\\GetPermissionCatalogHandler.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\Behaviors\\SalesOrderInvoiceGuardBehaviors.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\DTOs\\SalesOrderDtos.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\DTOs\\SalesOrderInvoicingDtos.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\EventHandlers\\SalesOrderAuditHandler.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\SalesOrderMapper.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderCancelUseCases.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderDraftUseCases.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderInvoicingUseCases.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderQueryUseCases.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderStockUseCases.cs",
-                                                                           "backend\\src\\ERP.Domain\\Kernel\\Modules\\SalesModule.cs",
-                                                                           "backend\\src\\ERP.Domain\\Kernel\\Permissions\\SalesOrderPermissions.cs",
-                                                                           "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesOrder.cs",
-                                                                           "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesOrderAudit.cs",
-                                                                           "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesOrderInvoiceLink.cs",
-                                                                           "backend\\src\\ERP.Domain\\Modules\\Sales\\Enums\\SalesOrderOperationalState.cs",
-                                                                           "backend\\src\\ERP.Domain\\Modules\\Sales\\Events\\SalesOrderEvents.cs",
-                                                                           "backend\\src\\ERP.Domain\\Modules\\Sales\\Interfaces\\ISalesOrderInvoiceLinkRepository.cs",
-                                                                           "backend\\src\\ERP.Domain\\Modules\\Sales\\Interfaces\\ISalesOrderRepository.cs",
-                                                                           "backend\\src\\ERP.Infrastructure\\DependencyInjection.cs",
-                                                                           "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.cs",
-                                                                           "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.Designer.cs",
-                                                                           "backend\\src\\ERP.Infrastructure\\Migrations\\ErpDbContextModelSnapshot.cs",
-                                                                           "backend\\src\\ERP.Infrastructure\\Persistence\\Configurations\\Sales\\SalesOrderInvoiceLinkConfiguration.cs",
-                                                                           "backend\\src\\ERP.Infrastructure\\Persistence\\ErpDbContext.cs",
-                                                                           "backend\\src\\ERP.Infrastructure\\Persistence\\Repositories\\Sales\\SalesOrderInvoiceLinkRepository.cs",
-                                                                           "backend\\src\\ERP.Infrastructure\\Persistence\\Repositories\\Sales\\SalesOrderRepository.cs"
+                                                                           "backend\\src\\ERP.API\\Controllers\\SalesController.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesLineCommercialRules.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesOrderLineBuilder.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDiscountUseCases.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs"
                                                                        ]
                                                },
                       "analyze-backend":  {
-                                              "Commit":  "f37013d6f9cc782a6f6c48634163ad1317db12d3",
+                                              "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
                                               "Scope":  [
                                                             "backend/src"
                                                         ],
                                               "Include":  [
                                                               "*"
                                                           ],
-                                              "FilesAnalyzed":  3812,
+                                              "FilesAnalyzed":  3813,
                                               "MissingTracked":  [
 
                                                                  ],
@@ -155,52 +64,19 @@
 
                                                                     ],
                                               "ModifiedInScope":  [
-                                                                      "backend\\src\\ERP.API.Tests\\Extensions\\ApiErrorContractTests.cs",
-                                                                      "backend\\src\\ERP.API.Tests\\Integration\\SalesOrderApiTests.cs",
-                                                                      "backend\\src\\ERP.API.Tests\\Integration\\SalesOrderInvoicingApiTests.cs",
-                                                                      "backend\\src\\ERP.API.Tests\\Snapshots\\companies-openapi.json",
-                                                                      "backend\\src\\ERP.API.Tests\\Swagger\\OpenApiContractTests.cs",
-                                                                      "backend\\src\\ERP.API.Tests\\Swagger\\OpenApiContractTests.Phase2D.cs",
-                                                                      "backend\\src\\ERP.API\\Controllers\\SalesOrdersController.cs",
-                                                                      "backend\\src\\ERP.Application.Tests\\Sales\\SalesOrderHandlerTests.cs",
+                                                                      "backend\\src\\ERP.API.Tests\\Integration\\SalesOperationalPrecisionHttpTests.cs",
+                                                                      "backend\\src\\ERP.API\\Controllers\\SalesController.cs",
+                                                                      "backend\\src\\ERP.Application.Tests\\Sales\\CreateSalesDraftHandlerTests.cs",
+                                                                      "backend\\src\\ERP.Application.Tests\\Sales\\SalesDiscountAndDraftBranchScopeTests.cs",
                                                                       "backend\\src\\ERP.Application.Tests\\Sales\\SalesOrderInvoicingHandlerTests.cs",
-                                                                      "backend\\src\\ERP.Application\\Common\\ApiResponseCodes.cs",
-                                                                      "backend\\src\\ERP.Application\\Common\\MessageCatalog.cs",
-                                                                      "backend\\src\\ERP.Application\\DependencyInjection.cs",
-                                                                      "backend\\src\\ERP.Application\\Modules\\Access\\UseCases\\Permissions\\GetPermissionCatalogHandler.cs",
-                                                                      "backend\\src\\ERP.Application\\Modules\\Sales\\Behaviors\\SalesOrderInvoiceGuardBehaviors.cs",
-                                                                      "backend\\src\\ERP.Application\\Modules\\Sales\\DTOs\\SalesOrderDtos.cs",
-                                                                      "backend\\src\\ERP.Application\\Modules\\Sales\\DTOs\\SalesOrderInvoicingDtos.cs",
-                                                                      "backend\\src\\ERP.Application\\Modules\\Sales\\EventHandlers\\SalesOrderAuditHandler.cs",
-                                                                      "backend\\src\\ERP.Application\\Modules\\Sales\\SalesOrderMapper.cs",
-                                                                      "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderCancelUseCases.cs",
-                                                                      "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderDraftUseCases.cs",
-                                                                      "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderInvoicingUseCases.cs",
-                                                                      "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderQueryUseCases.cs",
-                                                                      "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderStockUseCases.cs",
-                                                                      "backend\\src\\ERP.Domain.Tests\\Kernel\\KernelRegistryTests.cs",
-                                                                      "backend\\src\\ERP.Domain.Tests\\Sales\\SalesOrderTests.cs",
-                                                                      "backend\\src\\ERP.Domain\\Kernel\\Modules\\SalesModule.cs",
-                                                                      "backend\\src\\ERP.Domain\\Kernel\\Permissions\\SalesOrderPermissions.cs",
-                                                                      "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesOrder.cs",
-                                                                      "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesOrderAudit.cs",
-                                                                      "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesOrderInvoiceLink.cs",
-                                                                      "backend\\src\\ERP.Domain\\Modules\\Sales\\Enums\\SalesOrderOperationalState.cs",
-                                                                      "backend\\src\\ERP.Domain\\Modules\\Sales\\Events\\SalesOrderEvents.cs",
-                                                                      "backend\\src\\ERP.Domain\\Modules\\Sales\\Interfaces\\ISalesOrderInvoiceLinkRepository.cs",
-                                                                      "backend\\src\\ERP.Domain\\Modules\\Sales\\Interfaces\\ISalesOrderRepository.cs",
-                                                                      "backend\\src\\ERP.Infrastructure\\DependencyInjection.cs",
-                                                                      "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.cs",
-                                                                      "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.Designer.cs",
-                                                                      "backend\\src\\ERP.Infrastructure\\Migrations\\ErpDbContextModelSnapshot.cs",
-                                                                      "backend\\src\\ERP.Infrastructure\\Persistence\\Configurations\\Sales\\SalesOrderInvoiceLinkConfiguration.cs",
-                                                                      "backend\\src\\ERP.Infrastructure\\Persistence\\ErpDbContext.cs",
-                                                                      "backend\\src\\ERP.Infrastructure\\Persistence\\Repositories\\Sales\\SalesOrderInvoiceLinkRepository.cs",
-                                                                      "backend\\src\\ERP.Infrastructure\\Persistence\\Repositories\\Sales\\SalesOrderRepository.cs"
+                                                                      "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesLineCommercialRules.cs",
+                                                                      "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesOrderLineBuilder.cs",
+                                                                      "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDiscountUseCases.cs",
+                                                                      "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs"
                                                                   ]
                                           },
                       "analyze-database":  {
-                                               "Commit":  "f37013d6f9cc782a6f6c48634163ad1317db12d3",
+                                               "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
                                                "Scope":  [
                                                              "backend/src/ERP.Infrastructure"
                                                          ],
@@ -215,18 +91,11 @@
 
                                                                      ],
                                                "ModifiedInScope":  [
-                                                                       "backend\\src\\ERP.Infrastructure\\DependencyInjection.cs",
-                                                                       "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.cs",
-                                                                       "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.Designer.cs",
-                                                                       "backend\\src\\ERP.Infrastructure\\Migrations\\ErpDbContextModelSnapshot.cs",
-                                                                       "backend\\src\\ERP.Infrastructure\\Persistence\\Configurations\\Sales\\SalesOrderInvoiceLinkConfiguration.cs",
-                                                                       "backend\\src\\ERP.Infrastructure\\Persistence\\ErpDbContext.cs",
-                                                                       "backend\\src\\ERP.Infrastructure\\Persistence\\Repositories\\Sales\\SalesOrderInvoiceLinkRepository.cs",
-                                                                       "backend\\src\\ERP.Infrastructure\\Persistence\\Repositories\\Sales\\SalesOrderRepository.cs"
+
                                                                    ]
                                            },
                       "analyze-dependencies":  {
-                                                   "Commit":  "f37013d6f9cc782a6f6c48634163ad1317db12d3",
+                                                   "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
                                                    "Scope":  [
                                                                  "backend/src/ERP.Domain",
                                                                  "backend/src/ERP.Application"
@@ -242,33 +111,14 @@
 
                                                                          ],
                                                    "ModifiedInScope":  [
-                                                                           "backend\\src\\ERP.Application\\Common\\ApiResponseCodes.cs",
-                                                                           "backend\\src\\ERP.Application\\Common\\MessageCatalog.cs",
-                                                                           "backend\\src\\ERP.Application\\DependencyInjection.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Access\\UseCases\\Permissions\\GetPermissionCatalogHandler.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\Behaviors\\SalesOrderInvoiceGuardBehaviors.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\DTOs\\SalesOrderDtos.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\DTOs\\SalesOrderInvoicingDtos.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\EventHandlers\\SalesOrderAuditHandler.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\SalesOrderMapper.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderCancelUseCases.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderDraftUseCases.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderInvoicingUseCases.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderQueryUseCases.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderStockUseCases.cs",
-                                                                           "backend\\src\\ERP.Domain\\Kernel\\Modules\\SalesModule.cs",
-                                                                           "backend\\src\\ERP.Domain\\Kernel\\Permissions\\SalesOrderPermissions.cs",
-                                                                           "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesOrder.cs",
-                                                                           "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesOrderAudit.cs",
-                                                                           "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesOrderInvoiceLink.cs",
-                                                                           "backend\\src\\ERP.Domain\\Modules\\Sales\\Enums\\SalesOrderOperationalState.cs",
-                                                                           "backend\\src\\ERP.Domain\\Modules\\Sales\\Events\\SalesOrderEvents.cs",
-                                                                           "backend\\src\\ERP.Domain\\Modules\\Sales\\Interfaces\\ISalesOrderInvoiceLinkRepository.cs",
-                                                                           "backend\\src\\ERP.Domain\\Modules\\Sales\\Interfaces\\ISalesOrderRepository.cs"
+                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesLineCommercialRules.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesOrderLineBuilder.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDiscountUseCases.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs"
                                                                        ]
                                                },
                       "analyze-features":  {
-                                               "Commit":  "f37013d6f9cc782a6f6c48634163ad1317db12d3",
+                                               "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
                                                "Scope":  [
                                                              "backend/src/ERP.Application/Modules",
                                                              "backend/src/ERP.Domain/Modules"
@@ -284,28 +134,14 @@
 
                                                                      ],
                                                "ModifiedInScope":  [
-                                                                       "backend\\src\\ERP.Application\\Modules\\Access\\UseCases\\Permissions\\GetPermissionCatalogHandler.cs",
-                                                                       "backend\\src\\ERP.Application\\Modules\\Sales\\Behaviors\\SalesOrderInvoiceGuardBehaviors.cs",
-                                                                       "backend\\src\\ERP.Application\\Modules\\Sales\\DTOs\\SalesOrderDtos.cs",
-                                                                       "backend\\src\\ERP.Application\\Modules\\Sales\\DTOs\\SalesOrderInvoicingDtos.cs",
-                                                                       "backend\\src\\ERP.Application\\Modules\\Sales\\EventHandlers\\SalesOrderAuditHandler.cs",
-                                                                       "backend\\src\\ERP.Application\\Modules\\Sales\\SalesOrderMapper.cs",
-                                                                       "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderCancelUseCases.cs",
-                                                                       "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderDraftUseCases.cs",
-                                                                       "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderInvoicingUseCases.cs",
-                                                                       "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderQueryUseCases.cs",
-                                                                       "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderStockUseCases.cs",
-                                                                       "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesOrder.cs",
-                                                                       "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesOrderAudit.cs",
-                                                                       "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesOrderInvoiceLink.cs",
-                                                                       "backend\\src\\ERP.Domain\\Modules\\Sales\\Enums\\SalesOrderOperationalState.cs",
-                                                                       "backend\\src\\ERP.Domain\\Modules\\Sales\\Events\\SalesOrderEvents.cs",
-                                                                       "backend\\src\\ERP.Domain\\Modules\\Sales\\Interfaces\\ISalesOrderInvoiceLinkRepository.cs",
-                                                                       "backend\\src\\ERP.Domain\\Modules\\Sales\\Interfaces\\ISalesOrderRepository.cs"
+                                                                       "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesLineCommercialRules.cs",
+                                                                       "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesOrderLineBuilder.cs",
+                                                                       "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDiscountUseCases.cs",
+                                                                       "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs"
                                                                    ]
                                            },
                       "analyze-frontend":  {
-                                               "Commit":  "f37013d6f9cc782a6f6c48634163ad1317db12d3",
+                                               "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
                                                "Scope":  [
                                                              "frontend/src"
                                                          ],
@@ -321,37 +157,11 @@
 
                                                                      ],
                                                "ModifiedInScope":  [
-                                                                       "frontend\\src\\modules\\sales\\components\\SalesInvoiceDetailsSection.tsx",
-                                                                       "frontend\\src\\modules\\sales\\components\\SalesInvoiceLineGridRow.tsx",
-                                                                       "frontend\\src\\modules\\sales\\components\\SalesInvoiceLinesGrid.parity.test.tsx",
-                                                                       "frontend\\src\\modules\\sales\\components\\SalesInvoiceLinesGrid.tsx",
-                                                                       "frontend\\src\\modules\\sales\\hooks\\useSalesPage.posHardening.test.ts",
-                                                                       "frontend\\src\\modules\\sales\\hooks\\useSalesPage.ts",
-                                                                       "frontend\\src\\modules\\sales\\orders\\api\\salesOrderService.ts",
-                                                                       "frontend\\src\\modules\\sales\\orders\\components\\SalesInvoiceOrderOrigin.tsx",
-                                                                       "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderHistory.tsx",
-                                                                       "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderInvoicePanel.test.tsx",
-                                                                       "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderInvoicePanel.tsx",
-                                                                       "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderLinesEditor.stock.test.tsx",
-                                                                       "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderLinesEditor.tsx",
-                                                                       "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderStateBadge.tsx",
-                                                                       "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderStockValue.tsx",
-                                                                       "frontend\\src\\modules\\sales\\orders\\hooks\\useSalesInvoiceOrderOrigin.ts",
-                                                                       "frontend\\src\\modules\\sales\\orders\\hooks\\useSalesOrderStock.ts",
-                                                                       "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderDetailPage.test.tsx",
-                                                                       "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderDetailPage.tsx",
-                                                                       "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderFormPage.test.tsx",
-                                                                       "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderFormPage.tsx",
-                                                                       "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderListPage.test.tsx",
-                                                                       "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderListPage.tsx",
-                                                                       "frontend\\src\\modules\\sales\\orders\\schemas\\salesOrderSchema.test.ts",
-                                                                       "frontend\\src\\modules\\sales\\orders\\schemas\\salesOrderSchema.ts",
-                                                                       "frontend\\src\\modules\\sales\\pages\\SalesPage.orderOrigin.test.tsx",
-                                                                       "frontend\\src\\modules\\sales\\pages\\SalesPage.tsx"
+
                                                                    ]
                                            },
                       "analyze-impact":  {
-                                             "Commit":  "f37013d6f9cc782a6f6c48634163ad1317db12d3",
+                                             "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
                                              "Scope":  [
                                                            "backend/src/ERP.Application/Modules"
                                                        ],
@@ -366,21 +176,14 @@
 
                                                                    ],
                                              "ModifiedInScope":  [
-                                                                     "backend\\src\\ERP.Application\\Modules\\Access\\UseCases\\Permissions\\GetPermissionCatalogHandler.cs",
-                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\Behaviors\\SalesOrderInvoiceGuardBehaviors.cs",
-                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\DTOs\\SalesOrderDtos.cs",
-                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\DTOs\\SalesOrderInvoicingDtos.cs",
-                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\EventHandlers\\SalesOrderAuditHandler.cs",
-                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\SalesOrderMapper.cs",
-                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderCancelUseCases.cs",
-                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderDraftUseCases.cs",
-                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderInvoicingUseCases.cs",
-                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderQueryUseCases.cs",
-                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderStockUseCases.cs"
+                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesLineCommercialRules.cs",
+                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesOrderLineBuilder.cs",
+                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDiscountUseCases.cs",
+                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs"
                                                                  ]
                                          },
                       "analyze-migrations":  {
-                                                 "Commit":  "f37013d6f9cc782a6f6c48634163ad1317db12d3",
+                                                 "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
                                                  "Scope":  [
                                                                "backend/src/ERP.Infrastructure/Migrations"
                                                            ],
@@ -395,13 +198,11 @@
 
                                                                        ],
                                                  "ModifiedInScope":  [
-                                                                         "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.cs",
-                                                                         "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.Designer.cs",
-                                                                         "backend\\src\\ERP.Infrastructure\\Migrations\\ErpDbContextModelSnapshot.cs"
+
                                                                      ]
                                              },
                       "analyze-module-graph":  {
-                                                   "Commit":  "f37013d6f9cc782a6f6c48634163ad1317db12d3",
+                                                   "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
                                                    "Scope":  [
                                                                  "backend/src/ERP.Application/Modules",
                                                                  "backend/src/ERP.Domain/Modules",
@@ -418,36 +219,14 @@
 
                                                                          ],
                                                    "ModifiedInScope":  [
-                                                                           "backend\\src\\ERP.Application\\Modules\\Access\\UseCases\\Permissions\\GetPermissionCatalogHandler.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\Behaviors\\SalesOrderInvoiceGuardBehaviors.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\DTOs\\SalesOrderDtos.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\DTOs\\SalesOrderInvoicingDtos.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\EventHandlers\\SalesOrderAuditHandler.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\SalesOrderMapper.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderCancelUseCases.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderDraftUseCases.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderInvoicingUseCases.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderQueryUseCases.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderStockUseCases.cs",
-                                                                           "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesOrder.cs",
-                                                                           "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesOrderAudit.cs",
-                                                                           "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesOrderInvoiceLink.cs",
-                                                                           "backend\\src\\ERP.Domain\\Modules\\Sales\\Enums\\SalesOrderOperationalState.cs",
-                                                                           "backend\\src\\ERP.Domain\\Modules\\Sales\\Events\\SalesOrderEvents.cs",
-                                                                           "backend\\src\\ERP.Domain\\Modules\\Sales\\Interfaces\\ISalesOrderInvoiceLinkRepository.cs",
-                                                                           "backend\\src\\ERP.Domain\\Modules\\Sales\\Interfaces\\ISalesOrderRepository.cs",
-                                                                           "backend\\src\\ERP.Infrastructure\\DependencyInjection.cs",
-                                                                           "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.cs",
-                                                                           "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.Designer.cs",
-                                                                           "backend\\src\\ERP.Infrastructure\\Migrations\\ErpDbContextModelSnapshot.cs",
-                                                                           "backend\\src\\ERP.Infrastructure\\Persistence\\Configurations\\Sales\\SalesOrderInvoiceLinkConfiguration.cs",
-                                                                           "backend\\src\\ERP.Infrastructure\\Persistence\\ErpDbContext.cs",
-                                                                           "backend\\src\\ERP.Infrastructure\\Persistence\\Repositories\\Sales\\SalesOrderInvoiceLinkRepository.cs",
-                                                                           "backend\\src\\ERP.Infrastructure\\Persistence\\Repositories\\Sales\\SalesOrderRepository.cs"
+                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesLineCommercialRules.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesOrderLineBuilder.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDiscountUseCases.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs"
                                                                        ]
                                                },
                       "analyze-processes":  {
-                                                "Commit":  "f37013d6f9cc782a6f6c48634163ad1317db12d3",
+                                                "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
                                                 "Scope":  [
                                                               "backend/src/ERP.Application/Modules"
                                                           ],
@@ -462,21 +241,14 @@
 
                                                                       ],
                                                 "ModifiedInScope":  [
-                                                                        "backend\\src\\ERP.Application\\Modules\\Access\\UseCases\\Permissions\\GetPermissionCatalogHandler.cs",
-                                                                        "backend\\src\\ERP.Application\\Modules\\Sales\\Behaviors\\SalesOrderInvoiceGuardBehaviors.cs",
-                                                                        "backend\\src\\ERP.Application\\Modules\\Sales\\DTOs\\SalesOrderDtos.cs",
-                                                                        "backend\\src\\ERP.Application\\Modules\\Sales\\DTOs\\SalesOrderInvoicingDtos.cs",
-                                                                        "backend\\src\\ERP.Application\\Modules\\Sales\\EventHandlers\\SalesOrderAuditHandler.cs",
-                                                                        "backend\\src\\ERP.Application\\Modules\\Sales\\SalesOrderMapper.cs",
-                                                                        "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderCancelUseCases.cs",
-                                                                        "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderDraftUseCases.cs",
-                                                                        "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderInvoicingUseCases.cs",
-                                                                        "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderQueryUseCases.cs",
-                                                                        "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderStockUseCases.cs"
+                                                                        "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesLineCommercialRules.cs",
+                                                                        "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesOrderLineBuilder.cs",
+                                                                        "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDiscountUseCases.cs",
+                                                                        "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs"
                                                                     ]
                                             },
                       "analyze-security:backend":  {
-                                                       "Commit":  "f37013d6f9cc782a6f6c48634163ad1317db12d3",
+                                                       "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
                                                        "Scope":  [
                                                                      "backend"
                                                                  ],
@@ -485,7 +257,7 @@
                                                                        "*.json",
                                                                        "*.config"
                                                                    ],
-                                                       "FilesAnalyzed":  3740,
+                                                       "FilesAnalyzed":  3741,
                                                        "MissingTracked":  [
 
                                                                           ],
@@ -493,52 +265,19 @@
 
                                                                              ],
                                                        "ModifiedInScope":  [
-                                                                               "backend\\src\\ERP.API.Tests\\Extensions\\ApiErrorContractTests.cs",
-                                                                               "backend\\src\\ERP.API.Tests\\Integration\\SalesOrderApiTests.cs",
-                                                                               "backend\\src\\ERP.API.Tests\\Integration\\SalesOrderInvoicingApiTests.cs",
-                                                                               "backend\\src\\ERP.API.Tests\\Snapshots\\companies-openapi.json",
-                                                                               "backend\\src\\ERP.API.Tests\\Swagger\\OpenApiContractTests.cs",
-                                                                               "backend\\src\\ERP.API.Tests\\Swagger\\OpenApiContractTests.Phase2D.cs",
-                                                                               "backend\\src\\ERP.API\\Controllers\\SalesOrdersController.cs",
-                                                                               "backend\\src\\ERP.Application.Tests\\Sales\\SalesOrderHandlerTests.cs",
+                                                                               "backend\\src\\ERP.API.Tests\\Integration\\SalesOperationalPrecisionHttpTests.cs",
+                                                                               "backend\\src\\ERP.API\\Controllers\\SalesController.cs",
+                                                                               "backend\\src\\ERP.Application.Tests\\Sales\\CreateSalesDraftHandlerTests.cs",
+                                                                               "backend\\src\\ERP.Application.Tests\\Sales\\SalesDiscountAndDraftBranchScopeTests.cs",
                                                                                "backend\\src\\ERP.Application.Tests\\Sales\\SalesOrderInvoicingHandlerTests.cs",
-                                                                               "backend\\src\\ERP.Application\\Common\\ApiResponseCodes.cs",
-                                                                               "backend\\src\\ERP.Application\\Common\\MessageCatalog.cs",
-                                                                               "backend\\src\\ERP.Application\\DependencyInjection.cs",
-                                                                               "backend\\src\\ERP.Application\\Modules\\Access\\UseCases\\Permissions\\GetPermissionCatalogHandler.cs",
-                                                                               "backend\\src\\ERP.Application\\Modules\\Sales\\Behaviors\\SalesOrderInvoiceGuardBehaviors.cs",
-                                                                               "backend\\src\\ERP.Application\\Modules\\Sales\\DTOs\\SalesOrderDtos.cs",
-                                                                               "backend\\src\\ERP.Application\\Modules\\Sales\\DTOs\\SalesOrderInvoicingDtos.cs",
-                                                                               "backend\\src\\ERP.Application\\Modules\\Sales\\EventHandlers\\SalesOrderAuditHandler.cs",
-                                                                               "backend\\src\\ERP.Application\\Modules\\Sales\\SalesOrderMapper.cs",
-                                                                               "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderCancelUseCases.cs",
-                                                                               "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderDraftUseCases.cs",
-                                                                               "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderInvoicingUseCases.cs",
-                                                                               "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderQueryUseCases.cs",
-                                                                               "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderStockUseCases.cs",
-                                                                               "backend\\src\\ERP.Domain.Tests\\Kernel\\KernelRegistryTests.cs",
-                                                                               "backend\\src\\ERP.Domain.Tests\\Sales\\SalesOrderTests.cs",
-                                                                               "backend\\src\\ERP.Domain\\Kernel\\Modules\\SalesModule.cs",
-                                                                               "backend\\src\\ERP.Domain\\Kernel\\Permissions\\SalesOrderPermissions.cs",
-                                                                               "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesOrder.cs",
-                                                                               "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesOrderAudit.cs",
-                                                                               "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesOrderInvoiceLink.cs",
-                                                                               "backend\\src\\ERP.Domain\\Modules\\Sales\\Enums\\SalesOrderOperationalState.cs",
-                                                                               "backend\\src\\ERP.Domain\\Modules\\Sales\\Events\\SalesOrderEvents.cs",
-                                                                               "backend\\src\\ERP.Domain\\Modules\\Sales\\Interfaces\\ISalesOrderInvoiceLinkRepository.cs",
-                                                                               "backend\\src\\ERP.Domain\\Modules\\Sales\\Interfaces\\ISalesOrderRepository.cs",
-                                                                               "backend\\src\\ERP.Infrastructure\\DependencyInjection.cs",
-                                                                               "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.cs",
-                                                                               "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.Designer.cs",
-                                                                               "backend\\src\\ERP.Infrastructure\\Migrations\\ErpDbContextModelSnapshot.cs",
-                                                                               "backend\\src\\ERP.Infrastructure\\Persistence\\Configurations\\Sales\\SalesOrderInvoiceLinkConfiguration.cs",
-                                                                               "backend\\src\\ERP.Infrastructure\\Persistence\\ErpDbContext.cs",
-                                                                               "backend\\src\\ERP.Infrastructure\\Persistence\\Repositories\\Sales\\SalesOrderInvoiceLinkRepository.cs",
-                                                                               "backend\\src\\ERP.Infrastructure\\Persistence\\Repositories\\Sales\\SalesOrderRepository.cs"
+                                                                               "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesLineCommercialRules.cs",
+                                                                               "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesOrderLineBuilder.cs",
+                                                                               "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDiscountUseCases.cs",
+                                                                               "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs"
                                                                            ]
                                                    },
                       "analyze-security:frontend":  {
-                                                        "Commit":  "f37013d6f9cc782a6f6c48634163ad1317db12d3",
+                                                        "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
                                                         "Scope":  [
                                                                       "frontend"
                                                                   ],
@@ -556,44 +295,18 @@
 
                                                                               ],
                                                         "ModifiedInScope":  [
-                                                                                "frontend\\src\\modules\\sales\\components\\SalesInvoiceDetailsSection.tsx",
-                                                                                "frontend\\src\\modules\\sales\\components\\SalesInvoiceLineGridRow.tsx",
-                                                                                "frontend\\src\\modules\\sales\\components\\SalesInvoiceLinesGrid.parity.test.tsx",
-                                                                                "frontend\\src\\modules\\sales\\components\\SalesInvoiceLinesGrid.tsx",
-                                                                                "frontend\\src\\modules\\sales\\hooks\\useSalesPage.posHardening.test.ts",
-                                                                                "frontend\\src\\modules\\sales\\hooks\\useSalesPage.ts",
-                                                                                "frontend\\src\\modules\\sales\\orders\\api\\salesOrderService.ts",
-                                                                                "frontend\\src\\modules\\sales\\orders\\components\\SalesInvoiceOrderOrigin.tsx",
-                                                                                "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderHistory.tsx",
-                                                                                "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderInvoicePanel.test.tsx",
-                                                                                "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderInvoicePanel.tsx",
-                                                                                "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderLinesEditor.stock.test.tsx",
-                                                                                "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderLinesEditor.tsx",
-                                                                                "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderStateBadge.tsx",
-                                                                                "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderStockValue.tsx",
-                                                                                "frontend\\src\\modules\\sales\\orders\\hooks\\useSalesInvoiceOrderOrigin.ts",
-                                                                                "frontend\\src\\modules\\sales\\orders\\hooks\\useSalesOrderStock.ts",
-                                                                                "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderDetailPage.test.tsx",
-                                                                                "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderDetailPage.tsx",
-                                                                                "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderFormPage.test.tsx",
-                                                                                "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderFormPage.tsx",
-                                                                                "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderListPage.test.tsx",
-                                                                                "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderListPage.tsx",
-                                                                                "frontend\\src\\modules\\sales\\orders\\schemas\\salesOrderSchema.test.ts",
-                                                                                "frontend\\src\\modules\\sales\\orders\\schemas\\salesOrderSchema.ts",
-                                                                                "frontend\\src\\modules\\sales\\pages\\SalesPage.orderOrigin.test.tsx",
-                                                                                "frontend\\src\\modules\\sales\\pages\\SalesPage.tsx"
+
                                                                             ]
                                                     },
                       "analyze-technical-debt:backend":  {
-                                                             "Commit":  "f37013d6f9cc782a6f6c48634163ad1317db12d3",
+                                                             "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
                                                              "Scope":  [
                                                                            "backend"
                                                                        ],
                                                              "Include":  [
                                                                              "*.cs"
                                                                          ],
-                                                             "FilesAnalyzed":  3733,
+                                                             "FilesAnalyzed":  3734,
                                                              "MissingTracked":  [
 
                                                                                 ],
@@ -601,51 +314,19 @@
 
                                                                                    ],
                                                              "ModifiedInScope":  [
-                                                                                     "backend\\src\\ERP.API.Tests\\Extensions\\ApiErrorContractTests.cs",
-                                                                                     "backend\\src\\ERP.API.Tests\\Integration\\SalesOrderApiTests.cs",
-                                                                                     "backend\\src\\ERP.API.Tests\\Integration\\SalesOrderInvoicingApiTests.cs",
-                                                                                     "backend\\src\\ERP.API.Tests\\Swagger\\OpenApiContractTests.cs",
-                                                                                     "backend\\src\\ERP.API.Tests\\Swagger\\OpenApiContractTests.Phase2D.cs",
-                                                                                     "backend\\src\\ERP.API\\Controllers\\SalesOrdersController.cs",
-                                                                                     "backend\\src\\ERP.Application.Tests\\Sales\\SalesOrderHandlerTests.cs",
+                                                                                     "backend\\src\\ERP.API.Tests\\Integration\\SalesOperationalPrecisionHttpTests.cs",
+                                                                                     "backend\\src\\ERP.API\\Controllers\\SalesController.cs",
+                                                                                     "backend\\src\\ERP.Application.Tests\\Sales\\CreateSalesDraftHandlerTests.cs",
+                                                                                     "backend\\src\\ERP.Application.Tests\\Sales\\SalesDiscountAndDraftBranchScopeTests.cs",
                                                                                      "backend\\src\\ERP.Application.Tests\\Sales\\SalesOrderInvoicingHandlerTests.cs",
-                                                                                     "backend\\src\\ERP.Application\\Common\\ApiResponseCodes.cs",
-                                                                                     "backend\\src\\ERP.Application\\Common\\MessageCatalog.cs",
-                                                                                     "backend\\src\\ERP.Application\\DependencyInjection.cs",
-                                                                                     "backend\\src\\ERP.Application\\Modules\\Access\\UseCases\\Permissions\\GetPermissionCatalogHandler.cs",
-                                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\Behaviors\\SalesOrderInvoiceGuardBehaviors.cs",
-                                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\DTOs\\SalesOrderDtos.cs",
-                                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\DTOs\\SalesOrderInvoicingDtos.cs",
-                                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\EventHandlers\\SalesOrderAuditHandler.cs",
-                                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\SalesOrderMapper.cs",
-                                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderCancelUseCases.cs",
-                                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderDraftUseCases.cs",
-                                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderInvoicingUseCases.cs",
-                                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderQueryUseCases.cs",
-                                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderStockUseCases.cs",
-                                                                                     "backend\\src\\ERP.Domain.Tests\\Kernel\\KernelRegistryTests.cs",
-                                                                                     "backend\\src\\ERP.Domain.Tests\\Sales\\SalesOrderTests.cs",
-                                                                                     "backend\\src\\ERP.Domain\\Kernel\\Modules\\SalesModule.cs",
-                                                                                     "backend\\src\\ERP.Domain\\Kernel\\Permissions\\SalesOrderPermissions.cs",
-                                                                                     "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesOrder.cs",
-                                                                                     "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesOrderAudit.cs",
-                                                                                     "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesOrderInvoiceLink.cs",
-                                                                                     "backend\\src\\ERP.Domain\\Modules\\Sales\\Enums\\SalesOrderOperationalState.cs",
-                                                                                     "backend\\src\\ERP.Domain\\Modules\\Sales\\Events\\SalesOrderEvents.cs",
-                                                                                     "backend\\src\\ERP.Domain\\Modules\\Sales\\Interfaces\\ISalesOrderInvoiceLinkRepository.cs",
-                                                                                     "backend\\src\\ERP.Domain\\Modules\\Sales\\Interfaces\\ISalesOrderRepository.cs",
-                                                                                     "backend\\src\\ERP.Infrastructure\\DependencyInjection.cs",
-                                                                                     "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.cs",
-                                                                                     "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.Designer.cs",
-                                                                                     "backend\\src\\ERP.Infrastructure\\Migrations\\ErpDbContextModelSnapshot.cs",
-                                                                                     "backend\\src\\ERP.Infrastructure\\Persistence\\Configurations\\Sales\\SalesOrderInvoiceLinkConfiguration.cs",
-                                                                                     "backend\\src\\ERP.Infrastructure\\Persistence\\ErpDbContext.cs",
-                                                                                     "backend\\src\\ERP.Infrastructure\\Persistence\\Repositories\\Sales\\SalesOrderInvoiceLinkRepository.cs",
-                                                                                     "backend\\src\\ERP.Infrastructure\\Persistence\\Repositories\\Sales\\SalesOrderRepository.cs"
+                                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesLineCommercialRules.cs",
+                                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesOrderLineBuilder.cs",
+                                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDiscountUseCases.cs",
+                                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs"
                                                                                  ]
                                                          },
                       "analyze-technical-debt:frontend":  {
-                                                              "Commit":  "f37013d6f9cc782a6f6c48634163ad1317db12d3",
+                                                              "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
                                                               "Scope":  [
                                                                             "frontend"
                                                                         ],
@@ -663,37 +344,11 @@
 
                                                                                     ],
                                                               "ModifiedInScope":  [
-                                                                                      "frontend\\src\\modules\\sales\\components\\SalesInvoiceDetailsSection.tsx",
-                                                                                      "frontend\\src\\modules\\sales\\components\\SalesInvoiceLineGridRow.tsx",
-                                                                                      "frontend\\src\\modules\\sales\\components\\SalesInvoiceLinesGrid.parity.test.tsx",
-                                                                                      "frontend\\src\\modules\\sales\\components\\SalesInvoiceLinesGrid.tsx",
-                                                                                      "frontend\\src\\modules\\sales\\hooks\\useSalesPage.posHardening.test.ts",
-                                                                                      "frontend\\src\\modules\\sales\\hooks\\useSalesPage.ts",
-                                                                                      "frontend\\src\\modules\\sales\\orders\\api\\salesOrderService.ts",
-                                                                                      "frontend\\src\\modules\\sales\\orders\\components\\SalesInvoiceOrderOrigin.tsx",
-                                                                                      "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderHistory.tsx",
-                                                                                      "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderInvoicePanel.test.tsx",
-                                                                                      "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderInvoicePanel.tsx",
-                                                                                      "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderLinesEditor.stock.test.tsx",
-                                                                                      "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderLinesEditor.tsx",
-                                                                                      "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderStateBadge.tsx",
-                                                                                      "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderStockValue.tsx",
-                                                                                      "frontend\\src\\modules\\sales\\orders\\hooks\\useSalesInvoiceOrderOrigin.ts",
-                                                                                      "frontend\\src\\modules\\sales\\orders\\hooks\\useSalesOrderStock.ts",
-                                                                                      "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderDetailPage.test.tsx",
-                                                                                      "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderDetailPage.tsx",
-                                                                                      "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderFormPage.test.tsx",
-                                                                                      "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderFormPage.tsx",
-                                                                                      "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderListPage.test.tsx",
-                                                                                      "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderListPage.tsx",
-                                                                                      "frontend\\src\\modules\\sales\\orders\\schemas\\salesOrderSchema.test.ts",
-                                                                                      "frontend\\src\\modules\\sales\\orders\\schemas\\salesOrderSchema.ts",
-                                                                                      "frontend\\src\\modules\\sales\\pages\\SalesPage.orderOrigin.test.tsx",
-                                                                                      "frontend\\src\\modules\\sales\\pages\\SalesPage.tsx"
+
                                                                                   ]
                                                           },
                       "analyze-tests":  {
-                                            "Commit":  "f37013d6f9cc782a6f6c48634163ad1317db12d3",
+                                            "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
                                             "Scope":  [
                                                           "backend/src",
                                                           "frontend"
@@ -703,7 +358,7 @@
                                                             "*.ts",
                                                             "*.tsx"
                                                         ],
-                                            "FilesAnalyzed":  1464,
+                                            "FilesAnalyzed":  1465,
                                             "MissingTracked":  [
 
                                                                ],
@@ -711,74 +366,15 @@
 
                                                                   ],
                                             "ModifiedInScope":  [
-                                                                    "backend\\src\\ERP.API.Tests\\Extensions\\ApiErrorContractTests.cs",
-                                                                    "backend\\src\\ERP.API.Tests\\Integration\\SalesOrderApiTests.cs",
-                                                                    "backend\\src\\ERP.API.Tests\\Integration\\SalesOrderInvoicingApiTests.cs",
-                                                                    "backend\\src\\ERP.API.Tests\\Swagger\\OpenApiContractTests.cs",
-                                                                    "backend\\src\\ERP.API.Tests\\Swagger\\OpenApiContractTests.Phase2D.cs",
-                                                                    "backend\\src\\ERP.API\\Controllers\\SalesOrdersController.cs",
-                                                                    "backend\\src\\ERP.Application.Tests\\Sales\\SalesOrderHandlerTests.cs",
+                                                                    "backend\\src\\ERP.API.Tests\\Integration\\SalesOperationalPrecisionHttpTests.cs",
+                                                                    "backend\\src\\ERP.API\\Controllers\\SalesController.cs",
+                                                                    "backend\\src\\ERP.Application.Tests\\Sales\\CreateSalesDraftHandlerTests.cs",
+                                                                    "backend\\src\\ERP.Application.Tests\\Sales\\SalesDiscountAndDraftBranchScopeTests.cs",
                                                                     "backend\\src\\ERP.Application.Tests\\Sales\\SalesOrderInvoicingHandlerTests.cs",
-                                                                    "backend\\src\\ERP.Application\\Common\\ApiResponseCodes.cs",
-                                                                    "backend\\src\\ERP.Application\\Common\\MessageCatalog.cs",
-                                                                    "backend\\src\\ERP.Application\\DependencyInjection.cs",
-                                                                    "backend\\src\\ERP.Application\\Modules\\Access\\UseCases\\Permissions\\GetPermissionCatalogHandler.cs",
-                                                                    "backend\\src\\ERP.Application\\Modules\\Sales\\Behaviors\\SalesOrderInvoiceGuardBehaviors.cs",
-                                                                    "backend\\src\\ERP.Application\\Modules\\Sales\\DTOs\\SalesOrderDtos.cs",
-                                                                    "backend\\src\\ERP.Application\\Modules\\Sales\\DTOs\\SalesOrderInvoicingDtos.cs",
-                                                                    "backend\\src\\ERP.Application\\Modules\\Sales\\EventHandlers\\SalesOrderAuditHandler.cs",
-                                                                    "backend\\src\\ERP.Application\\Modules\\Sales\\SalesOrderMapper.cs",
-                                                                    "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderCancelUseCases.cs",
-                                                                    "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderDraftUseCases.cs",
-                                                                    "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderInvoicingUseCases.cs",
-                                                                    "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderQueryUseCases.cs",
-                                                                    "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesOrderStockUseCases.cs",
-                                                                    "backend\\src\\ERP.Domain.Tests\\Kernel\\KernelRegistryTests.cs",
-                                                                    "backend\\src\\ERP.Domain.Tests\\Sales\\SalesOrderTests.cs",
-                                                                    "backend\\src\\ERP.Domain\\Kernel\\Modules\\SalesModule.cs",
-                                                                    "backend\\src\\ERP.Domain\\Kernel\\Permissions\\SalesOrderPermissions.cs",
-                                                                    "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesOrder.cs",
-                                                                    "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesOrderAudit.cs",
-                                                                    "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesOrderInvoiceLink.cs",
-                                                                    "backend\\src\\ERP.Domain\\Modules\\Sales\\Enums\\SalesOrderOperationalState.cs",
-                                                                    "backend\\src\\ERP.Domain\\Modules\\Sales\\Events\\SalesOrderEvents.cs",
-                                                                    "backend\\src\\ERP.Domain\\Modules\\Sales\\Interfaces\\ISalesOrderInvoiceLinkRepository.cs",
-                                                                    "backend\\src\\ERP.Domain\\Modules\\Sales\\Interfaces\\ISalesOrderRepository.cs",
-                                                                    "backend\\src\\ERP.Infrastructure\\DependencyInjection.cs",
-                                                                    "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.cs",
-                                                                    "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.Designer.cs",
-                                                                    "backend\\src\\ERP.Infrastructure\\Migrations\\ErpDbContextModelSnapshot.cs",
-                                                                    "backend\\src\\ERP.Infrastructure\\Persistence\\Configurations\\Sales\\SalesOrderInvoiceLinkConfiguration.cs",
-                                                                    "backend\\src\\ERP.Infrastructure\\Persistence\\ErpDbContext.cs",
-                                                                    "backend\\src\\ERP.Infrastructure\\Persistence\\Repositories\\Sales\\SalesOrderInvoiceLinkRepository.cs",
-                                                                    "backend\\src\\ERP.Infrastructure\\Persistence\\Repositories\\Sales\\SalesOrderRepository.cs",
-                                                                    "frontend\\src\\modules\\sales\\components\\SalesInvoiceDetailsSection.tsx",
-                                                                    "frontend\\src\\modules\\sales\\components\\SalesInvoiceLineGridRow.tsx",
-                                                                    "frontend\\src\\modules\\sales\\components\\SalesInvoiceLinesGrid.parity.test.tsx",
-                                                                    "frontend\\src\\modules\\sales\\components\\SalesInvoiceLinesGrid.tsx",
-                                                                    "frontend\\src\\modules\\sales\\hooks\\useSalesPage.posHardening.test.ts",
-                                                                    "frontend\\src\\modules\\sales\\hooks\\useSalesPage.ts",
-                                                                    "frontend\\src\\modules\\sales\\orders\\api\\salesOrderService.ts",
-                                                                    "frontend\\src\\modules\\sales\\orders\\components\\SalesInvoiceOrderOrigin.tsx",
-                                                                    "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderHistory.tsx",
-                                                                    "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderInvoicePanel.test.tsx",
-                                                                    "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderInvoicePanel.tsx",
-                                                                    "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderLinesEditor.stock.test.tsx",
-                                                                    "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderLinesEditor.tsx",
-                                                                    "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderStateBadge.tsx",
-                                                                    "frontend\\src\\modules\\sales\\orders\\components\\SalesOrderStockValue.tsx",
-                                                                    "frontend\\src\\modules\\sales\\orders\\hooks\\useSalesInvoiceOrderOrigin.ts",
-                                                                    "frontend\\src\\modules\\sales\\orders\\hooks\\useSalesOrderStock.ts",
-                                                                    "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderDetailPage.test.tsx",
-                                                                    "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderDetailPage.tsx",
-                                                                    "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderFormPage.test.tsx",
-                                                                    "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderFormPage.tsx",
-                                                                    "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderListPage.test.tsx",
-                                                                    "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderListPage.tsx",
-                                                                    "frontend\\src\\modules\\sales\\orders\\schemas\\salesOrderSchema.test.ts",
-                                                                    "frontend\\src\\modules\\sales\\orders\\schemas\\salesOrderSchema.ts",
-                                                                    "frontend\\src\\modules\\sales\\pages\\SalesPage.orderOrigin.test.tsx",
-                                                                    "frontend\\src\\modules\\sales\\pages\\SalesPage.tsx"
+                                                                    "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesLineCommercialRules.cs",
+                                                                    "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesOrderLineBuilder.cs",
+                                                                    "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDiscountUseCases.cs",
+                                                                    "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs"
                                                                 ]
                                         }
                   }

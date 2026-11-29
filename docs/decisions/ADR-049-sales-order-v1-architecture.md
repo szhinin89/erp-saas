@@ -4,8 +4,9 @@ Estado: **Accepted** — aprobación formal del propietario registrada el **17/1
 Las decisiones DEC-01 a DEC-06 (y OPS-01) fueron aprobadas por el propietario y están consolidadas aquí. **La aceptación
 del ADR aprueba el diseño; no autoriza fases:** cada una requiere autorización expresa con su lista exacta de rutas.
 Al 28/11/2026: F0 evaluada como **verificación estática**; **F1 CLOSED por autorización expresa del propietario,
-con CI #1257 SUCCESS sobre `f37013d6f`** ([§16](#16-registro-de-f0-y-f1-27112026)); F1-B implementada y aceptada
-operativamente, pendiente de CI; F2–F9 no autorizadas ni implementadas. **El 28/11/2026 el propietario redujo el
+con CI #1257 SUCCESS sobre `f37013d6f`** ([§16](#16-registro-de-f0-y-f1-27112026)); **F1-B CLOSED con CI #1259 SUCCESS
+sobre `793039dd4`**, confirmado por el propietario; comportamiento vigente en la SSOT
+[sales-orders.md](../architecture/sales-orders.md); F2–F8 pasan a la siguiente versión sin autorización. **El 28/11/2026 el propietario redujo el
 alcance de la versión actual ([§17](#17-alcance-simplificado-de-la-versión-actual-28112026)).** Las secciones §1–§15
 conservan el análisis a la fecha de aprobación.
 
@@ -542,7 +543,10 @@ Aprobar el alcance no autoriza programar: falta aprobar la lista de rutas del
   El servidor la devuelve (`billing.operationalState`) y la aplica como filtro `state` del listado, en SQL y antes de
   paginar (sustituye al filtro por estado persistido); la interfaz solo la presenta.
 - **Aceptación operativa (28/11/2026):** PED-00000001 → 001-001-000000001, $2.79, efectivo, existencias 10 → 9;
-  confirmación interna de la venta satisfactoria. El resultado electrónico del SRI queda fuera de F1-B. Pendiente de CI.
+  confirmación interna de la venta satisfactoria. El resultado electrónico del SRI queda fuera de F1-B.
+- **Cierre (28/11/2026):** CI #1259 SUCCESS sobre `793039dd4`, confirmado por el propietario; versión actual (F1 +
+  F1-B) CLOSED. SSOT funcional: [sales-orders.md](../architecture/sales-orders.md). Las filas «Siguiente versión»
+  de esta tabla siguen en [ROADMAP](../ROADMAP.md), sin autorización.
 
 ## Referencias
 

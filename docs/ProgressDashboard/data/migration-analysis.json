@@ -1,5 +1,5 @@
 ﻿{
-    "Generated":  "2026-11-28 19:43:06",
+    "Generated":  "2026-11-28 21:48:29",
     "Summary":  {
                     "TotalFiles":  3
                 },
@@ -7,17 +7,17 @@
                        {
                            "Name":  "20261101012214_InitialProductionBaseline",
                            "SizeKB":  775.96,
-                           "Modified":  "2026-11-28 09:08:47"
+                           "Modified":  "2026-11-28 19:51:16"
                        },
                        {
                            "Name":  "20261101012214_InitialProductionBaseline.Designer",
                            "SizeKB":  1025.97,
-                           "Modified":  "2026-11-28 11:24:42"
+                           "Modified":  "2026-11-28 19:51:16"
                        },
                        {
                            "Name":  "ErpDbContextModelSnapshot",
                            "SizeKB":  1025.85,
-                           "Modified":  "2026-11-28 11:24:42"
+                           "Modified":  "2026-11-28 19:51:16"
                        }
                    ]
 }

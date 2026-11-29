@@ -1198,6 +1198,22 @@ file static class SalesLineBuilder
                 MidpointRounding.AwayFromZero
             );
 
+            // SALES-OPERATIONAL-PRECISION-01: misma regla de escala que la Orden de Venta
+            // (SalesLineCommercialRules), con la política de la empresa — se rechaza, no se redondea.
+            var scaleError =
+                SalesLineCommercialRules.QuantityScaleError(
+                    l.Description,
+                    l.Quantity,
+                    precision.QuantityDecimals
+                )
+                ?? SalesLineCommercialRules.PercentageScaleError(
+                    l.Description,
+                    l.DiscountPct,
+                    precision.PercentageDecimals
+                );
+            if (scaleError is not null)
+                return new(null!, Result<SalesInvoiceDto>.ValidationFailure(scaleError));
+
             var discountError = SalesLineCommercialRules.ManualDiscountError(
                 l.Description,
                 l.DiscountPct,

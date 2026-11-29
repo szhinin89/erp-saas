@@ -3,6 +3,7 @@ using ERP.Application.Common.Services;
 using ERP.Application.MasterData.Services;
 using ERP.Application.Modules.Pricing.DTOs;
 using ERP.Application.Modules.Pricing.Services;
+using ERP.Application.Modules.Sales.DTOs;
 using ERP.Application.Modules.Sales.UseCases;
 using ERP.Application.Tests.TestSupport;
 using ERP.Domain.Configuration.Interfaces;
@@ -2565,23 +2566,235 @@ public sealed class CreateSalesDraftHandlerTests
         return captured!;
     }
 
+    // SALES-OPERATIONAL-PRECISION-01 — cambio de contrato: estas dos pruebas enviaban 1.1234567
+    // (7 decimales) y esperaban que el borrador se aceptara, redondeando solo QuantityInBaseUom
+    // mientras Quantity quedaba con 7 decimales (fuera de la política y de la columna numeric(20,6)).
+    // Ahora la cantidad fuera de escala se rechaza (ver pruebas de escala más abajo); aquí se
+    // conserva lo que sí es contrato: la cantidad dentro de escala se persiste tal cual y la
+    // cantidad base usa quantityDecimals de la política.
     [Fact]
     public async Task Cantidad_base_de_la_linea_usa_quantityDecimals_de_la_politica_de_la_empresa()
     {
         var invoice = await CreateDraftWithQuantityAsync(
             PolicyWith(p => p with { QuantityDecimals = 6 }),
-            1.1234567m
+            1.123457m
         );
 
+        invoice.Lines.Single().Quantity.Should().Be(1.123457m);
         invoice.Lines.Single().QuantityInBaseUom.Should().Be(1.123457m);
     }
 
     [Fact]
     public async Task Cantidad_base_de_la_linea_con_perfil_Estandar_conserva_4_decimales()
     {
-        var invoice = await CreateDraftWithQuantityAsync(null, 1.1234567m);
+        var invoice = await CreateDraftWithQuantityAsync(null, 1.1235m);
 
+        invoice.Lines.Single().Quantity.Should().Be(1.1235m);
         invoice.Lines.Single().QuantityInBaseUom.Should().Be(1.1235m);
+    }
+
+    /// <summary>
+    /// SALES-OPERATIONAL-PRECISION-01 (gate final): cantidad válida según la política × factor de
+    /// presentación fraccionario válido → QuantityInBaseUom requiere redondeo y usa
+    /// quantityDecimals de la empresa; Quantity y ConversionFactor se conservan exactos.
+    /// </summary>
+    [Theory]
+    [InlineData((short)4, (short)6, "1.2345", "1.333333", "1.6460")] // Estándar: 1.6459995885
+    [InlineData((short)6, (short)8, "1.234567", "1.33333333", "1.646089")] // Alta: 1.64608932921811
+    public async Task Cantidad_base_con_factor_fraccionario_se_redondea_a_quantityDecimals(
+        short quantityDecimals,
+        short factorDecimals,
+        string quantityText,
+        string factorText,
+        string expectedBaseText
+    )
+    {
+        var quantity = decimal.Parse(quantityText, System.Globalization.CultureInfo.InvariantCulture);
+        var factor = decimal.Parse(factorText, System.Globalization.CultureInfo.InvariantCulture);
+        var expectedBase = decimal.Parse(
+            expectedBaseText,
+            System.Globalization.CultureInfo.InvariantCulture
+        );
+        var item = CreateItemWithPackaging();
+        item.ReplacePackagingLevels(
+            [
+                ("UNIDAD X1", 1, 1m, "UNIT", null, null, true, false, true),
+                ("PAQUETE", 2, factor, "PAQ", null, null, false, false, false),
+            ],
+            UserId
+        );
+        var paquete = item.PackagingLevels.Single(p => p.Name == "PAQUETE");
+
+        var f = new Fixture
+        {
+            Precision = PolicyWith(p =>
+                p with
+                {
+                    QuantityDecimals = quantityDecimals,
+                    ConversionFactorDecimals = factorDecimals,
+                }
+            ),
+        };
+        f.ItemRepo.Setup(r => r.GetByIdAsync(item.Id, TenantId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(item);
+        f.CashSession.Setup(c => c.HasOpenSession).Returns(true);
+        f.CashSession.Setup(c => c.CashSessionId).Returns(Guid.NewGuid());
+        f.CashSession.Setup(c => c.EmissionPointId).Returns(Guid.NewGuid());
+        SalesInvoice? captured = null;
+        f.Repo.Setup(r => r.AddAsync(It.IsAny<SalesInvoice>(), It.IsAny<CancellationToken>()))
+            .Callback<SalesInvoice, CancellationToken>((inv, _) => captured = inv)
+            .Returns(Task.CompletedTask);
+
+        var result = await f.BuildHandler()
+            .Handle(
+                new CreateSalesDraftCommand(
+                    CustomerId,
+                    DateOnly.FromDateTime(DateTime.UtcNow),
+                    new List<SalesLineInput>
+                    {
+                        new(item.Id, "Paquete", quantity, 10m, "10", PackagingLevelId: paquete.Id),
+                    }
+                ),
+                CancellationToken.None
+            );
+
+        result.IsSuccess.Should().BeTrue(result.Error);
+        var line = captured!.Lines.Single();
+        line.Quantity.Should().Be(quantity);
+        line.ConversionFactor.Should().Be(factor);
+        (quantity * factor).Should().NotBe(expectedBase, "el producto exige redondeo");
+        line.QuantityInBaseUom.Should().Be(expectedBase);
+    }
+
+    // ── SALES-OPERATIONAL-PRECISION-01: escala de cantidad y % de descuento por empresa ──────
+
+    public static TheoryData<string, short, short> PrecisionProfiles =>
+        new()
+        {
+            { "StandardCommercial", 4, 2 },
+            { "HighPrecision", 6, 4 },
+            { "Custom", 0, 3 },
+        };
+
+    private static ERP.Application.Modules.Companies.ICompanyPrecisionPolicyProvider Profile(
+        string profile,
+        short quantityDecimals,
+        short percentageDecimals
+    ) =>
+        PolicyWith(p =>
+            p with
+            {
+                ProfileType = profile,
+                QuantityDecimals = quantityDecimals,
+                PercentageDecimals = percentageDecimals,
+            }
+        );
+
+    /// <summary>1 + 10^-decimals: el valor con exactamente <paramref name="decimals"/> decimales.</summary>
+    private static decimal AtScale(short decimals) => 1m + 1m / Pow10(decimals);
+
+    /// <summary>1 + 10^-(decimals+1): un decimal más de lo permitido.</summary>
+    private static decimal BeyondScale(short decimals) => 1m + 1m / Pow10(decimals + 1);
+
+    private static decimal Pow10(int exponent)
+    {
+        var value = 1m;
+        for (var i = 0; i < exponent; i++)
+            value *= 10m;
+        return value;
+    }
+
+    private static async Task<(Result<SalesInvoiceDto> Result, SalesInvoice? Captured)> CreateDraftAsync(
+        ERP.Application.Modules.Companies.ICompanyPrecisionPolicyProvider precision,
+        decimal quantity,
+        decimal discountPct
+    )
+    {
+        var f = new Fixture { Precision = precision };
+        f.CashSession.Setup(c => c.HasOpenSession).Returns(true);
+        f.CashSession.Setup(c => c.CashSessionId).Returns(Guid.NewGuid());
+        f.CashSession.Setup(c => c.EmissionPointId).Returns(Guid.NewGuid());
+        SalesInvoice? captured = null;
+        f.Repo.Setup(r => r.AddAsync(It.IsAny<SalesInvoice>(), It.IsAny<CancellationToken>()))
+            .Callback<SalesInvoice, CancellationToken>((inv, _) => captured = inv)
+            .Returns(Task.CompletedTask);
+
+        var cmd = new CreateSalesDraftCommand(
+            CustomerId,
+            DateOnly.FromDateTime(DateTime.UtcNow),
+            new List<SalesLineInput>
+            {
+                new(null, "Producto Test", quantity, 1m, "10", DiscountPct: discountPct),
+            }
+        );
+        var result = await f.BuildHandler().Handle(cmd, CancellationToken.None);
+        return (result, captured);
+    }
+
+    [Theory]
+    [MemberData(nameof(PrecisionProfiles))]
+    public async Task Cantidad_y_descuento_dentro_de_la_escala_de_la_empresa_se_aceptan_sin_alterarse(
+        string profile,
+        short quantityDecimals,
+        short percentageDecimals
+    )
+    {
+        var quantity = AtScale(quantityDecimals);
+        var discount = AtScale(percentageDecimals);
+
+        var (result, captured) = await CreateDraftAsync(
+            Profile(profile, quantityDecimals, percentageDecimals),
+            quantity,
+            discount
+        );
+
+        result.IsSuccess.Should().BeTrue(result.Error);
+        captured!.Lines.Single().Quantity.Should().Be(quantity);
+        captured.Lines.Single().DiscountPct.Should().Be(discount);
+    }
+
+    [Theory]
+    [MemberData(nameof(PrecisionProfiles))]
+    public async Task Cantidad_fuera_de_la_escala_de_la_empresa_se_rechaza_sin_crear_el_borrador(
+        string profile,
+        short quantityDecimals,
+        short percentageDecimals
+    )
+    {
+        var (result, captured) = await CreateDraftAsync(
+            Profile(profile, quantityDecimals, percentageDecimals),
+            BeyondScale(quantityDecimals),
+            0m
+        );
+
+        result.IsSuccess.Should().BeFalse();
+        result.Code.Should().Be(ApiResponseCodes.Common.ValidationError);
+        result.Error.Should().Be(
+            $"Línea 'Producto Test': la cantidad admite hasta {quantityDecimals} decimales."
+        );
+        captured.Should().BeNull();
+    }
+
+    [Theory]
+    [MemberData(nameof(PrecisionProfiles))]
+    public async Task Descuento_de_linea_fuera_de_la_escala_de_la_empresa_se_rechaza_sin_crear_el_borrador(
+        string profile,
+        short quantityDecimals,
+        short percentageDecimals
+    )
+    {
+        var (result, captured) = await CreateDraftAsync(
+            Profile(profile, quantityDecimals, percentageDecimals),
+            1m,
+            BeyondScale(percentageDecimals)
+        );
+
+        result.IsSuccess.Should().BeFalse();
+        result.Code.Should().Be(ApiResponseCodes.Common.ValidationError);
+        result.Error.Should().Be(
+            $"Línea 'Producto Test': el descuento admite hasta {percentageDecimals} decimales."
+        );
+        captured.Should().BeNull();
     }
 
     // ── ERP-PRECISION-OPERATIONAL-05B1: UnitPrice final = salesUnitPriceDecimals ──────────

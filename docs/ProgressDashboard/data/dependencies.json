@@ -1,5 +1,5 @@
 ﻿{
-    "generated":  "2026-11-28 19:44:04",
+    "generated":  "2026-11-28 21:49:34",
     "source":  "Static scan of backend/src/ERP.Application/Modules, ERP.Domain/Modules, ERP.Infrastructure (using ERP.* directives) + git log authorship per module folder",
     "method":  {
                    "edgeDetection":  "Regex match on \u0027using ERP.(Application|Domain|Infrastructure).(Modules.)?\u003cName\u003e\u0027 per .cs line; edge kept only if \u003cName\u003e matches an existing modules.json id",
@@ -299,7 +299,7 @@
                       "fanOut":  17,
                       "coupling":  25,
                       "instability":  0.68,
-                      "cohesionApprox":  0.393,
+                      "cohesionApprox":  0.394,
                       "busFactor":  2,
                       "isolated":  false,
                       "dependsOn":  [
@@ -3016,12 +3016,12 @@
                   {
                       "from":  "Sales",
                       "to":  "Companies",
-                      "referenceCount":  11,
+                      "referenceCount":  12,
                       "evidence":  [
                                        "backend/src/ERP.Application/Modules/Sales/Behaviors/SalesOrderInvoiceGuardBehaviors.cs",
                                        "backend/src/ERP.Application/Modules/Sales/Services/SalesOrderLineBuilder.cs",
                                        "backend/src/ERP.Application/Modules/Sales/Services/SalesOrderLineBuilder.cs",
-                                       "backend/src/ERP.Application/Modules/Sales/UseCases/SalesDraftUseCases.cs",
+                                       "backend/src/ERP.Application/Modules/Sales/UseCases/SalesDiscountUseCases.cs",
                                        "backend/src/ERP.Application/Modules/Sales/UseCases/SalesDraftUseCases.cs"
                                    ]
                   },

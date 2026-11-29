@@ -40,6 +40,30 @@ internal static class SalesLineCommercialRules
     }
 
     /// <summary>
+    /// SALES-OPERATIONAL-PRECISION-01: la cantidad capturada no puede exceder los decimales de
+    /// cantidad de la política de la empresa (<c>QuantityDecimals</c> de CompanyPrecisionPolicy).
+    /// Se rechaza, nunca se redondea.
+    /// </summary>
+    public static string? QuantityScaleError(string label, decimal quantity, int quantityDecimals) =>
+        decimal.Round(quantity, quantityDecimals) != quantity
+            ? $"Línea '{label}': la cantidad admite hasta {quantityDecimals} decimales."
+            : null;
+
+    /// <summary>
+    /// SALES-OPERATIONAL-PRECISION-01: un porcentaje de descuento (de línea o global) no puede
+    /// exceder los decimales de porcentaje de la política de la empresa (<c>PercentageDecimals</c>).
+    /// <paramref name="label"/> null = descuento global del documento.
+    /// </summary>
+    public static string? PercentageScaleError(string? label, decimal pct, int percentageDecimals)
+    {
+        if (decimal.Round(pct, percentageDecimals) == pct)
+            return null;
+        return label is null
+            ? $"El descuento admite hasta {percentageDecimals} decimales."
+            : $"Línea '{label}': el descuento admite hasta {percentageDecimals} decimales.";
+    }
+
+    /// <summary>
     /// Piso de precio configurado en el maestro del ítem. El precio resuelto por el Pricing Engine
     /// es siempre por unidad base — al vender por presentación (ej. caja x12), el piso se escala por
     /// <paramref name="conversionFactor"/> (SALES-PRESENTATIONS-02); no se crea una tabla de

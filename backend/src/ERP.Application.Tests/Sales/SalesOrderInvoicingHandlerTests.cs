@@ -173,6 +173,27 @@ public sealed class SalesOrderInvoicingHandlerTests
         guard.Passed.Should().Be(0);
     }
 
+    /// <summary>
+    /// SALES-OPERATIONAL-PRECISION-01: en una factura con origen en pedido, una cantidad o un
+    /// porcentaje fuera de la escala de la empresa sigue respondiendo con el bloqueo comercial del
+    /// pedido (el guard corre antes del handler): la nueva validación de escala no lo sustituye.
+    /// </summary>
+    [Fact]
+    public async Task Con_origen_en_pedido_valores_fuera_de_escala_conservan_el_bloqueo_comercial()
+    {
+        var guard = new GuardFixture();
+        var command = guard.Command();
+
+        var update = await guard.UpdateAsync(
+            command with { Lines = [command.Lines[0] with { Quantity = 2.00001m }] }
+        );
+        var discount = await guard.DiscountAsync(5.001m);
+
+        update.Code.Should().Be(ApiResponseCodes.SalesOrders.CommercialDataLocked);
+        discount.Code.Should().Be(ApiResponseCodes.SalesOrders.CommercialDataLocked);
+        guard.Passed.Should().Be(0);
+    }
+
     [Fact]
     public async Task El_descuento_global_se_rechaza_y_la_autorizacion_vigente_continua()
     {
@@ -388,9 +409,9 @@ public sealed class SalesOrderInvoicingHandlerTests
             new SalesOrderInvoiceUpdateGuardBehavior(Links.Object, Precision(), Tenant, Branch)
                 .Handle(command, Next, default);
 
-        public Task<Result<SalesInvoiceDto>> DiscountAsync() =>
+        public Task<Result<SalesInvoiceDto>> DiscountAsync(decimal pct = 5m) =>
             new SalesOrderInvoiceDiscountGuardBehavior(Links.Object, Tenant, Branch)
-                .Handle(new(_invoiceId, 5m), Next, default);
+                .Handle(new(_invoiceId, pct), Next, default);
 
         public Task<Result<SalesInvoiceDto>> AuthorizeAsync() =>
             new SalesOrderInvoiceAuthorizationGuardBehavior(Links.Object, Tenant, Branch)

@@ -1,7 +1,7 @@
 ﻿{
-    "Generated":  "2026-11-28 19:43:31",
+    "Generated":  "2026-11-28 21:48:58",
     "EngineeringScore":  {
-                             "Generated":  "2026-11-28 19:43:28",
+                             "Generated":  "2026-11-28 21:48:55",
                              "Architecture":  100,
                              "ModuleHealth":  79.82,
                              "Quality":  45.65,
@@ -10,7 +10,7 @@
                              "Overall":  68.28
                          },
     "QualityGate":  {
-                        "Generated":  "2026-11-28 19:43:31",
+                        "Generated":  "2026-11-28 21:48:57",
                         "Status":  "RED",
                         "EngineeringScore":  68.28,
                         "Warnings":  [
@@ -24,8 +24,8 @@
                                       ]
                     },
     "Trend":  {
-                  "Generated":  "2026-11-28 19:43:30",
-                  "Snapshots":  59,
+                  "Generated":  "2026-11-28 21:48:57",
+                  "Snapshots":  60,
                   "History":  [
                                   {
                                       "Date":  "2026-07-15 20:38:00",
@@ -378,6 +378,12 @@
                                   {
                                       "Date":  "2026-11-28 19:43:29",
                                       "File":  "dashboard-2026-11-28-1943-v2.json",
+                                      "Score":  68.28,
+                                      "Method":  "git-tracked-v1"
+                                  },
+                                  {
+                                      "Date":  "2026-11-28 21:48:55",
+                                      "File":  "dashboard-2026-11-28-2148-v2.json",
                                       "Score":  68.28,
                                       "Method":  "git-tracked-v1"
                                   }
@@ -739,8 +745,8 @@
                    "Count":  38
                },
     "Security":  {
-                     "Generated":  "2026-11-28 19:43:27",
-                     "FilesAnalyzed":  5178,
+                     "Generated":  "2026-11-28 21:48:53",
+                     "FilesAnalyzed":  5179,
                      "SecretsFound":  80,
                      "SecretFiles":  [
                                          "backend\\src\\ERP.API\\Program.cs",
@@ -862,8 +868,8 @@
                      "Warnings":  109
                  },
     "TechnicalDebt":  {
-                          "Generated":  "2026-11-28 19:43:16",
-                          "FilesAnalyzed":  5171,
+                          "Generated":  "2026-11-28 21:48:41",
+                          "FilesAnalyzed":  5172,
                           "TODO":  52,
                           "FIXME":  0,
                           "HACK":  0,
@@ -959,7 +965,7 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.API.Tests\\Integration\\SalesCancelCollectionConcurrencyTests.cs",
-                                                 "Lines":  701
+                                                 "Lines":  908
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.API.Tests\\Integration\\SalesOrderApiTests.cs",
@@ -1095,7 +1101,7 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs",
-                                                 "Lines":  1682
+                                                 "Lines":  1698
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application\\Modules\\Settings\\Operations\\UseCases\\UpdateOperationalPreferences\\UpdateOperationalPreferencesCommandHandler.cs",
@@ -1367,7 +1373,7 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Sales\\CreateSalesDraftHandlerTests.cs",
-                                                 "Lines":  2619
+                                                 "Lines":  2832
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Sales\\GetSalesReceiptPrintPayloadHandlerTests.cs",
@@ -2021,7 +2027,7 @@
                           "CriticalFindings":  8
                       },
     "Architecture":  {
-                         "Generated":  "2026-11-28 19:42:55",
+                         "Generated":  "2026-11-28 21:48:18",
                          "Layers":  {
                                         "Domain":  {
                                                        "Files":  755
@@ -2047,7 +2053,7 @@
                                         ]
                      },
     "Dependencies":  {
-                         "Generated":  "2026-11-28 19:43:01",
+                         "Generated":  "2026-11-28 21:48:24",
                          "Violations":  [
 
                                         ],

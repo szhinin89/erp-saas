@@ -198,7 +198,7 @@ public sealed class SalesController : ControllerBase
     /// <response code="200">Borrador con el descuento aplicado.</response>
     /// <response code="400">El porcentaje está fuera del rango 0–100.</response>
     /// <response code="404">La factura no existe en la sucursal activa.</response>
-    /// <response code="422">La factura ya no es un borrador, la empresa no permite descuentos manuales o el porcentaje supera el máximo permitido.</response>
+    /// <response code="422">La factura ya no es un borrador, la empresa no permite descuentos manuales, el porcentaje supera el máximo permitido o tiene más decimales que la precisión de porcentajes configurada para la empresa.</response>
     [HttpPost("{id:guid}/apply-discount")]
     [Authorize(Policy = $"perm:{SalesPermissions.Update}")]
     [ProducesResponseType(typeof(ApiResponse<SalesInvoiceDto>), StatusCodes.Status200OK)]

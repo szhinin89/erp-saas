@@ -1,5 +1,5 @@
 ﻿{
-    "generated":  "2026-11-28 19:44:08",
+    "generated":  "2026-11-28 21:49:38",
     "source":  "architecture-progress.json, modules.json, domains.json, database-analysis.json, migration-analysis.json, frontend-analysis.json, backend-analysis.json",
     "method":  {
                    "layerToStage":  "Contiguous-window search over stages[] (real array order); a window is a candidate only if its average pct exactly equals the already-published layers[].pct. If multiple window sizes match, the largest is preferred (a multi-stage exact match is far less likely to be coincidental than a single-stage one); accepted as verified only if that largest match is unique. Ambiguous cases are reported (candidateCount) instead of guessed.",
@@ -442,17 +442,17 @@
                                           "mostRecent":  [
                                                              {
                                                                  "name":  "ErpDbContextModelSnapshot",
-                                                                 "modified":  "2026-11-28 11:24:42",
+                                                                 "modified":  "2026-11-28 19:51:16",
                                                                  "sizeKB":  1025.85
                                                              },
                                                              {
                                                                  "name":  "20261101012214_InitialProductionBaseline.Designer",
-                                                                 "modified":  "2026-11-28 11:24:42",
+                                                                 "modified":  "2026-11-28 19:51:16",
                                                                  "sizeKB":  1025.97
                                                              },
                                                              {
                                                                  "name":  "20261101012214_InitialProductionBaseline",
-                                                                 "modified":  "2026-11-28 09:08:47",
+                                                                 "modified":  "2026-11-28 19:51:16",
                                                                  "sizeKB":  775.96
                                                              }
                                                          ]

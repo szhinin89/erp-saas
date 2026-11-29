@@ -1,6 +1,6 @@
 ﻿{
-    "Generated":  "2026-11-28 19:43:16",
-    "FilesAnalyzed":  5171,
+    "Generated":  "2026-11-28 21:48:41",
+    "FilesAnalyzed":  5172,
     "TODO":  52,
     "FIXME":  0,
     "HACK":  0,
@@ -96,7 +96,7 @@
                        },
                        {
                            "File":  "backend\\src\\ERP.API.Tests\\Integration\\SalesCancelCollectionConcurrencyTests.cs",
-                           "Lines":  701
+                           "Lines":  908
                        },
                        {
                            "File":  "backend\\src\\ERP.API.Tests\\Integration\\SalesOrderApiTests.cs",
@@ -232,7 +232,7 @@
                        },
                        {
                            "File":  "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs",
-                           "Lines":  1682
+                           "Lines":  1698
                        },
                        {
                            "File":  "backend\\src\\ERP.Application\\Modules\\Settings\\Operations\\UseCases\\UpdateOperationalPreferences\\UpdateOperationalPreferencesCommandHandler.cs",
@@ -504,7 +504,7 @@
                        },
                        {
                            "File":  "backend\\src\\ERP.Application.Tests\\Sales\\CreateSalesDraftHandlerTests.cs",
-                           "Lines":  2619
+                           "Lines":  2832
                        },
                        {
                            "File":  "backend\\src\\ERP.Application.Tests\\Sales\\GetSalesReceiptPrintPayloadHandlerTests.cs",

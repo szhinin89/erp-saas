@@ -25,11 +25,10 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
 
 ## B. Incidencias técnicas y deuda
 
-- CI-1258 / CI-1201 (corrección de pruebas implementada; gate del propietario 33/33 PASS, sin omitidas; pendiente CI):
-  expectativa de creación de Draft incorrecta cuando la anulación confirma primero, reproducida en PostgreSQL
-  efímero sobre `2bdac0ab6`. Misma prueba afectada en #1258 (2235/2236), #1201 (1724/1725) y #1163;
-  sin cambios de producto ni atribución a Business Partners. Evidencia, inventario y alcance en
-  [STATUS](../../STATUS.md#ci-1258--carrera-en-prueba-de-anulacióndevolución-corrección-de-pruebas-implementada-2026-11-28).
+- SALES-OPERATIONAL-PRECISION-01 (IMPLEMENTADO 2026-11-28; gate funcional y documental aprobado por el
+  propietario; pendiente commit y **su propio CI**; independiente de PEDIDOS-VENTA-V1 y de CI #1259):
+  Facturación rechaza cantidad y % de descuento (línea y global) fuera de la escala de `CompanyPrecisionPolicy`,
+  con la regla compartida con Órdenes de Venta. Evidencia en [STATUS](../../STATUS.md).
 - Incidencia Redis #1171: intento 1 FAILURE, intento 2 SUCCESS sobre el mismo SHA, confirmados por API; causa pendiente de diagnóstico independiente. Detalle en [STATUS](../../STATUS.md).
 - Incidencias sin causa confirmada (PENDING de diagnóstico): `Test8_D` (`OriginFinalized`), intermitencia
   contractual OpenAPI y facturas 010–013 del 01/11 con error del SRI en Recepción de Pruebas. Registros en
@@ -87,9 +86,9 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
 ## D. Ampliaciones futuras no autorizadas
 
 - SPA-V1.1-DOC (**PLANIFICACIÓN DOCUMENTAL COMPLETA / ARQUITECTURA APROBADA / CI #1227 SUCCESS**): 13 áreas funcionales y 19 pantallas especificadas; [ADR-051](../decisions/ADR-051-spa-v1.1-architecture.md) ACCEPTED / APROBADO, SPA-SEL-01..12 y DP-01..03 aprobadas por el propietario el 2026-11-19, publicadas en `8e04e3a6d` y verificadas con [CI #1227 SUCCESS](https://github.com/szhinin89/erp-saas/actions/runs/44629184698). [Contrato central](../decisions/SPA-V1.1-CONTRACT-SPEC-01.md), [registro de aprobación §25](../decisions/SPA-V1.1-APPROVED-DECISIONS-01.md#25-aprobación-arquitectónica-de-adr-051-spa-sel-0112-y-dp-0103) y [plan F0–F8 documentado](../decisions/SPA-V1.1-IMPLEMENTATION-PLAN-01.md). La dependencia de Empleados cuenta con Empleados V1 CLOSED (2026-11-26) e `IEmployeeDirectory` (EMP-E6b) entregado, sin integración con SPA ni condiciones declaradas satisfechas. Pendientes reales: COND-01..13 según corresponda (parte arquitectónica de COND-13 aprobada, autorizaciones por fase pendientes); autorizaciones especiales de componentes protegidos y validaciones técnicas, jurídicas y fiscales aplicables. O-14 y O-24/V-01 siguen abiertos en su alcance; O-13 conserva aspectos parciales. La planificación general y la aprobación de ADR-051 están completadas; no se reabren decisiones aprobadas. **SPA no implementado; F0–F8 sin autorización de implementación**, tampoco preparación de solo lectura. El CI no acredita API real ni cierre funcional. Estado y conciliación CI #1202–#1227 SUCCESS, con #1201 FAILURE histórico e incidencia abierta, en [STATUS](../../STATUS.md).
-- PEDIDOS-VENTA-V1 (ampliación; [ADR-049](../decisions/ADR-049-sales-order-v1-architecture.md) ACCEPTED): F1 implementada y
-  aceptada por el propietario el 2026-11-28 y **F1 CLOSED con CI #1257 SUCCESS sobre `f37013d6f`**, por cierre expreso del propietario. Alcance simplificado el 2026-11-28
-  ([ADR-049 §17](../decisions/ADR-049-sales-order-v1-architecture.md#17-alcance-simplificado-de-la-versión-actual-28112026)):
-  ampliación F1-B implementada y **aceptada operativamente por el propietario el 2026-11-28; PENDING de commit, push y CI** (sin cierre formal antes de CI SUCCESS); F2–F8 pasan a la siguiente versión. Conserva la baseline única (DEC-06) y las restricciones FROZEN/CLOSED (DEC-01). Estado en
-  [STATUS](../../STATUS.md); [plan](PEDIDOS-VENTA-V1-IMPLEMENTATION-PLAN-01.md).
+- PEDIDOS-VENTA-V1, siguiente versión ([ADR-049](../decisions/ADR-049-sales-order-v1-architecture.md) ACCEPTED; sin
+  autorización): la versión actual (F1 + F1-B) está **CLOSED** con CI #1257 y CI #1259 SUCCESS y SSOT
+  [sales-orders.md](../architecture/sales-orders.md). Reservas, preparación, entregas, facturación parcial,
+  conciliación avanzada y regularización quedan en [ROADMAP](../ROADMAP.md) con el diseño de
+  [ADR-049 §17](../decisions/ADR-049-sales-order-v1-architecture.md#17-alcance-simplificado-de-la-versión-actual-28112026).
 - Otras ampliaciones futuras: [ROADMAP](../ROADMAP.md#ampliaciones-trasladadas-desde-la-cola-v1).

@@ -1,6 +1,57 @@
 # Project Status
 
-## CI-1258 — carrera en prueba de anulación/devolución: corrección de pruebas implementada (2026-11-28)
+## PEDIDOS-VENTA-V1 — versión actual (F1 + F1-B): CLOSED, CI #1259 SUCCESS (2026-11-28)
+
+**CI #1259 SUCCESS** sobre `793039dd460b30ce3247777aa0f37be6f057c9cb` (`origin/main`: F1-B `2bdac0ab6` y la corrección de pruebas CI-1258),
+confirmado por el propietario, quien autoriza expresamente el cierre (gate funcional y documental aprobado).
+F1 (CI #1257) y F1-B quedan CLOSED.
+SSOT funcional creada con lo implementado y validado: [sales-orders.md](docs/architecture/sales-orders.md)
+(índice en [docs/architecture/README.md](docs/architecture/README.md)); conciliados FEATURES, WORK_QUEUE, ADR-049
+(encabezado y §17), el plan y el índice de decisiones. Reservas, preparación, entregas, facturación parcial,
+conciliación avanzada y regularización permanecen en [ROADMAP](docs/ROADMAP.md) para la siguiente versión, sin
+autorización. El resultado electrónico del SRI observado en pruebas se gestiona aparte. Sin cambios de código en
+este cierre. Las entradas F1-B, F1 y sus correctivos siguientes conservan la evidencia fechada.
+
+## SALES-OPERATIONAL-PRECISION-01 — Escala operativa de cantidad y descuento en Facturación: GATE FINAL APROBADO, pendiente de su CI (2026-11-28)
+
+Correctivo independiente de Órdenes de Venta (F1-B) y de CI #1258, autorizado por el propietario. Defecto
+confirmado: la factura (crear/editar borrador y descuento global) aceptaba cantidades y porcentajes con más
+decimales que `CompanyPrecisionPolicy`; PostgreSQL los redondeaba en silencio a su escala técnica y
+`QuantityInBaseUom` quedaba desalineada de `Quantity`. Regla vigente:
+[data-standards.md § Precisión numérica](docs/architecture/data-standards.md#estándar-de-precisión-numérica)
+(cálculo, comparación y validación con la misma precisión de la política).
+
+**Implementación:** `SalesLineCommercialRules.QuantityScaleError` / `PercentageScaleError` (única regla, decimales
+solo desde `QuantityDecimals` / `PercentageDecimals` de la política; se rechaza, no se redondea), usadas por
+`SalesLineBuilder` (crear y editar borrador), `ApplySalesDiscountHandler` (descuento global) y
+`SalesOrderLineBuilder` (reemplaza su comprobación inline; mismos mensajes). Rechazo con `VALIDATION_ERROR`
+(HTTP 422). Sin cambios en precio unitario, frontend, base de datos/baseline, precisión fiscal, IVA, Pricing,
+costeo, Kardex, Contabilidad, SRI ni documentos existentes (no se recalculan). Las facturas con origen en pedido
+conservan el bloqueo comercial de sus guards (`CommercialDataLocked`) antes de la validación de escala.
+
+**Cambio de contrato en pruebas:** `Cantidad_base_de_la_linea_*` (CreateSalesDraftHandlerTests) enviaban
+1.1234567 y esperaban aceptación; ahora usan cantidades dentro de escala y el rechazo queda cubierto por pruebas
+nuevas. Un borrador ya guardado con decimales de más se rechazará al volver a guardarse hasta corregirlo.
+
+**Validación local:** Application focalizadas 156/156 (perfiles Estándar, Alta precisión y Personalizado; crear,
+editar, descuento global, guard de pedido); API sobre PostgreSQL 16 efímero (Testcontainers) 29/29
+(`SalesOperationalPrecisionHttpTests` nueva, `SalesOrderInvoicingApiTests`, `SalesOrderApiTests` precisión,
+`SalesPreferencesIntegrityHttpTests`); `ERP.Architecture.Tests` 158/158; guardrail PowerShell
+`-SkipFrontendChunk` PASS. Sin suite completa.
+
+**Gate final del propietario (2026-11-28):** implementación aprobada con dos condiciones, completadas:
+(1) prueba `Cantidad_base_con_factor_fraccionario_se_redondea_a_quantityDecimals` (Estándar 1.2345 × 1.333333 →
+`QuantityInBaseUom` 1.6460; Alta precisión 1.234567 × 1.33333333 → 1.646089; `Quantity` y `ConversionFactor`
+exactos), sin cambiar el código de conversión; (2) documentación OpenAPI del 422 de `apply-discount` en
+`SalesController.cs` con el rechazo por precisión (sin cambios de rutas, firmas, permisos ni comportamiento).
+Correctivo independiente de PEDIDOS-VENTA-V1: pendiente staging, commit y **su propio CI**; no CLOSED.
+Gate final local: Application 118/118 (incluida la prueba nueva), API `OpenApiContractTests` +
+`ApiErrorContractTests` + `SalesOperationalPrecisionHttpTests` 369/369 sobre PostgreSQL 16 efímero; documentación
+(`run-all.mjs --only documentation`) PASS; `git diff --check` limpio. Dashboard: el pipeline consume `backend/src`
+(`*.cs` versionados) y el conteo de `docs/**/*.md`; ambos cambian, por lo que requiere regeneración tras el commit
+(no ejecutada, fuera de autorización); `source-population` 8/8 y `validate-dashboard` 6/6 PASS.
+
+## CI-1258 — carrera en prueba de anulación/devolución: CLOSED, CI #1259 SUCCESS (2026-11-28)
 
 Diagnóstico independiente sobre `2bdac0ab612f33bd295e6fefbddf6337d6aa2496`, autorizado por el propietario;
 sin cambios de producto ni reapertura de Facturación, anulación, devoluciones o CxC.
@@ -30,10 +81,12 @@ guardrail PowerShell `-SkipFrontendChunk` PASS. Sin ejecutar las 2236 pruebas de
 **Gate del propietario confirmado PASS: 33/33, sin omitidas.** Correctivo aprobado y commit local
 autorizado exclusivamente para la prueba y estos documentos, condicionado a los controles de staging.
 Pendiente CI SUCCESS; no CLOSED. F1-B permanece pendiente de CI SUCCESS. Sin autorización de push.
+**Actualización 2026-11-28:** publicada en `793039dd460b30ce3247777aa0f37be6f057c9cb`; **CI #1259 SUCCESS**, confirmado por el propietario.
+**CLOSED** por autorización expresa del propietario.
 Trabajos `SALES-OPERATIONAL-PRECISION-01` y `SALES-PRICE-TAX-ROUNDING-CONSISTENCY-01` separados y sin tocar.
 Árbol limpio al inicio; sin operaciones sobre la base de desarrollo ni regeneración de Dashboard.
 
-## PEDIDOS-VENTA-V1 F1-B — Pedido → Factura: IMPLEMENTADA Y ACEPTADA OPERATIVAMENTE, pendiente de CI (2026-11-28)
+## PEDIDOS-VENTA-V1 F1-B — Pedido → Factura: CLOSED, CI #1259 SUCCESS (2026-11-28)
 
 Alcance simplificado por decisión del propietario: reservas, preparación, entregas y conciliación avanzada pasan a la
 siguiente versión con su diseño conservado
