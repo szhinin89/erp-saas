@@ -1,5 +1,38 @@
 # Project Status
 
+## CI-1258 — carrera en prueba de anulación/devolución: corrección de pruebas implementada (2026-11-28)
+
+Diagnóstico independiente sobre `2bdac0ab612f33bd295e6fefbddf6337d6aa2496`, autorizado por el propietario;
+sin cambios de producto ni reapertura de Facturación, anulación, devoluciones o CxC.
+Relacionado con la misma prueba fallida en CI #1201/#1163; esos runs conservan su resultado histórico.
+La expectativa incondicional de 201 al crear el Draft era incorrecta: la prueba iniciaba primero la anulación
+y esta podía confirmar antes de la lectura del estado de factura por la creación. Contrato vigente sin cambios:
+[backend.md](docs/architecture/backend.md#revertir-una-venta-un-solo-camino-por-factura-zh-sales-cancel-authorized-return-rule-01).
+
+**Evidencia local PostgreSQL 16 efímero (`postgres:16-alpine`, Testcontainers, base `erp_test`):**
+la clase original pasó 11/11 sin forzar orden; al esperar la anulación antes de invocar el helper original,
+la prueba falló determinísticamente en la aserción de la línea 242 con HTTP 422 `VALIDATION_ERROR`,
+«Solo se pueden devolver facturas autorizadas.» (mismo fallo reportado en CI #1258: 2235/2236).
+TRX locales en `.local/ci1258/ci1258-before.trx` y `ci1258-repro.trx`.
+
+**Inventario de código:** solo `backend/src/ERP.API.Tests/Integration/SalesCancelCollectionConcurrencyTests.cs`.
+El Draft se prepara antes de la carrera entre autorización y anulación; se exigen códigos y efectos exactos
+del ganador/perdedor. Cobertura adicional: creación tras anulación sin Draft residual y ambos órdenes de lock
+de factura para crédito CxC (tres rondas por orden, esperas observadas en PostgreSQL, timeout y replay del perdedor).
+Se comprueban factura, devolución, cuotas/saldo CxC, cantidad/valor de inventario, NC, asignaciones, ausencia de
+reembolso de caja, asientos balanceados, obligaciones contabilizadas y estabilidad del outbox ante rechazos.
+
+**Validación final local:** 33/33 PASS, sin omitidas: `SalesCancelCollectionConcurrencyTests` 14/14,
+`SalesReturnInvoiceStateConcurrencyTests` 8/8 y `SalesCancelAuthorizedReturnRuleTests` 11/11
+(`.local/ci1258/ci1258-final.trx`). Ambos órdenes forzados pasan sus tres rondas y el replay del perdedor,
+sin deadlocks ni efectos parciales observados. `architecture:check` 199/199, ratchet 0 violaciones nuevas;
+guardrail PowerShell `-SkipFrontendChunk` PASS. Sin ejecutar las 2236 pruebas de API.
+**Gate del propietario confirmado PASS: 33/33, sin omitidas.** Correctivo aprobado y commit local
+autorizado exclusivamente para la prueba y estos documentos, condicionado a los controles de staging.
+Pendiente CI SUCCESS; no CLOSED. F1-B permanece pendiente de CI SUCCESS. Sin autorización de push.
+Trabajos `SALES-OPERATIONAL-PRECISION-01` y `SALES-PRICE-TAX-ROUNDING-CONSISTENCY-01` separados y sin tocar.
+Árbol limpio al inicio; sin operaciones sobre la base de desarrollo ni regeneración de Dashboard.
+
 ## PEDIDOS-VENTA-V1 F1-B — Pedido → Factura: IMPLEMENTADA Y ACEPTADA OPERATIVAMENTE, pendiente de CI (2026-11-28)
 
 Alcance simplificado por decisión del propietario: reservas, preparación, entregas y conciliación avanzada pasan a la

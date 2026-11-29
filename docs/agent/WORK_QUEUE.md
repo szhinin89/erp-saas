@@ -25,11 +25,11 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
 
 ## B. Incidencias técnicas y deuda
 
-- CI-1201 (PENDING; causa raíz por determinar): run #1201 sobre `e0f1d338c` falló en `backend / Backend (api)`
-  por una prueba de integración de Ventas,
-  `SalesCancelCollectionConcurrencyTests.Cancel_y_devolucion_con_credito_a_CxC_simultaneas_no_se_bloquean_y_quedan_consistentes`
-  (HTTP 422 en lugar de 201; 1724/1725 correctas). La misma prueba ya había fallado en CI #1163. Commit sin cambios de backend; #1200 y #1202 pasaron; no
-  se atribuye a Business Partners. Sin investigar ni tocar Ventas aún. Detalle en [STATUS](../../STATUS.md).
+- CI-1258 / CI-1201 (corrección de pruebas implementada; gate del propietario 33/33 PASS, sin omitidas; pendiente CI):
+  expectativa de creación de Draft incorrecta cuando la anulación confirma primero, reproducida en PostgreSQL
+  efímero sobre `2bdac0ab6`. Misma prueba afectada en #1258 (2235/2236), #1201 (1724/1725) y #1163;
+  sin cambios de producto ni atribución a Business Partners. Evidencia, inventario y alcance en
+  [STATUS](../../STATUS.md#ci-1258--carrera-en-prueba-de-anulacióndevolución-corrección-de-pruebas-implementada-2026-11-28).
 - Incidencia Redis #1171: intento 1 FAILURE, intento 2 SUCCESS sobre el mismo SHA, confirmados por API; causa pendiente de diagnóstico independiente. Detalle en [STATUS](../../STATUS.md).
 - Incidencias sin causa confirmada (PENDING de diagnóstico): `Test8_D` (`OriginFinalized`), intermitencia
   contractual OpenAPI y facturas 010–013 del 01/11 con error del SRI en Recepción de Pruebas. Registros en

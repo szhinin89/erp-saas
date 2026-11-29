@@ -228,9 +228,8 @@ public sealed class SalesCancelCollectionConcurrencyTests : IClassFixture<SalesR
         }
     }
 
-    private async Task<Response> AuthorizeReturnCreditAsync(Invoice invoice)
-    {
-        var create = await _f.Client.PostAsJsonAsync(
+    private Task<HttpResponseMessage> CreateReturnAsync(Invoice invoice) =>
+        _f.Client.PostAsJsonAsync(
             "/api/v1/sales/returns",
             new
             {
@@ -239,13 +238,20 @@ public sealed class SalesCancelCollectionConcurrencyTests : IClassFixture<SalesR
                 lines = new[] { new { invoiceDetailId = invoice.LineId, quantity = 1m } },
             }
         );
+
+    private async Task<SalesReturnResponseDto> CreateReturnDraftAsync(Invoice invoice)
+    {
+        var create = await CreateReturnAsync(invoice);
         create
             .StatusCode.Should()
             .Be(HttpStatusCode.Created, await create.Content.ReadAsStringAsync());
-        var draft = (
+        return (
             await create.Content.ReadFromJsonAsync<SrEnvelope<SalesReturnResponseDto>>(JsonOptions)
         )!.Data!;
-        return await ReadAsync(
+    }
+
+    private async Task<Response> AuthorizeReturnCreditAsync(SalesReturnResponseDto draft) =>
+        await ReadAsync(
             await _f.Client.PostAsJsonAsync(
                 $"/api/v1/sales/returns/{draft.Id}/authorize",
                 new
@@ -257,7 +263,6 @@ public sealed class SalesCancelCollectionConcurrencyTests : IClassFixture<SalesR
                 }
             )
         );
-    }
 
     private async Task<State> StateAsync(Invoice invoice)
     {
@@ -635,22 +640,224 @@ public sealed class SalesCancelCollectionConcurrencyTests : IClassFixture<SalesR
         for (var round = 0; round < Rounds; round++)
         {
             var invoice = await CreateCreditInvoiceAsync();
-
+            // El Draft es preparación; solo la autorización compite con la anulación.
+            var draft = await CreateReturnDraftAsync(invoice);
+            var before = await ReturnEffectsAsync(invoice);
             var cancelTask = CancelAsync(invoice.Id);
-            var returnTask = AuthorizeReturnCreditAsync(invoice);
-            var cancel = await cancelTask;
-            var salesReturn = await returnTask;
+            var returnTask = AuthorizeReturnCreditAsync(draft);
+            var responses = await Task.WhenAll(cancelTask, returnTask).WaitAsync(TimeSpan.FromSeconds(30));
+            var after = await ReturnEffectsAsync(invoice);
+            Log($"ronda {round}", after.Invoice, responses);
+            AssertReturnRace(invoice, draft, before, after, responses[0], responses[1]);
+        }
+    }
 
-            var after = await StateAsync(invoice);
-            Log($"ronda {round}", after, cancel, salesReturn);
-            new[] { cancel, salesReturn }
-                .Should()
-                .OnlyContain(r => (int)r.Status < 500, "sin deadlock ni error de servidor");
-            AssertValid(after);
-            if (cancel.Status == HttpStatusCode.OK && salesReturn.Status != HttpStatusCode.OK)
-                after
-                    .OriginalAmount.Should()
-                    .Be(invoice.GrandTotal, "la devolución rechazada no acreditó la CxC");
+    // La creación también puede perder: reproduce el 422 de CI #1258 sin depender del scheduler.
+    [Fact]
+    public async Task Anulacion_antes_de_crear_devolucion_rechaza_el_draft_sin_efectos()
+    {
+        var invoice = await CreateCreditInvoiceAsync();
+        (await CancelAsync(invoice.Id)).Status.Should().Be(HttpStatusCode.OK);
+        var before = await ReturnEffectsAsync(invoice);
+
+        var create = await CreateReturnAsync(invoice);
+        var body = await create.Content.ReadAsStringAsync();
+        _out.WriteLine($"Creación después de anular: {(int)create.StatusCode} {body}");
+        create.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await ReadAsync(create)).Code.Should().Be("VALIDATION_ERROR");
+        body.Should().Contain("Solo se pueden devolver facturas autorizadas");
+        var after = await ReturnEffectsAsync(invoice);
+        after.Should().Be(before, "ni siquiera se persiste un Draft tras el rechazo");
+        after.Returns.Should().Be(0);
+        AssertValid(after.Invoice);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Anulacion_y_credito_CxC_respetan_ambos_ordenes_del_lock_sin_efectos_del_perdedor(
+        bool cancelFirst
+    )
+    {
+        for (var round = 0; round < 3; round++)
+        {
+            var invoice = await CreateCreditInvoiceAsync();
+            var draft = await CreateReturnDraftAsync(invoice);
+            var before = await ReturnEffectsAsync(invoice);
+            var holder = await HoldInvoiceLockAsync(invoice.Id);
+            Task<Response> first, second;
+            try
+            {
+                first = cancelFirst ? CancelAsync(invoice.Id) : AuthorizeReturnCreditAsync(draft);
+                await WaitForInvoiceLockWaitersAsync(holder, 1);
+                second = cancelFirst ? AuthorizeReturnCreditAsync(draft) : CancelAsync(invoice.Id);
+                await WaitForInvoiceLockWaitersAsync(holder, 2);
+            }
+            finally
+            {
+                await ReleaseAsync(holder);
+            }
+            var results = await Task.WhenAll(first, second).WaitAsync(TimeSpan.FromSeconds(30));
+            var cancel = results[cancelFirst ? 0 : 1];
+            var salesReturn = results[cancelFirst ? 1 : 0];
+            results[0].Status.Should().Be(HttpStatusCode.OK, "la primera request obtiene el lock primero");
+            var after = await ReturnEffectsAsync(invoice);
+            Log($"ronda {round}, anulación primero={cancelFirst}", after.Invoice, cancel, salesReturn);
+            AssertReturnRace(invoice, draft, before, after, cancel, salesReturn);
+
+            // Repetir el perdedor debe seguir siendo inocuo (incluye outbox y obligaciones).
+            var retry = cancelFirst ? await AuthorizeReturnCreditAsync(draft) : await CancelAsync(invoice.Id);
+            retry.Status.Should().Be(HttpStatusCode.UnprocessableEntity);
+            retry.Code.Should().Be(cancelFirst ? "VALIDATION_ERROR" : DomainRuleViolation);
+            (await ReturnEffectsAsync(invoice)).Should().Be(after);
+        }
+    }
+
+    private async Task<NpgsqlTransaction> HoldInvoiceLockAsync(Guid invoiceId)
+    {
+        using var scope = _f.CreateDbScope();
+        var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+        var connection = new NpgsqlConnection(db.Database.GetConnectionString());
+        await connection.OpenAsync();
+        var tx = await connection.BeginTransactionAsync();
+        await using var cmd = new NpgsqlCommand(
+            "SELECT 1 FROM sales_invoices WHERE id = @id FOR UPDATE", connection, tx);
+        cmd.Parameters.AddWithValue("id", invoiceId);
+        await cmd.ExecuteScalarAsync();
+        return tx;
+    }
+
+    private async Task WaitForInvoiceLockWaitersAsync(NpgsqlTransaction holder, int expected)
+    {
+        // Solo esta base y el árbol de bloqueos de nuestra conexión; otras clases pueden correr en paralelo.
+        using var scope = _f.CreateDbScope();
+        var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+        var pid = holder.Connection!.ProcessID;
+        var deadline = DateTime.UtcNow.AddSeconds(20);
+        while (DateTime.UtcNow < deadline)
+        {
+            var waiting = await db.Database.SqlQuery<int>($"""
+                WITH RECURSIVE blocked(pid) AS (
+                    SELECT {pid}
+                    UNION
+                    SELECT a.pid FROM pg_stat_activity a JOIN blocked b
+                        ON b.pid = ANY(pg_blocking_pids(a.pid))
+                    WHERE a.datname = current_database()
+                )
+                SELECT count(*)::int AS "Value" FROM pg_stat_activity
+                WHERE pid IN (SELECT pid FROM blocked) AND pid <> {pid}
+                    AND wait_event_type = 'Lock' AND query ILIKE '%sales_invoices%FOR UPDATE%'
+                """).SingleAsync();
+            if (waiting >= expected)
+                return;
+            await Task.Delay(50);
+        }
+        throw new TimeoutException($"Esperaba {expected} requests en el lock de esta factura.");
+    }
+
+    private sealed record ReturnEffects(
+        State Invoice, int Returns, SalesReturnStatus? ReturnStatus, int AuthorizedReturns, int CreditNotes,
+        int Allocations, decimal Credit, int Movements, decimal ReturnedQuantity,
+        int CashRefunds, int ReturnJournals, int ReturnPostings, int Postings,
+        int Installments, decimal InstallmentAmount, decimal InstallmentPaid,
+        decimal StockQuantity, decimal StockValue
+    );
+
+    private async Task<ReturnEffects> ReturnEffectsAsync(Invoice invoice)
+    {
+        using var scope = _f.CreateDbScope();
+        var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+        var returns = await db.SalesReturns.IgnoreQueryFilters().AsNoTracking()
+            .Where(r => r.SalesInvoiceId == invoice.Id).ToListAsync();
+        var ids = returns.Select(r => r.Id).ToList();
+        var allocations = await db.SalesReturnRefundAllocations.IgnoreQueryFilters().AsNoTracking()
+            .Where(a => ids.Contains(a.ReturnId)).ToListAsync();
+        var movements = await db.StockMovements.IgnoreQueryFilters().AsNoTracking()
+            .Where(m => m.SourceDocId != null && ids.Contains(m.SourceDocId.Value)).ToListAsync();
+        var stock = await db.CurrentStocks.IgnoreQueryFilters().AsNoTracking()
+            .SingleAsync(s => s.CompanyId == _f.CompanyId && s.ProductId == _f.ItemId && s.WarehouseId == _f.WarehouseId);
+        var journals = await db.JournalEntries.IgnoreQueryFilters().AsNoTracking().Include(j => j.Lines)
+            .Where(j => j.TenantId == _f.TenantId).ToListAsync();
+        // El costo A2 se identifica por movimiento; el hecho comercial, por devolución.
+        var eventIds = ids.Concat(movements.Select(m => m.Id)).ToList();
+        var postings = await db.AccountingPostings.IgnoreQueryFilters().AsNoTracking()
+            .Where(p => eventIds.Contains(p.SourceEventId)).ToListAsync();
+        var receivable = await db.SalesReceivables.IgnoreQueryFilters().AsNoTracking().Include(r => r.Installments)
+            .SingleAsync(r => r.Id == invoice.ReceivableId);
+        foreach (var journal in journals)
+            journal.Lines.Sum(l => l.Debit).Should().Be(journal.Lines.Sum(l => l.Credit));
+        foreach (var posting in postings)
+        {
+            posting.Status.Should().Be(ERP.Domain.Modules.Accounting.Enums.AccountingPostingStatus.Posted);
+            journals.Should().ContainSingle(j => j.Id == posting.JournalEntryId);
+        }
+        return new ReturnEffects(
+            await StateAsync(invoice), returns.Count, returns.SingleOrDefault()?.Status,
+            returns.Count(r => r.Status == SalesReturnStatus.Authorized),
+            returns.Count(r => r.CreditNoteDocumentNumber != null), allocations.Count,
+            allocations.Where(a => a.Method == SalesReturnRefundMethod.ReceivableCredit).Sum(a => a.Amount),
+            movements.Count, movements.Sum(m => m.Quantity),
+            await db.CashMovements.IgnoreQueryFilters().CountAsync(m => m.ReferenceId != null && ids.Contains(m.ReferenceId.Value)),
+            journals.Count(j => eventIds.Contains(j.SourceEventId)), postings.Count,
+            await db.AccountingPostings.IgnoreQueryFilters().CountAsync(p => p.TenantId == _f.TenantId),
+            receivable.Installments.Count, receivable.Installments.Sum(i => i.Amount), receivable.Installments.Sum(i => i.PaidAmount),
+            stock.Quantity, stock.TotalStockValue);
+    }
+
+    private static void AssertReturnRace(
+        Invoice invoice, SalesReturnResponseDto draft, ReturnEffects before, ReturnEffects after,
+        Response cancel, Response salesReturn
+    )
+    {
+        AssertValid(after.Invoice);
+        after.Returns.Should().Be(1);
+        after.CashRefunds.Should().Be(0, "el reembolso es exclusivamente crédito a CxC");
+        after.Invoice.Paid.Should().Be(0m);
+        after.InstallmentPaid.Should().Be(0m);
+        after.Invoice.InvoiceJournalEntries.Should().Be(before.Invoice.InvoiceJournalEntries).And.BeGreaterThan(0);
+        if (cancel.Status == HttpStatusCode.OK)
+        {
+            salesReturn.Status.Should().Be(HttpStatusCode.UnprocessableEntity);
+            salesReturn.Code.Should().Be("VALIDATION_ERROR");
+            after.Invoice.InvoiceStatus.Should().Be(SalesInvoiceStatus.Cancelled);
+            after.Invoice.OriginalAmount.Should().Be(invoice.GrandTotal);
+            after.ReturnStatus.Should().Be(SalesReturnStatus.Draft);
+            after.Installments.Should().Be(0, "la anulación elimina el cronograma de la CxC");
+            after.InstallmentAmount.Should().Be(0m);
+            after.AuthorizedReturns.Should().Be(0);
+            after.CreditNotes.Should().Be(0);
+            after.Allocations.Should().Be(0);
+            after.Credit.Should().Be(0m);
+            after.Movements.Should().Be(0);
+            after.ReturnedQuantity.Should().Be(0m);
+            after.ReturnJournals.Should().Be(0);
+            after.ReturnPostings.Should().Be(0);
+            after.StockQuantity.Should().Be(before.StockQuantity + 2m);
+            after.StockValue.Should().Be(before.StockValue + 2m, "costo unitario 1 del fixture");
+            after.Invoice.JournalEntries.Should().Be(before.Invoice.JournalEntries + before.Invoice.InvoiceJournalEntries);
+        }
+        else
+        {
+            salesReturn.Status.Should().Be(HttpStatusCode.OK);
+            cancel.Status.Should().Be(HttpStatusCode.UnprocessableEntity);
+            cancel.Code.Should().Be(DomainRuleViolation);
+            after.Invoice.InvoiceStatus.Should().Be(SalesInvoiceStatus.Authorized);
+            after.Invoice.ReceivableStatus.Should().Be(before.Invoice.ReceivableStatus);
+            after.Invoice.OriginalAmount.Should().Be(invoice.GrandTotal - draft.GrandTotal);
+            after.ReturnStatus.Should().Be(SalesReturnStatus.Authorized);
+            after.Installments.Should().Be(before.Installments).And.BeGreaterThan(0);
+            after.InstallmentAmount.Should().Be(invoice.GrandTotal - draft.GrandTotal);
+            after.AuthorizedReturns.Should().Be(1);
+            after.CreditNotes.Should().Be(1);
+            after.Allocations.Should().Be(1);
+            after.Credit.Should().Be(draft.GrandTotal);
+            after.Movements.Should().Be(1);
+            after.ReturnedQuantity.Should().Be(1m);
+            after.ReturnJournals.Should().Be(2, "un asiento comercial y uno de costo");
+            after.ReturnPostings.Should().Be(2, "ambos hechos quedan contabilizados una sola vez");
+            after.Invoice.JournalEntries.Should().Be(before.Invoice.JournalEntries + after.ReturnJournals);
+            after.StockQuantity.Should().Be(before.StockQuantity + 1m);
+            after.StockValue.Should().Be(before.StockValue + 1m);
         }
     }
 
