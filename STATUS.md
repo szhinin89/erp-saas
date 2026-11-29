@@ -1,5 +1,35 @@
 # Project Status
 
+## SALES-PRICE-TAX-ROUNDING-CONSISTENCY-01 — ADR-053 APROBADO (arquitectura); etapa 1 (motor de dominio) IMPLEMENTADA, gate aprobado, pendiente de validación CI (2026-11-29)
+
+**Abierto:** ADR-053 y este trabajo siguen abiertos hasta completar las etapas 2–9 y la validación fiscal; la
+funcionalidad integral no está completada. Etapa 1 aprobada por el propietario; commit local sin push, pendiente de
+su CI. Dashboard regenerado una sola vez en ese commit con la metodología `git-tracked-v1`.
+
+[ADR-053](docs/decisions/ADR-053-sales-fiscal-calculation-engine.md) aprobado por el propietario: criterio Eh
+(precisión interna exacta, IVA consolidado por código y tarifa sobre bases exactas, un redondeo fiscal por importe
+definitivo, reparto determinista). **Validación fiscal pendiente** con el flujo oficial del ERP en Pruebas.
+Autorizada solo la etapa 1; etapas 2–9 y las decisiones de devoluciones, esquema de BD e históricos sin autorizar.
+
+**Etapa 1:** `SriTaxCalculator.CalculateDocument` con `FiscalLineInput` / `FiscalDocumentResult` /
+`FiscalOperationalScale` en `ERP.Domain/Common`; `Compute` reexpresado con las mismas primitivas, sin cambio de
+contrato. Sin consumidores todavía: Facturación, Pedidos, Devoluciones, Application, Infrastructure, API, XML, RIDE,
+Contabilidad, frontend, base de datos y baseline sin cambios.
+**Consolidación autorizada:** predicado único de escala `DecimalScale.Fits` (`ERP.Domain/Common`) en los 26 puntos
+del backend que lo implementaban en línea (motor, Ventas, Finanzas/anticipos, CxP, CxC, política de precisión,
+plazos de crédito, carga inicial, bodegas, empaques, Compras, retenciones, asientos); mensajes, excepciones y dígitos
+sin cambios. `SalesInvoicePayment.AmountDecimals` eliminado: era la escala de dinero `numeric(18,2)` que define
+`FiscalPrecision.TaxAmount`. Gate nuevo `DecimalScalePredicateGuardrailTests`
+([data-standards](docs/architecture/data-standards.md#backend)).
+
+**Validación local:** `ERP.Domain.Tests` de los módulos afectados 1084/1084 (nuevas
+`SriTaxCalculatorComputeCharacterizationTests`, `SriTaxCalculatorDocumentTests` en perfiles Estándar, Alta precisión
+y máximo, y `DecimalScaleTests`); `ERP.Application.Tests` de los módulos afectados 2125/2125;
+`ERP.API.Tests` sobre PostgreSQL efímero `SalesOperationalPrecisionHttpTests` 3/3 y `SalesOrderApiTests` /
+`SalesOrderInvoicingApiTests` 41/41; `ERP.Architecture.Tests` 173/173 (nuevas `SriTaxCalculatorPurchasesBoundaryTests`
+y `DecimalScalePredicateGuardrailTests`);
+build `ERP.slnx` 0 errores; guardrail PowerShell `-SkipFrontendChunk` OK. Sin suite completa. Sin commit ni push.
+
 ## PEDIDOS-VENTA-V1 — versión actual (F1 + F1-B): CLOSED, CI #1259 SUCCESS (2026-11-28)
 
 **CI #1259 SUCCESS** sobre `793039dd460b30ce3247777aa0f37be6f057c9cb` (`origin/main`: F1-B `2bdac0ab6` y la corrección de pruebas CI-1258),
@@ -12,7 +42,12 @@ conciliación avanzada y regularización permanecen en [ROADMAP](docs/ROADMAP.md
 autorización. El resultado electrónico del SRI observado en pruebas se gestiona aparte. Sin cambios de código en
 este cierre. Las entradas F1-B, F1 y sus correctivos siguientes conservan la evidencia fechada.
 
-## SALES-OPERATIONAL-PRECISION-01 — Escala operativa de cantidad y descuento en Facturación: GATE FINAL APROBADO, pendiente de su CI (2026-11-28)
+## SALES-OPERATIONAL-PRECISION-01 — Escala operativa de cantidad y descuento en Facturación: CLOSED, CI #1260 SUCCESS (2026-11-29)
+
+**Cierre (2026-11-29):** CI #1260 SUCCESS sobre `c191b5dd3898dd4213f55e07f0bb85e38fa48c16`, confirmado por el
+propietario directamente en GitHub; cierre formal autorizado. La regeneración del Dashboard que esta entrada dejaba
+pendiente se ejecutó una sola vez con el commit local de la etapa 1 de ADR-053 (entrada siguiente). Su predicado de
+escala quedó consolidado después en `DecimalScale.Fits` sin cambio de contrato. Evidencia original debajo.
 
 Correctivo independiente de Órdenes de Venta (F1-B) y de CI #1258, autorizado por el propietario. Defecto
 confirmado: la factura (crear/editar borrador y descuento global) aceptaba cantidades y porcentajes con más
@@ -39,7 +74,7 @@ editar, descuento global, guard de pedido); API sobre PostgreSQL 16 efímero (Te
 `SalesPreferencesIntegrityHttpTests`); `ERP.Architecture.Tests` 158/158; guardrail PowerShell
 `-SkipFrontendChunk` PASS. Sin suite completa.
 
-**Gate final del propietario (2026-11-28):** implementación aprobada con dos condiciones, completadas:
+**Gate final del propietario (2026-11-28; evidencia histórica):** implementación aprobada con dos condiciones, completadas:
 (1) prueba `Cantidad_base_con_factor_fraccionario_se_redondea_a_quantityDecimals` (Estándar 1.2345 × 1.333333 →
 `QuantityInBaseUom` 1.6460; Alta precisión 1.234567 × 1.33333333 → 1.646089; `Quantity` y `ConversionFactor`
 exactos), sin cambiar el código de conversión; (2) documentación OpenAPI del 422 de `apply-discount` en

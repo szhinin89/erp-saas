@@ -34,7 +34,7 @@ public sealed class IssueRetentionLineValidator : AbstractValidator<IssueRetenti
         // (FiscalPrecision.Percentage): un valor con más decimales se rechaza aquí en vez de que el
         // dominio lo redondee en silencio (RetentionDocumentLine.Create conserva su redondeo defensivo).
         RuleFor(x => x.RetentionRate)
-            .Must(rate => decimal.Round(rate, FiscalPrecision.Percentage) == rate)
+            .Must(rate => DecimalScale.Fits(rate, FiscalPrecision.Percentage))
             .WithMessage(
                 $"El porcentaje de retención admite como máximo {FiscalPrecision.Percentage} decimales."
             );

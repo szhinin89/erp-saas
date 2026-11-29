@@ -156,7 +156,7 @@ public sealed class UpdateCompanyPrecisionPolicyCommandValidator
         // (FiscalPrecision.TaxAmount, la misma que expone EffectivePrecisionPolicyDto.MoneyDecimals y la de
         // la columna numeric(5,2)). Un valor con más decimales se rechaza aquí, nunca lo redondea PostgreSQL.
         RuleFor(x => x.SettlementToleranceAmount)
-            .Must(v => decimal.Round(v, ERP.Domain.Common.FiscalPrecision.TaxAmount) == v)
+            .Must(v => ERP.Domain.Common.DecimalScale.Fits(v, ERP.Domain.Common.FiscalPrecision.TaxAmount))
             .WithMessage(
                 $"La tolerancia de cuadre admite como máximo {ERP.Domain.Common.FiscalPrecision.TaxAmount} decimales."
             );

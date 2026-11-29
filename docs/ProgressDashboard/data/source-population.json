@@ -1,29 +1,45 @@
 ﻿{
     "Method":  "git-tracked-v1",
-    "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
+    "Commit":  "c191b5dd3898dd4213f55e07f0bb85e38fa48c16",
     "TreeDirty":  true,
     "TreeModified":  [
-                         "backend\\src\\ERP.API.Tests\\Integration\\SalesOperationalPrecisionHttpTests.cs",
-                         "backend\\src\\ERP.API\\Controllers\\SalesController.cs",
-                         "backend\\src\\ERP.Application.Tests\\Sales\\CreateSalesDraftHandlerTests.cs",
-                         "backend\\src\\ERP.Application.Tests\\Sales\\SalesDiscountAndDraftBranchScopeTests.cs",
-                         "backend\\src\\ERP.Application.Tests\\Sales\\SalesOrderInvoicingHandlerTests.cs",
+                         "backend\\src\\ERP.Application\\Modules\\Companies\\UseCases\\PrecisionPolicy\\CompanyPrecisionPolicyUseCases.cs",
+                         "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CreditTerms\\CreditTermUseCases.cs",
+                         "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\ApplyCustomerAdvanceUseCases.cs",
+                         "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\RegisterCustomerAdvanceRefundUseCases.cs",
+                         "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\RegisterCustomerAdvanceUseCases.cs",
+                         "backend\\src\\ERP.Application\\Modules\\InitialLoad\\Processors\\OpeningBalanceImportRules.cs",
+                         "backend\\src\\ERP.Application\\Modules\\Inventory\\Warehouses\\UseCases\\WarehouseCapacityRules.cs",
+                         "backend\\src\\ERP.Application\\Modules\\Items\\UseCases\\ItemPackagingLevels\\ItemPackagingLevelUseCases.cs",
+                         "backend\\src\\ERP.Application\\Modules\\Purchases\\UseCases\\CreditNoteReturnLines.cs",
+                         "backend\\src\\ERP.Application\\Modules\\Retentions\\UseCases\\RetentionIntent.cs",
                          "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesLineCommercialRules.cs",
-                         "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesOrderLineBuilder.cs",
-                         "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDiscountUseCases.cs",
                          "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs",
-                         "docs\\agent\\PEDIDOS-VENTA-V1-IMPLEMENTATION-PLAN-01.md",
+                         "backend\\src\\ERP.Architecture.Tests\\DecimalScalePredicateGuardrailTests.cs",
+                         "backend\\src\\ERP.Architecture.Tests\\SriTaxCalculatorPurchasesBoundaryTests.cs",
+                         "backend\\src\\ERP.Domain.Tests\\Common\\DecimalScaleTests.cs",
+                         "backend\\src\\ERP.Domain.Tests\\Common\\SriTaxCalculatorComputeCharacterizationTests.cs",
+                         "backend\\src\\ERP.Domain.Tests\\Common\\SriTaxCalculatorDocumentTests.cs",
+                         "backend\\src\\ERP.Domain\\Common\\DecimalScale.cs",
+                         "backend\\src\\ERP.Domain\\Common\\FiscalDocumentResult.cs",
+                         "backend\\src\\ERP.Domain\\Common\\FiscalLineInput.cs",
+                         "backend\\src\\ERP.Domain\\Common\\SriTaxCalculator.cs",
+                         "backend\\src\\ERP.Domain\\Modules\\Accounting\\Entities\\JournalEntry.cs",
+                         "backend\\src\\ERP.Domain\\Modules\\Finance\\Entities\\CustomerAdvance.cs",
+                         "backend\\src\\ERP.Domain\\Modules\\Payables\\Entities\\AccountsPayable.cs",
+                         "backend\\src\\ERP.Domain\\Modules\\Purchases\\Entities\\PurchaseCostDistribution.cs",
+                         "backend\\src\\ERP.Domain\\Modules\\Purchases\\Entities\\PurchaseInvoiceDetail.cs",
+                         "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesInvoicePayment.cs",
+                         "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesReceivable.cs",
                          "docs\\agent\\WORK_QUEUE.md",
-                         "docs\\architecture\\README.md",
-                         "docs\\architecture\\sales-orders.md",
-                         "docs\\decisions\\ADR-049-sales-order-v1-architecture.md",
+                         "docs\\architecture\\data-standards.md",
+                         "docs\\decisions\\ADR-053-sales-fiscal-calculation-engine.md",
                          "docs\\decisions\\README.md",
-                         "FEATURES.md",
                          "STATUS.md"
                      ],
     "Analyzers":  {
                       "analyze-architecture":  {
-                                                   "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
+                                                   "Commit":  "c191b5dd3898dd4213f55e07f0bb85e38fa48c16",
                                                    "Scope":  [
                                                                  "backend/src/ERP.Domain",
                                                                  "backend/src/ERP.Application",
@@ -33,7 +49,7 @@
                                                    "Include":  [
                                                                    "*.cs"
                                                                ],
-                                                   "FilesAnalyzed":  2696,
+                                                   "FilesAnalyzed":  2699,
                                                    "MissingTracked":  [
 
                                                                       ],
@@ -41,22 +57,40 @@
 
                                                                          ],
                                                    "ModifiedInScope":  [
-                                                                           "backend\\src\\ERP.API\\Controllers\\SalesController.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Companies\\UseCases\\PrecisionPolicy\\CompanyPrecisionPolicyUseCases.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CreditTerms\\CreditTermUseCases.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\ApplyCustomerAdvanceUseCases.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\RegisterCustomerAdvanceRefundUseCases.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\RegisterCustomerAdvanceUseCases.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\InitialLoad\\Processors\\OpeningBalanceImportRules.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Inventory\\Warehouses\\UseCases\\WarehouseCapacityRules.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Items\\UseCases\\ItemPackagingLevels\\ItemPackagingLevelUseCases.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Purchases\\UseCases\\CreditNoteReturnLines.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Retentions\\UseCases\\RetentionIntent.cs",
                                                                            "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesLineCommercialRules.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesOrderLineBuilder.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDiscountUseCases.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs"
+                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs",
+                                                                           "backend\\src\\ERP.Domain\\Common\\DecimalScale.cs",
+                                                                           "backend\\src\\ERP.Domain\\Common\\FiscalDocumentResult.cs",
+                                                                           "backend\\src\\ERP.Domain\\Common\\FiscalLineInput.cs",
+                                                                           "backend\\src\\ERP.Domain\\Common\\SriTaxCalculator.cs",
+                                                                           "backend\\src\\ERP.Domain\\Modules\\Accounting\\Entities\\JournalEntry.cs",
+                                                                           "backend\\src\\ERP.Domain\\Modules\\Finance\\Entities\\CustomerAdvance.cs",
+                                                                           "backend\\src\\ERP.Domain\\Modules\\Payables\\Entities\\AccountsPayable.cs",
+                                                                           "backend\\src\\ERP.Domain\\Modules\\Purchases\\Entities\\PurchaseCostDistribution.cs",
+                                                                           "backend\\src\\ERP.Domain\\Modules\\Purchases\\Entities\\PurchaseInvoiceDetail.cs",
+                                                                           "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesInvoicePayment.cs",
+                                                                           "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesReceivable.cs"
                                                                        ]
                                                },
                       "analyze-backend":  {
-                                              "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
+                                              "Commit":  "c191b5dd3898dd4213f55e07f0bb85e38fa48c16",
                                               "Scope":  [
                                                             "backend/src"
                                                         ],
                                               "Include":  [
                                                               "*"
                                                           ],
-                                              "FilesAnalyzed":  3813,
+                                              "FilesAnalyzed":  3821,
                                               "MissingTracked":  [
 
                                                                  ],
@@ -64,19 +98,38 @@
 
                                                                     ],
                                               "ModifiedInScope":  [
-                                                                      "backend\\src\\ERP.API.Tests\\Integration\\SalesOperationalPrecisionHttpTests.cs",
-                                                                      "backend\\src\\ERP.API\\Controllers\\SalesController.cs",
-                                                                      "backend\\src\\ERP.Application.Tests\\Sales\\CreateSalesDraftHandlerTests.cs",
-                                                                      "backend\\src\\ERP.Application.Tests\\Sales\\SalesDiscountAndDraftBranchScopeTests.cs",
-                                                                      "backend\\src\\ERP.Application.Tests\\Sales\\SalesOrderInvoicingHandlerTests.cs",
+                                                                      "backend\\src\\ERP.Application\\Modules\\Companies\\UseCases\\PrecisionPolicy\\CompanyPrecisionPolicyUseCases.cs",
+                                                                      "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CreditTerms\\CreditTermUseCases.cs",
+                                                                      "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\ApplyCustomerAdvanceUseCases.cs",
+                                                                      "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\RegisterCustomerAdvanceRefundUseCases.cs",
+                                                                      "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\RegisterCustomerAdvanceUseCases.cs",
+                                                                      "backend\\src\\ERP.Application\\Modules\\InitialLoad\\Processors\\OpeningBalanceImportRules.cs",
+                                                                      "backend\\src\\ERP.Application\\Modules\\Inventory\\Warehouses\\UseCases\\WarehouseCapacityRules.cs",
+                                                                      "backend\\src\\ERP.Application\\Modules\\Items\\UseCases\\ItemPackagingLevels\\ItemPackagingLevelUseCases.cs",
+                                                                      "backend\\src\\ERP.Application\\Modules\\Purchases\\UseCases\\CreditNoteReturnLines.cs",
+                                                                      "backend\\src\\ERP.Application\\Modules\\Retentions\\UseCases\\RetentionIntent.cs",
                                                                       "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesLineCommercialRules.cs",
-                                                                      "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesOrderLineBuilder.cs",
-                                                                      "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDiscountUseCases.cs",
-                                                                      "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs"
+                                                                      "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs",
+                                                                      "backend\\src\\ERP.Architecture.Tests\\DecimalScalePredicateGuardrailTests.cs",
+                                                                      "backend\\src\\ERP.Architecture.Tests\\SriTaxCalculatorPurchasesBoundaryTests.cs",
+                                                                      "backend\\src\\ERP.Domain.Tests\\Common\\DecimalScaleTests.cs",
+                                                                      "backend\\src\\ERP.Domain.Tests\\Common\\SriTaxCalculatorComputeCharacterizationTests.cs",
+                                                                      "backend\\src\\ERP.Domain.Tests\\Common\\SriTaxCalculatorDocumentTests.cs",
+                                                                      "backend\\src\\ERP.Domain\\Common\\DecimalScale.cs",
+                                                                      "backend\\src\\ERP.Domain\\Common\\FiscalDocumentResult.cs",
+                                                                      "backend\\src\\ERP.Domain\\Common\\FiscalLineInput.cs",
+                                                                      "backend\\src\\ERP.Domain\\Common\\SriTaxCalculator.cs",
+                                                                      "backend\\src\\ERP.Domain\\Modules\\Accounting\\Entities\\JournalEntry.cs",
+                                                                      "backend\\src\\ERP.Domain\\Modules\\Finance\\Entities\\CustomerAdvance.cs",
+                                                                      "backend\\src\\ERP.Domain\\Modules\\Payables\\Entities\\AccountsPayable.cs",
+                                                                      "backend\\src\\ERP.Domain\\Modules\\Purchases\\Entities\\PurchaseCostDistribution.cs",
+                                                                      "backend\\src\\ERP.Domain\\Modules\\Purchases\\Entities\\PurchaseInvoiceDetail.cs",
+                                                                      "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesInvoicePayment.cs",
+                                                                      "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesReceivable.cs"
                                                                   ]
                                           },
                       "analyze-database":  {
-                                               "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
+                                               "Commit":  "c191b5dd3898dd4213f55e07f0bb85e38fa48c16",
                                                "Scope":  [
                                                              "backend/src/ERP.Infrastructure"
                                                          ],
@@ -95,7 +148,7 @@
                                                                    ]
                                            },
                       "analyze-dependencies":  {
-                                                   "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
+                                                   "Commit":  "c191b5dd3898dd4213f55e07f0bb85e38fa48c16",
                                                    "Scope":  [
                                                                  "backend/src/ERP.Domain",
                                                                  "backend/src/ERP.Application"
@@ -103,7 +156,7 @@
                                                    "Include":  [
                                                                    "*.cs"
                                                                ],
-                                                   "FilesAnalyzed":  1996,
+                                                   "FilesAnalyzed":  1999,
                                                    "MissingTracked":  [
 
                                                                       ],
@@ -111,14 +164,33 @@
 
                                                                          ],
                                                    "ModifiedInScope":  [
+                                                                           "backend\\src\\ERP.Application\\Modules\\Companies\\UseCases\\PrecisionPolicy\\CompanyPrecisionPolicyUseCases.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CreditTerms\\CreditTermUseCases.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\ApplyCustomerAdvanceUseCases.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\RegisterCustomerAdvanceRefundUseCases.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\RegisterCustomerAdvanceUseCases.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\InitialLoad\\Processors\\OpeningBalanceImportRules.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Inventory\\Warehouses\\UseCases\\WarehouseCapacityRules.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Items\\UseCases\\ItemPackagingLevels\\ItemPackagingLevelUseCases.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Purchases\\UseCases\\CreditNoteReturnLines.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Retentions\\UseCases\\RetentionIntent.cs",
                                                                            "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesLineCommercialRules.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesOrderLineBuilder.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDiscountUseCases.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs"
+                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs",
+                                                                           "backend\\src\\ERP.Domain\\Common\\DecimalScale.cs",
+                                                                           "backend\\src\\ERP.Domain\\Common\\FiscalDocumentResult.cs",
+                                                                           "backend\\src\\ERP.Domain\\Common\\FiscalLineInput.cs",
+                                                                           "backend\\src\\ERP.Domain\\Common\\SriTaxCalculator.cs",
+                                                                           "backend\\src\\ERP.Domain\\Modules\\Accounting\\Entities\\JournalEntry.cs",
+                                                                           "backend\\src\\ERP.Domain\\Modules\\Finance\\Entities\\CustomerAdvance.cs",
+                                                                           "backend\\src\\ERP.Domain\\Modules\\Payables\\Entities\\AccountsPayable.cs",
+                                                                           "backend\\src\\ERP.Domain\\Modules\\Purchases\\Entities\\PurchaseCostDistribution.cs",
+                                                                           "backend\\src\\ERP.Domain\\Modules\\Purchases\\Entities\\PurchaseInvoiceDetail.cs",
+                                                                           "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesInvoicePayment.cs",
+                                                                           "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesReceivable.cs"
                                                                        ]
                                                },
                       "analyze-features":  {
-                                               "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
+                                               "Commit":  "c191b5dd3898dd4213f55e07f0bb85e38fa48c16",
                                                "Scope":  [
                                                              "backend/src/ERP.Application/Modules",
                                                              "backend/src/ERP.Domain/Modules"
@@ -134,14 +206,29 @@
 
                                                                      ],
                                                "ModifiedInScope":  [
+                                                                       "backend\\src\\ERP.Application\\Modules\\Companies\\UseCases\\PrecisionPolicy\\CompanyPrecisionPolicyUseCases.cs",
+                                                                       "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CreditTerms\\CreditTermUseCases.cs",
+                                                                       "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\ApplyCustomerAdvanceUseCases.cs",
+                                                                       "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\RegisterCustomerAdvanceRefundUseCases.cs",
+                                                                       "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\RegisterCustomerAdvanceUseCases.cs",
+                                                                       "backend\\src\\ERP.Application\\Modules\\InitialLoad\\Processors\\OpeningBalanceImportRules.cs",
+                                                                       "backend\\src\\ERP.Application\\Modules\\Inventory\\Warehouses\\UseCases\\WarehouseCapacityRules.cs",
+                                                                       "backend\\src\\ERP.Application\\Modules\\Items\\UseCases\\ItemPackagingLevels\\ItemPackagingLevelUseCases.cs",
+                                                                       "backend\\src\\ERP.Application\\Modules\\Purchases\\UseCases\\CreditNoteReturnLines.cs",
+                                                                       "backend\\src\\ERP.Application\\Modules\\Retentions\\UseCases\\RetentionIntent.cs",
                                                                        "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesLineCommercialRules.cs",
-                                                                       "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesOrderLineBuilder.cs",
-                                                                       "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDiscountUseCases.cs",
-                                                                       "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs"
+                                                                       "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs",
+                                                                       "backend\\src\\ERP.Domain\\Modules\\Accounting\\Entities\\JournalEntry.cs",
+                                                                       "backend\\src\\ERP.Domain\\Modules\\Finance\\Entities\\CustomerAdvance.cs",
+                                                                       "backend\\src\\ERP.Domain\\Modules\\Payables\\Entities\\AccountsPayable.cs",
+                                                                       "backend\\src\\ERP.Domain\\Modules\\Purchases\\Entities\\PurchaseCostDistribution.cs",
+                                                                       "backend\\src\\ERP.Domain\\Modules\\Purchases\\Entities\\PurchaseInvoiceDetail.cs",
+                                                                       "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesInvoicePayment.cs",
+                                                                       "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesReceivable.cs"
                                                                    ]
                                            },
                       "analyze-frontend":  {
-                                               "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
+                                               "Commit":  "c191b5dd3898dd4213f55e07f0bb85e38fa48c16",
                                                "Scope":  [
                                                              "frontend/src"
                                                          ],
@@ -161,7 +248,7 @@
                                                                    ]
                                            },
                       "analyze-impact":  {
-                                             "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
+                                             "Commit":  "c191b5dd3898dd4213f55e07f0bb85e38fa48c16",
                                              "Scope":  [
                                                            "backend/src/ERP.Application/Modules"
                                                        ],
@@ -176,14 +263,22 @@
 
                                                                    ],
                                              "ModifiedInScope":  [
+                                                                     "backend\\src\\ERP.Application\\Modules\\Companies\\UseCases\\PrecisionPolicy\\CompanyPrecisionPolicyUseCases.cs",
+                                                                     "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CreditTerms\\CreditTermUseCases.cs",
+                                                                     "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\ApplyCustomerAdvanceUseCases.cs",
+                                                                     "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\RegisterCustomerAdvanceRefundUseCases.cs",
+                                                                     "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\RegisterCustomerAdvanceUseCases.cs",
+                                                                     "backend\\src\\ERP.Application\\Modules\\InitialLoad\\Processors\\OpeningBalanceImportRules.cs",
+                                                                     "backend\\src\\ERP.Application\\Modules\\Inventory\\Warehouses\\UseCases\\WarehouseCapacityRules.cs",
+                                                                     "backend\\src\\ERP.Application\\Modules\\Items\\UseCases\\ItemPackagingLevels\\ItemPackagingLevelUseCases.cs",
+                                                                     "backend\\src\\ERP.Application\\Modules\\Purchases\\UseCases\\CreditNoteReturnLines.cs",
+                                                                     "backend\\src\\ERP.Application\\Modules\\Retentions\\UseCases\\RetentionIntent.cs",
                                                                      "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesLineCommercialRules.cs",
-                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesOrderLineBuilder.cs",
-                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDiscountUseCases.cs",
                                                                      "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs"
                                                                  ]
                                          },
                       "analyze-migrations":  {
-                                                 "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
+                                                 "Commit":  "c191b5dd3898dd4213f55e07f0bb85e38fa48c16",
                                                  "Scope":  [
                                                                "backend/src/ERP.Infrastructure/Migrations"
                                                            ],
@@ -202,7 +297,7 @@
                                                                      ]
                                              },
                       "analyze-module-graph":  {
-                                                   "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
+                                                   "Commit":  "c191b5dd3898dd4213f55e07f0bb85e38fa48c16",
                                                    "Scope":  [
                                                                  "backend/src/ERP.Application/Modules",
                                                                  "backend/src/ERP.Domain/Modules",
@@ -219,14 +314,29 @@
 
                                                                          ],
                                                    "ModifiedInScope":  [
+                                                                           "backend\\src\\ERP.Application\\Modules\\Companies\\UseCases\\PrecisionPolicy\\CompanyPrecisionPolicyUseCases.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CreditTerms\\CreditTermUseCases.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\ApplyCustomerAdvanceUseCases.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\RegisterCustomerAdvanceRefundUseCases.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\RegisterCustomerAdvanceUseCases.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\InitialLoad\\Processors\\OpeningBalanceImportRules.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Inventory\\Warehouses\\UseCases\\WarehouseCapacityRules.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Items\\UseCases\\ItemPackagingLevels\\ItemPackagingLevelUseCases.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Purchases\\UseCases\\CreditNoteReturnLines.cs",
+                                                                           "backend\\src\\ERP.Application\\Modules\\Retentions\\UseCases\\RetentionIntent.cs",
                                                                            "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesLineCommercialRules.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesOrderLineBuilder.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDiscountUseCases.cs",
-                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs"
+                                                                           "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs",
+                                                                           "backend\\src\\ERP.Domain\\Modules\\Accounting\\Entities\\JournalEntry.cs",
+                                                                           "backend\\src\\ERP.Domain\\Modules\\Finance\\Entities\\CustomerAdvance.cs",
+                                                                           "backend\\src\\ERP.Domain\\Modules\\Payables\\Entities\\AccountsPayable.cs",
+                                                                           "backend\\src\\ERP.Domain\\Modules\\Purchases\\Entities\\PurchaseCostDistribution.cs",
+                                                                           "backend\\src\\ERP.Domain\\Modules\\Purchases\\Entities\\PurchaseInvoiceDetail.cs",
+                                                                           "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesInvoicePayment.cs",
+                                                                           "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesReceivable.cs"
                                                                        ]
                                                },
                       "analyze-processes":  {
-                                                "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
+                                                "Commit":  "c191b5dd3898dd4213f55e07f0bb85e38fa48c16",
                                                 "Scope":  [
                                                               "backend/src/ERP.Application/Modules"
                                                           ],
@@ -241,14 +351,22 @@
 
                                                                       ],
                                                 "ModifiedInScope":  [
+                                                                        "backend\\src\\ERP.Application\\Modules\\Companies\\UseCases\\PrecisionPolicy\\CompanyPrecisionPolicyUseCases.cs",
+                                                                        "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CreditTerms\\CreditTermUseCases.cs",
+                                                                        "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\ApplyCustomerAdvanceUseCases.cs",
+                                                                        "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\RegisterCustomerAdvanceRefundUseCases.cs",
+                                                                        "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\RegisterCustomerAdvanceUseCases.cs",
+                                                                        "backend\\src\\ERP.Application\\Modules\\InitialLoad\\Processors\\OpeningBalanceImportRules.cs",
+                                                                        "backend\\src\\ERP.Application\\Modules\\Inventory\\Warehouses\\UseCases\\WarehouseCapacityRules.cs",
+                                                                        "backend\\src\\ERP.Application\\Modules\\Items\\UseCases\\ItemPackagingLevels\\ItemPackagingLevelUseCases.cs",
+                                                                        "backend\\src\\ERP.Application\\Modules\\Purchases\\UseCases\\CreditNoteReturnLines.cs",
+                                                                        "backend\\src\\ERP.Application\\Modules\\Retentions\\UseCases\\RetentionIntent.cs",
                                                                         "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesLineCommercialRules.cs",
-                                                                        "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesOrderLineBuilder.cs",
-                                                                        "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDiscountUseCases.cs",
                                                                         "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs"
                                                                     ]
                                             },
                       "analyze-security:backend":  {
-                                                       "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
+                                                       "Commit":  "c191b5dd3898dd4213f55e07f0bb85e38fa48c16",
                                                        "Scope":  [
                                                                      "backend"
                                                                  ],
@@ -257,7 +375,7 @@
                                                                        "*.json",
                                                                        "*.config"
                                                                    ],
-                                                       "FilesAnalyzed":  3741,
+                                                       "FilesAnalyzed":  3749,
                                                        "MissingTracked":  [
 
                                                                           ],
@@ -265,19 +383,38 @@
 
                                                                              ],
                                                        "ModifiedInScope":  [
-                                                                               "backend\\src\\ERP.API.Tests\\Integration\\SalesOperationalPrecisionHttpTests.cs",
-                                                                               "backend\\src\\ERP.API\\Controllers\\SalesController.cs",
-                                                                               "backend\\src\\ERP.Application.Tests\\Sales\\CreateSalesDraftHandlerTests.cs",
-                                                                               "backend\\src\\ERP.Application.Tests\\Sales\\SalesDiscountAndDraftBranchScopeTests.cs",
-                                                                               "backend\\src\\ERP.Application.Tests\\Sales\\SalesOrderInvoicingHandlerTests.cs",
+                                                                               "backend\\src\\ERP.Application\\Modules\\Companies\\UseCases\\PrecisionPolicy\\CompanyPrecisionPolicyUseCases.cs",
+                                                                               "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CreditTerms\\CreditTermUseCases.cs",
+                                                                               "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\ApplyCustomerAdvanceUseCases.cs",
+                                                                               "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\RegisterCustomerAdvanceRefundUseCases.cs",
+                                                                               "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\RegisterCustomerAdvanceUseCases.cs",
+                                                                               "backend\\src\\ERP.Application\\Modules\\InitialLoad\\Processors\\OpeningBalanceImportRules.cs",
+                                                                               "backend\\src\\ERP.Application\\Modules\\Inventory\\Warehouses\\UseCases\\WarehouseCapacityRules.cs",
+                                                                               "backend\\src\\ERP.Application\\Modules\\Items\\UseCases\\ItemPackagingLevels\\ItemPackagingLevelUseCases.cs",
+                                                                               "backend\\src\\ERP.Application\\Modules\\Purchases\\UseCases\\CreditNoteReturnLines.cs",
+                                                                               "backend\\src\\ERP.Application\\Modules\\Retentions\\UseCases\\RetentionIntent.cs",
                                                                                "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesLineCommercialRules.cs",
-                                                                               "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesOrderLineBuilder.cs",
-                                                                               "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDiscountUseCases.cs",
-                                                                               "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs"
+                                                                               "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs",
+                                                                               "backend\\src\\ERP.Architecture.Tests\\DecimalScalePredicateGuardrailTests.cs",
+                                                                               "backend\\src\\ERP.Architecture.Tests\\SriTaxCalculatorPurchasesBoundaryTests.cs",
+                                                                               "backend\\src\\ERP.Domain.Tests\\Common\\DecimalScaleTests.cs",
+                                                                               "backend\\src\\ERP.Domain.Tests\\Common\\SriTaxCalculatorComputeCharacterizationTests.cs",
+                                                                               "backend\\src\\ERP.Domain.Tests\\Common\\SriTaxCalculatorDocumentTests.cs",
+                                                                               "backend\\src\\ERP.Domain\\Common\\DecimalScale.cs",
+                                                                               "backend\\src\\ERP.Domain\\Common\\FiscalDocumentResult.cs",
+                                                                               "backend\\src\\ERP.Domain\\Common\\FiscalLineInput.cs",
+                                                                               "backend\\src\\ERP.Domain\\Common\\SriTaxCalculator.cs",
+                                                                               "backend\\src\\ERP.Domain\\Modules\\Accounting\\Entities\\JournalEntry.cs",
+                                                                               "backend\\src\\ERP.Domain\\Modules\\Finance\\Entities\\CustomerAdvance.cs",
+                                                                               "backend\\src\\ERP.Domain\\Modules\\Payables\\Entities\\AccountsPayable.cs",
+                                                                               "backend\\src\\ERP.Domain\\Modules\\Purchases\\Entities\\PurchaseCostDistribution.cs",
+                                                                               "backend\\src\\ERP.Domain\\Modules\\Purchases\\Entities\\PurchaseInvoiceDetail.cs",
+                                                                               "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesInvoicePayment.cs",
+                                                                               "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesReceivable.cs"
                                                                            ]
                                                    },
                       "analyze-security:frontend":  {
-                                                        "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
+                                                        "Commit":  "c191b5dd3898dd4213f55e07f0bb85e38fa48c16",
                                                         "Scope":  [
                                                                       "frontend"
                                                                   ],
@@ -299,14 +436,14 @@
                                                                             ]
                                                     },
                       "analyze-technical-debt:backend":  {
-                                                             "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
+                                                             "Commit":  "c191b5dd3898dd4213f55e07f0bb85e38fa48c16",
                                                              "Scope":  [
                                                                            "backend"
                                                                        ],
                                                              "Include":  [
                                                                              "*.cs"
                                                                          ],
-                                                             "FilesAnalyzed":  3734,
+                                                             "FilesAnalyzed":  3742,
                                                              "MissingTracked":  [
 
                                                                                 ],
@@ -314,19 +451,38 @@
 
                                                                                    ],
                                                              "ModifiedInScope":  [
-                                                                                     "backend\\src\\ERP.API.Tests\\Integration\\SalesOperationalPrecisionHttpTests.cs",
-                                                                                     "backend\\src\\ERP.API\\Controllers\\SalesController.cs",
-                                                                                     "backend\\src\\ERP.Application.Tests\\Sales\\CreateSalesDraftHandlerTests.cs",
-                                                                                     "backend\\src\\ERP.Application.Tests\\Sales\\SalesDiscountAndDraftBranchScopeTests.cs",
-                                                                                     "backend\\src\\ERP.Application.Tests\\Sales\\SalesOrderInvoicingHandlerTests.cs",
+                                                                                     "backend\\src\\ERP.Application\\Modules\\Companies\\UseCases\\PrecisionPolicy\\CompanyPrecisionPolicyUseCases.cs",
+                                                                                     "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CreditTerms\\CreditTermUseCases.cs",
+                                                                                     "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\ApplyCustomerAdvanceUseCases.cs",
+                                                                                     "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\RegisterCustomerAdvanceRefundUseCases.cs",
+                                                                                     "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\RegisterCustomerAdvanceUseCases.cs",
+                                                                                     "backend\\src\\ERP.Application\\Modules\\InitialLoad\\Processors\\OpeningBalanceImportRules.cs",
+                                                                                     "backend\\src\\ERP.Application\\Modules\\Inventory\\Warehouses\\UseCases\\WarehouseCapacityRules.cs",
+                                                                                     "backend\\src\\ERP.Application\\Modules\\Items\\UseCases\\ItemPackagingLevels\\ItemPackagingLevelUseCases.cs",
+                                                                                     "backend\\src\\ERP.Application\\Modules\\Purchases\\UseCases\\CreditNoteReturnLines.cs",
+                                                                                     "backend\\src\\ERP.Application\\Modules\\Retentions\\UseCases\\RetentionIntent.cs",
                                                                                      "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesLineCommercialRules.cs",
-                                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesOrderLineBuilder.cs",
-                                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDiscountUseCases.cs",
-                                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs"
+                                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs",
+                                                                                     "backend\\src\\ERP.Architecture.Tests\\DecimalScalePredicateGuardrailTests.cs",
+                                                                                     "backend\\src\\ERP.Architecture.Tests\\SriTaxCalculatorPurchasesBoundaryTests.cs",
+                                                                                     "backend\\src\\ERP.Domain.Tests\\Common\\DecimalScaleTests.cs",
+                                                                                     "backend\\src\\ERP.Domain.Tests\\Common\\SriTaxCalculatorComputeCharacterizationTests.cs",
+                                                                                     "backend\\src\\ERP.Domain.Tests\\Common\\SriTaxCalculatorDocumentTests.cs",
+                                                                                     "backend\\src\\ERP.Domain\\Common\\DecimalScale.cs",
+                                                                                     "backend\\src\\ERP.Domain\\Common\\FiscalDocumentResult.cs",
+                                                                                     "backend\\src\\ERP.Domain\\Common\\FiscalLineInput.cs",
+                                                                                     "backend\\src\\ERP.Domain\\Common\\SriTaxCalculator.cs",
+                                                                                     "backend\\src\\ERP.Domain\\Modules\\Accounting\\Entities\\JournalEntry.cs",
+                                                                                     "backend\\src\\ERP.Domain\\Modules\\Finance\\Entities\\CustomerAdvance.cs",
+                                                                                     "backend\\src\\ERP.Domain\\Modules\\Payables\\Entities\\AccountsPayable.cs",
+                                                                                     "backend\\src\\ERP.Domain\\Modules\\Purchases\\Entities\\PurchaseCostDistribution.cs",
+                                                                                     "backend\\src\\ERP.Domain\\Modules\\Purchases\\Entities\\PurchaseInvoiceDetail.cs",
+                                                                                     "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesInvoicePayment.cs",
+                                                                                     "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesReceivable.cs"
                                                                                  ]
                                                          },
                       "analyze-technical-debt:frontend":  {
-                                                              "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
+                                                              "Commit":  "c191b5dd3898dd4213f55e07f0bb85e38fa48c16",
                                                               "Scope":  [
                                                                             "frontend"
                                                                         ],
@@ -348,7 +504,7 @@
                                                                                   ]
                                                           },
                       "analyze-tests":  {
-                                            "Commit":  "793039dd460b30ce3247777aa0f37be6f057c9cb",
+                                            "Commit":  "c191b5dd3898dd4213f55e07f0bb85e38fa48c16",
                                             "Scope":  [
                                                           "backend/src",
                                                           "frontend"
@@ -358,7 +514,7 @@
                                                             "*.ts",
                                                             "*.tsx"
                                                         ],
-                                            "FilesAnalyzed":  1465,
+                                            "FilesAnalyzed":  1470,
                                             "MissingTracked":  [
 
                                                                ],
@@ -366,15 +522,34 @@
 
                                                                   ],
                                             "ModifiedInScope":  [
-                                                                    "backend\\src\\ERP.API.Tests\\Integration\\SalesOperationalPrecisionHttpTests.cs",
-                                                                    "backend\\src\\ERP.API\\Controllers\\SalesController.cs",
-                                                                    "backend\\src\\ERP.Application.Tests\\Sales\\CreateSalesDraftHandlerTests.cs",
-                                                                    "backend\\src\\ERP.Application.Tests\\Sales\\SalesDiscountAndDraftBranchScopeTests.cs",
-                                                                    "backend\\src\\ERP.Application.Tests\\Sales\\SalesOrderInvoicingHandlerTests.cs",
+                                                                    "backend\\src\\ERP.Application\\Modules\\Companies\\UseCases\\PrecisionPolicy\\CompanyPrecisionPolicyUseCases.cs",
+                                                                    "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CreditTerms\\CreditTermUseCases.cs",
+                                                                    "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\ApplyCustomerAdvanceUseCases.cs",
+                                                                    "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\RegisterCustomerAdvanceRefundUseCases.cs",
+                                                                    "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CustomerAdvances\\RegisterCustomerAdvanceUseCases.cs",
+                                                                    "backend\\src\\ERP.Application\\Modules\\InitialLoad\\Processors\\OpeningBalanceImportRules.cs",
+                                                                    "backend\\src\\ERP.Application\\Modules\\Inventory\\Warehouses\\UseCases\\WarehouseCapacityRules.cs",
+                                                                    "backend\\src\\ERP.Application\\Modules\\Items\\UseCases\\ItemPackagingLevels\\ItemPackagingLevelUseCases.cs",
+                                                                    "backend\\src\\ERP.Application\\Modules\\Purchases\\UseCases\\CreditNoteReturnLines.cs",
+                                                                    "backend\\src\\ERP.Application\\Modules\\Retentions\\UseCases\\RetentionIntent.cs",
                                                                     "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesLineCommercialRules.cs",
-                                                                    "backend\\src\\ERP.Application\\Modules\\Sales\\Services\\SalesOrderLineBuilder.cs",
-                                                                    "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDiscountUseCases.cs",
-                                                                    "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs"
+                                                                    "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs",
+                                                                    "backend\\src\\ERP.Architecture.Tests\\DecimalScalePredicateGuardrailTests.cs",
+                                                                    "backend\\src\\ERP.Architecture.Tests\\SriTaxCalculatorPurchasesBoundaryTests.cs",
+                                                                    "backend\\src\\ERP.Domain.Tests\\Common\\DecimalScaleTests.cs",
+                                                                    "backend\\src\\ERP.Domain.Tests\\Common\\SriTaxCalculatorComputeCharacterizationTests.cs",
+                                                                    "backend\\src\\ERP.Domain.Tests\\Common\\SriTaxCalculatorDocumentTests.cs",
+                                                                    "backend\\src\\ERP.Domain\\Common\\DecimalScale.cs",
+                                                                    "backend\\src\\ERP.Domain\\Common\\FiscalDocumentResult.cs",
+                                                                    "backend\\src\\ERP.Domain\\Common\\FiscalLineInput.cs",
+                                                                    "backend\\src\\ERP.Domain\\Common\\SriTaxCalculator.cs",
+                                                                    "backend\\src\\ERP.Domain\\Modules\\Accounting\\Entities\\JournalEntry.cs",
+                                                                    "backend\\src\\ERP.Domain\\Modules\\Finance\\Entities\\CustomerAdvance.cs",
+                                                                    "backend\\src\\ERP.Domain\\Modules\\Payables\\Entities\\AccountsPayable.cs",
+                                                                    "backend\\src\\ERP.Domain\\Modules\\Purchases\\Entities\\PurchaseCostDistribution.cs",
+                                                                    "backend\\src\\ERP.Domain\\Modules\\Purchases\\Entities\\PurchaseInvoiceDetail.cs",
+                                                                    "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesInvoicePayment.cs",
+                                                                    "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesReceivable.cs"
                                                                 ]
                                         }
                   }

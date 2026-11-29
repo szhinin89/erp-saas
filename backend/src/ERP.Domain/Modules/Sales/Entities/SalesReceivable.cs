@@ -122,7 +122,7 @@ public sealed class SalesReceivable
             );
         if (balance <= 0)
             throw new ArgumentException("El saldo pendiente debe ser mayor a cero.", nameof(balance));
-        if (decimal.Round(balance, TaxAmount) != balance)
+        if (!DecimalScale.Fits(balance, TaxAmount))
             throw new ArgumentException(
                 $"El saldo pendiente admite como máximo {TaxAmount} decimales.",
                 nameof(balance)

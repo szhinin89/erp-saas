@@ -236,7 +236,7 @@ public sealed class AccountsPayable
                 "El saldo pendiente debe ser mayor a cero.",
                 nameof(balance)
             );
-        if (decimal.Round(balance, FiscalPrecision.TaxAmount) != balance)
+        if (!DecimalScale.Fits(balance, FiscalPrecision.TaxAmount))
             throw new ArgumentException(
                 $"El saldo pendiente admite como máximo {FiscalPrecision.TaxAmount} decimales.",
                 nameof(balance)

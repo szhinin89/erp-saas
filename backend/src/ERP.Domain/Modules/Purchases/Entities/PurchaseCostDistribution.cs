@@ -47,9 +47,9 @@ public sealed class PurchaseCostDistribution : IMustHaveTenant
     /// <summary>Reemplaza importe y destinos; nunca suma sobre lo anterior. Devuelve false si no cambió.</summary>
     internal bool Apply(decimal amount, IReadOnlyList<(Guid LineId, decimal Amount)> allocations)
     {
-        if (amount <= 0 || amount != Math.Round(amount, FiscalPrecision.TaxAmount)
+        if (amount <= 0 || !DecimalScale.Fits(amount, FiscalPrecision.TaxAmount)
             || allocations.Count == 0 || allocations.Sum(a => a.Amount) != amount
-            || allocations.Any(a => a.Amount < 0 || a.Amount != Math.Round(a.Amount, FiscalPrecision.UnitCost))
+            || allocations.Any(a => a.Amount < 0 || !DecimalScale.Fits(a.Amount, FiscalPrecision.UnitCost))
             || allocations.Select(a => a.LineId).Distinct().Count() != allocations.Count)
             throw new DomainRuleViolationException("Las asignaciones deben conservar exactamente el monto distribuido.");
         if (Matches(amount, allocations)) return false;

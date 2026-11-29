@@ -275,8 +275,8 @@ public sealed class JournalEntry : AuditableEntity, ITenantScopedEntity, ICompan
         {
             if (l.Description?.Length > DescriptionMaxLength || l.Debit > 9999999999999999.99m
                 || l.Credit > 9999999999999999.99m
-                || Math.Round(l.Debit, decimals, MidpointRounding.AwayFromZero) != l.Debit
-                || Math.Round(l.Credit, decimals, MidpointRounding.AwayFromZero) != l.Credit)
+                || !DecimalScale.Fits(l.Debit, decimals)
+                || !DecimalScale.Fits(l.Credit, decimals))
                 throw new ArgumentException("Monto o descripción fuera de la precisión/capacidad contable.");
             return JournalEntryLine.Create(Id, TenantId, l.AccountId, l.Description, l.Debit, l.Credit, (short)index);
         }).ToList();

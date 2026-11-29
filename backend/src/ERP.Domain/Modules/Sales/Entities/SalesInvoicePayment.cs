@@ -8,9 +8,6 @@ public sealed class SalesInvoicePayment : IMustHaveTenant
     public const int NameMaxLen = 100;
     public const int ReferenceMaxLen = 100;
 
-    /// <summary>Escala de Amount/TenderedAmount — columnas numeric(18,2).</summary>
-    public const int AmountDecimals = 2;
-
     public Guid Id { get; private set; }
     public Guid TenantId { get; private set; }
     public Guid InvoiceId { get; private set; }
@@ -94,7 +91,7 @@ public sealed class SalesInvoicePayment : IMustHaveTenant
                 "El efectivo recibido debe ser mayor a cero.",
                 nameof(tenderedAmount)
             );
-        if (decimal.Round(tenderedAmount, AmountDecimals) != tenderedAmount)
+        if (!DecimalScale.Fits(tenderedAmount, FiscalPrecision.TaxAmount))
             throw new ArgumentException(
                 "El efectivo recibido admite como máximo 2 decimales.",
                 nameof(tenderedAmount)

@@ -1,5 +1,6 @@
 using ERP.Application.Common;
 using ERP.Application.Items.DTOs;
+using ERP.Domain.Common;
 using ERP.Domain.MasterData.Interfaces;
 using ERP.Domain.Modules.Items.Entities;
 using ERP.Domain.Modules.Items.Interfaces;
@@ -63,7 +64,7 @@ public sealed class ReplaceItemPackagingLevelsCommandValidator
                 l.RuleFor(x => x.Weight)
                     .Must(w =>
                         w is null
-                        || decimal.Round(w.Value, ItemPrecision.PackagingWeight) == w.Value
+                        || DecimalScale.Fits(w.Value, ItemPrecision.PackagingWeight)
                     )
                     .WithMessage(PackagingWeightScaleMessage);
                 l.RuleFor(x => x.BaseQuantity)

@@ -1,3 +1,4 @@
+using ERP.Domain.Common;
 using ERP.Domain.Modules.Purchases;
 using ERP.Domain.Modules.Purchases.Entities;
 using ERP.Domain.Modules.Purchases.Interfaces;
@@ -24,7 +25,7 @@ internal static class CreditNoteReturnLines
         if (
             inputs.Count == 0
             || inputs.Any(l =>
-                l.Quantity <= 0 || decimal.Round(l.Quantity, quantityDecimals) != l.Quantity
+                l.Quantity <= 0 || !DecimalScale.Fits(l.Quantity, quantityDecimals)
             )
         )
             // ERP-PRECISION-OPERATIONAL-05B: decimales de cantidad = quantityDecimals de la política.

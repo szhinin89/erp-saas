@@ -55,6 +55,7 @@ Gates/cierres: [STATUS](../../STATUS.md). Futuro: [ROADMAP](../ROADMAP.md).
 | [ADR-050](ADR-050-employees-v1-architecture.md) | ADR-050 — Empleados V1 (módulo técnico independiente): arquitectura aprobada; implementada (Empleados V1 CLOSED, ver [STATUS](../../STATUS.md)) |
 | [ADR-051](ADR-051-spa-v1.1-architecture.md) | ADR-051 — SPA V1.1: ACCEPTED / APROBADO; Spa planificado, no implementado, sin fases autorizadas |
 | [ADR-052](ADR-052-customer-advances-v1-architecture.md) | ADR-052 — Anticipos de Clientes V1: ACCEPTED / APROBADO (2026-11-26); implementación por fases, estado en [STATUS](../../STATUS.md) |
+| [ADR-053](ADR-053-sales-fiscal-calculation-engine.md) | ADR-053 — Cálculo fiscal de documentos de venta (criterio Eh, motor único `SriTaxCalculator`): arquitectura ACCEPTED / APROBADO (2026-11-29); validación fiscal pendiente; solo etapa 1 autorizada, estado en [STATUS](../../STATUS.md) |
 | [ADR-ERP](ADR-ERP-001-core-independence.md) | ADR-ERP-001 — ERP Core Independence |
 | [ADR-ERP](ADR-ERP-002-platform-separation.md) | ADR-ERP-002 — Platform Separation (frontera de integración) |
 

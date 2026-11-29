@@ -1,6 +1,6 @@
 ﻿{
-    "Generated":  "2026-11-28 21:48:53",
-    "FilesAnalyzed":  5179,
+    "Generated":  "2026-11-29 09:07:22",
+    "FilesAnalyzed":  5187,
     "SecretsFound":  80,
     "SecretFiles":  [
                         "backend\\src\\ERP.API\\Program.cs",

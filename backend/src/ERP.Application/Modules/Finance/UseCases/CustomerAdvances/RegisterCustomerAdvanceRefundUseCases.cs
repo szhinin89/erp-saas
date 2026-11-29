@@ -74,7 +74,7 @@ public sealed class RegisterCustomerAdvanceRefundCommandValidator
         RuleFor(x => x.CustomerAdvanceId).NotEmpty();
         RuleFor(x => x.Amount)
             .GreaterThan(0)
-            .Must(amount => decimal.Round(amount, FiscalPrecision.TaxAmount) == amount)
+            .Must(amount => DecimalScale.Fits(amount, FiscalPrecision.TaxAmount))
             .WithMessage("El monto excede la precisión monetaria permitida.");
         RuleFor(x => x.EffectiveDate).NotEmpty();
         RuleFor(x => x.PaymentMethodId).NotEmpty();

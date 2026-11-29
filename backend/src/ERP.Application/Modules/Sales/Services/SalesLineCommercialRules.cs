@@ -1,3 +1,4 @@
+using ERP.Domain.Common;
 using ERP.Domain.Configuration.Interfaces;
 
 namespace ERP.Application.Modules.Sales.Services;
@@ -45,7 +46,7 @@ internal static class SalesLineCommercialRules
     /// Se rechaza, nunca se redondea.
     /// </summary>
     public static string? QuantityScaleError(string label, decimal quantity, int quantityDecimals) =>
-        decimal.Round(quantity, quantityDecimals) != quantity
+        !DecimalScale.Fits(quantity, quantityDecimals)
             ? $"Línea '{label}': la cantidad admite hasta {quantityDecimals} decimales."
             : null;
 
@@ -56,7 +57,7 @@ internal static class SalesLineCommercialRules
     /// </summary>
     public static string? PercentageScaleError(string? label, decimal pct, int percentageDecimals)
     {
-        if (decimal.Round(pct, percentageDecimals) == pct)
+        if (DecimalScale.Fits(pct, percentageDecimals))
             return null;
         return label is null
             ? $"El descuento admite hasta {percentageDecimals} decimales."

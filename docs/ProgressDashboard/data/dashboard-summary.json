@@ -1,5 +1,5 @@
 ﻿{
-    "generated":  "2026-11-28 21:49:39",
+    "generated":  "2026-11-29 09:07:58",
     "source":  "dashboard-model-v12.json, completion-intelligence.json",
     "method":  {
                    "productionReadinessScore":  "avg(Architecture, ModuleHealth, Quality, Security, Dependencies) -- same formula analyze-completion.ps1 uses internally to derive its published band",

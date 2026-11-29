@@ -1624,7 +1624,7 @@ file static class SalesPaymentHelper
                     );
                 if (tendered <= 0)
                     return PaymentsBuildResult.Fail("El efectivo recibido debe ser mayor a cero.");
-                if (decimal.Round(tendered, SalesInvoicePayment.AmountDecimals) != tendered)
+                if (!DecimalScale.Fits(tendered, FiscalPrecision.TaxAmount))
                     return PaymentsBuildResult.Fail(
                         "El efectivo recibido admite como máximo 2 decimales."
                     );

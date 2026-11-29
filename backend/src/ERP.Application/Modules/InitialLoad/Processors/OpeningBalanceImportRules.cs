@@ -130,7 +130,7 @@ public static partial class OpeningBalanceImportRules
 
     /// <summary>Saldo ya validado (revalidación de Confirm): mismo rango y precisión que <see cref="ParseBalance"/>.</summary>
     public static bool IsValidBalance(decimal balance) =>
-        balance > 0 && balance <= MaxAmount && decimal.Round(balance, TaxAmount) == balance;
+        balance > 0 && balance <= MaxAmount && DecimalScale.Fits(balance, TaxAmount);
 
     /// <summary>Moneda obligatoria y solo USD: nunca se asume por omisión.</summary>
     public static string? ValidateCurrency(string? raw, OpeningBalanceImportKind kind, List<RowIssue> issues)

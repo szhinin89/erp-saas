@@ -1,5 +1,6 @@
 using ERP.Application.Common;
 using ERP.Application.Modules.Finance.DTOs;
+using ERP.Domain.Common;
 using ERP.Domain.Modules.Finance.Entities;
 using ERP.Domain.Modules.Finance.Enums;
 using ERP.Domain.Modules.Finance.Interfaces;
@@ -27,7 +28,7 @@ public static class InstallmentPercentageRules
         this IRuleBuilder<T, decimal> ruleBuilder
     ) =>
         ruleBuilder
-            .Must(v => decimal.Round(v, CreditTermsPrecision.InstallmentPercentage) == v)
+            .Must(v => DecimalScale.Fits(v, CreditTermsPrecision.InstallmentPercentage))
             .WithMessage(ScaleMessage);
 }
 

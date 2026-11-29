@@ -1,12 +1,12 @@
 ﻿{
-    "timestamp":  "2026-11-28 09:03:35",
+    "timestamp":  "2026-11-29 09:09:51",
     "totalChecks":  109,
     "passed":  107,
     "failed":  2,
     "criticalErrors":  0,
     "warnings":  2,
     "score":  98.2,
-    "tiempoMs":  5981,
+    "tiempoMs":  3757,
     "metodo":  "Checks 1/2/12 (existencia/JSON valido/no vacio) aplicados a las 25 fuentes que consume render-dashboard.ps1. Checks 3-11 (claves obligatorias, duplicados, referencias rotas, modulos vs codigo fuente, rangos 0-100, estados conocidos, fechas, nulls) aplicados solo a los 6 datasets con esquema de modulo verificado (modules-status.json/architecture-governance.json/roadmap.json/blockers.json/architecture-dependencies.json/module-coverage-audit.json) mas explorer-index.json como referencia de codigo fuente real. Score = 100 * passed / totalChecks.",
     "errores":  [
 
@@ -34,7 +34,7 @@
                                 "check":  "12. No vacio: dashboard-model-v12.json",
                                 "ok":  true,
                                 "severity":  "Critica",
-                                "detail":  "OK (144477 bytes)"
+                                "detail":  "OK (145837 bytes)"
                             },
                             {
                                 "check":  "2. JSON valido: dashboard-model-v12.json",
@@ -178,7 +178,7 @@
                                 "check":  "12. No vacio: features.json",
                                 "ok":  true,
                                 "severity":  "Critica",
-                                "detail":  "OK (130316 bytes)"
+                                "detail":  "OK (131104 bytes)"
                             },
                             {
                                 "check":  "2. JSON valido: features.json",
@@ -202,7 +202,7 @@
                                 "check":  "12. No vacio: processes.json",
                                 "ok":  true,
                                 "severity":  "Critica",
-                                "detail":  "OK (7207 bytes)"
+                                "detail":  "OK (7221 bytes)"
                             },
                             {
                                 "check":  "2. JSON valido: processes.json",
@@ -226,7 +226,7 @@
                                 "check":  "12. No vacio: tasks.json",
                                 "ok":  true,
                                 "severity":  "Critica",
-                                "detail":  "OK (122499 bytes)"
+                                "detail":  "OK (122899 bytes)"
                             },
                             {
                                 "check":  "2. JSON valido: tasks.json",
@@ -322,7 +322,7 @@
                                 "check":  "12. No vacio: completion-intelligence.json",
                                 "ok":  true,
                                 "severity":  "Critica",
-                                "detail":  "OK (2995 bytes)"
+                                "detail":  "OK (2996 bytes)"
                             },
                             {
                                 "check":  "2. JSON valido: completion-intelligence.json",
@@ -370,7 +370,7 @@
                                 "check":  "12. No vacio: explorer-index.json",
                                 "ok":  true,
                                 "severity":  "Critica",
-                                "detail":  "OK (2505431 bytes)"
+                                "detail":  "OK (2515315 bytes)"
                             },
                             {
                                 "check":  "2. JSON valido: explorer-index.json",
@@ -418,7 +418,7 @@
                                 "check":  "12. No vacio: dependencies.json",
                                 "ok":  true,
                                 "severity":  "Critica",
-                                "detail":  "OK (227396 bytes)"
+                                "detail":  "OK (227391 bytes)"
                             },
                             {
                                 "check":  "2. JSON valido: dependencies.json",
@@ -442,7 +442,7 @@
                                 "check":  "12. No vacio: critical-path.json",
                                 "ok":  true,
                                 "severity":  "Critica",
-                                "detail":  "OK (184245 bytes)"
+                                "detail":  "OK (184404 bytes)"
                             },
                             {
                                 "check":  "2. JSON valido: critical-path.json",
@@ -466,7 +466,7 @@
                                 "check":  "12. No vacio: release-simulation.json",
                                 "ok":  true,
                                 "severity":  "Critica",
-                                "detail":  "OK (10244 bytes)"
+                                "detail":  "OK (10245 bytes)"
                             },
                             {
                                 "check":  "2. JSON valido: release-simulation.json",
@@ -490,7 +490,7 @@
                                 "check":  "12. No vacio: recommendations.json",
                                 "ok":  true,
                                 "severity":  "Critica",
-                                "detail":  "OK (23312 bytes)"
+                                "detail":  "OK (23314 bytes)"
                             },
                             {
                                 "check":  "2. JSON valido: recommendations.json",

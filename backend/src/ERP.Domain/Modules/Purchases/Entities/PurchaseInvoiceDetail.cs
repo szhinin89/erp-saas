@@ -445,14 +445,14 @@ public sealed class PurchaseInvoiceDetail : IMustHaveTenant
     {
         EnsureNotFrozen();
         if (PurchaseReceptionLineId is null || ItemId is null || subtotal < 0 || discount < 0
-            || discount > subtotal || subtotal != Math.Round(subtotal, FiscalPrecision.TaxAmount)
-            || discount != Math.Round(discount, FiscalPrecision.TaxAmount)
+            || discount > subtotal || !DecimalScale.Fits(subtotal, FiscalPrecision.TaxAmount)
+            || !DecimalScale.Fits(discount, FiscalPrecision.TaxAmount)
             || taxes.Count == 0 || taxes.Count(t => t.TaxCode == VatSriTaxCode) != 1
             || taxes.GroupBy(t => t.TaxCode).Any(g => g.Count() != 1)
             || taxes.Any(t => t.PurchaseInvoiceDetailId != Id || t.TenantId != TenantId
                 || t.Source != PurchaseTaxSource.XmlAllocation || t.PurchaseReceptionLineTaxId is null
-                || t.TaxableBase < 0 || t.TaxableBase != Math.Round(t.TaxableBase, FiscalPrecision.TaxAmount)
-                || t.TaxAmount != Math.Round(t.TaxAmount, FiscalPrecision.TaxAmount)))
+                || t.TaxableBase < 0 || !DecimalScale.Fits(t.TaxableBase, FiscalPrecision.TaxAmount)
+                || !DecimalScale.Fits(t.TaxAmount, FiscalPrecision.TaxAmount)))
             throw new DomainRuleViolationException("La asignación XML es inválida o contiene impuestos duplicados.");
         XmlAllocatedSubtotal = subtotal;
         DiscountAmount = discount;

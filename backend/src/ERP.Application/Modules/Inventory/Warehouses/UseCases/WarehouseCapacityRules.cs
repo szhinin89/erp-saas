@@ -1,3 +1,4 @@
+using ERP.Domain.Common;
 using ERP.Domain.Modules.Inventory.Entities;
 using FluentValidation;
 
@@ -17,6 +18,6 @@ public static class WarehouseCapacityRules
         this IRuleBuilder<T, decimal?> ruleBuilder
     ) =>
         ruleBuilder
-            .Must(v => v is null || decimal.Round(v.Value, WarehousePrecision.Capacity) == v.Value)
+            .Must(v => v is null || DecimalScale.Fits(v.Value, WarehousePrecision.Capacity))
             .WithMessage(ScaleMessage);
 }

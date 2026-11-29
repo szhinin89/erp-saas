@@ -1,8 +1,8 @@
 ﻿{
-    "Generated":  "2026-11-28 21:48:14",
+    "Generated":  "2026-11-29 09:06:53",
     "Backend":  {
                     "TestProjects":  5,
-                    "TestFiles":  999,
+                    "TestFiles":  1004,
                     "Projects":  [
                                      {
                                          "Project":  "ERP.API.Tests",
@@ -17,12 +17,12 @@
                                      {
                                          "Project":  "ERP.Architecture.Tests",
                                          "Path":  "backend\\src\\ERP.Architecture.Tests",
-                                         "TestFiles":  34
+                                         "TestFiles":  36
                                      },
                                      {
                                          "Project":  "ERP.Domain.Tests",
                                          "Path":  "backend\\src\\ERP.Domain.Tests",
-                                         "TestFiles":  134
+                                         "TestFiles":  137
                                      },
                                      {
                                          "Project":  "ERP.Infrastructure.Tests",

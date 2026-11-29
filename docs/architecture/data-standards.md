@@ -46,6 +46,10 @@ Una sola política de precisión, leída siempre como `EffectivePrecisionPolicyD
 - Redondeo funcional: `Math.Round(valor, política.<Campo>Decimals, MidpointRounding.AwayFromZero)`, sin
   helpers ni escalas literales paralelas. Cálculo, comparación con cero y validación de signo usan la
   misma precisión.
+- Validación de escala: predicado único `DecimalScale.Fits(valor, dígitos)` (`ERP.Domain/Common`); los dígitos
+  vienen de la fuente oficial del campo y un valor fuera de escala se rechaza, nunca se redondea. Cada consumidor
+  conserva su propio rechazo (mensaje, excepción o resultado). Gate: `DecimalScalePredicateGuardrailTests` rechaza
+  `Round(x, d) ==/!= x` fuera de la primitiva.
 - **Domain**: solo `decimal`/`int`/`long` — prohibido string monetario.
 - **Infrastructure**: `CultureInfo.InvariantCulture` obligatorio en todo parsing.
 - **API**: JSON numbers nativos — prohibido strings numéricos.

@@ -25,10 +25,12 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
 
 ## B. Incidencias técnicas y deuda
 
-- SALES-OPERATIONAL-PRECISION-01 (IMPLEMENTADO 2026-11-28; gate funcional y documental aprobado por el
-  propietario; pendiente commit y **su propio CI**; independiente de PEDIDOS-VENTA-V1 y de CI #1259):
-  Facturación rechaza cantidad y % de descuento (línea y global) fuera de la escala de `CompanyPrecisionPolicy`,
-  con la regla compartida con Órdenes de Venta. Evidencia en [STATUS](../../STATUS.md).
+- SALES-PRICE-TAX-ROUNDING-CONSISTENCY-01 ([ADR-053](../decisions/ADR-053-sales-fiscal-calculation-engine.md),
+  arquitectura aprobada 2026-11-29; etapa 1 IMPLEMENTADA y aprobada, commit local pendiente de push y CI; abierto
+  hasta completar etapas y validación fiscal): etapas 2–9 (Facturación, Pedidos, Devoluciones, XML,
+  RIDE/Contabilidad, buscador/Pricing/frontend, validación fiscal oficial, documentación) **sin autorización**;
+  pendientes de decisión del propietario: liquidación de NC con precio derivado (§7), columnas de foto y datos
+  históricos (§8). Evidencia en [STATUS](../../STATUS.md).
 - Incidencia Redis #1171: intento 1 FAILURE, intento 2 SUCCESS sobre el mismo SHA, confirmados por API; causa pendiente de diagnóstico independiente. Detalle en [STATUS](../../STATUS.md).
 - Incidencias sin causa confirmada (PENDING de diagnóstico): `Test8_D` (`OriginFinalized`), intermitencia
   contractual OpenAPI y facturas 010–013 del 01/11 con error del SRI en Recepción de Pruebas. Registros en

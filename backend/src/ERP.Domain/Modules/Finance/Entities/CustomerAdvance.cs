@@ -577,7 +577,7 @@ internal static class CustomerAdvanceGuards
     {
         if (amount <= 0)
             throw new ArgumentException("El monto debe ser mayor a cero.", paramName);
-        if (decimal.Round(amount, FiscalPrecision.TaxAmount) != amount)
+        if (!DecimalScale.Fits(amount, FiscalPrecision.TaxAmount))
             throw new ArgumentException(
                 "El monto excede la precisión monetaria permitida.",
                 paramName
