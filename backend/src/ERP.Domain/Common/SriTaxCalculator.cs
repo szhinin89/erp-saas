@@ -9,8 +9,9 @@ namespace ERP.Domain.Common;
 /// FiscalPrecision) because it is a cross-module authority shared by Sales and Purchases — neither
 /// module owns it. Every tax rule exists once, as a private primitive reused by both entry points:
 /// percentage tax = base × rate/100 (<see cref="ApplyPercentage"/>), IVA base = base + ICE
-/// (<see cref="VatBase"/>), specific tax = unit value × base units, and the fiscal rounding of a
-/// definitive amount (<see cref="RoundFiscal"/>).
+/// (<see cref="VatBase"/>), specific tax = unit value × base units. Definitive amounts are rounded with
+/// the canonical form of data-standards.md (Math.Round with FiscalPrecision.TaxAmount and
+/// MidpointRounding.AwayFromZero), without a rounding helper.
 /// <list type="bullet">
 /// <item><see cref="Compute"/> — contract consumed by Purchases (PurchaseInvoiceDetail,
 /// PurchaseCreditNote) to record the supplier's fiscal values from an already declared base. Unchanged
@@ -31,9 +32,19 @@ public static class SriTaxCalculator
         decimal iceRate
     )
     {
-        var ice = iceRate > 0 ? RoundFiscal(ApplyPercentage(taxableBase, iceRate)) : 0m;
-        var vat = vatRate > 0 ? RoundFiscal(ApplyPercentage(VatBase(taxableBase, ice), vatRate)) : 0m;
-        return (ice, vat, RoundFiscal(taxableBase + ice + vat));
+        var ice =
+            iceRate > 0
+                ? Math.Round(ApplyPercentage(taxableBase, iceRate), FiscalPrecision.TaxAmount, MidpointRounding.AwayFromZero)
+                : 0m;
+        var vat =
+            vatRate > 0
+                ? Math.Round(
+                    ApplyPercentage(VatBase(taxableBase, ice), vatRate),
+                    FiscalPrecision.TaxAmount,
+                    MidpointRounding.AwayFromZero
+                )
+                : 0m;
+        return (ice, vat, Math.Round(taxableBase + ice + vat, FiscalPrecision.TaxAmount, MidpointRounding.AwayFromZero));
     }
 
     /// <summary>
@@ -131,9 +142,6 @@ public static class SriTaxCalculator
 
     private static decimal VatBase(decimal taxableBase, decimal iceAmount) => taxableBase + iceAmount;
 
-    private static decimal RoundFiscal(decimal amount) =>
-        Math.Round(amount, FiscalPrecision.TaxAmount, MidpointRounding.AwayFromZero);
-
     private static decimal FloorFiscal(decimal amount) => decimal.Floor(amount / FiscalUnit) * FiscalUnit;
 
     private static decimal FiscalUnitOf(int decimals)
@@ -207,7 +215,14 @@ public static class SriTaxCalculator
             null,
             ApplyPercentage(VatBase(exactBase, ice?.Exact ?? 0m), line.Vat.Rate)
         );
-        return new ExactLine(n, RoundFiscal(gross), RoundFiscal(exactBase), vat, ice, irbpnr);
+        return new ExactLine(
+            n,
+            Math.Round(gross, FiscalPrecision.TaxAmount, MidpointRounding.AwayFromZero),
+            Math.Round(exactBase, FiscalPrecision.TaxAmount, MidpointRounding.AwayFromZero),
+            vat,
+            ice,
+            irbpnr
+        );
     }
 
     private static ExactTax? ToExactSpecialTax(
@@ -279,7 +294,11 @@ public static class SriTaxCalculator
                     $"El impuesto {first.TaxCode} con código '{group.Key}' tiene tarifas distintas en el mismo documento."
                 );
 
-            var amount = RoundFiscal(members.Sum(m => m.Tax!.Exact));
+            var amount = Math.Round(
+                members.Sum(m => m.Tax!.Exact),
+                FiscalPrecision.TaxAmount,
+                MidpointRounding.AwayFromZero
+            );
             groups.Add(
                 new TaxGroup(first, amount, Allocate(members.Select(m => (m.Line.LineNumber, m.Tax!.Exact)).ToList(), amount))
             );

@@ -1,6 +1,6 @@
 ﻿{
     "source":  "docs/ProgressDashboard/data/architecture-progress-source.json",
-    "generated":  "2026-11-29 09:07:28",
+    "generated":  "2026-11-30 15:08:20",
     "extractionMethod":  "Direct load of architecture-progress-source.json (structured data, no HTML parsing), replicating PROGRESS.html\u0027s own calcPhase/calcStage/calcGlobal/countByStatus/findPhase formulas. No JavaScript executed; no data fabricated.",
     "global":  {
                    "totalTasks":  387,

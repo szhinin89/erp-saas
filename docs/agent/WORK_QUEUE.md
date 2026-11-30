@@ -26,8 +26,9 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
 ## B. Incidencias técnicas y deuda
 
 - SALES-PRICE-TAX-ROUNDING-CONSISTENCY-01 ([ADR-053](../decisions/ADR-053-sales-fiscal-calculation-engine.md),
-  arquitectura aprobada 2026-11-29; etapa 1 IMPLEMENTADA y aprobada, commit local pendiente de push y CI; abierto
-  hasta completar etapas y validación fiscal): etapas 2–9 (Facturación, Pedidos, Devoluciones, XML,
+  arquitectura aprobada 2026-11-29; etapa 1 IMPLEMENTADA y aprobada, publicada en `2150c3596`; **CI #1261 FAILURE**
+  por `B-PREC-round-helper` (helper `RoundFiscal`), corregido localmente y pendiente de nuevo CI; abierto hasta
+  completar etapas y validación fiscal): etapas 2–9 (Facturación, Pedidos, Devoluciones, XML,
   RIDE/Contabilidad, buscador/Pricing/frontend, validación fiscal oficial, documentación) **sin autorización**;
   pendientes de decisión del propietario: liquidación de NC con precio derivado (§7), columnas de foto y datos
   históricos (§8). Evidencia en [STATUS](../../STATUS.md).

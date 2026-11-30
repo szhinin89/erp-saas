@@ -188,7 +188,7 @@ Aplicar únicamente los checks correspondientes al cambio:
 |---|---|
 | Backend | `dotnet test` de los proyectos/filtros afectados; PostgreSQL real para los casos del flujo por fase |
 | Frontend | Desde `frontend/`: `npm run lint`, `npx tsc -b`, `npm run build` |
-| Arquitectura/código | Desde `frontend/`: `npm run architecture:check` (ratchet oficial) **y**, desde la raíz, `tools/architecture/check-architecture-guardrails.ps1 -SkipFrontendChunk` (límites PR-1–PR-10, handlers; mismo paso que CI). Antes de commitear: `tools/architecture/check-staged-guardrails.ps1` (Stack Audit + Architecture guardrails) sobre el contenido en staging |
+| Arquitectura/código | **Toda entrega con cambios de código ejecuta ambos controles; son obligatorios y complementarios, ninguno sustituye al otro:** desde `frontend/`, `npm run architecture:check` (ratchet oficial: `run-all.mjs` con todos los checks registrados, p. ej. `backend-precision`) **y**, desde la raíz, `tools/architecture/check-architecture-guardrails.ps1 -SkipFrontendChunk` (límites PR-1–PR-10, handlers; mismo paso que CI). Antes de commitear, además: `tools/architecture/check-staged-guardrails.ps1` (Stack Audit + Architecture guardrails sobre el contenido en staging; no ejecuta `run-all.mjs`) |
 | Solo documentación | `node tools/architecture/run-all.mjs --only documentation`, referencias modificadas y `git diff --check`; sin pruebas funcionales |
 
 Pruebas focales y gate del propietario: [flujo por fase](#flujo-obligatorio-del-agente-por-fase).

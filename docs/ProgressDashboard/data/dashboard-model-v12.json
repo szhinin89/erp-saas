@@ -1,7 +1,7 @@
 ﻿{
-    "Generated":  "2026-11-29 09:07:27",
+    "Generated":  "2026-11-30 15:08:19",
     "EngineeringScore":  {
-                             "Generated":  "2026-11-29 09:07:23",
+                             "Generated":  "2026-11-30 15:08:14",
                              "Architecture":  100,
                              "ModuleHealth":  79.82,
                              "Quality":  45.65,
@@ -10,7 +10,7 @@
                              "Overall":  68.28
                          },
     "QualityGate":  {
-                        "Generated":  "2026-11-29 09:07:26",
+                        "Generated":  "2026-11-30 15:08:18",
                         "Status":  "RED",
                         "EngineeringScore":  68.28,
                         "Warnings":  [
@@ -24,8 +24,8 @@
                                       ]
                     },
     "Trend":  {
-                  "Generated":  "2026-11-29 09:07:26",
-                  "Snapshots":  61,
+                  "Generated":  "2026-11-30 15:08:17",
+                  "Snapshots":  62,
                   "History":  [
                                   {
                                       "Date":  "2026-07-15 20:38:00",
@@ -392,6 +392,12 @@
                                       "File":  "dashboard-2026-11-29-0907-v2.json",
                                       "Score":  68.28,
                                       "Method":  "git-tracked-v1"
+                                  },
+                                  {
+                                      "Date":  "2026-11-30 15:08:15",
+                                      "File":  "dashboard-2026-11-30-1508-v2.json",
+                                      "Score":  68.28,
+                                      "Method":  "git-tracked-v1"
                                   }
                               ],
                   "MethodologyChanges":  [
@@ -751,7 +757,7 @@
                    "Count":  38
                },
     "Security":  {
-                     "Generated":  "2026-11-29 09:07:22",
+                     "Generated":  "2026-11-30 15:08:12",
                      "FilesAnalyzed":  5187,
                      "SecretsFound":  80,
                      "SecretFiles":  [
@@ -874,7 +880,7 @@
                      "Warnings":  109
                  },
     "TechnicalDebt":  {
-                          "Generated":  "2026-11-29 09:07:13",
+                          "Generated":  "2026-11-30 15:07:57",
                           "FilesAnalyzed":  5180,
                           "TODO":  52,
                           "FIXME":  0,
@@ -2033,7 +2039,7 @@
                           "CriticalFindings":  8
                       },
     "Architecture":  {
-                         "Generated":  "2026-11-29 09:06:56",
+                         "Generated":  "2026-11-30 15:06:09",
                          "Layers":  {
                                         "Domain":  {
                                                        "Files":  758
@@ -2059,7 +2065,7 @@
                                         ]
                      },
     "Dependencies":  {
-                         "Generated":  "2026-11-29 09:07:01",
+                         "Generated":  "2026-11-30 15:06:50",
                          "Violations":  [
 
                                         ],

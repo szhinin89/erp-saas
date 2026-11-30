@@ -1,10 +1,29 @@
 # Project Status
 
+## CI-1261 — B-PREC-round-helper en `SriTaxCalculator`: CORREGIDO localmente, pendiente de nuevo CI (2026-11-30)
+
+**CI #1261 FAILURE** ([ejecución](https://github.com/szhinin89/erp-saas/actions/runs/46271733712)) sobre
+`2150c35960b389740a2c689270da4b105e640302` (etapa 1 de ADR-053), confirmado por el propietario en GitHub:
+`[FAIL] backend-precision (0 historical, 1 new)`, `backend/src/ERP.Domain/Common/SriTaxCalculator.cs:134`.
+**Causa raíz:** `B-PREC-round-helper` — el helper privado `RoundFiscal` contradecía
+[data-standards.md](docs/architecture/data-standards.md#backend) (redondeo funcional con `Math.Round` directo, sin
+helpers). No se detectó localmente porque solo se ejecutaron `check-architecture-guardrails.ps1` y
+`check-staged-guardrails.ps1`, que no ejecutan `run-all.mjs`; [enforcement](docs/architecture/enforcement.md#tests-pre-merge)
+precisa ahora que ambos controles son obligatorios y complementarios.
+**Corrección:** helper eliminado; sus 6 usos redondean con
+`Math.Round(…, FiscalPrecision.TaxAmount, MidpointRounding.AwayFromZero)` en los mismos puntos; criterio Eh y
+`Compute` sin cambios. Guardrails y regla sin cambios ni excepciones.
+**Validación local:** `run-all.mjs --only backend-precision` PASS; `npm run architecture:check` (paso del CI) 199/199 y
+0 violaciones nuevas; build `ERP.slnx` 0 errores; `ERP.Domain.Tests` Common/Purchases/Sales 611/611;
+`ERP.Application.Tests` Purchases 521/521; `ERP.Architecture.Tests` relacionadas 18/18; `git diff --check` OK.
+Commit local sin push; **pendiente de nuevo CI**.
+
 ## SALES-PRICE-TAX-ROUNDING-CONSISTENCY-01 — ADR-053 APROBADO (arquitectura); etapa 1 (motor de dominio) IMPLEMENTADA, gate aprobado, pendiente de validación CI (2026-11-29)
 
 **Abierto:** ADR-053 y este trabajo siguen abiertos hasta completar las etapas 2–9 y la validación fiscal; la
-funcionalidad integral no está completada. Etapa 1 aprobada por el propietario; commit local sin push, pendiente de
-su CI. Dashboard regenerado una sola vez en ese commit con la metodología `git-tracked-v1`.
+funcionalidad integral no está completada. Etapa 1 aprobada por el propietario y publicada en `2150c3596`;
+**CI #1261 FAILURE** por `B-PREC-round-helper`, corregido en un commit posterior pendiente de CI (entrada CI-1261).
+Dashboard regenerado una sola vez en cada commit con la metodología `git-tracked-v1`.
 
 [ADR-053](docs/decisions/ADR-053-sales-fiscal-calculation-engine.md) aprobado por el propietario: criterio Eh
 (precisión interna exacta, IVA consolidado por código y tarifa sobre bases exactas, un redondeo fiscal por importe

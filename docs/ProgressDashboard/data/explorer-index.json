@@ -1,5 +1,5 @@
 ﻿{
-    "generated":  "2026-11-29 09:08:05",
+    "generated":  "2026-11-30 15:09:18",
     "source":  "modules.json, features.json, processes.json, tasks.json, domains.json, dependencies.json, critical-path.json, impact.json, dashboard-model-v12.json, completion-intelligence.json, git log",
     "method":  {
                    "changeRiskFormula":  "riskScore = (100-score)*0.25 + min(coupling,20)/20*100*0.20 + min(largeFilesCount,10)/10*100*0.15 + RiskCategoryScore(impact.json risk: LOW=10/MEDIUM=40/HIGH=70/CRITICAL=100)*0.25 + min(transitiveDependents,15)/15*100*0.10 + (busFactor\u003c=1 ? 100 : 0)*0.05 -- bands: \u003c20 Safe, \u003c40 Low Risk, \u003c60 Medium Risk, \u003c80 High Risk, \u003e=80 Critical",
@@ -632,7 +632,7 @@
                         "frontend":  70,
                         "filesScanned":  26,
                         "busFactor":  1,
-                        "lastEvidenceDate":  "2026-10-28",
+                        "lastEvidenceDate":  "2026-11-29",
                         "featuresCount":  6,
                         "featureNames":  [
                                              "Accounts Payable",
@@ -1606,7 +1606,7 @@
                         "frontend":  70,
                         "filesScanned":  54,
                         "busFactor":  1,
-                        "lastEvidenceDate":  "2026-11-12",
+                        "lastEvidenceDate":  "2026-11-29",
                         "featuresCount":  18,
                         "featureNames":  [
                                              "Create Company",
@@ -3682,7 +3682,7 @@
                         "frontend":  70,
                         "filesScanned":  118,
                         "busFactor":  2,
-                        "lastEvidenceDate":  "2026-11-28",
+                        "lastEvidenceDate":  "2026-11-29",
                         "featuresCount":  25,
                         "featureNames":  [
                                              "Get Daily Sales Report",
@@ -4424,7 +4424,7 @@
                         "frontend":  70,
                         "filesScanned":  80,
                         "busFactor":  1,
-                        "lastEvidenceDate":  "2026-11-06",
+                        "lastEvidenceDate":  "2026-11-29",
                         "featuresCount":  25,
                         "featureNames":  [
                                              "Add Item Variant",
@@ -4976,7 +4976,7 @@
                         "frontend":  70,
                         "filesScanned":  161,
                         "busFactor":  1,
-                        "lastEvidenceDate":  "2026-11-27",
+                        "lastEvidenceDate":  "2026-11-29",
                         "featuresCount":  34,
                         "featureNames":  [
                                              "Batch Download Purchase Reception Xml",
@@ -6502,7 +6502,7 @@
                         "frontend":  70,
                         "filesScanned":  37,
                         "busFactor":  1,
-                        "lastEvidenceDate":  "2026-11-04",
+                        "lastEvidenceDate":  "2026-11-29",
                         "featuresCount":  8,
                         "featureNames":  [
                                              "Generate Retention Ride Pdf",
@@ -7548,7 +7548,7 @@
                         "frontend":  70,
                         "filesScanned":  117,
                         "busFactor":  1,
-                        "lastEvidenceDate":  "2026-11-12",
+                        "lastEvidenceDate":  "2026-11-29",
                         "featuresCount":  36,
                         "featureNames":  [
                                              "Create Inventory Adjustment Reason",
@@ -8111,7 +8111,7 @@
                         "frontend":  70,
                         "filesScanned":  55,
                         "busFactor":  1,
-                        "lastEvidenceDate":  "2026-11-27",
+                        "lastEvidenceDate":  "2026-11-29",
                         "featuresCount":  11,
                         "featureNames":  [
                                              "Credit Terms",
@@ -12513,7 +12513,7 @@
                         "frontend":  70,
                         "filesScanned":  99,
                         "busFactor":  1,
-                        "lastEvidenceDate":  "2026-11-13",
+                        "lastEvidenceDate":  "2026-11-29",
                         "featuresCount":  11,
                         "featureNames":  [
                                              "Cancel Import Batch",
@@ -14249,7 +14249,7 @@
                         "frontend":  70,
                         "filesScanned":  137,
                         "busFactor":  1,
-                        "lastEvidenceDate":  "2026-11-27",
+                        "lastEvidenceDate":  "2026-11-29",
                         "featuresCount":  6,
                         "featureNames":  [
                                              "Accounting Periods",
