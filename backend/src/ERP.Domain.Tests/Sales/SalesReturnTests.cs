@@ -26,18 +26,7 @@ public sealed class SalesReturnTests
         );
 
     private static SalesReturnDetail CreateLine(decimal quantity = 2m, decimal unitPrice = 10m) =>
-        SalesReturnDetail.Create(
-            Guid.NewGuid(),
-            TenantId,
-            Guid.NewGuid(),
-            "Producto de prueba",
-            quantity,
-            unitPrice,
-            discountPct: 0m,
-            vatCode: "2",
-            vatRate: 15m,
-            uomCode: "UNIT"
-        );
+        SalesTestReturnLines.Return(Guid.NewGuid(), TenantId, quantity, unitPrice, "4", 15m);
 
     private static SalesReturnRefundAllocation CreateAllocation(
         SalesReturn salesReturn,
@@ -222,19 +211,16 @@ public sealed class SalesReturnTests
     {
         // TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.3, Subfase 5D-4)
         var salesReturn = CreateDraft();
-        var line = CreateLine(quantity: 2m, unitPrice: 10m); // Subtotal=20, VAT=3
-        line.ReplaceTaxes([
-            SalesReturnDetailTax.Create(
-                line.Id,
-                TenantId,
-                "5",
-                "5001",
-                "IRBPNR",
-                0.02m,
-                ERP.Domain.Modules.SriCatalogs.Enums.SriTaxCalculationType.Specific,
-                0.24m
-            ),
-        ]);
+        var original = SalesInvoiceDetail.Create(Guid.NewGuid(), TenantId, "Botella", 2m, 10m, "4", "UNIT");
+        original.ApplyTaxes("4", 15m, "IVA 15%", null, 0m, null);
+        original.ApplyIrbpnr(
+            "5001",
+            "IRBPNR",
+            ERP.Domain.Modules.SriCatalogs.Enums.SriTaxCalculationType.Specific,
+            0.12m
+        );
+        SalesInvoiceDetail.CalculateDocument([original], SalesTestFiscalScale.Maximum);
+        var line = SalesTestReturnLines.Return(Guid.NewGuid(), TenantId, original, 2m); // Subtotal=20, VAT=3, IRBPNR=0.24
         salesReturn.AddLine(line, UserId);
         salesReturn.AddRefundAllocation(CreateAllocation(salesReturn, 23.24m), UserId);
 

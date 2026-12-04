@@ -1,16 +1,15 @@
 using ERP.Domain.Common;
-using ERP.Domain.Exceptions;
 using ERP.Domain.Modules.Purchases;
 using ERP.Domain.Modules.SriCatalogs.Enums;
 
 namespace ERP.Domain.Modules.Sales.Entities;
 
 /// <summary>
-/// Línea de una <see cref="SalesReturn"/>. Hereda el snapshot fiscal (VAT/ICE/precio unitario) de
-/// la línea de factura original congelada — nunca resuelve impuestos contra el ítem vigente
-/// (Infraestructura CLOSED — Configuración Tributaria). Los montos se calculan una única vez, al
-/// crear la línea, con la misma fórmula que <c>SalesInvoiceDetail</c> pero aplicada a la cantidad
-/// devuelta — no es un prorrateo del total de la factura.
+/// Línea de una <see cref="SalesReturn"/>. Hereda el snapshot (producto, presentación, precio,
+/// códigos y tarifas) de la línea de factura original — nunca resuelve impuestos contra el ítem
+/// vigente (Infraestructura CLOSED — Configuración Tributaria). Sus importes (descuento, base e
+/// impuestos) se asignan del saldo pendiente de la línea original (ADR-053 §15,
+/// <see cref="SriTaxCalculator.AllocatePending"/>): nunca se recalculan desde cantidad × precio.
 /// </summary>
 public sealed class SalesReturnDetail : IMustHaveTenant
 {
@@ -53,18 +52,12 @@ public sealed class SalesReturnDetail : IMustHaveTenant
     public decimal VatAmount { get; private set; }
 
     // ── ICE — TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.3, Fase 3) ────────
-    // Legacy compatibility mirror: solo lectura, derivados de _taxes — mismo patrón exacto que
-    // IrbpnrCode/IrbpnrRate/IrbpnrAmount (abajo). Nunca se escriben directamente; Create() escribe
-    // únicamente a _taxes.
+    // Solo lectura, derivados de _taxes — mismo patrón que IrbpnrCode/IrbpnrRate/IrbpnrAmount.
     public string? IceCode => _taxes.FirstOrDefault(t => t.TaxCode == IceSriTaxCode)?.TaxRateCode;
     public decimal IceRate => _taxes.FirstOrDefault(t => t.TaxCode == IceSriTaxCode)?.Rate ?? 0m;
     public decimal IceAmount => _taxes.Where(t => t.TaxCode == IceSriTaxCode).Sum(t => t.TaxAmount);
 
-    /// <summary>
-    /// TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.3, Subfase 5D-3) — heredado de la línea de factura
-    /// original. Para <c>Specific</c>, <see cref="IceAmount"/> se fija al monto ya prorrateado por
-    /// Application (fracción de cantidad) — nunca recalculado desde una tarifa porcentual.
-    /// </summary>
+    /// <summary>Tipo de cálculo del ICE heredado de la línea de factura original.</summary>
     public SriTaxCalculationType IceCalculationType =>
         _taxes.FirstOrDefault(t => t.TaxCode == IceSriTaxCode)?.CalculationType
         ?? SriTaxCalculationType.Percentage;
@@ -86,248 +79,161 @@ public sealed class SalesReturnDetail : IMustHaveTenant
     public decimal IrbpnrAmount =>
         _taxes.Where(t => t.TaxCode == IrbpnrSriTaxCode).Sum(t => t.TaxAmount);
 
-    // ── Calculated (NOT persisted) ──────────────────────────────────────
-    public decimal LineSubtotal => Quantity * UnitPrice;
-    public decimal TaxableBase =>
-        Math.Round(
-            LineSubtotal - DiscountAmount,
-            FiscalPrecision.TaxAmount,
-            MidpointRounding.AwayFromZero
+    // ── Importes definitivos (ADR-053 §15) ──────────────────────────────
+    /// <summary>
+    /// Base comercial de la línea devuelta (precio total sin impuestos, neto de descuento), asignada
+    /// del saldo pendiente de la línea original y persistida (<c>sales_return_details.taxable_base</c>,
+    /// numeric(18,2)). Las bases tributarias por impuesto se componen de valores persistidos: IVA =
+    /// base + ICE; ICE/IRBPNR porcentual = base; específico = unidades base.
+    /// </summary>
+    public decimal TaxableBase { get; private set; }
+
+    /// <summary>Bruto de la línea devuelta: base + descuento asignados (puede diferir de cantidad × precio, ADR-053 §15).</summary>
+    public decimal LineSubtotal => TaxableBase + DiscountAmount;
+
+    /// <summary>Total de la línea: base + impuestos asignados ya redondeados; no vuelve a redondear.</summary>
+    public decimal TaxInclusiveTotal => TaxableBase + _taxes.Sum(t => t.TaxAmount);
+
+    /// <summary>Importes asignados de la línea (cantidad, descuento, base e impuestos por código y tarifa).</summary>
+    public FiscalLineBalance FiscalBalance =>
+        new(
+            Quantity,
+            DiscountAmount,
+            TaxableBase,
+            _taxes.Select(t => new FiscalTaxBalance(t.TaxCode, t.TaxRateCode, t.TaxAmount)).ToList()
         );
-    public decimal TaxInclusiveTotal =>
-        Math.Round(
-            TaxableBase + IceAmount + VatAmount + IrbpnrAmount,
-            FiscalPrecision.TaxAmount,
-            MidpointRounding.AwayFromZero
+
+    /// <summary>
+    /// ADR-053 etapa 5 — importes que la línea devuelta declara en la Nota de Crédito, leídos de sus
+    /// valores asignados y persistidos (<see cref="SriTaxCalculator.DeclareLine"/>); las unidades del
+    /// impuesto específico son las de la presentación heredada de la venta original.
+    /// </summary>
+    public FiscalLineResult DeclaredFiscalLine(int lineNumber) =>
+        SriTaxCalculator.DeclareLine(
+            lineNumber,
+            DiscountAmount,
+            TaxableBase,
+            QuantityInBaseUom,
+            _taxes
+                .Select(t => new FiscalPersistedTax(
+                    t.TaxCode,
+                    t.TaxRateCode,
+                    t.CalculationType,
+                    t.Rate
+                        ?? throw new InvalidOperationException(
+                            $"Invariante violada: el impuesto {t.TaxCode}/{t.TaxRateCode} de la línea '{Description}' no tiene tarifa."
+                        ),
+                    t.TaxAmount
+                ))
+                .ToList()
         );
 
     private SalesReturnDetail() { }
 
+    /// <summary>
+    /// ADR-053 §15 — única regla de importes de una línea devuelta: parte asignada a
+    /// <paramref name="quantity"/> del saldo pendiente (importes definitivos de
+    /// <paramref name="originalLine"/> − <paramref name="alreadyReturned"/>). La consumen
+    /// <see cref="Create"/> y la revalidación bajo lock al autorizar.
+    /// </summary>
+    public static FiscalLineBalance Allocate(
+        SalesInvoiceDetail originalLine,
+        FiscalLineBalance alreadyReturned,
+        decimal quantity
+    )
+    {
+        ArgumentNullException.ThrowIfNull(originalLine);
+        ArgumentNullException.ThrowIfNull(alreadyReturned);
+        return SriTaxCalculator.AllocatePending(
+            originalLine.FiscalBalance.Minus(alreadyReturned),
+            quantity
+        );
+    }
+
     // ── Factory ─────────────────────────────────────────────────────────
+    /// <summary>
+    /// ADR-053 §15 — crea la línea devuelta de <paramref name="quantity"/> unidades de
+    /// <paramref name="originalLine"/>. Hereda su snapshot (producto, presentación, precio,
+    /// porcentaje de descuento, códigos y tarifas) y recibe los importes que
+    /// <see cref="SriTaxCalculator.AllocatePending"/> asigna del saldo pendiente: importes
+    /// definitivos de la línea original − <paramref name="alreadyReturned"/> (devoluciones
+    /// autorizadas). Nunca recalcula desde el precio, el descuento ni el catálogo vigente.
+    /// </summary>
     public static SalesReturnDetail Create(
         Guid returnId,
         Guid tenantId,
-        Guid originalInvoiceDetailId,
-        string description,
+        SalesInvoiceDetail originalLine,
+        FiscalLineBalance alreadyReturned,
         decimal quantity,
-        decimal unitPrice,
-        decimal discountPct,
-        string vatCode,
-        decimal vatRate,
-        string uomCode,
-        Guid? itemId = null,
-        Guid? warehouseId = null,
-        string? snapshotSku = null,
-        string? snapshotItemName = null,
-        string? iceCode = null,
-        decimal iceRate = 0m,
-        Guid? packagingLevelId = null,
-        decimal conversionFactor = 1m,
-        string? baseUomCode = null,
-        SriTaxCalculationType iceCalculationType = SriTaxCalculationType.Percentage,
-        decimal? iceExactAmount = null,
-        int quantityDecimals = FiscalPrecision.Quantity
+        int quantityDecimals
     )
     {
-        if (originalInvoiceDetailId == Guid.Empty)
-            throw new ArgumentException(
-                "La línea de factura original es obligatoria.",
-                nameof(originalInvoiceDetailId)
-            );
-        if (string.IsNullOrWhiteSpace(description))
-            throw new ArgumentException(
-                "La descripción de la línea es obligatoria.",
-                nameof(description)
-            );
+        ArgumentNullException.ThrowIfNull(originalLine);
+        ArgumentNullException.ThrowIfNull(alreadyReturned);
         if (quantity <= 0)
             throw new ArgumentException(
                 "La cantidad devuelta debe ser mayor a cero.",
                 nameof(quantity)
             );
-        if (unitPrice < 0)
-            throw new ArgumentException(
-                "El precio unitario no puede ser negativo.",
-                nameof(unitPrice)
-            );
-        if (discountPct is < 0 or > 100)
-            throw new ArgumentException(
-                "El descuento debe estar entre 0 y 100.",
-                nameof(discountPct)
-            );
-        if (string.IsNullOrWhiteSpace(vatCode))
-            throw new ArgumentException("El código IVA es obligatorio.", nameof(vatCode));
-        if (vatRate < 0)
-            throw new ArgumentException("La tasa IVA no puede ser negativa.", nameof(vatRate));
-        if (iceRate < 0)
-            throw new ArgumentException("La tasa ICE no puede ser negativa.", nameof(iceRate));
-        if (string.IsNullOrWhiteSpace(uomCode))
-            throw new ArgumentException("La unidad de medida es obligatoria.", nameof(uomCode));
-        if (conversionFactor <= 0)
-            throw new ArgumentException(
-                "El factor de conversión debe ser mayor a cero.",
-                nameof(conversionFactor)
-            );
-        if (string.IsNullOrWhiteSpace(baseUomCode ?? uomCode))
-            throw new ArgumentException(
-                "La unidad base de inventario es obligatoria.",
-                nameof(baseUomCode)
-            );
-        if (packagingLevelId == Guid.Empty)
-            throw new ArgumentException(
-                "El nivel de empaque no es válido.",
-                nameof(packagingLevelId)
-            );
+
+        var assigned = Allocate(originalLine, alreadyReturned, quantity);
 
         var line = new SalesReturnDetail
         {
             Id = Guid.NewGuid(),
             TenantId = tenantId,
             ReturnId = returnId,
-            OriginalInvoiceDetailId = originalInvoiceDetailId,
-            ItemId = itemId,
-            WarehouseId = warehouseId,
-            PackagingLevelId = packagingLevelId,
-            Description = description.Trim(),
-            SnapshotSku = snapshotSku?.Trim(),
-            SnapshotItemName = snapshotItemName?.Trim(),
-            UomCode = uomCode.Trim().ToUpperInvariant(),
-            BaseUomCode = (baseUomCode ?? uomCode).Trim().ToUpperInvariant(),
-            ConversionFactor = conversionFactor,
+            OriginalInvoiceDetailId = originalLine.Id,
+            ItemId = originalLine.ItemId,
+            WarehouseId = originalLine.WarehouseId,
+            PackagingLevelId = originalLine.PackagingLevelId,
+            Description = originalLine.Description,
+            SnapshotSku = originalLine.SnapshotSku,
+            SnapshotItemName = originalLine.SnapshotItemName,
+            UomCode = originalLine.UomCode,
+            BaseUomCode = originalLine.BaseUomCode,
+            ConversionFactor = originalLine.ConversionFactor,
             // ERP-PRECISION-OPERATIONAL-05B: ver SalesInvoiceDetail.Create.
             QuantityInBaseUom = Math.Round(
-                quantity * conversionFactor,
+                quantity * originalLine.ConversionFactor,
                 quantityDecimals,
                 MidpointRounding.AwayFromZero
             ),
             Quantity = quantity,
-            UnitPrice = unitPrice,
-            DiscountPct = discountPct,
-            VatCode = vatCode.Trim(),
-            VatRate = vatRate,
+            UnitPrice = originalLine.UnitPrice,
+            DiscountPct = originalLine.DiscountPct,
+            DiscountAmount = assigned.DiscountAmount,
+            TaxableBase = assigned.TaxableBase,
+            VatCode = originalLine.VatCode,
+            VatRate = originalLine.VatRate,
             IsFrozen = false,
         };
 
-        line.DiscountAmount =
-            discountPct > 0
-                ? Math.Round(
-                    line.LineSubtotal * discountPct / 100m,
-                    FiscalPrecision.UnitCost,
-                    MidpointRounding.AwayFromZero
+        foreach (var tax in originalLine.Taxes)
+        {
+            var amount = assigned.AmountOf(tax.TaxCode, tax.TaxRateCode);
+            line._taxes.Add(
+                SalesReturnDetailTax.Create(
+                    line.Id,
+                    tenantId,
+                    tax.TaxCode,
+                    tax.TaxRateCode,
+                    tax.TaxName,
+                    tax.Rate,
+                    tax.CalculationType,
+                    amount
                 )
-                : 0m;
-
-        var normalizedIceCode = OptionalCode.Normalize(iceCode);
-        decimal iceAmount;
-        if (iceCalculationType == SriTaxCalculationType.Specific)
-        {
-            // TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.3, Subfase 5D-3) — un ICE específico (p. ej.
-            // código 3053) no se recalcula desde una tarifa porcentual: el monto ya viene
-            // prorrateado por Application (fracción de cantidad sobre el monto original) — mismo
-            // criterio que PurchaseInvoiceDetail/SalesInvoiceDetail. Solo se recalcula VatAmount,
-            // incluyendo ese ICE ya fijo en la base del IVA (regla SRI).
-            iceAmount = iceExactAmount ?? 0m;
-            var vatBase = line.TaxableBase + iceAmount;
-            line.VatAmount =
-                line.VatRate > 0
-                    ? Math.Round(
-                        vatBase * line.VatRate / 100m,
-                        FiscalPrecision.TaxAmount,
-                        MidpointRounding.AwayFromZero
-                    )
-                    : 0m;
-        }
-        else
-        {
-            (iceAmount, line.VatAmount, _) = SriTaxCalculator.Compute(
-                line.TaxableBase,
-                line.VatRate,
-                !string.IsNullOrWhiteSpace(normalizedIceCode) ? iceRate : 0m
             );
+            if (tax.TaxCode == VatSriTaxCode)
+                line.VatAmount = amount;
         }
-
-        // TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.3, Subfase 5D-3/Fase 3) — escribe IVA/ICE
-        // directamente en Taxes, igual que PurchaseInvoiceDetail/SalesInvoiceDetail — nunca a un
-        // escalar paralelo.
-        line.SyncVatIntoCollection();
-        if (!string.IsNullOrWhiteSpace(normalizedIceCode))
-            line.UpsertTaxRow(
-                IceSriTaxCode,
-                normalizedIceCode,
-                "ICE",
-                iceCalculationType == SriTaxCalculationType.Percentage ? iceRate : null,
-                iceCalculationType,
-                iceAmount
-            );
 
         return line;
-    }
-
-    /// <summary>
-    /// TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.3, Subfase 5D-3) — fija IRBPNR (sin campo escalar
-    /// legacy propio), ya prorrateado por Application desde <c>SalesInvoiceDetailTax</c> de la línea
-    /// original (fracción de cantidad). Nunca toca la fila de IVA/ICE administrada por
-    /// <see cref="Create"/>.
-    /// </summary>
-    public void ReplaceTaxes(IEnumerable<SalesReturnDetailTax> taxes)
-    {
-        EnsureNotFrozen();
-        foreach (var code in taxes.Select(t => t.TaxCode).Distinct())
-            _taxes.RemoveAll(t => t.TaxCode == code);
-        _taxes.AddRange(taxes);
-    }
-
-    private void SyncVatIntoCollection()
-    {
-        _taxes.RemoveAll(t => t.TaxCode == VatSriTaxCode);
-        _taxes.Add(
-            SalesReturnDetailTax.Create(
-                Id,
-                TenantId,
-                VatSriTaxCode,
-                VatCode,
-                "IVA",
-                VatRate,
-                SriTaxCalculationType.Percentage,
-                VatAmount
-            )
-        );
-    }
-
-    private void UpsertTaxRow(
-        string taxCode,
-        string taxRateCode,
-        string taxName,
-        decimal? rate,
-        SriTaxCalculationType calculationType,
-        decimal taxAmount
-    )
-    {
-        _taxes.RemoveAll(t => t.TaxCode == taxCode);
-        _taxes.Add(
-            SalesReturnDetailTax.Create(
-                Id,
-                TenantId,
-                taxCode,
-                taxRateCode,
-                taxName,
-                rate,
-                calculationType,
-                taxAmount
-            )
-        );
     }
 
     // ── Freeze (called once on SalesReturn.Authorize — irreversible) ────
     internal void Freeze()
     {
         IsFrozen = true;
-    }
-
-    private void EnsureNotFrozen()
-    {
-        if (IsFrozen)
-            throw new DomainRuleViolationException(
-                "La línea de devolución de venta ya fue autorizada y no puede modificarse."
-            );
     }
 }

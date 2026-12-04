@@ -68,18 +68,7 @@ public sealed class SalesReturnRefundHandlerTests
             UserId
         );
         salesReturn.AddLine(
-            SalesReturnDetail.Create(
-                salesReturn.Id,
-                TenantId,
-                Guid.NewGuid(),
-                "Producto Test",
-                lineQuantity,
-                lineUnitPrice,
-                discountPct: 0m,
-                vatCode: "0",
-                vatRate: 0m,
-                uomCode: "UNIT"
-            ),
+            SalesTestReturnLines.Return(salesReturn.Id, TenantId, lineQuantity, lineUnitPrice),
             UserId
         );
         foreach (var (method, amount) in allocations)
@@ -333,7 +322,8 @@ public sealed class SalesReturnRefundHandlerTests
             vatCode: "0",
             uomCode: "UNIT"
         );
-        inv.ReplaceLines(new[] { line }, UserId);
+        line.ApplyTaxes(line.VatCode, 0m, null, line.IceCode, 0m, null);
+        inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
         var payment = SalesInvoicePayment.Create(
             inv.Id,
             TenantId,
@@ -375,13 +365,13 @@ public sealed class SalesReturnRefundHandlerTests
             .Returns(Task.CompletedTask);
         returnRepo
             .Setup(r =>
-                r.GetReturnedQuantityByInvoiceDetailAsync(
+                r.GetReturnedBalanceByInvoiceDetailAsync(
                     TenantId,
                     It.IsAny<Guid>(),
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync(0m);
+            .ReturnsAsync(ERP.Domain.Common.FiscalLineBalance.None);
 
         var stockRepo = new Mock<IStockRepository>();
         stockRepo
@@ -438,18 +428,7 @@ public sealed class SalesReturnRefundHandlerTests
             UserId
         );
         draftReturn.AddLine(
-            SalesReturnDetail.Create(
-                draftReturn.Id,
-                TenantId,
-                line.Id,
-                line.Description,
-                4m,
-                line.UnitPrice,
-                0m,
-                line.VatCode,
-                line.VatRate,
-                line.UomCode
-            ),
+            SalesTestReturnLines.Return(draftReturn.Id, TenantId, line, 4m),
             UserId
         );
 
@@ -491,18 +470,7 @@ public sealed class SalesReturnRefundHandlerTests
             UserId
         );
         draftReturn.AddLine(
-            SalesReturnDetail.Create(
-                draftReturn.Id,
-                TenantId,
-                line.Id,
-                line.Description,
-                4m,
-                line.UnitPrice,
-                0m,
-                line.VatCode,
-                line.VatRate,
-                line.UomCode
-            ),
+            SalesTestReturnLines.Return(draftReturn.Id, TenantId, line, 4m),
             UserId
         );
 

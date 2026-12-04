@@ -32,6 +32,8 @@ function buildDefaults(
       observations: existingItem.observations ?? "",
       saleVatCode: existingItem.taxConfig.saleVatCode ?? "",
       purchaseVatCode: existingItem.taxConfig.purchaseVatCode ?? "",
+      exciseTaxCode: existingItem.taxConfig.exciseTaxCode ?? "",
+      irbpnrCode: existingItem.taxConfig.irbpnrCode ?? "",
       salePrice: existingItem.baseSalePrice,
       updatePrice: false,
     };
@@ -54,6 +56,8 @@ function buildDefaults(
     observations: "",
     saleVatCode: "",
     purchaseVatCode: "",
+    exciseTaxCode: "",
+    irbpnrCode: "",
     salePrice: null,
     updatePrice: false,
   };

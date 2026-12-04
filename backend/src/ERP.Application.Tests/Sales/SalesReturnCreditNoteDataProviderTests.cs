@@ -64,7 +64,8 @@ public sealed class SalesReturnCreditNoteDataProviderTests
             vatCode: "2",
             uomCode: "UNIT"
         );
-        inv.ReplaceLines(new[] { line }, UserId);
+        line.ApplyTaxes(line.VatCode, 0m, null, line.IceCode, 0m, null);
+        inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
         var payment = SalesInvoicePayment.Create(
             inv.Id,
             TenantId,
@@ -94,18 +95,7 @@ public sealed class SalesReturnCreditNoteDataProviderTests
             UserId
         );
         salesReturn.AddLine(
-            SalesReturnDetail.Create(
-                salesReturn.Id,
-                TenantId,
-                originalLine.Id,
-                originalLine.Description,
-                4m,
-                originalLine.UnitPrice,
-                0m,
-                originalLine.VatCode,
-                originalLine.VatRate,
-                originalLine.UomCode
-            ),
+            SalesTestReturnLines.Return(salesReturn.Id, TenantId, originalLine, 4m),
             UserId
         );
         salesReturn.AddRefundAllocation(
@@ -381,7 +371,8 @@ public sealed class SalesReturnCreditNoteDataProviderTests
             conversionFactor: 12m,
             baseUomCode: "UNIT"
         );
-        inv.ReplaceLines(new[] { invoiceLine }, UserId);
+        invoiceLine.ApplyTaxes(invoiceLine.VatCode, 0m, null, invoiceLine.IceCode, 0m, null);
+        inv.ReplaceLines(new[] { invoiceLine }, SalesTestFiscalScale.Maximum, UserId);
         var invPayment = SalesInvoicePayment.Create(
             inv.Id,
             TenantId,
@@ -404,21 +395,8 @@ public sealed class SalesReturnCreditNoteDataProviderTests
             UserId
         );
         salesReturn.AddLine(
-            SalesReturnDetail.Create(
-                salesReturn.Id,
-                TenantId,
-                authorizedLine.Id,
-                authorizedLine.Description,
-                quantity: 1m, // 1 caja devuelta — mantiene la presentación de la venta
-                authorizedLine.UnitPrice,
-                0m,
-                authorizedLine.VatCode,
-                authorizedLine.VatRate,
-                authorizedLine.UomCode,
-                packagingLevelId: authorizedLine.PackagingLevelId,
-                conversionFactor: authorizedLine.ConversionFactor,
-                baseUomCode: authorizedLine.BaseUomCode
-            ),
+            // 1 caja devuelta — mantiene la presentación de la venta
+            SalesTestReturnLines.Return(salesReturn.Id, TenantId, authorizedLine, 1m),
             UserId
         );
         salesReturn.AddRefundAllocation(
@@ -449,7 +427,7 @@ public sealed class SalesReturnCreditNoteDataProviderTests
         var detail = result.Value!.Details.Should().ContainSingle().Subject;
         detail.Quantity.Should().Be(1m); // Quantity visible (1 caja) — nunca 12 (unidad base)
         detail.UnitPrice.Should().Be(18m);
-        detail.Subtotal.Should().Be(18m); // Quantity(1) * UnitPrice(18) — nunca 216 (1*12*18)
+        detail.PriceTotalWithoutTax.Should().Be(18m); // Quantity(1) * UnitPrice(18) — nunca 216 (1*12*18)
     }
 
     [Fact]
@@ -552,10 +530,9 @@ public sealed class SalesReturnCreditNoteDataProviderTests
         string? iceCode = null,
         decimal iceRate = 0m,
         SriTaxCalculationType iceCalculationType = SriTaxCalculationType.Percentage,
-        decimal? iceExactAmount = null,
+        decimal? iceUnitValue = null,
         string? irbpnrCode = null,
-        decimal irbpnrRate = 0m,
-        decimal irbpnrAmount = 0m
+        decimal irbpnrUnitValue = 0m
     )
     {
         var customer = CustomerSnapshot.Create("Cliente Test", "1710034065", "05");
@@ -584,21 +561,7 @@ public sealed class SalesReturnCreditNoteDataProviderTests
             uomCode: "UNIT",
             iceCode: iceCode
         );
-        if (!string.IsNullOrWhiteSpace(irbpnrCode))
-            line.ReplaceTaxes([
-                SalesInvoiceDetailTax.Create(
-                    line.Id,
-                    TenantId,
-                    "5",
-                    irbpnrCode,
-                    "IRBPNR",
-                    irbpnrRate,
-                    SriTaxCalculationType.Specific,
-                    line.TaxableBase,
-                    irbpnrAmount,
-                    SalesTaxSource.Calculated
-                ),
-            ]);
+        line.ApplyIrbpnr(irbpnrCode, "IRBPNR", SriTaxCalculationType.Specific, irbpnrUnitValue);
         line.ApplyTaxes(
             "2",
             15m,
@@ -607,9 +570,9 @@ public sealed class SalesReturnCreditNoteDataProviderTests
             iceRate,
             "ICE",
             iceCalculationType,
-            iceExactAmount
+            iceUnitValue
         );
-        inv.ReplaceLines(new[] { line }, UserId);
+        inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
         var payment = SalesInvoicePayment.Create(
             inv.Id,
             TenantId,
@@ -630,15 +593,6 @@ public sealed class SalesReturnCreditNoteDataProviderTests
         string creditNoteDocumentNumber
     )
     {
-        var fraction = returnQuantity / originalLine.Quantity;
-        decimal? iceExactAmount = null;
-        if (originalLine.IceCalculationType == SriTaxCalculationType.Specific)
-            iceExactAmount = Math.Round(
-                fraction * originalLine.IceAmount,
-                ERP.Domain.Common.FiscalPrecision.TaxAmount,
-                MidpointRounding.AwayFromZero
-            );
-
         var salesReturn = SalesReturn.CreateDraft(
             TenantId,
             CompanyId,
@@ -648,42 +602,8 @@ public sealed class SalesReturnCreditNoteDataProviderTests
             "Producto en mal estado",
             UserId
         );
-        var line = SalesReturnDetail.Create(
-            salesReturn.Id,
-            TenantId,
-            originalLine.Id,
-            originalLine.Description,
-            returnQuantity,
-            originalLine.UnitPrice,
-            0m,
-            originalLine.VatCode,
-            originalLine.VatRate,
-            originalLine.UomCode,
-            iceCode: originalLine.IceCode,
-            iceRate: originalLine.IceRate,
-            iceCalculationType: originalLine.IceCalculationType,
-            iceExactAmount: iceExactAmount
-        );
-        if (!string.IsNullOrWhiteSpace(originalLine.IrbpnrCode))
-        {
-            var irbpnrTax = originalLine.Taxes.First(t => t.TaxCode == "5");
-            line.ReplaceTaxes([
-                SalesReturnDetailTax.Create(
-                    line.Id,
-                    TenantId,
-                    "5",
-                    irbpnrTax.TaxRateCode,
-                    irbpnrTax.TaxName,
-                    irbpnrTax.Rate,
-                    irbpnrTax.CalculationType,
-                    Math.Round(
-                        fraction * originalLine.IrbpnrAmount,
-                        ERP.Domain.Common.FiscalPrecision.TaxAmount,
-                        MidpointRounding.AwayFromZero
-                    )
-                ),
-            ]);
-        }
+        // ADR-053 §15 — importes asignados del saldo pendiente por el dominio (IVA/ICE/IRBPNR).
+        var line = SalesTestReturnLines.Return(salesReturn.Id, TenantId, originalLine, returnQuantity);
         salesReturn.AddLine(line, UserId);
         salesReturn.AddRefundAllocation(
             SalesReturnRefundAllocation.Create(
@@ -708,8 +628,7 @@ public sealed class SalesReturnCreditNoteDataProviderTests
             iceCode: "3010",
             iceRate: 10m,
             irbpnrCode: "5001",
-            irbpnrRate: 0.02m,
-            irbpnrAmount: 1.00m
+            irbpnrUnitValue: 0.10m
         );
         var salesReturn = BuildAuthorizedReturnWithFraction(
             invoice,
@@ -750,8 +669,7 @@ public sealed class SalesReturnCreditNoteDataProviderTests
             quantity: 10m,
             unitPrice: 100m,
             irbpnrCode: "5001",
-            irbpnrRate: 0.02m,
-            irbpnrAmount: 1.00m
+            irbpnrUnitValue: 0.10m
         );
         var salesReturn = BuildAuthorizedReturnWithFraction(invoice, line, 3m, "001-001-000000011");
         var m = new Mocks();
@@ -780,7 +698,7 @@ public sealed class SalesReturnCreditNoteDataProviderTests
             unitPrice: 100m,
             iceCode: "3053",
             iceCalculationType: SriTaxCalculationType.Specific,
-            iceExactAmount: 5.00m
+            iceUnitValue: 0.50m
         );
         var salesReturn = BuildAuthorizedReturnWithFraction(invoice, line, 4m, "001-001-000000012");
         var m = new Mocks();
@@ -832,8 +750,7 @@ public sealed class SalesReturnCreditNoteDataProviderTests
             iceCode: "3010",
             iceRate: 10m,
             irbpnrCode: "5001",
-            irbpnrRate: 0.02m,
-            irbpnrAmount: 0.02m
+            irbpnrUnitValue: 0.02m
         );
         var salesReturn = BuildAuthorizedReturnWithFraction(invoice, line, 1m, "001-001-000000014");
         var m = new Mocks();

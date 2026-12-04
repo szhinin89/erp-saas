@@ -41,6 +41,7 @@ const item: ItemDetailDto = {
     purchaseVatName: "IVA",
     exciseTaxCode: "ICE",
     exciseTaxName: "ICE",
+    irbpnrCode: null,
   },
   saleConfig: {
     isForSale: true,

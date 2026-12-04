@@ -13,13 +13,12 @@ namespace ERP.Infrastructure.Ride.Rendering.Sections;
 /// <see cref="ERP.Infrastructure.Ride.Rendering.QuestPdfRideRenderer"/> ubica esta caja junto a
 /// Información Adicional + Formas de Pago, en la misma fila, tal como la referencia.
 ///
-/// Los subtotales "Subtotal {tarifa}%" se agregan sumando <c>TaxableBase</c> de
-/// <c>Lines[].Taxes[]</c> agrupado por tarifa — es la única fuente donde
-/// <see cref="ERP.Domain.Modules.Ride.ValueObjects.RideTaxSummary.Rate"/> viene poblado (el
-/// resumen a nivel documento, <c>TaxSummary</c>, no trae tarifa — ver
-/// <c>InvoiceRideXmlParser.ParseDocumentTax</c>). Es una suma de bases ya presentes en el XML
-/// autorizado, nunca un recálculo de impuestos: los valores de IVA/ICE que sí se muestran
-/// (filas "IVA"/"ICE") provienen tal cual de <c>TaxSummary</c>, sin tocarlos.
+/// ADR-053 etapa 6A — las filas "SUBTOTAL {tarifa}%" e "IVA {tarifa}%" muestran la base imponible y
+/// el valor del IVA tal como los consolida el propio XML en <c>totalConImpuestos</c>
+/// (<c>TaxSummary</c>), agrupados por la tarifa que las líneas declaran para cada
+/// <c>codigoPorcentaje</c> (el resumen del documento no trae tarifa — ver
+/// <c>InvoiceRideXmlParser.ParseDocumentTax</c>). Nunca se recalcula ni se vuelve a sumar el detalle:
+/// la base del IVA es la declarada (con ICE cuando lo hay, ADR-053 RC-14).
 ///
 /// <c>TaxCode</c> "2"/"3"/"5" son los códigos fijos del esquema XSD del SRI (IVA/ICE/IRBPNR,
 /// Ficha Técnica Anexo 1) — una constante estructural del formato, no un catálogo de tarifas
@@ -55,7 +54,7 @@ public static class TaxSummarySection
         // ver InvoiceRideXmlParser.ParseDocumentTax). "No objeto"/"Exento" se excluyen de esta
         // agrupación por tarifa numérica — tienen sus propias filas dedicadas más abajo (por
         // codigoPorcentaje, no por Rate) para no contar dos veces la misma base imponible.
-        var actualRatesFound = layout
+        var rateByPercentageCode = layout
             .Lines.SelectMany(l => l.Taxes)
             .Where(t =>
                 t.TaxCode == VatTaxCode
@@ -63,7 +62,13 @@ public static class TaxSummarySection
                 && t.TaxPercentageCode != NotSubjectToVatPercentageCode
                 && t.TaxPercentageCode != ExemptFromVatPercentageCode
             )
-            .GroupBy(t => t.Rate!.Value)
+            .GroupBy(t => t.TaxPercentageCode)
+            .ToDictionary(g => g.Key, g => g.Select(t => t.Rate!.Value).Distinct().Single());
+        var actualRatesFound = layout
+            .TaxSummary.Where(t =>
+                t.TaxCode == VatTaxCode && rateByPercentageCode.ContainsKey(t.TaxPercentageCode)
+            )
+            .GroupBy(t => rateByPercentageCode[t.TaxPercentageCode])
             .ToDictionary(
                 g => g.Key,
                 g => (Base: g.Sum(t => t.TaxableBase), Amount: g.Sum(t => t.TaxAmount))

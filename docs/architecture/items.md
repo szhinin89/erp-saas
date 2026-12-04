@@ -29,13 +29,13 @@ Código: `ERP.Domain/Modules/Items`, `ERP.Application/Modules/Items`, `ERP.Infra
 
 ## 4. Configuración
 
-- Obligatorios al crear: tipo de ítem, unidad base (≤ 10, mayúsculas), categoría, marca, IVA de venta e IVA de compra. El IVA se valida contra el catálogo SRI vigente al día de la empresa. ICE opcional (≤ 10).
+- Obligatorios al crear: tipo de ítem, unidad base (≤ 10, mayúsculas), categoría, marca, IVA de venta e IVA de compra. El IVA se valida contra el catálogo SRI vigente al día de la empresa. ICE e IRBPNR opcionales: cada código debe existir activo en su catálogo SRI y habilitar cálculo operativo (porcentual con porcentaje o específico con valor unitario); si no, se rechaza.
 - Categoría: debe existir, estar activa, ser hoja (sin hijos activos) y no pertenecer a una rama deshabilitada. La profundidad máxima del árbol se resuelve por empresa (`ResolveMaxCategoryDepthAsync`).
 - Marca: debe existir y estar activa.
 - Venta (`ItemSaleConfig`): vendible, descuento máximo 0–100, disponibilidad Web/POS/Mobile, e-commerce, favorito.
 - Stock (`ItemStockConfig`): `StockControlEnabled`, decimales en cantidad/venta, stock mínimo/máximo ≥ 0 con mínimo ≤ máximo.
 - `BaseSalePrice` ≥ 0 o null; es el precio base SSOT que consume Pricing. Cambiarlo genera `ItemPriceChangedEvent` solo si el valor cambia. La confirmación de una compra puede actualizarlo ([purchases.md § 4](./purchases.md#4-confirmación)).
-- Impuestos especiales (ICE/IRBPNR): a lo sumo una configuración por categoría tributaria SRI.
+- Impuestos especiales (ICE/IRBPNR): fuente única `ItemSpecialTaxConfiguration` (ADR-032), a lo sumo una fila por categoría tributaria SRI. Crear y editar el ítem (formulario, editor rápido, alta desde Compras) fija el conjunto completo: cambiar la tarifa reutiliza la fila, quitar el impuesto la desactiva (nunca se borra). `ItemTaxConfig` contiene solo IVA de venta y de compra (la columna heredada `excise_tax_code` se eliminó de la baseline). Solo se aceptan tarifas operables en venta (los catálogos informan `saleOperationalError` y los selectores marcan y deshabilitan las no operables); una tarifa ya guardada que no cambia se conserva y se muestra aunque sea histórica o no operable; las ICE específicas sin base física por producto se rechazan ([architecture.md § ICE](./architecture.md#ice-definición-oficial-y-corrección-de-referencias)). La venta aplica la configuración solo si la empresa es responsable del impuesto ([frozen-infrastructure.md § CompanySpecialTaxResponsibility](./frozen-infrastructure.md#excepción-acotada--companyspecialtaxresponsibility-adr-032)).
 
 ## 5. Variantes, empaques y conversiones
 
@@ -111,7 +111,13 @@ sin sobrescribir campos ya editados. Evidencia y límites de validación:
 [alineación de formularios](../evidence/items-forms-alignment-01/README.md).
 
 Reabrir un ítem muestra su `BaseSalePrice` persistido; la llegada simultánea de la tarifa IVA no
-lo recalcula ni lo borra. Todo mensaje de validación de los esquemas `items.validation.*` tiene
+lo recalcula ni lo borra. El precio final con impuestos que muestra el formulario (y la derivación del precio sin
+impuestos desde un precio final) lo calcula el servidor con el motor fiscal de la factura
+(`POST /api/v1/items/sale-price-quote`, ADR-053 §18); un precio final no representable con la precisión de precios
+se informa y nunca se ajusta (antes se buscan con el motor los precios vecinos que sí lo reproducen). La venta
+aplica ICE/IRBPNR desde `Item.SpecialTaxConfigurations`, la misma configuración que se edita en Impuestos; la
+cotización usa la configuración en edición (IVA, ICE e IRBPNR del formulario) y `PricingTab` explica cuando un
+impuesto configurado no se aplica porque la empresa no es responsable de él en ventas (ADR-053 §18). Todo mensaje de validación de los esquemas `items.validation.*` tiene
 traducción. E2E visual Product/Service (crear, guardar, reabrir, editar, conservar) 48/48 PASS:
 [E2E visual](../evidence/items-e2e-visual-01/README.md).
 

@@ -194,7 +194,8 @@ public sealed class SalesPaymentScheduleRepositoryTests : IAsyncLifetime
             "0",
             "UNIT"
         );
-        inv.ReplaceLines(new[] { line }, _createdBy);
+        line.ApplyTaxes(line.VatCode, 0m, null, line.IceCode, 0m, null);
+        inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, _createdBy);
         return inv;
     }
 

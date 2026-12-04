@@ -68,7 +68,8 @@ public sealed class AuthorizeSalesReturnCreditNoteWiringTests
             vatCode: "0",
             uomCode: "UNIT"
         );
-        inv.ReplaceLines(new[] { line }, UserId);
+        line.ApplyTaxes(line.VatCode, 0m, null, line.IceCode, 0m, null);
+        inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
         var payment = SalesInvoicePayment.Create(
             inv.Id,
             TenantId,
@@ -94,18 +95,7 @@ public sealed class AuthorizeSalesReturnCreditNoteWiringTests
             UserId
         );
         salesReturn.AddLine(
-            SalesReturnDetail.Create(
-                salesReturn.Id,
-                TenantId,
-                line.Id,
-                line.Description,
-                4m,
-                line.UnitPrice,
-                0m,
-                line.VatCode,
-                line.VatRate,
-                line.UomCode
-            ),
+            SalesTestReturnLines.Return(salesReturn.Id, TenantId, line, 4m),
             UserId
         );
         return salesReturn;
@@ -187,13 +177,13 @@ public sealed class AuthorizeSalesReturnCreditNoteWiringTests
                 .Returns(Task.CompletedTask);
             ReturnRepo
                 .Setup(r =>
-                    r.GetReturnedQuantityByInvoiceDetailAsync(
+                    r.GetReturnedBalanceByInvoiceDetailAsync(
                         TenantId,
                         It.IsAny<Guid>(),
                         It.IsAny<CancellationToken>()
                     )
                 )
-                .ReturnsAsync(0m);
+                .ReturnsAsync(ERP.Domain.Common.FiscalLineBalance.None);
 
             if (emissionPoint is not null)
                 EpRepo

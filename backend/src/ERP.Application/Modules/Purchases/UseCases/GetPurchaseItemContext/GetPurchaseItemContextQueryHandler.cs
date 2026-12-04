@@ -95,9 +95,7 @@ public sealed class GetPurchaseItemContextQueryHandler
         var maxDiscount = item.SaleConfig?.MaxDiscountPercent ?? 0m;
 
         // 6. IMPUESTOS — desde catálogo SRI
-        // TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.2/Subfase 5A) — ICE se resuelve desde
-        // ItemSpecialTaxConfiguration (colección 1:N por SriTaxCategoryCode), no desde
-        // TaxConfig.ExciseTaxCode (legacy compatibility mirror, ya no se lee para decisiones nuevas).
+        // ADR-032 — ICE: fuente única ItemSpecialTaxConfiguration (colección 1:N por SriTaxCategoryCode).
         var hasVat = !string.IsNullOrWhiteSpace(item.TaxConfig.PurchaseVatCode);
         var iceConfig = item.SpecialTaxConfigurations.FirstOrDefault(c =>
             c.IsActive && c.SriTaxCategoryCode == SriTaxCategoryCodes.Ice

@@ -142,9 +142,7 @@ public sealed class InvoiceItemSearchRepository : IInvoiceItemSearchRepository
                 // guardado de la línea de venta (fuera de alcance de este read-model batch).
                 i.BaseSalePrice,
                 i.TaxConfig.SaleVatCode,
-                // TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.2/Fase 3) — ICE se resuelve desde
-                // ItemSpecialTaxConfiguration, no desde TaxConfig.ExciseTaxCode (legacy
-                // compatibility mirror, ya no se lee para decisiones nuevas).
+                // ADR-032 — ICE: fuente única ItemSpecialTaxConfiguration.
                 i.SpecialTaxConfigurations.Where(c =>
                         c.IsActive
                         && c.SriTaxCategoryCode

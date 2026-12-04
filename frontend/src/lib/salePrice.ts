@@ -3,28 +3,21 @@ import {
   calcMarginPercent,
   calcMarkupPercent,
 } from "./margin";
-import { roundToDecimals } from "./sanitizers";
 
 /**
- * Fórmula única neto ↔ bruto del precio de venta. `BaseSalePrice` se guarda siempre SIN IVA (por
- * unidad base); el PVP con IVA es solo entrada/simulación. `vatPercent` sale del catálogo SRI de
- * IVA (nunca hardcodeado); 0 % = el PVP final es el mismo precio sin IVA.
+ * Desglose del precio de venta de una unidad a partir de la cotización oficial del servidor
+ * (ADR-053, `POST /api/v1/items/sale-price-quote`). `BaseSalePrice` se guarda siempre sin impuestos
+ * (por unidad base); el precio final con impuestos lo calcula el backend con el motor fiscal de la
+ * factura. Aquí no se aplica ninguna fórmula fiscal: solo la utilidad comercial contra el costo.
  */
-export function netFromGross(gross: number, vatPercent: number): number {
-  return vatPercent > 0 ? gross / (1 + vatPercent / 100) : gross;
-}
-
-export function grossFromNet(net: number, vatPercent: number): number {
-  return vatPercent > 0 ? net * (1 + vatPercent / 100) : net;
-}
-
 export interface SalePriceBreakdown {
-  /** `BaseSalePrice` persistible: sin IVA, redondeado a la precisión de precios de la empresa. */
+  /** `BaseSalePrice` persistible: sin impuestos, en la precisión de precios de la empresa. */
   net: number;
+  /** Impuestos de una unidad (IVA, ICE e IRBPNR) según la cotización oficial. */
   vatAmount: number;
-  /** PVP con IVA que resulta del neto persistible — lo que realmente se cobrará. */
+  /** Precio final oficial que resulta del precio sin impuestos — lo que realmente se cobrará. */
   effectiveGross: number;
-  /** El PVP ingresado no es alcanzable con la precisión de precios configurada. */
+  /** El precio final ingresado no es alcanzable con la precisión de precios configurada. */
   differs: boolean;
   /** Utilidad, margen sobre precio y recargo sobre costo; `null` sin costo positivo. */
   profit: number | null;
@@ -32,27 +25,26 @@ export interface SalePriceBreakdown {
   markupPct: number | null;
 }
 
-/**
- * Desglosa un PVP final con IVA. Todo se recalcula desde el neto YA redondeado (el valor que se
- * persiste), nunca desde el PVP ingresado. `null` si el PVP no es positivo.
- */
-export function salePriceFromGross(
-  gross: number,
-  vatPercent: number,
-  priceDecimals: number,
+/** Cotización oficial de una unidad, tal como la entrega el servidor. */
+export interface SaleUnitQuote {
+  unitPrice: number;
+  totalTax: number;
+  total: number;
+  representable: boolean;
+}
+
+export function salePriceFromQuote(
+  quote: SaleUnitQuote,
   unitCost: number | null,
-): SalePriceBreakdown | null {
-  if (!Number.isFinite(gross) || gross <= 0) return null;
-  const net = roundToDecimals(netFromGross(gross, vatPercent), priceDecimals);
-  const effectiveGross = roundToDecimals(grossFromNet(net, vatPercent), priceDecimals);
+): SalePriceBreakdown {
   const hasCost = unitCost != null && unitCost > 0;
   return {
-    net,
-    vatAmount: roundToDecimals(effectiveGross - net, priceDecimals),
-    effectiveGross,
-    differs: effectiveGross !== roundToDecimals(gross, priceDecimals),
-    profit: hasCost ? calcMarginAmount(unitCost, net) : null,
-    marginPct: hasCost ? calcMarginPercent(unitCost, net) : null,
-    markupPct: hasCost ? calcMarkupPercent(unitCost, net) : null,
+    net: quote.unitPrice,
+    vatAmount: quote.totalTax,
+    effectiveGross: quote.total,
+    differs: !quote.representable,
+    profit: hasCost ? calcMarginAmount(unitCost, quote.unitPrice) : null,
+    marginPct: hasCost ? calcMarginPercent(unitCost, quote.unitPrice) : null,
+    markupPct: hasCost ? calcMarkupPercent(unitCost, quote.unitPrice) : null,
   };
 }

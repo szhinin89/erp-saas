@@ -128,8 +128,8 @@ public sealed partial class SalesInvoiceAuthorizedPostingIntegrationTests
                     date, _createdBy, PaymentTermSnapshot.Create(term.Id, term.Name, 1, 30),
                     _cashSessionId, emissionType: EmissionType.Physical);
                 var ordered = i == 0 ? resources : resources.Reverse().ToArray();
-                invoice.ReplaceLines(ordered.Select(r => SalesInvoiceDetail.Create(invoice.Id, _tenantId,
-                    "A7 Product", 1m, 10m, "10", "UNIT", itemId: r.Item, warehouseId: r.Warehouse)), _createdBy);
+                invoice.ReplaceLines(SalesTestFiscalScale.WithExplicitZeroVat(ordered.Select(r => SalesInvoiceDetail.Create(invoice.Id, _tenantId,
+                    "A7 Product", 1m, 10m, "10", "UNIT", itemId: r.Item, warehouseId: r.Warehouse))), SalesTestFiscalScale.Maximum, _createdBy);
                 invoice.ReplacePayments(new[] {
                     SalesInvoicePayment.Create(invoice.Id, _tenantId, cash.Id, "01", "Cash", 8m),
                     SalesInvoicePayment.Create(invoice.Id, _tenantId, credit.Id, "20", "Credit", 12m)

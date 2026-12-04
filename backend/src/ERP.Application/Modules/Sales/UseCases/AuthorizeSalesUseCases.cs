@@ -221,59 +221,23 @@ public sealed class AuthorizeSalesInvoiceHandler
                     + "soporte si necesitas registrar una venta retroactiva."
             );
 
-        // ── Recalcular impuestos con nombres actualizados ───────────
-        // TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.3) — usa el catálogo completo (no el legacy
-        // GetIceRateWithNameAsync, que exige Percentage) para no resetear a Percentage/0 una línea
-        // con ICE "específico" ya fijado en el Draft. Paridad exacta con
-        // ConfirmPurchaseUseCases.cs (Compras): para Specific, iceExactAmount = line.IceAmount
-        // preserva el monto ya fijado — nunca lo recalcula desde una tarifa porcentual. IRBPNR no se
-        // toca aquí: ApplyTaxes solo sincroniza VAT/ICE en Taxes, la fila de IRBPNR fijada en el
-        // Draft (si aplica) sobrevive intacta.
+        // ── Configuración tributaria vigente y cálculo del documento (ADR-053) ───────────
+        // Las tarifas y nombres se resuelven del catálogo oficial con el resolutor único (el mismo
+        // del borrador) y el documento completo se recalcula con el motor fiscal común: los importes
+        // autorizados son exactamente los que produce SriTaxCalculator.CalculateDocument.
+        var precision = await _precisionPolicyProvider.GetEffectiveAsync(ct);
         foreach (var line in inv.Lines)
         {
-            var vatResult = await _tax.GetVatRateWithNameAsync(line.VatCode, ct);
-            if (vatResult is null)
-                return Result<SalesInvoiceDto>.ValidationFailure(
-                    $"Código IVA '{line.VatCode}' no encontrado."
-                );
-
-            decimal iceRate = 0;
-            string? iceName = null;
-            var iceCalculationType = ERP.Domain
-                .Modules
-                .SriCatalogs
-                .Enums
-                .SriTaxCalculationType
-                .Percentage;
-            decimal? iceExactAmount = null;
-            if (!string.IsNullOrWhiteSpace(line.IceCode))
-            {
-                var iceEntry = await _tax.GetIceCatalogEntryAsync(line.IceCode, ct);
-                if (iceEntry is null)
-                    return Result<SalesInvoiceDto>.ValidationFailure(
-                        $"Código ICE '{line.IceCode}' no encontrado."
-                    );
-                iceName = iceEntry.Name;
-                iceCalculationType = iceEntry.CalculationType;
-                if (
-                    iceEntry.CalculationType
-                    == ERP.Domain.Modules.SriCatalogs.Enums.SriTaxCalculationType.Specific
-                )
-                    iceExactAmount = line.IceAmount;
-                else
-                    iceRate = iceEntry.Percentage ?? 0m;
-            }
-            line.ApplyTaxes(
-                line.VatCode,
-                vatResult.Rate,
-                vatResult.Name,
-                line.IceCode,
-                iceRate,
-                iceName,
-                iceCalculationType,
-                iceExactAmount
+            var taxError = await SalesLineTaxResolver.ResolveTaxesAsync(
+                line,
+                _tax,
+                line.IrbpnrCode,
+                ct
             );
+            if (taxError is not null)
+                return Result<SalesInvoiceDto>.ValidationFailure(taxError);
         }
+        inv.RecalculateFiscalAmounts(SalesFiscalScale.From(precision));
 
         // ── Modalidad de pago real (BUGFIX-SALES-CREDIT-PAYMENT-CONSISTENCY-01) ─────
         // Único punto de estas dos señales — nunca recalculadas por separado en otra validación.
@@ -612,7 +576,6 @@ public sealed class AuthorizeSalesInvoiceHandler
         // CompanyPrecisionPolicy de la empresa activa (reemplaza el default hardcodeado
         // SalesSettlementPolicy.Tolerance como fuente de cálculo — la constante sigue viviendo
         // en Domain solo como fallback si la policy no pudiera resolverse).
-        var precision = await _precisionPolicyProvider.GetEffectiveAsync(ct);
         inv.Authorize(
             uid,
             cashApplied,

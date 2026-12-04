@@ -171,7 +171,7 @@ public sealed class SalesInvoiceElectronicDocumentDataProviderTests
             baseUomCode: "UNIT"
         );
         line.ApplyTaxes("2", 15m, "IVA 15%", null, 0m, null);
-        inv.ReplaceLines(new[] { line }, UserId);
+        inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
 
         var payment = SalesInvoicePayment.Create(
             inv.Id,
@@ -206,7 +206,7 @@ public sealed class SalesInvoiceElectronicDocumentDataProviderTests
         detail.UnitPrice.Should().Be(18m);
         // Subtotal = Quantity * UnitPrice = 1 * 18 = 18 — nunca 216 (si se multiplicara además
         // por el ConversionFactor, doble-contando la conversión).
-        detail.Subtotal.Should().Be(18m);
+        detail.PriceTotalWithoutTax.Should().Be(18m);
     }
 
     [Fact]
@@ -240,7 +240,7 @@ public sealed class SalesInvoiceElectronicDocumentDataProviderTests
             snapshotSku: "SKU-001"
         );
         line.ApplyTaxes("2", 15m, "IVA 15%", null, 0m, null);
-        invoice.ReplaceLines(new[] { line }, UserId);
+        invoice.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
         var payment = SalesInvoicePayment.Create(
             invoice.Id,
             TenantId,
@@ -263,7 +263,7 @@ public sealed class SalesInvoiceElectronicDocumentDataProviderTests
         result.IsSuccess.Should().BeTrue(result.Error);
         var detail = result.Value!.Details.Should().ContainSingle().Subject;
         detail.Quantity.Should().Be(5m);
-        detail.Subtotal.Should().Be(50m);
+        detail.PriceTotalWithoutTax.Should().Be(50m);
     }
 
     /// <summary>
@@ -362,7 +362,7 @@ public sealed class SalesInvoiceElectronicDocumentDataProviderTests
         decimal iceRate = 0m,
         string? iceName = null,
         SriTaxCalculationType iceCalculationType = SriTaxCalculationType.Percentage,
-        decimal? iceExactAmount = null
+        decimal? iceUnitValue = null
     )
     {
         var line = SalesInvoiceDetail.Create(
@@ -384,31 +384,14 @@ public sealed class SalesInvoiceElectronicDocumentDataProviderTests
             iceRate,
             iceName,
             iceCalculationType,
-            iceExactAmount
+            iceUnitValue
         );
         return line;
     }
 
-    private static void AddIrbpnr(
-        SalesInvoiceDetail line,
-        string code,
-        decimal? rate,
-        decimal amount
-    ) =>
-        line.ReplaceTaxes([
-            SalesInvoiceDetailTax.Create(
-                line.Id,
-                TenantId,
-                "5",
-                code,
-                "IRBPNR",
-                rate,
-                SriTaxCalculationType.Specific,
-                line.TaxableBase,
-                amount,
-                SalesTaxSource.Calculated
-            ),
-        ]);
+    /// <summary>IRBPNR específico del catálogo (valor unitario por unidad base); el importe lo calcula el documento.</summary>
+    private static void AddIrbpnr(SalesInvoiceDetail line, string code, decimal unitValue) =>
+        line.ApplyIrbpnr(code, "IRBPNR", SriTaxCalculationType.Specific, unitValue);
 
     private static SalesInvoice CreateAuthorizedInvoice(
         string invoiceNumber,
@@ -432,7 +415,7 @@ public sealed class SalesInvoiceElectronicDocumentDataProviderTests
             emissionPointId: EmissionPointId,
             emissionType: EmissionType.Electronic
         );
-        invoice.ReplaceLines(new[] { line }, UserId);
+        invoice.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
         var payment = SalesInvoicePayment.Create(
             invoice.Id,
             TenantId,
@@ -554,7 +537,7 @@ public sealed class SalesInvoiceElectronicDocumentDataProviderTests
             iceCode: "3053",
             iceName: "ICE Específico",
             iceCalculationType: SriTaxCalculationType.Specific,
-            iceExactAmount: 5m
+            iceUnitValue: 0.5m
         );
         var invoice = CreateAuthorizedInvoice("001-001-000000062", line);
         var m = new Mocks();
@@ -568,7 +551,7 @@ public sealed class SalesInvoiceElectronicDocumentDataProviderTests
         var ice = detail.Taxes.Should().ContainSingle(t => t.TaxCode == "ICE").Subject;
         ice.TaxPercentageCode.Should().Be("3053");
         ice.TaxAmount.Should()
-            .Be(5m, "un ICE específico nunca se recalcula desde una tarifa porcentual");
+            .Be(5m, "ICE específico = 10 unidades base × 0.50 del catálogo");
     }
 
     [Fact]
@@ -590,7 +573,7 @@ public sealed class SalesInvoiceElectronicDocumentDataProviderTests
             emissionType: EmissionType.Electronic
         );
         var line = CreateAuthorizedLine(draft, quantity: 24m, unitPrice: 0.5837m);
-        AddIrbpnr(line, "5001", 0.02m, 0.48m);
+        AddIrbpnr(line, "5001", 0.02m);
         var invoice = CreateAuthorizedInvoice("001-001-000000063", line);
         var m = new Mocks();
         m.SeedHappyPath(invoice);
@@ -633,7 +616,7 @@ public sealed class SalesInvoiceElectronicDocumentDataProviderTests
             iceRate: 10m,
             iceName: "ICE 10%"
         );
-        AddIrbpnr(line, "5001", 0.02m, 0.02m);
+        AddIrbpnr(line, "5001", 0.02m);
         var invoice = CreateAuthorizedInvoice("001-001-000000064", line);
         var m = new Mocks();
         m.SeedHappyPath(invoice);
@@ -688,7 +671,7 @@ public sealed class SalesInvoiceElectronicDocumentDataProviderTests
             snapshotSku: "SKU-001"
         );
         line.ApplyTaxes("2", 0m, "IVA 0%", null, 0m, null);
-        invoice.ReplaceLines(new[] { line }, UserId);
+        invoice.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
 
         var salesPayments = payments
             .Select(p =>

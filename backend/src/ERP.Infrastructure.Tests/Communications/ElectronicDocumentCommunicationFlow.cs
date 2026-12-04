@@ -161,7 +161,7 @@ internal sealed class ElectronicDocumentCommunicationFlow
             emissionType: EmissionType.Electronic
         );
         invoice.ReplaceLines(
-            [
+            SalesTestFiscalScale.WithExplicitZeroVat([
                 SalesInvoiceDetail.Create(
                     invoice.Id,
                     tenantId,
@@ -171,7 +171,8 @@ internal sealed class ElectronicDocumentCommunicationFlow
                     vatCode: "0",
                     uomCode: "UNIT"
                 ),
-            ],
+            ]),
+            SalesTestFiscalScale.Maximum,
             Guid.Empty
         );
         invoice.ReplacePayments(
@@ -210,18 +211,7 @@ internal sealed class ElectronicDocumentCommunicationFlow
             Guid.Empty
         );
         salesReturn.AddLine(
-            SalesReturnDetail.Create(
-                salesReturn.Id,
-                invoice.TenantId,
-                original.Id,
-                original.Description,
-                0.4m,
-                original.UnitPrice,
-                0m,
-                original.VatCode,
-                original.VatRate,
-                original.UomCode
-            ),
+            SalesTestReturnLines.Return(salesReturn.Id, invoice.TenantId, original, 0.4m),
             Guid.Empty
         );
         salesReturn.AddRefundAllocation(

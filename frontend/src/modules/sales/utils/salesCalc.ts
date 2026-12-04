@@ -1,4 +1,3 @@
-import type { SalesLineInput } from "../api/salesService";
 import Decimal from "decimal.js";
 import { normalizeOptionalCode } from "../../../lib/sanitizers";
 
@@ -24,10 +23,6 @@ export function calcInvoicedUnitPrice(
   return normalized.toDecimalPlaces(decimals, Decimal.ROUND_HALF_UP).toNumber();
 }
 
-export function lineGross(l: SalesLineInput): number {
-  return l.quantity * l.unitPrice;
-}
-
 /** Invert the line discount against the persisted, resolved unit price.
  * A higher net remains an allowed manual price, never a negative discount. */
 export function resolveInvoicedUnitPriceEdit(
@@ -44,69 +39,6 @@ export function resolveInvoicedUnitPriceEdit(
     unitPrice: referencePrice,
     discountPct: reference.minus(net).div(reference).times(100)
       .toDecimalPlaces(percentageDecimals, Decimal.ROUND_HALF_UP).toNumber(),
-  };
-}
-
-export function lineDiscountAmt(l: SalesLineInput): number {
-  return lineGross(l) * ((l.discountPct ?? 0) / 100);
-}
-
-export function lineNet(l: SalesLineInput): number {
-  return lineGross(l) - lineDiscountAmt(l);
-}
-
-export function calcLineTax(
-  l: SalesLineInput,
-  vatRates?: Record<string, number>,
-  iceRates?: Record<string, number>,
-): { vat: number; ice: number } {
-  const net = lineNet(l);
-  const iceRate = (l.iceCode ? iceRates?.[l.iceCode] : undefined) ?? 0;
-  const ice = iceRate > 0 ? (net * iceRate) / 100 : 0;
-  // La base imponible del IVA incluye el ICE cuando aplica (normativa SRI Ecuador)
-  const taxableBase = net + ice;
-  const vatRate = vatRates?.[l.vatCode] ?? 0;
-  return { vat: (taxableBase * vatRate) / 100, ice };
-}
-
-/** Mirrors SalesInvoiceDetail.RecalcDiscount/TaxableBase and SriTaxCalculator.Compute.
- * FiscalPrecision: discount = 6 decimals; base, ICE, VAT and total = 2.
- * TaxableBase excludes ICE; only the VAT calculation includes rounded ICE. */
-export function calcFiscalLine(
-  l: SalesLineInput,
-  vatRates?: Record<string, number>,
-  iceRates?: Record<string, number>,
-): {
-  discount: number;
-  taxableBase: number;
-  vat: number;
-  ice: number;
-  total: number;
-  vatRate: number;
-} {
-  const gross = new SalesDecimal(l.quantity).times(l.unitPrice);
-  const discountPct = l.discountPct ?? 0;
-  const discount = (discountPct > 0
-    ? gross.times(discountPct).div(100)
-    : new SalesDecimal(0)).toDecimalPlaces(6, Decimal.ROUND_HALF_UP);
-  const taxableBase = gross.minus(discount).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-  const iceRate = (l.iceCode ? iceRates?.[l.iceCode] : undefined) ?? 0;
-  const ice = (iceRate > 0
-    ? taxableBase.times(iceRate).div(100)
-    : new SalesDecimal(0)).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-  const vatRate = vatRates?.[l.vatCode] ?? 0;
-  const vat = (vatRate > 0
-    ? taxableBase.plus(ice).times(vatRate).div(100)
-    : new SalesDecimal(0)).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-  const total = taxableBase.plus(ice).plus(vat).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-
-  return {
-    discount: discount.toNumber(),
-    taxableBase: taxableBase.toNumber(),
-    vat: vat.toNumber(),
-    ice: ice.toNumber(),
-    total: total.toNumber(),
-    vatRate,
   };
 }
 
@@ -339,56 +271,4 @@ export type TaxBreakdownEntry = {
  * no repetir la misma regla de formato en tres lugares. */
 export function formatVatLabel(rate: number): string {
   return rate === 0 ? "IVA 0%" : `IVA ${rate}%`;
-}
-
-export function calcSummary(
-  lines: SalesLineInput[],
-  vatRates?: Record<string, number>,
-  iceRates?: Record<string, number>,
-) {
-  // SalesInvoice sums already rounded line values. Its gross subtotal is
-  // LineSubtotalRounded = TaxableBase + DiscountAmount (not raw quantity * price).
-  const byRate = new Map<number, { base: Decimal; tax: Decimal }>();
-  let subtotal = new SalesDecimal(0);
-  let discount = new SalesDecimal(0);
-  let netSubtotal = new SalesDecimal(0);
-  let totalVat = new SalesDecimal(0);
-  let totalIce = new SalesDecimal(0);
-  let total = new SalesDecimal(0);
-
-  for (const l of lines) {
-    const fiscal = calcFiscalLine(l, vatRates, iceRates);
-    subtotal = subtotal.plus(fiscal.taxableBase).plus(fiscal.discount);
-    discount = discount.plus(fiscal.discount);
-    netSubtotal = netSubtotal.plus(fiscal.taxableBase);
-    totalIce = totalIce.plus(fiscal.ice);
-    totalVat = totalVat.plus(fiscal.vat);
-    total = total.plus(fiscal.total);
-
-    const entry = byRate.get(fiscal.vatRate) ?? {
-      base: new SalesDecimal(0), tax: new SalesDecimal(0),
-    };
-    entry.base = entry.base.plus(fiscal.taxableBase);
-    entry.tax = entry.tax.plus(fiscal.vat);
-    byRate.set(fiscal.vatRate, entry);
-  }
-
-  const taxBreakdown: TaxBreakdownEntry[] = Array.from(byRate.entries())
-    .sort((a, b) => a[0] - b[0])
-    .map(([rate, v]) => ({
-      label: formatVatLabel(rate),
-      rate,
-      base: v.base.toNumber(),
-      tax: v.tax.toNumber(),
-    }));
-
-  return {
-    subtotal: subtotal.toNumber(),
-    discount: discount.toNumber(),
-    netSubtotal: netSubtotal.toNumber(),
-    vat: totalVat.toNumber(),
-    ice: totalIce.toNumber(),
-    total: total.toNumber(),
-    taxBreakdown,
-  };
 }

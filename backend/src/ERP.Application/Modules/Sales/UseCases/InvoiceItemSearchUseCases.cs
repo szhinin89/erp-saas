@@ -2,7 +2,12 @@ using ERP.Application.Common;
 using ERP.Application.Modules.Pricing.DTOs;
 using ERP.Application.Modules.Pricing.Services;
 using ERP.Application.Modules.Sales.DTOs;
+using ERP.Application.Common.Services;
+using ERP.Application.Modules.Companies;
+using ERP.Application.Modules.Sales.Services;
 using ERP.Domain.Common;
+using ERP.Domain.Modules.Company.Interfaces;
+using ERP.Domain.Modules.Items.Interfaces;
 using MediatR;
 
 namespace ERP.Application.Modules.Sales.UseCases;
@@ -31,6 +36,10 @@ public sealed class SearchItemsForInvoiceHandler
     private readonly ICurrentBranch _branch;
     private readonly ERP.Domain.Modules.Inventory.Interfaces.IWarehouseRepository _warehouses;
     private readonly ERP.Domain.Configuration.Interfaces.IOperationalPreferencesResolver _preferences;
+    private readonly IItemRepository _items;
+    private readonly ISriTaxResolver _taxes;
+    private readonly ICompanySpecialTaxResponsibilityRepository _companyTaxes;
+    private readonly ICompanyPrecisionPolicyProvider _precision;
 
     public SearchItemsForInvoiceHandler(
         IInvoiceItemSearchRepository repo,
@@ -40,9 +49,17 @@ public sealed class SearchItemsForInvoiceHandler
         ICurrentCompany company,
         ERP.Domain.Configuration.Interfaces.IOperationalPreferencesResolver preferences,
         ICurrentBranch branch,
-        ERP.Domain.Modules.Inventory.Interfaces.IWarehouseRepository warehouses
+        ERP.Domain.Modules.Inventory.Interfaces.IWarehouseRepository warehouses,
+        IItemRepository items,
+        ISriTaxResolver taxes,
+        ICompanySpecialTaxResponsibilityRepository companyTaxes,
+        ICompanyPrecisionPolicyProvider precision
     )
     {
+        _items = items;
+        _taxes = taxes;
+        _companyTaxes = companyTaxes;
+        _precision = precision;
         _repo = repo;
         _sri = sri;
         _pricingResolver = pricingResolver;
@@ -105,21 +122,83 @@ public sealed class SearchItemsForInvoiceHandler
             );
         var pricingByItemId = pricingResult.Value!;
 
+        // ADR-053 etapa 7 — el precio final de una unidad lo produce la misma configuración
+        // tributaria y el mismo motor que la factura (SalesUnitPriceQuoter): IVA del ítem e
+        // ICE/IRBPNR aplicables según ítem y responsabilidad de la empresa.
+        var items = (
+            await _items.GetByIdsWithSpecialTaxConfigurationsAsync(
+                matches.Select(m => m.Id).ToList(),
+                _tenant.TenantId,
+                cancellationToken
+            )
+        ).ToDictionary(i => i.Id);
+        var companyResponsibleCodes = await _companyTaxes.GetResponsibleSriTaxCategoryCodesAsync(
+            _company.CompanyId,
+            _tenant.TenantId,
+            cancellationToken
+        );
+        var scale = SalesFiscalScale.From(await _precision.GetEffectiveAsync(cancellationToken));
+
         var preferences = await _preferences.ResolveAsync(cancellationToken);
-        var results = matches.Select(m => Enrich(m, vatMap, iceMap, pricingByItemId) with
+        var results = new List<InvoiceItemSearchResultDto>(matches.Count);
+        foreach (var m in matches)
         {
-            StockControlEnabled = ERP.Domain.Modules.Inventory.Policies.SaleStockPolicy.RequiresAvailableStock(
-                m.ParticipatesInInventory, preferences.Inventory.StockControlEnabled,
-                m.StockControlEnabled, preferences.SalesPos.AllowSellWithoutStock)
-        }).ToList();
+            var taxConfig =
+                !string.IsNullOrWhiteSpace(m.VatCode) && items.TryGetValue(m.Id, out var item)
+                    ? SalesUnitTaxConfig.Of(item, m.VatCode, companyResponsibleCodes)
+                    : null;
+            // "Promo" solo cuando el PricingResult trae una regla realmente aplicada.
+            var appliedRule =
+                pricingByItemId.TryGetValue(m.Id, out var pricing) && pricing.RuleApplied is not null
+                    ? pricing
+                    : null;
+            var finalSalePrice = await UnitTotalAsync(m.SalePriceWithoutTax, taxConfig, scale, cancellationToken);
+            var discountedFinalSalePrice = await UnitTotalAsync(
+                appliedRule?.UnitPrice,
+                taxConfig,
+                scale,
+                cancellationToken
+            );
+            results.Add(
+                Enrich(m, vatMap, iceMap, appliedRule, finalSalePrice, discountedFinalSalePrice) with
+                {
+                    StockControlEnabled = ERP.Domain.Modules.Inventory.Policies.SaleStockPolicy.RequiresAvailableStock(
+                        m.ParticipatesInInventory, preferences.Inventory.StockControlEnabled,
+                        m.StockControlEnabled, preferences.SalesPos.AllowSellWithoutStock)
+                }
+            );
+        }
         return Result<IReadOnlyList<InvoiceItemSearchResultDto>>.Success(results);
+    }
+
+    /// <summary>Total oficial de una unidad; sin precio o con configuración tributaria no resoluble no hay precio final.</summary>
+    private async Task<decimal?> UnitTotalAsync(
+        decimal? unitPrice,
+        SalesUnitTaxConfig? taxConfig,
+        FiscalOperationalScale scale,
+        CancellationToken ct
+    )
+    {
+        if (unitPrice is null || taxConfig is null)
+            return null;
+        var (result, _) = await SalesUnitPriceQuoter.QuoteAsync(
+            _tenant.TenantId,
+            unitPrice.Value,
+            taxConfig,
+            _taxes,
+            scale,
+            ct
+        );
+        return result?.Total;
     }
 
     private static InvoiceItemSearchResultDto Enrich(
         InvoiceItemMatch match,
         IReadOnlyDictionary<string, SriVatInfo> vatMap,
         IReadOnlyDictionary<string, SriIceInfo> iceMap,
-        IReadOnlyDictionary<Guid, PricingResult> pricingByItemId
+        PricingResult? appliedRule,
+        decimal? finalSalePrice,
+        decimal? discountedFinalSalePrice
     )
     {
         var vatInfo = !string.IsNullOrWhiteSpace(match.VatCode)
@@ -138,42 +217,6 @@ public sealed class SearchItemsForInvoiceHandler
                 : $"IVA {vatPct:0.##}%"
             : "Sin IVA";
         var iceDisplay = iceInfo is not null ? $"ICE {icePct:0.##}%" : "—";
-
-        decimal? finalSalePrice = null;
-        if (match.SalePriceWithoutTax.HasValue)
-        {
-            var (_, _, taxInclusive) = SriTaxCalculator.Compute(
-                match.SalePriceWithoutTax.Value,
-                vatPct,
-                icePct
-            );
-            finalSalePrice = taxInclusive;
-        }
-
-        // SALES-CONTEXTUAL-PRICING-READ-06A: "Promo" solo se muestra cuando el PricingResult
-        // trae una regla realmente aplicada (excepción o regla general con efecto) — mismo
-        // criterio que antes (RuleApplied != null), ahora decidido por IPricingResolver, nunca
-        // recalculado aquí. Sin entrada en pricingByItemId (ítem sin BaseSalePrice) o con
-        // RuleApplied null (PVP o lista sin ajuste), no hay promo — comportamiento sin cambios.
-        string? priceListName = null;
-        string? discountDescription = null;
-        decimal? discountedSalePriceWithoutTax = null;
-        decimal? discountedFinalSalePrice = null;
-        if (
-            pricingByItemId.TryGetValue(match.Id, out var pricing)
-            && pricing.RuleApplied is not null
-        )
-        {
-            priceListName = pricing.PriceListName;
-            discountDescription = pricing.RuleDescription;
-            discountedSalePriceWithoutTax = pricing.UnitPrice;
-            var (_, _, discountedTaxInclusive) = SriTaxCalculator.Compute(
-                pricing.UnitPrice,
-                vatPct,
-                icePct
-            );
-            discountedFinalSalePrice = discountedTaxInclusive;
-        }
 
         return new InvoiceItemSearchResultDto(
             match.Id,
@@ -194,9 +237,9 @@ public sealed class SearchItemsForInvoiceHandler
             match.BaseUomCode,
             match.PackagingLevels,
             match.MatchedPackagingLevelId,
-            priceListName,
-            discountDescription,
-            discountedSalePriceWithoutTax,
+            appliedRule?.PriceListName,
+            appliedRule?.RuleDescription,
+            appliedRule?.UnitPrice,
             discountedFinalSalePrice
         );
     }

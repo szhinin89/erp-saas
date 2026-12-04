@@ -30,18 +30,7 @@ public sealed class SalesReturnSettlementToleranceTests
             createdBy: UserId
         );
 
-        var line = SalesReturnDetail.Create(
-            ret.Id,
-            TenantId,
-            Guid.NewGuid(),
-            "Producto Test",
-            quantity: 1m,
-            unitPrice: unitPrice,
-            discountPct: 0m,
-            vatCode: "0",
-            vatRate: 0m,
-            uomCode: "UNIT"
-        );
+        var line = SalesTestReturnLines.Return(ret.Id, TenantId, 1m, unitPrice);
         ret.AddLine(line, UserId);
 
         var allocation = SalesReturnRefundAllocation.Create(

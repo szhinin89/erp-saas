@@ -7,7 +7,9 @@ import { z } from "zod";
 const taxConfigSchema = z.object({
   saleVatCode: z.string().trim().min(1, "items.validation.saleVatCodeRequired").max(10),
   purchaseVatCode: z.string().trim().min(1, "items.validation.purchaseVatCodeRequired").max(10),
+  // Impuestos especiales (ADR-032): código del catálogo SRI; vacío/null = no aplica.
   exciseTaxCode: z.string().max(10).nullable().optional(),
+  irbpnrCode: z.string().max(10).nullable().optional(),
 });
 
 const saleConfigSchema = z.object({
@@ -175,6 +177,7 @@ export const defaultCreateItemValues: CreateItemFormValues = {
     saleVatCode: "",
     purchaseVatCode: "",
     exciseTaxCode: null,
+    irbpnrCode: null,
   },
   saleConfig: {
     isForSale: true,

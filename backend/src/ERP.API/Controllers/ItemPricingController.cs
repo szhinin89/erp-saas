@@ -4,6 +4,7 @@ using ERP.Application.Modules.Items.UseCases.Profitability;
 using ERP.Application.Modules.Pricing.UseCases.ItemPricingSimulation;
 using ERP.Application.Modules.Pricing.UseCases.PriceListItems;
 using ERP.Application.Modules.Pricing.UseCases.PricingRules;
+using ERP.Application.Modules.Sales.UseCases;
 using ERP.Domain.Kernel.Permissions;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -135,6 +136,29 @@ public sealed class ItemPricingController : ControllerBase
             ),
             "OK"
         );
+
+    /// <summary>
+    /// Cotiza el precio de venta oficial de una unidad para una o varias líneas (ADR-053).
+    /// </summary>
+    /// <remarks>
+    /// Cada línea, desde el precio sin impuestos o desde un precio final objetivo, con la misma
+    /// configuración tributaria y el mismo motor de cálculo que la factura. Indica si el precio final
+    /// objetivo no es representable con la precisión de precios de la empresa. Nada se guarda.
+    /// </remarks>
+    /// <param name="query">Líneas: ítem (opcional), código IVA y precio sin impuestos o precio final objetivo.</param>
+    /// <param name="ct">Token de cancelación de la solicitud.</param>
+    /// <response code="200">Precio sin impuestos, impuestos y precio final oficial de una unidad.</response>
+    /// <response code="404">El ítem indicado no existe o no es visible para la empresa activa.</response>
+    /// <response code="422">Datos inválidos o configuración tributaria no resoluble.</response>
+    [HttpPost("sale-price-quote")]
+    [Authorize(Policy = $"perm:{InventoryPermissions.ItemsView}")]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<SaleUnitPriceQuoteDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> QuoteSalePrice(
+        [FromBody] QuoteSaleUnitPriceQuery query,
+        CancellationToken ct
+    ) => this.ToOkOrBadRequest(await _mediator.Send(query, ct), "OK");
 
     // ══════════════════════════════════════════════════════════════════════
     // PRICE LISTS (asignación administrativa — no crea reglas ni precios)

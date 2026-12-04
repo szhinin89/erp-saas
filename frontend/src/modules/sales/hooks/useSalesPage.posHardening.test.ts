@@ -85,12 +85,37 @@ beforeEach(() => {
     if (url.startsWith("/api/v1/sales" + "?")) return { items: [] };
     return [];
   });
-  vi.mocked(apiPost).mockResolvedValue({
-    id: "invoice",
-    status: "Authorized",
-    emissionType: "Physical",
-    payments: [],
-    lines: [],
+  vi.mocked(apiPost).mockImplementation(async (url: string, body?: unknown) => {
+    // ADR-053: transporte simulado del cálculo oficial del servidor (precio 10, IVA 15 %).
+    if (url === "/api/v1/sales/calculate") {
+      const cents = (v: number) => Math.round(v * 100) / 100;
+      const lines = (body as { lines: { quantity: number; unitPrice: number; discountPct?: number }[] })
+        .lines.map((l) => {
+          const gross = cents(l.quantity * l.unitPrice);
+          const base = cents(l.quantity * l.unitPrice * (1 - (l.discountPct ?? 0) / 100));
+          const vat = cents(base * 0.15);
+          return {
+            discountAmount: cents(gross - base),
+            taxableBase: base,
+            taxInclusiveTotal: cents(base + vat),
+            taxes: [{ taxCode: "2", taxRateCode: "10", taxName: "IVA", rate: 15, taxableBase: base, taxAmount: vat }],
+          };
+        });
+      const sum = (f: (l: (typeof lines)[number]) => number) => cents(lines.reduce((s, l) => s + f(l), 0));
+      const base = sum((l) => l.taxableBase);
+      const vat = sum((l) => l.taxes[0].taxAmount);
+      const discount = sum((l) => l.discountAmount);
+      return { lines, totals: { subtotal: cents(base + discount), totalDiscount: discount, taxableBase: base,
+        totalTax: vat, totalAmount: cents(base + vat), taxes: [{ taxCode: "2", taxRateCode: "10", taxName: "IVA",
+          rate: 15, taxableBase: base, taxAmount: vat }] } };
+    }
+    return {
+      id: "invoice",
+      status: "Authorized",
+      emissionType: "Physical",
+      payments: [],
+      lines: [],
+    };
   });
 });
 afterEach(() => {
@@ -110,9 +135,10 @@ describe("POS hardening: real hook, mocked transport only", () => {
   it.each([[1,[1]],[5,[2,4]],[30,[3,15,27]]])("keeps %i rows blocked until every invalid row is corrected", async (count, invalid) => {
     const {result} = await setup();
     await act(async () => { for(let i=1;i<=count;i++) await result.current.addLineWithItem(item(String(i))); });
+    act(() => result.current.form.setValue("customerId","customer"));
+    await waitFor(() => expect(result.current.summary.status).toBe("ready"));
     act(() => {
-      result.current.form.setValue("customerId","customer");
-      result.current.form.setValue("payments",[{_key:1,paymentMethodId:"cash",amount:result.current.summary.total}]);
+      result.current.form.setValue("payments",[{_key:1,paymentMethodId:"cash",amount:result.current.summary.total ?? 0}]);
       result.current.setCashReceivedInput("100000");
       for(const number of invalid) result.current.updateLine(result.current.lines[number-1]._key,"quantity",101);
     });
@@ -121,18 +147,23 @@ describe("POS hardening: real hook, mocked transport only", () => {
     act(() => result.current.openIssueFlow());
     expect(result.current.issuePhase).toBe("idle");
     await act(async () => { await result.current.confirmIssue(); });
-    expect(vi.mocked(apiPost)).not.toHaveBeenCalled();
+    // Solo el cálculo oficial (ADR-053) llega al servidor; ni guardado ni emisión.
+    expect(vi.mocked(apiPost).mock.calls.filter(([url]) => url !== "/api/v1/sales/calculate")).toHaveLength(0);
     for (let index=0; index<invalid.length; index++) {
       act(() => result.current.updateLine(result.current.lines[invalid[index]-1]._key,"quantity",1));
       expect(new Set(result.current.lineIssues.map(issue=>issue.key)).size).toBe(invalid.length-index-1);
-      expect(result.current.canEmit).toBe(index===invalid.length-1);
+      if (index < invalid.length-1) expect(result.current.canEmit).toBe(false);
     }
+    await waitFor(() => expect(result.current.canEmit).toBe(true));
   });
   it("routes server stock errors inline instead of showing a ready footer and global banner", async () => {
     const {result}=await setup();
     await act(async () => { await result.current.addLineWithItem(item("A")); });
     act(()=> {result.current.form.setValue("customerId","customer");result.current.form.setValue("payments",[{_key:1,paymentMethodId:"cash",amount:11.5}]);result.current.setCashReceivedInput("20");});
-    vi.mocked(apiPost).mockImplementation(async (url) => {
+    await waitFor(() => expect(result.current.canEmit).toBe(true));
+    const serverCalculation = vi.mocked(apiPost).getMockImplementation()!;
+    vi.mocked(apiPost).mockImplementation(async (url, body) => {
+      if(url === "/api/v1/sales/calculate") return serverCalculation(url, body);
       if(url.endsWith("/authorize")) throw {isAxiosError:true,response:{status:422,data:{data:{errors:["L\u00ednea 'A \u2014 A': stock insuficiente en la bodega seleccionada (disponible: 0, solicitado: 1)."]}}}};
       return {id:"invoice",status:"Draft",payments:[],lines:[],emissionType:"Physical"};
     });
@@ -146,7 +177,7 @@ describe("POS hardening: real hook, mocked transport only", () => {
     expect(result.current.emitBlockers[0].source).toBe("lines");
     act(()=> result.current.updateLine(result.current.lines[0]._key,"quantity",0.5));
     expect(result.current.lineIssues).toEqual([]);
-    expect(result.current.canEmit).toBe(true);
+    await waitFor(() => expect(result.current.canEmit).toBe(true));
   });
   it("a document error also blocks readiness and clears after changing its input", async () => {
     const {result}=await setup();
@@ -157,7 +188,7 @@ describe("POS hardening: real hook, mocked transport only", () => {
     expect(result.current.emitBlockers.some(blocker=>blocker.source==="document")).toBe(true);
     act(()=> result.current.form.setValue("customerId","other"));
     expect(result.current.saveError).toBeNull();
-    expect(result.current.canEmit).toBe(true);
+    await waitFor(() => expect(result.current.canEmit).toBe(true));
   });
 
   it("does not restore a pending product after clearing the sale", async () => {
@@ -326,13 +357,14 @@ describe("POS hardening: real hook, mocked transport only", () => {
     const key = result.current.lines[0]._key;
     act(() => result.current.updateLine(key, "quantity", 3));
     act(() => result.current.updateLine(key, "discountPct", 10));
+    await waitFor(() => expect(result.current.summary.status).toBe("ready"));
     expect(result.current.summary.subtotal).toBe(30);
     expect(result.current.summary.netSubtotal).toBe(27);
     expect(result.current.summary.vat).toBe(4.05);
     expect(result.current.summary.total).toBe(31.05);
     act(() => result.current.updateLine(key, "invoicedUnitPrice", 8));
     expect(result.current.lines[0].quantity).toBe(3);
-    expect(result.current.summary.netSubtotal).toBe(24);
+    await waitFor(() => expect(result.current.summary.netSubtotal).toBe(24));
     expect(result.current.summary.vat).toBe(3.6);
     expect(result.current.summary.total).toBe(27.6);
     act(() =>
@@ -356,13 +388,14 @@ describe("POS hardening: real hook, mocked transport only", () => {
     await act(async () => {
       await result.current.addLineWithItem(item("A"));
     });
+    act(() => result.current.form.setValue("customerId", "customer"));
+    await waitFor(() => expect(result.current.summary.status).toBe("ready"));
     act(() => {
-      result.current.form.setValue("customerId", "customer");
       result.current.form.setValue("payments", [
         {
           _key: 1,
           paymentMethodId: "cash",
-          amount: result.current.summary.total,
+          amount: result.current.summary.total ?? 0,
         },
       ]);
       result.current.setCashReceivedInput("20");

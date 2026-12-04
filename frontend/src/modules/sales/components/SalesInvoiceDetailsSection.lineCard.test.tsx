@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { SalesInvoiceDetailsSection } from "./SalesInvoiceDetailsSection";
 import type { SalesLineFormValues } from "../schemas/salesInvoiceSchema";
 import type { WarehouseDto } from "../../inventory/facades/warehouseLookupFacade";
+import { fakeServerLine } from "../test/fakeSalesCalculation";
 
 // SALES-RETAIL-READY-01-FIX06 — jerarquía visual de la línea ya agregada a la factura: producto,
 // cantidad, total línea (dato más fuerte del bloque derecho), stock/bodega, precio facturado,
@@ -81,6 +82,7 @@ function renderSection(
         selectedWarehouseId="wh-1"
         onWarehouseChange={vi.fn()}
         vatRates={{ "10": 15 }}
+        calculatedLines={(lines).map(fakeServerLine)}
       />
     </MemoryRouter>,
   );
@@ -250,6 +252,9 @@ describe("SalesInvoiceDetailsSection — ficha de línea de venta retail (FIX06)
           selectedWarehouseId="wh-1"
           onWarehouseChange={vi.fn()}
           vatRates={{ "10": 15, "0": 0 }}
+          calculatedLines={([
+            baseLine({ discountPct: 10, unitPrice: 100, quantity: 1, vatCode: "0" }),
+          ]).map(fakeServerLine)}
         />
       </MemoryRouter>,
     );
@@ -279,6 +284,9 @@ describe("SalesInvoiceDetailsSection — ficha de línea de venta retail (FIX06)
           selectedWarehouseId="wh-1"
           onWarehouseChange={vi.fn()}
           vatRates={{ "10": 15, "0": 0 }}
+          calculatedLines={([
+            baseLine({ unitPrice: 15, quantity: 2, discountPct: 0, vatCode: "0" }),
+          ]).map(fakeServerLine)}
         />
       </MemoryRouter>,
     );
@@ -307,6 +315,7 @@ describe("SalesInvoiceDetailsSection — ficha de línea de venta retail (FIX06)
           selectedWarehouseId="wh-1"
           onWarehouseChange={vi.fn()}
           vatRates={{ "10": 15 }}
+          calculatedLines={([baseLine({ quantity: 2, unitPrice: 26 })]).map(fakeServerLine)}
         />
       </MemoryRouter>,
     );

@@ -1,4 +1,5 @@
 import { apiGet, apiPost, apiPut } from "../../lib/apiEnvelope";
+import type { SalesOrderCalculationDto } from "../orders/api/salesOrderService";
 
 const BASE = "/api/v1/sales";
 
@@ -340,6 +341,12 @@ export interface UpdateSalesPayload extends CreateSalesPayload {
 
 // ── Service ──────────────────────────────────────────────────────────────
 
+/** Solicitud de cálculo de la factura en edición: mismas líneas que el borrador. */
+export interface SalesInvoiceCalculationRequest {
+  customerId: string | null;
+  lines: SalesLineInput[];
+}
+
 export const salesService = {
   list: (search?: string, status?: string, page = 1, pageSize = 25) => {
     const params = new URLSearchParams();
@@ -355,6 +362,9 @@ export const salesService = {
       `${BASE}/invoices/${id}/receipt-print-payload`,
     ),
   create: (p: CreateSalesPayload) => apiPost<SalesInvoiceDto>(BASE, p),
+  /** ADR-053 — importes e impuestos de la factura en edición, calculados por el servidor (no guarda). */
+  calculate: (p: SalesInvoiceCalculationRequest) =>
+    apiPost<SalesOrderCalculationDto>(`${BASE}/calculate`, p),
   update: (id: string, p: UpdateSalesPayload) =>
     apiPut<SalesInvoiceDto>(`${BASE}/${id}`, p),
   applyDiscount: (id: string, discountPct: number) =>

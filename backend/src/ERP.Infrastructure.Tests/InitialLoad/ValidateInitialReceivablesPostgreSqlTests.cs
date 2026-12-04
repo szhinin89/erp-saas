@@ -375,8 +375,8 @@ public sealed partial class ValidateInitialReceivablesPostgreSqlTests : IClassFi
             issueDate: new DateOnly(2026, 7, 1), createdBy: _user,
             paymentTerm: PaymentTermSnapshot.Create(Guid.NewGuid(), "Crédito", installments: 1, daysBetween: 30),
             cashSessionId: session.Id, emissionType: EmissionType.Physical);
-        invoice.ReplaceLines([SalesInvoiceDetail.Create(invoice.Id, _tenant, "Producto", quantity: 1, unitPrice: 100m,
-            vatCode: "10", uomCode: "UNIT")], _user);
+        invoice.ReplaceLines(SalesTestFiscalScale.WithExplicitZeroVat([SalesInvoiceDetail.Create(invoice.Id, _tenant, "Producto", quantity: 1, unitPrice: 100m,
+            vatCode: "10", uomCode: "UNIT")]), SalesTestFiscalScale.Maximum, _user);
         db.SalesInvoices.Add(invoice);
         await db.SaveChangesAsync();
         db.SalesReceivables.Add(SalesReceivable.Create(_tenant, _company, invoice.Id, _customer.Id, 100m, _user));

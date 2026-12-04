@@ -231,7 +231,7 @@ public sealed class SalesWarehouseA6Fixture : IAsyncLifetime
             PaymentTermSnapshot.Create(Term.Id, Term.Name, 1, 0), _sessionId, emissionType: EmissionType.Physical);
         var line = SalesInvoiceDetail.Create(invoice.Id, TenantId, "Original", 1m, 10m, "10", itemId: ItemId, warehouseId: warehouse, uomCode: "UNIT");
         line.ApplyTaxes("10", 15m, "VAT", null, 0m, null);
-        invoice.ReplaceLines([line], _actor);
+        invoice.ReplaceLines([line], SalesTestFiscalScale.Maximum, _actor);
         invoice.ReplacePayments([SalesInvoicePayment.Create(invoice.Id, TenantId, Method.Id, "01", "Cash", 11.5m)], _actor);
         db.SalesInvoices.Add(invoice);
         await db.SaveChangesAsync();
@@ -319,7 +319,8 @@ public sealed class SalesWarehouseA6Fixture : IAsyncLifetime
 
     public SearchItemsForInvoiceHandler Search(ErpDbContext db) => new(
         new InvoiceItemSearchRepository(db), Mock.Of<ISriCatalogResolver>(), Pricing().Object, Tenant, Company, Preferences(), Branch,
-        new WarehouseRepository(db, Company));
+        new WarehouseRepository(db, Company), new ItemRepository(db), Tax().Object, Responsibilities().Object,
+        StandardPrecisionPolicyProvider.Instance);
 
     public AuthorizeSalesInvoiceHandler Authorize(ErpDbContext db, IDocumentSequenceRepository sequences, ISalesInvoiceEmissionStrategyResolver emission)
     {

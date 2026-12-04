@@ -43,6 +43,20 @@ vi.mock("../../api/itemService", () => ({
       currencyCode: "USD",
     }),
     setPriceLists: vi.fn().mockResolvedValue([]),
+    // ADR-053: transporte simulado de la cotización oficial del servidor (IVA, precio a 2 decimales).
+    // ICE/IRBPNR: la empresa simulada es responsable solo del ICE 3031 y del IRBPNR 5001.
+    quoteSalePrices: vi.fn(async (lines: { vatCode: string; iceCode: string | null; irbpnrCode: string | null;
+      unitPrice: number | null; targetTotal: number | null }[]) =>
+      lines.map((q) => {
+        const rate = q.vatCode === "IVA15" ? 0.15 : 0;
+        const cents = (v: number) => Math.round(v * 100) / 100;
+        const unitPrice = q.unitPrice ?? cents(q.targetTotal! / (1 + rate));
+        const vatAmount = cents(unitPrice * rate);
+        const total = cents(cents(unitPrice) + vatAmount);
+        return { unitPrice, taxableBase: cents(unitPrice), vatAmount, iceAmount: 0, irbpnrAmount: 0, totalTax: vatAmount, total,
+          representable: q.targetTotal == null || total === q.targetTotal,
+          appliedIceCode: q.iceCode === "3031" ? "3031" : null, appliedIrbpnrCode: q.irbpnrCode === "5001" ? "5001" : null };
+      })),
   },
 }));
 
@@ -90,6 +104,12 @@ function PricingHarness({
 
   return (
     <FormProvider {...methods}>
+      <select aria-label="External ICE" {...methods.register("taxConfig.exciseTaxCode")}>
+        {["", "3031", "3999"].map((code) => <option key={code} value={code}>{code || "—"}</option>)}
+      </select>
+      <select aria-label="External IRBPNR" {...methods.register("taxConfig.irbpnrCode")}>
+        {["", "5001", "5999"].map((code) => <option key={code} value={code}>{code || "—"}</option>)}
+      </select>
       <select
         aria-label="External sale VAT"
         {...methods.register("taxConfig.saleVatCode")}
@@ -191,6 +211,29 @@ describe("PricingTab", () => {
     });
   });
 
+  it("cotiza con el ICE y el IRBPNR que se están editando, antes de guardar (ADR-053 §18)", async () => {
+    const { itemService } = await import("../../api/itemService");
+    const quote = vi.mocked(itemService.quoteSalePrices);
+    render(<PricingHarness baseSalePrice={10} />);
+    fireEvent.change(screen.getByLabelText("External ICE"), { target: { value: "3031" } });
+    fireEvent.change(screen.getByLabelText("External IRBPNR"), { target: { value: "5001" } });
+
+    await waitFor(() =>
+      expect(quote).toHaveBeenLastCalledWith([
+        { vatCode: "IVA15", iceCode: "3031", irbpnrCode: "5001", unitPrice: 10, targetTotal: null },
+      ]),
+    );
+    expect(screen.queryByText(/no está registrada como responsable/)).toBeNull();
+  });
+
+  it("explica cuando un impuesto especial configurado no se aplica porque la empresa no es responsable", async () => {
+    render(<PricingHarness baseSalePrice={10} />);
+    fireEvent.change(screen.getByLabelText("External ICE"), { target: { value: "3999" } });
+    fireEvent.change(screen.getByLabelText("External IRBPNR"), { target: { value: "5999" } });
+
+    expect(await screen.findByText(/no está registrada como responsable de ICE \/ IRBPNR en ventas/)).toBeTruthy();
+  });
+
   it("calcula IVA desde precio sin IVA sin persistir campos derivados", async () => {
     render(<PricingHarness baseSalePrice={100} />);
 
@@ -221,6 +264,21 @@ describe("PricingTab", () => {
       );
       expect(getMetricValue("IVA calculado")).toContain("0.39");
       expect(screen.getByTestId("base-sale-price").textContent).toBe("2.6");
+    });
+  });
+
+  it("precio final 2.80 no representable con precio a 2 decimales: lo informa y guarda el precio derivado", async () => {
+    render(<PricingHarness baseSalePrice={null} />);
+
+    fireEvent.change(getPriceModeSelect(), { target: { value: "gross" } });
+    fireEvent.change(getPriceInput(), { target: { value: "2.80" } });
+
+    // Servidor (ADR-053): 2.80 / 1.15 → 2.43; IVA r2(0.3645) = 0.36; precio final oficial 2.79.
+    await waitFor(() => {
+      expect(getMetricValue("Precio sin IVA que se guardará")).toContain("2.43");
+      expect(getMetricValue("Precio final con IVA")).toContain("2.79");
+      expect(screen.getByText(/no se puede obtener exactamente/)).toBeTruthy();
+      expect(screen.getByTestId("base-sale-price").textContent).toBe("2.43");
     });
   });
 

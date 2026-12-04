@@ -371,7 +371,7 @@ public sealed class FinancialCommandIdempotencyFixture : IAsyncLifetime
             emissionType: EmissionType.Physical
         );
         invoice.ReplaceLines(
-            new[]
+            SalesTestFiscalScale.WithExplicitZeroVat(new[]
             {
                 SalesInvoiceDetail.Create(
                     invoice.Id,
@@ -382,7 +382,8 @@ public sealed class FinancialCommandIdempotencyFixture : IAsyncLifetime
                     vatCode: "0",
                     uomCode: "UNIT"
                 ),
-            },
+            }),
+            SalesTestFiscalScale.Maximum,
             _adminId
         );
         db.SalesInvoices.Add(invoice);

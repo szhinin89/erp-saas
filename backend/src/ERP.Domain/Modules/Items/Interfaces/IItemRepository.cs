@@ -45,6 +45,16 @@ public interface IItemRepository
         CancellationToken cancellationToken = default
     );
 
+    /// <summary>
+    /// ADR-053 etapa 7 — carga en batch con <c>SpecialTaxConfigurations</c> (ICE/IRBPNR), para
+    /// resolver la configuración tributaria de venta igual que la factura (una sola query).
+    /// </summary>
+    Task<IReadOnlyList<Item>> GetByIdsWithSpecialTaxConfigurationsAsync(
+        IReadOnlyCollection<Guid> ids,
+        Guid tenantId,
+        CancellationToken cancellationToken = default
+    );
+
     Task<Item?> GetBySkuAsync(
         string sku,
         Guid tenantId,

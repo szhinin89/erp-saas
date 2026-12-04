@@ -178,13 +178,13 @@ public sealed class InvoiceXmlBuilderTests
                     Quantity: 2m,
                     UnitPrice: 10m,
                     Discount: 0m,
-                    Subtotal: 20m,
+                    PriceTotalWithoutTax: 20m,
                     Taxes: [new ElectronicDocumentDetailTax("VAT", "2", 20m, 15m, 3m)]
                 ),
             ],
             TaxSummary: [new ElectronicDocumentTaxSummary("VAT", "2", 20m, 3m)],
             Totals: new ElectronicDocumentTotals(
-                Subtotal: 20m,
+                TotalWithoutTaxes: 20m,
                 TotalDiscount: 0m,
                 TotalTax: 3m,
                 GrandTotal: 23m,
@@ -241,7 +241,7 @@ public sealed class InvoiceXmlBuilderTests
                     Quantity: 1m,
                     UnitPrice: 100m,
                     Discount: 0m,
-                    Subtotal: 100m,
+                    PriceTotalWithoutTax: 100m,
                     Taxes:
                     [
                         new ElectronicDocumentDetailTax("VAT", "2", 110m, 15m, 16.5m),
@@ -257,7 +257,7 @@ public sealed class InvoiceXmlBuilderTests
                 new ElectronicDocumentTaxSummary("IRBPNR", "5001", 100m, 0.30m),
             ],
             Totals = new ElectronicDocumentTotals(
-                Subtotal: 100m,
+                TotalWithoutTaxes: 100m,
                 TotalDiscount: 0m,
                 TotalTax: 16.5m + 10m + 0.30m,
                 GrandTotal: 100m + 16.5m + 10m + 0.30m,

@@ -16,8 +16,7 @@ namespace ERP.Application.Tests.Purchases;
 
 /// <summary>
 /// TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.2/Subfase 5A) — GetPurchaseItemContextQueryHandler
-/// resuelve ICE desde ItemSpecialTaxConfiguration (colección 1:N), no desde el legacy compatibility
-/// mirror TaxConfig.ExciseTaxCode. Cubre ambos casos: ítem con ICE activo configurado, e ítem sin
+/// resuelve ICE desde ItemSpecialTaxConfiguration (colección 1:N), su fuente única. Cubre ambos casos: ítem con ICE activo configurado, e ítem sin
 /// configuración de ICE (comportamiento por defecto — nunca ICE falso).
 /// </summary>
 public sealed class GetPurchaseItemContextQueryHandlerTests

@@ -1,13 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { calcMarginPercent, calcPriceForMargin } from "../../../lib/margin";
 import { pendingProductsFormSchema } from "../schemas/pendingProductsSchema";
 import type { PurchaseLineFormValues } from "../schemas/purchaseInvoiceSchema";
 import type { PurchaseLineReadiness } from "./purchaseLineReadiness";
 import { applyBulkAssignment, applyMarginToSelected, applyResolvedReceptionLines, buildInitialRow,
   buildResolveRequest, groupRowErrors, isRealBarcode, lacksNetSalePrice, netUnitCost, pendingRowIssues, needsProvisionalUnitBarcode, rowSalePrice,
-  selectPendingProductSources, summarizeXmlLines, type PendingProductSource,
+  salePriceQuoteLines, selectPendingProductSources, summarizeXmlLines, type PendingProductSource,
   type SalePricing } from "./pendingProductsResolution";
 import type { ResolvedReceptionLine } from "../api/purchaseReceptionService";
+import type { SaleUnitPriceQuoteDto, SaleUnitPriceQuoteLine } from "../../items/facades/itemLookupFacade";
 
 const UNIT_EAN = "7861234567898";
 const BOX_EAN = "7860000000010";
@@ -18,8 +19,24 @@ const source: PendingProductSource = {
 };
 const row = () => ({ ...buildInitialRow(source, ["EAN13", "Internal"]),
   itemTypeId: "type", brandId: "brand", categoryNodeId: "category", defaultUomCode: "19", salePriceGross: 15 });
-// Catálogo SRI de IVA (código → %) y precisión de precios de la empresa.
-const pricing = (priceDecimals = 2): SalePricing => ({ vatPercentByCode: new Map([["0", 0], ["4", 15]]), priceDecimals });
+// Cotización oficial tal como la entrega el servidor (ADR-053); aquí no se calcula ningún impuesto.
+const quote = (patch: Partial<SaleUnitPriceQuoteDto> = {}): SaleUnitPriceQuoteDto => ({
+  unitPrice: 15, taxableBase: 15, vatAmount: 0, iceAmount: 0, irbpnrAmount: 0, totalTax: 0, total: 15, representable: true,
+  appliedIceCode: null, appliedIrbpnrCode: null, ...patch,
+});
+// ICE operables en venta según el indicador del catálogo (3023 ad valorem); 3011 específico no lo es.
+const SALE_ICE: ReadonlySet<string> = new Set(["3023"]);
+// Catálogo SRI de IVA (código → %), precisión de precios y cotizaciones vigentes por fila.
+const pricing = (
+  priceDecimals = 2,
+  quotes: Record<string, SaleUnitPriceQuoteDto> | null = Object.fromEntries(["a", "b", "c", "d"].map(id => [id, quote()])),
+): SalePricing => ({
+  vatPercentByCode: new Map([["0", 0], ["4", 15]]), priceDecimals, quotes: quotes && new Map(Object.entries(quotes)),
+  saleIceCodes: SALE_ICE,
+});
+// Servidor simulado: devuelve el total que "calcularía" para cada precio sin impuestos.
+const quoting = (totalOf: (unitPrice: number) => number) =>
+  vi.fn(async (lines: SaleUnitPriceQuoteLine[]) => lines.map(l => quote({ unitPrice: l.unitPrice!, total: totalOf(l.unitPrice!) })));
 const line = (patch: Partial<PurchaseLineFormValues> = {}): PurchaseLineFormValues => ({
   _key: 1, description: "XML", quantity: 3, unitPrice: 5, discountPct: 0, vatCode: "0", ...patch,
 });
@@ -140,61 +157,80 @@ describe("bulk assignment and margin SSOT", () => {
     expect(result[1]).toBe(original[1]);
     expect(original[0].brandId).toBe("brand");
   });
-  it("uses net cost per base unit and margin on price, rounding only the result", () => {
+  it("uses net cost per base unit and margin on price; the final price comes from the server", async () => {
     expect(netUnitCost(source, 12)).toBe(9);
-    const result = applyMarginToSelected([{ ...row(), presentationFactor: 12 }], new Map([["a", source]]), 25, pricing());
-    expect(result[0].salePriceGross).toBe(12);
+    const server = quoting(() => 13.8);
+    const result = await applyMarginToSelected([{ ...row(), presentationFactor: 12, saleVatCode: "4" }], new Map([["a", source]]), 25, pricing(), server);
+    expect(server).toHaveBeenCalledWith([{ vatCode: "4", iceCode: null, irbpnrCode: null, unitPrice: 12, targetTotal: null }]);
+    expect(result[0].salePriceGross).toBe(13.8);
     expect(calcMarginPercent(9, 12)).toBe(25);
     expect(calcPriceForMargin(9, 25)).toBe(12);
   });
-  it.each([100, 120, NaN, Infinity, -Infinity])("ignores unreachable/nonfinite margins %s", margin => {
-    expect(calcPriceForMargin(9, margin)).toBeNull();
-    expect(applyMarginToSelected([row()], new Map([["a", source]]), margin, pricing())[0].salePriceGross).toBe(15);
+  it("rounds the margin price only once, to the company price precision", async () => {
+    const server = quoting(p => p);
+    await applyMarginToSelected([{ ...row(), presentationFactor: 7 }], new Map([["a", source]]), 25, pricing(4), server);
+    // 120 −10 % / 7 = 15.428571… por unidad base; margen 25 % → 20.571428… → 20.5714.
+    expect(server.mock.calls[0][0][0].unitPrice).toBe(20.5714);
   });
-  it("does not price existing links, presentations or unselected rows", () => {
-    const rows = [{ ...row(), selected: false }, { ...row(), mode: "link" as const }, { ...row(), mode: "presentation" as const }];
-    expect(applyMarginToSelected(rows, new Map([["a", source]]), 25, pricing())).toEqual(rows);
+  it.each([100, 120, NaN, Infinity, -Infinity])("ignores unreachable/nonfinite margins %s without asking the server", async margin => {
+    const server = quoting(p => p);
+    expect(calcPriceForMargin(9, margin)).toBeNull();
+    expect((await applyMarginToSelected([row()], new Map([["a", source]]), margin, pricing(), server))[0].salePriceGross).toBe(15);
+    expect(server).not.toHaveBeenCalled();
+  });
+  it("does not price existing links, presentations, unselected rows or rows without sales VAT", async () => {
+    const rows = [{ ...row(), selected: false }, { ...row(), mode: "link" as const }, { ...row(), mode: "presentation" as const },
+      { ...row(), saleVatCode: "" }];
+    const server = quoting(p => p);
+    expect(await applyMarginToSelected(rows, new Map([["a", source]]), 25, pricing(), server)).toEqual(rows);
+    expect(server).not.toHaveBeenCalled();
     expect(calcPriceForMargin(Infinity, 25)).toBeNull();
     expect(calcPriceForMargin(Number.MAX_VALUE, 99)).toBeNull();
     expect(calcPriceForMargin(0, 25)).toBeNull();
   });
 });
 
-describe("PVP final con IVA → BaseSalePrice sin IVA (FASE 3)", () => {
+describe("PVP final → BaseSalePrice sin impuestos desde la cotización oficial (ADR-053)", () => {
   const vatRow = (gross: number) => ({ ...row(), saleVatCode: "4", salePriceGross: gross });
-  it("derives BaseSalePrice without VAT using the company price precision, not a fixed one", () => {
-    expect(rowSalePrice(vatRow(1.19), source, pricing(4))?.net).toBe(1.0348);
-    expect(rowSalePrice(vatRow(1.19), source, pricing(2))?.net).toBe(1.03);
-    expect(buildResolveRequest([vatRow(1.19)], pricing(4)).newItems[0].baseSalePrice).toBe(1.0348);
-    expect(buildResolveRequest([vatRow(1.19)], pricing(6)).newItems[0].baseSalePrice).toBe(1.034783);
+  it("quotes the entered final price of each row that creates a product, with the taxes it will be created with", () => {
+    const rows = [vatRow(1.19), { ...row(), rowId: "b", selected: false }, { ...row(), rowId: "c", mode: "link" as const },
+      { ...row(), rowId: "d", saleVatCode: "" }, { ...row(), rowId: "e", salePriceGross: null },
+      { ...vatRow(20.15), rowId: "f", exciseTaxCode: " 3023 " }, { ...vatRow(5), rowId: "g", exciseTaxCode: "3011" }];
+    expect(salePriceQuoteLines(rows, SALE_ICE)).toEqual([
+      { rowId: "a", line: { vatCode: "4", iceCode: null, irbpnrCode: null, unitPrice: null, targetTotal: 1.19 } },
+      { rowId: "f", line: { vatCode: "4", iceCode: "3023", irbpnrCode: null, unitPrice: null, targetTotal: 20.15 } },
+      { rowId: "g", line: { vatCode: "4", iceCode: null, irbpnrCode: null, unitPrice: null, targetTotal: 5 } },
+    ]);
   });
-  it("recomputes the effective price from the persistible net and warns when it differs", () => {
-    expect(rowSalePrice(vatRow(1.19), source, pricing(2))).toMatchObject({ effectiveGross: 1.18, differs: true });
-    expect(rowSalePrice(vatRow(1.19), source, pricing(4))).toMatchObject({ effectiveGross: 1.19, differs: false });
-    expect(rowSalePrice(vatRow(1.15), source, pricing(2))).toMatchObject({ net: 1, vatAmount: 0.15, effectiveGross: 1.15, differs: false });
+  it("creates the product with the XML ICE only when it is operable on sales; the purchase keeps it", () => {
+    const request = buildResolveRequest([
+      { ...row(), exciseTaxCode: "3023" }, { ...row(), rowId: "b", sku: "B", exciseTaxCode: "3011" },
+    ], pricing());
+    expect(request.newItems.map(n => n.exciseTaxCode)).toEqual(["3023", null]);
+  });
+  it("persists the quoted price without taxes and shows the official final price, warning when it differs", () => {
+    const official = pricing(2, { a: quote({ unitPrice: 1.03, vatAmount: 0.15, totalTax: 0.15, total: 1.18, representable: false }) });
+    expect(rowSalePrice(vatRow(1.19), source, official)).toMatchObject({ net: 1.03, vatAmount: 0.15, effectiveGross: 1.18, differs: true });
+    expect(buildResolveRequest([vatRow(1.19)], official).newItems[0].baseSalePrice).toBe(1.03);
+    const exact = pricing(4, { a: quote({ unitPrice: 1.0348, vatAmount: 0.16, total: 1.19 }) });
+    expect(rowSalePrice(vatRow(1.19), source, exact)).toMatchObject({ net: 1.0348, effectiveGross: 1.19, differs: false });
+  });
+  it("shows the official total tax (VAT + ICE + IRBPNR) without adding it locally", () => {
+    const official = pricing(2, { a: quote({ unitPrice: 10, vatAmount: 2.63, iceAmount: 7.5, irbpnrAmount: 0.02, totalTax: 10.15, total: 20.15 }) });
+    expect(rowSalePrice(vatRow(20.15), source, official)).toMatchObject({ net: 10, vatAmount: 10.15, effectiveGross: 20.15 });
   });
   it("reports profit, margin on price and markup on cost against the net cost per base unit", () => {
-    // Caja x12 a 120 −10 % → 9 por unidad base; PVP 13.80 con IVA 15 % → 12 sin IVA.
-    const breakdown = rowSalePrice({ ...vatRow(13.8), presentationFactor: 12 }, source, pricing(2));
+    // Caja x12 a 120 −10 % → 9 por unidad base; cotización: 12 sin impuestos.
+    const official = pricing(2, { a: quote({ unitPrice: 12, vatAmount: 1.8, totalTax: 1.8, total: 13.8 }) });
+    const breakdown = rowSalePrice({ ...vatRow(13.8), presentationFactor: 12 }, source, official);
     expect(breakdown).toMatchObject({ net: 12, profit: 3, marginPct: 25 });
     expect(breakdown?.markupPct).toBeCloseTo(33.3333, 4);
-    expect(rowSalePrice(vatRow(13.8), undefined, pricing(2))).toMatchObject({ profit: null, marginPct: null, markupPct: null });
+    expect(rowSalePrice(vatRow(13.8), undefined, official)).toMatchObject({ profit: null, marginPct: null, markupPct: null });
   });
-  it("treats a product without VAT as final price = BaseSalePrice", () => {
-    expect(rowSalePrice(row(), source, pricing(2))).toMatchObject({ net: 15, vatAmount: 0, effectiveGross: 15, differs: false });
-    expect(buildResolveRequest([row()], pricing(2)).newItems[0].baseSalePrice).toBe(15);
-  });
-  it("needs a known sales VAT to price; never sends an invented price", () => {
-    expect(rowSalePrice({ ...row(), saleVatCode: "" }, source, pricing())).toBeNull();
-    expect(buildResolveRequest([{ ...row(), saleVatCode: "X" }], pricing()).newItems[0].baseSalePrice).toBe(0);
-  });
-  it("bulk margin ends as a final price with VAT per row, through the rounding extension point", () => {
-    const rows = [{ ...vatRow(0), presentationFactor: 12 }, { ...row(), rowId: "b", presentationFactor: 12, saleVatCode: "" }];
-    const sources = new Map([["a", source], ["b", { ...source, rowId: "b" }]]);
-    const result = applyMarginToSelected(rows, sources, 25, pricing(2));
-    expect(result[0].salePriceGross).toBe(13.8);
-    expect(result[1]).toBe(rows[1]);
-    expect(applyMarginToSelected(rows, sources, 25, pricing(2), () => 13.99)[0].salePriceGross).toBe(13.99);
+  it("without a current official quote there is no price to show or send; never an invented one", () => {
+    expect(rowSalePrice(vatRow(1.19), source, pricing(2, null))).toBeNull();
+    expect(rowSalePrice(vatRow(1.19), source, pricing(2, {}))).toBeNull();
+    expect(buildResolveRequest([vatRow(1.19)], pricing(2, {})).newItems[0].baseSalePrice).toBe(0);
   });
 });
 
@@ -211,9 +247,12 @@ describe("readiness of each row (same validations as submit)", () => {
     expect(issues.get("b")).toContainEqual({ field: "sku", message: "El SKU está repetido en el lote." });
   });
   it("adds the submit-time net price check once, only when the schema accepted the price", () => {
-    expect(lacksNetSalePrice({ ...row(), saleVatCode: "X" }, pricing())).toBe(true);
-    expect(lacksNetSalePrice({ ...row(), saleVatCode: "X", mode: "link" }, pricing())).toBe(false);
-    expect(pendingRowIssues([{ ...row(), saleVatCode: "X" }], pricing(), NO_NET).get("a")).toEqual([{ field: "salePriceGross", message: NO_NET }]);
+    expect(lacksNetSalePrice(row(), pricing(2, {}))).toBe(true);
+    expect(lacksNetSalePrice(row(), pricing(2, { a: quote({ unitPrice: 0, total: 0.01 }) }))).toBe(true);
+    expect(lacksNetSalePrice({ ...row(), mode: "link" }, pricing(2, {}))).toBe(false);
+    expect(pendingRowIssues([row()], pricing(2, {}), NO_NET).get("a")).toEqual([{ field: "salePriceGross", message: NO_NET }]);
+    // Mientras se calcula, el precio aún no se conoce: no se informa como dato faltante.
+    expect(pendingRowIssues([row()], pricing(2, null), NO_NET).size).toBe(0);
     expect(pendingRowIssues([{ ...row(), salePriceGross: null }], pricing(), NO_NET).get("a")).toEqual([{ field: "salePriceGross", message: "Ingrese el PVP final (mayor a cero)." }]);
   });
   it("reports a complete row as ready (no entry)", () => {

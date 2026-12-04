@@ -193,6 +193,7 @@ public sealed class SalesInvoiceConfiguration : IEntityTypeConfiguration<SalesIn
         // ── Computed properties (NOT persisted) ─────────────────────
         builder.Ignore(x => x.Subtotal);
         builder.Ignore(x => x.TotalDiscount);
+        builder.Ignore(x => x.TotalWithoutTaxes);
         builder.Ignore(x => x.TotalIce);
         builder.Ignore(x => x.TotalVat);
         builder.Ignore(x => x.TotalTax);

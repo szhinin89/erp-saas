@@ -309,6 +309,26 @@ public sealed class SalesController : ControllerBase
         this.ToOkOrBadRequest(await _mediator.Send(new GetSalesRuntimeContextQuery(), ct));
 
     /// <summary>
+    /// Calcula importes e impuestos de las líneas de una factura en edición (ADR-053).
+    /// </summary>
+    /// <remarks>
+    /// Mismas reglas que el guardado del borrador y el motor fiscal del documento completo. No guarda
+    /// nada ni consume numeración. Es la fuente de la previsualización de Facturación.
+    /// </remarks>
+    /// <param name="query">Cliente (opcional) y líneas en el orden del documento.</param>
+    /// <param name="ct">Token de cancelación de la solicitud.</param>
+    /// <response code="200">Importes por línea y totales del documento.</response>
+    /// <response code="422">Alguna línea no puede calcularse (ítem, precio, descuento, impuestos o precisión).</response>
+    [HttpPost("calculate")]
+    [Authorize(Policy = $"perm:{SalesPermissions.View}")]
+    [ProducesResponseType(typeof(ApiResponse<SalesOrderCalculationDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> Calculate(
+        [FromBody] CalculateSalesInvoiceQuery query,
+        CancellationToken ct
+    ) => this.ToOkOrBadRequest(await _mediator.Send(query, ct), "OK");
+
+    /// <summary>
     /// Busca ítems vendibles para agregarlos como línea de una factura, con su precio resuelto.
     /// </summary>
     /// <remarks>

@@ -33,12 +33,6 @@
       "reason": "DEBT: % de descuento derivado del XML con escala literal 2 en vez de PercentageDecimals de la política."
     },
     {
-      "file": "backend/src/ERP.Application/Modules/Sales/UseCases/SalesReturnDraftUseCases.cs",
-      "rule": "B-PREC-round-helper",
-      "count": 1,
-      "reason": "DEBT: helper Round2 propio (escala monetaria fija FiscalPrecision.TaxAmount); converger a la escala del DTO de precisión."
-    },
-    {
       "file": "backend/src/ERP.Domain/Modules/Expenses/Entities/ExpenseLine.cs",
       "rule": "B-PREC-literal-round",
       "count": 1,

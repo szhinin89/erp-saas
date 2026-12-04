@@ -37,6 +37,9 @@ public sealed class SearchItemsForInvoiceContextualPricingTests
         public Mock<ICurrentCompany> Company { get; } = new();
         public Mock<ICurrentBranch> Branch { get; } = new();
         public Mock<ERP.Domain.Modules.Inventory.Interfaces.IWarehouseRepository> Warehouses { get; } = new();
+        public Mock<ERP.Domain.Modules.Items.Interfaces.IItemRepository> Items { get; } = new();
+        public Mock<ERP.Application.Common.Services.ISriTaxResolver> Taxes { get; } = new();
+        public Mock<ERP.Domain.Modules.Company.Interfaces.ICompanySpecialTaxResponsibilityRepository> CompanyTaxes { get; } = new();
 
         public Fixture(decimal basePrice = 100m, string? vatCode = "10", decimal vatPercent = 15m)
         {
@@ -115,6 +118,27 @@ public sealed class SearchItemsForInvoiceContextualPricingTests
                     )
                 )
                 .ReturnsAsync(new Dictionary<string, SriIceInfo>());
+
+            // ADR-053 etapa 7 — el precio final de una unidad lo calcula el cotizador oficial con la
+            // configuración tributaria del ítem (IVA del catálogo; sin ICE/IRBPNR).
+            var item = ERP.Domain.Modules.Items.Entities.Item.Create(
+                TenantId, "SKU-001", "Item de prueba", "Item de prueba", Guid.NewGuid(), "19",
+                ERP.Domain.Modules.Items.ValueObjects.ItemTaxConfig.Create(vatCode, vatCode),
+                ERP.Domain.Modules.Items.ValueObjects.ItemSaleConfig.Create(true, null, false, true, false, false, false),
+                ERP.Domain.Modules.Items.ValueObjects.ItemStockConfig.Create(true, false, false, false, false, null, null),
+                UserId, companyId: CompanyId);
+            typeof(ERP.Domain.Modules.Items.Entities.Item).GetProperty("Id")!.SetValue(item, ItemId);
+            Items
+                .Setup(r => r.GetByIdsWithSpecialTaxConfigurationsAsync(
+                    It.IsAny<IReadOnlyCollection<Guid>>(), TenantId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[] { item });
+            if (vatCode is not null)
+                Taxes
+                    .Setup(t => t.GetVatRateWithNameAsync(vatCode, It.IsAny<CancellationToken>()))
+                    .ReturnsAsync(new ERP.Application.Common.Services.TaxRateResult(vatPercent, "IVA"));
+            CompanyTaxes
+                .Setup(r => r.GetResponsibleSriTaxCategoryCodesAsync(CompanyId, TenantId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(Array.Empty<string>());
         }
 
         public SearchItemsForInvoiceHandler Build() =>
@@ -126,7 +150,11 @@ public sealed class SearchItemsForInvoiceContextualPricingTests
                 Company.Object,
                 Preferences(),
                 Branch.Object,
-                Warehouses.Object);
+                Warehouses.Object,
+                Items.Object,
+                Taxes.Object,
+                CompanyTaxes.Object,
+                ERP.Application.Tests.TestSupport.PrecisionPolicyTestDouble.Mock());
 
         public void SetPricing(Guid? customerId, PricingResult result) =>
             PricingResolver

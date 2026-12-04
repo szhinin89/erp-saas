@@ -60,6 +60,9 @@ public sealed class SalesReturn : AuditableEntity, ITenantScopedEntity, ICompany
     // ── Calculated (NOT persisted) ──────────────────────────────────────
     public decimal Subtotal => AuthorizedSubtotal ?? _lines.Sum(l => l.LineSubtotal);
     public decimal TotalDiscount => AuthorizedTotalDiscount ?? _lines.Sum(l => l.DiscountAmount);
+
+    /// <summary>ADR-053 etapa 5 — total sin impuestos (Σ base asignada de las líneas devueltas).</summary>
+    public decimal TotalWithoutTaxes => Subtotal - TotalDiscount;
     public decimal TotalIce => AuthorizedTotalIce ?? _lines.Sum(l => l.IceAmount);
     public decimal TotalVat => AuthorizedTotalVat ?? _lines.Sum(l => l.VatAmount);
     public decimal TotalIrbpnr => AuthorizedTotalIrbpnr ?? _lines.Sum(l => l.IrbpnrAmount);

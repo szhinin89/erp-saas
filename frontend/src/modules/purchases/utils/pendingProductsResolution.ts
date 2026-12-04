@@ -1,9 +1,6 @@
 import { calcPriceForMargin } from "../../../lib/margin";
-import {
-  grossFromNet,
-  salePriceFromGross,
-  type SalePriceBreakdown,
-} from "../../../lib/salePrice";
+import { salePriceFromQuote, type SalePriceBreakdown } from "../../../lib/salePrice";
+import type { SaleUnitPriceQuoteDto, SaleUnitPriceQuoteLine } from "../../items/facades/itemLookupFacade";
 import { roundToDecimals } from "../../../lib/sanitizers";
 import type {
   ItemMatchStatus,
@@ -203,63 +200,91 @@ export function netUnitCost(source: PendingProductSource, factor: number | null)
 }
 
 /**
- * Contexto de precio de venta: tarifa de IVA por código (catálogo SRI) y precisión de precios de
- * la empresa (política de precisión, nunca un número fijo de decimales).
+ * Contexto de precio de venta: tarifa de IVA por código (solo para la etiqueta del campo), precisión
+ * de precios de la empresa y cotizaciones oficiales vigentes por fila (ADR-053). Los importes con
+ * impuestos los calcula el servidor; `quotes` es null mientras no hay un resultado vigente.
  */
 export interface SalePricing {
   vatPercentByCode: ReadonlyMap<string, number>;
   priceDecimals: number;
+  quotes: ReadonlyMap<string, SaleUnitPriceQuoteDto> | null;
+  /**
+   * Códigos ICE operables en la venta de un producto, según el indicador oficial del catálogo
+   * (`saleOperationalError` nulo); null mientras el catálogo no está disponible. El ICE del XML que no
+   * lo es (p. ej. específico por cigarrillo) sigue en la compra con su importe, pero no se configura
+   * como impuesto de venta del producto nuevo.
+   */
+  saleIceCodes: ReadonlySet<string> | null;
+}
+
+/** Fila que necesita precio de venta: seleccionada, crea producto y tiene IVA de venta. */
+function needsSalePrice(row: PendingProductRow): boolean {
+  return row.selected && row.mode === "create" && !!row.saleVatCode;
+}
+
+/** Configuración tributaria de venta con la que se creará el producto (IVA e ICE operable de la fila, ADR-032). */
+function saleTaxes(row: PendingProductRow, saleIceCodes: ReadonlySet<string> | null) {
+  const ice = optional(row.exciseTaxCode);
+  return { vatCode: row.saleVatCode, iceCode: ice && saleIceCodes?.has(ice) ? ice : null, irbpnrCode: null };
 }
 
 /**
- * Redondeo del PVP sugerido. Hoy: precisión de precios de la empresa. Punto de extensión para una
- * futura política comercial (p. ej. terminar en .05/.99) sin cambiar el cálculo ni el contrato.
+ * Líneas de cotización del PVP final ingresado en cada fila que crea producto: el servidor deriva el
+ * precio sin impuestos persistible y el PVP oficial con la misma configuración tributaria con la que
+ * se creará el producto (IVA de venta e ICE de la fila; ADR-053 §18).
  */
-export type PvpRounding = (gross: number) => number;
-
-/** Tarifa de IVA de venta de la fila; `null` si aún no se eligió o no está en el catálogo. */
-function saleVatPercent(row: PendingProductRow, pricing: SalePricing): number | null {
-  return pricing.vatPercentByCode.get(row.saleVatCode) ?? null;
+export function salePriceQuoteLines(
+  rows: PendingProductRow[],
+  saleIceCodes: ReadonlySet<string> | null,
+): { rowId: string; line: SaleUnitPriceQuoteLine }[] {
+  return rows
+    .filter((row) => needsSalePrice(row) && row.salePriceGross != null && row.salePriceGross > 0)
+    .map((row) => ({
+      rowId: row.rowId,
+      line: { ...saleTaxes(row, saleIceCodes), unitPrice: null, targetTotal: row.salePriceGross },
+    }));
 }
 
 /**
- * Desglose del PVP final de la fila (SSOT `lib/salePrice`): sin IVA persistible, PVP efectivo y
- * utilidad/margen/recargo contra el costo neto por unidad base del XML.
+ * Desglose del PVP final de la fila desde su cotización oficial: sin impuestos persistible, PVP
+ * efectivo y utilidad/margen/recargo contra el costo neto por unidad base del XML.
  */
 export function rowSalePrice(
   row: PendingProductRow,
   source: PendingProductSource | undefined,
   pricing: SalePricing,
 ): SalePriceBreakdown | null {
-  const vat = saleVatPercent(row, pricing);
-  if (row.salePriceGross == null || vat == null) return null;
-  return salePriceFromGross(
-    row.salePriceGross,
-    vat,
-    pricing.priceDecimals,
-    source ? netUnitCost(source, row.presentationFactor) : null,
-  );
+  const quote = pricing.quotes?.get(row.rowId);
+  if (!quote || row.salePriceGross == null) return null;
+  return salePriceFromQuote(quote, source ? netUnitCost(source, row.presentationFactor) : null);
 }
 
 /**
- * PVP final sugerido por margen sobre PRECIO (fórmula única de `lib/margin`): el margen se aplica al
- * precio sin IVA y el resultado se expresa como PVP final con IVA, editable por fila. Solo filas
- * seleccionadas que crean producto y tienen IVA de venta; las demás no cambian.
+ * PVP final sugerido por margen sobre PRECIO (fórmula comercial única de `lib/margin`): el margen da
+ * el precio sin impuestos (en la precisión de precios) y el PVP final lo calcula el servidor. Solo
+ * filas seleccionadas que crean producto y tienen IVA de venta; las demás no cambian.
  */
-export function applyMarginToSelected(
+export async function applyMarginToSelected(
   rows: PendingProductRow[],
   sources: ReadonlyMap<string, PendingProductSource>,
   marginPct: number,
   pricing: SalePricing,
-  roundPvp: PvpRounding = (gross) => roundToDecimals(gross, pricing.priceDecimals),
-): PendingProductRow[] {
-  return rows.map((row) => {
+  quote: (lines: SaleUnitPriceQuoteLine[]) => Promise<SaleUnitPriceQuoteDto[]>,
+): Promise<PendingProductRow[]> {
+  const priced = rows.flatMap((row) => {
     const source = sources.get(row.rowId);
-    const vat = saleVatPercent(row, pricing);
-    if (!row.selected || row.mode !== "create" || !source || vat == null) return row;
+    if (!needsSalePrice(row) || !source) return [];
     const net = calcPriceForMargin(netUnitCost(source, row.presentationFactor), marginPct);
-    return net == null ? row : { ...row, salePriceGross: roundPvp(grossFromNet(net, vat)) };
+    return net == null ? [] : [{ rowId: row.rowId, taxes: saleTaxes(row, pricing.saleIceCodes), net: roundToDecimals(net, pricing.priceDecimals) }];
   });
+  if (priced.length === 0) return rows;
+  const quotes = await quote(
+    priced.map((p) => ({ ...p.taxes, unitPrice: p.net, targetTotal: null })),
+  );
+  const totalByRow = new Map(priced.map((p, i) => [p.rowId, quotes[i].total]));
+  return rows.map((row) =>
+    totalByRow.has(row.rowId) ? { ...row, salePriceGross: totalByRow.get(row.rowId)! } : row,
+  );
 }
 
 /** Fila seleccionada que crea producto sin precio sin IVA persistible (> 0 con la precisión de la empresa). */
@@ -295,8 +320,9 @@ export function pendingRowIssues(
       const row = root === "rows" && typeof index === "number" ? rows[index] : undefined;
       if (row) add(row.rowId, { field: String(field ?? ""), message: issue.message });
     }
+  // Sin cotización vigente (calculando) el precio aún no se conoce: no es un dato faltante.
   rows.forEach((row) => {
-    if (lacksNetSalePrice(row, pricing) && !issues.get(row.rowId)?.some((i) => i.field === "salePriceGross"))
+    if (pricing.quotes && lacksNetSalePrice(row, pricing) &&!issues.get(row.rowId)?.some((i) => i.field === "salePriceGross"))
       add(row.rowId, { field: "salePriceGross", message: noNetPriceMessage });
   });
   return issues;
@@ -334,7 +360,7 @@ export function buildResolveRequest(
         defaultUomCode: r.defaultUomCode,
         saleVatCode: optional(r.saleVatCode),
         purchaseVatCode: optional(r.purchaseVatCode),
-        exciseTaxCode: optional(r.exciseTaxCode),
+        exciseTaxCode: saleTaxes(r, pricing.saleIceCodes).iceCode,
         // BaseSalePrice SIEMPRE sin IVA, por unidad base, desde el PVP final ingresado.
         baseSalePrice: rowSalePrice(r, undefined, pricing)?.net ?? 0,
       })),

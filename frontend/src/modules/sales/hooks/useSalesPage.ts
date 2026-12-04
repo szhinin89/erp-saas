@@ -71,7 +71,6 @@ import {
   logApiDevError,
 } from "../../lib/apiError";
 import {
-  calcSummary,
   resolveInvoicedUnitPriceEdit,
   formatVatLabel,
   lineExceedsStock,
@@ -94,6 +93,11 @@ import {
   type SalesLineFormValues,
   type SalesPaymentFormValues,
 } from "../schemas/salesInvoiceSchema";
+import {
+  useSalesInvoiceCalculation,
+  type SalesInvoiceSummary,
+} from "./useSalesInvoiceCalculation";
+import { toSalesLineInput } from "../utils/salesLinePayload";
 import {
   basePaymentsForAdditionalMethod,
   computeSalesCollectionStatus,
@@ -412,7 +416,6 @@ export function useSalesPage() {
   >([]);
   const [tenantDefaults, setTenantDefaults] =
     useState<SalesInvoiceDefaultsDto | null>(null);
-  const [iceRatesMap, setIceRatesMap] = useState<Record<string, number>>({});
   // Política fiscal de Consumidor Final + defaults, resuelta por el backend (autoridad única).
   // No reemplaza la validación del backend al emitir — solo previene en UI.
   const [runtimeContext, setRuntimeContext] =
@@ -530,9 +533,17 @@ export function useSalesPage() {
     live: liveCustomerPriceListContext,
   });
 
-  const summary = useMemo(
-    () => calcSummary(lines, vatRatesMap, iceRatesMap),
-    [lines, vatRatesMap, iceRatesMap],
+  // ADR-053 — importes oficiales: en edición, calculados por el servidor sobre el documento completo;
+  // en consulta, los persistidos. El cliente no calcula importes fiscales.
+  const calculatedSummary = useSalesInvoiceCalculation(
+    formWatch.customerId,
+    lines,
+    !readOnly,
+    "No se pudieron calcular los importes de la factura.",
+  );
+  const summary: SalesInvoiceSummary = useMemo(
+    () => (readOnly && editing ? persistedSalesSummary(editing) : calculatedSummary),
+    [readOnly, editing, calculatedSummary],
   );
 
   const hasCustomer = !!formWatch.customerId?.trim();
@@ -578,8 +589,9 @@ export function useSalesPage() {
     [paymentMethods],
   );
   const cashReceivedValue = parseCashReceivedInput(cashReceivedInput);
+  // Sin importes vigentes el total es desconocido: el cobro queda en "noTotal" (no muestra montos).
   const collection = computeSalesCollectionStatus({
-    total: summary.total,
+    total: summary.total ?? 0,
     payments,
     isCashMethod: isCashMethodId,
     cashReceived: cashReceivedValue,
@@ -598,7 +610,7 @@ export function useSalesPage() {
   // redistribuyen: la diferencia se muestra como Falta / Excede.
   const cashOnlyApplied = collection.isCashOnly ? collection.cashApplied : null;
   useEffect(() => {
-    if (readOnly || cashOnlyApplied === null) return;
+    if (readOnly || cashOnlyApplied === null || summary.total === null) return;
     const next = syncCashOnlyAppliedAmount(getValues("payments"), isCashMethodId, summary.total);
     if (next) setValue("payments", next, { shouldDirty: true });
   }, [readOnly, cashOnlyApplied, summary.total, isCashMethodId, getValues, setValue]);
@@ -611,9 +623,8 @@ export function useSalesPage() {
     [lines],
   );
 
-  const grandTotal = editing && readOnly ? editing.grandTotal : summary.total;
-  const totalDiscount =
-    editing && readOnly ? editing.totalDiscount : summary.discount;
+  const grandTotal = summary.total;
+  const totalDiscount = summary.discount;
 
   // Consumidor Final: el backend es la autoridad (AuthorizeSalesInvoiceHandler bloquea igual
   // si se manipula el payload) — esto solo previene el intento en UI con un mensaje claro,
@@ -625,6 +636,7 @@ export function useSalesPage() {
   const consumerFinalAmountExceeded =
     isConsumerFinalCustomer &&
     !!consumerFinalPolicy &&
+    grandTotal !== null &&
     grandTotal > consumerFinalPolicy.consumerFinalMaxAmount;
 
   // POS-CONFIG-STATUS-SEVERITY-01: solo los issues `error` bloquean (y SIEMPRE bloquean).
@@ -651,6 +663,14 @@ export function useSalesPage() {
     emitBlockers.push({ source: "lines", message: "Agregue productos a la factura." });
   if (lineIssues.length)
     emitBlockers.push({source:"lines",message:salesLineCorrectionSummary(lineIssues)});
+  if (!readOnly && hasLines && !lineIssues.length && summary.status !== "ready")
+    emitBlockers.push({
+      source: "lines",
+      message:
+        summary.status === "error"
+          ? (summary.error ?? "No se pudieron calcular los importes de la factura.")
+          : "Calculando los importes de la factura…",
+    });
   if (saveError) emitBlockers.push({source:"document",message:saveError.detail || saveError.title});
   if (hasCashSession !== true)
     emitBlockers.push({
@@ -675,26 +695,7 @@ export function useSalesPage() {
 
   const canEmit = !fieldDisabled && emitBlockers.length === 0;
 
-  const taxBreakdown: TaxBreakdownEntry[] = useMemo(() => {
-    if (editing && readOnly && editing.lines.length > 0) {
-      const byRate = new Map<number, { base: number; tax: number }>();
-      for (const l of editing.lines) {
-        const entry = byRate.get(l.vatRate) ?? { base: 0, tax: 0 };
-        entry.base += l.taxableBase;
-        entry.tax += l.vatAmount;
-        byRate.set(l.vatRate, entry);
-      }
-      return Array.from(byRate.entries())
-        .sort((a, b) => a[0] - b[0])
-        .map(([rate, v]) => ({
-          label: formatVatLabel(rate),
-          rate,
-          base: v.base,
-          tax: v.tax,
-        }));
-    }
-    return summary.taxBreakdown;
-  }, [editing, readOnly, summary.taxBreakdown]);
+  const taxBreakdown: TaxBreakdownEntry[] = summary.taxBreakdown;
 
   // ELECTRONIC-INVOICING-SRI-CONNECTIVITY-CHECK-SCOPE-01: conectividad SRI acotada a Ventas —
   // el bootstrap global (SessionBootstrap) ya no hace ping al SRI, solo esta pantalla, y solo
@@ -785,14 +786,6 @@ export function useSalesPage() {
           })
           .catch(() => {}),
         checkCashSession(),
-        sriLookupFacade
-          .iceRates()
-          .then((rates) => {
-            const map: Record<string, number> = {};
-            for (const r of rates) map[r.code] = r.percentage;
-            setIceRatesMap(map);
-          })
-          .catch(() => {}),
         sriLookupFacade
           .idTypes("Customer")
           .then((types) =>
@@ -1274,7 +1267,7 @@ export function useSalesPage() {
         paymentMethodId,
         isCashMethodId,
         cashReceivedValue,
-        summary.total,
+        summary.total ?? 0,
       ),
     [getValues, isCashMethodId, cashReceivedValue, summary.total],
   );
@@ -1525,22 +1518,7 @@ export function useSalesPage() {
       const payload = {
         customerId: data.customerId,
         issueDate: data.issueDate || todayIso(),
-        lines: data.lines.map((l) => ({
-          itemId: l.itemId,
-          warehouseId: l.warehouseId,
-          description: l.description,
-          quantity: l.quantity,
-          unitPrice: l.unitPrice,
-          vatCode: l.vatCode,
-          discountPct: l.discountPct ?? 0,
-          iceCode: l.iceCode,
-          notes: l.notes,
-          // SALES-PRESENTATIONS-03: Quantity/UnitPrice siguen siendo la cantidad/precio en la
-          // presentación vendida — el backend (SalesLinePackagingResolver) es la única autoridad
-          // que resuelve UomCode/ConversionFactor/QuantityInBaseUom a partir de este Id; el
-          // frontend nunca envía esos valores calculados como si fueran la fuente de verdad.
-          packagingLevelId: l.packagingLevelId ?? null,
-        })),
+        lines: data.lines.map(toSalesLineInput),
         dueDate: data.dueDate || null,
         notes: data.notes || null,
         paymentTermId: data.paymentTermId || null,
@@ -2119,7 +2097,6 @@ export function useSalesPage() {
     selectedWarehouseId,
     setSelectedWarehouseId,
     vatRatesMap,
-    iceRatesMap,
     sriDocTypes,
     sriPaymentMethods,
     sriIdTypes,
@@ -2248,3 +2225,28 @@ export function useSalesPage() {
 }
 
 export type SalesPageContext = ReturnType<typeof useSalesPage>;
+
+/** Importes persistidos de una factura en consulta (ADR-053 §8): nunca se recalculan. */
+function persistedSalesSummary(invoice: SalesInvoiceDto): SalesInvoiceSummary {
+  const byRate = new Map<number, { base: number; tax: number }>();
+  for (const l of invoice.lines) {
+    const entry = byRate.get(l.vatRate) ?? { base: 0, tax: 0 };
+    entry.base += l.taxableBase;
+    entry.tax += l.vatAmount;
+    byRate.set(l.vatRate, entry);
+  }
+  return {
+    status: "persisted",
+    error: null,
+    subtotal: invoice.subtotal,
+    discount: invoice.totalDiscount,
+    netSubtotal: invoice.lines.reduce((sum, l) => sum + l.taxableBase, 0),
+    vat: invoice.totalVat,
+    ice: invoice.totalIce,
+    total: invoice.grandTotal,
+    taxBreakdown: Array.from(byRate.entries())
+      .sort((a, b) => a[0] - b[0])
+      .map(([rate, v]) => ({ label: formatVatLabel(rate), rate, base: v.base, tax: v.tax })),
+    lines: [],
+  };
+}

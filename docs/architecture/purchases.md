@@ -298,6 +298,15 @@ de Confirmar no se incluye porque no cambió. Material Symbols no cargó: los ic
   proveedor en la línea XML. El rechazo conserva los datos, refresca el diagnóstico y evita repetir
   el mismo conflicto. No cambia validación, envío ni persistencia.
 - El diagnóstico asíncrono vigente también alimenta el pie y la habilitación de Resolver.
+- PVP de venta de los productos nuevos (ADR-053 §18): el PVP final ingresado en cada fila que crea producto se
+  cotiza en el servidor en una sola solicitud (`POST /api/v1/items/sale-price-quote`, con el IVA de venta y el ICE
+  de la fila, la configuración con la que se crea el producto); se envía como `BaseSalePrice` el precio sin impuestos cotizado y se muestra el PVP oficial y, si el
+  ingresado no es alcanzable con la precisión de precios, el aviso. El margen sugerido da el precio sin impuestos
+  (`lib/margin`) y el servidor el PVP final. Sin cotización vigente (calculando o error) no hay precio y Resolver
+  queda bloqueado. Un ICE del XML no operable en venta (`saleOperationalError` del catálogo, p. ej. específico por
+  cigarrillo) se conserva en la compra con su importe, no se configura como impuesto de venta del producto nuevo ni
+  entra en la cotización, y la fila lo indica. No se calcula ningún impuesto de venta en el cliente; los importes, impuestos y costos de la
+  factura de proveedor no cambian.
   Una fila seleccionada con códigos sin verificar o con conflictos no se cuenta como lista.
   Durante debounce/consulta se muestra «Verificando códigos» en su etiqueta compacta y se impide
   resolver el lote. Cambiar códigos invalida inmediatamente el diagnóstico anterior; solo una

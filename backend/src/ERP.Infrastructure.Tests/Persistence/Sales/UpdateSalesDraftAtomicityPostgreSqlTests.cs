@@ -279,7 +279,7 @@ public sealed class UpdateSalesDraftAtomicityPostgreSqlTests : IAsyncLifetime
             line.ApplyTaxes("4", 15m, "IVA 15%", null, 0m, null);
             lines.Add(line);
         }
-        inv.ReplaceLines(lines, _createdBy);
+        inv.ReplaceLines(lines, SalesTestFiscalScale.Maximum, _createdBy);
 
         var payment = SalesInvoicePayment.Create(
             inv.Id,

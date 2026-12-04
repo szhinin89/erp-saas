@@ -58,6 +58,7 @@ function toFormValues(item: ItemDetailDto): CreateItemFormValues {
       saleVatCode: item.taxConfig.saleVatCode ?? "",
       purchaseVatCode: item.taxConfig.purchaseVatCode ?? "",
       exciseTaxCode: item.taxConfig.exciseTaxCode,
+      irbpnrCode: item.taxConfig.irbpnrCode,
     },
     saleConfig: {
       isForSale: item.saleConfig.isForSale,
@@ -125,6 +126,7 @@ export function ItemFormTabs({
   const sriUomOptions = catalogs.uomOptions;
   const vatRateOptions = catalogs.vatRateOptions;
   const iceRateOptions = catalogs.iceRateOptions;
+  const irbpnrRateOptions = catalogs.irbpnrRateOptions;
   const itemTypeOptions = catalogs.itemTypeOptions.map((it) => ({
     id: it.id,
     name: it.name,
@@ -170,6 +172,8 @@ export function ItemFormTabs({
     }
     if (iceRateOptions.length > 0 && !form.getFieldState("taxConfig.exciseTaxCode").isDirty)
       form.setValue("taxConfig.exciseTaxCode", item.taxConfig.exciseTaxCode);
+    if (irbpnrRateOptions.length > 0 && !form.getFieldState("taxConfig.irbpnrCode").isDirty)
+      form.setValue("taxConfig.irbpnrCode", item.taxConfig.irbpnrCode);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     detail.item,
@@ -179,6 +183,7 @@ export function ItemFormTabs({
     itemTypeOptions.length,
     vatRateOptions.length,
     iceRateOptions.length,
+    irbpnrRateOptions.length,
   ]);
 
   const handleSubmit = async (values: CreateItemFormValues) => {
@@ -272,6 +277,8 @@ export function ItemFormTabs({
                 disabled={fieldsDisabled}
                 vatRateOptions={vatRateOptions}
                 iceRateOptions={iceRateOptions}
+                irbpnrRateOptions={irbpnrRateOptions}
+                saved={detail.item ? { iceCode: detail.item.taxConfig.exciseTaxCode, irbpnrCode: detail.item.taxConfig.irbpnrCode } : undefined}
               />
               {!isEditMode ? (
                 <BarcodeListEditor

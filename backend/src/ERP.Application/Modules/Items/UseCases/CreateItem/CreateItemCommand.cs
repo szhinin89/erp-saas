@@ -27,9 +27,11 @@ public sealed record CreateItemCommand(
     // ── Identificación ────────────────────────────────────────────────────
     IReadOnlyList<CreateItemBarcodeDto> Barcodes,
     // ── Tax config (código = fuente única de verdad; nulo = no aplica) ──────
+    // ICE (ExciseTaxCode) e IRBPNR se guardan como ItemSpecialTaxConfiguration (ADR-032).
     string? SaleVatCode = null,
     string? PurchaseVatCode = null,
     string? ExciseTaxCode = null,
+    string? IrbpnrCode = null,
     // ── Optionals ─────────────────────────────────────────────────────────
     string? Observations = null,
     IReadOnlyList<CreateItemSupplierCodeDto>? SupplierCodes = null,

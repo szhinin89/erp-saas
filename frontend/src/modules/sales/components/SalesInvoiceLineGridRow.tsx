@@ -1,4 +1,6 @@
 import type { SalesLineIssue, SalesLineIssueColumn } from "../utils/salesLineIssues";
+import type { SalesOrderCalculatedLineDto } from "../orders/api/salesOrderService";
+import { lineDisplayAmounts } from "../hooks/useSalesInvoiceCalculation";
 import { Link } from "react-router-dom";
 import type { SalesInvoiceDetailDto } from "../api/salesService";
 import type { SalesLineFormValues } from "../schemas/salesInvoiceSchema";
@@ -19,7 +21,6 @@ import { formatDecimalDisplay } from "../../../lib/sanitizers";
 import { usePrecisionDecimals } from "../../../hooks/usePrecisionPolicy";
 import { resolveLinePriceListLabel } from "../utils/pricingTraceability";
 import {
-  calcFiscalLine,
   calcInvoicedUnitPrice,
   lineExceedsStock,
   stockBadgeInfo,
@@ -35,8 +36,9 @@ interface SalesInvoiceLineGridRowProps {
   disabled: boolean;
   readOnly: boolean;
   vatLabel: string;
-  vatRates?: Record<string, number>;
-  iceRates?: Record<string, number>;
+  /** ADR-053 — importes oficiales de esta línea calculados por el servidor sobre el documento
+   * completo (edición). null mientras no hay un cálculo vigente. */
+  calculatedLine?: SalesOrderCalculatedLineDto | null;
   warehouses: WarehouseDto[];
   selectedWarehouseId: string;
   onUpdate: (key: number, field: string, value: unknown) => void;
@@ -78,8 +80,7 @@ export function SalesInvoiceLineGridRow({
   disabled,
   readOnly,
   vatLabel,
-  vatRates,
-  iceRates,
+  calculatedLine,
   warehouses,
   selectedWarehouseId,
   onUpdate,
@@ -99,21 +100,8 @@ export function SalesInvoiceLineGridRow({
     line.discountPct ?? 0,
     dc.salesUnitPriceDecimals,
   );
-  const previewFiscal = calcFiscalLine(line, vatRates, iceRates);
-  const priceChanged =
-    backendLine &&
-    ((backendLine.unitPrice != null &&
-      backendLine.unitPrice !== line.unitPrice) ||
-      (backendLine.discountPct != null &&
-        backendLine.discountPct !== (line.discountPct ?? 0)) ||
-      (backendLine.quantity != null && backendLine.quantity !== line.quantity));
-  const fiscalSnapshot = readOnly || !priceChanged ? backendLine : undefined;
-  const total = fiscalSnapshot?.taxInclusiveTotal ?? previewFiscal.total;
-
-  // Vista previa fiscal: Base/IVA/Total usan el mismo orden de redondeo por línea que
-  // calcSummary y el backend. El snapshot manda hasta editar los importes del borrador.
-  const baseAmount = fiscalSnapshot?.taxableBase ?? previewFiscal.taxableBase;
-  const vatAmount = fiscalSnapshot?.vatAmount ?? previewFiscal.vat;
+  // ADR-053 — importes oficiales, nunca provisionales (ver lineDisplayAmounts).
+  const { total, baseAmount, vatAmount } = lineDisplayAmounts(readOnly, backendLine, calculatedLine);
   const ivaTotalsLabel = parenthesizeRateLabel(vatLabel);
 
   const sku = line._sku ?? backendLine?.snapshotSku ?? "";

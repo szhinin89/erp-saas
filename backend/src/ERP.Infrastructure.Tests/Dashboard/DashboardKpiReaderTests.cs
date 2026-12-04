@@ -258,7 +258,8 @@ public sealed class DashboardKpiReaderTests : IAsyncLifetime
             vatCode: "0",
             uomCode: "UNIT"
         );
-        inv.ReplaceLines(new[] { line }, _createdBy);
+        line.ApplyTaxes(line.VatCode, 0m, null, line.IceCode, 0m, null);
+        inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, _createdBy);
 
         var payment = SalesInvoicePayment.Create(
             inv.Id,

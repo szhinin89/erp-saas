@@ -42,11 +42,9 @@ public sealed class GetReturnableLinesByInvoiceHandler
         var result = new List<ReturnableLineDto>();
         foreach (var line in invoice.Lines)
         {
-            var returned = await _returnRepo.GetReturnedQuantityByInvoiceDetailAsync(
-                _t.TenantId,
-                line.Id,
-                ct
-            );
+            var returned = (
+                await _returnRepo.GetReturnedBalanceByInvoiceDetailAsync(_t.TenantId, line.Id, ct)
+            ).Quantity;
             var remaining = line.Quantity - returned;
             result.Add(
                 new ReturnableLineDto(

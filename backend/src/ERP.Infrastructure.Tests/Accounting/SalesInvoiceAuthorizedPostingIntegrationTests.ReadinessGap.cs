@@ -497,9 +497,9 @@ public sealed partial class SalesInvoiceAuthorizedPostingIntegrationTests
                 ReadinessGapDate, _createdBy, PaymentTermSnapshot.Create(term.Id, term.Name, 1, 0),
                 _cashSessionId, emissionType: emissionType, emissionPointId: emissionPointId,
                 sriPaymentMethodCode: "01");
-            invoice.ReplaceLines(new[] { SalesInvoiceDetail.Create(invoice.Id, _tenantId,
+            invoice.ReplaceLines(SalesTestFiscalScale.WithExplicitZeroVat(new[] { SalesInvoiceDetail.Create(invoice.Id, _tenantId,
                 "RG Product", 1m, 20m, "10", "UNIT", itemId: item, snapshotSku: "SKU-RG",
-                warehouseId: warehouse) }, _createdBy);
+                warehouseId: warehouse) }), SalesTestFiscalScale.Maximum, _createdBy);
             invoice.ReplacePayments(new[] {
                 SalesInvoicePayment.Create(invoice.Id, _tenantId, cash.Id, "01", "Efectivo", 20m)
             }, _createdBy);

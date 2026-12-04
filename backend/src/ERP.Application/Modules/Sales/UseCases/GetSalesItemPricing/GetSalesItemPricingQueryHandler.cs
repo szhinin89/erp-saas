@@ -40,9 +40,8 @@ public sealed class GetSalesItemPricingQueryHandler
         CancellationToken ct
     )
     {
-        // TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.2/Fase 3) — se necesita SpecialTaxConfigurations
-        // para resolver ICE, ya no disponible vía TaxConfig.ExciseTaxCode (legacy compatibility
-        // mirror, ya no se lee para decisiones nuevas). SALES-ITEM-PRICING-EF-MULTIPLE-COLLECTION-
+        // ADR-032 — se necesita SpecialTaxConfigurations (fuente única de ICE/IRBPNR).
+        // SALES-ITEM-PRICING-EF-MULTIPLE-COLLECTION-
         // WARNING-01: se usa GetByIdWithSpecialTaxConfigurationsAsync (un solo Include) en vez de
         // GetByIdAsync (7 Includes) — este handler no lee Variants/Images/UnitConversions/
         // Substitutes/PackagingLevels/SupplierCodes, y cargarlos disparaba el warning de EF Core
@@ -77,7 +76,7 @@ public sealed class GetSalesItemPricingQueryHandler
 
         // TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.4/§5.1) — ICE se calcula SOLO si el ítem tiene
         // ItemSpecialTaxConfiguration activa Y la empresa está marcada responsable de aplicarlo en
-        // ventas — nunca desde TaxConfig.ExciseTaxCode.
+        // ventas.
         var iceConfig = item.SpecialTaxConfigurations.FirstOrDefault(c =>
             c.IsActive && c.SriTaxCategoryCode == SriTaxCategoryCodes.Ice
         );

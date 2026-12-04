@@ -69,7 +69,11 @@ public sealed class SalesReturnDraftHandlerTests
                 )
             )
             .ToList();
-        inv.ReplaceLines(lines, UserId);
+        // Configuración tributaria explícita (IVA 0 % con el código de la línea): la misma que el
+        // cálculo anterior asumía en silencio; el documento la exige para calcular (ADR-053).
+        foreach (var l in lines)
+            l.ApplyTaxes(l.VatCode, 0m, null, l.IceCode, 0m, null);
+        inv.ReplaceLines(lines, SalesTestFiscalScale.Maximum, UserId);
 
         var total = lines.Sum(l => l.TaxInclusiveTotal);
         var payment = SalesInvoicePayment.Create(
@@ -117,13 +121,13 @@ public sealed class SalesReturnDraftHandlerTests
     {
         var repo = new Mock<ISalesReturnRepository>();
         repo.Setup(r =>
-                r.GetReturnedQuantityByInvoiceDetailAsync(
+                r.GetReturnedBalanceByInvoiceDetailAsync(
                     TenantId,
                     It.IsAny<Guid>(),
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync(alreadyReturned);
+            .ReturnsAsync(new ERP.Domain.Common.FiscalLineBalance(alreadyReturned, 0m, 0m, []));
         if (existing is not null)
             repo.Setup(r => r.GetByIdAsync(TenantId, existing.Id, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(existing);
@@ -382,18 +386,7 @@ public sealed class SalesReturnDraftHandlerTests
         var (invoice, lines) = BuildAuthorizedInvoice(("Producto A", 10m, 5m));
         var salesReturn = BuildDraftReturn(invoice.Id);
         salesReturn.AddLine(
-            SalesReturnDetail.Create(
-                salesReturn.Id,
-                TenantId,
-                lines[0].Id,
-                lines[0].Description,
-                2m,
-                lines[0].UnitPrice,
-                0m,
-                lines[0].VatCode,
-                lines[0].VatRate,
-                lines[0].UomCode
-            ),
+            SalesTestReturnLines.Return(salesReturn.Id, TenantId, lines[0], 2m),
             UserId
         );
 
@@ -429,18 +422,7 @@ public sealed class SalesReturnDraftHandlerTests
         var (invoice, lines) = BuildAuthorizedInvoice(("Producto A", 10m, 5m));
         var salesReturn = BuildDraftReturn(invoice.Id);
         salesReturn.AddLine(
-            SalesReturnDetail.Create(
-                salesReturn.Id,
-                TenantId,
-                lines[0].Id,
-                lines[0].Description,
-                2m,
-                lines[0].UnitPrice,
-                0m,
-                lines[0].VatCode,
-                lines[0].VatRate,
-                lines[0].UomCode
-            ),
+            SalesTestReturnLines.Return(salesReturn.Id, TenantId, lines[0], 2m),
             UserId
         );
         salesReturn.AddRefundAllocation(
@@ -543,18 +525,7 @@ public sealed class SalesReturnDraftHandlerTests
         var (invoice, lines) = BuildAuthorizedInvoice(("Producto A", 10m, 5m));
         var salesReturn = BuildDraftReturn(invoice.Id);
         salesReturn.AddLine(
-            SalesReturnDetail.Create(
-                salesReturn.Id,
-                TenantId,
-                lines[0].Id,
-                lines[0].Description,
-                2m,
-                lines[0].UnitPrice,
-                0m,
-                lines[0].VatCode,
-                lines[0].VatRate,
-                lines[0].UomCode
-            ),
+            SalesTestReturnLines.Return(salesReturn.Id, TenantId, lines[0], 2m),
             UserId
         );
         salesReturn.AddRefundAllocation(
@@ -611,5 +582,96 @@ public sealed class SalesReturnDraftHandlerTests
 
         result.IsSuccess.Should().BeFalse();
         result.Code.Should().Be(ApiResponseCodes.Common.DomainRuleViolation);
+    }
+
+    // ══════════════════════════════ ADR-053 §15 — saldo pendiente ══════════════════════════════
+
+    private CreateSalesReturnDraftHandler CreateHandler(
+        Mock<ISalesReturnRepository> returnRepo,
+        Mock<ISalesInvoiceRepository> invoiceRepo
+    ) =>
+        new(
+            returnRepo.Object,
+            invoiceRepo.Object,
+            Tenant(),
+            Company(),
+            Branch(),
+            User(),
+            PrecisionPolicyTestDouble.Mock()
+        );
+
+    [Fact]
+    public async Task Create_asigna_los_importes_desde_el_saldo_pendiente_de_devoluciones_autorizadas()
+    {
+        // Factura 0.333333 × 3 → base 1.00; ya devuelta 1 u con base 0.33 → pendiente 2 u / 0.67.
+        var (invoice, lines) = BuildAuthorizedInvoice(("Producto A", 3m, 0.333333m));
+        var returnRepo = new Mock<ISalesReturnRepository>();
+        returnRepo
+            .Setup(r =>
+                r.GetReturnedBalanceByInvoiceDetailAsync(TenantId, lines[0].Id, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(
+                new ERP.Domain.Common.FiscalLineBalance(
+                    1m,
+                    0m,
+                    0.33m,
+                    [new ERP.Domain.Common.FiscalTaxBalance("2", "0", 0m)]
+                )
+            );
+
+        var result = await CreateHandler(returnRepo, MockInvoiceRepo(invoice))
+            .Handle(
+                new CreateSalesReturnDraftCommand(
+                    invoice.Id,
+                    "Producto en mal estado",
+                    new List<SalesReturnLineInput> { new(lines[0].Id, 1m) }
+                ),
+                CancellationToken.None
+            );
+
+        result.IsSuccess.Should().BeTrue(result.Error);
+        var line = result.Value!.Lines.Single();
+        line.TaxableBase.Should().Be(0.34m, "r2(0.67 × 1 / 2) = 0.34");
+        line.LineSubtotal.Should().Be(0.34m);
+        line.UnitPrice.Should().Be(0.333333m);
+    }
+
+    [Fact]
+    public async Task Create_con_la_misma_linea_repetida_acumula_lo_asignado_en_el_documento()
+    {
+        var (invoice, lines) = BuildAuthorizedInvoice(("Producto A", 3m, 0.333333m));
+
+        var result = await CreateHandler(MockReturnRepo(), MockInvoiceRepo(invoice))
+            .Handle(
+                new CreateSalesReturnDraftCommand(
+                    invoice.Id,
+                    "Producto en mal estado",
+                    new List<SalesReturnLineInput> { new(lines[0].Id, 1m), new(lines[0].Id, 2m) }
+                ),
+                CancellationToken.None
+            );
+
+        result.IsSuccess.Should().BeTrue(result.Error);
+        result.Value!.Lines.Select(l => l.TaxableBase).Should().Equal(0.33m, 0.67m);
+        result.Value.GrandTotal.Should().Be(1.00m);
+    }
+
+    [Fact]
+    public async Task Create_con_la_misma_linea_repetida_rechaza_exceder_la_cantidad_original()
+    {
+        var (invoice, lines) = BuildAuthorizedInvoice(("Producto A", 3m, 0.333333m));
+
+        var result = await CreateHandler(MockReturnRepo(), MockInvoiceRepo(invoice))
+            .Handle(
+                new CreateSalesReturnDraftCommand(
+                    invoice.Id,
+                    "Producto en mal estado",
+                    new List<SalesReturnLineInput> { new(lines[0].Id, 2m), new(lines[0].Id, 2m) }
+                ),
+                CancellationToken.None
+            );
+
+        result.IsSuccess.Should().BeFalse();
+        result.Error.Should().Contain("excede el remanente devolvible");
     }
 }

@@ -115,6 +115,8 @@ public sealed partial class ConfirmItemsAtomicPostgreSqlTests : IClassFixture<In
         services.AddScoped<IItemCatalogRepository, ItemCatalogRepository>();
         services.AddScoped<IItemTypeRepository, ItemTypeRepository>();
         services.AddScoped<ISriCatalogResolver, SriCatalogResolver>();
+        // Alta de ítems: valida ICE/IRBPNR contra el catálogo SRI oficial (ADR-032, ADR-053 §18).
+        services.AddScoped<ERP.Application.Common.Services.ISriTaxResolver, ERP.Infrastructure.Persistence.Services.SriTaxResolver>();
         services.AddScoped<ERP.Application.Common.Services.ICompanyClock, ERP.Infrastructure.Persistence.Services.CompanyClock>();
         services.AddScoped<IDatabaseExceptionTranslator, PostgresDatabaseExceptionTranslator>();
         var config = new Mock<ICatalogConfigurationResolver>();

@@ -48,7 +48,7 @@ public sealed class AuthorizeSalesInvoiceCancelledMessageTests
         var line = SalesInvoiceDetail.Create(
             invoice.Id, TenantId, "Producto Test", 1m, 10m, vatCode: "0", uomCode: "UNIT");
         line.ApplyTaxes("0", 0m, "IVA 0%", null, 0m, null);
-        invoice.ReplaceLines(new[] { line }, UserId);
+        invoice.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
         invoice.ReplacePayments(
             new[]
             {

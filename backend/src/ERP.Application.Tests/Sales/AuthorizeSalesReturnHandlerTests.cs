@@ -56,6 +56,17 @@ public sealed class AuthorizeSalesReturnHandlerTests
             Guid? ItemId,
             Guid? WarehouseId
         )[] lineSpecs
+    ) => BuildAuthorizedInvoice(_ => { }, lineSpecs);
+
+    private static (SalesInvoice Invoice, List<SalesInvoiceDetail> Lines) BuildAuthorizedInvoice(
+        Action<SalesInvoiceDetail> configureTaxes,
+        params (
+            string Description,
+            decimal Quantity,
+            decimal UnitPrice,
+            Guid? ItemId,
+            Guid? WarehouseId
+        )[] lineSpecs
     )
     {
         var customer = CustomerSnapshot.Create("Cliente Test", "1710034065", "05");
@@ -90,7 +101,14 @@ public sealed class AuthorizeSalesReturnHandlerTests
                 )
             )
             .ToList();
-        inv.ReplaceLines(lines, UserId);
+        // Configuración tributaria explícita (IVA 0 % con el código de la línea): la misma que el
+        // cálculo anterior asumía en silencio; el documento la exige para calcular (ADR-053).
+        foreach (var l in lines)
+        {
+            l.ApplyTaxes(l.VatCode, 0m, null, l.IceCode, 0m, null);
+            configureTaxes(l);
+        }
+        inv.ReplaceLines(lines, SalesTestFiscalScale.Maximum, UserId);
 
         var total = lines.Sum(l => l.TaxInclusiveTotal);
         var payment = SalesInvoicePayment.Create(
@@ -125,20 +143,7 @@ public sealed class AuthorizeSalesReturnHandlerTests
         foreach (var (originalLine, quantity) in lineSpecs)
         {
             salesReturn.AddLine(
-                SalesReturnDetail.Create(
-                    salesReturn.Id,
-                    TenantId,
-                    originalLine.Id,
-                    originalLine.Description,
-                    quantity,
-                    originalLine.UnitPrice,
-                    0m,
-                    originalLine.VatCode,
-                    originalLine.VatRate,
-                    originalLine.UomCode,
-                    originalLine.ItemId,
-                    originalLine.WarehouseId
-                ),
+                SalesTestReturnLines.Return(salesReturn.Id, TenantId, originalLine, quantity),
                 UserId
             );
         }
@@ -247,13 +252,13 @@ public sealed class AuthorizeSalesReturnHandlerTests
             .Returns(Task.CompletedTask);
         returnRepo
             .Setup(r =>
-                r.GetReturnedQuantityByInvoiceDetailAsync(
+                r.GetReturnedBalanceByInvoiceDetailAsync(
                     TenantId,
                     It.IsAny<Guid>(),
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync(alreadyReturned);
+            .ReturnsAsync(new ERP.Domain.Common.FiscalLineBalance(alreadyReturned, 0m, 0m, []));
 
         var stockRepo = new Mock<IStockRepository>();
         stockRepo
@@ -376,21 +381,18 @@ public sealed class AuthorizeSalesReturnHandlerTests
         // TAX-LINE-SSOT-ICE-IRBPNR-01 Fase 5E — mismo criterio que el guard de Compras: si hay
         // IRBPNR y no existe PostingRuleLine configurada, la autorización debe bloquear ANTES de
         // capturar el secuencial de NC/persistir efectos.
-        var (invoice, lines) = BuildAuthorizedInvoice(("Producto con IRBPNR", 10m, 5m, null, null));
+        var (invoice, lines) = BuildAuthorizedInvoice(
+            l =>
+                l.ApplyIrbpnr(
+                    "5001",
+                    "IRBPNR",
+                    ERP.Domain.Modules.SriCatalogs.Enums.SriTaxCalculationType.Specific,
+                    0.1m
+                ),
+            ("Producto con IRBPNR", 10m, 5m, null, null)
+        );
         var salesReturn = BuildDraftReturn(invoice.Id, new[] { (lines[0], 4m) });
-        var returnLine = salesReturn.Lines.Single();
-        returnLine.ReplaceTaxes([
-            SalesReturnDetailTax.Create(
-                returnLine.Id,
-                TenantId,
-                "5",
-                "5001",
-                "IRBPNR",
-                0.1m,
-                ERP.Domain.Modules.SriCatalogs.Enums.SriTaxCalculationType.Specific,
-                2m
-            ),
-        ]);
+        salesReturn.Lines.Single().IrbpnrAmount.Should().Be(0.40m);
 
         var (handler, _, _) = BuildHandler(invoice, salesReturn, out var postingEngine);
         postingEngine
@@ -620,7 +622,8 @@ public sealed class AuthorizeSalesReturnHandlerTests
             conversionFactor: 12m,
             baseUomCode: "UNIT"
         );
-        inv.ReplaceLines(new[] { line }, UserId);
+        line.ApplyTaxes(line.VatCode, 0m, null, line.IceCode, 0m, null);
+        inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
         var payment = SalesInvoicePayment.Create(
             inv.Id,
             TenantId,
@@ -643,23 +646,8 @@ public sealed class AuthorizeSalesReturnHandlerTests
             UserId
         );
         salesReturn.AddLine(
-            SalesReturnDetail.Create(
-                salesReturn.Id,
-                TenantId,
-                authorizedLine.Id,
-                authorizedLine.Description,
-                quantity: 1m, // 1 CAJA devuelta — mantiene la misma presentación de la venta
-                authorizedLine.UnitPrice,
-                0m,
-                authorizedLine.VatCode,
-                authorizedLine.VatRate,
-                authorizedLine.UomCode,
-                authorizedLine.ItemId,
-                authorizedLine.WarehouseId,
-                packagingLevelId: authorizedLine.PackagingLevelId,
-                conversionFactor: authorizedLine.ConversionFactor,
-                baseUomCode: authorizedLine.BaseUomCode
-            ),
+            // 1 CAJA devuelta — mantiene la misma presentación de la venta
+            SalesTestReturnLines.Return(salesReturn.Id, TenantId, authorizedLine, 1m),
             UserId
         );
 
@@ -792,6 +780,87 @@ public sealed class AuthorizeSalesReturnHandlerTests
 
         result.IsSuccess.Should().BeFalse();
         result.Error.Should().Contain("remanente");
+    }
+
+    [Fact]
+    public async Task Rechaza_si_el_saldo_pendiente_cambio_desde_el_borrador_ADR_053()
+    {
+        // Borrador preparado sin devoluciones previas: 1 de 3 u de 0.333333 → base 0.33. Bajo lock,
+        // otra devolución de 1 u (base 0.33) ya está autorizada: la asignación vigente es 0.34.
+        var (invoice, lines) = BuildAuthorizedInvoice(("Producto A", 3m, 0.333333m, null, null));
+        var salesReturn = BuildDraftReturn(invoice.Id, new[] { (lines[0], 1m) });
+        salesReturn.Lines.Single().TaxableBase.Should().Be(0.33m);
+        var (handler, stockRepo, returnRepo) = BuildHandler(invoice, salesReturn);
+        returnRepo
+            .Setup(r =>
+                r.GetReturnedBalanceByInvoiceDetailAsync(TenantId, lines[0].Id, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(
+                new ERP.Domain.Common.FiscalLineBalance(
+                    1m,
+                    0m,
+                    0.33m,
+                    [new ERP.Domain.Common.FiscalTaxBalance("2", "0", 0m)]
+                )
+            );
+
+        var result = await handler.Handle(
+            FullRefundCashCommand(salesReturn.Id, salesReturn.GrandTotal),
+            CancellationToken.None
+        );
+
+        result.IsSuccess.Should().BeFalse();
+        result.Error.Should().Contain("saldo pendiente de la factura cambió");
+        salesReturn.Status.Should().Be(SalesReturnStatus.Draft);
+        stockRepo.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Autoriza_la_devolucion_que_liquida_el_saldo_pendiente_exacto_ADR_053()
+    {
+        // Ya devueltas 2 u con base 0.67 (0.33 + 0.34): la última unidad liquida 0.33 y se autoriza.
+        var (invoice, lines) = BuildAuthorizedInvoice(("Producto A", 3m, 0.333333m, null, null));
+        var returned = new ERP.Domain.Common.FiscalLineBalance(
+            2m,
+            0m,
+            0.67m,
+            [new ERP.Domain.Common.FiscalTaxBalance("2", "0", 0m)]
+        );
+        var salesReturn = SalesReturn.CreateDraft(
+            TenantId,
+            CompanyId,
+            invoice.Id,
+            CustomerId,
+            "DEV-LIQ-001",
+            "Producto en mal estado",
+            UserId
+        );
+        salesReturn.AddLine(
+            SalesReturnDetail.Create(
+                salesReturn.Id,
+                TenantId,
+                lines[0],
+                returned,
+                1m,
+                SalesTestFiscalScale.Maximum.QuantityDecimals
+            ),
+            UserId
+        );
+        var (handler, _, returnRepo) = BuildHandler(invoice, salesReturn);
+        returnRepo
+            .Setup(r =>
+                r.GetReturnedBalanceByInvoiceDetailAsync(TenantId, lines[0].Id, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(returned);
+
+        var result = await handler.Handle(
+            FullRefundCashCommand(salesReturn.Id, salesReturn.GrandTotal),
+            CancellationToken.None
+        );
+
+        result.IsSuccess.Should().BeTrue(result.Error);
+        salesReturn.AuthorizedSubtotal.Should().Be(0.33m);
+        salesReturn.AuthorizedGrandTotal.Should().Be(0.33m);
     }
 
     [Fact]
@@ -994,7 +1063,8 @@ public sealed class AuthorizeSalesReturnHandlerTests
 
         private async Task<(Guid InvoiceId, Guid LineId)> SeedAuthorizedInvoiceAsync(
             string invoiceNumber,
-            decimal quantity
+            decimal quantity,
+            decimal unitPrice = 10m
         )
         {
             await using var db = CreateContext();
@@ -1026,11 +1096,12 @@ public sealed class AuthorizeSalesReturnHandlerTests
                 _tenantId,
                 "Producto Test",
                 quantity: quantity,
-                unitPrice: 10m,
+                unitPrice: unitPrice,
                 vatCode: "0",
                 uomCode: "UNIT"
             );
-            inv.ReplaceLines(new[] { line }, _createdBy);
+            line.ApplyTaxes(line.VatCode, 0m, null, line.IceCode, 0m, null);
+            inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, _createdBy);
 
             var payment = SalesInvoicePayment.Create(
                 inv.Id,
@@ -1038,7 +1109,7 @@ public sealed class AuthorizeSalesReturnHandlerTests
                 Guid.NewGuid(),
                 "01",
                 "Efectivo",
-                quantity * 10m
+                line.TaxInclusiveTotal
             );
             inv.ReplacePayments(new[] { payment }, _createdBy);
 
@@ -1069,19 +1140,11 @@ public sealed class AuthorizeSalesReturnHandlerTests
                 "Producto en mal estado",
                 _createdBy
             );
+            var originalLine = await db
+                .SalesInvoiceDetails.Include(d => d.Taxes)
+                .SingleAsync(d => d.Id == lineId);
             salesReturn.AddLine(
-                SalesReturnDetail.Create(
-                    salesReturn.Id,
-                    _tenantId,
-                    lineId,
-                    "Producto Test",
-                    quantity,
-                    10m,
-                    discountPct: 0m,
-                    vatCode: "0",
-                    vatRate: 0m,
-                    uomCode: "UNIT"
-                ),
+                SalesTestReturnLines.Return(salesReturn.Id, _tenantId, originalLine, quantity),
                 _createdBy
             );
 
@@ -1166,7 +1229,11 @@ public sealed class AuthorizeSalesReturnHandlerTests
             results
                 .Count(r => r.IsSuccess)
                 .Should()
-                .Be(1, because: "solo una autorización debe tener éxito");
+                .Be(
+                    1,
+                    because: "solo una autorización debe tener éxito ({0})",
+                    string.Join(" | ", results.Select(r => r.Error))
+                );
             results
                 .Count(r => !r.IsSuccess)
                 .Should()
@@ -1182,11 +1249,60 @@ public sealed class AuthorizeSalesReturnHandlerTests
                 verifyDb,
                 new FixedCurrentCompany(_companyId)
             );
-            var totalReturned = await verifyRepo.GetReturnedQuantityByInvoiceDetailAsync(
+            var totalReturned = await verifyRepo.GetReturnedBalanceByInvoiceDetailAsync(
                 _tenantId,
                 lineId
             );
-            totalReturned.Should().Be(6m, because: "solo la devolución ganadora quedó Authorized");
+            totalReturned.Quantity.Should().Be(6m, because: "solo la devolución ganadora quedó Authorized");
+        }
+
+        [Fact]
+        public async Task Saldo_cambiado_por_otra_devolucion_se_rechaza_sin_efectos_financieros_ni_de_inventario()
+        {
+            // ADR-053 §15 — 3 × 0.333333 (base 1.00). Dos borradores de 1 u preparados con el mismo
+            // saldo (0.33 cada uno). Autorizado A, la asignación vigente para B es 0.34: B se rechaza
+            // bajo lock y no deja Kardex, Caja, CxC, Nota de Crédito ni cambio de estado.
+            var (invoiceId, lineId) = await SeedAuthorizedInvoiceAsync("RET-AUTH-BAL-001", 3m, 0.333333m);
+            var returnAId = await SeedDraftReturnAsync(invoiceId, lineId, 1m, "DEV-BAL-A");
+            var returnBId = await SeedDraftReturnAsync(invoiceId, lineId, 1m, "DEV-BAL-B");
+
+            async Task<Result<ERP.Application.Modules.Sales.DTOs.SalesReturnDto>> AuthorizeAsync(Guid id)
+            {
+                await using var db = CreateContext();
+                return await BuildHandler(db)
+                    .Handle(
+                        new AuthorizeSalesReturnCommand(
+                            id,
+                            new List<AuthorizeSalesReturnRefundAllocationInput> { new("Cash", 0.33m) }
+                        ),
+                        CancellationToken.None
+                    );
+            }
+
+            (await AuthorizeAsync(returnAId)).IsSuccess.Should().BeTrue();
+
+            async Task<(int Stock, int Cash, int Edocs, int Outbox)> EffectsAsync()
+            {
+                await using var db = CreateContext();
+                return (
+                    await db.StockMovements.IgnoreQueryFilters().CountAsync(),
+                    await db.CashMovements.IgnoreQueryFilters().CountAsync(),
+                    await db.ElectronicDocuments.IgnoreQueryFilters().CountAsync(),
+                    await db.OutboxMessages.IgnoreQueryFilters().CountAsync()
+                );
+            }
+            var before = await EffectsAsync();
+
+            var rejected = await AuthorizeAsync(returnBId);
+
+            rejected.IsSuccess.Should().BeFalse();
+            rejected.Code.Should().Be(ApiResponseCodes.Common.ValidationError);
+            rejected.Error.Should().Contain("saldo pendiente de la factura cambió");
+            (await EffectsAsync()).Should().Be(before, "el rechazo no deja efectos parciales");
+            await using var verifyDb = CreateContext();
+            var b = await verifyDb.SalesReturns.IgnoreQueryFilters().Include(r => r.Lines).SingleAsync(r => r.Id == returnBId);
+            b.Status.Should().Be(SalesReturnStatus.Draft);
+            b.Lines.Single().TaxableBase.Should().Be(0.33m, "el borrador conserva sus importes hasta actualizarse");
         }
 
         private sealed class FixedCurrentTenant(Guid tenantId) : ICurrentTenant

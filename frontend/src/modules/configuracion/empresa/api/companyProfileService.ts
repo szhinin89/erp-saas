@@ -4,6 +4,7 @@ import type {
   CompanyBrandingDto,
   CompanyOperationalReadiness,
   CompanyProfile,
+  CompanySpecialTaxResponsibility,
   SalesFiscalPolicy,
   UpdateCompanyBrandingPayload,
   UpdateCompanyDocumentsPayload,
@@ -167,6 +168,23 @@ export const companyProfileService = {
     const { data } = await api.put<ApiResponse<SalesFiscalPolicy>>(
       "/api/v1/companies/profile/fiscal-policy",
       payload,
+    );
+    return data.data;
+  },
+
+  async getSpecialTaxResponsibilities(): Promise<CompanySpecialTaxResponsibility[]> {
+    const { data } = await api.get<ApiResponse<CompanySpecialTaxResponsibility[]>>(
+      "/api/v1/companies/profile/special-tax-responsibilities",
+    );
+    return data.data;
+  },
+
+  async updateSpecialTaxResponsibilities(
+    responsibilities: { sriTaxCategoryCode: string; isResponsibleOnSales: boolean }[],
+  ): Promise<CompanySpecialTaxResponsibility[]> {
+    const { data } = await api.put<ApiResponse<CompanySpecialTaxResponsibility[]>>(
+      "/api/v1/companies/profile/special-tax-responsibilities",
+      { responsibilities },
     );
     return data.data;
   },

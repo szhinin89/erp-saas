@@ -93,23 +93,7 @@ internal static class SalesOrderInvoiceValues
 
     /// <summary>Totales de un borrador ya calculado por Facturación, con la misma agregación.</summary>
     public static SalesOrderTotals Of(SalesInvoice invoice) =>
-        SalesOrderTotals.From(
-            invoice.Lines.Select(line => new SalesOrderLineAmounts(
-                line.DiscountAmount,
-                line.TaxableBase,
-                line.TaxInclusiveTotal,
-                line.Taxes.Select(t => new SalesOrderTaxData(
-                        t.TaxCode,
-                        t.TaxRateCode,
-                        t.TaxName,
-                        t.Rate,
-                        t.CalculationType,
-                        t.TaxableBase,
-                        t.TaxAmount
-                    ))
-                    .ToList()
-            ))
-        );
+        SalesOrderTotals.From(invoice.Lines.Select(SalesOrderTaxCalculator.AmountsOf));
 }
 
 public sealed class GetSalesOrderInvoicesHandler(

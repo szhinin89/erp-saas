@@ -150,6 +150,8 @@ public sealed partial class ResolvePurchaseReceptionLinesIntegrationTests : IAsy
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IDatabaseExceptionTranslator, PostgresDatabaseExceptionTranslator>();
         services.AddScoped<ISriCatalogResolver, SriCatalogResolver>();
+        // Alta de ítems: valida ICE/IRBPNR contra el catálogo SRI oficial (ADR-032, ADR-053 §18).
+        services.AddScoped<ERP.Application.Common.Services.ISriTaxResolver, ERP.Infrastructure.Persistence.Services.SriTaxResolver>();
         services.AddScoped<IItemMatchConfirmationService, ItemMatchConfirmationService>();
         services.AddScoped<IPurchaseReceptionAutoMatcher, PurchaseReceptionAutoMatcher>();
         services.AddScoped<IItemMatchFinder, ItemMatchFinder>();
@@ -727,6 +729,29 @@ public sealed partial class ResolvePurchaseReceptionLinesIntegrationTests : IAsy
         (await LoadAsync(await ReceiveInvoiceAsync()))
             .Lines.Should()
             .OnlyContain(l => l.MatchStatus == ItemMatchStatus.AutoMatched);
+    }
+
+    /// <summary>
+    /// ADR-053 §18 / ADR-032 — el ICE del producto creado desde la recepción se guarda en la fuente
+    /// única de su configuración tributaria (la que aplica la venta), nunca en el espejo heredado.
+    /// </summary>
+    [Fact]
+    public async Task Product_created_from_reception_keeps_its_ICE_in_the_official_tax_configuration()
+    {
+        var document = await LoadAsync(await ReceiveInvoiceAsync());
+        var batch = BuildBatch(document, "IC-");
+        var newItems = batch.NewItems.Select((n, i) => i == 0 ? n with { ExciseTaxCode = "3023" } : n).ToList();
+        var outcome = await ResolveAsync(batch with { NewItems = newItems });
+        outcome.Applied.Should().BeTrue(string.Join(" | ", outcome.Errors.Select(e => e.Message)));
+
+        await using var scope = _services.CreateAsyncScope();
+        var items = await scope.ServiceProvider.GetRequiredService<ErpDbContext>()
+            .Items.AsNoTracking().Include(i => i.SpecialTaxConfigurations)
+            .Where(i => i.Code.SKU == "IC-000" || i.Code.SKU == "IC-001").ToListAsync();
+        var taxed = items.Single(i => i.Code.SKU == "IC-000");
+        taxed.SpecialTaxConfigurations.Select(c => (c.SriTaxCategoryCode, c.TaxCatalogCode, c.IsActive))
+            .Should().Equal(("3", "3023", true));
+        items.Single(i => i.Code.SKU == "IC-001").SpecialTaxConfigurations.Should().BeEmpty();
     }
 
     [Fact]

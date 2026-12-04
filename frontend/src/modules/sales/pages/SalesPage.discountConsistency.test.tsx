@@ -6,7 +6,7 @@ import { MemoryRouter } from "react-router-dom";
 import type { SalesPageContext } from "../hooks/useSalesPage";
 import { withPosDerivedCtx } from "../test/salesPageCtxTestUtils";
 import type { SalesInvoiceDto } from "../api/salesService";
-import { calcSummary } from "../utils/salesCalc";
+import { summaryFromCalculation } from "../hooks/useSalesInvoiceCalculation";
 
 // ── Mocks de componentes pesados: esta suite prueba la migración de valores
 // monetarios read-only restantes de SalesPage a ZHMoneyValue (SALES-DS-MONEY-12):
@@ -287,15 +287,21 @@ describe("SalesPage - discount consistency", () => {
     cleanup();
   });
 
+  // ADR-053: importes oficiales del servidor (criterio Eh) para 1 × 0.30 con descuento e IVA 15 %;
+  // la página los muestra sin recalcular en barra lateral, modal de emisión y consulta.
   it.each([
-    { pct: 25, discount: 0.075, subtotal: 0.305, base: 0.23, vat: 0.03, total: 0.26, baseDisplay: "0.23", vatDisplay: "0.03", totalDisplay: "0.26", display: "0.08", subtotalDisplay: "0.31" },
+    { pct: 25, discount: 0.07, subtotal: 0.3, base: 0.23, vat: 0.03, total: 0.26, baseDisplay: "0.23", vatDisplay: "0.03", totalDisplay: "0.26", display: "0.07", subtotalDisplay: "0.30" },
     { pct: 10, discount: 0.03, subtotal: 0.3, base: 0.27, vat: 0.04, total: 0.31, baseDisplay: "0.27", vatDisplay: "0.04", totalDisplay: "0.31", display: "0.03", subtotalDisplay: "0.30" },
-    { pct: 1.15, discount: 0.00345, subtotal: 0.30345, base: 0.3, vat: 0.05, total: 0.35, baseDisplay: "0.30", vatDisplay: "0.05", totalDisplay: "0.35", display: "0.00", subtotalDisplay: "0.30" },
+    { pct: 1.15, discount: 0, subtotal: 0.3, base: 0.3, vat: 0.04, total: 0.34, baseDisplay: "0.30", vatDisplay: "0.04", totalDisplay: "0.34", display: "0.00", subtotalDisplay: "0.30" },
   ])("sidebar, emission modal and reopened discount agree for $pct%", (testCase) => {
-    const summary = calcSummary([{
-      description: "Producto", quantity: 1, unitPrice: 0.3,
-      discountPct: testCase.pct, vatCode: "10",
-    }], { "10": 15 });
+    const vatTax = { taxCode: "2", taxRateCode: "10", taxName: "IVA", rate: 15,
+      taxableBase: testCase.base, taxAmount: testCase.vat };
+    const summary = summaryFromCalculation({
+      lines: [{ discountAmount: testCase.discount, taxableBase: testCase.base,
+        taxInclusiveTotal: testCase.total, taxes: [vatTax] }],
+      totals: { subtotal: testCase.subtotal, totalDiscount: testCase.discount,
+        taxableBase: testCase.base, totalTax: testCase.vat, totalAmount: testCase.total, taxes: [vatTax] },
+    });
     const original = structuredClone(summary);
     expect(summary).toMatchObject({
       discount: testCase.discount, subtotal: testCase.subtotal,
@@ -309,7 +315,7 @@ describe("SalesPage - discount consistency", () => {
     const sidebarDiscount = () => container.querySelector(
       ".sf-summary__discount-total .zh-money-value",
     )?.textContent;
-    expect(sidebarDiscount()).toBe(`$${testCase.display}`);
+    expect(sidebarDiscount()).toBe(testCase.discount > 0 ? `$${testCase.display}` : undefined);
     // Acotado al modal: el resumen inline de cobro (POS-COLLECTION-INLINE-B-01) también tiene
     // una fila "Total".
     const modalAmount = (label: string) =>
@@ -335,7 +341,7 @@ describe("SalesPage - discount consistency", () => {
       taxBreakdown: summary.taxBreakdown,
     }));
     rerender(<MemoryRouter><SalesPage /></MemoryRouter>);
-    expect(sidebarDiscount()).toBe(`$${testCase.display}`);
+    expect(sidebarDiscount()).toBe(testCase.discount > 0 ? `$${testCase.display}` : undefined);
     expect(container.querySelector(".sf-total-box__amount .zh-money-value")?.textContent)
       .toBe(`$${testCase.totalDisplay}`);
     expect(summary).toEqual(original);

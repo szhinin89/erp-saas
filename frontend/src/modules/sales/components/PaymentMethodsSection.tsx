@@ -205,7 +205,7 @@ export function PaymentMethodsSection({ ctx }: PaymentMethodsSectionProps) {
             // autorizar), se aclara esa diferencia en vez de dejarla como un descuadre visual.
             const policy = getPrecisionPolicy();
             const factor = 10 ** policy.moneyDecimals;
-            const total = ctx.grandTotal;
+            const total = ctx.grandTotal ?? 0; // sin total vigente no hay diferencia que aclarar
             const paid = (ctx.editing?.payments ?? []).reduce(
               (s, p) => s + (p.amount || 0),
               0,

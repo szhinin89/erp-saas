@@ -604,7 +604,8 @@ public sealed class ElectronicDocumentAuthorizedCommunicationHandlerTests
                 vatCode: "0",
                 uomCode: "UNIT"
             );
-            invoice.ReplaceLines([line], UserId);
+            line.ApplyTaxes(line.VatCode, 0m, null, line.IceCode, 0m, null);
+            invoice.ReplaceLines([line], SalesTestFiscalScale.Maximum, UserId);
             invoice.ReplacePayments(
                 [
                     SalesInvoicePayment.Create(
@@ -638,18 +639,7 @@ public sealed class ElectronicDocumentAuthorizedCommunicationHandlerTests
                 UserId
             );
             salesReturn.AddLine(
-                SalesReturnDetail.Create(
-                    salesReturn.Id,
-                    TenantId,
-                    original.Id,
-                    original.Description,
-                    0.4m,
-                    original.UnitPrice,
-                    0m,
-                    original.VatCode,
-                    original.VatRate,
-                    original.UomCode
-                ),
+                SalesTestReturnLines.Return(salesReturn.Id, TenantId, original, 0.4m),
                 UserId
             );
             if (authorize)

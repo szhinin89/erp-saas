@@ -30,13 +30,16 @@ public record ItemDto(
 }
 
 // ── Nested VOs ─────────────────────────────────────────────────────────────
+/// <param name="ExciseTaxCode">ICE configurado del ítem (ItemSpecialTaxConfiguration activa, ADR-032).</param>
+/// <param name="IrbpnrCode">IRBPNR configurado del ítem (ItemSpecialTaxConfiguration activa, ADR-032).</param>
 public record ItemTaxConfigDto(
     string? SaleVatCode,
     string? SaleVatName,
     string? PurchaseVatCode,
     string? PurchaseVatName,
     string? ExciseTaxCode,
-    string? ExciseTaxName
+    string? ExciseTaxName,
+    string? IrbpnrCode
 );
 
 public record ItemSaleConfigDto(

@@ -510,6 +510,9 @@ describe("SalesPage — valores monetarios read-only migrados a ZHMoneyValue (SA
           ice: 0,
           total: 115,
           taxBreakdown: [],
+          status: "ready",
+          error: null,
+          lines: [],
         },
       }),
     );

@@ -28,10 +28,11 @@ interface SalesIssueModalProps {
   // Confirm
   customerName: string;
   lineCount: number;
-  subtotal: number;
-  discount: number;
-  vat: number;
-  total: number;
+  /** Importes oficiales del documento (ADR-053); null mientras no hay cálculo vigente. */
+  subtotal: number | null;
+  discount: number | null;
+  vat: number | null;
+  total: number | null;
 
   // Processing — pasos reales que el frontend conoce (issueStepsFor, POS-ISSUE-REAL-PROGRESS-01)
   steps: readonly string[];

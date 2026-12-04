@@ -48,8 +48,8 @@ public sealed partial class SalesInvoiceAuthorizedPostingIntegrationTests
             new DateOnly(2026, 7, 25), _createdBy,
             PaymentTermSnapshot.Create(term.Id, term.Name, 1, 0), owner?.CashSessionId ?? _cashSessionId,
             emission, emissionPointId: ep.Id, sriPaymentMethodCode: "01");
-        invoice.ReplaceLines([SalesInvoiceDetail.Create(invoice.Id, tid, "Servicio A9",
-            1m, 10m, "10", "UNIT")], _createdBy);
+        invoice.ReplaceLines(SalesTestFiscalScale.WithExplicitZeroVat([SalesInvoiceDetail.Create(invoice.Id, tid, "Servicio A9",
+            1m, 10m, "10", "UNIT")]), SalesTestFiscalScale.Maximum, _createdBy);
         invoice.ReplacePayments([SalesInvoicePayment.Create(invoice.Id, tid, method.Id,
             "01", "Efectivo", 10m)], _createdBy);
         if (status != SalesInvoiceStatus.Draft) invoice.Authorize(_createdBy);

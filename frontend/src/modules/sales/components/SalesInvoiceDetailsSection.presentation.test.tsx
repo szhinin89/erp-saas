@@ -3,6 +3,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { SalesInvoiceDetailsSection } from "./SalesInvoiceDetailsSection";
+import { fakeServerLine } from "../test/fakeSalesCalculation";
 import type { SalesLineFormValues } from "../schemas/salesInvoiceSchema";
 
 // SALES-PRESENTATIONS-03 — selector de presentación (unidad/caja/pack) en la línea POS ya
@@ -62,6 +63,7 @@ function renderSection(
         selectedWarehouseId=""
         onWarehouseChange={vi.fn()}
         vatRates={{ "10": 15 }}
+        calculatedLines={(lines).map(fakeServerLine)}
       />
     </MemoryRouter>,
   );
@@ -107,6 +109,7 @@ describe("SalesInvoiceDetailsSection — selector de presentación", () => {
           selectedWarehouseId=""
           onWarehouseChange={vi.fn()}
           vatRates={{ "10": 15 }}
+          calculatedLines={([boxLine({ quantity: 1, unitPrice: 18 })]).map(fakeServerLine)}
         />
       </MemoryRouter>,
     );

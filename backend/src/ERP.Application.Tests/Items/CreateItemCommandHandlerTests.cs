@@ -4,6 +4,8 @@ using ERP.Application.Common.Services;
 using ERP.Application.Items.UseCases.CreateItem;
 using ERP.Domain.Modules.Items.Entities;
 using ERP.Domain.Modules.Items.Interfaces;
+using ERP.Domain.Modules.Purchases;
+using ERP.Domain.Modules.SriCatalogs.Enums;
 using FluentAssertions;
 using Moq;
 
@@ -62,8 +64,24 @@ public sealed class CreateItemCommandHandlerTests
             dbEx.Object,
             sri.Object,
             Mock.Of<ICurrentCompany>(c => c.CompanyId == CompanyId),
-            Mock.Of<ICompanyClock>()
+            Mock.Of<ICompanyClock>(),
+            SpecialTaxCatalog()
         );
+    }
+
+    /// <summary>Catálogo SRI de impuestos especiales: ICE 3031 (75 %), ICE 3053 (específico), IRBPNR 5001, ICE 3600 mixto.</summary>
+    internal static ISriTaxResolver SpecialTaxCatalog()
+    {
+        var taxes = new Mock<ISriTaxResolver>();
+        taxes.Setup(t => t.GetIceCatalogEntryAsync("3031", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SriTaxCatalogEntry("3031", "ICE alcohol", 75m, null, SriTaxCalculationType.Percentage));
+        taxes.Setup(t => t.GetIceCatalogEntryAsync("3053", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SriTaxCatalogEntry("3053", "ICE cigarrillos", null, 0.0333m, SriTaxCalculationType.Specific));
+        taxes.Setup(t => t.GetIceCatalogEntryAsync("3600", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SriTaxCatalogEntry("3600", "ICE mixto", 10m, 1m, SriTaxCalculationType.Mixed));
+        taxes.Setup(t => t.GetIrbpnrCatalogEntryAsync("5001", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SriTaxCatalogEntry("5001", "IRBPNR", null, 0.02m, SriTaxCalculationType.Specific));
+        return taxes.Object;
     }
 
     private static CreateItemCommand ValidCommand() =>
@@ -119,6 +137,40 @@ public sealed class CreateItemCommandHandlerTests
         level.IsPurchaseDefault.Should().BeTrue();
         level.IsSaleDefault.Should().BeTrue();
         level.Barcode.Should().BeNull();
+    }
+
+    // ADR-053 §18 / ADR-032 — el ICE y el IRBPNR del formulario se guardan en la fuente única.
+    [Theory]
+    [InlineData("3031", null)]
+    [InlineData("3053", "5001")]
+    [InlineData(null, "5001")]
+    public async Task Los_impuestos_especiales_se_guardan_en_ItemSpecialTaxConfiguration(string? ice, string? irbpnr)
+    {
+        Item? added = null;
+        await BuildHandler("uq_items_tenant_company_sku", i => added = i)
+            .Handle(ValidCommand() with { ExciseTaxCode = ice, IrbpnrCode = irbpnr }, CancellationToken.None);
+
+        var expected = new List<(string, string)>();
+        if (ice is not null) expected.Add((SriTaxCategoryCodes.Ice, ice));
+        if (irbpnr is not null) expected.Add((SriTaxCategoryCodes.Irbpnr, irbpnr));
+        added!.SpecialTaxConfigurations.Where(c => c.IsActive).Select(c => (c.SriTaxCategoryCode, c.TaxCatalogCode))
+            .Should().BeEquivalentTo(expected);
+    }
+
+    [Theory]
+    [InlineData("9999", null, "no existe o no está activo")]
+    [InlineData("3600", null, "no habilita cálculo operativo")]
+    [InlineData(null, "5999", "no existe o no está activo")]
+    public async Task Una_configuracion_especial_inexistente_o_no_operable_se_rechaza(
+        string? ice, string? irbpnr, string reason)
+    {
+        Item? added = null;
+        var result = await BuildHandler(null, i => added = i)
+            .Handle(ValidCommand() with { ExciseTaxCode = ice, IrbpnrCode = irbpnr }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.Error.Should().Contain(reason);
+        added.Should().BeNull("nunca se crea un ítem con una configuración tributaria no aplicable");
     }
 
     [Fact]

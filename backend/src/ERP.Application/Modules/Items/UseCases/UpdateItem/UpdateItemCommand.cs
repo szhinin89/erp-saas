@@ -16,7 +16,10 @@ public sealed record UpdateItemCommand(
     Guid? CategoryNodeId = null,
     Guid? BrandId = null,
     decimal? BaseSalePrice = null,
+    // ICE (ExciseTaxCode) e IRBPNR: conjunto completo de impuestos especiales del ítem
+    // (ItemSpecialTaxConfiguration, ADR-032); null = no aplica.
     string? ExciseTaxCode = null,
+    string? IrbpnrCode = null,
     bool IsForSale = true,
     decimal? MaxDiscountPercent = null,
     bool IsAvailableOnWeb = false,

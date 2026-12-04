@@ -231,7 +231,7 @@ public sealed class CreditNoteXmlBuilder : IElectronicDocumentXmlBuilder
                 "fechaEmisionDocSustento",
                 modified.IssueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
             ),
-            new XElement("totalSinImpuestos", FormatMoney(totals.Subtotal)),
+            new XElement("totalSinImpuestos", FormatMoney(totals.TotalWithoutTaxes)),
             new XElement("valorModificacion", FormatMoney(totals.GrandTotal)),
             new XElement("moneda", totals.CurrencyCode),
             new XElement("totalConImpuestos", data.TaxSummary.Select(BuildTotalImpuesto)),
@@ -270,7 +270,7 @@ public sealed class CreditNoteXmlBuilder : IElectronicDocumentXmlBuilder
             new XElement("cantidad", FormatQuantity(line.Quantity)),
             new XElement("precioUnitario", FormatQuantity(line.UnitPrice)),
             new XElement("descuento", FormatMoney(line.Discount)),
-            new XElement("precioTotalSinImpuesto", FormatMoney(line.Subtotal)),
+            new XElement("precioTotalSinImpuesto", FormatMoney(line.PriceTotalWithoutTax)),
             new XElement("impuestos", line.Taxes.Select(BuildImpuestoDetalle))
         );
 

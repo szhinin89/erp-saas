@@ -78,6 +78,13 @@ public sealed class SalesReturnDetailConfiguration : IEntityTypeConfiguration<Sa
             .HasColumnName("discount_amount")
             .HasColumnType("numeric(18,6)")
             .IsRequired();
+        // ADR-053 §15 — base comercial de la línea devuelta (precio total sin impuestos), asignada
+        // del saldo pendiente de la línea original; importe fiscal definitivo.
+        builder
+            .Property(x => x.TaxableBase)
+            .HasColumnName("taxable_base")
+            .HasColumnType("numeric(18,2)")
+            .IsRequired();
 
         builder
             .Property(x => x.VatCode)
@@ -99,8 +106,8 @@ public sealed class SalesReturnDetailConfiguration : IEntityTypeConfiguration<Sa
 
         // ── Computed properties (NOT persisted) ─────────────────────
         builder.Ignore(x => x.LineSubtotal);
-        builder.Ignore(x => x.TaxableBase);
         builder.Ignore(x => x.TaxInclusiveTotal);
+        builder.Ignore(x => x.FiscalBalance);
         builder.Ignore(x => x.IrbpnrCode);
         builder.Ignore(x => x.IrbpnrRate);
         builder.Ignore(x => x.IrbpnrAmount);
@@ -139,8 +146,8 @@ public sealed class SalesReturnDetailConfiguration : IEntityTypeConfiguration<Sa
             .HasIndex(x => new { x.TenantId, x.ReturnId })
             .HasDatabaseName("ix_sales_return_details_tenant_return");
 
-        // Fuente del cómputo de remanente devolvible (GetReturnedQuantityByInvoiceDetailAsync) —
-        // suma Quantity por línea de factura original.
+        // Fuente del saldo devuelto por línea de factura original
+        // (GetReturnedBalanceByInvoiceDetailAsync, ADR-053 §15).
         builder
             .HasIndex(x => new { x.TenantId, x.OriginalInvoiceDetailId })
             .HasDatabaseName("ix_sales_return_details_tenant_original_line");

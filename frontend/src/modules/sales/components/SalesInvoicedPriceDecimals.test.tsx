@@ -5,7 +5,8 @@ import { MemoryRouter } from "react-router-dom";
 import { SalesInvoiceDetailsSection } from "./SalesInvoiceDetailsSection";
 import { SalesRepricingTable } from "./SalesRepricingTable";
 import { roundToDecimals } from "../../../lib/sanitizers";
-import { calcFiscalLine, resolveInvoicedUnitPriceEdit } from "../utils/salesCalc";
+import { resolveInvoicedUnitPriceEdit } from "../utils/salesCalc";
+import type { SalesOrderCalculatedLineDto } from "../orders/api/salesOrderService";
 import { mapInvoiceLinesToFormValues } from "../utils/salesInvoiceHydration";
 import { useState } from "react";
 import { SalesInvoiceLineGridRow } from "./SalesInvoiceLineGridRow";
@@ -87,7 +88,7 @@ describe("precio facturado unitario neto del descuento", () => {
     return <MemoryRouter>
       <SalesInvoiceLineGridRow
         line={current} backendLine={snapshot} readOnly={false} disabled={false} index={0}
-        vatLabel="IVA 15%" vatRates={{ "10": 15 }}
+        vatLabel="IVA 15%"
         warehouses={WAREHOUSES} selectedWarehouseId="wh-1"
         onUpdate={(_key, field, value) => setCurrent(previous => ({
           ...previous,
@@ -101,10 +102,9 @@ describe("precio facturado unitario neto del descuento", () => {
       <button onClick={() => {
         // Simulate the existing wire contract: persistDraft sends both fields;
         // hydration reads them back without re-resolving live list/PVP metadata.
-        const fiscal = calcFiscalLine(current, { "10": 15 });
         const persisted = JSON.parse(JSON.stringify({ lines: [{
-          ...current, listPriceAtSale: 0.3, taxableBase: fiscal.taxableBase,
-          vatAmount: fiscal.vat, taxInclusiveTotal: fiscal.total,
+          ...current, listPriceAtSale: 0.3, taxableBase: 9.99,
+          vatAmount: 9.99, taxInclusiveTotal: 9.99,
         }] })) as SalesInvoiceDto;
         setSnapshot(persisted.lines[0]);
         setCurrent(mapInvoiceLinesToFormValues(persisted)[0]);
@@ -112,11 +112,14 @@ describe("precio facturado unitario neto del descuento", () => {
     </MemoryRouter>;
   }
 
+  // ADR-053: en edición la fila no calcula importes fiscales ni reutiliza el snapshot persistido
+  // (el reparto depende del documento completo): sin resultado vigente del servidor no muestra
+  // importes. La relación comercial neto - descuento - precio de referencia sí es local.
   it.each([
-    ["0.2250", "25.00", "0.3", "$0.23", "$0.03", "$0.26"],
-    ["0.3000", "0.00", "0.3", "$0.30", "$0.05", "$0.35"],
-    ["0.4000", "0.00", "0.4", "$0.40", "$0.06", "$0.46"],
-  ])("editar neto %s sincroniza descuento, fiscalidad y snapshot", (net, discount, reference, base, vat, total) => {
+    ["0.2250", "25.00", "0.3"],
+    ["0.3000", "0.00", "0.3"],
+    ["0.4000", "0.00", "0.4"],
+  ])("editar neto %s sincroniza descuento y snapshot sin importes provisionales", (net, discount, reference) => {
     setSalesDecimals(4);
     const { container, getByText, getByTestId } = render(<EditableRow />);
     expect(priceInput(container).value).toBe("0.2700");
@@ -128,9 +131,8 @@ describe("precio facturado unitario neto del descuento", () => {
       expect(priceInput(container).value).toBe(net);
       expect(container.querySelector<HTMLInputElement>(".sf-product__disc-input")?.value).toBe(discount);
       expect(getByTestId("reference-price").textContent).toBe(reference);
-      expect(Array.from(container.querySelectorAll(".sf-product__subtotal-value"), el => el.textContent))
-        .toEqual([base, vat]);
-      expect(container.querySelector(".sf-product__total-amount")?.textContent).toBe(total);
+      expect(container.querySelector(".sf-product__total-amount")?.textContent ?? "").not.toMatch(/[0-9]/);
+      expect(container.textContent).not.toContain("9.99");
     };
     assertRelation();
     fireEvent.click(getByText("Reabrir snapshot"));
@@ -139,16 +141,21 @@ describe("precio facturado unitario neto del descuento", () => {
     fireEvent.change(discountInput, { target: { value: "10" } });
     fireEvent.blur(discountInput);
     expect(priceInput(container).value).toBe(reference === "0.3" ? "0.2700" : "0.3600");
-    expect(container.querySelector(".sf-product__total-amount")?.textContent)
-      .toBe(reference === "0.3" ? "$0.31" : "$0.41");
   });
 
-  function row(discountPct: number, readOnly = false, onUpdate = vi.fn(), backendLine?: SalesInvoiceDetailDto) {
+  function row(
+    discountPct: number,
+    readOnly = false,
+    onUpdate = vi.fn(),
+    backendLine?: SalesInvoiceDetailDto,
+    calculatedLine?: SalesOrderCalculatedLineDto,
+  ) {
     return <MemoryRouter><SalesInvoiceLineGridRow
       line={line({ unitPrice: 0.3, discountPct })}
       backendLine={backendLine}
+      calculatedLine={calculatedLine}
       readOnly={readOnly} disabled={readOnly} index={0}
-      vatLabel="IVA 15%" vatRates={{ "10": 15 }}
+      vatLabel="IVA 15%"
       warehouses={WAREHOUSES} selectedWarehouseId="wh-1"
       onUpdate={onUpdate} onUpdateWarehouse={vi.fn()} onRemove={vi.fn()}
     /></MemoryRouter>;
@@ -159,15 +166,17 @@ describe("precio facturado unitario neto del descuento", () => {
     [10, 4, "0.2700", 0.27, 0.04, 0.31],
     [1.15, 4, "0.2966", 0.30, 0.05, 0.35],
     [1.15, 5, "0.29655", 0.30, 0.05, 0.35],
-  ])("dto %s con %s decimales muestra %s sin alterar impuestos", (pct, decimals, expected, base, vat, total) => {
+  ])("dto %s con %s decimales muestra %s y los importes que calcula el servidor", (pct, decimals, expected, base, vat, total) => {
     setSalesDecimals(decimals);
-    const { container } = render(row(pct));
+    const server: SalesOrderCalculatedLineDto = {
+      discountAmount: 0, taxableBase: base, taxInclusiveTotal: total,
+      taxes: [{ taxCode: "2", taxRateCode: "4", taxName: "IVA", rate: 15, taxableBase: base, taxAmount: vat }],
+    };
+    const { container } = render(row(pct, false, vi.fn(), undefined, server));
     expect(priceInput(container).value).toBe(expected);
-    const fiscal = calcFiscalLine(line({ unitPrice: 0.3, discountPct: pct }), { "10": 15 });
-    expect(fiscal).toMatchObject({ taxableBase: base, vat, total });
     expect(Array.from(container.querySelectorAll(".sf-product__subtotal-value"), el => el.textContent))
-      .toEqual([`$${fiscal.taxableBase.toFixed(2)}`, `$${fiscal.vat.toFixed(2)}`]);
-    expect(container.querySelector(".sf-product__total-amount")?.textContent).toBe(`$${fiscal.total.toFixed(2)}`);
+      .toEqual([`$${base.toFixed(2)}`, `$${vat.toFixed(2)}`]);
+    expect(container.querySelector(".sf-product__total-amount")?.textContent).toBe(`$${total.toFixed(2)}`);
   });
 
   it("actualiza el neto al cambiar el descuento en la misma fila", () => {

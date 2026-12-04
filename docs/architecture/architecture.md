@@ -463,6 +463,18 @@ seleccionables mantienen `unit_value` nulo: Compras conserva el monto exacto del
 rompería esa importación. Las tarifas siguen registradas en su fuente. `3680` no es seleccionable porque el
 Anexo 18 usa el mismo código para fundas normales, con rebaja del 50% y exentas.
 
+**Configuración de productos (ADR-053 §18, revisión 2026-12-04):** la configuración tributaria del ítem acepta
+solo tarifas operables en venta (`SriTaxCatalogEntryRules`): ad valorem con porcentaje o específica con valor
+unitario. Las específicas seleccionables (`3011`, `3021`, `3053`, `3111`) **requieren parámetros adicionales**
+(cigarrillos, gramos de azúcar añadida o litros de alcohol puro por unidad vendida) que el ítem no registra; se
+rechazan al configurarlas y siguen disponibles para Compras con el monto del XML. No es un defecto del catálogo:
+completar su `unit_value` haría que Ventas multiplique la tarifa por unidades vendidas. Habilitarlas en venta exige
+un cambio estructural (base física por producto) pendiente de autorización. IRBPNR `5001`: USD 0,02 por botella
+plástica gravada, base imponible = unidades embotelladas o importadas
+([SRI — Impuesto Redimible Botellas Plásticas no Retornables](https://www.sri.gob.ec/en/impuesto-redimible-botellas-plasticas-no-retornables);
+[Decreto-Ley 877, 2023-09-21](https://www.sri.gob.ec/o/sri-portlet-biblioteca-alfresco-internet/descargar/e3c2ed1d-503f-4f04-9769-8b077d7481ae/Ley_creacion_imp.redimible_botellas_plasticas_21_sept_2023.pdf)),
+coincide con el catálogo; la unidad base de venta del producto debe ser la botella.
+
 **Significados corregidos antes de la primera versión:** `3073` era armas y `3011`/`3021` ad valorem 150%;
 `3041` era gaseosas, `3081` vehículos, `3101` televisión y `3111` bebidas alcohólicas. La baseline nace con los
 significados de la Tabla 18; no hay referencias que remapear.
@@ -510,7 +522,7 @@ ese bloqueo junto con la implementación y validación operativa. No existe CRUD
 | `SriCatalogLookupRepository`, `SriCatalogResolver`, `SriGlobalRateReader` | KEEP: filtran disponibilidad; los mixtos no alcanzan selects ni proyecciones escalares de porcentaje. |
 | Compras: `PurchaseDraftUseCases`, `ConfirmPurchaseUseCases`, `PurchaseCostUseCases`, `PurchaseInvoiceDetail` | STRUCTURAL DEBT: discriminan `Specific` frente a porcentual; con Mixed activo omitirían el componente específico o recalcularían un importe XML. Requiere aprobar captura/snapshot de ambos componentes, bases y conservación del total XML; parte detenida sin modificar esos archivos. |
 | Ventas: `SalesDraftUseCases`, `AuthorizeSalesUseCases`, `SalesReturnDraftUseCases`, `SalesInvoiceDetail` | STRUCTURAL DEBT: requiere resolver componentes sobre bases distintas y conservarlos en recálculo/devolución. `QuantityInBaseUom` no demuestra litros de alcohol puro. Condiciones de aplicación, cantidades físicas y snapshot requieren alcance propio; parte detenida. |
-| Frontend `purchaseCalc.ts`, `salesCalc.ts` y mapas de tarifas de sus hooks | STRUCTURAL DEBT: los mapas `Record<string, number>` solo representan porcentaje. Requieren contratos completos y reglas concordantes con backend; sin modificar sus cálculos. |
+| Frontend `purchaseCalc.ts` y mapas de tarifas de Compras | STRUCTURAL DEBT: los mapas `Record<string, number>` solo representan porcentaje. Requieren contratos completos y reglas concordantes con backend; sin modificar sus cálculos. Ventas ya no calcula en el cliente (ADR-053 §18): sus importes los da el servidor. |
 | Contabilidad | DO NOT TOUCH: no se identificó consumo directo del modo Mixed; consume importes documentales. No se modifican traductores, cuentas, reglas ni eventos. |
 
 La representación GLOBAL queda implementada; el **cálculo y la selección operativos** de ICE mixto permanecen

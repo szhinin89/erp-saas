@@ -19,4 +19,15 @@ public interface ICompanySpecialTaxResponsibilityRepository
         Guid tenantId,
         CancellationToken cancellationToken = default
     );
+
+    /// <summary>Filas de responsabilidad de la empresa (rastreadas, para administrarlas).</summary>
+    Task<IReadOnlyList<ERP.Domain.Modules.Company.Entities.CompanySpecialTaxResponsibility>> GetByCompanyAsync(
+        Guid companyId,
+        Guid tenantId,
+        CancellationToken cancellationToken = default
+    );
+
+    void Add(ERP.Domain.Modules.Company.Entities.CompanySpecialTaxResponsibility responsibility);
+
+    Task SaveChangesAsync(CancellationToken cancellationToken = default);
 }

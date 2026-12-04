@@ -79,7 +79,15 @@ internal sealed class SalesOrderLineBuilder(
         Dictionary<Guid, string?> WarehouseNames
     );
 
-    private sealed record LineResult(SalesOrderLineData? Line, string? Error);
+    /// <summary>
+    /// Línea validada pendiente de importes: su solicitud tributaria y cómo completarla con los
+    /// importes que el cálculo del pedido completo le asigne.
+    /// </summary>
+    private sealed record LineResult(
+        SalesOrderTaxRequest? Request,
+        Func<SalesOrderLineAmounts, SalesOrderLineData>? Complete,
+        string? Error
+    );
 
     public async Task<SalesOrderBuildResult> BuildAsync(
         SalesOrderContent content,
@@ -157,15 +165,26 @@ internal sealed class SalesOrderLineBuilder(
             new(),
             new()
         );
-        var lines = new List<SalesOrderLineData>();
+        var pending = new List<LineResult>();
         foreach (var input in inputs)
         {
             var result = await BuildLineAsync(input, context, ct);
             if (result.Error is not null)
                 return new(null, result.Error);
-            lines.Add(result.Line!);
+            pending.Add(result);
         }
-        return new(lines, null);
+
+        // ADR-053: el pedido se calcula completo (no línea por línea) con el motor común, en el
+        // mismo orden de líneas que el borrador de factura que nace de él (DT-2).
+        var (amounts, taxError) = await SalesOrderTaxCalculator.CalculateAsync(
+            pending.Select(p => p.Request!).ToList(),
+            taxes,
+            SalesFiscalScale.From(context.Precision),
+            ct
+        );
+        if (taxError is not null)
+            return new(null, taxError);
+        return new(pending.Select((p, index) => p.Complete!(amounts![index])).ToList(), null);
     }
 
     private async Task<LineResult> BuildLineAsync(
@@ -179,9 +198,10 @@ internal sealed class SalesOrderLineBuilder(
             ? item?.Code.Description ?? "sin descripción"
             : input.Description.Trim();
         if (item is null)
-            return new(null, $"Línea '{label}': el producto seleccionado ya no existe.");
+            return new(null, null, $"Línea '{label}': el producto seleccionado ya no existe.");
         if (!item.IsActive || !item.SaleConfig.IsForSale)
             return new(
+                null,
                 null,
                 $"Línea '{label}': el producto '{item.Code.Description}' está inactivo o no está habilitado para venta."
             );
@@ -192,7 +212,7 @@ internal sealed class SalesOrderLineBuilder(
             label
         );
         if (packagingError is not null)
-            return new(null, packagingError);
+            return new(null, null, packagingError);
 
         var precision = context.Precision;
         var factor = Math.Round(
@@ -203,16 +223,18 @@ internal sealed class SalesOrderLineBuilder(
         if (factor <= 0m)
             return new(
                 null,
+                null,
                 $"Línea '{label}': el factor de conversión de la presentación no es representable con {precision.ConversionFactorDecimals} decimales."
             );
 
         if (context.RequireWarehouse && item.ParticipatesInInventory && input.WarehouseId is null)
             return new(
                 null,
+                null,
                 $"Línea '{label}': debe seleccionar la bodega de despacho para este producto."
             );
         if (!item.ParticipatesInInventory && input.WarehouseId is not null)
-            return new(null, $"Línea '{label}': un servicio no admite bodega.");
+            return new(null, null, $"Línea '{label}': un servicio no admite bodega.");
 
         var scaleError =
             SalesLineCommercialRules.QuantityScaleError(
@@ -226,7 +248,7 @@ internal sealed class SalesOrderLineBuilder(
                 precision.PercentageDecimals
             );
         if (scaleError is not null)
-            return new(null, scaleError);
+            return new(null, null, scaleError);
 
         var unitPrice = Math.Round(
             input.UnitPrice,
@@ -239,7 +261,7 @@ internal sealed class SalesOrderLineBuilder(
             context.SalesPos
         );
         if (discountError is not null)
-            return new(null, discountError);
+            return new(null, null, discountError);
 
         context.PricingByItemId.TryGetValue(item.Id, out var price);
         if (price is not null)
@@ -252,12 +274,13 @@ internal sealed class SalesOrderLineBuilder(
                 item.SaleConfig.MaxDiscountPercent
             );
             if (floorError is not null)
-                return new(null, floorError);
+                return new(null, null, floorError);
         }
 
         var vatCode = item.TaxConfig.SaleVatCode;
         if (string.IsNullOrWhiteSpace(vatCode))
             return new(
+                null,
                 null,
                 $"Línea '{label}': código IVA obligatorio. Seleccione un producto con tarifa IVA."
             );
@@ -265,59 +288,57 @@ internal sealed class SalesOrderLineBuilder(
             item,
             context.CompanyTaxCategories
         );
-        var (amounts, taxError) = await SalesOrderTaxCalculator.CalculateAsync(
-            new SalesOrderTaxRequest(
-                tenant.TenantId,
-                item.Id,
-                label,
-                input.Quantity,
-                unitPrice,
-                input.DiscountPct,
-                vatCode,
-                iceCode,
-                irbpnrCode,
-                packaging,
-                factor,
-                precision.QuantityDecimals
-            ),
-            taxes,
-            ct
-        );
-        if (taxError is not null)
-            return new(null, taxError);
-
-        var data = new SalesOrderLineData(
-            input.Id,
+        var request = new SalesOrderTaxRequest(
+            tenant.TenantId,
             item.Id,
-            item.Code.SKU,
-            item.Code.Description,
             label,
-            input.WarehouseId,
-            context.RequireWarehouse
-                ? await WarehouseNameAsync(input.WarehouseId, context, ct)
-                : null,
-            packaging.PackagingLevelId,
-            packaging.UomCode,
-            packaging.BaseUomCode,
-            factor,
             input.Quantity,
             unitPrice,
             input.DiscountPct,
             vatCode,
-            amounts!,
-            price is null
-                ? null
-                : Math.Round(
-                    price.BasePrice * factor,
-                    precision.SalesUnitPriceDecimals,
-                    MidpointRounding.AwayFromZero
-                ),
-            price?.PriceListId,
-            price?.PriceListName,
-            input.Notes,
+            iceCode,
+            irbpnrCode,
+            packaging,
+            factor,
             precision.QuantityDecimals
         );
-        return new(data, null);
+        var warehouseName = context.RequireWarehouse
+            ? await WarehouseNameAsync(input.WarehouseId, context, ct)
+            : null;
+        var listPrice = price is null
+            ? (decimal?)null
+            : Math.Round(
+                price.BasePrice * factor,
+                precision.SalesUnitPriceDecimals,
+                MidpointRounding.AwayFromZero
+            );
+        return new(
+            request,
+            amounts => new SalesOrderLineData(
+                input.Id,
+                item.Id,
+                item.Code.SKU,
+                item.Code.Description,
+                label,
+                input.WarehouseId,
+                warehouseName,
+                packaging.PackagingLevelId,
+                packaging.UomCode,
+                packaging.BaseUomCode,
+                factor,
+                input.Quantity,
+                unitPrice,
+                input.DiscountPct,
+                vatCode,
+                amounts,
+                listPrice,
+                price?.PriceListId,
+                price?.PriceListName,
+                input.Notes,
+                precision.QuantityDecimals
+            ),
+            null
+        );
     }
 
     private async Task<Item?> LoadItemAsync(Guid itemId, Context context, CancellationToken ct)

@@ -34,6 +34,7 @@ import {
   type ConsumerFinalMaxAmountValues,
 } from "../schemas/consumerFinalPolicySchema";
 import type { ConsumerFinalMaxAmountSource } from "../../../../types/companyProfile";
+import { SpecialTaxResponsibilitySection } from "./SpecialTaxResponsibilitySection";
 
 const CONSUMER_FINAL_SOURCE_LABELS: Record<ConsumerFinalMaxAmountSource, string> =
   {
@@ -488,6 +489,7 @@ export function FiscalSettingsSection() {
           </div>
         </div>
       </form>
+      <SpecialTaxResponsibilitySection />
     </>
   );
 }

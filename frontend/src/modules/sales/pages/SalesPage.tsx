@@ -353,13 +353,13 @@ export function SalesPage() {
                   <span>
                     IVA <ZHMoneyValue value={ctx.summary.vat} precision="tax" />
                   </span>
-                  {ctx.summary.ice > 0 && (
+                  {(ctx.summary.ice ?? 0) > 0 && (
                     <span>
                       {"\u00b7"} ICE <ZHMoneyValue value={ctx.summary.ice} precision="tax" />
                     </span>
                   )}
                 </div>
-                {ctx.totalDiscount > 0 && (
+                {(ctx.totalDiscount ?? 0) > 0 && (
                   <div className="sf-summary__discount-total">
                     <span>Descuento:</span>
                     <span>
@@ -411,7 +411,7 @@ export function SalesPage() {
               selectedWarehouseId={ctx.selectedWarehouseId}
               onWarehouseChange={ctx.handleWarehouseChange}
               vatRates={ctx.vatRatesMap}
-              iceRates={ctx.iceRatesMap}
+              calculatedLines={ctx.summary.lines}
               focusSignal={ctx.productSearchFocusKey}
               customerId={ctx.formWatch.customerId || undefined}
             />

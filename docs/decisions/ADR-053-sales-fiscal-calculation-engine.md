@@ -2,9 +2,14 @@
 
 Estado: **ACCEPTED / APROBADO (arquitectura)** — aprobación del propietario el **2026-11-29** del criterio Eh.
 **Validación fiscal pendiente:** el criterio queda condicionado a su comprobación con el flujo oficial del ERP en el
-ambiente de Pruebas del SRI (§11). **Autorizada solo la etapa 1** (motor de dominio, §13). No autorizadas: las
-etapas 2 a 9, las decisiones pendientes de devoluciones (§7), de esquema de base de datos y de documentos
-históricos (§8). Estado de entrega: [STATUS](../../STATUS.md).
+ambiente de Pruebas del SRI (§11). Etapa 1 (motor de dominio) CLOSED. **Autorizada la etapa 2 reorganizada como
+una unidad secuencial 2A Facturación → 2B Pedidos → 2C validación conjunta** (§13, §14) y la etapa 4
+Devoluciones con su corrección estructural (§15: base de la línea devuelta persistida y regla única de asignación
+del saldo), la etapa 5 XML de Factura y Nota de Crédito (§16), la etapa 6 RIDE y Contabilidad (§17) y la etapa 7
+Productos, Pricing, buscador y frontend (§18). No autorizadas: las etapas 8 y 9, la liquidación con precio derivado
+(§7) y las columnas de foto y operaciones sobre datos históricos (§8). **Integración secuencial sin publicar:** las
+etapas 2 a 7 permanecen en el árbol de trabajo sin commit; ADR-053 sigue abierto. Estado de entrega:
+[STATUS](../../STATUS.md).
 
 Trabajo: SALES-PRICE-TAX-ROUNDING-CONSISTENCY-01. Precisión: [data-standards.md](../architecture/data-standards.md#estándar-de-precisión-numérica).
 Configuración tributaria: [frozen-infrastructure.md](../architecture/frozen-infrastructure.md) y [ADR-032](ADR-032-tax-line-ssot-ice-irbpnr.md).
@@ -36,6 +41,9 @@ valor = r2(baseImponible × tarifa). No existe una disposición explícita que p
 base interna exacta. La ficha regula valores declarados, no la precisión interna del motor.
 
 ## 3. Decisión: criterio Eh
+
+> **Sustituido el 2026-12-04 por el criterio definitivo de §19** (decisión del propietario, opción B). La capa interna
+> se conserva; la capa declarada de esta sección (base, bruto y descuento redondeados por línea) ya no rige.
 
 **Capa interna (decimal exacto, sin redondeos):** bruto g = cantidad × precio; descuento d = g × % / 100; base
 b = g − d; impuesto porcentual = b × tarifa / 100; impuesto específico = valor unitario × unidades base;
@@ -80,25 +88,30 @@ cálculo operativo y se rechaza. ICE entra exacto en la base del IVA; IRBPNR no.
 - `CalculateDocument(IReadOnlyList<FiscalLineInput>, FiscalOperationalScale) → FiscalDocumentResult` — cálculo de
   documento de venta (§3).
 - `Compute` — contrato de Compras (registro de los valores fiscales del proveedor), sin cambios de comportamiento.
+- `AllocatePending(FiscalLineBalance, cantidad) → FiscalLineBalance` — asignación del saldo pendiente de una línea
+  original a una devolución (§15).
 
-Facturación, Pedidos, Devoluciones, buscador y Pricing consumirán `CalculateDocument` (etapas 2–7); desaparecen sus
-fórmulas propias. XML, RIDE y Contabilidad solo leen valores persistidos. Backend es la autoridad del cálculo.
+Facturación y Pedidos consumen `CalculateDocument` (etapa 2), Devoluciones `AllocatePending` (etapa 4); buscador y
+Pricing consumirán `CalculateDocument` (etapa 7); desaparecen sus fórmulas propias. XML, RIDE y Contabilidad solo
+leen valores persistidos. Backend es la autoridad del cálculo.
 
 ## 7. Devoluciones (control estricto)
 
-Saldo pendiente por línea original (cantidad, bruto, descuento, base y cada impuesto) = original − NC no anuladas.
-Ningún importe de una NC supera su saldo. Parcial: el motor calcula con la foto de la línea original y se acepta
-solo si cada importe ≤ saldo; si no, `DEVOLUCION_EXCEDE_SALDO`. Liquidación (cantidad pendiente completa): la NC
-declara exactamente el saldo con el precio original cuando éste lo reproduce; si no lo reproduce,
-`SALDO_NO_LIQUIDABLE_CON_PRECIO_ORIGINAL` y la NC no se emite. **Pendiente de autorización:** liquidar con precio
-derivado del saldo. Incompatibilidad demostrada: precio 0.333333 / 0.335 × 3 → tres NC de 1 unidad suman 0.99 /
-1.02 frente a 1.00 / 1.01.
+Saldo pendiente por línea original (cantidad, descuento, base y cada impuesto por código y tarifa; el bruto es
+base + descuento) = original − devoluciones autorizadas. Ningún importe de una NC supera su saldo. **Regla aprobada
+e implementada (§15):** cada componente se asigna como `r2(saldo pendiente × cantidad devuelta / cantidad
+pendiente)` y la cantidad pendiente completa liquida el saldo exacto, con el precio unitario original sin alterar
+y sin descuentos ficticios. La alternativa de recalcular la parcial con la foto de la línea y rechazar la
+liquidación que el precio no reproduce queda descartada (precio 0.333333 / 0.335 × 3 → tres NC de 1 unidad
+sumarían 0.99 / 1.02 frente a 1.00 / 1.01). **Pendiente de autorización:** liquidar con precio derivado del saldo.
 
 ## 8. Documentos históricos
 
-Los documentos autorizados no se recalculan. En líneas congeladas, las propiedades derivadas leerán los valores
-persistidos (filas de impuesto, `DiscountAmount`, `Authorized*`); el RIDE sale del XML autorizado. **Pendiente de
-autorización:** columnas de foto explícitas y cualquier operación sobre datos existentes.
+Los documentos autorizados no se recalculan. Las propiedades de línea leen valores persistidos: la base comercial
+de la fila de IVA (`sales_invoice_detail_taxes.taxable_base`, §14), `DiscountAmount`, `VatAmount` y las filas de
+impuesto; la cabecera emitida usa `Authorized*`; el RIDE sale del XML autorizado. La estructura actual basta sin
+cambio de esquema (demostración en §14). **Pendiente de autorización:** columnas de foto explícitas y cualquier
+operación sobre datos existentes.
 
 ## 9. Compras
 
@@ -111,8 +124,9 @@ autorización:** columnas de foto explícitas y cualquier operación sobre datos
   centavos con cantidad 1 se emite exacto (IVA 15 % y 5 %); con 2 decimales la política guarda el neto redondeado
   (2.80 → 2.43 → 2.79), consecuencia de la configuración de la empresa, que este ADR no modifica.
 - **L2** — el total no es lineal en la cantidad.
-- **L3** — bases de línea a 2 decimales (O1/O2): N líneas iguales ≠ 1 línea con cantidad N; el total se aparta del
-  exacto proporcionalmente al número de líneas. No se agrupan líneas.
+- **L3** — *(superada por §19)* con el criterio Eh las bases se redondeaban por línea y N líneas iguales ≠ 1 línea
+  con cantidad N. Con el criterio definitivo la cabecera depende solo de las sumas exactas; las líneas equivalentes
+  quedan con el mismo total salvo cuando su importe no es divisible entre ellas (difieren en una unidad).
 - **L4** — el IVA de una línea puede no ser r2(base × tarifa) por el reparto (N2).
 - **L5** — |valor − r2(baseImponible declarada × tarifa)| ≤ 0.01 + tarifa × Σ|PT − b|: ≤ 0.01 en casos realistas,
   0.06 en el extremo de 80 líneas de 0.104999 (N6).
@@ -137,6 +151,294 @@ devoluciones; descuentos para cuadrar; modificación automática del PVP.
 
 ## 13. Etapas
 
-1. Motor de dominio (**autorizada**). 2. Facturación. 3. Pedidos. 4. Devoluciones. 5. XML de factura y NC.
-6. RIDE y Contabilidad (regresión de históricos). 7. Buscador, Pricing y frontend. 8. Validación fiscal oficial.
+1. Motor de dominio (CLOSED). 2. **Unidad secuencial autorizada:** 2A Facturación → 2B Pedidos → 2C validación
+conjunta. Se reorganizó porque la factura consolidada por documento es incompatible con la conciliación DT-2 de
+PEDIDOS-VENTA-V1 si el pedido sigue calculándose línea por línea; Facturación no se publica sin Pedidos. 3. (absorbida
+por 2B: el cálculo del pedido; sin reabrir funcionalmente PEDIDOS-VENTA-V1). 4. Devoluciones (autorizada con corrección estructural, §15). 5. XML de factura y NC (§16).
+6. RIDE y Contabilidad (§17). 7. Buscador, Pricing y frontend (§18). 8. Validación fiscal oficial.
 9. Documentación. Cada etapa requiere autorización y gate del propietario.
+
+## 14. Etapa 2: decisiones de implementación
+
+- **Una sola fuente de cálculo.** `SalesInvoiceDetail.CalculateDocument(lines, scale)` es el único punto en que las
+  líneas de venta obtienen importes: traduce las líneas al motor `SriTaxCalculator.CalculateDocument` y escribe el
+  resultado. Lo usan la factura (`ReplaceLines`, `ApplyGlobalDiscount`, `RecalculateFiscalAmounts`) y el pedido
+  (`SalesOrderTaxCalculator`, que calcula el pedido completo en el mismo orden de líneas que el borrador de factura
+  generado desde él). Se eliminaron `RecalcDiscount`/`RecalcTaxes` de la línea, las fórmulas de ICE específico e
+  IRBPNR de `SalesLineTaxResolver`, su valor de respaldo `?? 0m` y la reaplicación duplicada del catálogo en la
+  emisión.
+- **Configuración e importes separados.** `ApplyTaxes`/`ApplyIrbpnr` solo registran la configuración del catálogo
+  (código, nombre, tipo de cálculo, tarifa: porcentaje o valor unitario); un catálogo sin valor o mixto es error de
+  configuración. Toda recalculación del borrador (crear, editar, descuento global, emitir) resuelve la configuración
+  vigente con el resolutor único. Una línea con configuración o descuento cambiados queda pendiente de cálculo (en
+  memoria, no persistido) y `Authorize` rechaza emitirla: los importes emitidos son los del último cálculo.
+- **Significado de los datos persistidos (sin cambio de esquema).** La base de toda fila de impuesto es la base
+  comercial de la línea, igual que en los documentos históricos (la base declarada del IVA, base + ICE, la componen
+  sus consumidores en la etapa 5). `TaxableBase` de la línea se lee de su fila de IVA; nunca se recalcula. Prueba de
+  suficiencia para los históricos: las filas de impuesto de factura solo las escribía `SalesInvoiceDetail` (IVA/ICE,
+  siempre con la base comercial, reescritas al congelar la línea) y el resolutor (IRBPNR); el archivo no cambió desde
+  la baseline del 2026-11-01 y ninguna migración inserta filas. `DiscountAmount` conserva su significado (importe del
+  descuento de la línea; en documentos nuevos es el descuento declarado, ya sin fracción de centavo) y cumple en ambos
+  casos `LineSubtotalRounded = TaxableBase + DiscountAmount`. La tarifa (`rate`) de una fila de impuesto específico
+  es su valor unitario de catálogo, como ya lo era en IRBPNR.
+- **`AuthorizedTotalTax`** conserva su significado persistido: IVA + ICE; el IRBPNR se informa aparte
+  (`TotalIrbpnr`) e integra `GrandTotal`, igual que la Tabla 21 lo declara en su propio campo. Cambiarlo daría
+  significados distintos al mismo campo en documentos nuevos e históricos.
+- **Defecto corregido:** el IRBPNR porcentual no se recalculaba tras un descuento global; ahora lo recalcula el
+  documento.
+- **Pedidos existentes:** sus importes persistidos no se recalculan; al facturarlos, la vista previa calcula el
+  documento con el motor común y DT-2 exige confirmar cualquier diferencia, sin excepciones.
+
+## 15. Devoluciones: corrección estructural y regla única de asignación (2026-12-01)
+
+**Antecedente (2026-11-30):** la base de la línea devuelta no se persistía (`r2(Quantity × UnitPrice −
+DiscountAmount)` derivada), lo que hacía imposible el control acumulado sin alterar el precio o declarar descuentos
+inexistentes: precio 0.333333 × 3 → tres devoluciones de 1 u sumaban 0.99 (base original 1.00); 0.335 × 3 → 1.02
+(original 1.01). Con la factura Eh, la devolución total de dos líneas de 0.10 daba IVA 0.04 (facturado 0.03) y la de
+2.4348, 2.79 (facturado 2.80). El propietario autorizó la corrección estructural el 2026-11-30.
+
+**Modelo de persistencia** (baseline única `20261101012214_InitialProductionBaseline`, sin migración incremental):
+
+| Concepto | Ubicación | Significado |
+|---|---|---|
+| Base comercial de la línea | `sales_return_details.taxable_base` numeric(18,2) (**nueva**) | Precio total sin impuestos neto de descuento, asignado del saldo; importe fiscal definitivo |
+| Descuento | `sales_return_details.discount_amount` (sin cambio) | Importe de descuento asignado del saldo |
+| Importe tributario | `sales_return_detail_taxes.tax_amount` (sin cambio) | Importe por impuesto (código y tarifa heredados de la línea original) |
+| Base tributaria por impuesto | No se persiste | Se compone de valores persistidos: IVA = base + ICE; ICE/IRBPNR porcentual = base; específico = unidades base |
+| Bruto y total de la línea | No se persisten | Bruto = base + descuento; total = base + Σ impuestos |
+
+La base se ubica en la línea y no en las filas de impuesto: es un atributo único de la línea (no hay una base
+distinta por impuesto que asignar) y repetirla por fila duplicaría el dato con un nombre (`taxable_base` de fila)
+cuyo significado en factura es la base comercial y no la base tributaria del IVA. `vat_amount` sigue siendo el espejo
+existente de la fila de IVA.
+
+**Regla única** (`SriTaxCalculator.AllocatePending`, consumida solo por `SalesReturnDetail.Allocate`):
+
+- Saldo pendiente = importes definitivos persistidos de la línea de factura (`SalesInvoiceDetail.FiscalBalance`:
+  cantidad, descuento, base de su fila de IVA e impuestos por código y tarifa) − devoluciones `Authorized`
+  (`ISalesReturnRepository.GetReturnedBalanceByInvoiceDetailAsync`) − líneas previas del mismo documento sobre esa
+  línea original. Nunca se recalcula la factura ni se consulta el catálogo vigente.
+- Componente asignado = `r2(saldo × cantidad devuelta / cantidad pendiente)` (AwayFromZero); cantidad pendiente
+  completa ⇒ saldo exacto. Cantidad superior a la pendiente, impuesto ausente en el original o lo aplicado mayor que
+  lo original se rechazan; un componente asignado mayor que su saldo (solo posible con saldos históricos fuera de la
+  retícula de centavo, p. ej. descuento de 6 decimales) se rechaza y se liquida devolviendo la cantidad pendiente.
+- Precio unitario, porcentaje de descuento, códigos, tarifas y presentación se heredan sin cambios.
+- **Concurrencia:** al autorizar, bajo el lock de la factura, cada línea se compara componente a componente con la
+  asignación del saldo vigente; si otra devolución se autorizó entretanto, se rechaza sin efectos («el saldo
+  pendiente de la factura cambió»). Una devolución cancelada (solo posible en borrador) nunca consumió saldo.
+- **Defecto previo corregido:** `SalesReturnRepository.GetByIdAsync`/`GetPagedAsync` no cargaban las filas de
+  impuesto de las líneas; un borrador persistido se autorizaba sin ICE/IRBPNR en su total.
+- Eliminadas: la fórmula propia de descuento e IVA de `SalesReturnDetail.Create`, el prorrateo `fracción × importe`
+  de ICE específico e IRBPNR y su helper `Round2` en `SalesReturnDraftUseCases`, `ReplaceTaxes`,
+  `SyncVatIntoCollection`, `UpsertTaxRow` y la consulta de solo cantidad `GetReturnedQuantityByInvoiceDetailAsync`.
+
+**Resultados:** 0.333333 × 3 → 0.33 / 0.34 / 0.33 = 1.00; 0.335 × 3 → 0.34 / 0.34 / 0.33 = 1.01; devolución total
+de dos líneas de 0.10 → IVA 0.03; de 2.4348 → 2.43 + 0.37 = 2.80. **Diferencia documentada (N5):** una NC parcial
+puede declarar una base que difiere en un centavo de `r2(cantidad × precio) − descuento` (segunda devolución de
+0.333333: 0.34 frente a 0.33); el bruto declarado es base + descuento asignados. Su aceptación por el SRI queda en la
+validación fiscal oficial (§11), junto con N3/N4. El XML de la NC (etapa 5) no se modificó: lee `TaxableBase` y
+`LineSubtotal` de la línea devuelta, ahora persistidos/asignados.
+
+## 16. Etapa 5: XML de Factura y Nota de Crédito (2026-12-01)
+
+El XML declara los importes persistidos; el generador no calcula. Defectos corregidos desde su origen:
+
+| Defecto | Antes | Ahora (fuente) |
+|---|---|---|
+| RC-06 `precioTotalSinImpuesto` | cantidad × precio bruto, sin redondear | Base comercial persistida (`TaxableBase`) |
+| RC-06 `totalSinImpuestos` | Subtotal bruto | Σ precio total sin impuestos (`TotalWithoutTaxes` = Subtotal − Descuento) |
+| RC-07 `descuento` | Coherente solo por coincidencia con el bruto sin redondear | Descuento persistido; en factura r2(cantidad × precio) − descuento = precio total |
+| RC-13 base del IRBPNR | Base comercial monetaria | Unidades base de la línea (`QuantityInBaseUom`, O7) |
+| RC-14 base del IVA con ICE | Base comercial sin ICE | Base + ICE de la línea (O4) |
+
+**Mapeo definitivo** (factura 01 y NC 04): `cantidad`/`precioUnitario` = cantidad y precio originales (6 decimales);
+`descuento` = descuento persistido; `precioTotalSinImpuesto` = base persistida; `impuesto/tarifa` = tarifa o valor
+unitario persistido; `impuesto/baseImponible` = base declarada del impuesto; `impuesto/valor` = importe asignado
+persistido; `totalImpuesto` = Σ por (código, codigoPorcentaje) de lo declarado en el detalle; `totalSinImpuestos` =
+Σ precio total; `totalDescuento` = Σ descuentos (factura); `importeTotal`/`valorModificacion` = total persistido
+(`Authorized*`), igual a totalSinImpuestos + Σ valores.
+
+**Fuente única:** la base declarada por impuesto es una sola regla privada del motor (`DeclaredBase`) que usan tanto
+`CalculateDocument` como `SriTaxCalculator.DeclareLine` (declaración desde valores persistidos de
+`SalesInvoiceDetail`/`SalesReturnDetail.DeclaredFiscalLine`); el resumen es `SriTaxCalculator.Summarize`, también
+usado por `CalculateDocument`. `SalesElectronicDocumentProjection` es la única proyección para ambos proveedores y
+verifica el cuadre exacto detalle ↔ resumen ↔ total (una diferencia es violación de invariante). Eliminados de los
+proveedores: la base comercial copiada a todo impuesto, el agrupado propio del resumen, los totales armados por
+separado y el `?? 0m` de la tarifa (una tarifa nula es invariante). Un importe con más de 2 decimales (p. ej.
+descuento histórico de 6 decimales) no es declarable: el comprobante se rechaza con mensaje, nunca se redondea.
+
+**Históricos:** los XML ya autorizados se conservan almacenados y no se regeneran. Un documento cuyo XML se
+regenerara declara sus importes persistidos tal cual (p. ej. IVA por línea 0.02 + 0.02 = 0.04 del cálculo
+anterior). Una retransmisión corregida (R12 B) de un documento rechazado emitido con el mapeo anterior cambiaría
+campos protegidos (`precioTotalSinImpuesto`, `totalSinImpuestos`) y el comparador la bloquea: no es la misma
+operación.
+
+**Pendiente de validación fiscal (§11):** N3–N6; la base declarada del ICE específico (se mantiene la base
+comercial; la ficha no la define); la NC parcial con base asignada distinta de r2(cantidad × precio) − descuento
+(N5). XSD superado ≠ aceptación del SRI.
+
+## 17. Etapa 6: RIDE y Contabilidad (2026-12-01)
+
+**6A RIDE.** La fuente del RIDE de 01/04 es el XML autorizado (o el firmado previo a la autorización, mismo contrato):
+`InvoiceRideXmlParser`/`CreditNoteRideXmlParser` leen los importes declarados y el renderer solo los presenta. Defectos
+corregidos: (1) el RIDE de NC mostraba `TOTAL DESCUENTO` 0.00 fijo aunque sus líneas declararan descuento — ahora es
+la suma de los descuentos declarados por el propio XML (el esquema de NC no tiene `totalDescuento`); (2) las filas
+`SUBTOTAL {tarifa}%`/`IVA {tarifa}%` volvían a sumar el detalle — ahora muestran la base y el valor del IVA
+consolidados del `totalConImpuestos` declarado, agrupados por la tarifa que las líneas declaran para cada
+`codigoPorcentaje`; la base mostrada es la declarada (con ICE cuando lo hay, RC-14). Versión del renderer
+`declared-totals-4` (invalida la caché de PDFs; los almacenados se conservan). Golden tests sin cambios de salida. La
+tirilla previa a la autorización (`GetSalesReceiptPrintPayload`) ya usaba los importes persistidos.
+
+**6B Contabilidad.** Sin cambios de código contable: `SalesInvoiceAuthorizedPostingTranslator` y
+`SalesReturnAuthorizedPostingTranslator` registran los importes oficiales del evento (Subtotal bruto, Descuento, IVA,
+ICE, IRBPNR, contado/CxC o reembolso) con las reglas oficiales de `AccountingBootstrapStep`; no recalculan impuestos.
+Su redondeo a numeric(18,2) de Subtotal y Descuento es un no-op en documentos Eh y solo actúa sobre descuentos
+históricos de 6 decimales, conservando exacta su diferencia (Σ bases). **RC-08** (subtotal de la devolución =
+cantidad × precio sin redondear, que podía descuadrar el asiento) quedó corregido en su origen en la etapa 4
+(`SalesReturnDetail.LineSubtotal` = base + descuento asignados). Anticipos, CxC, Caja y costo de ventas consumen el
+total o las cantidades, no los cálculos fiscales: sin cambios.
+
+**Pendientes que se conservan:** validación fiscal N3–N6; base del ICE específico; diferencia de un centavo en NC
+parciales (N5); NC que liquide un descuento histórico de 6 decimales no declarable; retransmisión corregida de
+documentos históricos rechazados bloqueada por el comparador.
+
+## 18. Etapa 7: Productos, Pricing, buscador y frontend (2026-12-01)
+
+**Fuente única por pantalla (el cliente no calcula importes fiscales):**
+
+| Pantalla | Fuente |
+|---|---|
+| Productos (`PricingTab`, editor rápido de ítems) y alta de productos desde la recepción de Compras | `POST /api/v1/items/sale-price-quote` → `SalesUnitPriceQuoter` |
+| Buscador de artículos | `SalesUnitPriceQuoter` dentro de `GET /api/v1/sales/item-search` |
+| Facturación en edición | `POST /api/v1/sales/calculate` (`CalculateSalesInvoiceQuery`: `SalesLineBuilder` del borrador + `CalculateDocument`) |
+| Pedidos en edición | `POST /api/v1/sales/orders/calculate` (sin cambios) |
+| Devoluciones, factura y pedido consultados | Importes persistidos |
+
+`SalesUnitPriceQuoter` arma una línea de factura transitoria de una unidad (unidad base, sin descuento), le aplica el
+resolutor oficial (`SalesLineTaxResolver`: IVA del ítem e ICE/IRBPNR según ítem y responsabilidad de la empresa) y
+la calcula con el motor del documento: es exactamente el resultado de la factura para esa unidad. La conversión
+inversa (precio final objetivo → precio sin impuestos) es `SriTaxCalculator.QuoteUnitPriceForTotal`: inverso de la
+capa interna exacta (lineal en el precio), un solo redondeo a la escala de precio de la política y cálculo oficial
+del resultado; si no reproduce el objetivo, `Representable = false` y la pantalla lo informa (p. ej. 2.80 con precio
+a 2 decimales → 2.43 y 2.79, L1). Nunca se ajusta el precio ni se persiste un segundo precio.
+
+**Contrato de cotización (2026-12-03):** una solicitud lleva de 1 a 200 líneas
+`{vatCode, iceCode?, irbpnrCode?, unitPrice | targetTotal}` (exactamente uno de los dos) y devuelve una cotización por
+línea, en el mismo orden: `unitPrice`, `taxableBase`, `vatAmount`, `iceAmount`, `irbpnrAmount`, `totalTax` (del motor;
+el cliente no suma impuestos), `total`, `representable` y los códigos ICE/IRBPNR aplicados. Representa la
+configuración tributaria **que se está editando** (IVA, ICE e IRBPNR del formulario, aún sin guardar), con la misma
+decisión de la factura: un impuesto especial se aplica solo si la empresa es responsable de él en ventas
+(`SalesItemSpecialTaxCodes`, regla única para el ítem guardado y para la configuración en edición). Es por unidad base
+(`BaseSalePrice`, cantidad 1, factor 1): las presentaciones multiplican después en el documento. Configuración
+incompleta (IVA vacío o inexistente; ICE/IRBPNR inexistente, inactivo, mixto o sin su porcentaje/valor unitario) →
+error, nunca un precio final ni un impuesto en cero. Solo lectura: no persiste nada (prueba de API con huella de
+inventario, cartera, caja, contabilidad, comprobantes, secuenciales y pedidos); exige `ItemsView` (calcular factura:
+`SalesView`) y valida el contrato.
+
+**Inverso con precios vecinos:** si el inverso redondeado no reproduce el objetivo, `QuoteUnitPriceForTotal` busca con
+el propio motor (el total oficial es monótono en el precio) el precio de la escala más cercano que lo reproduzca, por
+bisección dentro de un margen de 0.05 de total; solo si ninguno lo reproduce informa `Representable = false`. Pruebas:
+IVA 15 % a 3 decimales (0.27 → 0.234), ICE 10 % (0.07 → 0.05), ICE específico 0.0333 (0.09 → 0.05); no alcanzables
+con IRBPNR 0.02 (0.06) e ICE 75 % (0.07), verificando que ningún precio vecino produce el objetivo.
+
+**Fórmulas duplicadas eliminadas:** `netFromGross`/`grossFromNet` en Productos (`PricingTab`, `ItemEditorForm`);
+`SriTaxCalculator.Compute` (contrato de Compras) en el buscador, que además ignoraba ICE específico e IRBPNR;
+`calcFiscalLine`, `calcSummary`, `calcLineTax`, `lineNet`, `lineGross` y `lineDiscountAmt` en Facturación y el mapa de
+tarifas de ICE que solo los alimentaba. Se conservan los helpers comerciales (precio facturado tras descuento,
+inversión del descuento) y de presentación.
+
+**Edición fluida sin resultados obsoletos:** un único hook `useServerCalculation` (pausa de edición, sin solicitudes
+repetidas para la misma entrada y descarte de respuestas fuera de orden) lo usan Productos, Facturación y Pedidos.
+Mientras no hay un resultado vigente los importes se muestran vacíos, el cobro queda sin total y Emitir se bloquea
+(«Calculando los importes de la factura…» o el error del servidor). En consulta se muestran los importes
+persistidos. El PVP unitario no multiplicado por la cantidad: el total de varias líneas es el del documento (dos
+líneas de 0.10 → 0.23, no 0.24).
+
+**Compras — alta de productos desde la recepción:** el PVP final de cada fila que crea producto se cotiza en una sola
+solicitud (`targetTotal`, producto nuevo); el `BaseSalePrice` que se envía es el `unitPrice` cotizado y el PVP que se
+muestra es el `total` oficial. El margen sugerido da el precio sin impuestos (fórmula comercial de `lib/margin`, un solo
+redondeo a la precisión de precios) y el PVP final lo calcula el servidor. Sin cotización vigente (calculando o error)
+no hay precio que mostrar ni enviar y «Aplicar» queda bloqueado; el error del servidor se muestra. `netFromGross`,
+`grossFromNet` y `salePriceFromGross` se eliminaron. No cambian el cálculo de impuestos de la factura de proveedor,
+importes, retenciones, costos, inventario ni contabilidad de Compras (`purchaseCalc` es la regla propia de Compras,
+§9).
+
+**Configuración tributaria de productos (corrección definitiva, 2026-12-03; autorizada sobre Items / ADR-032):**
+causa raíz demostrada: crear/editar un ítem (formulario, editor rápido, alta desde Compras) escribía el «Código ICE» en
+`ItemTaxConfig.ExciseTaxCode`, mientras todos los lectores (DTO del ítem, Compras, Ventas, buscador, cotización) leen
+`Item.SpecialTaxConfigurations`; el ICE guardado se perdía y el IRBPNR no era configurable. Fuente única: la escritura
+también va a `ItemSpecialTaxConfiguration` (`CreateItem`/`UpdateItem` con `ExciseTaxCode` = ICE e `IrbpnrCode`), validada
+contra el catálogo SRI oficial con la misma regla de operabilidad que aplica la venta
+(`SriTaxCatalogEntryRules.OperationalError`, compartida). `ReplaceSpecialTaxConfigurations` reconfigura la fila
+existente, desactiva la que se quita y crea la que falta (una fila por impuesto por el índice único; nunca se borra).
+`ItemTaxConfig` es solo IVA: la columna heredada `excise_tax_code` se eliminó de la baseline única, del Designer, del
+snapshot y del mapeo EF (autorizado 2026-12-04; ninguna base local tenía valores; sin cambios pendientes del modelo).
+La responsabilidad de la empresa (`CompanySpecialTaxResponsibility`) se administra desde Datos de la empresa →
+Fiscal/Tributario (`GET/PUT /companies/profile/special-tax-responsibilities`, `erp.companies.update`, auditada en
+`ConfigurationChangeLog`); ninguna empresa es responsable por defecto y un cambio afecta solo a operaciones nuevas.
+Catálogo (revisado 2026-12-04): sin defectos demostrados; las ICE específicas seleccionables requieren una base física
+por producto (estructural, pendiente) y se rechazan en la configuración del ítem; IRBPNR 0,02 por botella verificado
+en fuente oficial ([architecture.md § ICE](../architecture/architecture.md#ice-definición-oficial-y-corrección-de-referencias)).
+Los catálogos `GET /catalog/sri-ice-rates` y `/sri-irbpnr-rates` informan `saleOperationalError` con esa misma regla
+(null = operable): los selectores de Productos y del editor rápido lo muestran y no permiten elegir una tarifa no
+operable en una configuración nueva; la configuración ya guardada del producto se conserva y se muestra aunque no sea
+operable o ya no esté activa (histórica), y el backend la acepta solo si no cambia. Al crear un producto desde Compras,
+un ICE del XML no operable en venta (p. ej. específico por cigarrillo) se conserva en la compra con su importe y no se
+configura como impuesto de venta del producto. Alcance futuro (ICE específicos con base física y mixtos):
+[ROADMAP](../ROADMAP.md#ampliaciones-trasladadas-desde-la-cola-v1).
+**Comportamiento superado:** el registro anterior de Pedidos en [STATUS](../../STATUS.md) («los códigos de ICE
+específico sin valor unitario en el catálogo calculan 0.00») describe un comportamiento ya reemplazado: un ICE sin su
+porcentaje o valor unitario se rechaza siempre, tanto al configurar el producto como al calcular la venta
+(`SriTaxCatalogEntryRules`); nunca se calcula como 0.00. La UI usa un componente único `SpecialTaxFields` (ICE e
+IRBPNR desde `GET /catalog/sri-ice-rates` y el nuevo `GET /catalog/sri-irbpnr-rates`) en Impuestos y en el editor
+rápido, que precarga y reenvía la configuración existente. Pruebas sobre PostgreSQL: alta por la API de Ítems con ICE
+150 % e IRBPNR, con la responsabilidad de la empresa configurada por su endpoint oficial → recuperación → cotización →
+buscador → cálculo → pedido → factura (2.90); edición a ICE 10 % (3054) sin IRBPNR → nueva factura 2.53 a precio 2.00 y
+la emitida conserva 2.90; un ítem sin impuestos los gana al editarlo; retirar la responsabilidad de IRBPNR → nueva
+factura 2.88; alta desde Compras con ICE del XML; rechazo de ICE mixto, ICE específico sin base física e IRBPNR
+inexistente; permisos, validación y auditoría de la responsabilidad. El desglose por tarifa de una factura consultada agrupa las asignaciones persistidas de sus
+líneas, que por construcción (resto mayor, §14) suman el impuesto consolidado; no recalcula.
+
+## 19. Criterio definitivo: precisión exacta y reparto conjunto (2026-12-04)
+
+**Decisión del propietario (opción B):** sustituye la capa declarada de §3. Una sola fórmula, un solo motor
+(`SriTaxCalculator.CalculateDocument`); no se conserva el criterio anterior como alternativa.
+
+**Capa exacta (decimal, sin redondeos intermedios):** bruto = precio × cantidad; descuento = bruto × % / 100;
+base = bruto − descuento; ICE según su modalidad (porcentual sobre la base, específico = valor unitario × unidades
+base); IVA = (base + ICE) × tarifa / 100; IRBPNR según su base (unidades); total = base + ICE + IVA + IRBPNR. Los
+acumulados del documento son sumas de estos exactos. `CompanyPrecisionPolicy` solo valida la escala de los datos de
+entrada; `FiscalPrecision` la del importe monetario final.
+
+**Importes del documento (un único redondeo fiscal de una suma exacta):**
+
+| Importe | Definición |
+|---|---|
+| Base por celda tributaria (misma tarifa de IVA, ICE e IRBPNR) | r2(Σ bases exactas) |
+| Bruto por celda | r2(Σ brutos exactos) |
+| Descuento por celda | bruto declarado − base declarada (el bruto implícito es siempre el redondeo de cantidad × precio) |
+| Cada impuesto por (código, codigoPorcentaje) | r2(Σ importes exactos) |
+| Sub total | Σ bases declaradas (O2) |
+| Total | Sub total + Σ impuestos (O5) |
+
+**Detalle por línea (etapa final del cálculo monetario, `BalanceLineTotals`):** cada componente de la línea (base,
+ICE, IVA, IRBPNR) es su exacto redondeado hacia abajo o hacia arriba al centavo y cada columna suma exactamente su
+importe del documento. Se parte del mayor residuo de cada columna y se trasladan unidades entre líneas, sin alterar
+ninguna columna, mientras acerquen los totales de línea a sus totales exactos (reduce estrictamente
+Σ (total declarado − total exacto)²; termina siempre; determinista por número de línea y orden de columnas). El
+descuento se reparte por mayor residuo de los descuentos exactos: una línea sin descuento nunca lo recibe. Bruto de
+línea = base + descuento (`DeclareLine`). El XML, el RIDE y la contabilidad no cambian: leen los importes persistidos.
+
+**Resultados (2.4348, IVA 15 %):** 1 → 2.80; 1 + 1 → 2.80 y 2.80 (bases 2.43/2.44, IVA 0.37/0.36), total 5.60;
+2 → 5.60; 3 y 2 + 1 → 8.40; 4, 2 + 1 + 1 y 1 + 3 → 11.20; 5 y 2 + 2 + 1 → 14.00; 10 → 28.00.
+
+**Garantías (barrido de 12.320 escenarios, `SriTaxCalculatorDocumentRuleTests`):** cabecera independiente del reparto;
+cuadre exacto línea ↔ cabecera; cada componente a menos de 0.01 de su exacto; |total de línea − exacto| < 0.014 y
+|total del documento − exacto| < 0.014; líneas equivalentes con el mismo total en 4.418 grupos y a una unidad en
+3.422, siempre que su importe no sea divisible entre ellas; 80 líneas de 0.104999 → 8.40 / 1.26 (antes 8.00 / 1.26).
+
+**Limitaciones:** (1) el total no es lineal en la cantidad (0.105 → 0.13 por unidad, 0.24 por dos) y un PVP ya
+redondeado multiplicado por la cantidad no reproduce siempre el total; (2) una línea puede declarar una base,
+descuento o impuesto que no es el redondeo más cercano de su exacto (difiere menos de 0.01) y su IVA puede diferir en
+0.01 de r2((base + ICE) × tarifa): su aceptación por el SRI (N5/N6) se comprueba en la etapa 8 con los casos de esta
+regla; (3) los documentos emitidos con el criterio anterior conservan sus importes (no se recalculan).

@@ -43,7 +43,7 @@ public sealed class UpdateItemCommandHandlerTests
     private (UpdateItemCommandHandler handler, Mock<IItemRepository> repo) BuildHandler(Item item)
     {
         var repo = new Mock<IItemRepository>();
-        repo.Setup(r => r.GetByIdLightAsync(item.Id, TenantId, It.IsAny<CancellationToken>()))
+        repo.Setup(r => r.GetByIdWithSpecialTaxConfigurationsAsync(item.Id, TenantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(item);
         repo.Setup(r =>
                 r.ExistsBySkuAsync(
@@ -88,7 +88,8 @@ public sealed class UpdateItemCommandHandlerTests
             sri.Object,
             dbEx.Object,
             Mock.Of<ICurrentCompany>(c => c.CompanyId == Guid.NewGuid()),
-            Mock.Of<ICompanyClock>()
+            Mock.Of<ICompanyClock>(),
+            CreateItemCommandHandlerTests.SpecialTaxCatalog()
         );
 
         return (handler, repo);
@@ -116,6 +117,71 @@ public sealed class UpdateItemCommandHandlerTests
         result.IsSuccess.Should().BeTrue();
         item.SaleConfig.IsFavorite.Should()
             .BeTrue("un Update que no envía IsFavorite no debe resetearlo");
+    }
+
+    // ADR-053 §18 / ADR-032 — editar el ICE/IRBPNR reconfigura la misma fila por impuesto; quitarlo
+    // la desactiva (nunca se borra) y volver a gravar el ítem la reactiva.
+    [Fact]
+    public async Task Editar_los_impuestos_especiales_reconfigura_desactiva_y_reactiva_sin_borrar()
+    {
+        var item = CreateItem(isFavorite: false);
+        var (handler, _) = BuildHandler(item);
+        Task<ERP.Application.Common.Result<ERP.Application.Items.DTOs.ItemDto>> Save(string? ice, string? irbpnr) =>
+            handler.Handle(ValidCommand(item.Id, 10m) with { ExciseTaxCode = ice, IrbpnrCode = irbpnr }, CancellationToken.None);
+        (string, string, bool)[] Rows() =>
+            item.SpecialTaxConfigurations.Select(c => (c.SriTaxCategoryCode, c.TaxCatalogCode, c.IsActive))
+                .OrderBy(r => r.SriTaxCategoryCode).ToArray();
+
+        (await Save("3031", "5001")).IsSuccess.Should().BeTrue();
+        Rows().Should().Equal(("3", "3031", true), ("5", "5001", true));
+        var iceRow = item.SpecialTaxConfigurations.Single(c => c.SriTaxCategoryCode == "3");
+
+        (await Save("3053", null)).IsSuccess.Should().BeTrue();
+        Rows().Should().Equal(("3", "3053", true), ("5", "5001", false));
+        item.SpecialTaxConfigurations.Single(c => c.SriTaxCategoryCode == "3").Should().BeSameAs(iceRow);
+
+        (await Save(null, "5001")).IsSuccess.Should().BeTrue();
+        Rows().Should().Equal(("3", "3053", false), ("5", "5001", true));
+        item.SpecialTaxConfigurations.Should().HaveCount(2, "una fila por impuesto: nada se borra");
+    }
+
+    // Configuración histórica no operable (anterior a la regla): editar el ítem sin cambiarla la conserva;
+    // nunca se modifica automáticamente ni bloquea la edición de otros datos.
+    [Fact]
+    public async Task Una_configuracion_historica_no_operable_se_conserva_al_editar_otros_datos()
+    {
+        var item = CreateItem(isFavorite: false);
+        item.ReplaceSpecialTaxConfigurations([("3", "3600")], UserId);
+        var (handler, _) = BuildHandler(item);
+
+        var kept = await handler.Handle(
+            ValidCommand(item.Id, 12m) with { ExciseTaxCode = "3600" }, CancellationToken.None);
+        kept.IsSuccess.Should().BeTrue(kept.Error);
+        item.BaseSalePrice.Should().Be(12m);
+        item.SpecialTaxConfigurations.Single().Should().Match<ItemSpecialTaxConfiguration>(c =>
+            c.TaxCatalogCode == "3600" && c.IsActive);
+
+        var removed = await handler.Handle(ValidCommand(item.Id, 12m), CancellationToken.None);
+        removed.IsSuccess.Should().BeTrue();
+        item.SpecialTaxConfigurations.Single().IsActive.Should().BeFalse("quitarla es una decisión explícita");
+
+        var reselected = await handler.Handle(
+            ValidCommand(item.Id, 12m) with { ExciseTaxCode = "3600" }, CancellationToken.None);
+        reselected.IsSuccess.Should().BeFalse("volver a elegir una tarifa no operable es configuración nueva");
+    }
+
+    [Fact]
+    public async Task Editar_con_un_impuesto_especial_no_operable_no_modifica_el_item()
+    {
+        var item = CreateItem(isFavorite: false);
+        var (handler, repo) = BuildHandler(item);
+
+        var result = await handler.Handle(
+            ValidCommand(item.Id, 10m) with { ExciseTaxCode = "3600" }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        item.SpecialTaxConfigurations.Should().BeEmpty();
+        repo.Verify(r => r.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

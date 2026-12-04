@@ -5,7 +5,9 @@ using ERP.Domain.Access.Entities;
 using ERP.Domain.Branches.Entities;
 using ERP.Domain.Modules.Inventory.Enums;
 using ERP.Domain.Modules.Inventory.Interfaces;
+using ERP.Domain.Modules.Company.Entities;
 using ERP.Domain.Modules.Items.Entities;
+using ERP.Domain.Modules.Items.Enums;
 using ERP.Domain.Modules.Items.ValueObjects;
 using ERP.Domain.Modules.Sales.Entities;
 using ERP.Infrastructure.Persistence;
@@ -147,6 +149,344 @@ public sealed class SalesOrderInvoicingApiTests : IClassFixture<SalesReturnFlowF
         origin.GetProperty("released").GetBoolean().Should().BeFalse();
         var history = await DataAsync(GetAsync($"{Orders}/{id}/history"));
         history[0].GetProperty("action").GetString().Should().Be("InvoiceLinked");
+    }
+
+    /// <summary>
+    /// ADR-053 etapa 2C — pedido, vista previa y factura calculan el documento completo con el mismo
+    /// motor (criterio Eh): dos líneas de 0.10 con IVA 15 % dan IVA consolidado 0.03 (no 0.02 + 0.02),
+    /// repartido 0.02 / 0.01, y DT-2 concilia sin diferencias ni excepciones.
+    /// </summary>
+    [Fact]
+    public async Task Pedido_vista_previa_y_factura_calculan_el_mismo_documento_consolidado()
+    {
+        await SignInAndOpenCashAsync();
+        var service = await CreateItemAsync(basePrice: 0.10m, service: true);
+        var order = await CreateOrderAsync(Line(service, 1m, 0.10m), Line(service, 1m, 0.10m));
+        var id = Id(order);
+        var totals = order.GetProperty("totals");
+
+        var preview = await DataAsync(PostAsync($"{Orders}/{id}/invoice-preview", new { }));
+        var created = await DataAsync(PostAsync($"{Orders}/{id}/invoice", new { }));
+        var invoice = await DataAsync(
+            GetAsync($"{Invoices}/{created.GetProperty("invoiceId").GetGuid()}")
+        );
+
+        totals.GetProperty("taxableBase").GetDecimal().Should().Be(0.20m);
+        totals.GetProperty("totalTax").GetDecimal().Should().Be(0.03m);
+        totals.GetProperty("totalAmount").GetDecimal().Should().Be(0.23m);
+        order.GetProperty("lines").EnumerateArray()
+            .Select(l => l.GetProperty("taxInclusiveTotal").GetDecimal())
+            .Should().Equal(0.12m, 0.11m);
+        preview.GetProperty("hasDifferences").GetBoolean().Should().BeFalse();
+        Canonical(preview.GetProperty("currentTotals")).Should().Be(Canonical(totals));
+        invoice.GetProperty("grandTotal").GetDecimal().Should().Be(0.23m);
+        invoice.GetProperty("lines").EnumerateArray()
+            .Select(l => l.GetProperty("vatAmount").GetDecimal())
+            .Should().Equal(0.02m, 0.01m);
+    }
+
+    /// <summary>
+    /// ADR-053 etapa 7 — una sola autoridad de cálculo: la cotización de Productos, el buscador, el
+    /// cálculo de la factura en edición, el pedido y la factura emitida dan el mismo precio final de
+    /// una unidad; el total de varias líneas es el del documento completo (no PVP × cantidad). Con la
+    /// política estándar (precio a 2 decimales) el objetivo 2.80 no es representable y se informa.
+    /// </summary>
+    [Fact]
+    public async Task Productos_buscador_calculo_pedido_y_factura_usan_el_mismo_resultado_oficial()
+    {
+        await SignInAndOpenCashAsync();
+        var item = await CreateItemAsync(basePrice: 0.10m, service: true);
+
+        // Una sola solicitud cotiza todas las líneas, en orden.
+        var quotes = (await DataAsync(
+            PostAsync(
+                "/api/v1/items/sale-price-quote",
+                new
+                {
+                    lines = new object[]
+                    {
+                        QuoteLine(_f.VatCode, unitPrice: 0.10m),
+                        QuoteLine(_f.VatCode, targetTotal: 0.12m),
+                        QuoteLine(_f.VatCode, targetTotal: 2.80m),
+                    },
+                }
+            )
+        )).EnumerateArray().ToList();
+        var (quote, reverse, unreachable) = (quotes[0], quotes[1], quotes[2]);
+        quote.GetProperty("total").GetDecimal().Should().Be(0.12m);
+        (reverse.GetProperty("unitPrice").GetDecimal(), reverse.GetProperty("representable").GetBoolean())
+            .Should()
+            .Be((0.10m, true));
+        unreachable.GetProperty("unitPrice").GetDecimal().Should().Be(2.43m);
+        unreachable.GetProperty("total").GetDecimal().Should().Be(2.79m);
+        unreachable.GetProperty("representable").GetBoolean().Should().BeFalse();
+
+        var found = (await DataAsync(GetAsync($"{Invoices}/item-search?q=Item%20pedido&pageSize=20")))
+            .EnumerateArray()
+            .Single(r => r.GetProperty("id").GetGuid() == item);
+        found.GetProperty("finalSalePrice").GetDecimal().Should().Be(0.12m);
+
+        object CalcLine() => new
+        {
+            itemId = item, description = "Producto", quantity = 1m, unitPrice = 0.10m, vatCode = _f.VatCode,
+        };
+        var oneUnit = await DataAsync(
+            PostAsync($"{Invoices}/calculate", new { customerId = _f.CustomerId, lines = new[] { CalcLine() } })
+        );
+        oneUnit.GetProperty("totals").GetProperty("totalAmount").GetDecimal().Should().Be(0.12m);
+        var twoLines = await DataAsync(
+            PostAsync($"{Invoices}/calculate", new { customerId = _f.CustomerId, lines = new[] { CalcLine(), CalcLine() } })
+        );
+        twoLines.GetProperty("totals").GetProperty("totalTax").GetDecimal().Should().Be(0.03m);
+        twoLines.GetProperty("totals").GetProperty("totalAmount").GetDecimal().Should().Be(0.23m, "no 2 × 0.12");
+
+        var order = await CreateOrderAsync(Line(item, 1m, 0.10m));
+        var created = await DataAsync(PostAsync($"{Orders}/{Id(order)}/invoice", new { }));
+        var invoice = await DataAsync(GetAsync($"{Invoices}/{created.GetProperty("invoiceId").GetGuid()}"));
+        order.GetProperty("totals").GetProperty("totalAmount").GetDecimal().Should().Be(0.12m);
+        invoice.GetProperty("grandTotal").GetDecimal().Should().Be(0.12m);
+    }
+
+    /// <summary>
+    /// ADR-032 — la responsabilidad de la empresa sobre ICE e IRBPNR se administra solo desde su
+    /// configuración oficial: por defecto no es responsable, exige permiso para modificarla, valida los
+    /// impuestos admitidos, escribe solo en la empresa activa y cada cambio real queda auditado.
+    /// </summary>
+    [Fact]
+    public async Task La_responsabilidad_tributaria_se_administra_desde_la_empresa_con_permiso_y_auditoria()
+    {
+        var adminId = await SignInAsync();
+        string State(JsonElement rows) => string.Join(",", rows.EnumerateArray()
+            .Select(r => $"{r.GetProperty("name").GetString()}={r.GetProperty("isResponsibleOnSales").GetBoolean()}"));
+
+        (State(await DataAsync(GetAsync(Responsibilities)))).Should().Be("ICE=False,IRBPNR=False",
+            "ninguna empresa es responsable por defecto");
+        var before = (await ResponsibilityLogAsync()).Count;
+
+        var updated = await DataAsync(SetResponsibilityAsync(("3", true)));
+        State(updated).Should().Be("ICE=True,IRBPNR=False");
+        State(await DataAsync(GetAsync(Responsibilities))).Should().Be("ICE=True,IRBPNR=False");
+        await DataAsync(SetResponsibilityAsync(("3", true)));   // sin cambio real: sin nuevo registro
+
+        var log = (await ResponsibilityLogAsync()).Skip(before).ToList();
+        log.Should().ContainSingle();
+        (log[0].FieldName, log[0].OldValue, log[0].NewValue, log[0].ChangedBy, log[0].CompanyId)
+            .Should().Be(("IsResponsibleOnSales:ICE", "false", "true", adminId, _f.CompanyId));
+
+        foreach (var invalid in new[]
+        {
+            await SetResponsibilityAsync(("2", true)),
+            await SetResponsibilityAsync(("3", true), ("3", false)),
+            await PutAsync(Responsibilities, new { responsibilities = Array.Empty<object>() }),
+        })
+            ((int)invalid.Status).Should().BeOneOf([400, 422], invalid.Body);
+
+        await using (var db = Db(out var scope))
+        using (scope)
+            (await db.CompanySpecialTaxResponsibilities.IgnoreQueryFilters().AsNoTracking()
+                .Where(r => r.TenantId == _f.TenantId).Select(r => r.CompanyId).Distinct().ToListAsync())
+                .Should().Equal([_f.CompanyId], "solo se escribe la empresa activa");
+
+        _f.SetActiveContext(await _f.CreateUserWithPermissionsAsync("erp.companies.view"));
+        (await GetAsync(Responsibilities)).Status.Should().Be(HttpStatusCode.OK);
+        (await SetResponsibilityAsync(("5", true))).Status.Should().Be(HttpStatusCode.Forbidden);
+        _f.SetActiveContext(await _f.CreateUserWithPermissionsAsync());
+        (await GetAsync(Responsibilities)).Status.Should().Be(HttpStatusCode.Forbidden);
+
+        _f.SetActiveContext(adminId);
+        // Una empresa no responsable de ninguno: desmarcar ambos se guarda y solo audita lo que cambió.
+        State(await DataAsync(SetResponsibilityAsync(("5", true)))).Should().Be("ICE=True,IRBPNR=True");
+        State(await DataAsync(SetResponsibilityAsync(("3", false), ("5", false)))).Should().Be("ICE=False,IRBPNR=False");
+        State(await DataAsync(GetAsync(Responsibilities))).Should().Be("ICE=False,IRBPNR=False");
+        (await ResponsibilityLogAsync()).Skip(before).Select(l => $"{l.FieldName}:{l.OldValue}->{l.NewValue}")
+            .Should().Equal(
+                "IsResponsibleOnSales:ICE:false->true",
+                "IsResponsibleOnSales:IRBPNR:false->true",
+                "IsResponsibleOnSales:ICE:true->false",
+                "IsResponsibleOnSales:IRBPNR:true->false");
+    }
+
+    /// <summary>
+    /// ADR-053 §18 — un producto configurado con ICE e IRBPNR desde el flujo real de Productos (alta y
+    /// edición por la API oficial de Ítems, catálogo SRI y responsabilidad de la empresa) los aplica en
+    /// la cotización, el buscador, el pedido y la factura, con el mismo resultado oficial. La cotización
+    /// representa la configuración en edición antes de guardar; una configuración no operable se rechaza.
+    /// </summary>
+    [Fact]
+    public async Task Un_producto_configurado_desde_Productos_aplica_ICE_e_IRBPNR_en_toda_la_venta()
+    {
+        await SignInAndOpenCashAsync();
+        await using var responsibility = await ResponsibleForAsync("3", "5");
+        var (typeId, categoryId, brandId) = await ItemCatalogAsync();
+
+        // Los catálogos informan la operabilidad en venta con la regla oficial del backend.
+        string? SaleError(JsonElement rates, string code) => rates.EnumerateArray()
+            .Single(r => r.GetProperty("code").GetString() == code).GetProperty("saleOperationalError").GetString();
+        var iceRates = await DataAsync(GetAsync("/api/v1/catalog/sri-ice-rates"));
+        SaleError(iceRates, "3023").Should().BeNull();
+        SaleError(iceRates, "3054").Should().BeNull();
+        SaleError(iceRates, "3011").Should().NotBeNullOrWhiteSpace("ICE específico sin base física por producto");
+        SaleError(await DataAsync(GetAsync("/api/v1/catalog/sri-irbpnr-rates")), "5001").Should().BeNull();
+        object ItemBody(string? ice, string? irbpnr, string sku) => new
+        {
+            sku, shortName = "Gaseosa ICE", description = "Gaseosa ICE", itemTypeId = typeId, defaultUomCode = "UNIT",
+            categoryNodeId = categoryId, brandId, nature = "Service",
+            barcodes = new[] { new { code = Ean13(), barcodeType = "EAN13", isPrimary = true } },
+            saleVatCode = _f.VatCode, purchaseVatCode = _f.VatCode, exciseTaxCode = ice, irbpnrCode = irbpnr,
+            baseSalePrice = 1m,
+        };
+
+        // Alta real con ICE ad valorem 150 % (3023) e IRBPNR 0.02 (5001); recuperación de la configuración.
+        var created = await PostAsync("/api/v1/items", ItemBody("3023", "5001", $"ICE-{Guid.NewGuid():N}"[..14]));
+        created.Status.Should().Be(HttpStatusCode.Created, created.Body);
+        var itemId = Data(created.Body).GetProperty("id").GetGuid();
+        var read = (await DataAsync(GetAsync($"/api/v1/items/{itemId}"))).GetProperty("taxConfig");
+        (read.GetProperty("exciseTaxCode").GetString(), read.GetProperty("irbpnrCode").GetString())
+            .Should().Be(("3023", "5001"));
+
+        // Cotización de la configuración guardada = la que aplica la factura: base 1.00 + ICE 1.50 +
+        // IVA 0.38 (15 % de 2.50) + IRBPNR 0.02 = 2.90.
+        var quoted = (await DataAsync(PostAsync("/api/v1/items/sale-price-quote",
+            new { lines = new[] { QuoteLine(_f.VatCode, unitPrice: 1m, ice: "3023", irbpnr: "5001") } })))[0];
+        (quoted.GetProperty("iceAmount").GetDecimal(), quoted.GetProperty("irbpnrAmount").GetDecimal(),
+            quoted.GetProperty("total").GetDecimal()).Should().Be((1.50m, 0.02m, 2.90m));
+
+        var found = (await DataAsync(GetAsync($"{Invoices}/item-search?q=Gaseosa%20ICE&pageSize=20")))
+            .EnumerateArray().Single(r => r.GetProperty("id").GetGuid() == itemId);
+        found.GetProperty("finalSalePrice").GetDecimal().Should().Be(2.90m);
+
+        var calculated = await DataAsync(PostAsync($"{Invoices}/calculate", new
+        {
+            customerId = _f.CustomerId,
+            lines = new[] { new { itemId, description = "Gaseosa", quantity = 1m, unitPrice = 1m, vatCode = _f.VatCode } },
+        }));
+        calculated.GetProperty("totals").GetProperty("totalAmount").GetDecimal().Should().Be(2.90m);
+
+        var order = await CreateOrderAsync(Line(itemId, 1m, 1m));
+        var invoiceId = (await DataAsync(PostAsync($"{Orders}/{Id(order)}/invoice", new { })))
+            .GetProperty("invoiceId").GetGuid();
+        var invoice = await DataAsync(GetAsync($"{Invoices}/{invoiceId}"));
+        order.GetProperty("totals").GetProperty("totalAmount").GetDecimal().Should().Be(2.90m);
+        (invoice.GetProperty("totalIce").GetDecimal(), invoice.GetProperty("grandTotal").GetDecimal())
+            .Should().Be((1.50m, 2.90m));
+
+        // Edición antes de guardar: la cotización usa el ICE 10 % (3054, LRTI art. 82) en edición.
+        var editing = (await DataAsync(PostAsync("/api/v1/items/sale-price-quote",
+            new { lines = new[] { QuoteLine(_f.VatCode, unitPrice: 2m, ice: "3054", irbpnr: null) } })))[0];
+        // base 2.00 + ICE 0.20 + IVA 0.33 (15 % de 2.20) = 2.53, sin IRBPNR.
+        (editing.GetProperty("iceAmount").GetDecimal(), editing.GetProperty("irbpnrAmount").GetDecimal(),
+            editing.GetProperty("total").GetDecimal()).Should().Be((0.20m, 0m, 2.53m));
+
+        // Guardar la edición reconfigura la fuente única: la venta aplica el ICE nuevo y deja el IRBPNR.
+        var item = await DataAsync(GetAsync($"/api/v1/items/{itemId}"));
+        var updated = await PutAsync($"/api/v1/items/{itemId}", new
+        {
+            id = itemId, sku = item.GetProperty("sku").GetString(), shortName = "Gaseosa ICE",
+            description = "Gaseosa ICE", defaultUomCode = "UNIT", categoryNodeId = categoryId, brandId,
+            saleVatCode = _f.VatCode, purchaseVatCode = _f.VatCode, exciseTaxCode = "3054", irbpnrCode = (string?)null,
+            baseSalePrice = 1m,
+        });
+        updated.Status.Should().Be(HttpStatusCode.OK, updated.Body);
+        var second = await CreateOrderAsync(Line(itemId, 1m, 2m));
+        var secondInvoice = await DataAsync(GetAsync(
+            $"{Invoices}/{(await DataAsync(PostAsync($"{Orders}/{Id(second)}/invoice", new { }))).GetProperty("invoiceId").GetGuid()}"));
+        (secondInvoice.GetProperty("totalIce").GetDecimal(), secondInvoice.GetProperty("grandTotal").GetDecimal())
+            .Should().Be((0.20m, 2.53m), "la factura aplica la configuración guardada: ICE 3054, sin IRBPNR");
+        (await DataAsync(GetAsync($"{Invoices}/{invoiceId}"))).GetProperty("grandTotal").GetDecimal()
+            .Should().Be(2.90m, "la factura emitida conserva sus importes");
+
+        await using (var db = Db(out var scope))
+        using (scope)
+        {
+            var rows = await db.ItemSpecialTaxConfigurations.AsNoTracking()
+                .Where(c => c.ItemId == itemId).OrderBy(c => c.SriTaxCategoryCode)
+                .Select(c => new { c.SriTaxCategoryCode, c.TaxCatalogCode, c.IsActive }).ToListAsync();
+            rows.Should().BeEquivalentTo(new[]
+            {
+                new { SriTaxCategoryCode = "3", TaxCatalogCode = "3054", IsActive = true },
+                new { SriTaxCategoryCode = "5", TaxCatalogCode = "5001", IsActive = false },
+            }, o => o.WithStrictOrdering(), "una fila por impuesto: se reconfigura o desactiva, nunca se borra");
+        }
+
+        // Un producto existente sin impuestos especiales los gana al editarlo (fila nueva en la fuente única).
+        var plainSku = $"PLN-{Guid.NewGuid():N}"[..14];
+        var plain = Data((await PostAsync("/api/v1/items", ItemBody(null, null, plainSku))).Body).GetProperty("id").GetGuid();
+        var taxed = await PutAsync($"/api/v1/items/{plain}", new
+        {
+            id = plain, sku = plainSku, shortName = "Gaseosa ICE", description = "Gaseosa ICE", defaultUomCode = "UNIT",
+            categoryNodeId = categoryId, brandId, saleVatCode = _f.VatCode, purchaseVatCode = _f.VatCode,
+            exciseTaxCode = "3023", irbpnrCode = "5001", baseSalePrice = 1m,
+        });
+        taxed.Status.Should().Be(HttpStatusCode.OK, taxed.Body);
+        var third = await CreateOrderAsync(Line(plain, 1m, 1m));
+        (await DataAsync(GetAsync(
+            $"{Invoices}/{(await DataAsync(PostAsync($"{Orders}/{Id(third)}/invoice", new { }))).GetProperty("invoiceId").GetGuid()}")))
+            .GetProperty("grandTotal").GetDecimal().Should().Be(2.90m);
+
+        // Sin responsabilidad de IRBPNR la venta nueva deja de aplicarlo; las facturas emitidas no cambian.
+        (await SetResponsibilityAsync(("5", false))).Status.Should().Be(HttpStatusCode.OK);
+        var fourth = await CreateOrderAsync(Line(plain, 1m, 1m));
+        (await DataAsync(GetAsync(
+            $"{Invoices}/{(await DataAsync(PostAsync($"{Orders}/{Id(fourth)}/invoice", new { }))).GetProperty("invoiceId").GetGuid()}")))
+            .GetProperty("grandTotal").GetDecimal().Should().Be(2.88m, "ICE 1.50 + IVA 0.38, sin IRBPNR");
+        (await DataAsync(GetAsync($"{Invoices}/{invoiceId}"))).GetProperty("grandTotal").GetDecimal().Should().Be(2.90m);
+
+        // Configuración no operable: ICE mixto 3031 (inactivo por catálogo), ICE específico 3011 (requiere
+        // una base física por producto que el ítem no tiene: sin valor unitario operable) y código inexistente.
+        foreach (var (ice, irbpnr) in new[] { ("3031", (string?)null), ("3011", null), (null, "5999") })
+        {
+            var rejected = await PostAsync("/api/v1/items", ItemBody(ice, irbpnr, $"REJ-{Guid.NewGuid():N}"[..14]));
+            ((int)rejected.Status).Should().BeOneOf([400, 422], rejected.Body);
+        }
+    }
+
+    /// <summary>
+    /// ADR-053 etapa 7 — los endpoints de cálculo (cotización de precio y cálculo de factura) son de
+    /// solo lectura: exigen su permiso, validan el contrato, no ven ítems de otra empresa y no dejan
+    /// ningún efecto (inventario, cartera, caja, contabilidad, comprobantes, secuenciales, pedidos).
+    /// </summary>
+    [Fact]
+    public async Task Los_calculos_exigen_permiso_validan_aislan_la_empresa_y_no_tienen_efectos()
+    {
+        await SignInAsync();
+        var item = await CreateItemAsync(basePrice: 0.10m, service: true);
+        var foreignItem = await CreateItemInAnotherCompanyAsync();
+        object CalcLine(Guid itemId) =>
+            new { itemId, description = "Producto", quantity = 1m, unitPrice = 0.10m, vatCode = _f.VatCode };
+        var before = await EffectsAsync();
+        var orders = await OrderCountAsync();
+
+        (await DataAsync(PostAsync("/api/v1/items/sale-price-quote", new { lines = new[] { QuoteLine(_f.VatCode, unitPrice: 0.10m) } })))
+            .EnumerateArray().Single().GetProperty("totalTax").GetDecimal().Should().Be(0.02m);
+        await DataAsync(PostAsync($"{Invoices}/calculate", new { customerId = _f.CustomerId, lines = new[] { CalcLine(item) } }));
+
+        var invalid = new[]
+        {
+            await PostAsync("/api/v1/items/sale-price-quote", new { lines = Array.Empty<object>() }),
+            await PostAsync("/api/v1/items/sale-price-quote", new { lines = new[] { QuoteLine(_f.VatCode, 0.10m, 0.12m) } }),
+            await PostAsync("/api/v1/items/sale-price-quote", new { lines = new[] { QuoteLine(_f.VatCode) } }),
+            await PostAsync("/api/v1/items/sale-price-quote", new { lines = new[] { QuoteLine(_f.VatCode, unitPrice: -1m) } }),
+            await PostAsync("/api/v1/items/sale-price-quote", new { lines = Enumerable.Repeat(QuoteLine(_f.VatCode, unitPrice: 1m), 201).ToArray() }),
+            // Configuración especial incompleta o no operable: nunca se cotiza como si no existiera.
+            await PostAsync("/api/v1/items/sale-price-quote", new { lines = new[] { QuoteLine(_f.VatCode, unitPrice: 1m, ice: "9999") } }),
+            await PostAsync("/api/v1/items/sale-price-quote", new { lines = new[] { QuoteLine(_f.VatCode, unitPrice: 1m, ice: "3031") } }),
+            await PostAsync("/api/v1/items/sale-price-quote", new { lines = new[] { QuoteLine(_f.VatCode, unitPrice: 1m, irbpnr: "5999") } }),
+        };
+        foreach (var reply in invalid)
+            ((int)reply.Status).Should().BeOneOf([400, 422], reply.Body);
+
+        var foreignCalc = await PostAsync($"{Invoices}/calculate", new { customerId = _f.CustomerId, lines = new[] { CalcLine(foreignItem) } });
+        foreignCalc.Body.Should().NotContain("taxInclusiveTotal");
+        ((int)foreignCalc.Status).Should().BeOneOf([404, 422], foreignCalc.Body);
+
+        _f.SetActiveContext(await _f.CreateUserWithPermissionsAsync());
+        var forbiddenQuote = await PostAsync("/api/v1/items/sale-price-quote", new { lines = new[] { QuoteLine(_f.VatCode, unitPrice: 1m) } });
+        var forbiddenCalc = await PostAsync($"{Invoices}/calculate", new { customerId = _f.CustomerId, lines = new[] { CalcLine(item) } });
+        forbiddenQuote.Status.Should().Be(HttpStatusCode.Forbidden, forbiddenQuote.Body);
+        forbiddenCalc.Status.Should().Be(HttpStatusCode.Forbidden, forbiddenCalc.Body);
+
+        (await EffectsAsync()).Should().Be(before);
+        (await OrderCountAsync()).Should().Be(orders);
     }
 
     /// <summary>
@@ -1040,6 +1380,118 @@ public sealed class SalesOrderInvoicingApiTests : IClassFixture<SalesReturnFlowF
         await using var db = Db(out var scope);
         using var _ = scope;
         return await db.SalesInvoices.CountAsync();
+    }
+
+    private static object QuoteLine(
+        string vatCode,
+        decimal? unitPrice = null,
+        decimal? targetTotal = null,
+        string? ice = null,
+        string? irbpnr = null
+    ) => new { vatCode, iceCode = ice, irbpnrCode = irbpnr, unitPrice, targetTotal };
+
+    /// <summary>Tipo, categoría hoja y marca de ítems (catálogos de Productos, no configuración tributaria).</summary>
+    private async Task<(Guid TypeId, Guid CategoryId, Guid BrandId)> ItemCatalogAsync()
+    {
+        await using var db = Db(out var scope);
+        using var _ = scope;
+        var by = Guid.NewGuid();
+        var typeId = await db.Set<ItemTypeDefinition>().Where(t => t.TenantId == _f.TenantId)
+            .Select(t => t.Id).FirstAsync();
+        var category = ItemCategoryNode.Create(_f.TenantId, $"C{Guid.NewGuid():N}"[..10], "Bebidas", CategoryNodeLevel.Category, by);
+        category.SetPath("/" + category.Id);
+        var brand = Brand.Create(_f.TenantId, $"B{Guid.NewGuid():N}"[..10], "Marca bebidas", by);
+        db.Set<ItemCategoryNode>().Add(category);
+        db.Set<Brand>().Add(brand);
+        await db.SaveChangesAsync();
+        return (typeId, category.Id, brand.Id);
+    }
+
+    private static string Ean13()
+    {
+        var digits = string.Concat(Enumerable.Range(0, 12).Select(_ => Random.Shared.Next(10)));
+        var sum = digits.Select((c, i) => (c - '0') * (i % 2 == 0 ? 1 : 3)).Sum();
+        return digits + (10 - sum % 10) % 10;
+    }
+
+    private const string Responsibilities = "/api/v1/companies/profile/special-tax-responsibilities";
+
+    private Task<Reply> SetResponsibilityAsync(params (string Category, bool Responsible)[] changes) =>
+        PutAsync(Responsibilities, new
+        {
+            responsibilities = changes.Select(c => new { sriTaxCategoryCode = c.Category, isResponsibleOnSales = c.Responsible }),
+        });
+
+    /// <summary>
+    /// La empresa se declara responsable de esos impuestos especiales en ventas desde su configuración
+    /// oficial (ADR-032); al terminar se revierte por el mismo endpoint.
+    /// </summary>
+    private async Task<IAsyncDisposable> ResponsibleForAsync(params string[] categories)
+    {
+        var reply = await SetResponsibilityAsync(categories.Select(c => (c, true)).ToArray());
+        reply.Status.Should().Be(HttpStatusCode.OK, reply.Body);
+        return new Cleanup(async () =>
+            (await SetResponsibilityAsync(categories.Select(c => (c, false)).ToArray())).Status
+                .Should().Be(HttpStatusCode.OK));
+    }
+
+    private async Task<List<ERP.Domain.Configuration.Entities.ConfigurationChangeLog>> ResponsibilityLogAsync()
+    {
+        await using var db = Db(out var scope);
+        using var _ = scope;
+        return await db.ConfigurationChangeLogs.IgnoreQueryFilters().AsNoTracking()
+            .Where(l => l.EntityType == nameof(CompanySpecialTaxResponsibility))
+            .OrderBy(l => l.ChangedAtUtc).ThenBy(l => l.FieldName).ToListAsync();
+    }
+
+    private sealed class Cleanup(Func<Task> action) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync() => await action();
+    }
+
+    private async Task<int> OrderCountAsync()
+    {
+        await using var db = Db(out var scope);
+        using var _ = scope;
+        return await db.Set<SalesOrder>().IgnoreQueryFilters().CountAsync();
+    }
+
+    /// <summary>Ítem vendible del mismo tenant en otra empresa: nunca visible para la empresa activa.</summary>
+    private async Task<Guid> CreateItemInAnotherCompanyAsync()
+    {
+        await using var db = Db(out var scope);
+        using var _ = scope;
+        var by = Guid.NewGuid();
+        var company = ERP.Domain.Modules.Company.Entities.Company.CreateManaged(
+            _f.TenantId,
+            taxIdentificationNumber: $"178{Guid.NewGuid():N}"[..13],
+            legalName: "Otra empresa S.A.",
+            createdBy: by
+        );
+        db.Companies.Add(company);
+        await db.SaveChangesAsync();
+        var typeId = await db.Set<ItemTypeDefinition>()
+            .Where(t => t.TenantId == _f.TenantId)
+            .Select(t => t.Id)
+            .FirstAsync();
+        var item = Item.Create(
+            _f.TenantId,
+            $"PX-{Guid.NewGuid():N}"[..14],
+            "Item ajeno",
+            "Item ajeno",
+            typeId,
+            "UNIT",
+            ItemTaxConfig.Create(saleVatCode: _f.VatCode, purchaseVatCode: null),
+            ItemSaleConfig.Create(isForSale: true, maxDiscountPercent: null),
+            ItemStockConfig.Create(stockControlEnabled: false),
+            by,
+            companyId: company.Id,
+            nature: ItemNature.Service
+        );
+        item.UpdateBaseSalePrice(1m, by);
+        db.Set<Item>().Add(item);
+        await db.SaveChangesAsync();
+        return item.Id;
     }
 
     /// <summary>Huella de inventario, cartera, caja, contabilidad, comprobantes y secuenciales.</summary>

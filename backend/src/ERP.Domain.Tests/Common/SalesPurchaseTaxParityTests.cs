@@ -5,11 +5,14 @@ using FluentAssertions;
 namespace ERP.Domain.Tests.Common;
 
 /// <summary>
-/// P1-02 (ERP_CORE_SUMAK_READINESS_AUDIT.md): demuestra que SalesInvoiceDetail y
-/// PurchaseInvoiceDetail producen exactamente el mismo IceAmount/VatAmount/TaxInclusiveTotal
-/// ante los mismos insumos tributarios — antes de este fix, Purchases reimplementaba la fórmula
-/// manualmente y podía divergir silenciosamente de Sales ante un cambio futuro en
-/// SriTaxCalculator. Ahora ambos consumen la misma autoridad (ERP.Domain.Common.SriTaxCalculator).
+/// P1-02 (ERP_CORE_SUMAK_READINESS_AUDIT.md) — Ventas y Compras aplican las mismas reglas
+/// tributarias de <see cref="ERP.Domain.Common.SriTaxCalculator"/> (ICE porcentual sobre la base,
+/// IVA sobre base + ICE, tarifas del catálogo, redondeo AwayFromZero). Invariante compartida: para
+/// una línea cuya base exacta ya está en centavos, ambos módulos producen los mismos importes.
+/// Diferencia intencional (ADR-053 §6/§9): Ventas calcula el documento completo con consolidación
+/// por código y tarifa (<c>CalculateDocument</c>); Compras registra por línea los valores fiscales del
+/// proveedor (<c>Compute</c>). En documentos de varias líneas los importes de Ventas son los
+/// consolidados, no la suma de líneas redondeadas.
 /// </summary>
 public sealed class SalesPurchaseTaxParityTests
 {
@@ -35,6 +38,21 @@ public sealed class SalesPurchaseTaxParityTests
             iceCode: iceCode
         );
         line.ApplyTaxes(vatCode, vatRate, "IVA", iceCode, iceRate, iceCode is null ? null : "ICE");
+        return line;
+    }
+
+    private static SalesInvoiceDetail CalculatedSalesLine(
+        decimal quantity,
+        decimal unitPrice,
+        decimal discountPct,
+        string vatCode,
+        decimal vatRate,
+        string? iceCode,
+        decimal iceRate
+    )
+    {
+        var line = CreateSalesLine(quantity, unitPrice, discountPct, vatCode, vatRate, iceCode, iceRate);
+        SalesInvoiceDetail.CalculateDocument([line], SalesTestFiscalScale.Maximum);
         return line;
     }
 
@@ -80,7 +98,7 @@ public sealed class SalesPurchaseTaxParityTests
         decimal iceRate
     )
     {
-        var salesLine = CreateSalesLine(
+        var salesLine = CalculatedSalesLine(
             quantity,
             unitPrice,
             discountPct,
@@ -109,15 +127,36 @@ public sealed class SalesPurchaseTaxParityTests
     }
 
     [Fact]
-    public void ApplyDiscount_recalcula_impuestos_igual_en_Sales_y_Purchases()
+    public void El_descuento_produce_los_mismos_impuestos_en_Sales_y_Purchases()
     {
-        var salesLine = CreateSalesLine(4, 25m, 0, "4", 15, "ICE01", 10);
+        var salesLine = CalculatedSalesLine(4, 25m, 20m, "4", 15, "ICE01", 10);
         var purchaseLine = CreatePurchaseLine(4, 25m, 0, "4", 15, "ICE01", 10);
 
-        salesLine.ApplyDiscount(20m);
         purchaseLine.ApplyDiscount(20m);
 
+        purchaseLine.TaxableBase.Should().Be(salesLine.TaxableBase);
         purchaseLine.IceAmount.Should().Be(salesLine.IceAmount);
         purchaseLine.VatAmount.Should().Be(salesLine.VatAmount);
+    }
+
+    [Fact]
+    public void Ventas_consolida_por_documento_y_Compras_registra_por_linea()
+    {
+        // Dos líneas de base 0.10 con IVA 15 %: IVA exacto 0.015 por línea.
+        var sales = new[]
+        {
+            CreateSalesLine(1, 0.10m, 0, "4", 15, null, 0),
+            CreateSalesLine(1, 0.10m, 0, "4", 15, null, 0),
+        };
+        var purchases = new[]
+        {
+            CreatePurchaseLine(1, 0.10m, 0, "4", 15, null, 0),
+            CreatePurchaseLine(1, 0.10m, 0, "4", 15, null, 0),
+        };
+
+        SalesInvoiceDetail.CalculateDocument(sales, SalesTestFiscalScale.Maximum);
+
+        sales.Sum(l => l.VatAmount).Should().Be(0.03m, "Ventas: r2(0.03) consolidado y repartido");
+        purchases.Sum(l => l.VatAmount).Should().Be(0.04m, "Compras: r2(0.015) por línea del proveedor");
     }
 }

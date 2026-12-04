@@ -17,7 +17,7 @@ import { usePrecisionDecimals } from "../../../hooks/usePrecisionPolicy";
 import { useI18n } from "../../../i18n/i18n";
 import { formatApiRequestError } from "../../lib/apiError";
 import { applyServerErrors } from "../../lib/validationErrors";
-import { itemLookupFacade } from "../../items/facades/itemLookupFacade";
+import { itemLookupFacade, useSaleUnitPriceQuotes } from "../../items/facades/itemLookupFacade";
 import type { ItemPackagingLevelDto } from "../../../types/items";
 import {
   purchaseReceptionService,
@@ -36,6 +36,7 @@ import {
   groupRowErrors,
   lacksNetSalePrice,
   pendingRowIssues,
+  salePriceQuoteLines,
   suggestBarcodeType,
   type PendingProductSource,
   type SalePricing,
@@ -72,13 +73,6 @@ export function ResolvePendingProductsModal({
   const { t } = useI18n();
   const catalogs = useItemCreationCatalogs();
   const priceDecimals = usePrecisionDecimals("salesUnitPrice");
-  const pricing = useMemo<SalePricing>(
-    () => ({
-      vatPercentByCode: new Map(catalogs.vatRateOptions.map((v) => [v.code, v.percentage])),
-      priceDecimals,
-    }),
-    [catalogs.vatRateOptions, priceDecimals],
-  );
   const noNetPriceMessage = t(
     "purchases.pendingProducts.errors.noNetPrice",
     "No se pudo calcular el precio sin IVA: revise el IVA de venta y el PVP.",
@@ -180,6 +174,8 @@ export function ResolvePendingProductsModal({
     if (codeResolutionBlocked) return;
     setRowErrors(new Map());
     setGeneralErrors([]);
+    // Sin cotización vigente no hay precio que guardar (el botón ya está deshabilitado).
+    if (quotePending) return;
     // El precio sin IVA que se persiste debe quedar > 0 con la precisión de la empresa.
     const unpriced = values.rows.filter((row) => lacksNetSalePrice(row, pricing));
     if (unpriced.length > 0) {
@@ -228,6 +224,30 @@ export function ResolvePendingProductsModal({
   });
 
   const rows = useWatch({ control: form.control, name: "rows" }) ?? [];
+  // PVP final de cada fila que crea producto: cotización oficial del servidor en una sola solicitud
+  // (ADR-053). Sin resultado vigente (calculando o error) no hay precio que mostrar ni enviar.
+  // ICE operables en venta según el catálogo oficial; sin catálogo aún no hay nada que cotizar.
+  const iceRates = catalogs.iceRatesState.data;
+  const saleIceCodes = useMemo(
+    () => (iceRates ? new Set(iceRates.filter((r) => !r.saleOperationalError).map((r) => r.code)) : null),
+    [iceRates],
+  );
+  const quoteLines = saleIceCodes ? salePriceQuoteLines(rows, saleIceCodes) : [];
+  const quoteState = useSaleUnitPriceQuotes(quoteLines.map((q) => q.line));
+  const quoteResult = quoteState.result;
+  const pricing = useMemo<SalePricing>(
+    () => ({
+      vatPercentByCode: new Map(catalogs.vatRateOptions.map((v) => [v.code, v.percentage])),
+      priceDecimals,
+      quotes: !saleIceCodes ? null : quoteState.status === "idle" ? new Map()
+        : quoteResult ? new Map(quoteLines.map((q, i) => [q.rowId, quoteResult[i]])) : null,
+      saleIceCodes,
+    }),
+    // quoteResult corresponde exactamente a las líneas vigentes (mismo orden).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [catalogs.vatRateOptions, priceDecimals, quoteState.status, quoteResult, saleIceCodes],
+  );
+  const quotePending = quoteState.status === "calculating" || quoteState.status === "error";
   const selectedCount = rows.filter((r) => r.selected).length;
   const issuesByRow = pendingRowIssues(rows, pricing, noNetPriceMessage);
   const allExpanded = rows.length > 0 && rows.every((r) => expanded.has(r.rowId));
@@ -279,7 +299,7 @@ export function ResolvePendingProductsModal({
             variant="primary"
             size="md"
             onClick={() => void submit()}
-            disabled={selectedCount === 0 || form.formState.isSubmitting || codeResolutionBlocked}
+            disabled={selectedCount === 0 || form.formState.isSubmitting || codeResolutionBlocked || quotePending}
           >
             {t("purchases.pendingProducts.apply", { count: selectedCount })}
           </ZHBtn>
@@ -288,6 +308,7 @@ export function ResolvePendingProductsModal({
     >
       <FormProvider {...form}>
         {conflictsUnavailable && <ZHPageNotice variant="warning" message={t("items.codeConflicts.unavailable")} />}
+        {quoteState.status === "error" && <ZHPageNotice variant="error" message={quoteState.error} />}
         {generalErrors.length > 0 && <ZHPageNotice variant="error" message={[...new Set(generalErrors)].join("\n")} />}
         <PendingProductsBulkBar catalogs={catalogs} sourcesById={sourcesById} pricing={pricing} />
         <div className="prl-rows" role="table" aria-label={t("purchases.pendingProducts.title", "Resolver productos pendientes")}>

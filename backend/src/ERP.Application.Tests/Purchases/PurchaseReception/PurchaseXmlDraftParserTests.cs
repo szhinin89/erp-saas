@@ -109,7 +109,7 @@ public sealed class PurchaseXmlDraftParserTests
                     Quantity: 2m,
                     UnitPrice: 10m,
                     Discount: 0m,
-                    Subtotal: 20m,
+                    PriceTotalWithoutTax: 20m,
                     Taxes: [new ElectronicDocumentDetailTax("VAT", "2", 20m, 15m, 3m)]
                 ),
             ],
@@ -191,7 +191,7 @@ public sealed class PurchaseXmlDraftParserTests
                     Quantity: 1m,
                     UnitPrice: 50m,
                     Discount: 5m,
-                    Subtotal: 45m,
+                    PriceTotalWithoutTax: 45m,
                     Taxes:
                     [
                         new ElectronicDocumentDetailTax("VAT", "2", 45m, 15m, 6.75m),
@@ -269,7 +269,7 @@ public sealed class PurchaseXmlDraftParserTests
                     Quantity: 3m,
                     UnitPrice: 5m,
                     Discount: 0m,
-                    Subtotal: 15m,
+                    PriceTotalWithoutTax: 15m,
                     Taxes: [new ElectronicDocumentDetailTax("VAT", "0", 15m, 0m, 0m)]
                 ),
             ],

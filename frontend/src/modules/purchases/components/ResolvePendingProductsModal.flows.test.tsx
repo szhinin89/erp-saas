@@ -8,7 +8,11 @@ import type { PendingProductSource } from "../utils/pendingProductsResolution";
 
 const mocks = vi.hoisted(() => ({ resolve: vi.fn(), match: vi.fn(), getById: vi.fn() }));
 vi.mock("../api/purchaseReceptionService", () => ({ purchaseReceptionService: { resolveLines: mocks.resolve, getLineMatch: mocks.match } }));
-vi.mock("../../items/facades/itemLookupFacade", () => ({ itemLookupFacade: { getById: mocks.getById, refreshCodeConflicts: vi.fn() } }));
+vi.mock("../../items/facades/itemLookupFacade", async () => {
+  const fake = await import("../test/fakeSaleQuote");
+  return { useSaleUnitPriceQuotes: fake.fakeUseSaleUnitPriceQuotes,
+    itemLookupFacade: { getById: mocks.getById, refreshCodeConflicts: vi.fn(), quoteSalePrices: fake.fakeQuoteSalePrices } };
+});
 vi.mock("../../../components/items/useItemCodeConflicts", () => ({ useItemCodeConflicts: () => ({ conflicts: [], failed: false, verified: true, pending: false }) }));
 vi.mock("./ProductPicker", () => ({ ProductPicker: ({ onSelect }: { onSelect: (p: { id: string; label: string }) => void }) =>
   <button type="button" onClick={() => onSelect({ id: "item-1", label: "SKU1 — Producto existente" })}>pick-product</button> }));
@@ -17,7 +21,7 @@ vi.mock("../../../components/items/ItemEditorModal/useItemCreationCatalogs", () 
   barcodeTypeOptions: [{ code: "EAN13", name: "EAN-13" }], itemTypeOptions: [{ id: "type", name: "Type" }],
   brandOptions: [{ id: "brand", name: "Brand" }], categoryOptions: [{ id: "category", name: "Category" }],
   uomOptions: [{ code: "19", name: "Unidad" }, { code: "02", name: "Caja" }], vatRateOptions: VAT_RATES,
-  vatRateByCode: new Map(VAT_RATES.map((v) => [v.code, v])), iceRateOptions: [],
+  vatRateByCode: new Map(VAT_RATES.map((v) => [v.code, v])), iceRateOptions: [], iceRatesState: { data: [] },
 }) }));
 const VAT_RATES = vi.hoisted(() => [{ code: "0", name: "IVA 0", percentage: 0 }, { code: "4", name: "IVA 15", percentage: 15 }]);
 

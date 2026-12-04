@@ -80,6 +80,25 @@ public sealed class CatalogController : ControllerBase
         );
 
     /// <summary>
+    /// Lista las tarifas de IRBPNR del catálogo SRI.
+    /// </summary>
+    /// <remarks>
+    /// Catálogo global del impuesto redimible a las botellas plásticas no retornables, con su tipo de cálculo
+    /// y su valor. Lo usa la configuración tributaria de ítems (ADR-032). Cualquier usuario autenticado puede
+    /// consultarlo.
+    /// </remarks>
+    /// <param name="cancellationToken">Token de cancelación de la solicitud.</param>
+    /// <response code="200">Catálogo solicitado.</response>
+    [HttpGet("sri-irbpnr-rates")]
+    [Authorize]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<SriIrbpnrRateDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetSriIrbpnrRates(CancellationToken cancellationToken) =>
+        this.ToOkOrBadRequest(
+            await _mediator.Send(new GetSriIrbpnrRatesQuery(), cancellationToken),
+            "OK"
+        );
+
+    /// <summary>
     /// Lista los códigos de retención del catálogo SRI.
     /// </summary>
     /// <remarks>

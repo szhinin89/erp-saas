@@ -1,8 +1,10 @@
 using ERP.Application.Common;
+using ERP.Application.Common.Services;
 using ERP.Application.Modules.Companies;
 using ERP.Application.Modules.Sales.DTOs;
 using ERP.Application.Modules.Sales.Services;
 using ERP.Domain.Configuration.Interfaces;
+using ERP.Domain.Modules.Sales.Enums;
 using ERP.Domain.Modules.Sales.Interfaces;
 using MediatR;
 
@@ -21,6 +23,7 @@ public sealed class ApplySalesDiscountHandler
     private readonly ICurrentUser _u;
     private readonly IOperationalPreferencesResolver _preferences;
     private readonly ICompanyPrecisionPolicyProvider _precision;
+    private readonly ISriTaxResolver _tax;
 
     public ApplySalesDiscountHandler(
         ISalesInvoiceRepository repo,
@@ -28,7 +31,8 @@ public sealed class ApplySalesDiscountHandler
         ICurrentBranch b,
         ICurrentUser u,
         IOperationalPreferencesResolver preferences,
-        ICompanyPrecisionPolicyProvider precision
+        ICompanyPrecisionPolicyProvider precision,
+        ISriTaxResolver tax
     )
     {
         _repo = repo;
@@ -37,6 +41,7 @@ public sealed class ApplySalesDiscountHandler
         _u = u;
         _preferences = preferences;
         _precision = precision;
+        _tax = tax;
     }
 
     public async Task<Result<SalesInvoiceDto>> Handle(
@@ -50,7 +55,8 @@ public sealed class ApplySalesDiscountHandler
 
         // SALES-OPERATIONAL-PRECISION-01: el porcentaje global respeta PercentageDecimals de la
         // política de la empresa (misma regla que el descuento de línea) — se rechaza, no se redondea.
-        var percentageDecimals = (await _precision.GetEffectiveAsync(ct)).PercentageDecimals;
+        var precision = await _precision.GetEffectiveAsync(ct);
+        var percentageDecimals = precision.PercentageDecimals;
         var scaleError = SalesLineCommercialRules.PercentageScaleError(
             null,
             cmd.DiscountPct,
@@ -80,7 +86,25 @@ public sealed class ApplySalesDiscountHandler
             );
         }
 
-        inv.ApplyGlobalDiscount(cmd.DiscountPct, _u.UserId);
+        // ADR-053: todo recálculo del borrador parte de la configuración tributaria vigente del
+        // catálogo (misma resolución que el borrador y la emisión). Un documento que ya no es
+        // borrador no se toca: ApplyGlobalDiscount lo rechaza con su regla de dominio.
+        if (inv.Status == SalesInvoiceStatus.Draft)
+        {
+            foreach (var line in inv.Lines)
+            {
+                var taxError = await SalesLineTaxResolver.ResolveTaxesAsync(
+                    line,
+                    _tax,
+                    line.IrbpnrCode,
+                    ct
+                );
+                if (taxError is not null)
+                    return Result<SalesInvoiceDto>.ValidationFailure(taxError);
+            }
+        }
+
+        inv.ApplyGlobalDiscount(cmd.DiscountPct, SalesFiscalScale.From(precision), _u.UserId);
 
         await _repo.SaveChangesAsync(ct);
         return Result<SalesInvoiceDto>.Success(SalesMapper.ToDto(inv));

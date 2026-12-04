@@ -1,4 +1,5 @@
 import type { SalesLineIssue } from "../utils/salesLineIssues";
+import type { SalesOrderCalculatedLineDto } from "../orders/api/salesOrderService";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SalesInvoiceDetailDto } from "../api/salesService";
 import type { SalesLineFormValues } from "../schemas/salesInvoiceSchema";
@@ -38,8 +39,10 @@ interface SalesInvoiceDetailsSectionProps {
   warehouses: WarehouseDto[];
   selectedWarehouseId: string;
   onWarehouseChange: (id: string) => void;
+  /** Tarifas del catálogo, solo para la etiqueta de IVA de cada línea (no se calcula con ellas). */
   vatRates?: Record<string, number>;
-  iceRates?: Record<string, number>;
+  /** ADR-053 — importes oficiales por línea calculados por el servidor, en el orden de `lines`. */
+  calculatedLines?: (SalesOrderCalculatedLineDto | null)[];
   /** Cambia (se incrementa) cada vez que el buscador de productos debe recibir foco — UX retail. */
   focusSignal?: number;
   /** SALES-CONTEXTUAL-PRICING-READ-06A: cliente actualmente seleccionado en la venta (o
@@ -65,7 +68,7 @@ export function SalesInvoiceDetailsSection({
   selectedWarehouseId,
   onWarehouseChange,
   vatRates,
-  iceRates,
+  calculatedLines,
   focusSignal,
   customerId,
 }: SalesInvoiceDetailsSectionProps) {
@@ -311,8 +314,7 @@ export function SalesInvoiceDetailsSection({
           readOnly={readOnly}
           commercialLocked={commercialLocked}
           vatLabel={vatLabel}
-          vatRates={vatRates}
-          iceRates={iceRates}
+          calculatedLines={calculatedLines}
           warehouses={warehouses}
           selectedWarehouseId={selectedWarehouseId}
           onUpdate={onUpdateLine}

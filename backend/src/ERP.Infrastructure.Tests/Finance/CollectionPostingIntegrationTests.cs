@@ -206,7 +206,8 @@ public sealed class CollectionPostingIntegrationTests : IAsyncLifetime
             vatCode: "10",
             uomCode: "UNIT"
         );
-        invoice.ReplaceLines(new[] { line }, _createdBy);
+        line.ApplyTaxes(line.VatCode, 0m, null, line.IceCode, 0m, null);
+        invoice.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, _createdBy);
         db.SalesInvoices.Add(invoice);
         await db.SaveChangesAsync();
 

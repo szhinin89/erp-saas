@@ -50,7 +50,6 @@ function renderAuthorizedRow() {
         disabled={false}
         index={0}
         vatLabel="IVA 15%"
-        vatRates={{ "10": 15 }}
         warehouses={WAREHOUSES}
         selectedWarehouseId="wh-1"
         onUpdate={() => {}}

@@ -50,7 +50,7 @@ public sealed class SalesInvoiceCancelEventTests
             uomCode: "UNIT"
         );
         line.ApplyTaxes("0", 0m, "IVA 0%", null, 0m, null);
-        inv.ReplaceLines(new[] { line }, UserId);
+        inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
 
         var payment = SalesInvoicePayment.Create(
             inv.Id,

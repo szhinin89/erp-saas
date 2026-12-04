@@ -15,6 +15,7 @@ vi.mock("../api/companyProfileService", () => ({ companyProfileService: {
   getProfile: async () => ({ id: "test", legalName: "Fixture", tradeName: null, taxIdentificationNumber: "1790016919001", taxIdentificationStatus: "Verified", isActive: true, currencyCode: "USD", timezone: "America/Guayaquil", languageCode: "es", updatedAt: "2026-11-01T12:00:00Z", isAccountingReq: false, isForeignTrade: false, withholdsRenta: false, withholdsVat: false, onboardingCompleted: true, extraLegend: "Fixture note", specialTaxpayerNo: "ABC" }),
   getBranding: async () => ({ primaryColor: "#123456", secondaryColor: null, slogan: null, documentFooterText: null }),
   getFiscalPolicy: async () => ({ consumerFinalMaxAmount: 50, consumerFinalMaxAmountSource: "TaxRegimeDefault" }),
+  getSpecialTaxResponsibilities: async () => [{ sriTaxCategoryCode: "3", name: "ICE", isResponsibleOnSales: false }],
   getOperationalReadiness: async () => ({ branchId: "test-branch", overallStatus: "Ready", canSell: true, canIssueElectronicInvoices: true, canUseInventory: true, canUseCashRegister: true, cashRegisters: [], sections: [] }),
 } }));
 vi.mock("../api/orgConfigService", () => ({ orgConfigService: { getCompanyInvoiceDefaults: async () => ({ defaultDocTypeCode: null, defaultSriPaymentMethodCode: null, defaultPaymentTermId: null }) } }));

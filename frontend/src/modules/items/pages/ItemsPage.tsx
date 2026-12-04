@@ -101,6 +101,7 @@ export function ItemsPage() {
       saleVatCode: normalizeOptionalCode(taxConfig.saleVatCode),
       purchaseVatCode: normalizeOptionalCode(taxConfig.purchaseVatCode),
       exciseTaxCode: normalizeOptionalCode(taxConfig.exciseTaxCode),
+      irbpnrCode: normalizeOptionalCode(taxConfig.irbpnrCode),
     };
     const flatPayload = {
       ...base,

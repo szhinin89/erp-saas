@@ -26,10 +26,18 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
 ## B. Incidencias técnicas y deuda
 
 - SALES-PRICE-TAX-ROUNDING-CONSISTENCY-01 ([ADR-053](../decisions/ADR-053-sales-fiscal-calculation-engine.md),
-  arquitectura aprobada 2026-11-29; etapa 1 IMPLEMENTADA y aprobada, publicada en `2150c3596`; **CI #1261 FAILURE**
-  por `B-PREC-round-helper` (helper `RoundFiscal`), corregido localmente y pendiente de nuevo CI; abierto hasta
-  completar etapas y validación fiscal): etapas 2–9 (Facturación, Pedidos, Devoluciones, XML,
-  RIDE/Contabilidad, buscador/Pricing/frontend, validación fiscal oficial, documentación) **sin autorización**;
+  arquitectura aprobada 2026-11-29; etapa 1 CLOSED con CI #1262 SUCCESS, incluido el correctivo CI-1261; abierto
+  hasta completar etapas y validación fiscal): etapa 2 reorganizada (2A Facturación + 2B Pedidos + 2C validación)
+  **IMPLEMENTADA y aprobada, sin publicar** (integración secuencial: no se publica hasta un estado coherente con
+  XML); etapas 4 Devoluciones, 5 XML y 6 RIDE/Contabilidad **implementadas y validadas localmente** (ADR-053
+  §15–§17); etapa 7 Productos/Pricing/buscador/frontend **implementada con corrección final y cierre técnico local
+  (2026-12-03) y configuración tributaria de productos corregida (ICE/IRBPNR en la fuente única
+  `ItemSpecialTaxConfiguration`), pendiente de la validación manual del propietario en navegador** (ADR-053 §18);
+  `excise_tax_code` eliminada de la baseline y responsabilidad ICE/IRBPNR administrable desde la empresa (2026-12-04);
+  pendientes: reconstrucción de `erp_zh_dev` por el propietario, validación manual y, sujeto a autorización, base
+  física por producto para habilitar en venta las ICE específicas (cigarrillos, bebidas con azúcar);
+  pendientes de publicación y validación fiscal integral; etapas 8–9 (validación fiscal oficial, documentación) **sin
+  autorización**;
   pendientes de decisión del propietario: liquidación de NC con precio derivado (§7), columnas de foto y datos
   históricos (§8). Evidencia en [STATUS](../../STATUS.md).
 - Incidencia Redis #1171: intento 1 FAILURE, intento 2 SUCCESS sobre el mismo SHA, confirmados por API; causa pendiente de diagnóstico independiente. Detalle en [STATUS](../../STATUS.md).

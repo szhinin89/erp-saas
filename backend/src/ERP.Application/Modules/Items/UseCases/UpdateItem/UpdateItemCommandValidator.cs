@@ -58,6 +58,11 @@ public sealed class UpdateItemCommandValidator : AbstractValidator<UpdateItemCom
             .WithMessage("El código de ICE no puede exceder 10 caracteres.")
             .When(x => !string.IsNullOrWhiteSpace(x.ExciseTaxCode));
 
+        RuleFor(x => x.IrbpnrCode)
+            .MaximumLength(10)
+            .WithMessage("El código de IRBPNR no puede exceder 10 caracteres.")
+            .When(x => !string.IsNullOrWhiteSpace(x.IrbpnrCode));
+
         // BaseSalePrice es SSOT del Item (ADR-021) — obligatorio en Update para que la UI
         // nunca pueda omitirlo y provocar un overwrite silencioso a null (ver UpdateItemCommandHandler).
         RuleFor(x => x.BaseSalePrice)

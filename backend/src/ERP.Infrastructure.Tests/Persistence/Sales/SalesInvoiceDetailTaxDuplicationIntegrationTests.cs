@@ -233,7 +233,7 @@ public sealed class SalesInvoiceDetailTaxDuplicationIntegrationTests : IAsyncLif
         );
         // Simula lo que SalesLineBuilder hace al crear el Draft: primera aplicación de impuestos.
         line.ApplyTaxes("4", 15m, "IVA 15%", null, 0m, null);
-        inv.ReplaceLines(new[] { line }, _createdBy);
+        inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, _createdBy);
 
         var payment = SalesInvoicePayment.Create(
             inv.Id,
@@ -283,9 +283,10 @@ public sealed class SalesInvoiceDetailTaxDuplicationIntegrationTests : IAsyncLif
             .Should()
             .Be(1);
 
-        // Segunda invocación de ApplyTaxes sobre la línea recargada — mismo patrón que
-        // AuthorizeSalesInvoiceHandler.
+        // Segunda invocación de ApplyTaxes sobre la línea recargada y recálculo del documento —
+        // mismo patrón que AuthorizeSalesInvoiceHandler (ADR-053).
         reloaded.Lines.Single().ApplyTaxes("4", 15m, "IVA 15% (recalculado)", null, 0m, null);
+        reloaded.RecalculateFiscalAmounts(SalesTestFiscalScale.Maximum);
         await repo1.SaveChangesAsync();
 
         // Verificación a nivel de dominio (tras SaveChanges, en el mismo contexto).
@@ -317,12 +318,111 @@ public sealed class SalesInvoiceDetailTaxDuplicationIntegrationTests : IAsyncLif
         inv.Should().NotBeNull();
         var lineId = inv!.Lines.Single().Id;
 
-        // Mismo paso que AuthorizeSalesInvoiceHandler antes de Authorize(): re-aplica impuestos.
+        // Mismos pasos que AuthorizeSalesInvoiceHandler antes de Authorize(): re-aplica la
+        // configuración del catálogo y recalcula el documento (ADR-053).
         inv.Lines.Single().ApplyTaxes("4", 15m, "IVA 15%", null, 0m, null);
+        inv.RecalculateFiscalAmounts(SalesTestFiscalScale.Maximum);
         inv.Authorize(_createdBy, cashApplied: inv.Lines.Single().TaxInclusiveTotal);
         await repo.SaveChangesAsync();
 
         (await CountVatRowsForLineAsync(lineId)).Should().Be(1);
+    }
+
+    // ── ADR-053: persistencia y recuperación de importes ────────────────────────────────
+
+    [Fact]
+    public async Task Borrador_calculado_por_documento_se_recupera_igual_y_su_recalculo_es_determinista()
+    {
+        Guid invoiceId;
+        await using (var db = CreateContext())
+        {
+            var inv = SalesInvoice.CreateDraft(
+                _tenantId,
+                _companyId,
+                _branchId,
+                _customerId,
+                CustomerSnapshot.Create("Cliente Test", "1710034065", "05"),
+                invoiceNumber: "EH-DOC-001",
+                issueDate: new DateOnly(2026, 11, 30),
+                createdBy: _createdBy,
+                paymentTerm: PaymentTermSnapshot.Create(Guid.NewGuid(), "Contado", 1, 0),
+                cashSessionId: _cashSessionId,
+                emissionType: EmissionType.Physical
+            );
+            var lines = new[] { 0.10m, 0.10m, 2.4348m }
+                .Select(price =>
+                {
+                    var line = SalesInvoiceDetail.Create(inv.Id, _tenantId, "Producto", 1, price, "4", "UNIT");
+                    line.ApplyTaxes("4", 15m, "IVA 15%", null, 0m, null);
+                    return line;
+                })
+                .ToList();
+            inv.ReplaceLines(lines, SalesTestFiscalScale.Maximum, _createdBy);
+            db.SalesInvoices.Add(inv);
+            await db.SaveChangesAsync();
+            invoiceId = inv.Id;
+        }
+
+        await using var reloadDb = CreateContext();
+        var repo = new SalesInvoiceRepository(reloadDb, new FixedCurrentCompany(_companyId));
+        var reloaded = (await repo.GetByIdAsync(_tenantId, invoiceId))!;
+        var ordered = reloaded.Lines.OrderBy(l => l.SortOrder).ToList();
+
+        // Eh: base exacta 2.6348, IVA exacto 0.39522 -> 0.40 repartido 0.02 / 0.01 / 0.37.
+        ordered.Select(l => (l.TaxableBase, l.VatAmount)).Should()
+            .Equal((0.10m, 0.02m), (0.10m, 0.01m), (2.43m, 0.37m));
+        (reloaded.Subtotal, reloaded.TotalVat, reloaded.GrandTotal).Should().Be((2.63m, 0.40m, 3.03m));
+        ordered.Should().OnlyContain(l => l.Taxes.All(t => t.TaxableBase == l.TaxableBase));
+
+        reloaded.RecalculateFiscalAmounts(SalesTestFiscalScale.Maximum);
+        ordered.Select(l => (l.TaxableBase, l.VatAmount)).Should()
+            .Equal((0.10m, 0.02m), (0.10m, 0.01m), (2.43m, 0.37m));
+    }
+
+    [Fact]
+    public async Task Factura_historica_conserva_exactamente_sus_importes_persistidos_sin_recalcular()
+    {
+        var invoiceId = await SeedDraftWithVatLineAsync("EH-HIST-001", unitPrice: 0.30m);
+        await using (var db = CreateContext())
+        {
+            var repo = new SalesInvoiceRepository(db, new FixedCurrentCompany(_companyId));
+            var inv = (await repo.GetByIdAsync(_tenantId, invoiceId))!;
+            inv.Authorize(_createdBy, cashApplied: inv.GrandTotal);
+            await repo.SaveChangesAsync();
+        }
+
+        // Documento emitido con el cálculo anterior a ADR-053 (descuento con 6 decimales e IVA por
+        // línea sobre la base redondeada): se fijan en PostgreSQL exactamente esos valores persistidos.
+        await using (var legacy = CreateContext())
+        {
+            var lineId = await legacy.SalesInvoiceDetails
+                .Where(l => l.InvoiceId == invoiceId).Select(l => l.Id).SingleAsync();
+            await legacy.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE sales_invoice_details SET discount_amount = 0.003450, discount_pct = 1.15, vat_amount = 0.05 WHERE id = {lineId}"
+            );
+            await legacy.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE sales_invoice_detail_taxes SET taxable_base = 0.30, tax_amount = 0.05 WHERE sales_invoice_detail_id = {lineId} AND tax_code = '2'"
+            );
+            await legacy.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE sales_invoices SET authorized_subtotal = 0.30, authorized_total_discount = 0.00, authorized_total_tax = 0.05, authorized_grand_total = 0.35 WHERE id = {invoiceId}"
+            );
+        }
+
+        await using var readDb = CreateContext();
+        var reader = new SalesInvoiceRepository(readDb, new FixedCurrentCompany(_companyId));
+        var historic = (await reader.GetByIdAsync(_tenantId, invoiceId))!;
+        var line = historic.Lines.Single();
+
+        line.DiscountAmount.Should().Be(0.003450m);
+        line.TaxableBase.Should().Be(0.30m, "la base sale de la fila de IVA persistida, no de un recálculo");
+        line.VatAmount.Should().Be(0.05m);
+        line.LineSubtotalRounded.Should().Be(0.303450m);
+        line.TaxInclusiveTotal.Should().Be(0.35m);
+        (historic.Subtotal, historic.TotalDiscount, historic.TotalTax, historic.GrandTotal)
+            .Should().Be((0.30m, 0.00m, 0.05m, 0.35m));
+        readDb.ChangeTracker.HasChanges().Should().BeFalse("consultar un documento histórico no lo modifica");
+        var recalculate = () => historic.RecalculateFiscalAmounts(SalesTestFiscalScale.Maximum);
+        recalculate.Should().Throw<ERP.Domain.Exceptions.DomainRuleViolationException>();
     }
 
     private sealed class FixedCurrentTenant(Guid tenantId) : ICurrentTenant

@@ -4,6 +4,7 @@ using ERP.Domain.MasterData.Entities;
 using ERP.Domain.Modules.Caja.Entities;
 using ERP.Domain.Modules.Company.Entities;
 using ERP.Domain.Modules.Company.Enums;
+using ERP.Domain.Common;
 using ERP.Domain.Modules.Sales.Entities;
 using ERP.Domain.Modules.Sales.Enums;
 using ERP.Domain.Modules.Sales.ValueObjects;
@@ -214,7 +215,8 @@ public sealed class SalesReturnRepositoryTests : IAsyncLifetime
             vatCode: "0",
             uomCode: "UNIT"
         );
-        inv.ReplaceLines(new[] { line }, _createdBy);
+        line.ApplyTaxes(line.VatCode, 0m, null, line.IceCode, 0m, null);
+        inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, _createdBy);
 
         var payment = SalesInvoicePayment.Create(
             inv.Id,
@@ -231,6 +233,7 @@ public sealed class SalesReturnRepositoryTests : IAsyncLifetime
         db.SalesInvoices.Add(inv);
         await db.SaveChangesAsync();
 
+        _seededLines[line.Id] = line;
         return (inv.Id, line.Id);
     }
 
@@ -249,25 +252,22 @@ public sealed class SalesReturnRepositoryTests : IAsyncLifetime
             _createdBy
         );
 
-    private static SalesReturnDetail BuildLine(
+    /// <summary>Líneas de factura sembradas (calculadas por el documento), origen de las devoluciones.</summary>
+    private readonly Dictionary<Guid, SalesInvoiceDetail> _seededLines = new();
+
+    /// <summary>Línea devuelta de la línea sembrada; el precio sale de la línea original.</summary>
+    private SalesReturnDetail BuildLine(
         Guid returnId,
         Guid tenantId,
         Guid originalInvoiceDetailId,
         decimal quantity,
         decimal unitPrice = 10m
-    ) =>
-        SalesReturnDetail.Create(
-            returnId,
-            tenantId,
-            originalInvoiceDetailId,
-            "Producto Test",
-            quantity,
-            unitPrice,
-            discountPct: 0m,
-            vatCode: "0",
-            vatRate: 0m,
-            uomCode: "UNIT"
-        );
+    )
+    {
+        var original = _seededLines[originalInvoiceDetailId];
+        original.UnitPrice.Should().Be(unitPrice);
+        return SalesTestReturnLines.Return(returnId, tenantId, original, quantity);
+    }
 
     // ── CRUD / persistencia del agregado completo ────────────────────
 
@@ -367,20 +367,20 @@ public sealed class SalesReturnRepositoryTests : IAsyncLifetime
     // ── GetReturnedQuantityByInvoiceDetailAsync ───────────────────────
 
     [Fact]
-    public async Task GetReturnedQuantityByInvoiceDetailAsync_sin_devoluciones_retorna_cero()
+    public async Task GetReturnedBalanceByInvoiceDetailAsync_sin_devoluciones_retorna_cero()
     {
         var (_, lineId) = await SeedAuthorizedInvoiceAsync("RET-QTY-001");
 
         await using var db = CreateContext();
         var repo = new SalesReturnRepository(db, new FixedCurrentCompany(_companyId));
 
-        var qty = await repo.GetReturnedQuantityByInvoiceDetailAsync(_tenantId, lineId);
+        var returned = await repo.GetReturnedBalanceByInvoiceDetailAsync(_tenantId, lineId);
 
-        qty.Should().Be(0m);
+        returned.HasSameAmounts(FiscalLineBalance.None).Should().BeTrue();
     }
 
     [Fact]
-    public async Task GetReturnedQuantityByInvoiceDetailAsync_suma_solo_devoluciones_autorizadas()
+    public async Task GetReturnedBalanceByInvoiceDetailAsync_suma_solo_devoluciones_autorizadas()
     {
         var (invoiceId, lineId) = await SeedAuthorizedInvoiceAsync(
             "RET-QTY-002",
@@ -419,13 +419,85 @@ public sealed class SalesReturnRepositoryTests : IAsyncLifetime
         await repo.AddAsync(draft);
         await repo.SaveChangesAsync();
 
-        var qty = await repo.GetReturnedQuantityByInvoiceDetailAsync(_tenantId, lineId);
+        var returned = await repo.GetReturnedBalanceByInvoiceDetailAsync(_tenantId, lineId);
 
-        qty.Should().Be(2m);
+        returned.Quantity.Should().Be(2m);
+        returned.TaxableBase.Should().Be(20m);
+        returned.DiscountAmount.Should().Be(0m);
+        returned.Taxes.Should().ContainSingle(t => t.TaxCode == "2" && t.Amount == 0m);
     }
 
     [Fact]
-    public async Task GetReturnedQuantityByInvoiceDetailAsync_ignora_devoluciones_canceladas()
+    public async Task GetReturnedBalanceByInvoiceDetailAsync_conserva_la_base_persistida_y_liquida_el_saldo_exacto()
+    {
+        // ADR-053 §15 — precio 0.333333 × 3 → base original 1.00. Dos devoluciones autorizadas
+        // persisten 0.33 y 0.34 (taxable_base numeric(18,2)); la tercera, calculada desde el saldo
+        // leído de PostgreSQL, liquida exactamente 0.33 (Σ = 1.00, nunca 0.99).
+        var (invoiceId, lineId) = await SeedAuthorizedInvoiceAsync(
+            "RET-BAL-001",
+            quantity: 3m,
+            unitPrice: 0.333333m
+        );
+        var original = _seededLines[lineId];
+        original.TaxableBase.Should().Be(1.00m);
+
+        foreach (var (number, expectedBase) in new[] { ("DEV-BAL-001", 0.33m), ("DEV-BAL-002", 0.34m) })
+        {
+            await using var db = CreateContext();
+            var repo = new SalesReturnRepository(db, new FixedCurrentCompany(_companyId));
+            var alreadyReturned = await repo.GetReturnedBalanceByInvoiceDetailAsync(_tenantId, lineId);
+            var salesReturn = BuildDraftReturn(invoiceId, number);
+            var line = SalesReturnDetail.Create(
+                salesReturn.Id,
+                _tenantId,
+                original,
+                alreadyReturned,
+                1m,
+                SalesTestFiscalScale.Maximum.QuantityDecimals
+            );
+            line.TaxableBase.Should().Be(expectedBase);
+            salesReturn.AddLine(line, _createdBy);
+            salesReturn.AddRefundAllocation(
+                SalesReturnRefundAllocation.Create(
+                    salesReturn.Id,
+                    _tenantId,
+                    SalesReturnRefundMethod.Cash,
+                    salesReturn.GrandTotal
+                ),
+                _createdBy
+            );
+            salesReturn.Authorize(_createdBy);
+            await repo.AddAsync(salesReturn);
+            await repo.SaveChangesAsync();
+        }
+
+        await using var verifyDb = CreateContext();
+        var verifyRepo = new SalesReturnRepository(verifyDb, new FixedCurrentCompany(_companyId));
+        var returned = await verifyRepo.GetReturnedBalanceByInvoiceDetailAsync(_tenantId, lineId);
+        returned.Quantity.Should().Be(2m);
+        returned.TaxableBase.Should().Be(0.67m);
+
+        var last = SalesReturnDetail.Create(
+            Guid.NewGuid(),
+            _tenantId,
+            original,
+            returned,
+            1m,
+            SalesTestFiscalScale.Maximum.QuantityDecimals
+        );
+        last.TaxableBase.Should().Be(0.33m);
+        returned.Plus(last.FiscalBalance).HasSameAmounts(original.FiscalBalance).Should().BeTrue();
+
+        var persisted = await verifyDb
+            .SalesReturnDetails.AsNoTracking()
+            .Where(d => d.OriginalInvoiceDetailId == lineId)
+            .Select(d => d.TaxableBase)
+            .ToListAsync();
+        persisted.Should().BeEquivalentTo(new[] { 0.33m, 0.34m });
+    }
+
+    [Fact]
+    public async Task GetReturnedBalanceByInvoiceDetailAsync_ignora_devoluciones_canceladas()
     {
         var (invoiceId, lineId) = await SeedAuthorizedInvoiceAsync(
             "RET-QTY-003",
@@ -446,9 +518,118 @@ public sealed class SalesReturnRepositoryTests : IAsyncLifetime
         await repo.AddAsync(cancelled);
         await repo.SaveChangesAsync();
 
-        var qty = await repo.GetReturnedQuantityByInvoiceDetailAsync(_tenantId, lineId);
+        var returned = await repo.GetReturnedBalanceByInvoiceDetailAsync(_tenantId, lineId);
 
-        qty.Should().Be(0m);
+        returned.HasSameAmounts(FiscalLineBalance.None).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Devolucion_historica_conserva_sus_importes_persistidos_y_el_saldo_parte_de_ellos()
+    {
+        // Fixture controlado (solo en el PostgreSQL efímero): una devolución autorizada cuya base fue
+        // persistida por un cálculo anterior (0.68 en vez de la asignación vigente 0.67). Se lee sin
+        // recalcular y el saldo pendiente parte de lo persistido: la última devolución liquida 0.33.
+        var (invoiceId, lineId) = await SeedAuthorizedInvoiceAsync(
+            "RET-HIST-001",
+            quantity: 3m,
+            unitPrice: 0.335m
+        );
+        var original = _seededLines[lineId];
+        original.TaxableBase.Should().Be(1.01m);
+
+        Guid historicalId;
+        decimal authorizedGrandTotal;
+        await using (var db = CreateContext())
+        {
+            var repo = new SalesReturnRepository(db, new FixedCurrentCompany(_companyId));
+            var historical = BuildDraftReturn(invoiceId, "DEV-HIST-001");
+            historical.AddLine(BuildLine(historical.Id, _tenantId, lineId, 2m, 0.335m), _createdBy);
+            historical.AddRefundAllocation(
+                SalesReturnRefundAllocation.Create(
+                    historical.Id,
+                    _tenantId,
+                    SalesReturnRefundMethod.Cash,
+                    historical.GrandTotal
+                ),
+                _createdBy
+            );
+            historical.Authorize(_createdBy);
+            await repo.AddAsync(historical);
+            await repo.SaveChangesAsync();
+            historicalId = historical.Id;
+            authorizedGrandTotal = historical.AuthorizedGrandTotal!.Value;
+        }
+        await using (var db = CreateContext())
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE sales_return_details SET taxable_base = 0.68 WHERE return_id = {historicalId}"
+            );
+
+        await using var verifyDb = CreateContext();
+        var verifyRepo = new SalesReturnRepository(verifyDb, new FixedCurrentCompany(_companyId));
+        var loaded = await verifyRepo.GetByIdAsync(_tenantId, historicalId);
+        loaded!.Lines.Single().TaxableBase.Should().Be(0.68m, "lo persistido no se recalcula");
+        loaded.GrandTotal.Should().Be(authorizedGrandTotal, "la cabecera autorizada conserva su foto");
+
+        var returned = await verifyRepo.GetReturnedBalanceByInvoiceDetailAsync(_tenantId, lineId);
+        returned.TaxableBase.Should().Be(0.68m);
+        var last = SalesReturnDetail.Create(
+            Guid.NewGuid(),
+            _tenantId,
+            original,
+            returned,
+            1m,
+            SalesTestFiscalScale.Maximum.QuantityDecimals
+        );
+        last.TaxableBase.Should().Be(0.33m);
+    }
+
+    [Fact]
+    public async Task Descuento_historico_de_seis_decimales_se_conserva_y_se_liquida_exacto()
+    {
+        // Fixture controlado (solo PostgreSQL efímero): factura histórica cuyo descuento persistido
+        // tiene 6 decimales (cálculo anterior a ADR-053). Las devoluciones parciales asignan r2 del
+        // saldo y la última liquida el saldo exacto: Σ descuentos devueltos = 0.004567, sin pérdida.
+        var (invoiceId, lineId) = await SeedAuthorizedInvoiceAsync("RET-HIST-DISC", quantity: 3m, unitPrice: 10m);
+        await using (var db = CreateContext())
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE sales_invoice_details SET discount_amount = 0.004567 WHERE id = {lineId}"
+            );
+
+        SalesInvoiceDetail original;
+        await using (var db = CreateContext())
+            original = await db.SalesInvoiceDetails.AsNoTracking().Include(d => d.Taxes).SingleAsync(d => d.Id == lineId);
+        original.DiscountAmount.Should().Be(0.004567m);
+
+        foreach (var number in new[] { "DEV-HD-1", "DEV-HD-2", "DEV-HD-3" })
+        {
+            await using var db = CreateContext();
+            var repo = new SalesReturnRepository(db, new FixedCurrentCompany(_companyId));
+            var returned = await repo.GetReturnedBalanceByInvoiceDetailAsync(_tenantId, lineId);
+            var salesReturn = BuildDraftReturn(invoiceId, number);
+            salesReturn.AddLine(
+                SalesReturnDetail.Create(salesReturn.Id, _tenantId, original, returned, 1m,
+                    SalesTestFiscalScale.Maximum.QuantityDecimals),
+                _createdBy
+            );
+            salesReturn.AddRefundAllocation(
+                SalesReturnRefundAllocation.Create(salesReturn.Id, _tenantId, SalesReturnRefundMethod.Cash, salesReturn.GrandTotal),
+                _createdBy
+            );
+            salesReturn.Authorize(_createdBy);
+            await repo.AddAsync(salesReturn);
+            await repo.SaveChangesAsync();
+        }
+
+        await using var verifyDb = CreateContext();
+        var discounts = await verifyDb.SalesReturnDetails.AsNoTracking()
+            .Where(d => d.OriginalInvoiceDetailId == lineId)
+            .OrderBy(d => d.DiscountAmount)
+            .Select(d => d.DiscountAmount)
+            .ToListAsync();
+        discounts.Should().Equal(0m, 0m, 0.004567m);
+        var total = await new SalesReturnRepository(verifyDb, new FixedCurrentCompany(_companyId))
+            .GetReturnedBalanceByInvoiceDetailAsync(_tenantId, lineId);
+        total.HasSameAmounts(original.FiscalBalance).Should().BeTrue("lo devuelto reproduce exactamente la línea original");
     }
 
     // ── AcquireReturnLockAsync — advisory lock por factura ────────────

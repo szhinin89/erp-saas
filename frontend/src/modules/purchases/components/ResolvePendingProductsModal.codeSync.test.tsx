@@ -6,7 +6,8 @@ import { ResolvePendingProductsModal } from "./ResolvePendingProductsModal";
 import type { ItemCodeConflict } from "../../items/facades/itemLookupFacade";
 
 const mocks = vi.hoisted(() => ({ lookup: vi.fn(), resolve: vi.fn() }));
-vi.mock("../../items/facades/itemLookupFacade", () => ({
+vi.mock("../../items/facades/itemLookupFacade", async () => ({
+  useSaleUnitPriceQuotes: (await import("../test/fakeSaleQuote")).fakeUseSaleUnitPriceQuotes,
   itemLookupFacade: { codeConflicts: mocks.lookup, refreshCodeConflicts: vi.fn() },
   codeConflictRevision: () => 0, subscribeCodeConflicts: () => () => undefined,
 }));
@@ -18,7 +19,7 @@ vi.mock("../../../i18n/i18n", () => ({ useI18n: () => ({ t: (key: string, p?: un
 vi.mock("../../../components/items/ItemEditorModal/useItemCreationCatalogs", () => ({ useItemCreationCatalogs: () => ({
   barcodeTypeOptions: [], itemTypeOptions: [{ id: "type", name: "Producto" }], brandOptions: [{ id: "brand", name: "Marca" }],
   categoryOptions: [{ id: "category", name: "Categoria" }], uomOptions: [{ code: "19", name: "Unidad" }],
-  vatRateOptions: [{ code: "0", name: "IVA 0", percentage: 0 }], vatRateByCode: new Map(), iceRateOptions: [],
+  vatRateOptions: [{ code: "0", name: "IVA 0", percentage: 0 }], vatRateByCode: new Map(), iceRateOptions: [], iceRatesState: { data: [] },
 }) }));
 const deferred = () => { let resolve!: (value: ItemCodeConflict[]) => void; let reject!: (reason: Error) => void;
   const promise = new Promise<ItemCodeConflict[]>((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; };

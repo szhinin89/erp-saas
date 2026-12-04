@@ -1,4 +1,5 @@
 import { collectSalesLineIssues, type SalesLineIssue } from "../utils/salesLineIssues";
+import type { SalesOrderCalculatedLineDto } from "../orders/api/salesOrderService";
 import type { SalesInvoiceDetailDto } from "../api/salesService";
 import type { SalesLineFormValues } from "../schemas/salesInvoiceSchema";
 import type { WarehouseDto } from "../../inventory/facades/warehouseLookupFacade";
@@ -14,8 +15,8 @@ interface SalesInvoiceLinesGridProps {
   /** Filas sin edición comercial, conservando los avisos de validación del borrador. */
   commercialLocked?: boolean;
   vatLabel: (code: string) => string;
-  vatRates?: Record<string, number>;
-  iceRates?: Record<string, number>;
+  /** ADR-053 — importes oficiales por línea calculados por el servidor, en el orden de `lines`. */
+  calculatedLines?: (SalesOrderCalculatedLineDto | null)[];
   warehouses: WarehouseDto[];
   selectedWarehouseId: string;
   onUpdate: (key: number, field: string, value: unknown) => void;
@@ -52,8 +53,7 @@ export function SalesInvoiceLinesGrid({
   readOnly,
   commercialLocked = false,
   vatLabel,
-  vatRates,
-  iceRates,
+  calculatedLines,
   warehouses,
   selectedWarehouseId,
   onUpdate,
@@ -107,8 +107,7 @@ export function SalesInvoiceLinesGrid({
           disabled={disabled || commercialLocked}
           readOnly={readOnly}
           vatLabel={vatLabel(l.vatCode)}
-          vatRates={vatRates}
-          iceRates={iceRates}
+          calculatedLine={calculatedLines?.[idx] ?? null}
           warehouses={warehouses}
           selectedWarehouseId={selectedWarehouseId}
           onUpdate={onUpdate}

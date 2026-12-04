@@ -121,12 +121,15 @@ public sealed class SalesInvoice : AuditableEntity, ITenantScopedEntity, ICompan
     public bool IsPaymentScheduleManual { get; private set; }
 
     // ── Calculated (NOT persisted) ──────────────────────────────────
-    // SALES-INVOICE-ROUNDING-SUBTOTAL-GRANDTOTAL-01 (Fase 6A) — LineSubtotalRounded (no
-    // LineSubtotal crudo) para que Subtotal (Draft, en vivo) use el mismo criterio de redondeo
-    // por línea que GrandTotal/TaxInclusiveTotal — ver comentario de
-    // SalesInvoiceDetail.LineSubtotalRounded para la justificación completa.
+    // ADR-053 — totales del borrador = sumas de los importes definitivos de sus líneas, que calcula
+    // únicamente SalesInvoiceDetail.CalculateDocument (impuestos consolidados por documento y
+    // repartidos sin residuo: Σ líneas = cabecera). TotalTax = IVA + ICE; el IRBPNR se informa aparte
+    // (TotalIrbpnr) y forma parte de GrandTotal — mismo significado que AuthorizedTotalTax persistido.
     public decimal Subtotal => AuthorizedSubtotal ?? _lines.Sum(l => l.LineSubtotalRounded);
     public decimal TotalDiscount => AuthorizedTotalDiscount ?? _lines.Sum(l => l.DiscountAmount);
+
+    /// <summary>ADR-053 etapa 5 — total sin impuestos (Σ precio total sin impuestos de las líneas).</summary>
+    public decimal TotalWithoutTaxes => Subtotal - TotalDiscount;
     public decimal TotalIce => _lines.Sum(l => l.IceAmount);
     public decimal TotalVat => _lines.Sum(l => l.VatAmount);
 
@@ -257,7 +260,15 @@ public sealed class SalesInvoice : AuditableEntity, ITenantScopedEntity, ICompan
     }
 
     // ── Lines ───────────────────────────────────────────────────────
-    public void ReplaceLines(IEnumerable<SalesInvoiceDetail> lines, Guid updatedBy)
+    /// <summary>
+    /// Reemplaza las líneas del borrador (con su configuración tributaria ya aplicada) y recalcula
+    /// el documento completo (ADR-053).
+    /// </summary>
+    public void ReplaceLines(
+        IEnumerable<SalesInvoiceDetail> lines,
+        FiscalOperationalScale scale,
+        Guid updatedBy
+    )
     {
         EnsureDraft();
         _lines.Clear();
@@ -267,8 +278,23 @@ public sealed class SalesInvoice : AuditableEntity, ITenantScopedEntity, ICompan
             line.SetSortOrder(order++);
             _lines.Add(line);
         }
+        CalculateFiscalAmounts(scale);
         SetUpdated(updatedBy);
     }
+
+    /// <summary>
+    /// ADR-053 — recalcula los importes del borrador después de actualizar la configuración
+    /// tributaria de sus líneas (p. ej. tarifas del catálogo vigentes al emitir).
+    /// </summary>
+    public void RecalculateFiscalAmounts(FiscalOperationalScale scale)
+    {
+        EnsureDraft();
+        CalculateFiscalAmounts(scale);
+    }
+
+    /// <summary>Único cálculo del documento: líneas en su orden (SortOrder) con el motor fiscal común.</summary>
+    private void CalculateFiscalAmounts(FiscalOperationalScale scale) =>
+        SalesInvoiceDetail.CalculateDocument(_lines.OrderBy(l => l.SortOrder).ToList(), scale);
 
     /// <summary>
     /// SALES-PRICING-TRACEABILITY-VERSION-07B1: versión de captura vigente — ver
@@ -294,13 +320,14 @@ public sealed class SalesInvoice : AuditableEntity, ITenantScopedEntity, ICompan
         PricingTraceabilityVersion = CurrentPricingTraceabilityVersion;
     }
 
-    public void ApplyGlobalDiscount(decimal pct, Guid updatedBy)
+    public void ApplyGlobalDiscount(decimal pct, FiscalOperationalScale scale, Guid updatedBy)
     {
         EnsureDraft();
         if (pct is < 0 or > 100)
             throw new ArgumentException("El descuento debe estar entre 0 y 100.", nameof(pct));
         foreach (var line in _lines)
-            line.ApplyDiscount(pct);
+            line.SetDiscountPct(pct);
+        CalculateFiscalAmounts(scale);
         SetUpdated(updatedBy);
     }
 
@@ -524,6 +551,12 @@ public sealed class SalesInvoice : AuditableEntity, ITenantScopedEntity, ICompan
                     $"El producto '{line.Description}' no tiene un código de IVA configurado. Ve al maestro de productos y asigna una tarifa de IVA antes de venderlo."
                 );
         }
+
+        // ADR-053: los importes emitidos son exactamente los del último cálculo del documento.
+        if (_lines.Any(l => l.RequiresCalculation))
+            throw new InvalidOperationException(
+                "Invariante violada: la factura tiene líneas con configuración tributaria o descuento sin recalcular."
+            );
 
         foreach (var line in _lines)
             line.Freeze();

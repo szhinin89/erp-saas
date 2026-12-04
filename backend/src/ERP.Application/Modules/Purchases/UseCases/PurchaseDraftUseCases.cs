@@ -944,9 +944,7 @@ public sealed class CreatePurchaseDraftHandler
 
                     if (string.IsNullOrWhiteSpace(vatCode))
                         vatCode = item.TaxConfig.PurchaseVatCode ?? vatCode;
-                    // TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.2/Fase 3) — ICE se resuelve desde
-                    // ItemSpecialTaxConfiguration, no desde TaxConfig.ExciseTaxCode (legacy
-                    // compatibility mirror, ya no se lee para decisiones nuevas).
+                    // ADR-032 — ICE: fuente única ItemSpecialTaxConfiguration.
                     if (string.IsNullOrWhiteSpace(iceCode))
                         iceCode = item
                             .SpecialTaxConfigurations.FirstOrDefault(c =>
@@ -1386,9 +1384,7 @@ public sealed class UpdatePurchaseDraftHandler
 
                     if (string.IsNullOrWhiteSpace(vatCode))
                         vatCode = item.TaxConfig.PurchaseVatCode ?? vatCode;
-                    // TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.2/Fase 3) — ICE se resuelve desde
-                    // ItemSpecialTaxConfiguration, no desde TaxConfig.ExciseTaxCode (legacy
-                    // compatibility mirror, ya no se lee para decisiones nuevas).
+                    // ADR-032 — ICE: fuente única ItemSpecialTaxConfiguration.
                     if (string.IsNullOrWhiteSpace(iceCode))
                         iceCode = item
                             .SpecialTaxConfigurations.FirstOrDefault(c =>

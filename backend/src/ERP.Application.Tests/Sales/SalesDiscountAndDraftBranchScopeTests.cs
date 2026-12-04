@@ -128,7 +128,8 @@ public sealed class SalesDiscountAndDraftBranchScopeTests
             Mock.Of<ICurrentBranch>(b => b.BranchId == activeBranchId),
             Mock.Of<ICurrentUser>(u => u.UserId == UserId),
             preferences.Object,
-            precision ?? PrecisionPolicyTestDouble.Mock()
+            precision ?? PrecisionPolicyTestDouble.Mock(),
+            Mock.Of<ISriTaxResolver>()
         );
 
         return (handler, inv);

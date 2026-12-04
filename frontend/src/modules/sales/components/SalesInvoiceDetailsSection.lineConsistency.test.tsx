@@ -3,6 +3,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { SalesInvoiceDetailsSection } from "./SalesInvoiceDetailsSection";
+import { fakeServerLine } from "../test/fakeSalesCalculation";
 import type { SalesLineFormValues } from "../schemas/salesInvoiceSchema";
 
 // SALES-RETAIL-READY-01-FIX04 — quantity/price/discount/subtotal deben salir de una única
@@ -59,6 +60,7 @@ function sectionElement(
         selectedWarehouseId=""
         onWarehouseChange={vi.fn()}
         vatRates={{ "0": 0 }}
+        calculatedLines={(lines).map(fakeServerLine)}
       />
     </MemoryRouter>
   );

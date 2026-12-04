@@ -65,7 +65,7 @@ public sealed class CreditNoteXmlBuilderTests
                     Quantity: 2m,
                     UnitPrice: 10m,
                     Discount: 0m,
-                    Subtotal: 20m,
+                    PriceTotalWithoutTax: 20m,
                     Taxes: [new ElectronicDocumentDetailTax("VAT", "2", 20m, 15m, 3m)]
                 ),
             ],

@@ -106,6 +106,18 @@ public sealed class ItemRepository : IItemRepository
             ? []
             : await Scoped(tenantId).Where(x => ids.Contains(x.Id)).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Item>> GetByIdsWithSpecialTaxConfigurationsAsync(
+        IReadOnlyCollection<Guid> ids,
+        Guid tenantId,
+        CancellationToken cancellationToken = default
+    ) =>
+        ids.Count == 0
+            ? []
+            : await Scoped(tenantId)
+                .Include(x => x.SpecialTaxConfigurations)
+                .Where(x => ids.Contains(x.Id))
+                .ToListAsync(cancellationToken);
+
     public async Task<Item?> GetBySkuAsync(
         string sku,
         Guid tenantId,

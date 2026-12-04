@@ -613,7 +613,8 @@ public sealed class SalesElectronicSourceConcurrencyPostgreSqlTests : IAsyncLife
         var line = SalesInvoiceDetail.Create(
             invoice.Id, _tenantId, "Servicio R12", quantity: 2m, unitPrice: 10m, vatCode: "0", uomCode: "UNIT"
         );
-        invoice.ReplaceLines(new[] { line }, _userId);
+        line.ApplyTaxes(line.VatCode, 0m, null, line.IceCode, 0m, null);
+        invoice.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, _userId);
         invoice.ReplacePayments(
             new[] { SalesInvoicePayment.Create(invoice.Id, _tenantId, Guid.NewGuid(), "01", "Efectivo", 20m) },
             _userId
@@ -627,16 +628,13 @@ public sealed class SalesElectronicSourceConcurrencyPostgreSqlTests : IAsyncLife
     private async Task<Guid> SeedAuthorizedReturnAsync(Guid invoiceId, bool authorize = true)
     {
         await using var db = CreateContext();
-        var invoice = await db.SalesInvoices.Include(i => i.Lines).SingleAsync(i => i.Id == invoiceId);
+        var invoice = await db.SalesInvoices.Include(i => i.Lines).ThenInclude(l => l.Taxes).SingleAsync(i => i.Id == invoiceId);
         var number = Interlocked.Increment(ref _sequence);
         var salesReturn = SalesReturn.CreateDraft(
             _tenantId, _companyId, invoiceId, _customerId, $"DEV-{number:D6}", "Devolución R12", _userId
         );
         salesReturn.AddLine(
-            SalesReturnDetail.Create(
-                salesReturn.Id, _tenantId, invoice.Lines[0].Id, "Servicio R12", 1m, 10m,
-                discountPct: 0m, vatCode: "0", vatRate: 0m, uomCode: "UNIT"
-            ),
+            SalesTestReturnLines.Return(salesReturn.Id, _tenantId, invoice.Lines[0], 1m),
             _userId
         );
         if (authorize)

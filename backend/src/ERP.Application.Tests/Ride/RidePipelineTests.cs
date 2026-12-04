@@ -571,7 +571,7 @@ public sealed class RidePipelineTests
                     documentType.ToString(),
                     It.Is<string>(v => v.StartsWith(version + "-a1-")),
                     "unversioned",
-                    "credit-note-layout-3",
+                    "declared-totals-4",
                     RidePipeline.RideSpecificationVersion,
                     It.IsAny<CancellationToken>()
                 ),

@@ -9,6 +9,7 @@ using ERP.Domain.Modules.Company.Enums;
 using ERP.Domain.Modules.Company.Interfaces;
 using ERP.Domain.Modules.ElectronicDocuments.Enums;
 using ERP.Domain.Modules.Purchases;
+using ERP.Domain.Exceptions;
 using ERP.Domain.Modules.Sales.Entities;
 using ERP.Domain.Modules.Sales.Enums;
 using ERP.Domain.Modules.Sales.Interfaces;
@@ -173,7 +174,34 @@ public sealed class SalesInvoiceElectronicDocumentDataProvider : IElectronicDocu
         if (errors.Count > 0)
             return Result<ElectronicDocumentData>.ValidationFailure(string.Join(" ", errors));
 
-        var details = invoice.Lines.Select(BuildDetailLine).ToList();
+        // ADR-053 etapa 5 — importes declarados desde los valores persistidos de cada línea; el
+        // resumen y los totales cuadran por construcción (SalesElectronicDocumentProjection).
+        SalesElectronicDocumentProjection.Projection projection;
+        try
+        {
+            projection = SalesElectronicDocumentProjection.Project(
+                invoice
+                    .Lines.Select(
+                        (line, index) =>
+                            new SalesElectronicDocumentProjection.DeclaredLine(
+                                line.SnapshotSku!,
+                                line.Description,
+                                line.Quantity,
+                                line.UnitPrice,
+                                line.DeclaredFiscalLine(index + 1)
+                            )
+                    )
+                    .ToList(),
+                invoice.TotalWithoutTaxes,
+                invoice.TotalDiscount,
+                invoice.GrandTotal,
+                invoice.CurrencyCode
+            );
+        }
+        catch (DomainRuleViolationException ex)
+        {
+            return Result<ElectronicDocumentData>.FromDomainRule(ex);
+        }
 
         var data = new ElectronicDocumentData(
             Emission: new ElectronicDocumentEmissionContext(
@@ -198,15 +226,9 @@ public sealed class SalesInvoiceElectronicDocumentDataProvider : IElectronicDocu
                 Address: invoice.Customer.Address,
                 Email: invoice.Customer.Email
             ),
-            Details: details,
-            TaxSummary: BuildTaxSummary(details),
-            Totals: new ElectronicDocumentTotals(
-                Subtotal: invoice.Subtotal,
-                TotalDiscount: invoice.TotalDiscount,
-                TotalTax: invoice.TotalTax,
-                GrandTotal: invoice.GrandTotal,
-                CurrencyCode: invoice.CurrencyCode
-            ),
+            Details: projection.Details,
+            TaxSummary: projection.TaxSummary,
+            Totals: projection.Totals,
             Payments: invoice
                 .Payments.Select(p => new ElectronicDocumentPayment(
                     PaymentMethodCode: resolvedPaymentSriCodes[p.Id],
@@ -222,88 +244,6 @@ public sealed class SalesInvoiceElectronicDocumentDataProvider : IElectronicDocu
 
         return Result<ElectronicDocumentData>.Success(data);
     }
-
-    /// <summary>
-    /// TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.5, Subfase 5C) — etiqueta que
-    /// <see cref="ERP.Infrastructure.Services.ElectronicDocuments.SriTaxCategoryCodeResolver"/>
-    /// traduce a código SRI. Mapeo por <c>SriTaxCategoryCodes</c> (Domain), no un literal nuevo.
-    ///
-    /// ELECTRONIC-DOCUMENTS-IRBPNR-CATEGORY-01 (cerrado 2026-08-29, ver ADR-032 §9): el resolver
-    /// ya traduce las tres etiquetas — "VAT"→"2", "ICE"→"3", "IRBPNR"→"5". Una línea con IRBPNR
-    /// genera su nodo &lt;impuesto&gt; en el XML igual que IVA/ICE.
-    /// </summary>
-    private static readonly IReadOnlyDictionary<string, string> ElectronicDocumentTaxLabelByCode =
-        new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            [SriTaxCategoryCodes.Vat] = "VAT",
-            [SriTaxCategoryCodes.Ice] = "ICE",
-            [SriTaxCategoryCodes.Irbpnr] = "IRBPNR",
-        };
-
-    /// <summary>
-    /// TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.5, Subfase 5C) — construye la lista de impuestos de
-    /// línea desde <see cref="SalesInvoiceDetail.Taxes"/> (SalesInvoiceDetailTax, fuente de verdad),
-    /// nunca desde los campos escalares legacy (IceCode/IceRate/IceAmount) — esos quedan como
-    /// legacy compatibility mirror, no se leen aquí para ninguna decisión. Sin impuestos especiales,
-    /// Taxes contiene únicamente la fila de IVA — mismo resultado que antes, byte a byte.
-    /// </summary>
-    /// <summary>
-    /// Orden canónico del nodo &lt;impuesto&gt; por línea (IVA, ICE, IRBPNR, cualquier otro código).
-    /// No se confía en el orden de inserción de <see cref="SalesInvoiceDetail.Taxes"/> — Authorize
-    /// vuelve a sincronizar IVA/ICE (upsert = remove+add), lo que los movería al final de la
-    /// colección sin este orden explícito.
-    /// </summary>
-    private static readonly IReadOnlyDictionary<string, int> ElectronicDocumentTaxSortOrder =
-        new Dictionary<string, int>(StringComparer.Ordinal)
-        {
-            [SriTaxCategoryCodes.Vat] = 0,
-            [SriTaxCategoryCodes.Ice] = 1,
-            [SriTaxCategoryCodes.Irbpnr] = 2,
-        };
-
-    private static ElectronicDocumentDetailLine BuildDetailLine(SalesInvoiceDetail line)
-    {
-        var taxes = line
-            .Taxes.OrderBy(t =>
-                ElectronicDocumentTaxSortOrder.TryGetValue(t.TaxCode, out var order)
-                    ? order
-                    : int.MaxValue
-            )
-            .Select(t => new ElectronicDocumentDetailTax(
-                ElectronicDocumentTaxLabelByCode.TryGetValue(t.TaxCode, out var label)
-                    ? label
-                    : t.TaxCode,
-                t.TaxRateCode,
-                t.TaxableBase,
-                t.Rate ?? 0m,
-                t.TaxAmount
-            ))
-            .ToList();
-
-        return new ElectronicDocumentDetailLine(
-            Code: line.SnapshotSku!,
-            Description: line.Description,
-            Quantity: line.Quantity,
-            UnitPrice: line.UnitPrice,
-            Discount: line.DiscountAmount,
-            Subtotal: line.LineSubtotal,
-            Taxes: taxes
-        );
-    }
-
-    private static IReadOnlyList<ElectronicDocumentTaxSummary> BuildTaxSummary(
-        IReadOnlyList<ElectronicDocumentDetailLine> details
-    ) =>
-        details
-            .SelectMany(d => d.Taxes)
-            .GroupBy(t => (t.TaxCode, t.TaxPercentageCode))
-            .Select(g => new ElectronicDocumentTaxSummary(
-                g.Key.TaxCode,
-                g.Key.TaxPercentageCode,
-                g.Sum(t => t.TaxableBase),
-                g.Sum(t => t.TaxAmount)
-            ))
-            .ToList();
 
     /// <summary>
     /// El secuencial ya fue capturado y congelado en <see cref="SalesInvoice.InvoiceNumber"/>

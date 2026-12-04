@@ -17803,6 +17803,10 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("snapshot_sku");
 
+                    b.Property<decimal>("TaxableBase")
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("taxable_base");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
@@ -23196,11 +23200,6 @@ namespace ERP.Infrastructure.Migrations
                         {
                             b1.Property<Guid>("ItemId")
                                 .HasColumnType("uuid");
-
-                            b1.Property<string>("ExciseTaxCode")
-                                .HasMaxLength(10)
-                                .HasColumnType("character varying(10)")
-                                .HasColumnName("excise_tax_code");
 
                             b1.Property<string>("PurchaseVatCode")
                                 .HasMaxLength(10)

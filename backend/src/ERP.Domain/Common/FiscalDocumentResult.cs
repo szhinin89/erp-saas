@@ -70,3 +70,10 @@ public sealed record FiscalTaxGroupResult(
     decimal TaxableBase,
     decimal Amount
 );
+
+/// <summary>
+/// ADR-053 etapa 7 — precio unitario sin impuestos derivado de un total objetivo y el resultado
+/// oficial que produce. <see cref="Representable"/> es falso cuando, con la escala de precio de la
+/// política, ningún precio de esa derivación reproduce exactamente el objetivo.
+/// </summary>
+public sealed record FiscalUnitPriceQuote(decimal UnitPrice, FiscalDocumentResult Result, bool Representable);

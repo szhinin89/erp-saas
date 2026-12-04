@@ -1,6 +1,10 @@
 # Project Status
 
-## CI-1261 — B-PREC-round-helper en `SriTaxCalculator`: CORREGIDO localmente, pendiente de nuevo CI (2026-11-30)
+## CI-1261 — B-PREC-round-helper en `SriTaxCalculator`: CLOSED, CI #1262 SUCCESS (2026-11-30)
+
+**Cierre:** [CI #1262 SUCCESS](https://github.com/szhinin89/erp-saas/actions/runs/46504333511) sobre
+`b446edd7f565ccd97098192682ae234bf5174f9f`, verificado por el propietario en GitHub; cierre del correctivo y de la
+etapa 1 de ADR-053 aprobado. Evidencia original debajo.
 
 **CI #1261 FAILURE** ([ejecución](https://github.com/szhinin89/erp-saas/actions/runs/46271733712)) sobre
 `2150c35960b389740a2c689270da4b105e640302` (etapa 1 de ADR-053), confirmado por el propietario en GitHub:
@@ -18,7 +22,135 @@ precisa ahora que ambos controles son obligatorios y complementarios.
 `ERP.Application.Tests` Purchases 521/521; `ERP.Architecture.Tests` relacionadas 18/18; `git diff --check` OK.
 Commit local sin push; **pendiente de nuevo CI**.
 
-## SALES-PRICE-TAX-ROUNDING-CONSISTENCY-01 — ADR-053 APROBADO (arquitectura); etapa 1 (motor de dominio) IMPLEMENTADA, gate aprobado, pendiente de validación CI (2026-11-29)
+## SALES-PRICE-TAX-ROUNDING-CONSISTENCY-01 — ADR-053 APROBADO (arquitectura); etapa 1 CLOSED (CI #1262 SUCCESS); etapas 2, 4, 5 y 6 implementadas y validadas localmente; etapa 7 (Productos, Pricing, buscador y frontend) con corrección final y cierre técnico local, pendiente de aprobación (2026-12-03)
+
+**Integración secuencial sin publicar:** etapas 2, 4, 5, 6 y 7 permanecen en el árbol de trabajo, sin staging ni
+commit; pendientes de publicación y de validación fiscal integral; ADR-053 abierto. **Etapa 7** (detalle en
+[ADR-053 §18](docs/decisions/ADR-053-sales-fiscal-calculation-engine.md#18-etapa-7-productos-pricing-buscador-y-frontend-2026-12-01)):
+cotización oficial de una unidad para Productos y buscador (`SalesUnitPriceQuoter`) y cálculo de la factura en
+edición en el servidor (`POST /sales/calculate`); eliminadas las fórmulas fiscales del frontend de Productos y
+Facturación y `Compute` del buscador; precio final no representable informado explícitamente.
+**Validación local etapa 7 (2026-12-03):** `ERP.Domain.Tests` Sales/Common/Purchases/Items 676/676 (nueva
+`SriTaxCalculatorUnitPriceQuoteTests`: 2.80 → 2.4348 a 4 decimales; 2.43/2.79 no representable a 2);
+`ERP.Application.Tests` Sales/Items/Pricing/ElectronicDocuments/Ride 1082/1082; `ERP.Infrastructure.Tests` sobre
+PostgreSQL (Ventas, Ítems) 91/91; `ERP.API.Tests` Ventas/Ítems/Caja/contrato 717/721 — las 4 fallas eran el
+inventario OpenAPI (dos operaciones nuevas), ya actualizado; **su repetición queda pendiente** porque Docker no estaba
+disponible; nueva prueba API Productos → buscador → cálculo → pedido → factura (0.12; dos líneas 0.23) superada;
+`ERP.Architecture.Tests` 173/173 (alcance de empresa de la cotización); frontend `tsc -b`, eslint, build y vitest
+Ventas/Productos/hooks 973/973; `npm run architecture:check` 199/199; `check-architecture-guardrails.ps1` OK (techos
+PR-7 respetados sin elevarlos); `git diff --check` y validación documental OK.
+**Corrección final etapa 7 (2026-12-03):** alta de productos desde la recepción de Compras cotizada por el servidor
+(una solicitud por lote; sin cotización vigente «Aplicar» queda bloqueado); `netFromGross`/`grossFromNet`/
+`salePriceFromGross` eliminadas; contrato de cotización multilínea con `totalTax` del motor (el cliente ya no suma
+impuestos); inverso con búsqueda de precios vecinos por el motor. Validación: `ERP.Domain.Tests` Common 118/118
+(vecinos IVA/ICE %/ICE específico; no alcanzables IRBPNR/ICE 75 %); `ERP.Application.Tests` Sales/Items 484/484;
+`ERP.Architecture.Tests` 173/173; `ERP.API.Tests` OpenAPI + cálculo 116/116 sobre PostgreSQL desechable (566
+operaciones; nueva prueba: 403 sin permiso, validaciones, ítem de otra empresa → 404 y huella sin efectos); frontend
+`tsc -b`, eslint, build y vitest Compras/Productos/lib/hooks 1185/1185 (incluye bloqueo con cotización calculando o en
+error); `npm run architecture:check` PASS y `check-architecture-guardrails.ps1` OK; `git diff --check` OK.
+**Configuración tributaria de productos (2026-12-03, autorizada sobre Items/ADR-032):** ICE e IRBPNR se configuran
+desde Productos, el editor rápido y el alta desde Compras en la fuente única `ItemSpecialTaxConfiguration` (antes se
+escribía el espejo `ExciseTaxCode`, que nadie leía); validación contra el catálogo SRI y su cálculo operativo; nuevo
+`GET /catalog/sri-irbpnr-rates`; cotización con la configuración en edición. Validación: `ERP.Domain.Tests` Items/Common
+149/149; `ERP.Application.Tests` Items/Sales/Purchases/InitialLoad/Catalog 1320/1320; `ERP.Infrastructure.Tests` Compras,
+Carga inicial e Ítems sobre PostgreSQL 95/95; `ERP.API.Tests` OpenAPI 114/114 (567 operaciones), Pedidos 24/24 y
+cálculo/Productos→Factura 3/3 sobre PostgreSQL (ICE 150 % + IRBPNR → 2.90; edición a ICE específico → 1.18; rechazo de
+configuraciones no operables); `ERP.Architecture.Tests` 173/173; frontend `tsc -b`, eslint, build y vitest
+Productos/Ítems/Compras/lib/i18n 1175/1175 + editor rápido 38/38; ambos gates OK (retirada la excepción PR-7 de
+`ItemEditorForm.tsx`, 422 líneas).
+**Deuda estructural y responsabilidad de empresa (2026-12-04, autorizado):** eliminada `excise_tax_code` de la baseline,
+Designer, snapshot, mapeo EF y dominio (sin valores en ninguna base local; `has-pending-model-changes` limpio);
+responsabilidad ICE/IRBPNR administrada desde Datos de la empresa → Fiscal/Tributario
+(`GET/PUT /companies/profile/special-tax-responsibilities`, `erp.companies.view`/`update`, auditada en
+`ConfigurationChangeLog`, sin habilitación por defecto); catálogo SRI revisado sin defectos demostrados (ICE
+específicas seleccionables requieren base física por producto: pendiente estructural; IRBPNR 0,02 verificado en
+fuente oficial). Validación: `ERP.Domain.Tests` Items 32/32; `ERP.Application.Tests` Items/Compras 585/585;
+`ERP.Infrastructure.Tests` sobre PostgreSQL (instalación inicial con baseline, catálogos, Ítems, Compras) 48/48;
+`ERP.API.Tests` OpenAPI 114/114 (569 operaciones), responsabilidad/Productos→Factura/cálculos/Pedidos 28/28;
+`ERP.Architecture.Tests` 173/173; frontend `tsc -b`, eslint, build y vitest Configuración/i18n 165/165; ambos gates OK.
+**Criterio matemático definitivo (2026-12-04, opción B autorizada):** `CalculateDocument` conserva la precisión
+exacta (sin redondear base, bruto ni descuento por línea); cada importe del documento es un único redondeo de su
+suma exacta y el detalle es el reparto conjunto determinista ([ADR-053 §19](docs/decisions/ADR-053-sales-fiscal-calculation-engine.md#19-criterio-definitivo-precisión-exacta-y-reparto-conjunto-2026-12-04)).
+2.4348 × IVA 15 %: 1 + 1 → 2.80 y 2.80, total 5.60; 2 + 1 + 1 y 1 + 3 → 11.20; 10 → 28.00. Validación:
+`ERP.Domain.Tests` 1740/1740 (barrido de 12.320 escenarios sobre el motor real); `ERP.Application.Tests`
+Ventas/Comprobantes/RIDE/Contabilidad/Ítems 1250/1250; `ERP.API.Tests` Pedidos/Facturación/Devoluciones 74/74 y
+`ERP.Infrastructure.Tests` persistencia de Ventas, XML, comunicación y contabilidad 126/126 sobre PostgreSQL;
+`ERP.Architecture.Tests` 173/173; ambos gates OK. Pendiente: validación manual del propietario; N5/N6 en la etapa 8.
+**Cierre técnico previo a validación manual (2026-12-04):** los catálogos ICE/IRBPNR informan la operabilidad en venta
+con la regla oficial (`saleOperationalError`); los selectores la muestran, impiden elegir tarifas no operables en
+configuraciones nuevas y conservan la configuración guardada o histórica; Compras crea el producto sin el ICE del XML
+no operable en venta y conserva su importe en la compra; desmarcar ambas responsabilidades guarda una empresa no
+responsable. Alcance futuro en ROADMAP. Nota: el «ICE específico sin valor calcula 0.00» del registro de Pedidos
+(más abajo) queda superado por el rechazo obligatorio ([ADR-053 §18](docs/decisions/ADR-053-sales-fiscal-calculation-engine.md#18-etapa-7-productos-pricing-buscador-y-frontend-2026-12-01)).
+Validación: `ERP.Application.Tests` Items/Catálogo 66/66; `ERP.API.Tests` responsabilidad/Productos→Factura/Pedidos
+26/26; `ERP.Infrastructure.Tests` catálogo ICE y alta desde Compras 4/4; frontend `tsc -b` y vitest
+Compras/Productos/Ítems/Configuración/i18n 1041/1041 + selector 2/2 + responsabilidades 3/3.
+**Pendiente:** reconstrucción de `erp_zh_dev` por el propietario y validación manual en navegador. **Etapa 6** (detalle en
+[ADR-053 §17](docs/decisions/ADR-053-sales-fiscal-calculation-engine.md#17-etapa-6-ride-y-contabilidad-2026-12-01)):
+RIDE de NC con el descuento declarado (antes 0.00 fijo) y totales por tarifa desde el `totalConImpuestos` declarado;
+Contabilidad sin cambios de código (los traductores ya registran los importes oficiales; RC-08 corregido en la etapa
+4), demostrado con asientos reales sobre PostgreSQL y las reglas oficiales.
+**Validación local etapa 6 (2026-12-01):** RIDE Application 87/87 e Infrastructure (incluye golden) 101/101;
+`SalesFiscalXmlDeclarationTests` 14/14 con cuadre factura/NC = XML = RIDE; asientos ADR-053 sobre PostgreSQL con el
+bootstrap oficial 12/12 (contado, crédito, mixto con descuentos de línea y global, ICE porcentual y específico,
+IRBPNR, tarifas 15/5/0, devoluciones totales y sucesivas 0.333333/0.335; Debe = Haber); conjunta Infrastructure
+(Contabilidad de ventas, Ventas, Inventario/costo, anticipos, RIDE) 346/346 y API (anticipos, Caja, devoluciones,
+anulaciones, RIDE, Contabilidad) 424/424; `ERP.Architecture.Tests` 173/173; build `ERP.slnx` 0 errores;
+`npm run architecture:check` 199/199; `check-architecture-guardrails.ps1 -SkipFrontendChunk` OK; `git diff --check`
+y validación documental OK. **Etapa 5 XML (Factura 01 y NC 04):** corregidos RC-06,
+RC-07, RC-13 y RC-14 desde el origen: el XML declara importes persistidos (`SriTaxCalculator.DeclareLine` y
+`Summarize`, proyección única `SalesElectronicDocumentProjection` con cuadre exacto); sin fórmulas en builders ni
+proveedores; XML ya emitidos sin regenerar. Detalle en
+[ADR-053 §16](docs/decisions/ADR-053-sales-fiscal-calculation-engine.md#16-etapa-5-xml-de-factura-y-nota-de-crédito-2026-12-01).
+**Devoluciones validada localmente (2026-12-01):** `erp_zh_dev` reconstruida por el propietario y verificada en solo
+lectura (baseline aplicada, `taxable_base` numeric(18,2), sin migraciones pendientes, catálogos sembrados, API sana);
+pruebas PostgreSQL de descuento histórico de 6 decimales (liquidación exacta) y de rechazo por saldo cambiado sin
+efectos de Kardex, Caja, comprobantes ni outbox.
+**Validación local etapa 5 (2026-12-01):** nueva `SalesFiscalXmlDeclarationTests` 14/14 (dominio → proveedor →
+builder → XSD oficial embebido: 2.4348, dos líneas de 0.10, descuentos de línea y global, fracciones, tarifas, ICE
+porcentual y específico, IRBPNR, NC totales y sucesivas 0.333333/0.335, históricos) y
+`SriTaxCalculatorDeclarationTests`; `ERP.Domain.Tests` Sales/Common/Purchases 640/640; `ERP.Application.Tests`
+Sales/ElectronicDocuments/Ride/Purchases/Communications 1530/1530; `ERP.Infrastructure.Tests` ElectronicDocuments/
+SRI/Communications sobre PostgreSQL 284/284; `ERP.API.Tests` RIDE/ElectronicDocuments/Devoluciones 65/65;
+`ERP.Architecture.Tests` 173/173; build `ERP.slnx` 0 errores; sin cambios de modelo EF; `npm run architecture:check`
+199/199; `check-architecture-guardrails.ps1 -SkipFrontendChunk` OK; `git diff --check` y validación documental OK. **Devoluciones (corrección estructural autorizada
+2026-11-30):** nueva columna `sales_return_details.taxable_base` numeric(18,2) en la baseline única (sin migración
+incremental); regla única `SriTaxCalculator.AllocatePending` (componente = r2(saldo × cantidad devuelta / cantidad
+pendiente); la cantidad pendiente completa liquida el saldo exacto) sobre los importes persistidos de la factura
+menos las devoluciones autorizadas; revalidación componente a componente bajo el lock al autorizar. Eliminadas la
+fórmula propia de la línea devuelta y el prorrateo de ICE/IRBPNR con su `Round2`; corregida la carga de la
+devolución sin sus filas de impuesto. 0.333333 × 3 → 0.33/0.34/0.33 = 1.00; 0.335 × 3 → 1.01; dos líneas de 0.10 →
+IVA 0.03; 2.4348 → 2.80. Detalle y diferencia N5 documentada en
+[ADR-053 §15](docs/decisions/ADR-053-sales-fiscal-calculation-engine.md#15-devoluciones-corrección-estructural-y-regla-única-de-asignación-2026-12-01).
+Sin XML, RIDE, Contabilidad ni frontend; `erp_zh_dev` no reconstruida (pendiente de decisión del propietario).
+**Validación local Devoluciones (2026-12-01):** `ERP.Domain.Tests` Sales/Common/Purchases 631/631 (nuevas
+`SriTaxCalculatorAllocatePendingTests` y `SalesReturnDetailTests` reescrita: contraejemplos, descuento, fracciones,
+tarifas, ICE porcentual y específico, IRBPNR); `ERP.Application.Tests` Sales/Purchases/Communications 1016/1016
+(saldo pendiente, línea repetida, cambio de saldo bajo lock, concurrencia real); `ERP.Infrastructure.Tests` sobre
+PostgreSQL 16 efímero 272/272 + `SalesReturnRepositoryTests` 10/10 (base persistida, liquidación exacta, fixture
+histórico controlado); `ERP.API.Tests` devoluciones 47/47 (nuevo escenario 1.5 × 0.67 → 0.34/0.34/0.33, total
+1.16) y Ventas + anticipos + idempotencia + Caja 217/217; `ERP.Architecture.Tests` 173/173; `dotnet ef migrations
+has-pending-model-changes` sin cambios; `npm run architecture:check` 199/199 y 0 violaciones;
+`check-architecture-guardrails.ps1 -SkipFrontendChunk` OK. Sin suite completa, sin Dashboard, sin staging ni commit.
+
+**Etapa 1 CLOSED (2026-11-30):** CI #1262 SUCCESS sobre `b446edd7f` (incluye el correctivo CI-1261).
+**Etapa 2 reorganizada por el propietario** como unidad secuencial (incompatibilidad con la conciliación DT-2 de
+PEDIDOS-VENTA-V1): **2A Facturación** — `SalesInvoiceDetail.CalculateDocument` (único punto de importes, motor
+`SriTaxCalculator.CalculateDocument`) en crear, editar, descuento global y emisión; eliminadas las fórmulas de
+línea, las del resolutor tributario y su respaldo `?? 0m`; corregido el IRBPNR porcentual desactualizado tras el
+descuento global; **2B Pedidos** — el pedido completo se calcula con el mismo motor y orden de líneas que su
+borrador de factura; vista previa y DT-2 sin cambios de regla; **2C** validación conjunta. Decisiones en
+[ADR-053 §14](docs/decisions/ADR-053-sales-fiscal-calculation-engine.md#14-etapa-2-decisiones-de-implementación).
+Sin cambios de esquema, baseline ni datos; PEDIDOS-VENTA-V1 no se reabre funcionalmente.
+
+**Validación local (2026-11-30):** `ERP.Domain.Tests` Sales/Common/Purchases 621/621 (nueva
+`SalesInvoiceDocumentCalculationTests`: 2.4348 → 2.43 / 0.37 / 2.80; dos líneas de 0.10 → IVA 0.03, total 0.23);
+`ERP.Application.Tests` Sales/Purchases/Communications 1011/1011; `ERP.Infrastructure.Tests` sobre PostgreSQL 16 efímero
+269/269 (persistencia y recuperación del borrador calculado por documento; factura histórica con importes del
+cálculo anterior leída sin recalcular); `ERP.API.Tests` sobre PostgreSQL Sales + idempotencia financiera 181/181
+(nueva prueba pedido → vista previa → factura consolidada); `ERP.Architecture.Tests` 173/173; build `ERP.slnx`
+0 errores; `npm run architecture:check` 199/199 y 0 violaciones nuevas; `check-architecture-guardrails.ps1
+-SkipFrontendChunk` OK. Sin suite completa, sin Dashboard, sin staging ni commit.
 
 **Abierto:** ADR-053 y este trabajo siguen abiertos hasta completar las etapas 2–9 y la validación fiscal; la
 funcionalidad integral no está completada. Etapa 1 aprobada por el propietario y publicada en `2150c3596`;

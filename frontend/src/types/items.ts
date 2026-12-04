@@ -35,8 +35,11 @@ export interface ItemTaxConfigDto {
   saleVatName: string | null;
   purchaseVatCode: string | null;
   purchaseVatName: string | null;
+  /** ICE configurado (ItemSpecialTaxConfiguration activa, ADR-032). */
   exciseTaxCode: string | null;
   exciseTaxName: string | null;
+  /** IRBPNR configurado (ItemSpecialTaxConfiguration activa, ADR-032). */
+  irbpnrCode: string | null;
 }
 
 export interface ItemSaleConfigDto {

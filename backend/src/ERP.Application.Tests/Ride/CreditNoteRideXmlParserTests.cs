@@ -64,7 +64,7 @@ public sealed class CreditNoteRideXmlParserTests
                     Quantity: 2m,
                     UnitPrice: 10m,
                     Discount: 0m,
-                    Subtotal: 20m,
+                    PriceTotalWithoutTax: 20m,
                     Taxes: withIce
                         ?
                         [

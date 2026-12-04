@@ -150,6 +150,7 @@ public sealed class SalesInvoiceDetailConfiguration : IEntityTypeConfiguration<S
         builder.Ignore(x => x.LineSubtotal);
         builder.Ignore(x => x.TaxableBase);
         builder.Ignore(x => x.TaxInclusiveTotal);
+        builder.Ignore(x => x.FiscalBalance);
         builder.Ignore(x => x.IrbpnrCode);
         builder.Ignore(x => x.IrbpnrRate);
         builder.Ignore(x => x.SnapshotIrbpnrName);

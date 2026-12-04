@@ -14,9 +14,20 @@ public sealed record SriUomDto(string Code, string Name, string? Abbrev);
 
 public sealed record SriVatRateDto(string Code, string Name, decimal Percentage);
 
+/// <param name="SaleOperationalError">
+/// Motivo por el que la tarifa no es aplicable en la configuración de venta de un producto (regla oficial
+/// <c>SriTaxCatalogEntryRules</c>); null = operable. Compras sigue usando la tarifa con el importe del XML.
+/// </param>
 public sealed record SriIceRateDto(
     string Code, string Name, decimal? Percentage, decimal? UnitValue = null,
-    string CalculationType = nameof(SriTaxCalculationType.Percentage), string? SpecificUnit = null);
+    string CalculationType = nameof(SriTaxCalculationType.Percentage), string? SpecificUnit = null,
+    string? SaleOperationalError = null);
+
+/// <summary>Tarifa del catálogo SRI de IRBPNR (mismo contrato que ICE: tipo de cálculo y su valor).</summary>
+/// <param name="SaleOperationalError">Motivo de no operabilidad en venta (regla oficial); null = operable.</param>
+public sealed record SriIrbpnrRateDto(
+    string Code, string Name, decimal? Percentage, decimal? UnitValue, string CalculationType,
+    string? SaleOperationalError = null);
 
 public sealed record SriRetentionCodeDto(
     Guid Id,
@@ -59,6 +70,10 @@ public sealed record GetSriVatRatesQuery
 
 public sealed record GetSriIceRatesQuery
     : IRequest<Result<IReadOnlyList<SriIceRateDto>>>,
+        IPlatformScopedRequest;
+
+public sealed record GetSriIrbpnrRatesQuery
+    : IRequest<Result<IReadOnlyList<SriIrbpnrRateDto>>>,
         IPlatformScopedRequest;
 
 public sealed record GetSriRetentionCodesQuery(string? TaxType = null)
@@ -172,7 +187,27 @@ public sealed class GetSriIceRatesQueryHandler
         var items = await _repo.GetActiveIceRatesAsync(cancellationToken);
         return Result<IReadOnlyList<SriIceRateDto>>.Success(
             items.Select(r => new SriIceRateDto(r.Code, r.Name, r.Percentage,
-                r.UnitValue, r.CalculationType.ToString(), r.SpecificUnit)).ToList()
+                r.UnitValue, r.CalculationType.ToString(), r.SpecificUnit,
+                new SriTaxCatalogEntry(r.Code, r.Name, r.Percentage, r.UnitValue, r.CalculationType)
+                    .OperationalError("ICE"))).ToList()
+        );
+    }
+}
+
+public sealed class GetSriIrbpnrRatesQueryHandler(ISriCatalogLookupRepository repo)
+    : IRequestHandler<GetSriIrbpnrRatesQuery, Result<IReadOnlyList<SriIrbpnrRateDto>>>
+{
+    public async Task<Result<IReadOnlyList<SriIrbpnrRateDto>>> Handle(
+        GetSriIrbpnrRatesQuery request,
+        CancellationToken cancellationToken
+    )
+    {
+        var items = await repo.GetActiveIrbpnrRatesAsync(cancellationToken);
+        return Result<IReadOnlyList<SriIrbpnrRateDto>>.Success(
+            items.Select(r => new SriIrbpnrRateDto(r.Code, r.Name, r.Percentage, r.UnitValue,
+                r.CalculationType.ToString(),
+                new SriTaxCatalogEntry(r.Code, r.Name, r.Percentage, r.UnitValue, r.CalculationType)
+                    .OperationalError("IRBPNR"))).ToList()
         );
     }
 }
