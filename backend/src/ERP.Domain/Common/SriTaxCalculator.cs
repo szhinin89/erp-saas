@@ -62,6 +62,9 @@ public static class SriTaxCalculator
     /// o hacia arriba al centavo, cada columna suma exactamente su importe del documento y los centavos
     /// se ubican de modo que el total de cada línea quede lo más cerca posible de su total exacto
     /// (<see cref="BalanceLineTotals"/>). El bruto declarado de la línea es base + descuento.</para>
+    /// <para>El resultado expone ambas capas de esta única ejecución: la exacta en
+    /// <see cref="FiscalDocumentResult.Exact"/> (sin redondeos ni traslados) y la declarada en el resto
+    /// de miembros. El reparto solo actúa sobre la capa declarada.</para>
     /// Cantidad, precio y porcentaje fuera de la escala de la política se rechazan; nunca se redondean.
     /// </summary>
     public static FiscalDocumentResult CalculateDocument(
@@ -139,6 +142,7 @@ public static class SriTaxCalculator
         var subtotal = lineResults.Sum(l => l.TaxableBase);
         var totalTax = taxGroups.Sum(g => g.Amount);
         return new FiscalDocumentResult(
+            ToExactDocument(exactLines),
             lineResults,
             taxGroups,
             lineResults.Sum(l => l.GrossAmount),
@@ -285,7 +289,7 @@ public static class SriTaxCalculator
     /// ADR-053 etapa 5 — importes declarados de una línea a partir de sus valores definitivos
     /// persistidos (factura o devolución), sin recalcular: descuento, base comercial (precio total sin
     /// impuestos) e importe de cada impuesto. Cada impuesto declara su base con la misma regla que
-    /// <see cref="CalculateDocument"/> (<see cref="DeclaredBase"/>). Un importe que no cabe en la
+    /// <see cref="CalculateDocument"/> (<see cref="TaxBase"/>). Un importe que no cabe en la
     /// precisión fiscal (O1) no es declarable y se rechaza: nunca se redondea al declararlo.
     /// </summary>
     public static FiscalLineResult DeclareLine(
@@ -316,7 +320,7 @@ public static class SriTaxCalculator
                     t.RateCode,
                     t.CalculationType,
                     t.Rate,
-                    DeclaredBase(t.TaxCode, t.CalculationType, taxableBase, iceAmount, units),
+                    TaxBase(t.TaxCode, t.CalculationType, taxableBase, iceAmount, units),
                     units,
                     t.Amount
                 );
@@ -367,10 +371,11 @@ public static class SriTaxCalculator
     private static decimal VatBase(decimal taxableBase, decimal iceAmount) => taxableBase + iceAmount;
 
     /// <summary>
-    /// Base declarada de un impuesto de la línea (ADR-053 §3, etapa 5): IVA = base + ICE (O4); IRBPNR
-    /// específico = unidades base (O7); ICE e IRBPNR porcentual = base comercial (O3).
+    /// Base de un impuesto de la línea (ADR-053 §3, etapa 5): IVA = base + ICE (O4); IRBPNR
+    /// específico = unidades base (O7); ICE e IRBPNR porcentual = base comercial (O3). Regla única
+    /// para la capa exacta (base e ICE exactos) y la declarada (base e ICE declarados).
     /// </summary>
-    private static decimal DeclaredBase(
+    private static decimal TaxBase(
         string taxCode,
         SriTaxCalculationType calculationType,
         decimal lineBase,
@@ -420,6 +425,7 @@ public static class SriTaxCalculator
     /// <summary>Línea en la capa interna: todos los importes exactos, sin redondear.</summary>
     private sealed record ExactLine(
         int LineNumber,
+        decimal GrossAmount,
         decimal DiscountAmount,
         decimal TaxableBase,
         ExactTax Vat,
@@ -498,7 +504,66 @@ public static class SriTaxCalculator
             null,
             ApplyPercentage(VatBase(exactBase, ice?.Exact ?? 0m), line.Vat.Rate)
         );
-        return new ExactLine(n, gross - exactBase, exactBase, vat, ice, irbpnr);
+        return new ExactLine(n, gross, gross - exactBase, exactBase, vat, ice, irbpnr);
+    }
+
+    /// <summary>
+    /// Expone la capa interna de esta misma ejecución sin redondeos ni traslados: cada importe del
+    /// documento es la suma exacta de sus líneas.
+    /// </summary>
+    private static FiscalExactDocument ToExactDocument(IReadOnlyList<ExactLine> lines)
+    {
+        var exactLines = lines
+            .Select(l =>
+            {
+                var iceAmount = l.Ice?.Exact ?? 0m;
+                var taxes = new[] { l.Vat, l.Ice, l.Irbpnr }
+                    .Where(t => t is not null)
+                    .Select(t => new FiscalExactTax(
+                        t!.TaxCode,
+                        t.RateCode,
+                        t.CalculationType,
+                        t.Rate,
+                        TaxBase(t.TaxCode, t.CalculationType, l.TaxableBase, iceAmount, t.SpecificUnits),
+                        t.SpecificUnits,
+                        t.Exact
+                    ))
+                    .OrderBy(t => t.TaxCode, StringComparer.Ordinal)
+                    .ToList();
+                return new FiscalExactLine(l.LineNumber, l.GrossAmount, l.DiscountAmount, l.TaxableBase, taxes);
+            })
+            .ToList();
+
+        var taxGroups = exactLines
+            .SelectMany(l => l.Taxes)
+            .GroupBy(t => (t.TaxCode, t.RateCode))
+            .Select(g =>
+            {
+                var first = g.First();
+                return new FiscalExactTaxGroup(
+                    first.TaxCode,
+                    first.RateCode,
+                    first.CalculationType,
+                    first.Rate,
+                    g.Sum(t => t.TaxableBase),
+                    g.Sum(t => t.Amount)
+                );
+            })
+            .OrderBy(g => g.TaxCode, StringComparer.Ordinal)
+            .ThenBy(g => g.RateCode, StringComparer.Ordinal)
+            .ToList();
+
+        var subtotal = exactLines.Sum(l => l.TaxableBase);
+        var totalTax = exactLines.Sum(l => l.TotalTax);
+        return new FiscalExactDocument(
+            exactLines,
+            taxGroups,
+            exactLines.Sum(l => l.GrossAmount),
+            exactLines.Sum(l => l.DiscountAmount),
+            subtotal,
+            totalTax,
+            exactLines.Sum(l => l.Total)
+        );
     }
 
     private static ExactTax? ToExactSpecialTax(
@@ -571,7 +636,15 @@ public static class SriTaxCalculator
                 );
 
             var exact = members.ToDictionary(m => m.Line.LineNumber, m => m.Tax!.Exact);
-            groups.Add(new TaxGroup(first, new MonetaryColumn(exact, RoundFiscal(exact.Values.Sum()))));
+            groups.Add(
+                new TaxGroup(
+                    first,
+                    new MonetaryColumn(
+                        exact,
+                        Math.Round(exact.Values.Sum(), FiscalPrecision.TaxAmount, MidpointRounding.AwayFromZero)
+                    )
+                )
+            );
         }
         return groups;
     }
@@ -596,15 +669,12 @@ public static class SriTaxCalculator
             {
                 var exact = cell.ToDictionary(l => l.LineNumber, amount);
                 var declared = cellBase is null
-                    ? RoundFiscal(exact.Values.Sum())
-                    : RoundFiscal(cell.Sum(l => l.TaxableBase + l.DiscountAmount))
+                    ? Math.Round(exact.Values.Sum(), FiscalPrecision.TaxAmount, MidpointRounding.AwayFromZero)
+                    : Math.Round(cell.Sum(l => l.GrossAmount), FiscalPrecision.TaxAmount, MidpointRounding.AwayFromZero)
                         - cellBase.Single(c => c.Exact.ContainsKey(cell.First().LineNumber)).Amount;
                 return new MonetaryColumn(exact, declared);
             })
             .ToList();
-
-    private static decimal RoundFiscal(decimal amount) =>
-        Math.Round(amount, FiscalPrecision.TaxAmount, MidpointRounding.AwayFromZero);
 
     /// <summary>
     /// ADR-053 §19 — reparto conjunto. Parte del mayor residuo de cada columna (válido: cada componente
@@ -706,7 +776,7 @@ public static class SriTaxCalculator
             tax.RateCode,
             tax.CalculationType,
             tax.Rate,
-            DeclaredBase(tax.TaxCode, tax.CalculationType, lineBase, iceAmount, tax.SpecificUnits),
+            TaxBase(tax.TaxCode, tax.CalculationType, lineBase, iceAmount, tax.SpecificUnits),
             tax.SpecificUnits,
             amount
         );

@@ -1,4 +1,5 @@
 using ERP.Domain.Common;
+using ERP.Domain.Modules.Purchases;
 using ERP.Domain.Modules.SriCatalogs.Enums;
 using FluentAssertions;
 using Xunit.Abstractions;
@@ -44,9 +45,98 @@ public sealed class SriTaxCalculatorDocumentRuleTests(ITestOutputHelper output)
         return (b, discount, b + ice + (b + ice) * l.Vat.Rate / 100m + Special(l.Irbpnr));
     }
 
+    /// <summary>La capa exacta del resultado es exactamente la fórmula oficial, línea a línea y en el documento.</summary>
+    private static void ShouldMatchOfficialFormula(FiscalDocumentResult r, IReadOnlyList<FiscalLineInput> lines, string because = "")
+    {
+        foreach (var input in lines)
+        {
+            var (b, discount, total) = Exact(input);
+            var line = r.Exact.Lines.Single(l => l.LineNumber == input.LineNumber);
+            (line.GrossAmount, line.DiscountAmount, line.TaxableBase, line.Total)
+                .Should().Be((input.UnitPrice * input.Quantity, discount, b, total), because);
+        }
+        r.Exact.Total.Should().Be(lines.Sum(l => Exact(l).Total), because);
+        r.Exact.Subtotal.Should().Be(lines.Sum(l => Exact(l).Base), because);
+        r.Exact.RoundedTotal.Should().Be(Math.Round(r.Exact.Total, FiscalPrecision.TaxAmount, MidpointRounding.AwayFromZero), because);
+    }
+
     private static string Header(FiscalDocumentResult r) =>
         $"{r.GrossAmount:0.00}|{r.TotalDiscount:0.00}|{r.Subtotal:0.00}|{r.Total:0.00}|"
         + string.Join(",", r.TaxGroups.OrderBy(g => g.TaxCode).ThenBy(g => g.RateCode).Select(g => $"{g.TaxCode}/{g.RateCode}={g.Amount:0.00}"));
+
+    // ── Aceptación de la capa exacta (fórmula oficial, sin tolerancias) ────────────────────────────
+
+    private static decimal ExactVat(FiscalDocumentResult r, int line) =>
+        r.Exact.Lines.Single(l => l.LineNumber == line).Taxes.Single(t => t.TaxCode == SriTaxCategoryCodes.Vat).Amount;
+
+    [Fact]
+    public void Caso_A_2_4348_por_1_con_IVA_15_conserva_el_resultado_exacto()
+    {
+        var lines = Split(2.4348m, 1m);
+        var r = SriTaxCalculator.CalculateDocument(lines, Scale4);
+
+        r.Exact.Lines.Single().TaxableBase.Should().Be(2.4348m);
+        ExactVat(r, 1).Should().Be(0.36522m);
+        r.Exact.Lines.Single().Total.Should().Be(2.80002m);
+        (r.Exact.Subtotal, r.Exact.TotalTax, r.Exact.Total).Should().Be((2.4348m, 0.36522m, 2.80002m));
+        r.Exact.RoundedTotal.Should().Be(2.80m);
+        ShouldMatchOfficialFormula(r, lines);
+    }
+
+    [Fact]
+    public void Caso_B_dos_lineas_identicas_conservan_la_misma_base_e_IVA_exactos()
+    {
+        var lines = Split(2.4348m, 1m, 1m);
+        var r = SriTaxCalculator.CalculateDocument(lines, Scale4);
+
+        r.Exact.Lines.Select(l => l.TaxableBase).Should().Equal(2.4348m, 2.4348m);
+        new[] { ExactVat(r, 1), ExactVat(r, 2) }.Should().Equal(0.36522m, 0.36522m);
+        r.Exact.Lines.Select(l => l.Total).Should().Equal(2.80002m, 2.80002m);
+        (r.Exact.Subtotal, r.Exact.TotalTax, r.Exact.Total).Should().Be((4.8696m, 0.73044m, 5.60004m));
+        r.Exact.TaxGroups.Single().Should().Be(
+            new FiscalExactTaxGroup(SriTaxCategoryCodes.Vat, "4", SriTaxCalculationType.Percentage, 15m, 4.8696m, 0.73044m));
+        r.Exact.RoundedTotal.Should().Be(5.60m);
+        ShouldMatchOfficialFormula(r, lines);
+    }
+
+    [Fact]
+    public void Caso_C_0_105_por_1_con_IVA_15_conserva_el_resultado_exacto()
+    {
+        var lines = Split(0.105m, 1m);
+        var r = SriTaxCalculator.CalculateDocument(lines, Scale4);
+
+        r.Exact.Lines.Single().TaxableBase.Should().Be(0.105m);
+        ExactVat(r, 1).Should().Be(0.01575m);
+        (r.Exact.Subtotal, r.Exact.TotalTax, r.Exact.Total).Should().Be((0.105m, 0.01575m, 0.12075m));
+        r.Exact.RoundedTotal.Should().Be(0.12m);
+        ShouldMatchOfficialFormula(r, lines);
+    }
+
+    [Fact]
+    public void La_capa_exacta_no_depende_del_orden_ni_de_la_particion_de_las_lineas()
+    {
+        var one = SriTaxCalculator.CalculateDocument(Split(2.4348m, 2m), Scale4).Exact;
+        var two = SriTaxCalculator.CalculateDocument(Split(2.4348m, 1m, 1m), Scale4).Exact;
+        (two.GrossAmount, two.Subtotal, two.TotalTax, two.Total).Should().Be((one.GrossAmount, one.Subtotal, one.TotalTax, one.Total));
+    }
+
+    [Fact]
+    public void Capa_exacta_con_descuento_ICE_e_IRBPNR_sigue_la_formula_oficial()
+    {
+        FiscalLineInput[] lines =
+        [
+            Line(1, 3m, 1.0049m, 12.5m, 15m, IcePct, Irbpnr), Line(2, 2m, 0.105m, 3.33m, 5m),
+            Line(3, 1m, 2.4348m, 0m, 15m, IceSpecific), Line(4, 1.5m, 0.123457m, 10m, 0m),
+        ];
+        var r = SriTaxCalculator.CalculateDocument(lines, Scale6);
+
+        ShouldMatchOfficialFormula(r, lines);
+        var first = r.Exact.Lines.Single(l => l.LineNumber == 1);
+        var ice = first.Taxes.Single(t => t.TaxCode == SriTaxCategoryCodes.Ice);
+        var vat = first.Taxes.Single(t => t.TaxCode == SriTaxCategoryCodes.Vat);
+        vat.TaxableBase.Should().Be(first.TaxableBase + ice.Amount, "IVA = (base + ICE exacto) × tarifa / 100");
+        vat.Amount.Should().Be((first.TaxableBase + ice.Amount) * 15m / 100m);
+    }
 
     // ── Resultados obligatorios (producto 901002001, 2.4348, IVA 15 %) ────────────────────────────
 
@@ -120,7 +210,7 @@ public sealed class SriTaxCalculatorDocumentRuleTests(ITestOutputHelper output)
             (15m, null, null), (5m, null, null), (0m, null, null), (15m, IcePct, null),
             (15m, IceSpecific, null), (15m, null, Irbpnr), (15m, IcePct, Irbpnr),
         ];
-        int scenarios = 0, equalGroups = 0, unequalGroups = 0;
+        int scenarios = 0, equalGroups = 0, unequalGroups = 0, declaredDiffersFromMathematical = 0;
         decimal maxLineGap = 0m, maxDocumentGap = 0m;
 
         foreach (var price in prices)
@@ -135,6 +225,11 @@ public sealed class SriTaxCalculatorDocumentRuleTests(ITestOutputHelper output)
                 var lines = partition.Select((q, i) => Line(i + 1, q, price, discount, vat, ice, irbpnr)).ToArray();
                 var r = SriTaxCalculator.CalculateDocument(lines, Scale6);
                 var context = $"precio {price}, desc {discount} %, IVA {vat}, ICE {ice?.RateCode}, IRBPNR {irbpnr?.RateCode}, {string.Join("+", partition)}";
+
+                // Capa exacta: igualdad estricta con la fórmula oficial, sin tolerancia.
+                ShouldMatchOfficialFormula(r, lines, context);
+                r.Exact.Total.Should().Be(single.Exact.Total, context);
+                if (r.Total != r.Exact.RoundedTotal) declaredDiffersFromMathematical++;
 
                 // Independencia del reparto: la cabecera solo depende de las sumas exactas.
                 Header(r).Should().Be(Header(single), context);
@@ -175,6 +270,8 @@ public sealed class SriTaxCalculatorDocumentRuleTests(ITestOutputHelper output)
 
         output.WriteLine($"Escenarios: {scenarios}; grupos de líneas equivalentes con el mismo total: {equalGroups}, a una unidad: {unequalGroups}.");
         output.WriteLine($"Máx. |total de línea − exacto|: {maxLineGap}; máx. |total del documento − exacto|: {maxDocumentGap}.");
+        // Incompatibilidad conocida (ADR-053, conciliación pendiente): se mide, no se tolera ni se oculta.
+        output.WriteLine($"Total declarado ≠ total matemático redondeado: {declaredDiffersFromMathematical} de {scenarios}.");
         scenarios.Should().Be(12320);
         maxLineGap.Should().BeLessThan(0.03m);
     }
