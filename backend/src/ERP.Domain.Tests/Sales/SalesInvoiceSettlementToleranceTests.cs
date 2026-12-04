@@ -1,19 +1,15 @@
 using ERP.Domain.Exceptions;
 using ERP.Domain.Modules.Company.Enums;
 using ERP.Domain.Modules.Sales.Entities;
-using ERP.Domain.Modules.Sales.Policies;
 using ERP.Domain.Modules.Sales.ValueObjects;
 using FluentAssertions;
 
 namespace ERP.Domain.Tests.Sales;
 
 /// <summary>
-/// SALES-INVOICE-FINAL-SEMANTIC-INTEGRITY-01 (Fase 6B) — <see cref="SalesInvoice.Authorize"/> debe
-/// usar exclusivamente <see cref="SalesSettlementPolicy.Tolerance"/> (0.02m) como única fuente de
-/// verdad para decidir si la suma de pagos cubre el total — antes existía un umbral propio de
-/// 0.01m en este mismo guard, distinto del usado por <c>SalesSettlementPolicy.IsFullyCovered</c>
-/// para decidir si se genera CxC, lo que podía dejar Authorize() más estricto que el resto del
-/// dominio para el mismo caso de negocio.
+/// ADR-053 §20 — <see cref="SalesInvoice.Authorize"/> exige el cuadre exacto cobros aplicados +
+/// crédito = total declarado. Una diferencia admitida por tolerancia dejaba CxC contable sin cuenta
+/// por cobrar (pago menor) o un asiento descuadrado (pago mayor); no existe tolerancia financiera.
 /// </summary>
 public sealed class SalesInvoiceSettlementToleranceTests
 {
@@ -68,37 +64,30 @@ public sealed class SalesInvoiceSettlementToleranceTests
     }
 
     [Fact]
-    public void Authorize_pago_dentro_de_tolerancia_0_02_se_autoriza_y_persiste_el_pago_real()
+    public void Authorize_con_cobros_exactos_al_total_se_autoriza_y_persiste_el_pago_real()
     {
-        // Total $4.00, pago real $3.99 — diferencia $0.01, dentro de SalesSettlementPolicy.Tolerance (0.02).
-        var inv = CreateDraftWithTotal(unitPrice: 4.00m, paymentAmount: 3.99m);
+        var inv = CreateDraftWithTotal(unitPrice: 4.00m, paymentAmount: 4.00m);
 
-        inv.Authorize(UserId, cashApplied: 3.99m);
+        inv.Authorize(UserId, cashApplied: 4.00m);
 
         inv.Status.Should().Be(Domain.Modules.Sales.Enums.SalesInvoiceStatus.Authorized);
-        inv.Payments.Single().Amount.Should().Be(3.99m);
-        inv.GrandTotal.Should().Be(4.00m);
+        inv.Payments.Single().Amount.Should().Be(4.00m);
     }
 
-    [Fact]
-    public void Authorize_pago_fuera_de_tolerancia_0_02_lanza_y_no_autoriza()
+    [Theory]
+    [InlineData("3.99")] // falta 0.01
+    [InlineData("3.98")] // falta 0.02
+    [InlineData("4.01")] // excede 0.01
+    [InlineData("4.02")] // excede 0.02
+    public void Authorize_con_cualquier_diferencia_de_cuadre_lanza_y_no_autoriza(string paid)
     {
-        // Total $4.00, pago real $3.97 — diferencia $0.03, fuera de tolerancia (0.02).
-        var inv = CreateDraftWithTotal(unitPrice: 4.00m, paymentAmount: 3.97m);
+        var amount = decimal.Parse(paid, System.Globalization.CultureInfo.InvariantCulture);
+        var inv = CreateDraftWithTotal(unitPrice: 4.00m, paymentAmount: amount);
 
-        var act = () => inv.Authorize(UserId, cashApplied: 3.97m);
+        var act = () => inv.Authorize(UserId, cashApplied: amount);
 
-        act.Should().Throw<DomainRuleViolationException>();
+        act.Should().Throw<DomainRuleViolationException>().WithMessage("*no coincide con el total*");
         inv.Status.Should().Be(Domain.Modules.Sales.Enums.SalesInvoiceStatus.Draft);
-    }
-
-    [Fact]
-    public void Tolerance_boundary_exactamente_0_02_se_autoriza()
-    {
-        var inv = CreateDraftWithTotal(unitPrice: 4.00m, paymentAmount: 3.98m);
-
-        inv.Authorize(UserId, cashApplied: 3.98m);
-
-        inv.Status.Should().Be(Domain.Modules.Sales.Enums.SalesInvoiceStatus.Authorized);
+        inv.AuthorizedGrandTotal.Should().BeNull();
     }
 }

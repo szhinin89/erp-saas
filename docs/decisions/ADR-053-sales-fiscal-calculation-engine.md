@@ -520,13 +520,17 @@ baseline sin recrearse, lo que requiere autorización expresa del propietario.
   precisiones internas (exacta de ventas, monetaria, impuestos declarados, porcentajes fiscales, contable) desde sus
   campos publicados.
 - *Limpieza:* retiradas las excepciones de precisión sin ocurrencias (`SalesReturnDetail` fiscal-default) y el
-  redondeo de cuota con literal `2` de `SalesInvoice` (ahora `FiscalPrecision.TaxAmount`); corregido el comentario de
-  `SalesSettlementPolicy.Tolerance`.
-- *Tolerancia de cuadre:* solo compara dinero cobrado con el total declarado (`SalesInvoice.Authorize`,
-  `SalesSettlementResult.IsFullyCovered`, frontend `salesCollectionStatus`); nunca participa del cálculo fiscal.
-  Existen dos fuentes: la configurable por empresa (`SettlementToleranceAmount`, la que pasa Application y usa el
-  frontend) y la constante `SalesSettlementPolicy.Tolerance` (0.02, saldado de CxC y valor cuando `Authorize` no
-  recibe la tolerancia). Unificarlas cambia cuándo nace una CxC: pendiente de decisión del propietario.
+  redondeo de cuota con literal `2` de `SalesInvoice` (ahora `FiscalPrecision.TaxAmount`).
+- *Cuadre exacto (decisión del propietario, 2026-12-04):* sobre PostgreSQL se demostró que una diferencia admitida por
+  la tolerancia en una venta de contado dejaba 0.01 de CxC contable sin `SalesReceivable` (pago menor) o una venta
+  autorizada sin asiento por descuadre (pago mayor, «Débitos (100,01) distintos de Créditos (100,00)»). Se eliminaron la
+  constante `SalesSettlementPolicy.Tolerance` (0.02) y el parámetro/valor alternativo de `SalesInvoice.Authorize`:
+  cobros aplicados + crédito deben igualar exactamente el total declarado, se valida antes de congelar líneas o fijar
+  `Authorized*` (una autorización rechazada no deja estado parcial) y `SalesSettlementResult.IsFullyCovered` es saldo
+  pendiente = 0. Toda venta autorizada produce su asiento balanceado (Caja = cobrado, CxC = `SalesReceivable` del
+  método Crédito). `CompanyPrecisionPolicy.SettlementToleranceAmount` es la única tolerancia y solo es un margen
+  informativo de la pantalla de cobro (describe una diferencia pequeña como de redondeo, sin habilitar Emitir); el
+  efectivo recibido se compara exacto (faltante o vuelto). Sin cuentas compensatorias ni ajustes automáticos.
 - *Unidades base:* `QuantityInBaseUom = r(cantidad × factor, QuantityDecimals)` en `SalesInvoiceDetail.Create`,
   `SalesReturnDetail.Create` y `PurchaseInvoiceDetail` (el pedido recibe el valor ya calculado). Con factores
   fraccionarios se pierde precisión: 1.5 × 0.333333 = 0.4999995 → 0.5000 (4 decimales); un ICE específico de 0.16 por

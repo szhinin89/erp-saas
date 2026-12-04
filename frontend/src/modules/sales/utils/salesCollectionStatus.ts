@@ -13,10 +13,11 @@
  * - **recibido** (`cashReceived`): el dinero que el cliente entrega físicamente en caja — solo
  *   sirve para Falta / Pago exacto / Vuelto; nunca altera el total ni lo aplicado.
  *
- * La tolerancia es SIEMPRE la de la política de settlement real de la empresa
- * (`CompanyPrecisionPolicy.SettlementToleranceAmount`, la misma que usa
- * `AuthorizeSalesInvoiceHandler` → `SalesInvoice.Authorize`) — el llamador la inyecta; aquí no
- * existe ninguna tolerancia propia de UI.
+ * Cuadre exacto (ADR-053 §20): los cobros aplicados + crédito deben igualar el total, igual que
+ * exige `SalesInvoice.Authorize`; el efectivo recibido se compara exacto con lo aplicado (faltante o
+ * vuelto). La tolerancia de la empresa (`CompanyPrecisionPolicy.SettlementToleranceAmount`) es solo
+ * un margen INFORMATIVO: describe una diferencia pequeña como de redondeo, pero nunca habilita
+ * emitir con una diferencia.
  */
 
 export type SalesCollectionState =
@@ -32,7 +33,7 @@ export type SalesCollectionState =
   | "cashPending"
   /** Efectivo recibido menor al efectivo aplicado. */
   | "cashShort"
-  /** Efectivo recibido igual al aplicado (dentro de la tolerancia). */
+  /** Efectivo recibido igual al aplicado. */
   | "exact"
   /** Efectivo recibido mayor al aplicado — hay vuelto. */
   | "change"
@@ -53,7 +54,7 @@ export interface SalesCollectionInput {
   isCashMethod: (paymentMethodId: string) => boolean;
   /** Efectivo recibido físicamente; null = el cajero aún no ingresó nada. */
   cashReceived: number | null;
-  /** Tolerancia de settlement de la empresa (CompanyPrecisionPolicy). */
+  /** Margen informativo de la empresa (CompanyPrecisionPolicy.SettlementToleranceAmount): solo cambia el texto. */
   tolerance: number;
   moneyDecimals: number;
 }
@@ -70,8 +71,10 @@ export interface SalesCollectionStatus {
   appliedTotal: number;
   /** total − aplicado, redondeado a la escala de dinero (positivo = falta, negativo = excede). */
   appliedDiff: number;
-  /** Los cobros aplicados cuadran con el total dentro de la tolerancia de settlement. */
+  /** Los cobros aplicados cuadran exactamente con el total. */
   appliedOk: boolean;
+  /** Hay diferencia, pero dentro del margen informativo de la empresa (diferencia de redondeo). */
+  withinInformativeMargin: boolean;
   /** Efectivo aplicado a la factura (0 si no hay cobro en efectivo). */
   cashApplied: number;
   cashReceived: number | null;
@@ -109,8 +112,8 @@ export function computeSalesCollectionStatus(
     moneyDecimals,
   );
   const appliedDiff = roundTo(total - appliedTotal, moneyDecimals);
-  const appliedOk =
-    total > 0 && appliedTotal > 0 && Math.abs(appliedDiff) <= tolerance;
+  const appliedOk = total > 0 && appliedTotal > 0 && appliedDiff === 0;
+  const withinInformativeMargin = appliedDiff !== 0 && Math.abs(appliedDiff) <= tolerance;
 
   const cashEntries = inUse.filter((p) => input.isCashMethod(p.paymentMethodId));
   const cashApplied = roundTo(
@@ -126,6 +129,7 @@ export function computeSalesCollectionStatus(
     appliedTotal,
     appliedDiff,
     appliedOk,
+    withinInformativeMargin,
     cashApplied,
     cashReceived,
     isCashOnly,
@@ -150,10 +154,20 @@ export function computeSalesCollectionStatus(
   if (total <= 0) return result("noTotal", "neutral", "Sin productos por cobrar", null);
   if (inUse.length === 0)
     return result("empty", "neutral", "Seleccione una forma de cobro", null);
-  if (appliedDiff > tolerance)
-    return result("pending", "warning", "Falta por cobrar", appliedDiff);
-  if (appliedDiff < -tolerance)
-    return result("exceeds", "error", "El cobro excede el total", -appliedDiff);
+  if (appliedDiff > 0)
+    return result(
+      "pending",
+      "warning",
+      withinInformativeMargin ? "Diferencia de redondeo por cobrar" : "Falta por cobrar",
+      appliedDiff,
+    );
+  if (appliedDiff < 0)
+    return result(
+      "exceeds",
+      "error",
+      withinInformativeMargin ? "Diferencia de redondeo: el cobro excede el total" : "El cobro excede el total",
+      -appliedDiff,
+    );
 
   if (cashApplied <= 0)
     return result("complete", "success", "Cobro completo", null, { isComplete: true });
@@ -162,11 +176,11 @@ export function computeSalesCollectionStatus(
     return result("cashPending", "neutral", "Esperando monto", null);
 
   const cashDiff = roundTo(cashReceived - cashApplied, moneyDecimals);
-  if (cashDiff < -tolerance)
+  if (cashDiff < 0)
     return result("cashShort", "warning", "Falta por cobrar", -cashDiff, {
       cashShortfall: -cashDiff,
     });
-  if (cashDiff <= tolerance)
+  if (cashDiff === 0)
     return result("exact", "success", "Pago exacto", null, { isComplete: true });
   return result("change", "success", "Vuelto", cashDiff, {
     cashChange: cashDiff,

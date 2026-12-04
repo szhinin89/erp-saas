@@ -419,7 +419,7 @@ describe("SalesPage — valores monetarios read-only migrados a ZHMoneyValue (SA
   // se falsea como si se hubiera cobrado el total exacto); cuando la diferencia contra el total
   // cae dentro de la tolerancia de settlement de la empresa (CompanyPrecisionPolicy — 0.01 en el
   // fixture de tests), se aclara con una nota corta.
-  it("muestra la nota de tolerancia cuando el pago difiere del total dentro de la tolerancia de settlement", () => {
+  it("una factura anterior autorizada con diferencia la muestra tal cual, sin presentarla como saldada", () => {
     useSalesPageMock.mockReturnValue(
       buildCtx({
         readOnly: true,
@@ -454,7 +454,7 @@ describe("SalesPage — valores monetarios read-only migrados a ZHMoneyValue (SA
 
     const note = container.querySelector(".sales-payment-tolerance-note");
     expect(note?.textContent).toBe(
-      "Diferencia $0.01 dentro de tolerancia — saldada",
+      "Diferencia de $0.01 entre los cobros y el total de la factura",
     );
   });
 

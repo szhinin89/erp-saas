@@ -224,7 +224,7 @@ public sealed class SalesReturnRepositoryTests : IAsyncLifetime
             Guid.NewGuid(),
             "01",
             "Efectivo",
-            quantity * unitPrice
+            inv.GrandTotal // ADR-053 §20: se cobra el total declarado
         );
         inv.ReplacePayments(new[] { payment }, _createdBy);
 

@@ -16,7 +16,7 @@ Una sola política de precisión, leída siempre como `EffectivePrecisionPolicyD
 
 | Clase | Campos | Fuente | Configurable |
 |---|---|---|---|
-| Operativa por empresa | precio unitario de venta y de compra, cantidad, porcentaje operativo, costo unitario, costo promedio, factor de conversión, tolerancia de cuadre | `CompanyPrecisionPolicy` (tabla `company_precision_policy`); keys, rangos y perfiles solo en `PrecisionPolicyDefinitions` | Sí, por empresa, dentro de los rangos definidos |
+| Operativa por empresa | precio unitario de venta y de compra, cantidad, porcentaje operativo, costo unitario, costo promedio, factor de conversión, margen informativo de cuadre de cobros (nunca autoriza diferencias: ADR-053 §20) | `CompanyPrecisionPolicy` (tabla `company_precision_policy`); keys, rangos y perfiles solo en `PrecisionPolicyDefinitions` | Sí, por empresa, dentro de los rangos definidos |
 | Fija del sistema | dinero, impuestos, contabilidad (`numeric(18,2)`), porcentaje fiscal | `FiscalPrecision` | No (invariante fiscal) |
 | Contrato fijo de dominio | capacidad de bodega, % de cuota de crédito, peso de empaque | `WarehousePrecision`, `CreditTermsPrecision`, `ItemPrecision` | No |
 

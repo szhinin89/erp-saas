@@ -289,7 +289,8 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
         Mock<IEmissionPointRepository>? emissionPointRepoOverride = null,
         Mock<IEstablishmentRepository>? establishmentRepoOverride = null,
         Mock<IDocumentSequenceRepository>? sequenceRepoOverride = null,
-        Mock<ISalesInvoiceEmissionStrategyResolver>? strategyResolverOverride = null
+        Mock<ISalesInvoiceEmissionStrategyResolver>? strategyResolverOverride = null,
+        decimal settlementTolerance = PrecisionPolicyTestDouble.DefaultSettlementTolerance
     )
     {
         var preferences = new Mock<IOperationalPreferencesResolver>();
@@ -472,7 +473,7 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
             branch.Object,
             user.Object,
             preferences.Object,
-            PrecisionPolicyTestDouble.Mock(),
+            PrecisionPolicyTestDouble.Mock(settlementTolerance),
             OperativeItemRepository()
         , OperativeWarehouseRepository());
 
@@ -1147,6 +1148,49 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
                     It.IsAny<Guid?>()
                 ),
             Times.Once
+        );
+    }
+
+    /// <summary>
+    /// ADR-053 §20 — cuadre exacto con cualquier tolerancia configurada: la tolerancia de la empresa
+    /// es solo informativa; cobros + crédito deben igualar el total declarado y una diferencia nunca
+    /// autoriza, congela totales ni crea CxC.
+    /// </summary>
+    [Theory]
+    [InlineData("0.00", "-0.02")] [InlineData("0.00", "-0.01")] [InlineData("0.00", "0")] [InlineData("0.00", "0.01")] [InlineData("0.00", "0.02")]
+    [InlineData("0.01", "-0.02")] [InlineData("0.01", "-0.01")] [InlineData("0.01", "0")] [InlineData("0.01", "0.01")] [InlineData("0.01", "0.02")]
+    [InlineData("0.02", "-0.02")] [InlineData("0.02", "-0.01")] [InlineData("0.02", "0")] [InlineData("0.02", "0.01")] [InlineData("0.02", "0.02")]
+    public async Task Authorize_exige_cuadre_exacto_con_cualquier_tolerancia_configurada(string tolerance, string difference)
+    {
+        var today = new DateOnly(2026, 7, 13);
+        var inv = CreateDraftInvoice(issueDate: today, emissionType: EmissionType.Physical);
+        var paid = ExpectedGrandTotal(100m) + decimal.Parse(difference, System.Globalization.CultureInfo.InvariantCulture);
+        inv.ReplacePayments(
+            [SalesInvoicePayment.Create(inv.Id, TenantId, PaymentMethodId, "01", "Efectivo", paid)],
+            UserId
+        );
+        var (handler, _, receivableRepo) = BuildHandler(
+            inv,
+            today,
+            out _,
+            settlementTolerance: decimal.Parse(tolerance, System.Globalization.CultureInfo.InvariantCulture)
+        );
+
+        var act = () => handler.Handle(new AuthorizeSalesInvoiceCommand(inv.Id), CancellationToken.None);
+
+        if (difference == "0")
+        {
+            (await act()).IsSuccess.Should().BeTrue();
+            inv.Status.Should().Be(Domain.Modules.Sales.Enums.SalesInvoiceStatus.Authorized);
+            return;
+        }
+        await act.Should().ThrowAsync<ERP.Domain.Exceptions.DomainRuleViolationException>().WithMessage("*no coincide con el total*");
+        inv.Status.Should().Be(Domain.Modules.Sales.Enums.SalesInvoiceStatus.Draft);
+        inv.AuthorizedGrandTotal.Should().BeNull("una autorización rechazada no congela totales");
+        inv.Lines.Should().OnlyContain(l => !l.IsFrozen);
+        receivableRepo.Verify(
+            r => r.AddAsync(It.IsAny<Domain.Modules.Sales.Entities.SalesReceivable>(), It.IsAny<CancellationToken>()),
+            Times.Never
         );
     }
 

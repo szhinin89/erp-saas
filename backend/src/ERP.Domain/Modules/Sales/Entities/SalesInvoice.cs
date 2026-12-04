@@ -555,18 +555,11 @@ public sealed class SalesInvoice : AuditableEntity, ITenantScopedEntity, ICompan
     /// </summary>
     /// <param name="updatedBy"></param>
     /// <param name="cashApplied"></param>
-    /// <param name="settlementTolerance">
-    /// COMPANY-PRECISION-POLICY-SSOT-01: tolerancia de cuadre pago-vs-total resuelta por
-    /// Application desde CompanyPrecisionPolicy.SettlementToleranceAmount de la empresa del
-    /// documento (el dominio no lee infraestructura). Si no se provee (compatibilidad con
-    /// llamadores existentes/tests), cae al default histórico <see cref="SalesSettlementPolicy.Tolerance"/>.
-    /// </param>
     /// <param name="collectionDestinations"></param>
     /// <param name="physicalCashApplied"></param>
     public void Authorize(
         Guid updatedBy,
         decimal? cashApplied = null,
-        decimal? settlementTolerance = null,
         IReadOnlyList<SalesInvoiceCollectionDestination>? collectionDestinations = null,
         // CASH-SESSION-PHYSICAL-CASH-SSOT-01: subconjunto de cashApplied cobrado con un método
         // PaymentMethod.AffectsPhysicalCash = true — ver SalesInvoiceAuthorizedEvent.PhysicalCashApplied.
@@ -601,39 +594,36 @@ public sealed class SalesInvoice : AuditableEntity, ITenantScopedEntity, ICompan
                 "Invariante violada: la factura tiene líneas con configuración tributaria o descuento sin recalcular."
             );
 
+        // ADR-053 — totales autorizados = proyección declarada de las líneas exactas: Subtotal bruto,
+        // Subtotal − Descuento = Σ bases declaradas, TotalTax = IVA + ICE y GrandTotal = base +
+        // impuestos declarados (IRBPNR incluido). Se valida todo ANTES de congelar o fijar nada: una
+        // autorización rechazada no deja la factura parcialmente modificada.
+        var declared = FiscalDocument();
+        if (declared.Total <= 0)
+            throw new DomainRuleViolationException(
+                "No puedes emitir esta factura porque su total es $0 o negativo. Revisa las cantidades, precios y descuentos de las líneas antes de emitir."
+            );
+
+        // ADR-053 §20 — cuadre exacto: cobros aplicados + crédito = total declarado. Una diferencia
+        // admitida dejaba CxC contable sin cuenta por cobrar (pago menor) o un asiento descuadrado
+        // (pago mayor); por eso no existe tolerancia financiera. El vuelto del efectivo recibido
+        // (TenderedAmount/ChangeAmount) no forma parte de lo aplicado.
+        var paymentSum = _payments.Sum(p => p.Amount);
+        if (paymentSum != declared.Total)
+            throw new DomainRuleViolationException(
+                $"El total de los pagos ingresados (${paymentSum:F2}) no coincide con el total de la factura (${declared.Total:F2}). "
+                    + "Ajusta los montos en 'Formas de pago' hasta que coincidan con el total, o agrega el valor faltante."
+            );
+
         foreach (var line in _lines)
             line.Freeze();
 
-        // ADR-053 — totales autorizados = proyección declarada de las líneas exactas: Subtotal bruto,
-        // Subtotal − Descuento = Σ bases declaradas, TotalTax = IVA + ICE y GrandTotal = base +
-        // impuestos declarados (IRBPNR incluido).
-        var declared = FiscalDocument();
         AuthorizedSubtotal = declared.GrossAmount;
         AuthorizedTotalDiscount = declared.TotalDiscount;
         AuthorizedTotalTax = declared
             .TaxGroups.Where(g => g.TaxCode is SriTaxCategoryCodes.Vat or SriTaxCategoryCodes.Ice)
             .Sum(g => g.Amount);
         AuthorizedGrandTotal = declared.Total;
-
-        if (AuthorizedGrandTotal <= 0)
-            throw new DomainRuleViolationException(
-                "No puedes emitir esta factura porque su total es $0 o negativo. Revisa las cantidades, precios y descuentos de las líneas antes de emitir."
-            );
-
-        // SALES-INVOICE-FINAL-SEMANTIC-INTEGRITY-01 (Fase 6B) — tolerancia única: antes existía un
-        // umbral propio de 0.01m aquí, distinto de SalesSettlementPolicy.Tolerance (0.02m) usada
-        // para decidir si la CxC queda saldada. Se unifica en SalesSettlementPolicy.Tolerance como
-        // única fuente de verdad para "¿los pagos cubren el total dentro de tolerancia?" — esta
-        // comparación solo decide si SE PUEDE emitir la factura; nunca redondea ni altera
-        // SalesInvoicePayment.Amount, cash_movements, journal_entries, ni SalesReceivable (que ya
-        // usa PendingBalance real, sin redondear a la tolerancia).
-        var paymentSum = _payments.Sum(p => p.Amount);
-        var effectiveTolerance = settlementTolerance ?? SalesSettlementPolicy.Tolerance;
-        if (Math.Abs(paymentSum - AuthorizedGrandTotal.Value) > effectiveTolerance)
-            throw new DomainRuleViolationException(
-                $"El total de los pagos ingresados (${paymentSum:F2}) no coincide con el total de la factura (${AuthorizedGrandTotal.Value:F2}). "
-                    + "Ajusta los montos en 'Formas de pago' hasta que coincidan con el total, o agrega el valor faltante."
-            );
 
         Status = SalesInvoiceStatus.Authorized;
         SetUpdated(updatedBy);

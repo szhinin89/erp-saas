@@ -13,23 +13,16 @@ public readonly record struct SalesSettlementResult(
     decimal PendingBalance
 )
 {
-    /// <summary>true cuando el saldo pendiente es cero dentro de la tolerancia de redondeo del
-    /// módulo (<see cref="SalesSettlementPolicy.Tolerance"/>) — no exige condición de pago,
-    /// fecha de vencimiento ni cronograma; no genera CxC.</summary>
-    public bool IsFullyCovered => PendingBalance <= SalesSettlementPolicy.Tolerance;
+    /// <summary>
+    /// true cuando no queda saldo pendiente: los cobros aplicados cubren exactamente el total (ADR-053
+    /// §20, sin tolerancia financiera) — no exige condición de pago, fecha de vencimiento ni
+    /// cronograma; no genera CxC.
+    /// </summary>
+    public bool IsFullyCovered => PendingBalance == 0m;
 }
 
 public static class SalesSettlementPolicy
 {
-    /// <summary>
-    /// Tolerancia monetaria para considerar saldada una venta (<see cref="SalesSettlementResult.IsFullyCovered"/>)
-    /// y valor que usa <c>SalesInvoice.Authorize</c> cuando no recibe la tolerancia de la empresa. Es
-    /// independiente de <c>CompanyPrecisionPolicy.SettlementToleranceAmount</c>, la que valida el cuadre
-    /// cobros ↔ total en Application y en el frontend (ver ADR-053 §20, hallazgo de tolerancias). Solo
-    /// compara dinero cobrado con el total declarado: nunca participa del cálculo fiscal.
-    /// </summary>
-    public const decimal Tolerance = 0.02m;
-
     /// <summary>
     /// <paramref name="total"/>: GrandTotal de la venta. <paramref name="cashApplied"/>: suma de
     /// pagos aplicados EXCLUYENDO cualquier pago registrado con un método de pago

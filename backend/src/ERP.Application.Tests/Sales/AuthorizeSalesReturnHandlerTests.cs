@@ -110,7 +110,7 @@ public sealed class AuthorizeSalesReturnHandlerTests
         }
         inv.ReplaceLines(lines, SalesTestFiscalScale.Maximum, UserId);
 
-        var total = lines.Sum(l => l.TaxInclusiveTotal);
+        var total = inv.GrandTotal; // ADR-053 §20: se cobra el total declarado
         var payment = SalesInvoicePayment.Create(
             inv.Id,
             TenantId,
@@ -630,7 +630,7 @@ public sealed class AuthorizeSalesReturnHandlerTests
             Guid.NewGuid(),
             "01",
             "Efectivo",
-            line.TaxInclusiveTotal
+            inv.GrandTotal
         );
         inv.ReplacePayments(new[] { payment }, UserId);
         inv.Authorize(UserId);
@@ -1110,7 +1110,7 @@ public sealed class AuthorizeSalesReturnHandlerTests
                 Guid.NewGuid(),
                 "01",
                 "Efectivo",
-                line.TaxInclusiveTotal
+                inv.GrandTotal
             );
             inv.ReplacePayments(new[] { payment }, _createdBy);
 

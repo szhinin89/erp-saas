@@ -572,14 +572,10 @@ public sealed class AuthorizeSalesInvoiceHandler
         // SALES-CASH-REAL-MONEY-01 — propaga el mismo cashApplied ya calculado arriba (línea
         // ~214-222, base de SalesSettlementPolicy) al evento de dominio, para que Caja registre
         // el dinero real cobrado y nunca AuthorizedGrandTotal/GrandTotal.
-        // COMPANY-PRECISION-POLICY-SSOT-01: tolerancia de cuadre pago-vs-total resuelta desde
-        // CompanyPrecisionPolicy de la empresa activa (reemplaza el default hardcodeado
-        // SalesSettlementPolicy.Tolerance como fuente de cálculo — la constante sigue viviendo
-        // en Domain solo como fallback si la policy no pudiera resolverse).
+        // ADR-053 §20: Authorize exige el cuadre exacto cobros + crédito = total declarado.
         inv.Authorize(
             uid,
             cashApplied,
-            precision.SettlementToleranceAmount,
             collectionDestinations,
             physicalCashApplied
         );

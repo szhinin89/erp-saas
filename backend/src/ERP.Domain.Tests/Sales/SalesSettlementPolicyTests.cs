@@ -34,11 +34,21 @@ public sealed class SalesSettlementPolicyTests
     }
 
     [Fact]
-    public void Diferencia_dentro_de_la_tolerancia_se_considera_cubierta()
+    public void Un_centavo_pendiente_no_se_considera_cubierto()
     {
+        // ADR-053 §20: sin tolerancia financiera, todo saldo pendiente genera cronograma/CxC.
         var result = SalesSettlementPolicy.Calculate(total: 115m, cashApplied: 114.99m);
 
-        result.PendingBalance.Should().BeLessThanOrEqualTo(SalesSettlementPolicy.Tolerance);
+        result.PendingBalance.Should().Be(0.01m);
+        result.IsFullyCovered.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Cobro_exacto_se_considera_cubierto()
+    {
+        var result = SalesSettlementPolicy.Calculate(total: 115m, cashApplied: 115m);
+
+        result.PendingBalance.Should().Be(0m);
         result.IsFullyCovered.Should().BeTrue();
     }
 

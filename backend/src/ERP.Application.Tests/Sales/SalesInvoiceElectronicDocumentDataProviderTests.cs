@@ -179,7 +179,7 @@ public sealed class SalesInvoiceElectronicDocumentDataProviderTests
             Guid.NewGuid(),
             "01",
             "Efectivo",
-            line.TaxInclusiveTotal
+            inv.GrandTotal
         );
         inv.ReplacePayments(new[] { payment }, UserId);
         inv.Authorize(UserId);
@@ -247,7 +247,7 @@ public sealed class SalesInvoiceElectronicDocumentDataProviderTests
             Guid.NewGuid(),
             "01",
             "Efectivo",
-            line.TaxInclusiveTotal
+            invoice.GrandTotal
         );
         invoice.ReplacePayments(new[] { payment }, UserId);
         invoice.Authorize(UserId);
@@ -422,7 +422,7 @@ public sealed class SalesInvoiceElectronicDocumentDataProviderTests
             Guid.NewGuid(),
             "01",
             "Efectivo",
-            line.TaxInclusiveTotal
+            invoice.GrandTotal
         );
         invoice.ReplacePayments(new[] { payment }, UserId);
         invoice.Authorize(UserId);

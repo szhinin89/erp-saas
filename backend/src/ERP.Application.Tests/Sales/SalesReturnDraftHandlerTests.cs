@@ -75,7 +75,7 @@ public sealed class SalesReturnDraftHandlerTests
             l.ApplyTaxes(l.VatCode, 0m, null, l.IceCode, 0m, null);
         inv.ReplaceLines(lines, SalesTestFiscalScale.Maximum, UserId);
 
-        var total = lines.Sum(l => l.TaxInclusiveTotal);
+        var total = inv.GrandTotal; // ADR-053 §20: se cobra el total declarado
         var payment = SalesInvoicePayment.Create(
             inv.Id,
             TenantId,

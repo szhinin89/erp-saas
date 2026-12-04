@@ -296,10 +296,10 @@ public sealed class SalesInvoiceSubtotalGrandTotalRoundingTests
     // tocada aquí) sigue permitiendo Authorize; el evento propaga CashApplied real (Lote 1, sin
     // cambios) y los totales congelados siguen siendo consistentes entre sí tras este fix.
     [Fact]
-    public void Pago_3_99_contra_total_4_00_totales_congelados_siguen_consistentes()
+    public void Pago_3_99_contra_total_4_00_se_rechaza_y_no_congela_totales()
     {
         var inv = CreateDraft();
-        // Dos líneas de 2.00 → GrandTotal 4.00; se cobra 3.99 (diferencia de un centavo dentro de la tolerancia).
+        // Dos líneas de 2.00 → GrandTotal 4.00; se cobra 3.99: ADR-053 §20 exige cuadre exacto.
         var line1 = CreateLine(inv.Id, quantity: 1, unitPrice: 2.00m);
         var line2 = CreateLine(inv.Id, quantity: 1, unitPrice: 2.00m);
         inv.ReplaceLines(new[] { line1, line2 }, SalesTestFiscalScale.Maximum, UserId);
@@ -318,15 +318,10 @@ public sealed class SalesInvoiceSubtotalGrandTotalRoundingTests
             UserId
         );
 
-        // Authorize tolera hasta 0.01 de diferencia entre pagos y GrandTotal (regla de negocio
-        // propia de Authorize, ADR distinto de JournalEntry.EnsureBalanced — no se toca aquí).
-        inv.Authorize(UserId, cashApplied: 3.99m);
+        var act = () => inv.Authorize(UserId, cashApplied: 3.99m);
 
-        var evt = inv
-            .DomainEvents.OfType<ERP.Domain.Modules.Sales.Events.SalesInvoiceAuthorizedEvent>()
-            .Single();
-        evt.CashApplied.Should().Be(3.99m);
-        evt.GrandTotal.Should().Be(4.00m);
-        AssertGrandTotalMatchesSubtotalMinusDiscountPlusTax(inv);
+        act.Should().Throw<ERP.Domain.Exceptions.DomainRuleViolationException>();
+        inv.AuthorizedGrandTotal.Should().BeNull();
+        inv.DomainEvents.OfType<ERP.Domain.Modules.Sales.Events.SalesInvoiceAuthorizedEvent>().Should().BeEmpty();
     }
 }

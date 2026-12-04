@@ -199,10 +199,9 @@ export function PaymentMethodsSection({ ctx }: PaymentMethodsSectionProps) {
             ))}
           {(() => {
             // SALES-PAYMENT-TOLERANCE-NOTE-01: el monto mostrado arriba es SIEMPRE el cobro real
-            // (nunca se falsea mostrando el total como si se hubiera cobrado exacto). Cuando la
-            // suma de pagos difiere del total dentro de la tolerancia de settlement de la empresa
-            // (CompanyPrecisionPolicy.SettlementToleranceAmount — la misma que usó el backend al
-            // autorizar), se aclara esa diferencia en vez de dejarla como un descuadre visual.
+            // (nunca se falsea mostrando el total como si se hubiera cobrado exacto). ADR-053 §20:
+            // desde el cuadre exacto ninguna factura nueva difiere; una factura anterior que se
+            // autorizó con diferencia la muestra tal cual, sin presentarla como saldada.
             const policy = getPrecisionPolicy();
             const factor = 10 ** policy.moneyDecimals;
             const total = ctx.grandTotal ?? 0; // sin total vigente no hay diferencia que aclarar
@@ -212,13 +211,13 @@ export function PaymentMethodsSection({ ctx }: PaymentMethodsSectionProps) {
             );
             const diff = Math.round((total - paid) * factor) / factor;
             const absDiff = Math.abs(diff);
-            if (total <= 0 || absDiff === 0 || absDiff > policy.settlementToleranceAmount) {
+            if (total <= 0 || absDiff === 0) {
               return null;
             }
             return (
               <div className="sales-payment-tolerance-note">
-                Diferencia {formatMoneyWithSymbol(absDiff, moneyDecimals)} dentro de
-                tolerancia — saldada
+                Diferencia de {formatMoneyWithSymbol(absDiff, moneyDecimals)} entre los cobros y el
+                total de la factura
               </div>
             );
           })()}
