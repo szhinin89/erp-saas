@@ -149,7 +149,10 @@ export function salesOrderPresentationName(
  * Rótulo de un impuesto según su código SRI. Un impuesto específico no tiene porcentaje: se
  * identifica por su código de tarifa. No calcula nada.
  */
-export function salesOrderTaxLabel(tax: SalesOrderTaxDto, t: Translate): string {
+export function salesOrderTaxLabel(
+  tax: Pick<SalesOrderTaxDto, "taxCode" | "taxRateCode" | "rate">,
+  t: Translate,
+): string {
   if (tax.taxCode === "5") return t("sales.orders.totals.irbpnr");
   const name = t(tax.taxCode === "3" ? "sales.orders.totals.ice" : "sales.orders.totals.vat");
   if (tax.taxCode === "3" && !tax.rate) return `${name} (${tax.taxRateCode})`;

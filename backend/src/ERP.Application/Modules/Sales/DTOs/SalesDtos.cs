@@ -1,3 +1,5 @@
+using ERP.Application.Common;
+
 namespace ERP.Application.Modules.Sales.DTOs;
 
 /// <summary>
@@ -78,6 +80,10 @@ public sealed record SalesInvoiceDto(
     decimal TotalVat,
     decimal TotalTax,
     decimal GrandTotal,
+    // ADR-053 §20 — total sin impuestos y resumen tributario DECLARADOS (proyección del documento,
+    // los mismos del comprobante): el cliente nunca los recompone sumando líneas exactas.
+    decimal TotalWithoutTaxes,
+    IReadOnlyList<SalesInvoiceTaxSummaryDto> TaxSummary,
     IReadOnlyList<SalesInvoicePaymentDto> Payments,
     IReadOnlyList<SalesInvoiceDetailDto> Lines,
     IReadOnlyList<SalesPaymentScheduleDto> PaymentSchedule,
@@ -150,17 +156,18 @@ public sealed record SalesInvoiceDetailDto(
     decimal Quantity,
     decimal UnitPrice,
     decimal DiscountPct,
-    decimal DiscountAmount,
-    decimal TaxableBase,
+    // ADR-053 §20 — importes exactos de la línea (texto decimal, ExactDecimal).
+    ExactDecimal DiscountAmount,
+    ExactDecimal TaxableBase,
     string VatCode,
     decimal VatRate,
-    decimal VatAmount,
+    ExactDecimal VatAmount,
     string? SnapshotVatName,
     string? IceCode,
     decimal IceRate,
-    decimal IceAmount,
+    ExactDecimal IceAmount,
     string? SnapshotIceName,
-    decimal TaxInclusiveTotal,
+    ExactDecimal TaxInclusiveTotal,
     string? Notes,
     short SortOrder,
     Guid? PackagingLevelId,
@@ -364,4 +371,16 @@ public sealed record InvoiceItemSearchResultDto(
     decimal? DiscountedSalePriceWithoutTax,
     decimal? DiscountedFinalSalePrice,
     bool StockControlEnabled = true
+);
+
+/// <summary>
+/// ADR-053 §20 — impuesto declarado del documento por (código, codigoPorcentaje): base y valor del
+/// resumen tributario del comprobante (<c>SalesInvoice.FiscalDocument().TaxGroups</c>).
+/// </summary>
+public sealed record SalesInvoiceTaxSummaryDto(
+    string TaxCode,
+    string TaxRateCode,
+    decimal Rate,
+    decimal TaxableBase,
+    decimal TaxAmount
 );

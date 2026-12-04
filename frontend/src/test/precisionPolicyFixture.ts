@@ -72,4 +72,11 @@ export const TEST_PRECISION_METADATA: PrecisionPolicyMetadata = {
       },
     },
   ],
+  combinedLimits: [
+    {
+      key: "salesExactCapacity",
+      keys: ["salesUnitPriceDecimals", "quantityDecimals", "percentageDecimals"],
+      max: 14,
+    },
+  ],
 };

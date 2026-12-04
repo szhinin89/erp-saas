@@ -506,6 +506,30 @@ dos líneas → 4.8696 / 0.73044 / 5.60004; 0.105 → 0.105 / 0.01575 / 0.12075;
 difieren en un centavo; p. ej. 0.105 declara 0.13 frente a 0.12): requiere una decisión tributaria; (2) las unidades
 base (`QuantityInBaseUom`) se redondean a los decimales de cantidad al aplicar el factor de conversión: con factores
 fraccionarios la base de los impuestos específicos es esa cantidad redondeada (decisión de precisión de Inventario);
-(3) la API expone importes monetarios declarados; los exactos de pedido viajan como números JSON y el cliente los
-presenta con su formato monetario; (4) una base ya migrada (p. ej. `erp_zh_dev`) no recibe el cambio de tipos de la
+(3) una base ya migrada (p. ej. `erp_zh_dev`) no recibe el cambio de tipos de la
 baseline sin recrearse, lo que requiere autorización expresa del propietario.
+
+**Consolidación de precisión (2026-12-04).**
+- *Transporte:* los importes exactos de línea (DTO de línea de factura y pedido, cálculo en pantalla) viajan como
+  `ExactDecimal` (texto decimal canónico); el frontend los tipa `DecimalText` y los formatea con Decimal.js sin
+  convertirlos a `number`. La factura publica `TotalWithoutTaxes` y `TaxSummary` declarados; el cliente dejó de
+  recomponer el desglose de IVA sumando líneas (con líneas exactas daba, p. ej., 0.73044 frente a 0.73 declarado).
+- *Configuración:* el límite conjunto precio + cantidad + porcentaje tiene una sola definición
+  (`PrecisionPolicyDefinitions.SalesExactCapacity`) de la que derivan la validación de la entidad, el CHECK de base de
+  datos y la metadata pública (`combinedLimits`); la pantalla lo muestra y lo valida sin redefinirlo, e informa las
+  precisiones internas (exacta de ventas, monetaria, impuestos declarados, porcentajes fiscales, contable) desde sus
+  campos publicados.
+- *Limpieza:* retiradas las excepciones de precisión sin ocurrencias (`SalesReturnDetail` fiscal-default) y el
+  redondeo de cuota con literal `2` de `SalesInvoice` (ahora `FiscalPrecision.TaxAmount`); corregido el comentario de
+  `SalesSettlementPolicy.Tolerance`.
+- *Tolerancia de cuadre:* solo compara dinero cobrado con el total declarado (`SalesInvoice.Authorize`,
+  `SalesSettlementResult.IsFullyCovered`, frontend `salesCollectionStatus`); nunca participa del cálculo fiscal.
+  Existen dos fuentes: la configurable por empresa (`SettlementToleranceAmount`, la que pasa Application y usa el
+  frontend) y la constante `SalesSettlementPolicy.Tolerance` (0.02, saldado de CxC y valor cuando `Authorize` no
+  recibe la tolerancia). Unificarlas cambia cuándo nace una CxC: pendiente de decisión del propietario.
+- *Unidades base:* `QuantityInBaseUom = r(cantidad × factor, QuantityDecimals)` en `SalesInvoiceDetail.Create`,
+  `SalesReturnDetail.Create` y `PurchaseInvoiceDetail` (el pedido recibe el valor ya calculado). Con factores
+  fraccionarios se pierde precisión: 1.5 × 0.333333 = 0.4999995 → 0.5000 (4 decimales); un ICE específico de 0.16 por
+  unidad base declara 0.08 frente al exacto 0.07999992. Consumidores: Kardex y existencias (movimientos de venta,
+  devolución y compra), base de ICE e IRBPNR específicos y unidades base de devoluciones. Sin cambios hasta decidir la
+  precisión de Inventario.

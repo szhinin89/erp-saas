@@ -22,10 +22,11 @@ public readonly record struct SalesSettlementResult(
 public static class SalesSettlementPolicy
 {
     /// <summary>
-    /// Tolerancia monetaria para considerar saldada una venta — misma magnitud que
-    /// INVOICE_PAYMENT_TOLERANCE en frontend/src/modules/sales/constants/tolerances.ts (absorbe
-    /// errores de redondeo cuando hay múltiples formas de pago con decimales). Cambiar aquí sin
-    /// cambiar el equivalente de frontend puede producir mensajes inconsistentes entre ambas capas.
+    /// Tolerancia monetaria para considerar saldada una venta (<see cref="SalesSettlementResult.IsFullyCovered"/>)
+    /// y valor que usa <c>SalesInvoice.Authorize</c> cuando no recibe la tolerancia de la empresa. Es
+    /// independiente de <c>CompanyPrecisionPolicy.SettlementToleranceAmount</c>, la que valida el cuadre
+    /// cobros ↔ total en Application y en el frontend (ver ADR-053 §20, hallazgo de tolerancias). Solo
+    /// compara dinero cobrado con el total declarado: nunca participa del cálculo fiscal.
     /// </summary>
     public const decimal Tolerance = 0.02m;
 

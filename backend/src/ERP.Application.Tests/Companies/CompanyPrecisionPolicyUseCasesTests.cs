@@ -230,6 +230,15 @@ public sealed class CompanyPrecisionPolicyUseCasesTests
         );
 
         var meta = result.Value!;
+        // ADR-053 §20 — límite conjunto publicado desde su única definición.
+        meta.CombinedLimits.Should().ContainSingle().Which.Should().BeEquivalentTo(
+            new
+            {
+                Key = "salesExactCapacity",
+                Keys = new[] { "salesUnitPriceDecimals", "quantityDecimals", "percentageDecimals" },
+                Max = PrecisionPolicyDefinitions.MaxSalesExactInputDecimals,
+            }
+        );
         meta.Fields.Select(f => f.Key)
             .Should()
             .Equal(PrecisionPolicyDefinitions.Fields.Select(f => f.Key));

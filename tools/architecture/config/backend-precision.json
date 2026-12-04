@@ -81,19 +81,7 @@
       "reason": "DEBT: helper Round2 propio (escala monetaria fija FiscalPrecision.TaxAmount); converger a la escala del DTO de precisión."
     },
     {
-      "file": "backend/src/ERP.Domain/Modules/Sales/Entities/SalesInvoice.cs",
-      "rule": "B-PREC-literal-round",
-      "count": 1,
-      "reason": "DEBT: monto de cuota con escala monetaria literal 2 en vez de la constante/escala monetaria nombrada."
-    },
-    {
       "file": "backend/src/ERP.Domain/Modules/Sales/Entities/SalesInvoiceDetail.cs",
-      "rule": "B-PREC-fiscal-default",
-      "count": 1,
-      "reason": "DEBT: default FiscalPrecision.Quantity en parámetro de Domain (compatibilidad histórica 05B); Application ya pasa la política."
-    },
-    {
-      "file": "backend/src/ERP.Domain/Modules/Sales/Entities/SalesReturnDetail.cs",
       "rule": "B-PREC-fiscal-default",
       "count": 1,
       "reason": "DEBT: default FiscalPrecision.Quantity en parámetro de Domain (compatibilidad histórica 05B); Application ya pasa la política."

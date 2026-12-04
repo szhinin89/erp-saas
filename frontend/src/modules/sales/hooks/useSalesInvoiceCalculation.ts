@@ -8,11 +8,13 @@ import type {
   SalesOrderTaxDto,
 } from "../orders/api/salesOrderService";
 import type { SalesLineFormValues } from "../schemas/salesInvoiceSchema";
+import type { DecimalText } from "../../../lib/sanitizers";
 import { formatVatLabel, type TaxBreakdownEntry } from "../utils/salesCalc";
 import { toSalesLineInput } from "../utils/salesLinePayload";
 
 /** Códigos SRI de impuesto (ficha técnica): constantes estructurales del formato, no tarifas. */
-const VAT_TAX_CODE = "2";
+/** Código SRI del IVA («2»): única constante del módulo de Ventas. */
+export const VAT_TAX_CODE = "2";
 const ICE_TAX_CODE = "3";
 
 /**
@@ -91,9 +93,9 @@ export function summaryFromCalculation(result: SalesOrderCalculationDto): SalesI
  */
 export function lineDisplayAmounts(
   readOnly: boolean,
-  persisted: { taxInclusiveTotal: number; taxableBase: number; vatAmount: number } | undefined,
+  persisted: { taxInclusiveTotal: DecimalText; taxableBase: DecimalText; vatAmount: DecimalText } | undefined,
   calculated: SalesOrderCalculatedLineDto | null | undefined,
-): { total: number | null; baseAmount: number | null; vatAmount: number | null } {
+): { total: DecimalText | null; baseAmount: DecimalText | null; vatAmount: DecimalText | null } {
   if (readOnly)
     return {
       total: persisted?.taxInclusiveTotal ?? null,
@@ -104,7 +106,9 @@ export function lineDisplayAmounts(
     ? {
         total: calculated.taxInclusiveTotal,
         baseAmount: calculated.taxableBase,
-        vatAmount: amountOf(calculated.taxes, VAT_TAX_CODE),
+        // ADR-053 §20 — el IVA exacto de la línea tal como lo calculó el servidor (una sola fila de
+        // IVA por línea): se elige, nunca se suma ni se recalcula en el cliente.
+        vatAmount: calculated.taxes.find((t) => t.taxCode === VAT_TAX_CODE)?.taxAmount ?? null,
       }
     : { total: null, baseAmount: null, vatAmount: null };
 }

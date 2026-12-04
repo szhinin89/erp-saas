@@ -105,7 +105,14 @@ beforeEach(() => {
       const base = sum((l) => l.taxableBase);
       const vat = sum((l) => l.taxes[0].taxAmount);
       const discount = sum((l) => l.discountAmount);
-      return { lines, totals: { subtotal: cents(base + discount), totalDiscount: discount, taxableBase: base,
+      // Contrato ADR-053 §20: importes exactos de línea como texto decimal; totales numéricos.
+      const exactLines = lines.map((l) => ({
+        discountAmount: String(l.discountAmount),
+        taxableBase: String(l.taxableBase),
+        taxInclusiveTotal: String(l.taxInclusiveTotal),
+        taxes: l.taxes.map((t) => ({ ...t, taxableBase: String(t.taxableBase), taxAmount: String(t.taxAmount) })),
+      }));
+      return { lines: exactLines, totals: { subtotal: cents(base + discount), totalDiscount: discount, taxableBase: base,
         totalTax: vat, totalAmount: cents(base + vat), taxes: [{ taxCode: "2", taxRateCode: "10", taxName: "IVA",
           rate: 15, taxableBase: base, taxAmount: vat }] } };
     }
@@ -113,6 +120,8 @@ beforeEach(() => {
       id: "invoice",
       status: "Authorized",
       emissionType: "Physical",
+      totalWithoutTaxes: 0,
+      taxSummary: [],
       payments: [],
       lines: [],
     };
@@ -270,7 +279,7 @@ describe("POS hardening: real hook, mocked transport only", () => {
       customerIdentificationType: "04", customerEmail: null, customerAddress: null,
       issueDate: "2026-11-28", dueDate: null, notes: null, paymentTermId: null, docTypeCode: "01",
       sriPaymentMethodCode: "01", payments: [], paymentSchedule: [], isPaymentScheduleManual: false,
-      pricingTraceabilityVersion: 1,
+      pricingTraceabilityVersion: 1, totalWithoutTaxes: 0, taxSummary: [],
       lines: [
         { itemId: "beer", warehouseId: "wh-1", description: "PILSENER", quantity: 2, unitPrice: 2.4348,
           vatCode: "10", discountPct: 0, iceCode: null, notes: null, packagingLevelId: null, uomCode: "19",

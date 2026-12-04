@@ -69,10 +69,16 @@ public sealed class CompanyPrecisionPolicyConfiguration
                 );
                 t.HasCheckConstraint(
                     "ck_company_precision_policy_sales_exact_capacity",
-                    PrecisionPolicyDefinitions.SalesExactCapacityCheckSql(
-                        "sales_unit_price_decimals",
-                        "quantity_decimals",
-                        "percentage_decimals"
+                    PrecisionPolicyDefinitions.CombinedLimitCheckSql(
+                        PrecisionPolicyDefinitions.SalesExactCapacity,
+                        key =>
+                            key switch
+                            {
+                                PrecisionPolicyDefinitions.SalesUnitPriceDecimals => "sales_unit_price_decimals",
+                                PrecisionPolicyDefinitions.QuantityDecimals => "quantity_decimals",
+                                PrecisionPolicyDefinitions.PercentageDecimals => "percentage_decimals",
+                                _ => throw new InvalidOperationException($"Sin columna para '{key}'."),
+                            }
                     )
                 );
                 t.HasCheckConstraint(

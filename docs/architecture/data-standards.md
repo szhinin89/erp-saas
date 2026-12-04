@@ -61,7 +61,10 @@ Una sola política de precisión, leída siempre como `EffectivePrecisionPolicyD
   `Round(x, d) ==/!= x` fuera de la primitiva.
 - **Domain**: solo `decimal`/`int`/`long` — prohibido string monetario.
 - **Infrastructure**: `CultureInfo.InvariantCulture` obligatorio en todo parsing.
-- **API**: JSON numbers nativos — prohibido strings numéricos.
+- **API**: JSON numbers nativos — prohibido strings numéricos. Única excepción (ADR-053 §20): los importes exactos
+  de línea de venta (`ERP.Application.Common.ExactDecimal`) viajan como texto decimal canónico (`"0.36522"`, punto
+  decimal, sin ceros de escala ni exponente; OpenAPI `string`/`decimal`) para que el cliente no los convierta a un
+  número binario. Los importes monetarios siguen siendo números.
 
 ### Frontend
 

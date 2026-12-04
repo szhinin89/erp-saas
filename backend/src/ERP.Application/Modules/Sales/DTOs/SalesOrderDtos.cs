@@ -1,5 +1,7 @@
+using ERP.Application.Common;
 using ERP.Domain.Modules.Sales.Entities;
 using ERP.Domain.Modules.Sales.Events;
+using ERP.Domain.Modules.SriCatalogs.Enums;
 
 namespace ERP.Application.Modules.Sales.DTOs;
 
@@ -53,10 +55,11 @@ public sealed record SalesOrderLineDto(
     decimal QuantityInBaseUom,
     decimal UnitPrice,
     decimal DiscountPct,
-    decimal DiscountAmount,
-    decimal TaxableBase,
-    decimal TaxInclusiveTotal,
-    IReadOnlyList<SalesOrderTaxData> Taxes,
+    // ADR-053 §20 — importes exactos de la línea (texto decimal, ExactDecimal).
+    ExactDecimal DiscountAmount,
+    ExactDecimal TaxableBase,
+    ExactDecimal TaxInclusiveTotal,
+    IReadOnlyList<SalesLineTaxDto> Taxes,
     string VatCode,
     decimal? ListPrice,
     string? PriceListName,
@@ -85,13 +88,37 @@ public sealed record SalesOrderDto(
     SalesOrderBillingDto Billing
 );
 
-/// <summary>Cálculo de una línea sin guardar, en el mismo orden de la solicitud.</summary>
+/// <summary>Cálculo exacto de una línea sin guardar, en el mismo orden de la solicitud (ADR-053 §20).</summary>
 public sealed record SalesOrderCalculatedLineDto(
-    decimal DiscountAmount,
-    decimal TaxableBase,
-    decimal TaxInclusiveTotal,
-    IReadOnlyList<SalesOrderTaxData> Taxes
-);
+    ExactDecimal DiscountAmount,
+    ExactDecimal TaxableBase,
+    ExactDecimal TaxInclusiveTotal,
+    IReadOnlyList<SalesLineTaxDto> Taxes
+)
+{
+    public static SalesOrderCalculatedLineDto From(SalesOrderLineAmounts amounts) =>
+        new(
+            amounts.DiscountAmount,
+            amounts.TaxableBase,
+            amounts.TaxInclusiveTotal,
+            amounts.Taxes.Select(SalesLineTaxDto.From).ToList()
+        );
+}
+
+/// <summary>Impuesto exacto de una línea de venta (ADR-053 §20): base e importe como texto decimal.</summary>
+public sealed record SalesLineTaxDto(
+    string TaxCode,
+    string TaxRateCode,
+    string TaxName,
+    decimal? Rate,
+    SriTaxCalculationType CalculationType,
+    ExactDecimal TaxableBase,
+    ExactDecimal TaxAmount
+)
+{
+    public static SalesLineTaxDto From(SalesOrderTaxData tax) =>
+        new(tax.TaxCode, tax.TaxRateCode, tax.TaxName, tax.Rate, tax.CalculationType, tax.TaxableBase, tax.TaxAmount);
+}
 
 public sealed record SalesOrderCalculationDto(
     IReadOnlyList<SalesOrderCalculatedLineDto> Lines,

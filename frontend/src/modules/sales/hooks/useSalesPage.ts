@@ -96,6 +96,7 @@ import {
 import {
   useSalesInvoiceCalculation,
   type SalesInvoiceSummary,
+  VAT_TAX_CODE,
 } from "./useSalesInvoiceCalculation";
 import { toSalesLineInput } from "../utils/salesLinePayload";
 import {
@@ -2226,27 +2227,25 @@ export function useSalesPage() {
 
 export type SalesPageContext = ReturnType<typeof useSalesPage>;
 
-/** Importes persistidos de una factura en consulta (ADR-053 §8): nunca se recalculan. */
+/**
+ * Importes declarados de una factura en consulta (ADR-053 §20): cabecera, total sin impuestos y
+ * desglose de IVA tal como los publica el servidor (proyección del documento, la del comprobante);
+ * nunca se recomponen sumando líneas exactas en el cliente.
+ */
 function persistedSalesSummary(invoice: SalesInvoiceDto): SalesInvoiceSummary {
-  const byRate = new Map<number, { base: number; tax: number }>();
-  for (const l of invoice.lines) {
-    const entry = byRate.get(l.vatRate) ?? { base: 0, tax: 0 };
-    entry.base += l.taxableBase;
-    entry.tax += l.vatAmount;
-    byRate.set(l.vatRate, entry);
-  }
+  const vatGroups = invoice.taxSummary.filter((g) => g.taxCode === VAT_TAX_CODE);
   return {
     status: "persisted",
     error: null,
     subtotal: invoice.subtotal,
     discount: invoice.totalDiscount,
-    netSubtotal: invoice.lines.reduce((sum, l) => sum + l.taxableBase, 0),
+    netSubtotal: invoice.totalWithoutTaxes,
     vat: invoice.totalVat,
     ice: invoice.totalIce,
     total: invoice.grandTotal,
-    taxBreakdown: Array.from(byRate.entries())
-      .sort((a, b) => a[0] - b[0])
-      .map(([rate, v]) => ({ label: formatVatLabel(rate), rate, base: v.base, tax: v.tax })),
+    taxBreakdown: [...vatGroups]
+      .sort((a, b) => a.rate - b.rate)
+      .map((g) => ({ label: formatVatLabel(g.rate), rate: g.rate, base: g.taxableBase, tax: g.taxAmount })),
     lines: [],
   };
 }

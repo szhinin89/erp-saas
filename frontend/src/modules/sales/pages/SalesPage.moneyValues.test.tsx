@@ -100,6 +100,8 @@ function buildInvoice(overrides: Partial<SalesInvoiceDto> = {}): SalesInvoiceDto
     totalVat: 15,
     totalTax: 15,
     grandTotal: 115,
+    totalWithoutTaxes: 100,
+    taxSummary: [],
     payments: [],
     lines: [],
     paymentSchedule: [],
@@ -203,6 +205,8 @@ function buildCtx(
       taxBreakdown: [],
     },
     grandTotal: 115,
+    totalWithoutTaxes: 100,
+    taxSummary: [],
     totalDiscount: 0,
     taxBreakdown: [],
     isElectronic: true,
@@ -422,6 +426,8 @@ describe("SalesPage — valores monetarios read-only migrados a ZHMoneyValue (SA
         grandTotal: 4.0,
         editing: buildInvoice({
           grandTotal: 4.0,
+          totalWithoutTaxes: 90,
+          taxSummary: [],
           payments: [
             {
               id: "p1",
@@ -459,6 +465,8 @@ describe("SalesPage — valores monetarios read-only migrados a ZHMoneyValue (SA
         grandTotal: 4.0,
         editing: buildInvoice({
           grandTotal: 4.0,
+          totalWithoutTaxes: 90,
+          taxSummary: [],
           payments: [
             {
               id: "p1",

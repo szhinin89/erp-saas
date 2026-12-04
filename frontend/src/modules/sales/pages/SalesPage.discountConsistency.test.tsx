@@ -101,6 +101,8 @@ function buildInvoice(overrides: Partial<SalesInvoiceDto> = {}): SalesInvoiceDto
     totalVat: 15,
     totalTax: 15,
     grandTotal: 115,
+    totalWithoutTaxes: 100,
+    taxSummary: [],
     payments: [],
     lines: [],
     paymentSchedule: [],
@@ -204,6 +206,8 @@ function buildCtx(
       taxBreakdown: [],
     },
     grandTotal: 115,
+    totalWithoutTaxes: 100,
+    taxSummary: [],
     totalDiscount: 0,
     taxBreakdown: [],
     isElectronic: true,
@@ -297,8 +301,9 @@ describe("SalesPage - discount consistency", () => {
     const vatTax = { taxCode: "2", taxRateCode: "10", taxName: "IVA", rate: 15,
       taxableBase: testCase.base, taxAmount: testCase.vat };
     const summary = summaryFromCalculation({
-      lines: [{ discountAmount: testCase.discount, taxableBase: testCase.base,
-        taxInclusiveTotal: testCase.total, taxes: [vatTax] }],
+      lines: [{ discountAmount: String(testCase.discount), taxableBase: String(testCase.base),
+        taxInclusiveTotal: String(testCase.total),
+        taxes: [{ ...vatTax, taxableBase: String(testCase.base), taxAmount: String(testCase.vat) }] }],
       totals: { subtotal: testCase.subtotal, totalDiscount: testCase.discount,
         taxableBase: testCase.base, totalTax: testCase.vat, totalAmount: testCase.total, taxes: [vatTax] },
     });

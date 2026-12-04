@@ -169,8 +169,8 @@ describe("precio facturado unitario neto del descuento", () => {
   ])("dto %s con %s decimales muestra %s y los importes que calcula el servidor", (pct, decimals, expected, base, vat, total) => {
     setSalesDecimals(decimals);
     const server: SalesOrderCalculatedLineDto = {
-      discountAmount: 0, taxableBase: base, taxInclusiveTotal: total,
-      taxes: [{ taxCode: "2", taxRateCode: "4", taxName: "IVA", rate: 15, taxableBase: base, taxAmount: vat }],
+      discountAmount: "0", taxableBase: String(base), taxInclusiveTotal: String(total),
+      taxes: [{ taxCode: "2", taxRateCode: "4", taxName: "IVA", rate: 15, taxableBase: String(base), taxAmount: String(vat) }],
     };
     const { container } = render(row(pct, false, vi.fn(), undefined, server));
     expect(priceInput(container).value).toBe(expected);
@@ -191,8 +191,8 @@ describe("precio facturado unitario neto del descuento", () => {
 
   it("reabierto usa precio y porcentaje persistidos sin dividir la base fiscal", () => {
     setSalesDecimals(5);
-    const backend = { unitPrice: 0.3, discountPct: 1.15, taxableBase: 0.3,
-      vatAmount: 0.05, taxInclusiveTotal: 0.35 } as SalesInvoiceDetailDto;
+    const backend = { unitPrice: 0.3, discountPct: 1.15, taxableBase: "0.3",
+      vatAmount: "0.05", taxInclusiveTotal: "0.35" } as SalesInvoiceDetailDto;
     const { container } = render(row(1.15, true, vi.fn(), backend));
     expect(priceInput(container).value).toBe("0.29655");
     expect(priceInput(container).disabled).toBe(true);

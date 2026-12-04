@@ -1,4 +1,5 @@
 import { apiGet, apiPost, apiPut } from "../../../lib/apiEnvelope";
+import type { DecimalText } from "../../../../lib/sanitizers";
 import type { InvoiceItemSearchResultDto } from "../../api/invoiceItemSearchService";
 import type { SalesItemPricingDto } from "../../api/salesItemPricingService";
 
@@ -74,7 +75,20 @@ export interface SalesOrderStockLineDto {
 
 export type SalesOrderStatus = "Draft" | "Cancelled";
 
-/** Impuesto de una línea: «2» IVA, «3» ICE, «5» IRBPNR. Lo calcula el servidor. */
+/**
+ * Impuesto exacto de una línea («2» IVA, «3» ICE, «5» IRBPNR), calculado por el servidor: base e
+ * importe como texto decimal (`ExactDecimal`, ADR-053 §20).
+ */
+export interface SalesLineTaxDto {
+  taxCode: string;
+  taxRateCode: string;
+  taxName: string;
+  rate: number | null;
+  taxableBase: DecimalText;
+  taxAmount: DecimalText;
+}
+
+/** Impuesto declarado del documento por código y tarifa (totales monetarios). */
 export interface SalesOrderTaxDto {
   taxCode: string;
   taxRateCode: string;
@@ -94,10 +108,10 @@ export interface SalesOrderTotalsDto {
 }
 
 export interface SalesOrderCalculatedLineDto {
-  discountAmount: number;
-  taxableBase: number;
-  taxInclusiveTotal: number;
-  taxes: SalesOrderTaxDto[];
+  discountAmount: DecimalText;
+  taxableBase: DecimalText;
+  taxInclusiveTotal: DecimalText;
+  taxes: SalesLineTaxDto[];
 }
 
 export interface SalesOrderCalculationDto {
@@ -127,10 +141,10 @@ export interface SalesOrderLineDto {
   quantityInBaseUom: number;
   unitPrice: number;
   discountPct: number;
-  discountAmount: number;
-  taxableBase: number;
-  taxInclusiveTotal: number;
-  taxes: SalesOrderTaxDto[];
+  discountAmount: DecimalText;
+  taxableBase: DecimalText;
+  taxInclusiveTotal: DecimalText;
+  taxes: SalesLineTaxDto[];
   vatCode: string;
   listPrice: number | null;
   priceListName: string | null;

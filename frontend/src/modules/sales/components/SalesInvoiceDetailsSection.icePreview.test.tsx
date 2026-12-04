@@ -49,12 +49,12 @@ function amounts(container: HTMLElement) {
 }
 
 const serverLine: SalesOrderCalculatedLineDto = {
-  discountAmount: 0,
-  taxableBase: 100,
-  taxInclusiveTotal: 126.5,
+  discountAmount: "0",
+  taxableBase: "100",
+  taxInclusiveTotal: "126.5",
   taxes: [
-    { taxCode: "2", taxRateCode: "4", taxName: "IVA", rate: 15, taxableBase: 100, taxAmount: 16.5 },
-    { taxCode: "3", taxRateCode: "ICE10", taxName: "ICE", rate: 10, taxableBase: 100, taxAmount: 10 },
+    { taxCode: "2", taxRateCode: "4", taxName: "IVA", rate: 15, taxableBase: "100", taxAmount: "16.5" },
+    { taxCode: "3", taxRateCode: "ICE10", taxName: "ICE", rate: 10, taxableBase: "100", taxAmount: "10" },
   ],
 };
 
@@ -75,7 +75,7 @@ describe("ADR-053 — importes de línea con ICE calculados por el servidor", ()
 
   it("en edición no reutiliza el snapshot persistido: el reparto depende del documento completo", () => {
     const backendLine = {
-      taxableBase: 200, iceAmount: 20, vatAmount: 33, taxInclusiveTotal: 253,
+      taxableBase: "200", iceAmount: "20", vatAmount: "33", taxInclusiveTotal: "253",
     } as SalesInvoiceDetailDto;
     const { container } = renderLine(serverLine, backendLine);
     expect(amounts(container).total).toBe("$126.50");
@@ -83,7 +83,7 @@ describe("ADR-053 — importes de línea con ICE calculados por el servidor", ()
 
   it("en consulta muestra los importes persistidos, nunca un recálculo", () => {
     const backendLine = {
-      taxableBase: 200, iceAmount: 20, vatAmount: 33, taxInclusiveTotal: 253,
+      taxableBase: "200", iceAmount: "20", vatAmount: "33", taxInclusiveTotal: "253",
     } as SalesInvoiceDetailDto;
     const { container } = renderLine(serverLine, backendLine, true);
     expect(amounts(container)).toEqual({ subtotals: ["$200.00", "$33.00"], total: "$253.00" });

@@ -155,9 +155,17 @@ export type PrecisionProfileMetadata = {
   values: Record<string, number>;
 };
 
+/** ADR-053 §20 — límite conjunto: la suma de `keys` no puede superar `max` (definido solo en backend). */
+export type PrecisionCombinedLimitMetadata = {
+  key: string;
+  keys: string[];
+  max: number;
+};
+
 export type PrecisionPolicyMetadata = {
   fields: PrecisionFieldMetadata[];
   profiles: PrecisionProfileMetadata[];
+  combinedLimits: PrecisionCombinedLimitMetadata[];
 };
 
 export class PrecisionPolicyNotLoadedError extends Error {

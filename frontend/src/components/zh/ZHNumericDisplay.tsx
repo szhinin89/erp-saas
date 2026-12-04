@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from "react";
 import { useZHLocale } from "./ZHLocaleProvider";
-import { formatDecimalDisplay, formatDecimalRangeDisplay } from "../../lib/sanitizers";
+import Decimal from "decimal.js";
+import { formatDecimalDisplay, formatDecimalRangeDisplay, type DecimalText } from "../../lib/sanitizers";
 
 /**
  * ZH-DESIGN-SYSTEM-PRECISION-02A — piezas INTERNAS compartidas por `ZHMoneyValue` y
@@ -14,7 +15,8 @@ export type ZHNumericAlign = "start" | "end";
 type NumericDisplayProps = {
   /** Bloque BEM del componente público (`zh-money-value` / `zh-number-value`). */
   block: string;
-  value: number | null | undefined;
+  /** Número, o texto decimal exacto (ADR-053 §20) que se formatea sin pasar por binario. */
+  value: number | DecimalText | null | undefined;
   decimals: number;
   /** ADR-053 §20 — semántica exacta: `decimals` es un máximo y este, el mínimo presentado. */
   minimumDecimals?: number;
@@ -56,7 +58,8 @@ export function NumericDisplay({
 
   // Modificadores de signo solo de presentación (ZH-DS-ERP-PATTERNS-01): se derivan del valor
   // crudo, no del texto formateado; no alteran valor, formato ni decimales.
-  const signClass = isEmpty ? "" : value < 0 ? `${block}--negative` : value === 0 ? `${block}--zero` : "";
+  const sign = isEmpty ? 0 : new Decimal(value).comparedTo(0);
+  const signClass = isEmpty ? "" : sign < 0 ? `${block}--negative` : sign === 0 ? `${block}--zero` : "";
 
   const cls = [
     block,

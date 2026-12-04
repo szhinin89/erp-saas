@@ -441,7 +441,7 @@ public sealed class SalesInvoice : AuditableEntity, ITenantScopedEntity, ICompan
 
         var installmentAmount = Math.Round(
             total / PaymentTerm.Installments,
-            2,
+            FiscalPrecision.TaxAmount,
             MidpointRounding.AwayFromZero
         );
         decimal accumulated = 0;

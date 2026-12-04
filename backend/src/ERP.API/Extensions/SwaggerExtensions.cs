@@ -30,6 +30,10 @@ public static class SwaggerExtensions
             options.MapType<IFormFile>(() =>
                 new OpenApiSchema { Type = "string", Format = "binary" }
             );
+            // ADR-053 §20 — importe exacto transportado como texto decimal canónico.
+            options.MapType<ERP.Application.Common.ExactDecimal>(() =>
+                new OpenApiSchema { Type = "string", Format = "decimal" }
+            );
 
             options.SwaggerDoc(
                 "v1",

@@ -94,7 +94,7 @@ internal static class SalesOrderMapper
             line.DiscountAmount,
             line.TaxableBase,
             line.TaxInclusiveTotal,
-            line.Taxes.Select(t => t.ToData()).ToList(),
+            line.Taxes.Select(t => SalesLineTaxDto.From(t.ToData())).ToList(),
             line.VatCode,
             line.ListPrice,
             line.PriceListName,

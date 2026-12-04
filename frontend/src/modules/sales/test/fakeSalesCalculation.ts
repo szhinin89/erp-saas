@@ -14,11 +14,11 @@ export function fakeServerLine<
   const base = cents(line.quantity * line.unitPrice * (1 - (line.discountPct ?? 0) / 100));
   const vat = cents((base * rate) / 100);
   return {
-    discountAmount: cents(gross - base),
-    taxableBase: base,
-    taxInclusiveTotal: cents(base + vat),
+    discountAmount: String(cents(gross - base)),
+    taxableBase: String(base),
+    taxInclusiveTotal: String(cents(base + vat)),
     taxes: [
-      { taxCode: "2", taxRateCode: line.vatCode, taxName: "IVA", rate, taxableBase: base, taxAmount: vat },
+      { taxCode: "2", taxRateCode: line.vatCode, taxName: "IVA", rate, taxableBase: String(base), taxAmount: String(vat) },
     ],
   };
 }

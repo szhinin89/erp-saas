@@ -56,6 +56,10 @@ internal static class SalesMapper
             i.TotalVat,
             i.TotalTax,
             i.GrandTotal,
+            i.TotalWithoutTaxes,
+            i.FiscalDocument()
+                .TaxGroups.Select(g => new SalesInvoiceTaxSummaryDto(g.TaxCode, g.RateCode, g.Rate, g.TaxableBase, g.Amount))
+                .ToList(),
             i.Payments.Select(MapPayment).ToList(),
             i.Lines.OrderBy(l => l.SortOrder).Select(MapDetail).ToList(),
             i.PaymentSchedules.OrderBy(s => s.InstallmentNumber).Select(MapSchedule).ToList(),

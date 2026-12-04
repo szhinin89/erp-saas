@@ -26,6 +26,13 @@ public sealed record PrecisionFieldDefinition(
 );
 
 /// <summary>
+/// ADR-053 §20 — límite conjunto: la suma de los campos <paramref name="Keys"/> no puede superar
+/// <paramref name="Max"/>. Única definición: la consumen la entidad, el CHECK de base de datos y la
+/// metadata pública (la pantalla de configuración nunca lo redefine).
+/// </summary>
+public sealed record PrecisionCombinedLimitDefinition(string Key, IReadOnlyList<string> Keys, int Max);
+
+/// <summary>
 /// ERP-PRECISION-POLICY-SSOT-CLEANUP-04: ÚNICA definición productiva de keys, rangos y perfiles
 /// predefinidos (Estándar comercial / Alta precisión) de la política de precisión por empresa.
 /// La consumen la entidad (factories + validación de rango), el validator de la API, los CHECK de
@@ -89,11 +96,20 @@ public static class PrecisionPolicyDefinitions
     public const int MaxSalesExactInputDecimals =
         FiscalPrecision.ExactAmount - 2 - FiscalPrecision.Percentage - 2;
 
-    /// <summary>Texto SQL del CHECK cruzado de <see cref="MaxSalesExactInputDecimals"/>.</summary>
-    public static string SalesExactCapacityCheckSql(string salesPriceColumn, string quantityColumn, string percentageColumn) =>
-        FormattableString.Invariant(
-            $"{salesPriceColumn} + {quantityColumn} + {percentageColumn} <= {MaxSalesExactInputDecimals}"
-        );
+    /// <summary>Límite conjunto de la capacidad exacta de ventas (<see cref="MaxSalesExactInputDecimals"/>).</summary>
+    public static PrecisionCombinedLimitDefinition SalesExactCapacity { get; } =
+        new("salesExactCapacity", [SalesUnitPriceDecimals, QuantityDecimals, PercentageDecimals], MaxSalesExactInputDecimals);
+
+    /// <summary>Límites conjuntos de la política.</summary>
+    public static IReadOnlyList<PrecisionCombinedLimitDefinition> CombinedLimits { get; } = [SalesExactCapacity];
+
+    /// <summary>Texto SQL del CHECK de un límite conjunto; <paramref name="columnOf"/> da la columna de cada key.</summary>
+    public static string CombinedLimitCheckSql(PrecisionCombinedLimitDefinition limit, Func<string, string> columnOf)
+    {
+        ArgumentNullException.ThrowIfNull(limit);
+        ArgumentNullException.ThrowIfNull(columnOf);
+        return FormattableString.Invariant($"{string.Join(" + ", limit.Keys.Select(columnOf))} <= {limit.Max}");
+    }
 
     /// <summary>Texto SQL del CHECK de una columna, derivado del rango de su definición.</summary>
     public static string CheckSql(string column, string key)

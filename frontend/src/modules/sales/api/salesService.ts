@@ -1,4 +1,5 @@
 import { apiGet, apiPost, apiPut } from "../../lib/apiEnvelope";
+import type { DecimalText } from "../../../lib/sanitizers";
 import type { SalesOrderCalculationDto } from "../orders/api/salesOrderService";
 
 const BASE = "/api/v1/sales";
@@ -20,17 +21,18 @@ export interface SalesInvoiceDetailDto {
   quantity: number;
   unitPrice: number;
   discountPct: number;
-  discountAmount: number;
-  taxableBase: number;
+  /** ADR-053 §20 — importes exactos de la línea, como texto decimal (`ExactDecimal`). */
+  discountAmount: DecimalText;
+  taxableBase: DecimalText;
   vatCode: string;
   vatRate: number;
-  vatAmount: number;
+  vatAmount: DecimalText;
   snapshotVatName: string | null;
   iceCode: string | null;
   iceRate: number;
-  iceAmount: number;
+  iceAmount: DecimalText;
   snapshotIceName: string | null;
-  taxInclusiveTotal: number;
+  taxInclusiveTotal: DecimalText;
   notes: string | null;
   sortOrder: number;
   // SALES-HISTORICAL-PRICING-SNAPSHOT-01 — snapshot comercial histórico, congelado en el Draft y
@@ -49,6 +51,15 @@ export interface SalesInvoiceDetailDto {
    * SALES-PRICING-TRACEABILITY-SNAPSHOT-07B: "Customer" | "CompanyDefault" | null (PVP) — solo
    * significativo cuando la factura tiene pricingTraceabilityVersion === 1. */
   selectionSource?: string | null;
+}
+
+/** Impuesto declarado del documento (mismo resumen del comprobante). */
+export interface SalesInvoiceTaxSummaryDto {
+  taxCode: string;
+  taxRateCode: string;
+  rate: number;
+  taxableBase: number;
+  taxAmount: number;
 }
 
 export interface CardDetailDto {
@@ -171,6 +182,10 @@ export interface SalesInvoiceDto {
   totalVat: number;
   totalTax: number;
   grandTotal: number;
+  /** ADR-053 §20 — total sin impuestos declarado (proyección del documento). */
+  totalWithoutTaxes: number;
+  /** ADR-053 §20 — resumen tributario declarado por (código, codigoPorcentaje). */
+  taxSummary: SalesInvoiceTaxSummaryDto[];
   payments: SalesInvoicePaymentDto[];
   lines: SalesInvoiceDetailDto[];
   paymentSchedule: SalesPaymentScheduleDto[];

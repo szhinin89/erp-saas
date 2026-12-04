@@ -75,8 +75,15 @@ public sealed record PrecisionProfileMetadataDto(
     IReadOnlyDictionary<string, decimal> Values
 );
 
-/// <summary>Definiciones + perfiles predefinidos — metadata estática, igual para todas las empresas.</summary>
+/// <summary>
+/// ADR-053 §20 — límite conjunto: la suma de <paramref name="Keys"/> no puede superar
+/// <paramref name="Max"/> (<c>PrecisionPolicyDefinitions.CombinedLimits</c>).
+/// </summary>
+public sealed record PrecisionCombinedLimitMetadataDto(string Key, IReadOnlyList<string> Keys, int Max);
+
+/// <summary>Definiciones, perfiles predefinidos y límites conjuntos — metadata estática, igual para todas las empresas.</summary>
 public sealed record PrecisionPolicyMetadataDto(
     IReadOnlyList<PrecisionFieldMetadataDto> Fields,
-    IReadOnlyList<PrecisionProfileMetadataDto> Profiles
+    IReadOnlyList<PrecisionProfileMetadataDto> Profiles,
+    IReadOnlyList<PrecisionCombinedLimitMetadataDto> CombinedLimits
 );
