@@ -174,15 +174,17 @@ public sealed class SalesOrderInvoicingApiTests : IClassFixture<SalesReturnFlowF
         totals.GetProperty("taxableBase").GetDecimal().Should().Be(0.20m);
         totals.GetProperty("totalTax").GetDecimal().Should().Be(0.03m);
         totals.GetProperty("totalAmount").GetDecimal().Should().Be(0.23m);
+        // ADR-053 §20: cada línea presenta su resultado exacto (iguales entre sí, sin centavos
+        // redistribuidos); los totales del documento son los declarados.
         order.GetProperty("lines").EnumerateArray()
             .Select(l => l.GetProperty("taxInclusiveTotal").GetDecimal())
-            .Should().Equal(0.12m, 0.11m);
+            .Should().Equal(0.115m, 0.115m);
         preview.GetProperty("hasDifferences").GetBoolean().Should().BeFalse();
         Canonical(preview.GetProperty("currentTotals")).Should().Be(Canonical(totals));
         invoice.GetProperty("grandTotal").GetDecimal().Should().Be(0.23m);
         invoice.GetProperty("lines").EnumerateArray()
             .Select(l => l.GetProperty("vatAmount").GetDecimal())
-            .Should().Equal(0.02m, 0.01m);
+            .Should().Equal(0.015m, 0.015m);
     }
 
     /// <summary>

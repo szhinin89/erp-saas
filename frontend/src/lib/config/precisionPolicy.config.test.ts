@@ -3,6 +3,7 @@ import { TEST_PRECISION_POLICY } from "../../test/precisionPolicyFixture";
 import {
   PRECISION_FIELD_BY_KIND,
   resolvePrecisionDecimals,
+  resolvePrecisionMinimumDecimals,
   type PrecisionDecimalsField,
   type PrecisionKind,
   type PrecisionPolicy,
@@ -131,6 +132,7 @@ describe("resolvePrecisionDecimals — semántica → campo real de la policy", 
     ["creditInstallmentPercentage", 6],
     ["packagingWeight", 5],
     ["costAllocation", TEST_PRECISION_POLICY.costAllocationDecimals],
+    ["exactAmount", TEST_PRECISION_POLICY.exactAmountDecimals],
   ])("%s → %s", (kind, expected) => {
     expect(resolvePrecisionDecimals(DISTINCT_POLICY, kind)).toBe(expected);
   });
@@ -182,7 +184,7 @@ describe("resolvePrecisionDecimals — semántica → campo real de la policy", 
     expect(resolvePrecisionDecimals(policy, "fiscalPercentage")).toBe(2);
   });
 
-  it("exhaustividad: el mapa cubre las 15 semánticas y cada campo *Decimals de la policy exactamente una vez", () => {
+  it("exhaustividad: el mapa cubre las 16 semánticas y cada campo *Decimals de la policy exactamente una vez", () => {
     expect(Object.keys(PRECISION_FIELD_BY_KIND).sort()).toEqual(
       [
         "accounting",
@@ -190,6 +192,7 @@ describe("resolvePrecisionDecimals — semántica → campo real de la policy", 
         "conversionFactor",
         "costAllocation",
         "creditInstallmentPercentage",
+        "exactAmount",
         "fiscalPercentage",
         "money",
         "packagingWeight",
@@ -556,5 +559,17 @@ describe("precisionPolicy.config — save vs load iniciado durante el save (01C1
     put2.resolve(POLICY_SAVED);
     await save2;
     expect(cfg.getPrecisionPolicy()).toBe(POLICY_SAVED);
+  });
+});
+
+describe("resolvePrecisionMinimumDecimals — semántica exacta (ADR-053 §20)", () => {
+  it("exactAmount: máximo = escala exacta publicada y mínimo = escala monetaria", () => {
+    expect(resolvePrecisionDecimals(TEST_PRECISION_POLICY, "exactAmount")).toBe(TEST_PRECISION_POLICY.exactAmountDecimals);
+    expect(resolvePrecisionMinimumDecimals(TEST_PRECISION_POLICY, "exactAmount")).toBe(TEST_PRECISION_POLICY.moneyDecimals);
+  });
+
+  it("las demás semánticas tienen mínimo = escala", () => {
+    expect(resolvePrecisionMinimumDecimals(TEST_PRECISION_POLICY, "money")).toBe(TEST_PRECISION_POLICY.moneyDecimals);
+    expect(resolvePrecisionMinimumDecimals(TEST_PRECISION_POLICY, "tax")).toBe(TEST_PRECISION_POLICY.taxDecimals);
   });
 });

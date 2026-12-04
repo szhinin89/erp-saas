@@ -17,8 +17,9 @@ public sealed record SalesOrderTaxData(
 );
 
 /// <summary>
-/// Importes de una línea calculados por Application; el dominio solo los conserva. Persistidos son los
-/// exactos (ADR-053 §20); <see cref="SalesOrderTotals.DeclaredLines"/> da su proyección declarada.
+/// Importes exactos de una línea (fórmula oficial, ADR-053 §20) calculados por Application; el dominio
+/// solo los conserva y los presenta tal cual. Los totales del documento son su proyección declarada
+/// (<see cref="SalesOrderTotals"/>).
 /// </summary>
 /// <param name="QuantityInBaseUom">Unidades base de la línea: base de sus impuestos específicos.</param>
 public sealed record SalesOrderLineAmounts(
@@ -82,10 +83,6 @@ public sealed record SalesOrderTotals(
             taxes
         );
     }
-
-    /// <summary>Importes declarados de cada línea (mismo orden), para presentar el documento.</summary>
-    public static IReadOnlyList<SalesOrderLineAmounts> DeclaredLines(IReadOnlyList<SalesOrderLineAmounts> lines) =>
-        DeclaredLines(lines, Declare(lines));
 
     private static FiscalDocumentResult Declare(IReadOnlyList<SalesOrderLineAmounts> lines) =>
         SriTaxCalculator.DeclareDocument(

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { usePrecisionDecimals } from "../../hooks/usePrecisionPolicy";
+import { usePrecisionDecimals, usePrecisionMinimumDecimals } from "../../hooks/usePrecisionPolicy";
 import type { PrecisionKind } from "../../lib/config/precisionPolicy.config";
 
 /**
@@ -15,7 +15,8 @@ export function SemanticDecimals({
   children,
 }: {
   kind: PrecisionKind;
-  children: (decimals: number) => ReactNode;
+  /** `minimumDecimals` < `decimals` solo en semánticas exactas (ADR-053 §20). */
+  children: (decimals: number, minimumDecimals: number) => ReactNode;
 }) {
-  return <>{children(usePrecisionDecimals(kind))}</>;
+  return <>{children(usePrecisionDecimals(kind), usePrecisionMinimumDecimals(kind))}</>;
 }

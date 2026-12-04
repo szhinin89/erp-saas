@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   formatDecimalDisplay,
+  formatDecimalRangeDisplay,
   formatMoney,
   formatMoneyWithSymbol,
   normalizeOptionalCode,
@@ -219,5 +220,26 @@ describe("formatMoney / formatMoneyWithSymbol — escala obligatoria (06)", () =
     expect(formatMoney(2, 0)).toBe("2");
     expect(formatMoneyWithSymbol(1.5, 3)).toBe("$1.500");
     expect(formatMoneyWithSymbol(1.5, 2, "€")).toBe("€1.50");
+  });
+});
+
+describe("formatDecimalRangeDisplay — valores exactos (ADR-053 §20)", () => {
+  it.each([
+    [0.36522, "0.36522"],
+    [0.06522, "0.06522"],
+    [2.80002, "2.80002"],
+    [5.6, "5.60"],
+    [0.015, "0.015"],
+    [3, "3.00"],
+  ])("%s → %s (mínimo 2, máximo 20, sin relleno)", (value, expected) => {
+    expect(formatDecimalRangeDisplay(value, 2, 20)).toBe(expected);
+  });
+
+  it("solo redondea a la escala máxima", () => {
+    expect(formatDecimalRangeDisplay(0.123456, 2, 4)).toBe("0.1235");
+  });
+
+  it("aplica el locale sobre los decimales significativos", () => {
+    expect(formatDecimalRangeDisplay(1299.36522, 2, 20, "en-US")).toBe("1,299.36522");
   });
 });

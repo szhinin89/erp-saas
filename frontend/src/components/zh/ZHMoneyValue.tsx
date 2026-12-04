@@ -39,11 +39,12 @@ export function ZHMoneyValue({
   precision,
   className,
 }: ZHMoneyValueProps) {
-  const render = (resolvedDecimals: number) => (
+  const render = (resolvedDecimals: number, minimumDecimals: number) => (
     <NumericDisplay
       block="zh-money-value"
       value={value}
       decimals={resolvedDecimals}
+      minimumDecimals={minimumDecimals}
       locale={locale}
       emphasis={emphasis}
       align={align}

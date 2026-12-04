@@ -391,14 +391,14 @@ function LineRow({
           {calculated ? (
             <>
               <ZHMoneyValue
-                precision="money"
+                precision="exactAmount"
                 value={calculated.taxInclusiveTotal}
                 emphasis="strong"
               />
               {calculated.taxes.map((tax) => (
                 <span className="so-line__tax zh-text-muted" key={tax.taxCode}>
                   {salesOrderTaxLabel(tax, t)}{" "}
-                  <ZHMoneyValue precision="money" value={tax.taxAmount} emphasis="muted" />
+                  <ZHMoneyValue precision="exactAmount" value={tax.taxAmount} emphasis="muted" />
                 </span>
               ))}
             </>

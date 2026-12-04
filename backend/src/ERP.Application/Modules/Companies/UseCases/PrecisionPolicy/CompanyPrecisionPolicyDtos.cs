@@ -38,6 +38,10 @@ public sealed record EffectivePrecisionPolicyDto(
 {
     // Escala interna fija de asignaciones; distinta del costo unitario configurable.
     public int CostAllocationDecimals => ERP.Domain.Common.FiscalPrecision.UnitCost;
+
+    // ADR-053 §20 — escala fija de los importes exactos de línea de venta (cálculo, no presentación
+    // monetaria); el frontend la usa como máximo de la semántica "exactAmount".
+    public int ExactAmountDecimals => ERP.Domain.Common.FiscalPrecision.ExactAmount;
 }
 
 /// <summary>Payload de entrada para actualizar la policy. ProfileType Standard/HighPrecision ignora los campos individuales.</summary>

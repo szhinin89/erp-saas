@@ -3,6 +3,7 @@ import {
   PrecisionPolicyNotLoadedError,
   getPrecisionPolicySnapshot,
   resolvePrecisionDecimals,
+  resolvePrecisionMinimumDecimals,
   subscribePrecisionPolicy,
   type PrecisionKind,
   type PrecisionPolicy,
@@ -26,4 +27,9 @@ export function usePrecisionPolicy(): PrecisionPolicy {
 /** Decimales de la semántica `kind` según la policy vigente — mapeo solo vía `resolvePrecisionDecimals`. */
 export function usePrecisionDecimals(kind: PrecisionKind): number {
   return resolvePrecisionDecimals(usePrecisionPolicy(), kind);
+}
+
+/** Decimales mínimos de presentación de `kind` — vía `resolvePrecisionMinimumDecimals`. */
+export function usePrecisionMinimumDecimals(kind: PrecisionKind): number {
+  return resolvePrecisionMinimumDecimals(usePrecisionPolicy(), kind);
 }

@@ -481,9 +481,16 @@ independientes rompería la coherencia: tres devoluciones de 1 × 0.335 declarar
 1.01 declarado en la factura (reembolso mayor que lo cobrado).
 
 **Pedidos.** Sus líneas persisten los importes exactos (`SalesOrderLineAmounts` incluye las unidades base); los
-totales, los importes de línea presentados, el cálculo en pantalla, la vista previa y la huella DT-2 son la misma
-proyección declarada que la factura (`SalesOrderTotals.From` / `DeclaredLines`): pedido, vista previa y factura
-muestran el mismo documento consolidado (etapa 2B).
+totales, la vista previa y la huella DT-2 son la misma proyección declarada que la factura (`SalesOrderTotals.From`):
+pedido, vista previa y factura muestran el mismo documento consolidado (etapa 2B).
+
+**Presentación de líneas (decisión del propietario, 2026-12-04).** Los detalles de cálculo comercial de Facturación y
+Pedidos (DTO de línea de factura y pedido, `POST /sales/calculate` y el cálculo del pedido) exponen los importes
+exactos de cada línea, no los redistribuidos de la proyección declarada: dos líneas de 2.4348 con IVA 15 % muestran
+0.36522 cada una y el documento declara 5.60; dos de 0.4348 muestran 0.06522 y declaran 1.00. El frontend los
+presenta con la semántica oficial `exactAmount` (escala máxima `ExactAmountDecimals` publicada en
+`EffectivePrecisionPolicyDto`, mínimo monetario, sin redondeo a 2 decimales ni relleno). Los totales monetarios, el
+recibo, el RIDE, el XML, la contabilidad, la CxC y las devoluciones conservan la proyección declarada.
 
 **Eliminado:** `DeclareLine`, `SalesInvoiceDetail.LineSubtotalRounded` y `SalesInvoiceDetail.FiscalBalance` (saldo
 devolvible desde lo persistido; ahora `SalesInvoice.DeclaredBalance`).

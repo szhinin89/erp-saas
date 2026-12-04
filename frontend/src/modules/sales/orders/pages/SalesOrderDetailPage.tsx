@@ -184,11 +184,11 @@ function OrderSummary({ order }: { order: SalesOrderDto }) {
       align: "right",
       render: (l) => (
         <div className="so-amount">
-          <ZHMoneyValue precision="money" value={l.taxInclusiveTotal} />
+          <ZHMoneyValue precision="exactAmount" value={l.taxInclusiveTotal} />
           {l.taxes.map((tax) => (
             <span className="so-line__tax zh-text-muted" key={tax.taxCode}>
               {salesOrderTaxLabel(tax, t)}{" "}
-              <ZHMoneyValue precision="money" value={tax.taxAmount} emphasis="muted" />
+              <ZHMoneyValue precision="exactAmount" value={tax.taxAmount} emphasis="muted" />
             </span>
           ))}
         </div>

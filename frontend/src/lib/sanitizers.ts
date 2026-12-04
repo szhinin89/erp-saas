@@ -134,6 +134,22 @@ export function formatDecimalDisplay(value: number, decimals: number, locale?: s
 }
 
 /**
+ * ADR-053 §20 — representación de un valor exacto: redondeo ROUND_HALF_UP solo a la escala máxima
+ * (`maximumDecimals`) y presentación con sus decimales significativos, nunca menos de
+ * `minimumDecimals` (0.36522 → "0.36522"; 5.6 → "5.60" con mínimo 2). Mismo contrato de locale que
+ * `formatDecimalDisplay`.
+ */
+export function formatDecimalRangeDisplay(
+  value: number,
+  minimumDecimals: number,
+  maximumDecimals: number,
+  locale?: string,
+): string {
+  const rounded = new Decimal(value).toDecimalPlaces(maximumDecimals, Decimal.ROUND_HALF_UP);
+  return formatDecimalDisplay(rounded.toNumber(), Math.max(rounded.decimalPlaces(), minimumDecimals), locale);
+}
+
+/**
  * Representación con la escala YA RESUELTA por la arquitectura (ZH-DESIGN-SYSTEM-PRECISION-06):
  * `usePrecisionDecimals(kind)` en React. Sin default: no existe forma sin escala.
  */

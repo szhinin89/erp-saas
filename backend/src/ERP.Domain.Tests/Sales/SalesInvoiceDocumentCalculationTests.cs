@@ -97,6 +97,36 @@ public sealed class SalesInvoiceDocumentCalculationTests
         AssertSquares(inv);
     }
 
+    [Theory]
+    [InlineData(2.4348, 0.36522, 5.60)] // Pilsener
+    [InlineData(0.4348, 0.06522, 1.00)] // Tropical
+    public void Lineas_equivalentes_presentan_el_mismo_IVA_exacto_y_el_total_declarado_del_documento(
+        decimal price,
+        decimal exactVat,
+        decimal documentTotal
+    )
+    {
+        // ADR-053 §20: factura y pedido muestran por línea el resultado exacto (sin centavos
+        // redistribuidos) y, como total del documento, la proyección declarada.
+        var inv = Draft();
+        var lines = new[] { Line(inv, 1m, price), Line(inv, 1m, price) };
+
+        inv.ReplaceLines(lines, HighPrecision, UserId);
+
+        lines.Select(l => l.VatAmount).Should().Equal(exactVat, exactVat);
+        inv.GrandTotal.Should().Be(documentTotal);
+        var orderTotals = SalesOrderTotals.From(
+            lines.Select(l => new SalesOrderLineAmounts(
+                l.DiscountAmount,
+                l.TaxableBase,
+                l.TaxInclusiveTotal,
+                l.Taxes.Select(t => new SalesOrderTaxData(t.TaxCode, t.TaxRateCode, t.TaxName, t.Rate, t.CalculationType, t.TaxableBase, t.TaxAmount)).ToList(),
+                l.QuantityInBaseUom
+            ))
+        );
+        orderTotals.TotalAmount.Should().Be(documentTotal, "el pedido presenta el mismo total declarado que la factura");
+    }
+
     [Fact]
     public void Dos_lineas_de_0_10_consolidan_el_IVA_por_documento_0_03_total_0_23()
     {

@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from "react";
 import { useZHLocale } from "./ZHLocaleProvider";
-import { formatDecimalDisplay } from "../../lib/sanitizers";
+import { formatDecimalDisplay, formatDecimalRangeDisplay } from "../../lib/sanitizers";
 
 /**
  * ZH-DESIGN-SYSTEM-PRECISION-02A — piezas INTERNAS compartidas por `ZHMoneyValue` y
@@ -16,6 +16,8 @@ type NumericDisplayProps = {
   block: string;
   value: number | null | undefined;
   decimals: number;
+  /** ADR-053 §20 — semántica exacta: `decimals` es un máximo y este, el mínimo presentado. */
+  minimumDecimals?: number;
   locale?: string;
   emphasis: ZHNumericEmphasis;
   align: ZHNumericAlign;
@@ -30,6 +32,7 @@ export function NumericDisplay({
   block,
   value,
   decimals,
+  minimumDecimals,
   locale,
   emphasis,
   align,
@@ -42,8 +45,13 @@ export function NumericDisplay({
   const isEmpty = value === null || value === undefined;
 
   const formatted = useMemo(
-    () => (isEmpty ? null : formatDecimalDisplay(value, decimals, effectiveLocale)),
-    [isEmpty, value, decimals, effectiveLocale],
+    () =>
+      isEmpty
+        ? null
+        : minimumDecimals !== undefined && minimumDecimals < decimals
+          ? formatDecimalRangeDisplay(value, minimumDecimals, decimals, effectiveLocale)
+          : formatDecimalDisplay(value, decimals, effectiveLocale),
+    [isEmpty, value, decimals, minimumDecimals, effectiveLocale],
   );
 
   // Modificadores de signo solo de presentación (ZH-DS-ERP-PATTERNS-01): se derivan del valor

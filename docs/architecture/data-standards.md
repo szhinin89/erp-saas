@@ -52,7 +52,9 @@ Una sola política de precisión, leída siempre como `EffectivePrecisionPolicyD
   monetarios (cabecera, XML, RIDE, pagos, CxC, asientos) son la proyección declarada de esas líneas exactas
   (`SriTaxCalculator.DeclareDocument`) con `FiscalPrecision.TaxAmount`. La política exige precio de venta + cantidad +
   porcentaje ≤ `PrecisionPolicyDefinitions.MaxSalesExactInputDecimals` (14) para que ninguna combinación admitida
-  exceda esa capacidad.
+  exceda esa capacidad. Los detalles de línea de Facturación y Pedidos exponen los exactos;
+  `EffectivePrecisionPolicyDto.ExactAmountDecimals` publica la escala para la semántica de presentación `exactAmount`
+  ([frontend.md § Presentación numérica](frontend.md)).
 - Validación de escala: predicado único `DecimalScale.Fits(valor, dígitos)` (`ERP.Domain/Common`); los dígitos
   vienen de la fuente oficial del campo y un valor fuera de escala se rechaza, nunca se redondea. Cada consumidor
   conserva su propio rechazo (mensaje, excepción o resultado). Gate: `DecimalScalePredicateGuardrailTests` rechaza

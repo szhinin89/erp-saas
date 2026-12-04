@@ -554,7 +554,7 @@ export function SalesInvoiceLineGridRow({
           <details className="sf-product__tax-details">
             <summary aria-label="Total con impuestos; ver base tributaria" title="Ver base sin IVA">
               <ZHMoneyValue
-                precision="money"
+                precision="exactAmount"
                 value={total}
                 emphasis="total"
                 className="sf-product__total-amount"
@@ -563,7 +563,7 @@ export function SalesInvoiceLineGridRow({
             <div className="sf-product__tax-base">
               Base sin IVA{" "}
               <ZHMoneyValue
-                precision="money"
+                precision="exactAmount"
                 value={baseAmount}
                 className="sf-product__subtotal-value"
               />
@@ -572,7 +572,7 @@ export function SalesInvoiceLineGridRow({
           <div className="sf-product__subtotal-row">
             <span className="sf-product__vat-label">{ivaTotalsLabel}</span>
             <ZHMoneyValue
-              precision="tax"
+              precision="exactAmount"
               value={vatAmount}
               className="sf-product__subtotal-value"
             />
