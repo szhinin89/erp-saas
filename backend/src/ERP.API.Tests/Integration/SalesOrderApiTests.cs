@@ -529,14 +529,11 @@ public sealed class SalesOrderApiTests : IClassFixture<SalesReturnFlowFixture>
         using var _ = scope;
         var invoiceId = Data(invoice.Body).GetProperty("id").GetGuid();
         var orderId = order.GetProperty("id").GetGuid();
-        var billed = (
-            await db.SalesInvoices.AsNoTracking()
-                .Include(i => i.Lines)
-                    .ThenInclude(l => l.Taxes)
-                .SingleAsync(i => i.Id == invoiceId)
-        )
-            .Lines.OrderBy(l => l.SortOrder)
-            .ToList();
+        var billedInvoice = await db.SalesInvoices.AsNoTracking()
+            .Include(i => i.Lines)
+                .ThenInclude(l => l.Taxes)
+            .SingleAsync(i => i.Id == invoiceId);
+        var billed = billedInvoice.Lines.OrderBy(l => l.SortOrder).ToList();
         var ordered = (
             await db.SalesOrders.AsNoTracking()
                 .Include(o => o.Lines)
@@ -572,16 +569,13 @@ public sealed class SalesOrderApiTests : IClassFixture<SalesReturnFlowFixture>
         ordered[4].Taxes.Select(t => t.TaxCode).Should().Equal("2", "3", "5");
         ordered[4].Taxes[1].TaxAmount.Should().Be(11.25m, "0.1875 por 60 unidades base");
         ordered[4].Taxes[2].TaxAmount.Should().Be(1.20m, "0.02 por 60 unidades base");
+        // ADR-053 §20: las líneas exactas coinciden (arriba) y los totales del pedido son la misma
+        // proyección declarada que la factura.
+        var declared = billedInvoice.FiscalDocument();
         var totals = order.GetProperty("totals");
-        totals.GetProperty("totalAmount").GetDecimal()
-            .Should()
-            .Be(billed.Sum(l => l.TaxInclusiveTotal));
-        totals.GetProperty("subtotal").GetDecimal()
-            .Should()
-            .Be(billed.Sum(l => l.LineSubtotalRounded));
-        totals.GetProperty("totalTax").GetDecimal()
-            .Should()
-            .Be(billed.Sum(l => l.VatAmount + l.IceAmount + l.IrbpnrAmount));
+        totals.GetProperty("totalAmount").GetDecimal().Should().Be(declared.Total);
+        totals.GetProperty("subtotal").GetDecimal().Should().Be(declared.GrossAmount);
+        totals.GetProperty("totalTax").GetDecimal().Should().Be(declared.TotalTax);
     }
 
     [Fact]

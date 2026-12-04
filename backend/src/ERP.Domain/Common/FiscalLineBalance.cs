@@ -1,10 +1,10 @@
 namespace ERP.Domain.Common;
 
 /// <summary>
-/// ADR-053 §7/§15 — importes fiscales definitivos de una línea de venta, tal como están persistidos:
-/// cantidad, descuento, base comercial (precio total sin impuestos) y cada impuesto por código y
-/// tarifa. Describe la línea original de una factura, lo ya devuelto contra ella, su saldo pendiente
-/// o la parte asignada a una devolución. El bruto no se guarda: es base + descuento.
+/// ADR-053 §7/§15 — importes exactos de una línea de venta (fórmula oficial, sin redondear), tal como
+/// están persistidos: cantidad, descuento, base comercial (precio total sin impuestos) y cada impuesto
+/// por código y tarifa. Describe la línea original de una factura, lo ya devuelto contra ella, su
+/// saldo pendiente o la parte asignada a una devolución. El bruto no se guarda: es base + descuento.
 /// </summary>
 public sealed record FiscalLineBalance(
     decimal Quantity,
@@ -88,12 +88,12 @@ public sealed record FiscalLineBalance(
     }
 }
 
-/// <summary>Importe definitivo de un impuesto de la línea por código SRI y codigoPorcentaje.</summary>
+/// <summary>Importe exacto de un impuesto de la línea por código SRI y codigoPorcentaje.</summary>
 public sealed record FiscalTaxBalance(string TaxCode, string RateCode, decimal Amount);
 
 /// <summary>
-/// ADR-053 etapa 5 — impuesto persistido de una línea (código, codigoPorcentaje, tipo de cálculo,
-/// tarifa o valor unitario e importe definitivo): entrada de <see cref="SriTaxCalculator.DeclareLine"/>.
+/// ADR-053 — impuesto persistido de una línea (código, codigoPorcentaje, tipo de cálculo, tarifa o
+/// valor unitario e importe exacto): entrada de <see cref="SriTaxCalculator.PersistedLine"/>.
 /// </summary>
 public sealed record FiscalPersistedTax(
     string TaxCode,

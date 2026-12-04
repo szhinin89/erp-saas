@@ -68,6 +68,14 @@ public sealed class CompanyPrecisionPolicyConfiguration
                     )
                 );
                 t.HasCheckConstraint(
+                    "ck_company_precision_policy_sales_exact_capacity",
+                    PrecisionPolicyDefinitions.SalesExactCapacityCheckSql(
+                        "sales_unit_price_decimals",
+                        "quantity_decimals",
+                        "percentage_decimals"
+                    )
+                );
+                t.HasCheckConstraint(
                     "ck_company_precision_policy_settlement_tolerance",
                     PrecisionPolicyDefinitions.CheckSql(
                         "settlement_tolerance_amount",

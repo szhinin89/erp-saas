@@ -1051,6 +1051,8 @@ namespace ERP.Infrastructure.Migrations
 
                             t.HasCheckConstraint("ck_company_precision_policy_quantity", "quantity_decimals BETWEEN 0 AND 6");
 
+                            t.HasCheckConstraint("ck_company_precision_policy_sales_exact_capacity", "sales_unit_price_decimals + quantity_decimals + percentage_decimals <= 14");
+
                             t.HasCheckConstraint("ck_company_precision_policy_sales_unit_price", "sales_unit_price_decimals BETWEEN 2 AND 6");
 
                             t.HasCheckConstraint("ck_company_precision_policy_settlement_tolerance", "settlement_tolerance_amount BETWEEN 0.00 AND 0.02");
@@ -16448,7 +16450,7 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnName("description");
 
                     b.Property<decimal>("DiscountAmount")
-                        .HasColumnType("numeric(18,6)")
+                        .HasColumnType("numeric(28,20)")
                         .HasColumnName("discount_amount");
 
                     b.Property<string>("DiscountDescription")
@@ -16559,7 +16561,7 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnName("uom_code");
 
                     b.Property<decimal>("VatAmount")
-                        .HasColumnType("numeric(18,2)")
+                        .HasColumnType("numeric(28,20)")
                         .HasColumnName("vat_amount");
 
                     b.Property<string>("VatCode")
@@ -16619,7 +16621,7 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnName("source");
 
                     b.Property<decimal>("TaxAmount")
-                        .HasColumnType("numeric(18,2)")
+                        .HasColumnType("numeric(28,20)")
                         .HasColumnName("tax_amount");
 
                     b.Property<string>("TaxCode")
@@ -16641,7 +16643,7 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnName("tax_rate_code");
 
                     b.Property<decimal>("TaxableBase")
-                        .HasColumnType("numeric(18,2)")
+                        .HasColumnType("numeric(28,20)")
                         .HasColumnName("taxable_base");
 
                     b.Property<Guid>("TenantId")
@@ -17067,7 +17069,7 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnName("description");
 
                     b.Property<decimal>("DiscountAmount")
-                        .HasColumnType("numeric(18,6)")
+                        .HasColumnType("numeric(28,20)")
                         .HasColumnName("discount_amount");
 
                     b.Property<decimal>("DiscountPct")
@@ -17127,11 +17129,11 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnName("sort_order");
 
                     b.Property<decimal>("TaxInclusiveTotal")
-                        .HasColumnType("numeric(18,2)")
+                        .HasColumnType("numeric(28,20)")
                         .HasColumnName("tax_inclusive_total");
 
                     b.Property<decimal>("TaxableBase")
-                        .HasColumnType("numeric(18,2)")
+                        .HasColumnType("numeric(28,20)")
                         .HasColumnName("taxable_base");
 
                     b.Property<Guid>("TenantId")
@@ -17216,7 +17218,7 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnName("rate");
 
                     b.Property<decimal>("TaxAmount")
-                        .HasColumnType("numeric(18,2)")
+                        .HasColumnType("numeric(28,20)")
                         .HasColumnName("tax_amount");
 
                     b.Property<string>("TaxCode")
@@ -17238,7 +17240,7 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnName("tax_rate_code");
 
                     b.Property<decimal>("TaxableBase")
-                        .HasColumnType("numeric(18,2)")
+                        .HasColumnType("numeric(28,20)")
                         .HasColumnName("taxable_base");
 
                     b.Property<Guid>("TenantId")

@@ -89,6 +89,7 @@ internal static class SalesOrderTaxCalculator
                     t.TaxableBase,
                     t.TaxAmount
                 ))
-                .ToList()
+                .ToList(),
+            line.QuantityInBaseUom
         );
 }

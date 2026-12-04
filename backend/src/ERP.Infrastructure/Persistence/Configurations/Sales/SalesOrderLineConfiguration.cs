@@ -118,17 +118,17 @@ public sealed class SalesOrderLineConfiguration : IEntityTypeConfiguration<Sales
         builder
             .Property(x => x.DiscountAmount)
             .HasColumnName("discount_amount")
-            .HasColumnType("numeric(18,6)")
+            .HasColumnType(FiscalExactColumn.Type)
             .IsRequired();
         builder
             .Property(x => x.TaxableBase)
             .HasColumnName("taxable_base")
-            .HasColumnType("numeric(18,2)")
+            .HasColumnType(FiscalExactColumn.Type)
             .IsRequired();
         builder
             .Property(x => x.TaxInclusiveTotal)
             .HasColumnName("tax_inclusive_total")
-            .HasColumnType("numeric(18,2)")
+            .HasColumnType(FiscalExactColumn.Type)
             .IsRequired();
         builder.Ignore(x => x.Amounts);
 

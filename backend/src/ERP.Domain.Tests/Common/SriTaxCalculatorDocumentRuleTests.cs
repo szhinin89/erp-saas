@@ -60,6 +60,16 @@ public sealed class SriTaxCalculatorDocumentRuleTests(ITestOutputHelper output)
         r.Exact.RoundedTotal.Should().Be(Math.Round(r.Exact.Total, FiscalPrecision.TaxAmount, MidpointRounding.AwayFromZero), because);
     }
 
+    /// <summary>Lo que una línea persiste (importes exactos) y su reconstrucción desde persistencia.</summary>
+    private static FiscalExactLine Reload(FiscalExactLine line) =>
+        SriTaxCalculator.PersistedLine(
+            line.LineNumber,
+            line.DiscountAmount,
+            line.TaxableBase,
+            line.Taxes.FirstOrDefault(t => t.SpecificUnits is not null)?.SpecificUnits ?? 1m,
+            line.Taxes.Select(t => new FiscalPersistedTax(t.TaxCode, t.RateCode, t.CalculationType, t.Rate, t.Amount)).ToList()
+        );
+
     private static string Header(FiscalDocumentResult r) =>
         $"{r.GrossAmount:0.00}|{r.TotalDiscount:0.00}|{r.Subtotal:0.00}|{r.Total:0.00}|"
         + string.Join(",", r.TaxGroups.OrderBy(g => g.TaxCode).ThenBy(g => g.RateCode).Select(g => $"{g.TaxCode}/{g.RateCode}={g.Amount:0.00}"));
@@ -109,6 +119,18 @@ public sealed class SriTaxCalculatorDocumentRuleTests(ITestOutputHelper output)
         ExactVat(r, 1).Should().Be(0.01575m);
         (r.Exact.Subtotal, r.Exact.TotalTax, r.Exact.Total).Should().Be((0.105m, 0.01575m, 0.12075m));
         r.Exact.RoundedTotal.Should().Be(0.12m);
+        ShouldMatchOfficialFormula(r, lines);
+    }
+
+    [Fact]
+    public void Dos_unidades_de_0_105_totalizan_0_24()
+    {
+        var lines = Split(0.105m, 2m);
+        var r = SriTaxCalculator.CalculateDocument(lines, Scale4);
+
+        (r.Exact.Subtotal, r.Exact.TotalTax, r.Exact.Total).Should().Be((0.21m, 0.0315m, 0.2415m));
+        r.Exact.RoundedTotal.Should().Be(0.24m);
+        r.Total.Should().Be(0.24m);
         ShouldMatchOfficialFormula(r, lines);
     }
 
@@ -229,6 +251,11 @@ public sealed class SriTaxCalculatorDocumentRuleTests(ITestOutputHelper output)
                 // Capa exacta: igualdad estricta con la fórmula oficial, sin tolerancia.
                 ShouldMatchOfficialFormula(r, lines, context);
                 r.Exact.Total.Should().Be(single.Exact.Total, context);
+
+                // Ciclo de vida: persistir las líneas exactas y releerlas reproduce el mismo resultado.
+                var reloaded = SriTaxCalculator.DeclareDocument(r.Exact.Lines.Select(Reload).ToList());
+                Header(reloaded).Should().Be(Header(r), context);
+                reloaded.Lines.Should().BeEquivalentTo(r.Lines, context);
                 if (r.Total != r.Exact.RoundedTotal) declaredDiffersFromMathematical++;
 
                 // Independencia del reparto: la cabecera solo depende de las sumas exactas.

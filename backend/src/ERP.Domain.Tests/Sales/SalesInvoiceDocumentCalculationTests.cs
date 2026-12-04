@@ -67,12 +67,19 @@ public sealed class SalesInvoiceDocumentCalculationTests
         return line;
     }
 
+    /// <summary>
+    /// Cabecera = proyección declarada de las líneas; las líneas conservan sus importes exactos, que son
+    /// la capa exacta de esa misma proyección.
+    /// </summary>
     private static void AssertSquares(SalesInvoice invoice)
     {
-        (invoice.Subtotal - invoice.TotalDiscount).Should().Be(invoice.Lines.Sum(l => l.TaxableBase));
-        invoice.GrandTotal.Should().Be(invoice.Lines.Sum(l => l.TaxInclusiveTotal));
+        var declared = invoice.FiscalDocument();
+        (invoice.Subtotal - invoice.TotalDiscount).Should().Be(declared.Lines.Sum(l => l.TaxableBase));
+        invoice.GrandTotal.Should().Be(declared.Lines.Sum(l => l.Total));
         invoice.GrandTotal.Should()
             .Be(invoice.Subtotal - invoice.TotalDiscount + invoice.TotalTax + invoice.TotalIrbpnr);
+        invoice.Lines.Sum(l => l.TaxableBase).Should().Be(declared.Exact.Subtotal);
+        invoice.Lines.Sum(l => l.TaxInclusiveTotal).Should().Be(declared.Exact.Total);
         foreach (var line in invoice.Lines)
             line.Taxes.Should().OnlyContain(t => t.TaxableBase == line.TaxableBase);
     }
@@ -85,6 +92,8 @@ public sealed class SalesInvoiceDocumentCalculationTests
         inv.ReplaceLines([Line(inv, 1m, 2.4348m)], HighPrecision, UserId);
 
         (inv.Subtotal, inv.TotalDiscount, inv.TotalVat, inv.GrandTotal).Should().Be((2.43m, 0m, 0.37m, 2.80m));
+        var line = inv.Lines.Single();
+        (line.TaxableBase, line.VatAmount, line.TaxInclusiveTotal).Should().Be((2.4348m, 0.36522m, 2.80002m));
         AssertSquares(inv);
     }
 
@@ -97,7 +106,8 @@ public sealed class SalesInvoiceDocumentCalculationTests
 
         inv.TotalVat.Should().Be(0.03m);
         inv.GrandTotal.Should().Be(0.23m);
-        inv.Lines.OrderBy(l => l.SortOrder).Select(l => l.VatAmount).Should().Equal(0.02m, 0.01m);
+        inv.Lines.OrderBy(l => l.SortOrder).Select(l => l.VatAmount).Should().Equal(0.015m, 0.015m);
+        inv.FiscalDocument().Lines.Select(l => l.TotalTax).Should().Equal(0.02m, 0.01m);
         AssertSquares(inv);
     }
 

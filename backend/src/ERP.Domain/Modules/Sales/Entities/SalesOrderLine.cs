@@ -94,7 +94,7 @@ public sealed class SalesOrderLine : ITenantScopedEntity, ICompanyOperationalEnt
         _taxes.OrderBy(t => t.TaxCode, StringComparer.Ordinal).ToList();
 
     public SalesOrderLineAmounts Amounts =>
-        new(DiscountAmount, TaxableBase, TaxInclusiveTotal, Taxes.Select(t => t.ToData()).ToList());
+        new(DiscountAmount, TaxableBase, TaxInclusiveTotal, Taxes.Select(t => t.ToData()).ToList(), QuantityInBaseUom);
 
     private SalesOrderLine() { }
 

@@ -1226,7 +1226,7 @@ public sealed class CalculateSalesInvoiceHandler(
         var amounts = built.Lines.Select(SalesOrderTaxCalculator.AmountsOf).ToList();
         return Result<SalesOrderCalculationDto>.Success(
             new SalesOrderCalculationDto(
-                amounts
+                SalesOrderTotals.DeclaredLines(amounts)
                     .Select(a => new SalesOrderCalculatedLineDto(
                         a.DiscountAmount,
                         a.TaxableBase,

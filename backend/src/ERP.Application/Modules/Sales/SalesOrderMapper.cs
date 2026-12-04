@@ -13,8 +13,12 @@ internal static class SalesOrderMapper
         SalesOrder order,
         IReadOnlyDictionary<Guid, IReadOnlyList<SalesOrderPresentationDto>>? presentations = null,
         IReadOnlyList<SalesOrderLinkedInvoice>? links = null
-    ) =>
-        new(
+    )
+    {
+        // ADR-053 §20 — importes de línea presentados: proyección declarada de las líneas exactas.
+        var lines = order.Lines;
+        var declared = SalesOrderTotals.DeclaredLines(lines.Select(l => l.Amounts).ToList());
+        return new(
             order.Id,
             order.OrderNumber,
             order.OrderDate,
@@ -31,13 +35,14 @@ internal static class SalesOrderMapper
             order.CancelledAt,
             order.CreatedAt,
             order.UpdatedAt,
-            order
-                .Lines.Select(l =>
-                    ToLineDto(l, presentations?.GetValueOrDefault(l.ItemId) ?? [])
+            lines
+                .Select((l, index) =>
+                    ToLineDto(l, declared[index], presentations?.GetValueOrDefault(l.ItemId) ?? [])
                 )
                 .ToList(),
             SalesOrderBillingDto.From(order.Status, links ?? [])
         );
+    }
 
     public static SalesOrderListItemDto ToListItem(
         SalesOrder order,
@@ -73,6 +78,7 @@ internal static class SalesOrderMapper
 
     private static SalesOrderLineDto ToLineDto(
         SalesOrderLine line,
+        SalesOrderLineAmounts declared,
         IReadOnlyList<SalesOrderPresentationDto> presentations
     ) =>
         new(
@@ -91,10 +97,10 @@ internal static class SalesOrderMapper
             line.QuantityInBaseUom,
             line.UnitPrice,
             line.DiscountPct,
-            line.DiscountAmount,
-            line.TaxableBase,
-            line.TaxInclusiveTotal,
-            line.Taxes.Select(t => t.ToData()).ToList(),
+            declared.DiscountAmount,
+            declared.TaxableBase,
+            declared.TaxInclusiveTotal,
+            declared.Taxes,
             line.VatCode,
             line.ListPrice,
             line.PriceListName,

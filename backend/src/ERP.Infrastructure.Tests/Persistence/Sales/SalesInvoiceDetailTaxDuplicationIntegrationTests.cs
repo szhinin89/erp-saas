@@ -1,5 +1,6 @@
 using ERP.Application.Common;
 using ERP.Domain.Branches.Entities;
+using ERP.Domain.Common;
 using ERP.Domain.MasterData.Entities;
 using ERP.Domain.Modules.Caja.Entities;
 using ERP.Domain.Modules.Company.Entities;
@@ -368,15 +369,65 @@ public sealed class SalesInvoiceDetailTaxDuplicationIntegrationTests : IAsyncLif
         var reloaded = (await repo.GetByIdAsync(_tenantId, invoiceId))!;
         var ordered = reloaded.Lines.OrderBy(l => l.SortOrder).ToList();
 
-        // Eh: base exacta 2.6348, IVA exacto 0.39522 -> 0.40 repartido 0.02 / 0.01 / 0.37.
+        // ADR-053 §20: PostgreSQL (numeric(28,20)) devuelve exactamente los importes exactos de cada línea;
+        // la proyección declarada reparte r2(Σ IVA exacto 0.39522) = 0.40 como 0.02 / 0.01 / 0.37.
         ordered.Select(l => (l.TaxableBase, l.VatAmount)).Should()
+            .Equal((0.10m, 0.015m), (0.10m, 0.015m), (2.4348m, 0.36522m));
+        reloaded.FiscalDocument().Lines.Select(l => (l.TaxableBase, l.TotalTax)).Should()
             .Equal((0.10m, 0.02m), (0.10m, 0.01m), (2.43m, 0.37m));
         (reloaded.Subtotal, reloaded.TotalVat, reloaded.GrandTotal).Should().Be((2.63m, 0.40m, 3.03m));
         ordered.Should().OnlyContain(l => l.Taxes.All(t => t.TaxableBase == l.TaxableBase));
 
         reloaded.RecalculateFiscalAmounts(SalesTestFiscalScale.Maximum);
         ordered.Select(l => (l.TaxableBase, l.VatAmount)).Should()
-            .Equal((0.10m, 0.02m), (0.10m, 0.01m), (2.43m, 0.37m));
+            .Equal((0.10m, 0.015m), (0.10m, 0.015m), (2.4348m, 0.36522m));
+        (reloaded.Subtotal, reloaded.TotalVat, reloaded.GrandTotal).Should().Be((2.63m, 0.40m, 3.03m));
+    }
+
+    [Fact]
+    public async Task Importes_exactos_en_el_limite_de_capacidad_se_guardan_y_leen_sin_perdida()
+    {
+        // ADR-053 §20 — máximo admitido por la política (precio 6, cantidad 6, descuento 2) con una tarifa
+        // de 2 decimales: el IVA exacto usa los 20 decimales de numeric(28,20) y supera 10^6.
+        var scale = new FiscalOperationalScale(6, 6, 2);
+        Guid invoiceId;
+        (decimal Discount, decimal Base, decimal Vat, decimal Total) expected;
+        await using (var db = CreateContext())
+        {
+            var inv = SalesInvoice.CreateDraft(
+                _tenantId,
+                _companyId,
+                _branchId,
+                _customerId,
+                CustomerSnapshot.Create("Cliente Test", "1710034065", "05"),
+                invoiceNumber: "EH-EXACT-001",
+                issueDate: new DateOnly(2026, 12, 4),
+                createdBy: _createdBy,
+                paymentTerm: PaymentTermSnapshot.Create(Guid.NewGuid(), "Contado", 1, 0),
+                cashSessionId: _cashSessionId,
+                emissionType: EmissionType.Physical
+            );
+            var line = SalesInvoiceDetail.Create(inv.Id, _tenantId, "Producto", 999.999999m, 9999.999999m, "4", "UNIT", discountPct: 12.37m);
+            line.ApplyTaxes("4", 14.37m, "IVA 14.37%", null, 0m, null);
+            inv.ReplaceLines([line], scale, _createdBy);
+            DecimalScale.Decimals(line.VatAmount).Should().Be(FiscalPrecision.ExactAmount);
+            expected = (line.DiscountAmount, line.TaxableBase, line.VatAmount, line.TaxInclusiveTotal);
+            db.SalesInvoices.Add(inv);
+            await db.SaveChangesAsync();
+            invoiceId = inv.Id;
+        }
+
+        await using var reloadDb = CreateContext();
+        var reloaded = (await new SalesInvoiceRepository(reloadDb, new FixedCurrentCompany(_companyId))
+            .GetByIdAsync(_tenantId, invoiceId))!;
+        var persisted = reloaded.Lines.Single();
+
+        (persisted.DiscountAmount, persisted.TaxableBase, persisted.VatAmount, persisted.TaxInclusiveTotal)
+            .Should().Be(expected, "PostgreSQL devuelve exactamente el importe exacto calculado");
+        reloaded.GrandTotal.Should().Be(
+            Math.Round(expected.Base, FiscalPrecision.TaxAmount, MidpointRounding.AwayFromZero)
+                + Math.Round(expected.Vat, FiscalPrecision.TaxAmount, MidpointRounding.AwayFromZero)
+        );
     }
 
     [Fact]
@@ -416,7 +467,7 @@ public sealed class SalesInvoiceDetailTaxDuplicationIntegrationTests : IAsyncLif
         line.DiscountAmount.Should().Be(0.003450m);
         line.TaxableBase.Should().Be(0.30m, "la base sale de la fila de IVA persistida, no de un recálculo");
         line.VatAmount.Should().Be(0.05m);
-        line.LineSubtotalRounded.Should().Be(0.303450m);
+        (line.TaxableBase + line.DiscountAmount).Should().Be(0.303450m);
         line.TaxInclusiveTotal.Should().Be(0.35m);
         (historic.Subtotal, historic.TotalDiscount, historic.TotalTax, historic.GrandTotal)
             .Should().Be((0.30m, 0.00m, 0.05m, 0.35m));

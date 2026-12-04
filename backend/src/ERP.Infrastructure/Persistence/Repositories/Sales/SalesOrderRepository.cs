@@ -92,7 +92,11 @@ public sealed class SalesOrderRepository : ISalesOrderRepository
             .ThenByDescending(x => x.OrderNumber)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
+            // ADR-053 §20: el total del listado es la proyección declarada de las líneas exactas, que
+            // necesita sus impuestos.
             .Include(x => x.Lines)
+                .ThenInclude(l => l.Taxes)
+            .AsSplitQuery()
             .ToListAsync(ct);
         return (items, total);
     }

@@ -24,6 +24,19 @@ Commit local sin push; **pendiente de nuevo CI**.
 
 ## SALES-PRICE-TAX-ROUNDING-CONSISTENCY-01 — ADR-053 APROBADO (arquitectura); etapa 1 CLOSED (CI #1262 SUCCESS); etapas 2, 4, 5 y 6 implementadas y validadas localmente; etapa 7 (Productos, Pricing, buscador y frontend) con corrección final y cierre técnico local, pendiente de aprobación (2026-12-03)
 
+**Arquitectura de precisión corregida (2026-12-04, rama `review/adr-053-fiscal-calculation`, sin commit):** las
+líneas de factura y pedido persisten los importes exactos de la fórmula oficial (`numeric(28,20)`, capacidad
+`FiscalPrecision.ExactAmount`); lo declarado (cabecera, XML, RIDE, recibo, contabilidad, CxC, totales del pedido) es la proyección
+`SriTaxCalculator.DeclareDocument` de esas líneas; las devoluciones siguen asignándose del saldo declarado (Σ NC ≤
+factura); la política rechaza precio + cantidad + porcentaje > 14 decimales. Detalle y pendientes en
+[ADR-053 §20](docs/decisions/ADR-053-sales-fiscal-calculation-engine.md#20-arquitectura-de-precisión-corregida-importes-exactos-persistidos-2026-12-04).
+Validación focalizada: `ERP.Domain.Tests` 396/396 (oráculo `BigInteger` de 20.000 líneas y barrido de 12.320
+escenarios con ida y vuelta por persistencia); `ERP.Application.Tests` Ventas/Comprobantes/RIDE/política 586/586;
+`ERP.Infrastructure.Tests` Ventas/contabilidad/política sobre PostgreSQL 115/115 + 28/28 tras ajustes;
+`architecture:check` 0 violaciones nuevas; guardrail PowerShell completo pendiente (falta `frontend/dist`).
+Pendiente: conciliación total declarado ↔ redondeo del total exacto (2.900/12.320), redondeo de unidades base por
+factor de conversión, aplicar la baseline a bases ya migradas (requiere autorización).
+
 **Integración secuencial sin publicar:** etapas 2, 4, 5, 6 y 7 permanecen en el árbol de trabajo, sin staging ni
 commit; pendientes de publicación y de validación fiscal integral; ADR-053 abierto. **Etapa 7** (detalle en
 [ADR-053 §18](docs/decisions/ADR-053-sales-fiscal-calculation-engine.md#18-etapa-7-productos-pricing-buscador-y-frontend-2026-12-01)):

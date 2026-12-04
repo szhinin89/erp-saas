@@ -213,7 +213,11 @@ public sealed class AuthorizeSalesReturnHandler
                     await _uow.RollbackAsync(ct);
                     return Result<SalesReturnDto>.ValidationFailure(remainingError);
                 }
-                var expected = SalesReturnDetail.Allocate(originalLine, alreadyReturned, line.Quantity);
+                var expected = SalesReturnDetail.Allocate(
+                    invoice.DeclaredBalance(originalLine),
+                    alreadyReturned,
+                    line.Quantity
+                );
                 if (!line.FiscalBalance.HasSameAmounts(expected))
                 {
                     await _uow.RollbackAsync(ct);

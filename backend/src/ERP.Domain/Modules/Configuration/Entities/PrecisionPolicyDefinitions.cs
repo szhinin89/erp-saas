@@ -1,3 +1,5 @@
+using ERP.Domain.Common;
+
 namespace ERP.Domain.Configuration.Entities;
 
 /// <summary>Naturaleza de un campo de la política de precisión.</summary>
@@ -74,6 +76,23 @@ public static class PrecisionPolicyDefinitions
             (short)pick(Get(AverageCostDecimals)),
             (short)pick(Get(ConversionFactorDecimals)),
             pick(Get(SettlementToleranceAmount))
+        );
+
+    /// <summary>
+    /// ADR-053 — máximo de Σ decimales de precio de venta + cantidad + porcentaje que admite la
+    /// política: el IVA exacto de una línea, (precio × cantidad × (100 − descuento) / 100) × tarifa /
+    /// 100 con la tarifa de IVA del catálogo (<see cref="FiscalPrecision.Percentage"/> decimales), debe
+    /// caber en <see cref="FiscalPrecision.ExactAmount"/> decimales: 20 − 2 − 2 − 2 = 14. Las tarifas
+    /// porcentuales de ICE/IRBPNR con decimales que exceden esa capacidad las rechaza el motor de forma
+    /// explícita en la línea concreta.
+    /// </summary>
+    public const int MaxSalesExactInputDecimals =
+        FiscalPrecision.ExactAmount - 2 - FiscalPrecision.Percentage - 2;
+
+    /// <summary>Texto SQL del CHECK cruzado de <see cref="MaxSalesExactInputDecimals"/>.</summary>
+    public static string SalesExactCapacityCheckSql(string salesPriceColumn, string quantityColumn, string percentageColumn) =>
+        FormattableString.Invariant(
+            $"{salesPriceColumn} + {quantityColumn} + {percentageColumn} <= {MaxSalesExactInputDecimals}"
         );
 
     /// <summary>Texto SQL del CHECK de una columna, derivado del rango de su definición.</summary>

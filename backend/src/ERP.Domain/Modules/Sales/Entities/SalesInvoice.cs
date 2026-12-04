@@ -1,5 +1,6 @@
 using ERP.Domain.Common;
 using ERP.Domain.Exceptions;
+using ERP.Domain.Modules.Purchases;
 using ERP.Domain.Modules.Company.Enums;
 using ERP.Domain.Modules.Sales.Enums;
 using ERP.Domain.Modules.Sales.Events;
@@ -121,22 +122,64 @@ public sealed class SalesInvoice : AuditableEntity, ITenantScopedEntity, ICompan
     public bool IsPaymentScheduleManual { get; private set; }
 
     // ── Calculated (NOT persisted) ──────────────────────────────────
-    // ADR-053 — totales del borrador = sumas de los importes definitivos de sus líneas, que calcula
-    // únicamente SalesInvoiceDetail.CalculateDocument (impuestos consolidados por documento y
-    // repartidos sin residuo: Σ líneas = cabecera). TotalTax = IVA + ICE; el IRBPNR se informa aparte
+    // ADR-053 — las líneas persisten sus importes exactos (única autoridad). Los totales monetarios
+    // son la proyección declarada de esas líneas (FiscalDocument, SriTaxCalculator.DeclareDocument);
+    // al autorizar se persisten en Authorized*. TotalTax = IVA + ICE; el IRBPNR se informa aparte
     // (TotalIrbpnr) y forma parte de GrandTotal — mismo significado que AuthorizedTotalTax persistido.
-    public decimal Subtotal => AuthorizedSubtotal ?? _lines.Sum(l => l.LineSubtotalRounded);
-    public decimal TotalDiscount => AuthorizedTotalDiscount ?? _lines.Sum(l => l.DiscountAmount);
+    public decimal Subtotal => AuthorizedSubtotal ?? FiscalDocument().GrossAmount;
+    public decimal TotalDiscount => AuthorizedTotalDiscount ?? FiscalDocument().TotalDiscount;
 
-    /// <summary>ADR-053 etapa 5 — total sin impuestos (Σ precio total sin impuestos de las líneas).</summary>
+    /// <summary>ADR-053 etapa 5 — total sin impuestos (Σ precio total sin impuestos declarado de las líneas).</summary>
     public decimal TotalWithoutTaxes => Subtotal - TotalDiscount;
-    public decimal TotalIce => _lines.Sum(l => l.IceAmount);
-    public decimal TotalVat => _lines.Sum(l => l.VatAmount);
+    public decimal TotalIce => DeclaredTax(SriTaxCategoryCodes.Ice);
+    public decimal TotalVat => DeclaredTax(SriTaxCategoryCodes.Vat);
 
-    /// <summary>TAX-LINE-SSOT-ICE-IRBPNR-01 Fase 5E — suma de <c>SalesInvoiceDetail.IrbpnrAmount</c> (derivado de <c>*DetailTax</c>, nunca de un campo legacy). Mismo criterio que <see cref="TotalIce"/>/<see cref="TotalVat"/>: siempre calculado en vivo, sin snapshot propio.</summary>
-    public decimal TotalIrbpnr => _lines.Sum(l => l.IrbpnrAmount);
+    /// <summary>TAX-LINE-SSOT-ICE-IRBPNR-01 Fase 5E — IRBPNR declarado del documento (proyección de sus líneas exactas). Mismo criterio que <see cref="TotalIce"/>/<see cref="TotalVat"/>: siempre calculado en vivo, sin snapshot propio.</summary>
+    public decimal TotalIrbpnr => DeclaredTax(SriTaxCategoryCodes.Irbpnr);
     public decimal TotalTax => AuthorizedTotalTax ?? (TotalIce + TotalVat);
-    public decimal GrandTotal => AuthorizedGrandTotal ?? _lines.Sum(l => l.TaxInclusiveTotal);
+    public decimal GrandTotal => AuthorizedGrandTotal ?? FiscalDocument().Total;
+
+    /// <summary>
+    /// ADR-053 — proyección declarada del documento (<see cref="SriTaxCalculator.DeclareDocument"/>)
+    /// desde los importes exactos persistidos de sus líneas, numeradas por <c>SortOrder</c> (el mismo
+    /// orden con que se calculan). Determinista: reproduce los importes autorizados.
+    /// </summary>
+    public FiscalDocumentResult FiscalDocument() =>
+        SriTaxCalculator.DeclareDocument(
+            OrderedLines().Select((line, index) => line.ExactFiscalLine(index + 1)).ToList()
+        );
+
+    /// <summary>Número de <paramref name="line"/> en <see cref="FiscalDocument"/>.</summary>
+    public int FiscalLineNumber(SalesInvoiceDetail line)
+    {
+        var index = OrderedLines().FindIndex(l => ReferenceEquals(l, line));
+        if (index < 0)
+            throw new InvalidOperationException("Invariante violada: la línea no pertenece a la factura.");
+        return index + 1;
+    }
+
+    /// <summary>
+    /// ADR-053 §15 — saldo declarado de <paramref name="line"/> (cantidad e importes tal como se
+    /// emitieron en la proyección del documento): punto de partida de sus devoluciones.
+    /// </summary>
+    public FiscalLineBalance DeclaredBalance(SalesInvoiceDetail line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        if (line.RequiresCalculation)
+            throw new InvalidOperationException(
+                $"Invariante violada: la línea '{line.Description}' tiene importes sin calcular."
+            );
+        var number = FiscalLineNumber(line);
+        return SriTaxCalculator.DeclaredBalance(
+            FiscalDocument().Lines.Single(l => l.LineNumber == number),
+            line.Quantity
+        );
+    }
+
+    private List<SalesInvoiceDetail> OrderedLines() => _lines.OrderBy(l => l.SortOrder).ToList();
+
+    private decimal DeclaredTax(string taxCode) =>
+        FiscalDocument().TaxGroups.Where(g => g.TaxCode == taxCode).Sum(g => g.Amount);
     public int CreditTermDays => PaymentTerm.CreditTermDays;
 
     // ── Anulación ───────────────────────────────────────────────────
@@ -294,7 +337,7 @@ public sealed class SalesInvoice : AuditableEntity, ITenantScopedEntity, ICompan
 
     /// <summary>Único cálculo del documento: líneas en su orden (SortOrder) con el motor fiscal común.</summary>
     private void CalculateFiscalAmounts(FiscalOperationalScale scale) =>
-        SalesInvoiceDetail.CalculateDocument(_lines.OrderBy(l => l.SortOrder).ToList(), scale);
+        SalesInvoiceDetail.CalculateDocument(OrderedLines(), scale);
 
     /// <summary>
     /// SALES-PRICING-TRACEABILITY-VERSION-07B1: versión de captura vigente — ver
@@ -561,17 +604,16 @@ public sealed class SalesInvoice : AuditableEntity, ITenantScopedEntity, ICompan
         foreach (var line in _lines)
             line.Freeze();
 
-        // SALES-INVOICE-ROUNDING-SUBTOTAL-GRANDTOTAL-01 (Fase 6A) — causa raíz corregida: antes
-        // sumaba LineSubtotal crudo (Quantity*UnitPrice, sin redondear); ahora suma
-        // LineSubtotalRounded (TaxableBase ya redondeada a 2 decimales por línea + DiscountAmount),
-        // garantizando AuthorizedSubtotal - AuthorizedTotalDiscount == Σ TaxableBase exactamente
-        // (mismo bloque que alimenta AuthorizedGrandTotal vía TaxInclusiveTotal). Ver
-        // SalesInvoiceDetail.LineSubtotalRounded para la justificación completa de por qué se
-        // preserva la semántica bruta (antes de descuento) en vez de redefinir Subtotal como neto.
-        AuthorizedSubtotal = _lines.Sum(l => l.LineSubtotalRounded);
-        AuthorizedTotalDiscount = _lines.Sum(l => l.DiscountAmount);
-        AuthorizedTotalTax = _lines.Sum(l => l.IceAmount) + _lines.Sum(l => l.VatAmount);
-        AuthorizedGrandTotal = _lines.Sum(l => l.TaxInclusiveTotal);
+        // ADR-053 — totales autorizados = proyección declarada de las líneas exactas: Subtotal bruto,
+        // Subtotal − Descuento = Σ bases declaradas, TotalTax = IVA + ICE y GrandTotal = base +
+        // impuestos declarados (IRBPNR incluido).
+        var declared = FiscalDocument();
+        AuthorizedSubtotal = declared.GrossAmount;
+        AuthorizedTotalDiscount = declared.TotalDiscount;
+        AuthorizedTotalTax = declared
+            .TaxGroups.Where(g => g.TaxCode is SriTaxCategoryCodes.Vat or SriTaxCategoryCodes.Ice)
+            .Sum(g => g.Amount);
+        AuthorizedGrandTotal = declared.Total;
 
         if (AuthorizedGrandTotal <= 0)
             throw new DomainRuleViolationException(

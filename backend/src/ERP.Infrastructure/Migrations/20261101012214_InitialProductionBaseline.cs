@@ -3435,6 +3435,7 @@ namespace ERP.Infrastructure.Migrations
                     table.CheckConstraint("ck_company_precision_policy_percentage", "percentage_decimals BETWEEN 2 AND 6");
                     table.CheckConstraint("ck_company_precision_policy_purchase_unit_price", "purchase_unit_price_decimals BETWEEN 2 AND 10");
                     table.CheckConstraint("ck_company_precision_policy_quantity", "quantity_decimals BETWEEN 0 AND 6");
+                    table.CheckConstraint("ck_company_precision_policy_sales_exact_capacity", "sales_unit_price_decimals + quantity_decimals + percentage_decimals <= 14");
                     table.CheckConstraint("ck_company_precision_policy_sales_unit_price", "sales_unit_price_decimals BETWEEN 2 AND 6");
                     table.CheckConstraint("ck_company_precision_policy_settlement_tolerance", "settlement_tolerance_amount BETWEEN 0.00 AND 0.02");
                     table.CheckConstraint("ck_company_precision_policy_unit_cost", "unit_cost_decimals BETWEEN 2 AND 10");
@@ -5879,10 +5880,10 @@ namespace ERP.Infrastructure.Migrations
                     quantity = table.Column<decimal>(type: "numeric(20,6)", nullable: false),
                     unit_price = table.Column<decimal>(type: "numeric(18,6)", nullable: false),
                     discount_pct = table.Column<decimal>(type: "numeric(9,6)", nullable: false),
-                    discount_amount = table.Column<decimal>(type: "numeric(18,6)", nullable: false),
+                    discount_amount = table.Column<decimal>(type: "numeric(28,20)", nullable: false),
                     vat_code = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: false),
                     vat_rate = table.Column<decimal>(type: "numeric(5,2)", nullable: false),
-                    vat_amount = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
+                    vat_amount = table.Column<decimal>(type: "numeric(28,20)", nullable: false),
                     snapshot_vat_name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
                     notes = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: true),
                     sort_order = table.Column<short>(type: "smallint", nullable: false),
@@ -6440,8 +6441,8 @@ namespace ERP.Infrastructure.Migrations
                     tax_name = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
                     rate = table.Column<decimal>(type: "numeric(10,4)", nullable: true),
                     calculation_type = table.Column<int>(type: "integer", nullable: false),
-                    taxable_base = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
-                    tax_amount = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
+                    taxable_base = table.Column<decimal>(type: "numeric(28,20)", nullable: false),
+                    tax_amount = table.Column<decimal>(type: "numeric(28,20)", nullable: false),
                     source = table.Column<int>(type: "integer", nullable: false)
                 },
                 constraints: table =>
@@ -12111,9 +12112,9 @@ namespace ERP.Infrastructure.Migrations
                     quantity_in_base_uom = table.Column<decimal>(type: "numeric(20,6)", nullable: false),
                     unit_price = table.Column<decimal>(type: "numeric(22,10)", nullable: false),
                     discount_pct = table.Column<decimal>(type: "numeric(9,6)", nullable: false),
-                    discount_amount = table.Column<decimal>(type: "numeric(18,6)", nullable: false),
-                    taxable_base = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
-                    tax_inclusive_total = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
+                    discount_amount = table.Column<decimal>(type: "numeric(28,20)", nullable: false),
+                    taxable_base = table.Column<decimal>(type: "numeric(28,20)", nullable: false),
+                    tax_inclusive_total = table.Column<decimal>(type: "numeric(28,20)", nullable: false),
                     vat_code = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: false),
                     list_price = table.Column<decimal>(type: "numeric(22,10)", nullable: true),
                     price_list_id = table.Column<Guid>(type: "uuid", nullable: true),
@@ -12161,8 +12162,8 @@ namespace ERP.Infrastructure.Migrations
                     tax_name = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
                     rate = table.Column<decimal>(type: "numeric(10,4)", nullable: true),
                     calculation_type = table.Column<int>(type: "integer", nullable: false),
-                    taxable_base = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
-                    tax_amount = table.Column<decimal>(type: "numeric(18,2)", nullable: false)
+                    taxable_base = table.Column<decimal>(type: "numeric(28,20)", nullable: false),
+                    tax_amount = table.Column<decimal>(type: "numeric(28,20)", nullable: false)
                 },
                 constraints: table =>
                 {

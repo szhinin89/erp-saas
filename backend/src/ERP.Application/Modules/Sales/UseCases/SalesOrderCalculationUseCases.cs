@@ -71,7 +71,7 @@ public sealed class CalculateSalesOrderHandler
         var amounts = built.Lines!.Select(l => l.Amounts).ToList();
         return Result<SalesOrderCalculationDto>.Success(
             new SalesOrderCalculationDto(
-                amounts
+                SalesOrderTotals.DeclaredLines(amounts)
                     .Select(a => new SalesOrderCalculatedLineDto(
                         a.DiscountAmount,
                         a.TaxableBase,

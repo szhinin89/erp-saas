@@ -1,4 +1,6 @@
 using ERP.Application.Modules.Sales.DTOs;
+using ERP.Domain.Common;
+using ERP.Domain.Modules.Purchases;
 using ERP.Domain.Modules.ElectronicDocuments.Entities;
 using ERP.Domain.Modules.Sales.Entities;
 
@@ -17,8 +19,12 @@ internal static class SalesMapper
         SalesInvoice i,
         ElectronicDocument? electronicDocument = null,
         string? electronicIssueError = null
-    ) =>
-        new(
+    )
+    {
+        // ADR-053 — importes monetarios de las líneas: proyección declarada del documento (los
+        // mismos que el comprobante electrónico y el RIDE), calculada una vez desde las líneas exactas.
+        var declared = i.FiscalDocument();
+        return new(
             i.Id,
             i.CustomerId,
             i.Customer.Name,
@@ -57,13 +63,16 @@ internal static class SalesMapper
             i.TotalTax,
             i.GrandTotal,
             i.Payments.Select(MapPayment).ToList(),
-            i.Lines.OrderBy(l => l.SortOrder).Select(MapDetail).ToList(),
+            i.Lines.OrderBy(l => l.SortOrder)
+                .Select(l => MapDetail(l, declared.Lines.Single(d => d.LineNumber == i.FiscalLineNumber(l))))
+                .ToList(),
             i.PaymentSchedules.OrderBy(s => s.InstallmentNumber).Select(MapSchedule).ToList(),
             i.IsPaymentScheduleManual,
             i.CreatedAt,
             i.UpdatedAt,
             electronicIssueError
         );
+    }
 
     private static SalesPaymentScheduleDto MapSchedule(SalesPaymentSchedule s) =>
         new(s.Id, s.InstallmentNumber, s.DueDate, s.Amount, s.Notes);
@@ -105,7 +114,8 @@ internal static class SalesMapper
             p.ChangeAmount
         );
 
-    public static SalesInvoiceDetailDto MapDetail(SalesInvoiceDetail l) =>
+    /// <param name="declared">Importes declarados de la línea (proyección del documento).</param>
+    public static SalesInvoiceDetailDto MapDetail(SalesInvoiceDetail l, FiscalLineResult declared) =>
         new(
             l.Id,
             l.ItemId,
@@ -119,17 +129,17 @@ internal static class SalesMapper
             l.Quantity,
             l.UnitPrice,
             l.DiscountPct,
-            l.DiscountAmount,
-            l.TaxableBase,
+            declared.DiscountAmount,
+            declared.TaxableBase,
             l.VatCode,
             l.VatRate,
-            l.VatAmount,
+            DeclaredTax(declared, SriTaxCategoryCodes.Vat),
             l.SnapshotVatName,
             l.IceCode,
             l.IceRate,
-            l.IceAmount,
+            DeclaredTax(declared, SriTaxCategoryCodes.Ice),
             l.SnapshotIceName,
-            l.TaxInclusiveTotal,
+            declared.Total,
             l.Notes,
             l.SortOrder,
             l.PackagingLevelId,
@@ -145,4 +155,7 @@ internal static class SalesMapper
             l.DiscountDescription,
             l.SelectionSource
         );
+
+    private static decimal DeclaredTax(FiscalLineResult declared, string taxCode) =>
+        declared.Taxes.Where(t => t.TaxCode == taxCode).Sum(t => t.Amount);
 }

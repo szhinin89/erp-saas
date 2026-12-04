@@ -46,6 +46,13 @@ Una sola política de precisión, leída siempre como `EffectivePrecisionPolicyD
 - Redondeo funcional: `Math.Round(valor, política.<Campo>Decimals, MidpointRounding.AwayFromZero)`, sin
   helpers ni escalas literales paralelas. Cálculo, comparación con cero y validación de signo usan la
   misma precisión.
+- Resultados derivados de ventas (ADR-053 §20): la fórmula oficial se calcula en decimal exacto y la línea persiste
+  ese resultado, sin redondear. Capacidad fija `FiscalPrecision.ExactAmount` (20 decimales) con
+  `FiscalPrecision.ExactAmountDigits` (28 dígitos): un resultado que no cabe se rechaza, nunca se redondea. Los importes
+  monetarios (cabecera, XML, RIDE, pagos, CxC, asientos) son la proyección declarada de esas líneas exactas
+  (`SriTaxCalculator.DeclareDocument`) con `FiscalPrecision.TaxAmount`. La política exige precio de venta + cantidad +
+  porcentaje ≤ `PrecisionPolicyDefinitions.MaxSalesExactInputDecimals` (14) para que ninguna combinación admitida
+  exceda esa capacidad.
 - Validación de escala: predicado único `DecimalScale.Fits(valor, dígitos)` (`ERP.Domain/Common`); los dígitos
   vienen de la fuente oficial del campo y un valor fuera de escala se rechaza, nunca se redondea. Cada consumidor
   conserva su propio rechazo (mensaje, excepción o resultado). Gate: `DecimalScalePredicateGuardrailTests` rechaza
@@ -73,7 +80,8 @@ la precisión funcional la decide la política. No confundir ambas.
 | Precios y costos unitarios configurables | `numeric(22,10)` | Precio unitario de compra/venta, costo unitario, `LandedUnitCost`, costo promedio, costos del Kardex/COGS, factor de conversión |
 | Factor y cantidad base de presentación | `numeric(18,10)` | Factor de presentación y cantidad base asociada |
 | Cantidades operativas | `numeric(20,6)` | Stock, cantidades de línea, movimientos, `QuantityInBaseUom` |
-| Valores derivados de escala fija | `numeric(18,6)` | `DiscountAmount`, `TotalLineCost`, costos totales, precios base y de lista |
+| Importes exactos de línea de venta (ADR-053 §20) | `numeric(28,20)` | Descuento, base e impuestos de líneas de factura y pedido, y su total; total del pedido auditado (`FiscalPrecision.ExactAmount`) |
+| Valores derivados de escala fija | `numeric(18,6)` | `DiscountAmount` de compras y devoluciones, `TotalLineCost`, costos totales, precios base y de lista |
 | Porcentajes operativos | `numeric(9,6)` | Descuento %, descuento máximo % |
 | Porcentajes fiscales | `numeric(5,2)` | IVA, ICE, retención % |
 | Escalas fijas de contrato | `numeric(18,4)` / `numeric(16,6)` / `numeric(10,3)` | Capacidad de bodega, tipo de cambio, metas de despacho / stock mínimo y máximo / peso de empaque |

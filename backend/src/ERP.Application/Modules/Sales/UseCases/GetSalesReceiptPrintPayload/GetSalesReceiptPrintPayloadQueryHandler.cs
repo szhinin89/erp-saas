@@ -114,6 +114,8 @@ public sealed class GetSalesReceiptPrintPayloadQueryHandler
         );
 
         var cashTendered = SalesReceiptPrintPayloadMapper.ResolveCashTendered(invoice.Payments);
+        // ADR-053 — importes de línea de la tirilla: proyección declarada del documento.
+        var declared = invoice.FiscalDocument();
         return Result<SalesReceiptPrintPayloadDto>.Success(
             new SalesReceiptPrintPayloadDto(
                 TenantId: invoice.TenantId,
@@ -141,7 +143,10 @@ public sealed class GetSalesReceiptPrintPayloadQueryHandler
                 AuthorizationDate: electronicDocument?.AuthorizationDate,
                 Lines: invoice
                     .Lines.OrderBy(line => line.SortOrder)
-                    .Select(SalesReceiptPrintPayloadMapper.MapLine)
+                    .Select(line => SalesReceiptPrintPayloadMapper.MapLine(
+                        line,
+                        declared.Lines.Single(d => d.LineNumber == invoice.FiscalLineNumber(line))
+                    ))
                     .ToArray(),
                 Totals: new SalesReceiptTotalsDto(
                     invoice.Subtotal,

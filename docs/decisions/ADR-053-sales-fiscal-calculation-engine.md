@@ -442,3 +442,63 @@ redondeado multiplicado por la cantidad no reproduce siempre el total; (2) una l
 descuento o impuesto que no es el redondeo más cercano de su exacto (difiere menos de 0.01) y su IVA puede diferir en
 0.01 de r2((base + ICE) × tarifa): su aceptación por el SRI (N5/N6) se comprueba en la etapa 8 con los casos de esta
 regla; (3) los documentos emitidos con el criterio anterior conservan sus importes (no se recalculan).
+
+## 20. Arquitectura de precisión corregida: importes exactos persistidos (2026-12-04)
+
+**Decisión del propietario:** corregir la precisión desde su origen. Sustituye en §19 la persistencia de importes
+declarados por línea y la declaración desde valores persistidos (`DeclareLine`); el criterio monetario de §19 se
+conserva como proyección hasta que se resuelva la conciliación (abajo).
+
+**Autoridad única.** `SriTaxCalculator.CalculateLine` aplica la fórmula oficial en decimal exacto; las líneas de
+factura y de pedido persisten esos importes exactos (descuento, base e impuestos por código y tarifa). Los importes
+declarados (cabecera, XML, RIDE, recibo, contabilidad, CxC) son la proyección `SriTaxCalculator.DeclareDocument` de
+las líneas exactas persistidas (`SalesInvoice.FiscalDocument()`, numeradas por `SortOrder`): función determinista que
+reproduce lo autorizado (`Authorized*` lo congela) y que declara tal cual las líneas cuyos importes ya son centavos
+(documentos anteriores: no se recalculan). No existen dos autoridades: lo declarado se deriva siempre de lo exacto.
+
+**Capacidad exacta (`FiscalPrecision`).** `ExactAmount` = 20 decimales y `ExactAmountDigits` = 28 dígitos
+(los que `decimal` representa siempre sin pérdida), es decir importes menores que `ExactAmountLimit` = 10⁸. Cada
+producto exige Σ decimales significativos de sus operandos ≤ 20 (`DecimalScale.Decimals`) y cada resultado y suma
+parcial del documento debe caber en la capacidad: lo que no cabe se rechaza (`DomainRuleViolationException`), nunca
+se redondea. Persistencia: `numeric(28,20)`, que almacena y devuelve todo importe admitido sin pérdida.
+
+**Política (`PrecisionPolicyDefinitions.MaxSalesExactInputDecimals` = 14).** El IVA exacto de una línea tiene a lo
+sumo precio + cantidad + porcentaje + 2 (descuento) + 2 (tarifa de IVA del catálogo, `FiscalPrecision.Percentage`) + 2
+decimales: la política rechaza combinaciones con precio de venta + cantidad + porcentaje > 14 (entidad y CHECK
+`ck_company_precision_policy_sales_exact_capacity`). Los perfiles Estándar (8) y Alta precisión (14) cumplen. Una
+tarifa porcentual de ICE/IRBPNR con decimales que exceda la capacidad en una línea concreta se rechaza en esa línea.
+
+**Persistencia (baseline única).** `numeric(28,20)`: `sales_invoice_details.discount_amount`, `vat_amount`;
+`sales_invoice_detail_taxes.taxable_base`, `tax_amount`; `sales_order_lines.discount_amount`, `taxable_base`,
+`tax_inclusive_total`; `sales_order_line_taxes.taxable_base`, `tax_amount`. Los importes monetarios de cabecera
+(`authorized_*`), del historial del pedido (`sales_order_audits.total_amount`, total declarado), pagos, CxC y
+asientos siguen en `numeric(18,2)`.
+
+**Devoluciones.** Una Nota de Crédito reembolsa importes ya declarados: la línea devuelta recibe la parte del saldo
+declarado pendiente de la línea original (`SalesInvoice.DeclaredBalance`, proyección de la factura;
+`SriTaxCalculator.AllocatePending`, §15) y sus columnas siguen siendo monetarias. Asignarle importes exactos
+independientes rompería la coherencia: tres devoluciones de 1 × 0.335 declararían 0.34 + 0.34 + 0.34 = 1.02 frente a
+1.01 declarado en la factura (reembolso mayor que lo cobrado).
+
+**Pedidos.** Sus líneas persisten los importes exactos (`SalesOrderLineAmounts` incluye las unidades base); los
+totales, los importes de línea presentados, el cálculo en pantalla, la vista previa y la huella DT-2 son la misma
+proyección declarada que la factura (`SalesOrderTotals.From` / `DeclaredLines`): pedido, vista previa y factura
+muestran el mismo documento consolidado (etapa 2B).
+
+**Eliminado:** `DeclareLine`, `SalesInvoiceDetail.LineSubtotalRounded` y `SalesInvoiceDetail.FiscalBalance` (saldo
+devolvible desde lo persistido; ahora `SalesInvoice.DeclaredBalance`).
+
+**Evidencia.** `SriTaxCalculatorExactPrecisionTests`: 20.000 líneas aleatorias contra un oráculo de enteros
+arbitrarios (`BigInteger`): todo resultado devuelto es exactamente el valor matemático; solo se rechaza lo que no cabe
+o no admite la política. Máximo admitido (precio 6, cantidad 6, descuento 2, IVA de 2 decimales): IVA exacto de 20
+decimales. Barrido de 12.320 escenarios: la capa exacta es la fórmula oficial con igualdad estricta y persistir y
+releer las líneas reproduce el mismo resultado exacto y declarado. 2.4348 → base 2.4348, IVA 0.36522, total 2.80002;
+dos líneas → 4.8696 / 0.73044 / 5.60004; 0.105 → 0.105 / 0.01575 / 0.12075; 2 × 0.105 → 0.2415 (declarado 0.24).
+
+**Pendiente:** (1) conciliación entre el total declarado y el redondeo del total exacto (2.900 de 12.320 escenarios
+difieren en un centavo; p. ej. 0.105 declara 0.13 frente a 0.12): requiere una decisión tributaria; (2) las unidades
+base (`QuantityInBaseUom`) se redondean a los decimales de cantidad al aplicar el factor de conversión: con factores
+fraccionarios la base de los impuestos específicos es esa cantidad redondeada (decisión de precisión de Inventario);
+(3) la API expone importes monetarios declarados; los exactos de pedido viajan como números JSON y el cliente los
+presenta con su formato monetario; (4) una base ya migrada (p. ej. `erp_zh_dev`) no recibe el cambio de tipos de la
+baseline sin recrearse, lo que requiere autorización expresa del propietario.

@@ -74,7 +74,8 @@ public sealed class SalesOrderPersistencePostgreSqlTests(SalesWarehouseA6Fixture
             0m,
             taxableBase,
             taxableBase + vat,
-            [new("2", "10", "IVA", 10m, SriTaxCalculationType.Percentage, taxableBase, vat)]
+            [new("2", "10", "IVA", 10m, SriTaxCalculationType.Percentage, taxableBase, vat)],
+            2.5m
         );
 
     /// <summary>Reproduce la unidad de trabajo del alta: transacción, número, pedido y commit.</summary>
@@ -255,7 +256,7 @@ public sealed class SalesOrderPersistencePostgreSqlTests(SalesWarehouseA6Fixture
                 [
                     new("2", "10", "IVA", 10m, SriTaxCalculationType.Percentage, 2.50m, 0.28m),
                     new("3", "3023", "ICE", 10m, SriTaxCalculationType.Percentage, 2.50m, 0.12m),
-                ]),
+                ], 2.5m),
             null, null, null, null, QuantityDecimals: 4
         );
 

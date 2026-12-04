@@ -5,11 +5,11 @@ using ERP.Domain.Modules.Purchases;
 namespace ERP.Application.Modules.Sales.Services;
 
 /// <summary>
-/// ADR-053 etapa 5 — proyección única de los importes declarados de Factura y Nota de Crédito al
-/// modelo de comprobante electrónico. No calcula: cada línea llega ya declarada por el dominio
-/// (<see cref="SriTaxCalculator.DeclareLine"/> sobre valores persistidos) y el resumen tributario sale
-/// de <see cref="SriTaxCalculator.Summarize"/>. Verifica que detalle, resumen y totales del documento
-/// cuadren exactamente: una diferencia es una violación de invariante, nunca se compensa.
+/// ADR-053 — proyección única de los importes declarados de Factura y Nota de Crédito al modelo de
+/// comprobante electrónico. No calcula: recibe la proyección declarada del documento
+/// (<see cref="SriTaxCalculator.DeclareDocument"/> sobre sus líneas exactas persistidas). Verifica que
+/// detalle, resumen y totales del documento cuadren exactamente con los totales del documento: una
+/// diferencia es una violación de invariante, nunca se compensa.
 /// </summary>
 internal static class SalesElectronicDocumentProjection
 {
@@ -34,13 +34,16 @@ internal static class SalesElectronicDocumentProjection
         [SriTaxCategoryCodes.Irbpnr] = 2,
     };
 
-    public sealed record DeclaredLine(
+    /// <param name="LineNumber">Número de la línea en la proyección declarada del documento.</param>
+    public sealed record DocumentLine(
         string Code,
         string Description,
         decimal Quantity,
         decimal UnitPrice,
-        FiscalLineResult Declared
+        int LineNumber
     );
+
+    private sealed record DeclaredLine(DocumentLine Line, FiscalLineResult Declared);
 
     public sealed record Projection(
         IReadOnlyList<ElectronicDocumentDetailLine> Details,
@@ -52,14 +55,22 @@ internal static class SalesElectronicDocumentProjection
     /// <param name="totalDiscount">Descuento total del documento.</param>
     /// <param name="grandTotal">Importe total del documento.</param>
     public static Projection Project(
-        IReadOnlyList<DeclaredLine> lines,
+        IReadOnlyList<DocumentLine> documentLines,
+        FiscalDocumentResult declared,
         decimal totalWithoutTaxes,
         decimal totalDiscount,
         decimal grandTotal,
         string currencyCode
     )
     {
-        var summary = SriTaxCalculator.Summarize(lines.Select(l => l.Declared));
+        if (documentLines.Count != declared.Lines.Count)
+            throw new InvalidOperationException(
+                "Invariante violada: las líneas del documento no coinciden con su proyección declarada."
+            );
+        var lines = documentLines
+            .Select(l => new DeclaredLine(l, declared.Lines.Single(d => d.LineNumber == l.LineNumber)))
+            .ToList();
+        var summary = declared.TaxGroups;
         var totalTax = summary.Sum(g => g.Amount);
 
         if (lines.Sum(l => l.Declared.TaxableBase) != totalWithoutTaxes)
@@ -86,10 +97,10 @@ internal static class SalesElectronicDocumentProjection
 
     private static ElectronicDocumentDetailLine ToDetail(DeclaredLine line) =>
         new(
-            Code: line.Code,
-            Description: line.Description,
-            Quantity: line.Quantity,
-            UnitPrice: line.UnitPrice,
+            Code: line.Line.Code,
+            Description: line.Line.Description,
+            Quantity: line.Line.Quantity,
+            UnitPrice: line.Line.UnitPrice,
             Discount: line.Declared.DiscountAmount,
             PriceTotalWithoutTax: line.Declared.TaxableBase,
             Taxes: line

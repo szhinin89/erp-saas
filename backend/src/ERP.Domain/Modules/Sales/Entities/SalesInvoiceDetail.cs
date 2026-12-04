@@ -171,20 +171,13 @@ public sealed class SalesInvoiceDetail : IMustHaveTenant
     private bool _requiresCalculation;
 
     // ── Calculated (NOT persisted) ──────────────────────────────────────
+    /// <summary>Bruto exacto de la línea: cantidad × precio (ADR-053, sin redondear).</summary>
     public decimal LineSubtotal => Quantity * UnitPrice;
 
     /// <summary>
-    /// Subtotal BRUTO (antes de descuento) de la línea: base + descuento persistidos. Mantiene el
-    /// "waterfall" Subtotal → Descuento → impuestos → Total que consumen el recibo y el XML, y
-    /// garantiza <c>SalesInvoice.Subtotal − SalesInvoice.TotalDiscount = Σ TaxableBase</c>.
-    /// </summary>
-    public decimal LineSubtotalRounded => TaxableBase + DiscountAmount;
-
-    /// <summary>
-    /// ADR-053 §8 — base comercial definitiva de la línea, leída de su fila de IVA persistida
-    /// (única fuente; nunca se recalcula desde cantidad, precio o descuento). La fila de IVA guarda
-    /// siempre la base comercial de la línea (sin ICE): así la escribe <see cref="CalculateDocument"/>
-    /// y así la escribía el cálculo anterior, que la reescribía al congelar la línea.
+    /// ADR-053 §8 — base comercial exacta de la línea, leída de su fila de IVA persistida (única
+    /// fuente; nunca se recalcula desde cantidad, precio o descuento). La fila de IVA guarda siempre la
+    /// base comercial de la línea (sin ICE), tal como la escribe <see cref="CalculateDocument"/>.
     /// </summary>
     public decimal TaxableBase =>
         (_taxes.FirstOrDefault(t => t.TaxCode == VatSriTaxCode)
@@ -193,33 +186,18 @@ public sealed class SalesInvoiceDetail : IMustHaveTenant
             )).TaxableBase;
 
     /// <summary>
-    /// Total de la línea: base + impuestos definitivos ya redondeados (IRBPNR incluido, ADR-032
-    /// §3.3). Suma de importes fiscales: no vuelve a redondear.
+    /// Total exacto de la línea: base + impuestos exactos (IRBPNR incluido, ADR-032 §3.3). Los importes
+    /// declarados de la línea salen de la proyección del documento (<c>SalesInvoice.FiscalDocument</c>).
     /// </summary>
     public decimal TaxInclusiveTotal => TaxableBase + IceAmount + VatAmount + IrbpnrAmount;
 
     /// <summary>
-    /// ADR-053 §15 — importes definitivos persistidos de la línea (cantidad, descuento, base y cada
-    /// impuesto por código y tarifa): punto de partida del saldo devolvible. Nunca se recalculan.
+    /// ADR-053 — línea exacta reconstruida de sus importes persistidos
+    /// (<see cref="SriTaxCalculator.PersistedLine"/>), sin recalcular: entrada de la proyección declarada
+    /// del documento (<see cref="SriTaxCalculator.DeclareDocument"/>).
     /// </summary>
-    public FiscalLineBalance FiscalBalance =>
-        _requiresCalculation
-            ? throw new InvalidOperationException(
-                $"Invariante violada: la línea '{Description}' tiene importes sin calcular."
-            )
-            : new FiscalLineBalance(
-                Quantity,
-                DiscountAmount,
-                TaxableBase,
-                _taxes.Select(t => new FiscalTaxBalance(t.TaxCode, t.TaxRateCode, t.TaxAmount)).ToList()
-            );
-
-    /// <summary>
-    /// ADR-053 etapa 5 — importes que la línea declara en el comprobante electrónico, leídos de sus
-    /// valores persistidos (<see cref="SriTaxCalculator.DeclareLine"/>): nunca se recalculan.
-    /// </summary>
-    public FiscalLineResult DeclaredFiscalLine(int lineNumber) =>
-        SriTaxCalculator.DeclareLine(
+    public FiscalExactLine ExactFiscalLine(int lineNumber) =>
+        SriTaxCalculator.PersistedLine(
             lineNumber,
             DiscountAmount,
             TaxableBase,
@@ -478,10 +456,10 @@ public sealed class SalesInvoiceDetail : IMustHaveTenant
     // ── Document calculation (ADR-053) ──────────────────────────────────
     /// <summary>
     /// ADR-053 — único punto en que las líneas de venta (factura o pedido) obtienen sus importes:
-    /// calcula el documento completo con <see cref="SriTaxCalculator.CalculateDocument"/> (criterio
-    /// Eh: precisión interna exacta, impuestos consolidados por código y tarifa, un redondeo fiscal
-    /// por importe definitivo, reparto determinista) y escribe en cada línea su descuento, su base y
-    /// sus impuestos. El número de línea es la posición en <paramref name="lines"/>.
+    /// calcula el documento completo con <see cref="SriTaxCalculator.CalculateDocument"/> y escribe en
+    /// cada línea sus importes exactos (descuento, base e impuestos de la fórmula oficial, sin
+    /// redondear). Devuelve también la proyección declarada del documento. El número de línea es la
+    /// posición en <paramref name="lines"/>.
     /// </summary>
     public static FiscalDocumentResult CalculateDocument(
         IReadOnlyList<SalesInvoiceDetail> lines,
@@ -494,7 +472,7 @@ public sealed class SalesInvoiceDetail : IMustHaveTenant
             scale
         );
         for (var index = 0; index < lines.Count; index++)
-            lines[index].ApplyFiscalResult(result.Lines.Single(r => r.LineNumber == index + 1));
+            lines[index].ApplyExactAmounts(result.Exact.Lines.Single(r => r.LineNumber == index + 1));
         return result;
     }
 
@@ -516,6 +494,18 @@ public sealed class SalesInvoiceDetail : IMustHaveTenant
     private FiscalLineInput ToFiscalInput(int lineNumber)
     {
         EnsureNotFrozen();
+        return FiscalInput(lineNumber, Quantity, QuantityInBaseUom);
+    }
+
+    /// <summary>
+    /// ADR-053 §15 — entrada de la fórmula oficial para devolver <paramref name="quantity"/> unidades
+    /// de esta línea vendida: su precio, descuento y tarifas persistidos, nunca el catálogo vigente.
+    /// </summary>
+    internal FiscalLineInput ReturnInput(decimal quantity, decimal quantityInBaseUom) =>
+        FiscalInput(1, quantity, quantityInBaseUom);
+
+    private FiscalLineInput FiscalInput(int lineNumber, decimal quantity, decimal quantityInBaseUom)
+    {
         var vat =
             _taxes.FirstOrDefault(t => t.TaxCode == VatSriTaxCode)
             ?? throw new InvalidOperationException(
@@ -523,8 +513,8 @@ public sealed class SalesInvoiceDetail : IMustHaveTenant
             );
         return new FiscalLineInput(
             lineNumber,
-            Quantity,
-            QuantityInBaseUom,
+            quantity,
+            quantityInBaseUom,
             UnitPrice,
             DiscountPct,
             new FiscalVatInput(
@@ -553,11 +543,10 @@ public sealed class SalesInvoiceDetail : IMustHaveTenant
     }
 
     /// <summary>
-    /// Escribe los importes definitivos. Toda fila de impuesto guarda como base la base comercial de
-    /// la línea (mismo significado que en los documentos históricos); la base declarada del IVA
-    /// (base + ICE) la componen sus consumidores con valores persistidos.
+    /// Escribe los importes exactos. Toda fila de impuesto guarda como base la base comercial exacta
+    /// de la línea; la base del IVA (base + ICE) la compone la regla única del motor.
     /// </summary>
-    private void ApplyFiscalResult(FiscalLineResult result)
+    private void ApplyExactAmounts(FiscalExactLine result)
     {
         DiscountAmount = result.DiscountAmount;
         _requiresCalculation = false;

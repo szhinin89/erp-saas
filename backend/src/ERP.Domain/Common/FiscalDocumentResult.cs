@@ -3,12 +3,12 @@ using ERP.Domain.Modules.SriCatalogs.Enums;
 namespace ERP.Domain.Common;
 
 /// <summary>
-/// ADR-053 §2/§5 — resultado de una única ejecución de <see cref="SriTaxCalculator.CalculateDocument"/>,
-/// con dos conceptos separados y nunca intercambiables:
+/// ADR-053 §2/§5 — resultado de <see cref="SriTaxCalculator.DeclareDocument"/> (también al final de
+/// <see cref="SriTaxCalculator.CalculateDocument"/>), con dos conceptos separados y nunca intercambiables:
 /// <list type="bullet">
 /// <item><see cref="Exact"/> — resultado matemático de la fórmula oficial, en decimal y sin ningún
-/// redondeo ni traslado de centavos.</item>
-/// <item>El resto de miembros — importes declarados (monetarios) del comprobante, con la escala fiscal
+/// redondeo ni traslado de centavos: la autoridad comercial que se persiste en las líneas.</item>
+/// <item>El resto de miembros — proyección declarada (monetaria) del comprobante, con la escala fiscal
 /// <see cref="FiscalPrecision.TaxAmount"/>. Invariantes garantizadas por construcción:
 /// Σ líneas = grupo por (código, codigoPorcentaje); Subtotal = Σ <see cref="FiscalLineResult.TaxableBase"/>;
 /// Total = Subtotal + TotalTax; en cada línea GrossAmount − DiscountAmount = TaxableBase. El total

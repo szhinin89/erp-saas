@@ -174,24 +174,23 @@ public sealed class SalesInvoiceElectronicDocumentDataProvider : IElectronicDocu
         if (errors.Count > 0)
             return Result<ElectronicDocumentData>.ValidationFailure(string.Join(" ", errors));
 
-        // ADR-053 etapa 5 — importes declarados desde los valores persistidos de cada línea; el
-        // resumen y los totales cuadran por construcción (SalesElectronicDocumentProjection).
+        // ADR-053 — importes declarados: proyección de las líneas exactas persistidas; el resumen y
+        // los totales cuadran por construcción (SalesElectronicDocumentProjection).
         SalesElectronicDocumentProjection.Projection projection;
         try
         {
+            var declared = invoice.FiscalDocument();
             projection = SalesElectronicDocumentProjection.Project(
                 invoice
-                    .Lines.Select(
-                        (line, index) =>
-                            new SalesElectronicDocumentProjection.DeclaredLine(
-                                line.SnapshotSku!,
-                                line.Description,
-                                line.Quantity,
-                                line.UnitPrice,
-                                line.DeclaredFiscalLine(index + 1)
-                            )
-                    )
+                    .Lines.Select(line => new SalesElectronicDocumentProjection.DocumentLine(
+                        line.SnapshotSku!,
+                        line.Description,
+                        line.Quantity,
+                        line.UnitPrice,
+                        invoice.FiscalLineNumber(line)
+                    ))
                     .ToList(),
+                declared,
                 invoice.TotalWithoutTaxes,
                 invoice.TotalDiscount,
                 invoice.GrandTotal,

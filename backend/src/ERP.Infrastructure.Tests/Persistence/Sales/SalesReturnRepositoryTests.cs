@@ -430,7 +430,7 @@ public sealed class SalesReturnRepositoryTests : IAsyncLifetime
     [Fact]
     public async Task GetReturnedBalanceByInvoiceDetailAsync_conserva_la_base_persistida_y_liquida_el_saldo_exacto()
     {
-        // ADR-053 §15 — precio 0.333333 × 3 → base original 1.00. Dos devoluciones autorizadas
+        // ADR-053 §15/§20 — precio 0.333333 × 3 → base exacta 0.999999, declarada 1.00. Dos devoluciones autorizadas
         // persisten 0.33 y 0.34 (taxable_base numeric(18,2)); la tercera, calculada desde el saldo
         // leído de PostgreSQL, liquida exactamente 0.33 (Σ = 1.00, nunca 0.99).
         var (invoiceId, lineId) = await SeedAuthorizedInvoiceAsync(
@@ -439,7 +439,8 @@ public sealed class SalesReturnRepositoryTests : IAsyncLifetime
             unitPrice: 0.333333m
         );
         var original = _seededLines[lineId];
-        original.TaxableBase.Should().Be(1.00m);
+        original.TaxableBase.Should().Be(0.999999m);
+        SalesTestReturnLines.Declared(original).TaxableBase.Should().Be(1.00m);
 
         foreach (var (number, expectedBase) in new[] { ("DEV-BAL-001", 0.33m), ("DEV-BAL-002", 0.34m) })
         {
@@ -451,6 +452,7 @@ public sealed class SalesReturnRepositoryTests : IAsyncLifetime
                 salesReturn.Id,
                 _tenantId,
                 original,
+                SalesTestReturnLines.Declared(original),
                 alreadyReturned,
                 1m,
                 SalesTestFiscalScale.Maximum.QuantityDecimals
@@ -481,12 +483,13 @@ public sealed class SalesReturnRepositoryTests : IAsyncLifetime
             Guid.NewGuid(),
             _tenantId,
             original,
+            SalesTestReturnLines.Declared(original),
             returned,
             1m,
             SalesTestFiscalScale.Maximum.QuantityDecimals
         );
         last.TaxableBase.Should().Be(0.33m);
-        returned.Plus(last.FiscalBalance).HasSameAmounts(original.FiscalBalance).Should().BeTrue();
+        returned.Plus(last.FiscalBalance).HasSameAmounts(SalesTestReturnLines.Declared(original)).Should().BeTrue();
 
         var persisted = await verifyDb
             .SalesReturnDetails.AsNoTracking()
@@ -535,7 +538,8 @@ public sealed class SalesReturnRepositoryTests : IAsyncLifetime
             unitPrice: 0.335m
         );
         var original = _seededLines[lineId];
-        original.TaxableBase.Should().Be(1.01m);
+        original.TaxableBase.Should().Be(1.005m);
+        SalesTestReturnLines.Declared(original).TaxableBase.Should().Be(1.01m);
 
         Guid historicalId;
         decimal authorizedGrandTotal;
@@ -576,6 +580,7 @@ public sealed class SalesReturnRepositoryTests : IAsyncLifetime
             Guid.NewGuid(),
             _tenantId,
             original,
+            SalesTestReturnLines.Declared(original),
             returned,
             1m,
             SalesTestFiscalScale.Maximum.QuantityDecimals
@@ -584,11 +589,11 @@ public sealed class SalesReturnRepositoryTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Descuento_historico_de_seis_decimales_se_conserva_y_se_liquida_exacto()
+    public async Task Descuento_exacto_de_seis_decimales_se_conserva_y_se_devuelve_lo_declarado()
     {
-        // Fixture controlado (solo PostgreSQL efímero): factura histórica cuyo descuento persistido
-        // tiene 6 decimales (cálculo anterior a ADR-053). Las devoluciones parciales asignan r2 del
-        // saldo y la última liquida el saldo exacto: Σ descuentos devueltos = 0.004567, sin pérdida.
+        // Fixture controlado (solo PostgreSQL efímero): línea cuyo descuento exacto persistido tiene 6
+        // decimales. PostgreSQL lo conserva (numeric(28,20)); la Nota de Crédito reembolsa lo declarado:
+        // descuento r2(Σ bruto 30.004567) − base 30.00 = 0.00, de modo que Σ devuelto = saldo declarado.
         var (invoiceId, lineId) = await SeedAuthorizedInvoiceAsync("RET-HIST-DISC", quantity: 3m, unitPrice: 10m);
         await using (var db = CreateContext())
             await db.Database.ExecuteSqlInterpolatedAsync(
@@ -607,7 +612,7 @@ public sealed class SalesReturnRepositoryTests : IAsyncLifetime
             var returned = await repo.GetReturnedBalanceByInvoiceDetailAsync(_tenantId, lineId);
             var salesReturn = BuildDraftReturn(invoiceId, number);
             salesReturn.AddLine(
-                SalesReturnDetail.Create(salesReturn.Id, _tenantId, original, returned, 1m,
+                SalesReturnDetail.Create(salesReturn.Id, _tenantId, original, SalesTestReturnLines.Declared(original), returned, 1m,
                     SalesTestFiscalScale.Maximum.QuantityDecimals),
                 _createdBy
             );
@@ -626,10 +631,10 @@ public sealed class SalesReturnRepositoryTests : IAsyncLifetime
             .OrderBy(d => d.DiscountAmount)
             .Select(d => d.DiscountAmount)
             .ToListAsync();
-        discounts.Should().Equal(0m, 0m, 0.004567m);
+        discounts.Should().Equal(0m, 0m, 0m);
         var total = await new SalesReturnRepository(verifyDb, new FixedCurrentCompany(_companyId))
             .GetReturnedBalanceByInvoiceDetailAsync(_tenantId, lineId);
-        total.HasSameAmounts(original.FiscalBalance).Should().BeTrue("lo devuelto reproduce exactamente la línea original");
+        total.HasSameAmounts(SalesTestReturnLines.Declared(original)).Should().BeTrue("lo devuelto reproduce exactamente la línea original");
     }
 
     // ── AcquireReturnLockAsync — advisory lock por factura ────────────

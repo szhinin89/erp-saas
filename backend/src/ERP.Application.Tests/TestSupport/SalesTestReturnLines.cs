@@ -34,6 +34,16 @@ internal static class SalesTestReturnLines
         return line;
     }
 
+    /// <summary>
+    /// Saldo declarado de una línea calculada como documento de una sola línea (ADR-053 §15:
+    /// <c>SalesInvoice.DeclaredBalance</c> para una factura de esa única línea).
+    /// </summary>
+    public static FiscalLineBalance Declared(SalesInvoiceDetail original) =>
+        SriTaxCalculator.DeclaredBalance(
+            SriTaxCalculator.DeclareDocument([original.ExactFiscalLine(1)]).Lines.Single(),
+            original.Quantity
+        );
+
     /// <summary>Devolución de <paramref name="quantity"/> unidades de una línea sin devoluciones previas.</summary>
     public static SalesReturnDetail Return(
         Guid returnId,
@@ -45,6 +55,7 @@ internal static class SalesTestReturnLines
             returnId,
             tenantId,
             original,
+            Declared(original),
             FiscalLineBalance.None,
             quantity,
             SalesTestFiscalScale.Maximum.QuantityDecimals

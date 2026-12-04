@@ -149,24 +149,23 @@ public sealed class SalesReturnCreditNoteDataProvider : IElectronicDocumentDataP
         if (errors.Count > 0)
             return Result<ElectronicDocumentData>.ValidationFailure(string.Join(" ", errors));
 
-        // ADR-053 etapa 5 — importes asignados y persistidos de cada línea devuelta; el resumen y los
-        // totales cuadran por construcción (SalesElectronicDocumentProjection).
+        // ADR-053 — importes declarados: proyección de las líneas devueltas exactas persistidas; el
+        // resumen y los totales cuadran por construcción (SalesElectronicDocumentProjection).
         SalesElectronicDocumentProjection.Projection projection;
         try
         {
+            var declared = salesReturn.FiscalDocument();
             projection = SalesElectronicDocumentProjection.Project(
                 salesReturn
-                    .Lines.Select(
-                        (line, index) =>
-                            new SalesElectronicDocumentProjection.DeclaredLine(
-                                line.SnapshotSku ?? string.Empty,
-                                line.Description,
-                                line.Quantity,
-                                line.UnitPrice,
-                                line.DeclaredFiscalLine(index + 1)
-                            )
-                    )
+                    .Lines.Select(line => new SalesElectronicDocumentProjection.DocumentLine(
+                        line.SnapshotSku ?? string.Empty,
+                        line.Description,
+                        line.Quantity,
+                        line.UnitPrice,
+                        salesReturn.FiscalLineNumber(line)
+                    ))
                     .ToList(),
+                declared,
                 salesReturn.TotalWithoutTaxes,
                 salesReturn.TotalDiscount,
                 salesReturn.GrandTotal,

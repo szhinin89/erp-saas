@@ -137,6 +137,7 @@ public sealed class SalesFiscalXmlDeclarationTests
                     salesReturn.Id,
                     TenantId,
                     original,
+                    invoice.DeclaredBalance(original),
                     returned,
                     quantity,
                     SalesTestFiscalScale.Maximum.QuantityDecimals
@@ -632,8 +633,10 @@ public sealed class SalesFiscalXmlDeclarationTests
     }
 
     [Fact]
-    public async Task Importe_historico_con_mas_de_dos_decimales_no_se_declara_ni_se_redondea()
+    public async Task Importe_exacto_persistido_se_declara_por_la_proyeccion_sin_alterarlo()
     {
+        // ADR-053: una línea persiste importes exactos (aquí un descuento de 6 decimales); lo declarado
+        // es la proyección del documento, que debe cuadrar con los totales autorizados persistidos.
         var invoice = AuthorizedInvoice(new LineSpec(3m, 10m));
         typeof(SalesInvoiceDetail)
             .GetProperty(nameof(SalesInvoiceDetail.DiscountAmount))!
@@ -641,7 +644,9 @@ public sealed class SalesFiscalXmlDeclarationTests
 
         var data = await new Pipeline().InvoiceDataAsync(invoice);
 
-        data.IsSuccess.Should().BeFalse();
-        data.Error.Should().Contain("no puede declararse");
+        data.IsSuccess.Should().BeTrue();
+        var detail = data.Value!.Details.Single();
+        (detail.Discount, detail.PriceTotalWithoutTax).Should().Be((0.00m, 30.00m), "r2(Σ bruto exacto 30.004567) − base declarada");
+        invoice.Lines[0].DiscountAmount.Should().Be(0.004567m, "la proyección no modifica el importe exacto persistido");
     }
 }

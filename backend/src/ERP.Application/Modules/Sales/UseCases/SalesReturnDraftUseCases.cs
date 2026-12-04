@@ -392,6 +392,7 @@ file static class SalesReturnLineBuilder
                     returnId,
                     tenantId,
                     originalLine,
+                    invoice.DeclaredBalance(originalLine),
                     alreadyReturned,
                     input.Quantity,
                     quantityDecimals

@@ -409,10 +409,12 @@ public sealed partial class SalesInvoiceCashReceivableSplitAndCancelReversalInte
                 _createdBy
             );
 
-            // ADR-053 (Eh): descuento exacto 0.00345 → descuento declarado r2(0.30) − r2(0.29655) = 0.00;
-            // IVA sobre la base exacta r2(0.29655 × 15 %) = 0.04.
-            line.DiscountAmount.Should().Be(0.00m);
-            line.TaxableBase.Should().Be(0.30m);
+            // ADR-053 §20: la línea conserva sus importes exactos (descuento 0.00345, base 0.29655, IVA
+            // 0.0444825); lo declarado es la proyección: descuento r2(0.30) − r2(0.29655) = 0.00, base 0.30,
+            // IVA r2(0.0444825) = 0.04.
+            (line.DiscountAmount, line.TaxableBase, line.VatAmount).Should().Be((0.00345m, 0.29655m, 0.0444825m));
+            var declaredLine = invoice.FiscalDocument().Lines.Single();
+            (declaredLine.DiscountAmount, declaredLine.TaxableBase).Should().Be((0.00m, 0.30m));
             invoice.Subtotal.Should().Be(0.30m);
             invoice.TotalVat.Should().Be(0.04m);
             invoice.GrandTotal.Should().Be(0.34m);
@@ -426,8 +428,9 @@ public sealed partial class SalesInvoiceCashReceivableSplitAndCancelReversalInte
             invoiceId = invoice.Id;
         }
 
-        // A new context is essential: PostgreSQL numeric(18,2), not tracked CLR values,
-        // must be the source of both the assertions and the cancellation/reversal.
+        // A new context is essential: the persisted PostgreSQL values (exact line amounts, numeric(28,20);
+        // authorized totals, numeric(18,2)), not tracked CLR values, must be the source of both the
+        // assertions and the cancellation/reversal.
         var (cancellationDb, _) = BuildWiredContext();
         await using (cancellationDb)
         {

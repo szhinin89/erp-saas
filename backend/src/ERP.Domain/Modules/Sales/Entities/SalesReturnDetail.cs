@@ -8,8 +8,9 @@ namespace ERP.Domain.Modules.Sales.Entities;
 /// Línea de una <see cref="SalesReturn"/>. Hereda el snapshot (producto, presentación, precio,
 /// códigos y tarifas) de la línea de factura original — nunca resuelve impuestos contra el ítem
 /// vigente (Infraestructura CLOSED — Configuración Tributaria). Sus importes (descuento, base e
-/// impuestos) se asignan del saldo pendiente de la línea original (ADR-053 §15,
-/// <see cref="SriTaxCalculator.AllocatePending"/>): nunca se recalculan desde cantidad × precio.
+/// impuestos) son monetarios: se asignan del saldo declarado pendiente de la línea original (ADR-053
+/// §15, <see cref="SriTaxCalculator.AllocatePending"/>), de modo que lo reembolsado nunca supera lo
+/// declarado en la factura; nunca se recalculan desde cantidad × precio.
 /// </summary>
 public sealed class SalesReturnDetail : IMustHaveTenant
 {
@@ -104,12 +105,13 @@ public sealed class SalesReturnDetail : IMustHaveTenant
         );
 
     /// <summary>
-    /// ADR-053 etapa 5 — importes que la línea devuelta declara en la Nota de Crédito, leídos de sus
-    /// valores asignados y persistidos (<see cref="SriTaxCalculator.DeclareLine"/>); las unidades del
-    /// impuesto específico son las de la presentación heredada de la venta original.
+    /// ADR-053 — línea reconstruida de sus importes asignados y persistidos
+    /// (<see cref="SriTaxCalculator.PersistedLine"/>): entrada de la proyección de la Nota de Crédito,
+    /// que la declara tal cual (sus importes ya son centavos). Las unidades del impuesto específico son
+    /// las de la presentación heredada de la venta original.
     /// </summary>
-    public FiscalLineResult DeclaredFiscalLine(int lineNumber) =>
-        SriTaxCalculator.DeclareLine(
+    public FiscalExactLine ExactFiscalLine(int lineNumber) =>
+        SriTaxCalculator.PersistedLine(
             lineNumber,
             DiscountAmount,
             TaxableBase,
@@ -132,22 +134,19 @@ public sealed class SalesReturnDetail : IMustHaveTenant
 
     /// <summary>
     /// ADR-053 §15 — única regla de importes de una línea devuelta: parte asignada a
-    /// <paramref name="quantity"/> del saldo pendiente (importes definitivos de
-    /// <paramref name="originalLine"/> − <paramref name="alreadyReturned"/>). La consumen
+    /// <paramref name="quantity"/> del saldo declarado pendiente (<paramref name="originalDeclared"/>,
+    /// <c>SalesInvoice.DeclaredBalance</c>, − <paramref name="alreadyReturned"/>). La consumen
     /// <see cref="Create"/> y la revalidación bajo lock al autorizar.
     /// </summary>
     public static FiscalLineBalance Allocate(
-        SalesInvoiceDetail originalLine,
+        FiscalLineBalance originalDeclared,
         FiscalLineBalance alreadyReturned,
         decimal quantity
     )
     {
-        ArgumentNullException.ThrowIfNull(originalLine);
+        ArgumentNullException.ThrowIfNull(originalDeclared);
         ArgumentNullException.ThrowIfNull(alreadyReturned);
-        return SriTaxCalculator.AllocatePending(
-            originalLine.FiscalBalance.Minus(alreadyReturned),
-            quantity
-        );
+        return SriTaxCalculator.AllocatePending(originalDeclared.Minus(alreadyReturned), quantity);
     }
 
     // ── Factory ─────────────────────────────────────────────────────────
@@ -155,20 +154,22 @@ public sealed class SalesReturnDetail : IMustHaveTenant
     /// ADR-053 §15 — crea la línea devuelta de <paramref name="quantity"/> unidades de
     /// <paramref name="originalLine"/>. Hereda su snapshot (producto, presentación, precio,
     /// porcentaje de descuento, códigos y tarifas) y recibe los importes que
-    /// <see cref="SriTaxCalculator.AllocatePending"/> asigna del saldo pendiente: importes
-    /// definitivos de la línea original − <paramref name="alreadyReturned"/> (devoluciones
+    /// <see cref="SriTaxCalculator.AllocatePending"/> asigna del saldo declarado pendiente:
+    /// <paramref name="originalDeclared"/> − <paramref name="alreadyReturned"/> (devoluciones
     /// autorizadas). Nunca recalcula desde el precio, el descuento ni el catálogo vigente.
     /// </summary>
     public static SalesReturnDetail Create(
         Guid returnId,
         Guid tenantId,
         SalesInvoiceDetail originalLine,
+        FiscalLineBalance originalDeclared,
         FiscalLineBalance alreadyReturned,
         decimal quantity,
         int quantityDecimals
     )
     {
         ArgumentNullException.ThrowIfNull(originalLine);
+        ArgumentNullException.ThrowIfNull(originalDeclared);
         ArgumentNullException.ThrowIfNull(alreadyReturned);
         if (quantity <= 0)
             throw new ArgumentException(
@@ -176,7 +177,7 @@ public sealed class SalesReturnDetail : IMustHaveTenant
                 nameof(quantity)
             );
 
-        var assigned = Allocate(originalLine, alreadyReturned, quantity);
+        var assigned = Allocate(originalDeclared, alreadyReturned, quantity);
 
         var line = new SalesReturnDetail
         {

@@ -17,7 +17,7 @@ namespace ERP.Infrastructure.Tests.Accounting;
 /// ADR-053 etapa 6B — los asientos de venta y devolución, con las reglas oficiales de
 /// <c>AccountingBootstrapStep</c> sobre PostgreSQL real, registran exactamente los importes
 /// oficiales del documento (los mismos que declara el XML, <see cref="SriTaxCalculator.Summarize"/>
-/// sobre <c>DeclaredFiscalLine</c>): Caja/CxC = total; Descuento; Ventas = subtotal bruto; IVA, ICE e
+/// sobre la proyección <c>FiscalDocument</c>): Caja/CxC = total; Descuento; Ventas = subtotal bruto; IVA, ICE e
 /// IRBPNR consolidados; Debe = Haber. Las devoluciones espejan sus importes asignados y, acumuladas,
 /// nunca exceden ni dejan residuo frente a la factura.
 /// </summary>
@@ -154,6 +154,7 @@ public sealed partial class SalesInvoiceCashReceivableSplitAndCancelReversalInte
                         salesReturn.Id,
                         _tenantId,
                         original,
+                        invoice.DeclaredBalance(invoice.Lines[index]),
                         returned,
                         quantity,
                         SalesTestFiscalScale.Maximum.QuantityDecimals
@@ -205,7 +206,7 @@ public sealed partial class SalesInvoiceCashReceivableSplitAndCancelReversalInte
 
     private async Task AssertInvoiceEntryAsync(SalesInvoice invoice, decimal cash)
     {
-        var declared = invoice.Lines.Select((l, i) => l.DeclaredFiscalLine(i + 1)).ToList();
+        var declared = invoice.FiscalDocument().Lines;
         var entry = await Adr053EntryAsync(invoice.Id, "InvoiceIssued");
 
         Debit(entry, CashAccount).Should().Be(cash);
@@ -223,7 +224,7 @@ public sealed partial class SalesInvoiceCashReceivableSplitAndCancelReversalInte
 
     private async Task AssertReturnEntryAsync(SalesReturn salesReturn, SalesReturnRefundMethod method)
     {
-        var declared = salesReturn.Lines.Select((l, i) => l.DeclaredFiscalLine(i + 1)).ToList();
+        var declared = salesReturn.FiscalDocument().Lines;
         var entry = await Adr053EntryAsync(salesReturn.Id, "SalesReturn");
 
         Debit(entry, ReturnsAccount).Should().Be(salesReturn.Subtotal, "RC-08: base + descuento asignados");

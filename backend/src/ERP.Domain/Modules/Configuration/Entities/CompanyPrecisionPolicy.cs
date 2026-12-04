@@ -173,6 +173,17 @@ public sealed record PrecisionPolicyValues(
         Check(AverageCostDecimals, PrecisionPolicyDefinitions.AverageCostDecimals);
         Check(ConversionFactorDecimals, PrecisionPolicyDefinitions.ConversionFactorDecimals);
         Check(SettlementToleranceAmount, PrecisionPolicyDefinitions.SettlementToleranceAmount);
+
+        // ADR-053 — ninguna combinación admitida puede exceder la capacidad del cálculo exacto de ventas.
+        var salesExactInputDecimals = SalesUnitPriceDecimals + QuantityDecimals + PercentageDecimals;
+        if (salesExactInputDecimals > PrecisionPolicyDefinitions.MaxSalesExactInputDecimals)
+            throw new ArgumentOutOfRangeException(
+                nameof(SalesUnitPriceDecimals),
+                salesExactInputDecimals,
+                FormattableString.Invariant(
+                    $"Los decimales de precio de venta, cantidad y porcentaje suman {salesExactInputDecimals}; el cálculo exacto de ventas admite hasta {PrecisionPolicyDefinitions.MaxSalesExactInputDecimals}."
+                )
+            );
     }
 
     private static void Check(decimal value, string key)

@@ -48,12 +48,12 @@ public sealed class SalesOrderLineTaxConfiguration : IEntityTypeConfiguration<Sa
         builder
             .Property(x => x.TaxableBase)
             .HasColumnName("taxable_base")
-            .HasColumnType("numeric(18,2)")
+            .HasColumnType(FiscalExactColumn.Type)
             .IsRequired();
         builder
             .Property(x => x.TaxAmount)
             .HasColumnName("tax_amount")
-            .HasColumnType("numeric(18,2)")
+            .HasColumnType(FiscalExactColumn.Type)
             .IsRequired();
 
         builder

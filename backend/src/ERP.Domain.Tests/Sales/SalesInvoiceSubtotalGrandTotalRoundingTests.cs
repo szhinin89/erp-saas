@@ -146,10 +146,11 @@ public sealed class SalesInvoiceSubtotalGrandTotalRoundingTests
 
         inv.Authorize(UserId);
 
-        // ADR-053 §19 (criterio definitivo): la base del documento es r2(Σ exactos) = r2(3.99) = 3.99, igual
-        // que una línea de cantidad 2; las líneas declaran 2.00 / 1.99 (Σ = cabecera). El redondeo previo
-        // por línea (2.00 + 2.00 = 4.00) era el defecto de dependencia del reparto que se corrigió.
-        inv.Lines.Select(l => l.TaxableBase).Should().Equal(2.00m, 1.99m);
+        // ADR-053: cada línea conserva su base exacta 1.995; la base declarada del documento es
+        // r2(Σ exactos) = r2(3.99) = 3.99, igual que una línea de cantidad 2, y su detalle declarado es
+        // 2.00 / 1.99 (Σ = cabecera). El redondeo previo por línea (2.00 + 2.00 = 4.00) era el defecto.
+        inv.Lines.Select(l => l.TaxableBase).Should().Equal(1.995m, 1.995m);
+        inv.FiscalDocument().Lines.Select(l => l.TaxableBase).Should().Equal(2.00m, 1.99m);
         inv.AuthorizedSubtotal.Should().Be(3.99m);
         inv.AuthorizedGrandTotal.Should().Be(3.99m);
         AssertGrandTotalMatchesSubtotalMinusDiscountPlusTax(inv);

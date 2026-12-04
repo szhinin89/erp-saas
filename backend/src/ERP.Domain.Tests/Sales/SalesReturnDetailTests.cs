@@ -8,8 +8,9 @@ namespace ERP.Domain.Tests.Sales;
 
 /// <summary>
 /// ADR-053 §15 — la línea devuelta hereda el snapshot de la línea de factura original y recibe sus
-/// importes del saldo pendiente: r2(saldo × cantidad devuelta / cantidad pendiente); la cantidad
-/// pendiente completa liquida el saldo exacto. Nunca recalcula desde cantidad × precio.
+/// importes del saldo declarado pendiente (lo emitido en la factura, proyección de sus líneas exactas):
+/// r2(saldo × cantidad devuelta / cantidad pendiente); la cantidad pendiente completa liquida el saldo.
+/// Las Notas de Crédito nunca reembolsan más de lo declarado. Nunca recalcula desde cantidad × precio.
 /// </summary>
 public sealed class SalesReturnDetailTests
 {
@@ -44,8 +45,19 @@ public sealed class SalesReturnDetailTests
         return line;
     }
 
+    /// <summary>Saldo declarado de una línea en una factura de esa única línea.</summary>
+    private static FiscalLineBalance Declared(SalesInvoiceDetail original) => SalesTestReturnLines.Declared(original);
+
+    /// <summary>Devoluciones sucesivas autorizadas de una factura de una sola línea.</summary>
+    private static List<SalesReturnDetail> Successive(SalesInvoiceDetail original, params decimal[] quantities) =>
+        Successive(original, Declared(original), quantities);
+
     /// <summary>Devoluciones sucesivas autorizadas: cada una parte del saldo dejado por las anteriores.</summary>
-    private static List<SalesReturnDetail> Successive(SalesInvoiceDetail original, params decimal[] quantities)
+    private static List<SalesReturnDetail> Successive(
+        SalesInvoiceDetail original,
+        FiscalLineBalance declared,
+        params decimal[] quantities
+    )
     {
         var returned = FiscalLineBalance.None;
         var lines = new List<SalesReturnDetail>();
@@ -55,6 +67,7 @@ public sealed class SalesReturnDetailTests
                 ReturnId,
                 TenantId,
                 original,
+                declared,
                 returned,
                 quantity,
                 SalesTestFiscalScale.Maximum.QuantityDecimals
@@ -65,16 +78,15 @@ public sealed class SalesReturnDetailTests
         return lines;
     }
 
+    /// <summary>Σ devoluciones = saldo declarado de la línea original, componente a componente.</summary>
     private static void AssertReproducesOriginal(SalesInvoiceDetail original, IReadOnlyList<SalesReturnDetail> lines)
     {
+        var declared = Declared(original);
         lines.Sum(l => l.Quantity).Should().Be(original.Quantity);
-        lines.Sum(l => l.TaxableBase).Should().Be(original.TaxableBase);
-        lines.Sum(l => l.DiscountAmount).Should().Be(original.DiscountAmount);
-        lines.Sum(l => l.LineSubtotal).Should().Be(original.LineSubtotalRounded);
-        lines.Sum(l => l.VatAmount).Should().Be(original.VatAmount);
-        lines.Sum(l => l.IceAmount).Should().Be(original.IceAmount);
-        lines.Sum(l => l.IrbpnrAmount).Should().Be(original.IrbpnrAmount);
-        lines.Sum(l => l.TaxInclusiveTotal).Should().Be(original.TaxInclusiveTotal);
+        lines.Aggregate(FiscalLineBalance.None, (sum, l) => sum.Plus(l.FiscalBalance))
+            .HasSameAmounts(declared).Should().BeTrue();
+        lines.Sum(l => l.LineSubtotal).Should().Be(declared.GrossAmount);
+        lines.Sum(l => l.TaxInclusiveTotal).Should().Be(declared.TaxableBase + declared.Taxes.Sum(t => t.Amount));
     }
 
     // ── Devolución total sin devoluciones previas ──────────────────────
@@ -83,7 +95,7 @@ public sealed class SalesReturnDetailTests
     public void Devolucion_total_reproduce_exactamente_la_linea_original_2_4348_total_2_80()
     {
         var original = Calculated(Configured(1m, 2.4348m));
-        original.TaxInclusiveTotal.Should().Be(2.80m);
+        original.TaxInclusiveTotal.Should().Be(2.80002m, "la línea de factura conserva su total exacto");
 
         var line = Successive(original, 1m).Single();
 
@@ -101,7 +113,9 @@ public sealed class SalesReturnDetailTests
         var document = SalesInvoiceDetail.CalculateDocument([first, second], SalesTestFiscalScale.Maximum);
         document.TotalTax.Should().Be(0.03m);
 
-        var returned = Successive(first, 1m).Concat(Successive(second, 1m)).ToList();
+        var returned = Successive(first, SriTaxCalculator.DeclaredBalance(document.Lines[0], 1m), 1m)
+            .Concat(Successive(second, SriTaxCalculator.DeclaredBalance(document.Lines[1], 1m), 1m))
+            .ToList();
 
         returned.Sum(l => l.VatAmount).Should().Be(0.03m, "el IVA asignado a cada línea se devuelve tal cual");
         returned.Sum(l => l.TaxInclusiveTotal).Should().Be(document.Total);
@@ -113,7 +127,7 @@ public sealed class SalesReturnDetailTests
     public void Tres_devoluciones_de_0_333333_suman_exactamente_la_base_original_1_00()
     {
         var original = Calculated(Configured(3m, 0.333333m, vatRate: 0m, vatCode: "0"));
-        original.TaxableBase.Should().Be(1.00m);
+        Declared(original).TaxableBase.Should().Be(1.00m);
 
         var lines = Successive(original, 1m, 1m, 1m);
 
@@ -125,7 +139,7 @@ public sealed class SalesReturnDetailTests
     public void Tres_devoluciones_de_0_335_suman_exactamente_la_base_original_1_01()
     {
         var original = Calculated(Configured(3m, 0.335m, vatRate: 0m, vatCode: "0"));
-        original.TaxableBase.Should().Be(1.01m);
+        Declared(original).TaxableBase.Should().Be(1.01m);
 
         var lines = Successive(original, 1m, 1m, 1m);
 
@@ -153,9 +167,8 @@ public sealed class SalesReturnDetailTests
     public void Descuento_se_asigna_del_saldo_sin_crear_descuentos_ficticios()
     {
         var original = Calculated(Configured(3m, 10m, vatRate: 15m, discountPct: 10m));
-        original.DiscountAmount.Should().Be(3m);
-        original.TaxableBase.Should().Be(27m);
-        original.VatAmount.Should().Be(4.05m);
+        (Declared(original).DiscountAmount, Declared(original).TaxableBase, Declared(original).AmountOf("2", "4"))
+            .Should().Be((3m, 27m, 4.05m));
 
         var lines = Successive(original, 1m, 2m);
 
@@ -189,13 +202,15 @@ public sealed class SalesReturnDetailTests
     {
         var at15 = Configured(1m, 0.10m, vatRate: 15m, vatCode: "4");
         var at5 = Configured(1m, 0.10m, vatRate: 5m, vatCode: "5");
-        SalesInvoiceDetail.CalculateDocument([at15, at5], SalesTestFiscalScale.Maximum);
+        var document = SalesInvoiceDetail.CalculateDocument([at15, at5], SalesTestFiscalScale.Maximum);
+        var declared15 = SriTaxCalculator.DeclaredBalance(document.Lines[0], 1m);
+        var declared5 = SriTaxCalculator.DeclaredBalance(document.Lines[1], 1m);
 
-        var returned15 = Successive(at15, 1m).Single();
-        var returned5 = Successive(at5, 1m).Single();
+        var returned15 = Successive(at15, declared15, 1m).Single();
+        var returned5 = Successive(at5, declared5, 1m).Single();
 
-        returned15.Taxes.Should().ContainSingle(t => t.TaxRateCode == "4" && t.TaxAmount == at15.VatAmount);
-        returned5.Taxes.Should().ContainSingle(t => t.TaxRateCode == "5" && t.TaxAmount == at5.VatAmount);
+        returned15.Taxes.Should().ContainSingle(t => t.TaxRateCode == "4" && t.TaxAmount == declared15.AmountOf("2", "4"));
+        returned5.Taxes.Should().ContainSingle(t => t.TaxRateCode == "5" && t.TaxAmount == declared5.AmountOf("2", "5"));
     }
 
     // ── ICE e IRBPNR ────────────────────────────────────────────────────
@@ -252,6 +267,7 @@ public sealed class SalesReturnDetailTests
                 ReturnId,
                 TenantId,
                 original,
+                Declared(original),
                 first.FiscalBalance,
                 1.5m,
                 SalesTestFiscalScale.Maximum.QuantityDecimals
@@ -271,6 +287,7 @@ public sealed class SalesReturnDetailTests
                 ReturnId,
                 TenantId,
                 original,
+                Declared(original),
                 excessive,
                 1m,
                 SalesTestFiscalScale.Maximum.QuantityDecimals
@@ -282,7 +299,24 @@ public sealed class SalesReturnDetailTests
     [Fact]
     public void Linea_original_sin_calcular_no_admite_devolucion()
     {
-        var act = () => Successive(Configured(1m, 1m), 1m);
+        var invoice = SalesInvoice.CreateDraft(
+            TenantId,
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            ERP.Domain.Modules.Sales.ValueObjects.CustomerSnapshot.Create("Cliente", "0999999999", "05"),
+            "DRAFT-RET",
+            new DateOnly(2026, 12, 4),
+            Guid.NewGuid(),
+            ERP.Domain.Modules.Sales.ValueObjects.PaymentTermSnapshot.Create(Guid.NewGuid(), "Contado", 1, 0),
+            cashSessionId: Guid.NewGuid(),
+            emissionType: ERP.Domain.Modules.Company.Enums.EmissionType.Physical
+        );
+        var line = Configured(1m, 1m);
+        invoice.ReplaceLines([line], SalesTestFiscalScale.Maximum, Guid.NewGuid());
+        line.ApplyTaxes("4", 15m, "IVA 15%", null, 0m, null); // configuración nueva sin recalcular
+
+        var act = () => invoice.DeclaredBalance(line);
 
         act.Should().Throw<InvalidOperationException>().WithMessage("Invariante violada*");
     }

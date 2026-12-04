@@ -1,21 +1,24 @@
 using ERP.Application.Modules.Sales.DTOs;
+using ERP.Domain.Common;
+using ERP.Domain.Modules.Purchases;
 using ERP.Domain.Modules.Sales.Entities;
 
 namespace ERP.Application.Modules.Sales.UseCases.GetSalesReceiptPrintPayload;
 
 internal static class SalesReceiptPrintPayloadMapper
 {
-    public static SalesReceiptLineDto MapLine(SalesInvoiceDetail line) =>
+    /// <param name="declared">Importes declarados de la línea (proyección del documento, igual que el RIDE).</param>
+    public static SalesReceiptLineDto MapLine(SalesInvoiceDetail line, FiscalLineResult declared) =>
         new(
             ProductName: line.SnapshotItemName ?? line.Description,
             Sku: line.SnapshotSku,
             Quantity: line.Quantity,
             UnitPrice: line.UnitPrice,
-            Discount: line.DiscountAmount,
-            Subtotal: line.TaxableBase,
+            Discount: declared.DiscountAmount,
+            Subtotal: declared.TaxableBase,
             VatRate: line.VatRate,
-            VatAmount: line.VatAmount,
-            Total: line.TaxInclusiveTotal,
+            VatAmount: declared.Taxes.Where(t => t.TaxCode == SriTaxCategoryCodes.Vat).Sum(t => t.Amount),
+            Total: declared.Total,
             UomCode: line.UomCode,
             ConversionFactor: line.ConversionFactor
         );

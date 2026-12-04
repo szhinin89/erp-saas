@@ -338,7 +338,8 @@ public sealed class SalesOrderInvoicingHandlerTests
                     "UNIT", "UNIT", 1m, 1m, 10m, 0m, "4",
                     new SalesOrderLineAmounts(
                         0m, 10m, 11.5m,
-                        [new("2", "4", "IVA 15%", 15m, SriTaxCalculationType.Percentage, 10m, 1.5m)]
+                        [new("2", "4", "IVA 15%", 15m, SriTaxCalculationType.Percentage, 10m, 1.5m)],
+                        1m
                     ),
                     null, null, null, null, 4
                 ),

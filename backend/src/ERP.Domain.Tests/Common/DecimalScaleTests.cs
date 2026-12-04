@@ -18,4 +18,13 @@ public sealed class DecimalScaleTests
     [InlineData(0.0000001, 6, false)]
     public void Fits_indica_si_el_valor_cabe_en_la_escala(decimal value, int decimals, bool expected) =>
         DecimalScale.Fits(value, decimals).Should().Be(expected);
+
+    [Theory]
+    [InlineData("15.00", 0)] // ceros no significativos
+    [InlineData("2.4348", 4)]
+    [InlineData("-0.125", 3)]
+    [InlineData("0.00000000000000000001", 20)]
+    [InlineData("0", 0)]
+    public void Decimals_cuenta_solo_decimales_significativos(string value, int expected) =>
+        DecimalScale.Decimals(decimal.Parse(value, System.Globalization.CultureInfo.InvariantCulture)).Should().Be(expected);
 }
