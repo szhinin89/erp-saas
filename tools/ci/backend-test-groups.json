@@ -44,6 +44,7 @@
         "ERP.Infrastructure.Tests.Modules.Purchases.PurchaseXmlBreakdownPostgreSqlTests",
         "ERP.Infrastructure.Tests.Persistence.Configuration.ConfigurationChangeLogTransactionalIntegrityTests",
         "ERP.Infrastructure.Tests.Persistence.Items.ItemRepositorySupplierCodeMatchTests",
+        "ERP.Infrastructure.Tests.Persistence.Items.ItemPackagingLevelsPostgreSqlTests",
         "ERP.Infrastructure.Tests.Persistence.MasterDataRepositoryCompanyScopeTests",
         "ERP.Infrastructure.Tests.Persistence.PurchaseInvoiceAffectedInvoiceResolutionTests",
         "ERP.Infrastructure.Tests.Persistence.PurchaseReturnDraftIdempotencyConcurrencyTests",

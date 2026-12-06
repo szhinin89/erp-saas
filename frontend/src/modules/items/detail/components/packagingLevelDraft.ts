@@ -53,13 +53,28 @@ export function packagingNameSuggestsMultiplier(name: string, baseQuantity: stri
   return qty === 1 && /\b[xX]\s*(?:[2-9]|\d{2,})\b/.test(name);
 }
 
+/** Fila de presentación a enviar: `level` es el nivel persistido (null en una presentación nueva). */
+export type PackagingLevelRow = {
+  id: string | null;
+  level: number | null;
+  draft: PackagingLevelDraft;
+};
+
+/**
+ * OV-OBS-03 — el nivel de una presentación existente es su identidad persistida (único por ítem en
+ * `uq_item_packaging_level`) y nunca se renumera por posición: hacerlo intercambiaba niveles y el
+ * backend no podía guardarlo. Una presentación nueva recibe el siguiente nivel libre, mayor que todos
+ * los niveles persistidos del ítem (`persistedLevels`, incluidas las inactivas).
+ */
 export function buildPackagingPayload(
-  rows: { id: string | null; draft: PackagingLevelDraft }[],
+  rows: PackagingLevelRow[],
+  persistedLevels: readonly number[],
 ): PackagingLevelInput[] {
-  return rows.map((r, index) => ({
+  let nextLevel = Math.max(0, ...persistedLevels, ...rows.map((r) => r.level ?? 0));
+  return rows.map((r) => ({
     id: r.id && !r.id.startsWith("__") ? r.id : null,
     name: r.draft.name.trim(),
-    level: index + 1,
+    level: r.level ?? ++nextLevel,
     baseQuantity: Number(r.draft.baseQuantity),
     uomCode: r.draft.uomCode,
     barcode: r.draft.barcode.trim() ? r.draft.barcode.trim() : null,
@@ -77,10 +92,10 @@ export function getErrorMessage(error: unknown, fallback: string): string {
 }
 
 /** Fuerza que a lo sumo una fila quede marcada como unidad base, igual que exige el backend. */
-export function withBaseUnitExclusivity(
-  rows: { id: string | null; draft: PackagingLevelDraft }[],
+export function withBaseUnitExclusivity<R extends { id: string | null; draft: PackagingLevelDraft }>(
+  rows: R[],
   keepId: string | null,
-): { id: string | null; draft: PackagingLevelDraft }[] {
+): R[] {
   const keep = rows.find((r) => r.id === keepId);
   if (!keep?.draft.isBaseUnit) return rows;
   return rows.map((r) =>

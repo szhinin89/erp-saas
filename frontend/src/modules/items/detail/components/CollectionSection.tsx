@@ -20,6 +20,7 @@ import {
   withBaseUnitExclusivity,
   type PackagingLevelDraft,
   type PackagingLevelInput,
+  type PackagingLevelRow,
 } from "./packagingLevelDraft";
 
 type T = (key: string, fallback?: string) => string;
@@ -144,6 +145,7 @@ export function PackagingLevelsSection({
   onSave: (levels: PackagingLevelInput[]) => Promise<void>;
 }) {
   const active = levels.filter((l) => l.isActive);
+  const persistedLevels = levels.map((l) => l.level);
   const [adding, setAdding] = useState(false);
   const [addDraft, setAddDraft] = useState<PackagingLevelDraft>(
     emptyPackagingDraft,
@@ -205,9 +207,7 @@ export function PackagingLevelsSection({
     return null;
   };
 
-  const validateRows = (
-    rows: { id: string | null; draft: PackagingLevelDraft }[],
-  ): string | null => {
+  const validateRows = (rows: PackagingLevelRow[]): string | null => {
     const baseCount = rows.filter((r) => r.draft.isBaseUnit).length;
     if (participatesInInventory && baseCount !== 1)
       return t(
@@ -230,8 +230,12 @@ export function PackagingLevelsSection({
     }
     const rows = withBaseUnitExclusivity(
       [
-        ...active.map((l) => ({ id: l.id, draft: toPackagingDraft(l) })),
-        { id: "__new__", draft: addDraft },
+        ...active.map((l): PackagingLevelRow => ({
+          id: l.id,
+          level: l.level,
+          draft: toPackagingDraft(l),
+        })),
+        { id: "__new__", level: null, draft: addDraft },
       ],
       "__new__",
     );
@@ -243,7 +247,7 @@ export function PackagingLevelsSection({
     setBusy(true);
     setSaveError(null);
     try {
-      await onSave(buildPackagingPayload(rows));
+      await onSave(buildPackagingPayload(rows, persistedLevels));
       setAdding(false);
       setAddDraft(emptyPackagingDraft);
       setAddError(null);
@@ -272,8 +276,9 @@ export function PackagingLevelsSection({
       return;
     }
     const rows = withBaseUnitExclusivity(
-      active.map((l) => ({
+      active.map((l): PackagingLevelRow => ({
         id: l.id,
+        level: l.level,
         draft: l.id === levelId ? editDraft : toPackagingDraft(l),
       })),
       levelId,
@@ -286,7 +291,7 @@ export function PackagingLevelsSection({
     setBusy(true);
     setSaveError(null);
     try {
-      await onSave(buildPackagingPayload(rows));
+      await onSave(buildPackagingPayload(rows, persistedLevels));
       setEditingId(null);
       setEditError(null);
     } catch (err) {
@@ -304,7 +309,7 @@ export function PackagingLevelsSection({
   const handleRemove = async (levelId: string) => {
     const rows = active
       .filter((l) => l.id !== levelId)
-      .map((l) => ({ id: l.id, draft: toPackagingDraft(l) }));
+      .map((l): PackagingLevelRow => ({ id: l.id, level: l.level, draft: toPackagingDraft(l) }));
     const rowsError = validateRows(rows);
     if (rowsError) {
       setSaveError(rowsError);
@@ -313,7 +318,7 @@ export function PackagingLevelsSection({
     setBusy(true);
     setSaveError(null);
     try {
-      await onSave(buildPackagingPayload(rows));
+      await onSave(buildPackagingPayload(rows, persistedLevels));
     } catch (err) {
       setSaveError(
         getErrorMessage(

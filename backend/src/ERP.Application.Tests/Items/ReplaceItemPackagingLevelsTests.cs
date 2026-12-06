@@ -84,6 +84,104 @@ public sealed class ReplaceItemPackagingLevelsTests
     }
 
     [Fact]
+    public void Validator_rechaza_niveles_repetidos_y_no_positivos()
+    {
+        var repeated = Validator.Validate(new ReplaceItemPackagingLevelsCommand(Guid.NewGuid(),
+            [Level(null, "UNIDAD X1", 1, 1m, "UNIT", true), Level(null, "PACA X12", 1, 12m, "PACA", false)]));
+        var zero = Validator.Validate(new ReplaceItemPackagingLevelsCommand(Guid.NewGuid(),
+            [Level(null, "UNIDAD X1", 0, 1m, "UNIT", true)]));
+
+        repeated.Errors.Should().Contain(e =>
+            e.ErrorMessage == ReplaceItemPackagingLevelsCommandValidator.DuplicateLevelMessage);
+        zero.Errors.Should().Contain(e =>
+            e.ErrorMessage == ReplaceItemPackagingLevelsCommandValidator.LevelPositiveMessage);
+    }
+
+    [Fact]
+    public void Validator_acepta_la_misma_unidad_con_factores_distintos()
+    {
+        var result = Validator.Validate(new ReplaceItemPackagingLevelsCommand(Guid.NewGuid(),
+        [
+            Level(null, "UNIDAD X1", 1, 1m, "UNIT", true),
+            Level(null, "FRACCION 1/3", 2, 0.333333m, " unit ", false),
+            Level(null, "CAJA X6", 3, 6m, "CJ", false),
+            Level(null, "CAJA X12", 4, 12m, "CJ", false),
+            Level(null, "CAJA X24", 5, 24m, "CJ", false),
+        ]));
+
+        result.Errors.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Validator_rechaza_misma_unidad_y_factor_numericamente_igual_con_otros_ceros()
+    {
+        var result = Validator.Validate(new ReplaceItemPackagingLevelsCommand(Guid.NewGuid(),
+            [Level(null, "UNIDAD X1", 1, 1m, "UNIT", true), Level(null, "CAJA X12", 2, 12m, "CJ", false),
+             Level(null, "CAJA X12 B", 3, 12.000m, " cj ", false)]));
+
+        result.Errors.Should().Contain(e =>
+            e.ErrorMessage == ReplaceItemPackagingLevelsCommandValidator.DuplicateUomQuantityMessage);
+    }
+
+    [Fact]
+    public async Task Handler_rechaza_intercambiar_niveles_de_presentaciones_existentes_sin_persistir()
+    {
+        // OV-OBS-03 — carga útil renumerada por posición: UNIDAD 1→2 y PACA 2→1.
+        var item = CreateItem();
+        var baseId = item.PackagingLevels.Single(p => p.IsBaseUnit).Id;
+        var pacaId = item.PackagingLevels.Single(p => p.UomCode == "PACA").Id;
+        var repo = new Mock<IItemRepository>();
+        repo.Setup(r => r.GetByIdAsync(item.Id, TenantId, It.IsAny<CancellationToken>())).ReturnsAsync(item);
+
+        var result = await HandlerWith(repo).Handle(
+            new ReplaceItemPackagingLevelsCommand(item.Id,
+                [Level(pacaId, "PACA X12", 1, 12m, "PACA", false), Level(baseId, "UNIDAD X1", 2, 1m, "UNIT", true)]),
+            CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.Error.Should().Contain("No se puede cambiar el nivel de la presentación 'PACA X12'");
+        AssertNothingPersisted(repo);
+    }
+
+    [Fact]
+    public async Task Handler_rechaza_presentacion_nueva_con_nivel_ya_ocupado_sin_persistir()
+    {
+        var item = CreateItem();
+        var baseId = item.PackagingLevels.Single(p => p.IsBaseUnit).Id;
+        var repo = new Mock<IItemRepository>();
+        repo.Setup(r => r.GetByIdAsync(item.Id, TenantId, It.IsAny<CancellationToken>())).ReturnsAsync(item);
+
+        // PACA (nivel 2) se quita en la misma solicitud: su nivel sigue ocupado hasta guardarse.
+        var result = await HandlerWith(repo).Handle(
+            new ReplaceItemPackagingLevelsCommand(item.Id,
+                [Level(baseId, "UNIDAD X1", 1, 1m, "UNIT", true), Level(null, "CAJA X24", 2, 24m, "CJ", false)]),
+            CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.Error.Should().Contain("El nivel 2 ya pertenece a otra presentación");
+        AssertNothingPersisted(repo);
+    }
+
+    private static ReplaceItemPackagingLevelsCommandHandler HandlerWith(Mock<IItemRepository> repo) =>
+        new(
+            repo.Object,
+            Mock.Of<IPurchaseInvoiceRepository>(),
+            Mock.Of<ICurrentTenant>(t => t.TenantId == TenantId),
+            Mock.Of<ICurrentUser>(u => u.UserId == UserId),
+            Mock.Of<ISriCatalogResolver>(),
+            Mock.Of<IItemTypeRepository>(),
+            Mock.Of<IBusinessPartnerRepository>(),
+            PrecisionPolicyTestDouble.Mock()
+        );
+
+    private static void AssertNothingPersisted(Mock<IItemRepository> repo)
+    {
+        repo.Verify(r => r.ReplacePackagingLevelsAsync(It.IsAny<Guid>(),
+            It.IsAny<IEnumerable<ItemPackagingLevel>>(), It.IsAny<CancellationToken>()), Times.Never);
+        repo.Verify(r => r.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task Handler_rechaza_quitar_presentacion_usada_por_codigo_proveedor()
     {
         var item = CreateItem();

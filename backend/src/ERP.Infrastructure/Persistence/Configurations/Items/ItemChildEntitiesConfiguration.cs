@@ -140,10 +140,12 @@ public sealed class ItemPackagingLevelConfiguration : IEntityTypeConfiguration<I
             .IsUnique()
             .HasDatabaseName("uq_item_packaging_level");
 
+        // OV-OBS-03 — una presentación por producto + unidad + factor (Caja x6, x12 y x24 conviven);
+        // sin filtro por estado: una presentación inactiva conserva su identidad.
         builder
-            .HasIndex(x => new { x.ItemId, x.UomCode })
+            .HasIndex(x => new { x.ItemId, x.UomCode, x.BaseQuantity })
             .IsUnique()
-            .HasDatabaseName("uq_item_packaging_uom");
+            .HasDatabaseName("uq_item_packaging_uom_base_quantity");
 
         builder
             .HasIndex("TenantId", "CompanyId", "Barcode")

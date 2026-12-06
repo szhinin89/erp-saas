@@ -8918,9 +8918,9 @@ namespace ERP.Infrastructure.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "uq_item_packaging_uom",
+                name: "uq_item_packaging_uom_base_quantity",
                 table: "item_packaging_levels",
-                columns: new[] { "item_id", "uom_code" },
+                columns: new[] { "item_id", "uom_code", "base_quantity" },
                 unique: true);
 
             migrationBuilder.CreateIndex(

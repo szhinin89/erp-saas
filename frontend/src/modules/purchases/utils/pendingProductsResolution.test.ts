@@ -377,38 +377,29 @@ describe("FASE 5 — código auxiliar del XML: código de barras, nunca SKU", ()
   });
 });
 
-describe("FASE 5 — unidad de medida duplicada entre presentaciones del producto nuevo", () => {
+describe("OV-OBS-03 — presentaciones únicas por unidad + factor en el producto nuevo", () => {
   // Caso real DINADEC: 8433, unidad base = Unidad (19), SIXPACK X6 con unidad de presentación Unidad.
   const sixpack = (presentationUomCode: string) => ({
     ...buildInitialRow({ ...source, supplierCode: "8433", supplierAuxCode: "001013300320845306" }, []),
     itemTypeId: "type", brandId: "brand", categoryNodeId: "category", defaultUomCode: "19", salePriceGross: 15,
     presentationFactor: 6, presentationName: "SIXPACK X6", presentationUomCode, barcodeType: "",
   });
-  const uomErrors = (rows: ReturnType<typeof sixpack>[]) => {
-    const parsed = pendingProductsFormSchema.safeParse({ rows });
-    return parsed.success ? [] : parsed.error.issues.filter((i) => i.path.at(-1) === "presentationUomCode");
-  };
 
-  it("bloquea SIXPACK X6 con la misma unidad que la unidad base y pide otra (Paquete/Caja)", () => {
-    const errors = uomErrors([sixpack("19")]);
-
-    expect(errors).toHaveLength(1);
-    expect(errors[0].path).toEqual(["rows", 0, "presentationUomCode"]);
-    expect(errors[0].message).toContain('"SIXPACK X6" no puede usar la misma unidad que la unidad base');
-    expect(errors[0].message).toContain("Paquete o Caja");
+  it("acepta SIXPACK X6 con la misma unidad que la unidad base (otro factor)", () => {
+    expect(pendingProductsFormSchema.safeParse({ rows: [sixpack("19")] }).success).toBe(true);
   });
 
   it("acepta la presentación con su propia unidad (Paquete)", () => {
     expect(pendingProductsFormSchema.safeParse({ rows: [sixpack("14")] }).success).toBe(true);
   });
 
-  it("también bloquea dos presentaciones del mismo producto nuevo con la misma unidad", () => {
-    const base = { ...sixpack("14"), rowId: "a" };
-    const box = { ...sixpack("14"), rowId: "b", mode: "presentation" as const, parentRowId: "a",
+  it("acepta dos presentaciones del mismo producto nuevo con la misma unidad y distinto factor", () => {
+    const base = { ...sixpack("02"), rowId: "a" };
+    const box = { ...sixpack("02"), rowId: "b", mode: "presentation" as const, parentRowId: "a",
       presentationFactor: 12, presentationName: "CAJA X12", barcode: "" };
-    const errors = uomErrors([base, box]);
+    const parsed = pendingProductsFormSchema.safeParse({ rows: [base, box] });
 
-    expect(errors.length).toBeGreaterThan(0);
-    expect(errors[0].message).toContain("Otra presentación de este producto ya usa esa unidad");
+    expect(parsed.success ? [] : parsed.error.issues.filter((i) => i.path.at(-1) === "presentationUomCode"))
+      .toEqual([]);
   });
 });

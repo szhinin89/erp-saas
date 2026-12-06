@@ -39,7 +39,9 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
   real: prueba PostgreSQL focal de carga de presentaciones de pricing (Docker no disponible en la continuación),
   gate del propietario y validación manual; precios por presentación ya resueltos por backend y consumidores
   asíncronos corregidos sin commit (evidencia de la continuación en STATUS);
-  pendientes: reconstrucción de `erp_zh_dev` por el propietario, validación manual y, sujeto a autorización, base
+  `erp_zh_dev` reconstruida por el propietario el 2026-12-04 y verificada alineada con la baseline del HEAD el
+  2026-12-06 (236 tablas, 742 índices, 0 diferencias reales de columnas; decisión definitiva: no requiere
+  reconstrucción; detalle en STATUS); pendientes: validación operativa/manual y, sujeto a autorización, base
   física por producto para habilitar en venta las ICE específicas (cigarrillos, bebidas con azúcar);
   pendientes de publicación y validación fiscal integral; etapas 8–9 (validación fiscal oficial, documentación) **sin
   autorización**;

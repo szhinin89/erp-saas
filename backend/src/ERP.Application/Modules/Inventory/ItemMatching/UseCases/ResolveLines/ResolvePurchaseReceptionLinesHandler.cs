@@ -54,14 +54,15 @@ public sealed class ResolvePurchaseReceptionLinesHandler(
     private const int MaxBarcodeLength = 100;
 
     /// <summary>
-    /// FASE 5 PURCHASE-UX — índice único de BD (item_id, uom_code): dos presentaciones de un mismo
-    /// Item no pueden compartir unidad de medida. Se pre-valida (ver DuplicatePresentationUom); si
-    /// igual llega a la BD, se informa como unidad duplicada, nunca como concurrencia.
+    /// OV-OBS-03 — índice único de BD (item_id, uom_code, base_quantity): una presentación por unidad y
+    /// factor (Caja x6 y Caja x12 conviven). Las presentaciones del lote se agrupan por factor, por lo que
+    /// no se repiten; si la BD igual lo rechaza, se informa como presentación duplicada, nunca como
+    /// concurrencia.
     /// </summary>
-    private const string PackagingUomUniqueConstraint = "uq_item_packaging_uom";
+    private const string PackagingUomQuantityUniqueConstraint = "uq_item_packaging_uom_base_quantity";
 
-    private const string DuplicatePresentationUomHint =
-        "Cada presentación del producto necesita su propia unidad: elija otra (p. ej. Paquete o Caja).";
+    private const string DuplicatePresentationMessage =
+        "Dos presentaciones del producto tienen la misma unidad y la misma equivalencia en unidad base.";
 
     public async Task<Result<ResolvePurchaseReceptionLinesResultDto>> Handle(
         ResolvePurchaseReceptionLinesCommand cmd,
@@ -164,15 +165,15 @@ public sealed class ResolvePurchaseReceptionLinesHandler(
         catch (Exception ex) when (databaseExceptions.TryGetUniqueViolation(ex, out var violation))
         {
             unitOfWork.ClearChangeTracker();
-            // FASE 5 PURCHASE-UX — unidad duplicada entre presentaciones del mismo producto: es un
-            // dato del lote, no una colisión con otro proceso. El mensaje de concurrencia queda solo
-            // para SKU / código de barras / código de proveedor.
+            // Presentación duplicada (misma unidad y factor) del mismo producto: es un dato del lote,
+            // no una colisión con otro proceso. El mensaje de concurrencia queda solo para SKU /
+            // código de barras / código de proveedor.
             var message = string.Equals(
                 violation?.ConstraintName,
-                PackagingUomUniqueConstraint,
+                PackagingUomQuantityUniqueConstraint,
                 StringComparison.OrdinalIgnoreCase
             )
-                ? $"Dos presentaciones del producto usan la misma unidad de medida. {DuplicatePresentationUomHint}"
+                ? DuplicatePresentationMessage
                 : "Otro proceso registró el producto o código de proveedor. Actualice la factura y revise esta fila.";
             return Rejected([
                 new ResolveReceptionRowError(
@@ -441,43 +442,7 @@ public sealed class ResolvePurchaseReceptionLinesHandler(
                 $"La presentación de {conflictingFactor.Key} unidades tiene nombres o unidades distintas entre líneas."
             );
 
-        var duplicateUom = DuplicatePresentationUom(newItem, itemLines);
-        if (duplicateUom is not null)
-            messages.Add(duplicateUom);
         return messages.Distinct().ToList();
-    }
-
-    /// <summary>
-    /// FASE 5 PURCHASE-UX — mismas presentaciones que <see cref="BuildPresentations"/> (unidad base con
-    /// la UoM del Item + una por factor): ninguna puede repetir unidad de medida (índice único
-    /// <c>uq_item_packaging_uom</c>). Devuelve el mensaje de la primera repetida, o null.
-    /// </summary>
-    private static string? DuplicatePresentationUom(
-        ResolveReceptionNewItemInput newItem,
-        IReadOnlyList<ResolveReceptionLineInput> itemLines
-    )
-    {
-        var used = new Dictionary<string, string>(StringComparer.Ordinal);
-        var baseUom = newItem.DefaultUomCode?.Trim().ToUpperInvariant() ?? string.Empty;
-        if (baseUom.Length > 0)
-            used[baseUom] = "la unidad base";
-        foreach (
-            var group in itemLines
-                .Where(l => l.PresentationFactor != 1m)
-                .GroupBy(l => l.PresentationFactor)
-                .OrderBy(g => g.Key)
-        )
-        {
-            var first = group.First();
-            var uom = Uom(first);
-            if (uom.Length == 0)
-                continue;
-            var label = $"la presentación '{Name(first)}' (x{group.Key:0.######})";
-            if (used.TryGetValue(uom, out var other))
-                return $"La presentación '{Name(first)}' (x{group.Key:0.######}) usa la misma unidad de medida que {other}. {DuplicatePresentationUomHint}";
-            used[uom] = label;
-        }
-        return null;
     }
 
     // ── Ejecución atómica ────────────────────────────────────────────────────────────────────
@@ -505,10 +470,18 @@ public sealed class ResolvePurchaseReceptionLinesHandler(
                     new(null, newItem.Key, created.Error ?? "No se pudo crear el producto.")
                 );
 
+            // OV-OBS-03 — la unidad base creada por CreateItem conserva su identidad y su nivel.
+            var createdBase = (await items.GetByIdAsync(created.Value.Id, tenant.TenantId, ct))
+                ?.PackagingLevels.SingleOrDefault(p => p.IsBaseUnit);
             var packaging = await mediator.Send(
                 new ReplaceItemPackagingLevelsCommand(
                     created.Value.Id,
-                    BuildPresentations(newItem, itemLines, codes.Presentations)
+                    BuildPresentations(
+                        newItem,
+                        itemLines,
+                        codes.Presentations,
+                        createdBase is null ? null : (createdBase.Id, createdBase.Level)
+                    )
                 ),
                 ct
             );
@@ -641,23 +614,27 @@ public sealed class ResolvePurchaseReceptionLinesHandler(
     /// cada factor distinto que usan sus códigos de proveedor. Reutiliza el mismo contrato de
     /// presentaciones del módulo Items (no hay motor de conversiones propio). El código de barras de
     /// una caja/pack queda en SU presentación; el de la unidad vive en el Item (CreateItem).
+    /// OV-OBS-03 — la unidad base es la que ya creó CreateItem: se envía con su id y su nivel (identidad
+    /// conservada, nunca se borra y recrea); las demás toman niveles libres por encima de ella.
     /// </summary>
     private static List<PackagingLevelInput> BuildPresentations(
         ResolveReceptionNewItemInput newItem,
         IReadOnlyList<ResolveReceptionLineInput> itemLines,
-        IReadOnlyDictionary<decimal, string> presentationBarcodes
+        IReadOnlyDictionary<decimal, string> presentationBarcodes,
+        (Guid Id, int Level)? createdBase
     )
     {
         var purchaseFactor = itemLines[0].PresentationFactor;
         var baseLine = itemLines.FirstOrDefault(l => l.PresentationFactor == 1m);
+        var baseLevel = createdBase?.Level ?? 1;
         var levels = new List<PackagingLevelInput>
         {
             new(
-                null,
+                createdBase?.Id,
                 string.IsNullOrWhiteSpace(baseLine?.PresentationName)
                     ? BasePresentationName
                     : baseLine.PresentationName.Trim(),
-                1,
+                baseLevel,
                 1m,
                 newItem.DefaultUomCode.Trim(),
                 IsBaseUnit: true,
@@ -665,7 +642,7 @@ public sealed class ResolvePurchaseReceptionLinesHandler(
                 IsSaleDefault: true
             ),
         };
-        var level = 2;
+        var level = baseLevel + 1;
         foreach (
             var group in itemLines
                 .Where(l => l.PresentationFactor != 1m)

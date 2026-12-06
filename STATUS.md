@@ -1,5 +1,51 @@
 # Project Status
 
+## ADR-053 validación operativa — OV-OBS-03 corregido localmente, sin commit (2026-12-06)
+
+**BUG REAL** (OV-02): agregar una presentación a un ítem con varias devolvía HTTP 500. El detalle cargaba las
+presentaciones sin orden, el frontend renumeraba `level = posición` y el intercambio de niveles bajo
+`uq_item_packaging_level` no era guardable. Corrección: el detalle las ordena por nivel (`ItemMappingService`); el
+frontend conserva id y nivel persistidos y asigna a la nueva el siguiente nivel libre (`buildPackagingPayload`); el
+backend rechaza con validación (sin escritura) cambiar el nivel de una existente, un nivel nuevo ya ocupado y niveles
+repetidos o no positivos. **Decisión definitiva del propietario (2026-12-06):** unicidad por producto + UOM + factor,
+también para presentaciones inactivas: `uq_item_packaging_uom` (item, UOM; daba 23505 → 500 con Unidad x1 + Fracción)
+se sustituye en la baseline única (EF, baseline, Designer y snapshot; sin migración incremental) por
+`uq_item_packaging_uom_base_quantity` (item, UOM, cantidad base, sin filtro). Se retiraron las reglas de «una unidad por
+presentación» de Ítems y del alta de productos desde la recepción de Compras (backend y formulario); la recepción
+reutiliza la unidad base creada por `CreateItem` (id y nivel) en lugar de borrarla y recrearla, y traduce el conflicto
+del índice nuevo como presentación duplicada. Contrato vigente en [items.md §5](docs/architecture/items.md).
+Validación focal: Application packaging/recepción 57/57, Ítems + ItemMatching 161/161; PostgreSQL 16 desechable
+`ItemPackagingLevelsPostgreSqlTests` + `ResolvePurchaseReceptionLinesIntegrationTests` 30/30 (Unidad x1 + Caja x6/x12/x24
+aceptadas; Caja x12 repetida y 12/12.000/12.0000000000 rechazadas por validación e índice; inactiva conserva su
+combinación; identidades, niveles y marcas; rechazos sin efectos; `HasPendingModelChanges` falso y definición del
+índice) e `ItemCompanyScopeA1Tests` 16/16; frontend 93/93, `tsc -b` y eslint focal; `architecture:check` 0 violaciones
+nuevas, guardrail PowerShell OK y `git diff --check`. **Gate del propietario (2026-12-06): PASS** — Application
+(`ReplaceItemPackagingLevelsTests` + `ResolvePurchaseReceptionLinesHandlerTests`) 51/51, PostgreSQL desechable
+(`ItemPackagingLevelsPostgreSqlTests` + 3 casos de `ResolvePurchaseReceptionLinesIntegrationTests`) 14/14 y frontend
+(`CollectionSection.levels` + `pendingProductsResolution`) 69/69: 134/134, 0 fallos, 0 omitidas. Commit local
+autorizado (sin push ni merge). Pendiente: alinear el índice de `erp_zh_dev` (DDL con autorización separada, no
+ejecutado).
+Observaciones registradas sin corregir: **OV-OBS-04**, `ZhDecimalInput` trunca sin aviso al pegar más decimales que la
+escala (`sanitizeDecimal`); **OV-OBS-05**, `ItemRepository.ReplacePackagingLevelsAsync` elimina físicamente las
+presentaciones no enviadas. OV-02 y ADR-053 siguen abiertos; `erp_zh_dev` sin cambios (CAJA x12 se conserva en C).
+
+## ADR-053 — `erp_zh_dev` alineada con la baseline vigente; no requiere reconstrucción (2026-12-06)
+
+**Decisión definitiva del propietario:** se conserva la base actual; no se reconstruye, elimina, restaura ni migra.
+Reconstrucción previa realizada por el propietario el **2026-12-04** (creación 19:04 local, posterior a `ca54409c9` y con
+los cambios de §21 ya presentes). Verificación de solo lectura del **2026-12-06** contra la baseline única
+`20261101012214_InitialProductionBaseline` del HEAD `0d40086f5ba535883bf7e245fa9271f127f1cd86`
+(sesión `default_transaction_read_only`): historial EF con un único registro; **236** tablas esperadas presentes
+(más `__EFMigrationsHistory`, `background_job_progress` e `install_data_scripts`); **742** índices esperados presentes;
+**0** diferencias reales de columnas, tipos y nulabilidad (las 39 de `xmin` son columnas de sistema); restricciones
+PK/FK/UNIQUE/CHECK, exclusiones y objetos SQL crudos esperados presentes; checksum del script de instalación igual al
+del repositorio. Limitación: los **75** CHECK coinciden por nombre; su definición no se comparó textualmente de forma
+concluyente (PostgreSQL normaliza la expresión). Importes fiscales `numeric(28,20)`, cantidades base `numeric(28,16)` y
+`ck_company_precision_policy_sales_exact_capacity` con la precisión vigente; el único cambio de baseline posterior a la
+creación (`cb9cb7a56`, cantidades) ya está aplicado y H1 no modifica esquema. Configuración existente conservada
+(tenant, empresa, usuario, política de precisión, SRI con certificado, secuencias, ítems, caja); sin documentos
+transaccionales. ADR-053 sigue abierto.
+
 ## ADR-053 H1 — integridad monetaria financiera implementada y validada localmente (2026-12-06)
 
 Intervención autorizada sobre `review/adr-053-fiscal-calculation`, base
@@ -54,8 +100,9 @@ Validación focalizada: `ERP.Domain.Tests` 396/396 (oráculo `BigInteger` de 20.
 escenarios con ida y vuelta por persistencia); `ERP.Application.Tests` Ventas/Comprobantes/RIDE/política 586/586;
 `ERP.Infrastructure.Tests` Ventas/contabilidad/política sobre PostgreSQL 115/115 + 28/28 tras ajustes;
 `architecture:check` 0 violaciones nuevas; guardrail PowerShell completo pendiente (falta `frontend/dist`).
-Pendiente: conciliación total declarado ↔ redondeo del total exacto (2.900/12.320), aplicar la baseline a bases ya
-migradas (requiere autorización).
+Pendiente: conciliación total declarado ↔ redondeo del total exacto (2.900/12.320). La aplicación de la baseline a
+`erp_zh_dev` quedó resuelta: reconstruida por el propietario el 2026-12-04 y verificada alineada el 2026-12-06 (ver
+registro superior).
 
 **Unidades base exactas (2026-12-04, sin commit):** autoridad única `BaseUnitQuantity` (producto exacto cantidad ×
 factor, escala derivada 16, `numeric(28,16)` en documentos, existencias, Kardex y costo de venta), factor validado al
@@ -169,7 +216,8 @@ responsable. Alcance futuro en ROADMAP. Nota: el «ICE específico sin valor cal
 Validación: `ERP.Application.Tests` Items/Catálogo 66/66; `ERP.API.Tests` responsabilidad/Productos→Factura/Pedidos
 26/26; `ERP.Infrastructure.Tests` catálogo ICE y alta desde Compras 4/4; frontend `tsc -b` y vitest
 Compras/Productos/Ítems/Configuración/i18n 1041/1041 + selector 2/2 + responsabilidades 3/3.
-**Pendiente:** reconstrucción de `erp_zh_dev` por el propietario y validación manual en navegador. **Etapa 6** (detalle en
+**Pendiente:** validación manual en navegador (reconstrucción de `erp_zh_dev` realizada el 2026-12-04 y verificada
+el 2026-12-06; ver registro superior). **Etapa 6** (detalle en
 [ADR-053 §17](docs/decisions/ADR-053-sales-fiscal-calculation-engine.md#17-etapa-6-ride-y-contabilidad-2026-12-01)):
 RIDE de NC con el descuento declarado (antes 0.00 fijo) y totales por tarifa desde el `totalConImpuestos` declarado;
 Contabilidad sin cambios de código (los traductores ya registran los importes oficiales; RC-08 corregido en la etapa

@@ -504,8 +504,12 @@ dos líneas → 4.8696 / 0.73044 / 5.60004; 0.105 → 0.105 / 0.01575 / 0.12075;
 
 **Pendiente:** (1) conciliación entre el total declarado y el redondeo del total exacto (2.900 de 12.320 escenarios
 difieren en un centavo; p. ej. 0.105 declara 0.13 frente a 0.12): requiere una decisión tributaria; (2) ~~las unidades
-base se redondean al aplicar el factor de conversión~~ — resuelto en §21; (3) una base ya migrada (p. ej. `erp_zh_dev`) no recibe el cambio de tipos de la
-baseline sin recrearse, lo que requiere autorización expresa del propietario.
+base se redondean al aplicar el factor de conversión~~ — resuelto en §21; (3) ~~una base ya migrada (p. ej. `erp_zh_dev`)
+no recibe el cambio de tipos de la baseline sin recrearse~~ — resuelto para `erp_zh_dev`: reconstruida por el
+propietario el 2026-12-04 y verificada en solo lectura el 2026-12-06 contra la baseline del HEAD `0d40086f5` (0
+diferencias reales de columnas, tipos y nulabilidad; importes `numeric(28,20)` y cantidades base `numeric(28,16)`).
+Decisión definitiva del propietario: se conserva, no requiere reconstrucción ([STATUS](../../STATUS.md)). Cualquier otra
+base ya migrada sigue requiriendo recrearse con autorización expresa.
 
 **Consolidación de precisión (2026-12-04).**
 - *Transporte:* los importes exactos de línea (DTO de línea de factura y pedido, cálculo en pantalla) viajan como

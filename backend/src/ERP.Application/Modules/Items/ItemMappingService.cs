@@ -123,7 +123,8 @@ internal static class ItemMappingService
             item.Images.Select(MapImage).ToList(),
             item.UnitConversions.Select(c => MapConversion(c, uomMap)).ToList(),
             item.Substitutes.Select(MapSubstitute).ToList(),
-            item.PackagingLevels.Select(p => MapPackaging(p, uomMap)).ToList(),
+            // OV-OBS-03 — orden determinista por nivel (no por el orden de carga de EF).
+            item.PackagingLevels.OrderBy(p => p.Level).Select(p => MapPackaging(p, uomMap)).ToList(),
             item.SupplierCodes.Select(s => MapSupplierCode(s, supplierInfo)).ToList(),
             item.BaseSalePrice,
             item.IsActive,

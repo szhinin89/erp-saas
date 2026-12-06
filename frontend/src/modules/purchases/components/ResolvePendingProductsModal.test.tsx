@@ -103,7 +103,7 @@ describe("bulk resolution modal", () => {
     for (const [name, value] of Object.entries({ itemTypeId: "type", brandId: "brand", categoryNodeId: "category", defaultUomCode: "19", salePriceGross: "5", presentationFactor: "12" })) change(name, value);
     await waitFor(() => expect(input("barcodeType")).toBeNull());
     change("presentationName", "Caja x12");
-    // FASE 5: la presentación necesita su propia unidad (no la de la unidad base).
+    // Unidad de presentación Caja (02) para la caja x12.
     change("presentationUomCode", "02");
     fireEvent.click(screen.getByRole("button", { name: "purchases.pendingProducts.apply" }));
     await waitFor(() => expect(p.onResolved).toHaveBeenCalledOnce());

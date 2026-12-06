@@ -10982,9 +10982,9 @@ namespace ERP.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("uq_item_packaging_level");
 
-                    b.HasIndex("ItemId", "UomCode")
+                    b.HasIndex("ItemId", "UomCode", "BaseQuantity")
                         .IsUnique()
-                        .HasDatabaseName("uq_item_packaging_uom");
+                        .HasDatabaseName("uq_item_packaging_uom_base_quantity");
 
                     b.HasIndex("ItemId", "TenantId", "CompanyId");
 
