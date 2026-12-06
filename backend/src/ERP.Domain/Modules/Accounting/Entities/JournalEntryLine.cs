@@ -59,6 +59,9 @@ public sealed class JournalEntryLine : IMustHaveTenant
     {
         if (accountId == Guid.Empty)
             throw new ArgumentException("La cuenta contable es obligatoria.", nameof(accountId));
+        if (!DecimalScale.Fits(debit, FiscalPrecision.TaxAmount)
+            || !DecimalScale.Fits(credit, FiscalPrecision.TaxAmount))
+            throw new DomainRuleViolationException("Débito y crédito deben ser representables en la precisión monetaria.");
         if (debit < 0)
             throw new ArgumentException("El monto de débito no puede ser negativo.", nameof(debit));
         if (credit < 0)

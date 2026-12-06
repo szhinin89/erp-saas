@@ -180,7 +180,9 @@ public sealed class SupplierPaymentMethodLineRequestValidator
     public SupplierPaymentMethodLineRequestValidator()
     {
         RuleFor(x => x.PaymentMethodId).NotEmpty();
-        RuleFor(x => x.Amount).GreaterThan(0);
+        RuleFor(x => x.Amount).GreaterThan(0)
+            .Must(value => DecimalScale.Fits(value, FiscalPrecision.TaxAmount))
+            .WithMessage("El importe debe ser representable en la precisión monetaria.");
         RuleFor(x => x)
             .Must(x => x.CompanyBankAccountId is not null ^ x.CashRegisterId is not null)
             .WithMessage("Debe especificar exactamente una cuenta bancaria o una caja destino.");
@@ -202,7 +204,9 @@ public sealed class SupplierPaymentApplicationLineRequestValidator
     public SupplierPaymentApplicationLineRequestValidator()
     {
         RuleFor(x => x.AccountsPayableInstallmentId).NotEmpty();
-        RuleFor(x => x.AmountApplied).GreaterThan(0);
+        RuleFor(x => x.AmountApplied).GreaterThan(0)
+            .Must(value => DecimalScale.Fits(value, FiscalPrecision.TaxAmount))
+            .WithMessage("El importe debe ser representable en la precisión monetaria.");
     }
 }
 
@@ -213,7 +217,9 @@ public sealed class SupplierPaymentAllocationLineRequestValidator
     {
         RuleFor(x => x.MethodLineIndex).GreaterThanOrEqualTo(0);
         RuleFor(x => x.ApplicationLineIndex).GreaterThanOrEqualTo(0);
-        RuleFor(x => x.Amount).GreaterThan(0);
+        RuleFor(x => x.Amount).GreaterThan(0)
+            .Must(value => DecimalScale.Fits(value, FiscalPrecision.TaxAmount))
+            .WithMessage("El importe debe ser representable en la precisión monetaria.");
     }
 }
 
@@ -224,7 +230,9 @@ public sealed class RegisterSupplierPaymentCommandValidator
     {
         RuleFor(x => x.SupplierId).NotEmpty();
         RuleFor(x => x.PaymentDate).NotEmpty();
-        RuleFor(x => x.TotalAmount).GreaterThan(0);
+        RuleFor(x => x.TotalAmount).GreaterThan(0)
+            .Must(value => DecimalScale.Fits(value, FiscalPrecision.TaxAmount))
+            .WithMessage("El importe debe ser representable en la precisión monetaria.");
         RuleFor(x => x.MethodLines)
             .NotEmpty()
             .WithMessage("El pago debe tener al menos un medio de pago.");

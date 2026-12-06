@@ -633,5 +633,57 @@ Por tanto, el costo unitario puede diferir del precio exacto por unidad aun sin 
 ahora reproduce fielmente esta fórmula del dominio; no constituye una corrección del criterio de redondeo.
 El recálculo y congelación de costos usa `TaxableBase`, que puede ser la base final conciliada del XML;
 el ejemplo anterior corresponde a una línea operativa sin esa asignación fiscal.
-Cambiarlo requiere una intervención autorizada independiente que considere valoración y distribuciones;
-esta continuación no cambia la fórmula, la conciliación fiscal ni históricos.
+**Decisión definitiva del propietario (2026-12-06): análisis de costos de Compras resuelto.** Se conserva el
+redondeo vigente de `OperationalCostBase`, la fórmula de `LandedUnitCost` y la base fiscal conciliada del proveedor
+en Compras XML. La valoración de Inventario sigue tomando los importes de adquisición definitivos y las cantidades
+base exactas; nunca se reconstruye desde costos unitarios redondeados. Se conservan la asignación de costos
+adicionales y la contabilización vigente.
+
+Fundamento: el precio unitario capturado y el costo unitario derivado de un importe monetario definitivo tienen
+naturaleza distinta. Sin impuestos, descuentos ni adicionales, tres líneas de 25 unidades a 2.1235 producen
+53.0875 exactos y 53.09 monetarios por línea: documento 159.27. Eliminar aisladamente el redondeo de la base dejaría
+el documento en 159.27, pero sumaría costos de 159.2625, que a centavos son 159.26: diferencia de 0.01. La compra XML
+conserva la conciliación fiscal del proveedor, no sustituye sus importes por el producto operativo exacto.
+No reabrir este análisis sin evidencia nueva de un defecto real. Esta decisión no declara ADR-053 CLOSED ni
+autoriza cambios de código, fórmulas o históricos.
+
+## 22. H1: integridad monetaria financiera (2026-12-06)
+
+Implementación autorizada por el propietario, limitada a H1; sin staging ni commit. Clasificación: **BUG REAL**.
+Reproducción previa: 10 rechazos esperados fallaban en 14 pruebas nuevas de dominio (4 aceptaciones válidas
+pasaban). Se reutilizan `DecimalScale.Fits` y `FiscalPrecision.TaxAmount`, con FluentValidation en Application
+y `DomainRuleViolationException` en las fábricas existentes; no se crea otra autoridad ni se valida redondeando.
+Invariante vigente en [data-standards.md](../architecture/data-standards.md#backend).
+
+Protección: `Payment`/aplicaciones; `SupplierPayment`/medios/aplicaciones/distribuciones y el anticipo originado
+en `SupplierCredit.CreateFromSupplierPayment`; `SalesReturnRefundAllocation`; `JournalEntryLine` (también
+`EnsureValid`) y validadores de creación/edición manual. `SalesReturn.Authorize` compara la suma exacta contra
+el total declarado antes de congelar líneas o fijar `Authorized*`. Los esquemas Zod afectados consumen la escala
+monetaria publicada y Decimal.js; el reembolso deja de redondear la suma. Inputs, diseño y manejo de errores
+oficiales se conservan. Motor fiscal, §19, pendientes de §20, fórmulas de costos, esquema e históricos sin cambios.
+
+**Evidencia local focalizada:**
+- Domain: **143/143** (106 casos financieros + 10 de anticipo/origen + 27 del agregado contable).
+- Application: **102/102** (65 validadores/casos de uso, 2 regresiones de autorización sobre PostgreSQL y
+  35 de fábrica/validador/motor contable).
+- Infrastructure: **10/10** sobre Testcontainers `postgres:16-alpine`: 8 casos H1 nuevos y 2 regresiones
+  de anticipo/reversa. Cobro y pago de 20.0100 con aplicaciones 10.0000 y 10.0100 conservan valores tras
+  relectura desde contextos nuevos, saldos y Debe = Haber; sus reversas restauran saldos y conservan los asientos.
+  Reembolsos válidos conservan asignaciones/total; rechazos no agregan pagos, devoluciones ni asientos.
+  La prueba de rechazo de reembolso compara Caja/outbox contra su estado previo (incluye apertura de sesión).
+- Frontend: **56/56**; `tsc -b`, build y lint PASS (0 errores, 37 advertencias).
+- Arquitectura .NET: **12/12**; `architecture:check`: **199/199**, 0 violaciones nuevas;
+  guardrail PowerShell `-SkipFrontendChunk` y `git diff --check`: PASS.
+
+Los fallos intermedios de dos regresiones PostgreSQL de Application fueron por acceso al canal Docker dentro
+del sandbox; fuera de él: 2/2 PASS. Los dos rechazos nuevos de reembolso fallaron por esperar cero movimientos
+de Caja pese a la apertura sembrada; corregida la aserción a conservación del conteo: 2/2 PASS. Se corrigieron
+además errores de compilación del test nuevo y encadenamiento Zod antes de las ejecuciones finales. Sin fallos
+finales ni pruebas omitidas; no se repitieron suites completas ajenas. Los checks/build oficiales regeneraron
+las marcas de tiempo de `PLATFORM_GUARD_REPORT.md` y `API_USAGE_GRAPH.json` (su diff final solo cambia timestamps);
+los timestamps previos del árbol no se conservaron. Dashboard y `erp_zh_dev` sin regenerar.
+
+**Gate del propietario (2026-12-06): PASS.** Ejecución manual: Domain `FinancialMonetaryIntegrityTests`
+**20/20**, Application `FinancialMonetaryIntegrityTests` **3/3** e Infrastructure `H1_` **8/8** sobre PostgreSQL
+mediante Testcontainers; total **31/31**, 0 fallos y 0 omitidas. Commit local autorizado de H1, sin push ni merge.
+No CLOSED. No se resuelven pendientes fiscales de §20 ni se reabre la decisión de Compras de §21.

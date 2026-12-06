@@ -222,40 +222,26 @@ public sealed class SalesReturn : AuditableEntity, ITenantScopedEntity, ICompany
                 "No puedes autorizar esta devolución porque no has indicado cómo se reembolsará. Agrega al menos una asignación de reembolso (efectivo o crédito) antes de autorizar."
             );
 
-        Freeze();
-
-        // ADR-053 — totales autorizados = proyección declarada de las líneas exactas devueltas.
+        // Validar la igualdad monetaria antes de congelar o modificar la autorización.
         var declared = FiscalDocument();
+        if (declared.Total <= 0)
+            throw new DomainRuleViolationException(
+                "No puedes autorizar esta devolución porque su total es $0 o negativo. Revisa las cantidades de las líneas antes de autorizar."
+            );
+        var allocationSum = _refundAllocations.Sum(a => a.Amount);
+        if (allocationSum != declared.Total)
+            throw new DomainRuleViolationException(
+                $"El total de las asignaciones de reembolso (${allocationSum:F2}) no coincide con el total devuelto (${declared.Total:F2}). "
+                    + "Ajusta las asignaciones de reembolso hasta que sumen exactamente el total."
+            );
+
+        Freeze();
         AuthorizedSubtotal = declared.GrossAmount;
         AuthorizedTotalDiscount = declared.TotalDiscount;
         AuthorizedTotalVat = DeclaredTax(declared, SriTaxCategoryCodes.Vat);
         AuthorizedTotalIce = DeclaredTax(declared, SriTaxCategoryCodes.Ice);
         AuthorizedTotalIrbpnr = DeclaredTax(declared, SriTaxCategoryCodes.Irbpnr);
         AuthorizedGrandTotal = declared.Total;
-
-        if (AuthorizedGrandTotal <= 0)
-            throw new DomainRuleViolationException(
-                "No puedes autorizar esta devolución porque su total es $0 o negativo. Revisa las cantidades de las líneas antes de autorizar."
-            );
-
-        // ACCOUNTING-10 — igualdad exacta a precisión monetaria (2 decimales), sin tolerancia de
-        // liquidación: cada asignación mueve dinero/crédito real (Caja/CxC) y el asiento de la
-        // devolución (Caja + CxC = GrandTotal) debe cuadrar sin diferencia.
-        var allocationSum = Math.Round(
-            _refundAllocations.Sum(a => a.Amount),
-            FiscalPrecision.TaxAmount,
-            MidpointRounding.AwayFromZero
-        );
-        var grandTotal = Math.Round(
-            AuthorizedGrandTotal.Value,
-            FiscalPrecision.TaxAmount,
-            MidpointRounding.AwayFromZero
-        );
-        if (allocationSum != grandTotal)
-            throw new DomainRuleViolationException(
-                $"El total de las asignaciones de reembolso (${allocationSum:F2}) no coincide con el total devuelto (${grandTotal:F2}). "
-                    + "Ajusta las asignaciones de reembolso hasta que sumen exactamente el total."
-            );
 
         Status = SalesReturnStatus.Authorized;
         SetUpdated(updatedBy);

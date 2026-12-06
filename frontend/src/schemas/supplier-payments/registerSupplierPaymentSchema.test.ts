@@ -58,3 +58,13 @@ describe("buildRegisterSupplierPaymentSchema — remanente no aplicado (02C)", (
     expect(buildRegisterSupplierPaymentSchema(2).safeParse({ ...base, applicationLines: [] }).success).toBe(false);
   });
 });
+
+it("H1 rejects fractional payment methods and applications even if balanced", () => {
+  const result = buildRegisterSupplierPaymentSchema(2).safeParse({
+    supplierId: "supplier", paymentDate: "2026-12-06",
+    methodLines: [{ paymentMethodId: "method", destination: "bank:account", amount: 20.01 }],
+    applicationLines: [{ accountsPayableInstallmentId: "a", amountApplied: 10.005 },
+      { accountsPayableInstallmentId: "b", amountApplied: 10.005 }],
+  });
+  expect(result.success).toBe(false);
+});

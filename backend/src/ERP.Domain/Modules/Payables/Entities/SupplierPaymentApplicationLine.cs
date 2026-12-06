@@ -1,4 +1,5 @@
 using ERP.Domain.Common;
+using ERP.Domain.Exceptions;
 
 namespace ERP.Domain.Modules.Payables.Entities;
 
@@ -31,6 +32,8 @@ public sealed class SupplierPaymentApplicationLine : IMustHaveTenant
                 "La cuota de la cuenta por pagar es obligatoria.",
                 nameof(accountsPayableInstallmentId)
             );
+        if (!DecimalScale.Fits(amountApplied, FiscalPrecision.TaxAmount))
+            throw new DomainRuleViolationException("El importe debe ser representable en la precisión monetaria.");
         if (amountApplied <= 0)
             throw new ArgumentException(
                 "El monto aplicado a la cuota debe ser mayor a cero.",

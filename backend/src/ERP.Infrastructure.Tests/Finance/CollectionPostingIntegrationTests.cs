@@ -64,6 +64,56 @@ public sealed class CollectionPostingIntegrationTests : IAsyncLifetime
     private Guid _createdBy;
     private Guid _receivableId;
 
+    [Fact]
+    public async Task H1_collection_rejects_fractions_without_effects_and_preserves_valid_roundtrip_and_reverse()
+    {
+        var today = AccountingDateBoundary.CompanyToday;
+        var (db, _) = BuildWiredContext(_tenantId, _companyId, _postgres);
+        await using var owned = db;
+        await SeedAppliedAndReversedRulesAndPeriodAsync(db, today);
+        var invalid = SingleLineCommand(_receivableId, 20.01m, today, _customerId) with
+        {
+            Lines = [new(_receivableId, null, 10.005m), new(_receivableId, null, 10.005m)]
+        };
+        var act = async () => await BuildHandler(db, _tenantId, _companyId, _createdBy).Handle(invalid, CancellationToken.None);
+        await act.Should().ThrowAsync<DomainRuleViolationException>();
+        await using (var verify = CreateContext())
+        {
+            (await verify.Payments.CountAsync()).Should().Be(0);
+            (await verify.JournalEntries.CountAsync()).Should().Be(0);
+            (await verify.AccountingPostings.CountAsync()).Should().Be(0);
+            (await verify.SalesReceivables.SingleAsync()).PaidAmount.Should().Be(0m);
+        }
+        var valid = invalid with { ClientRequestId = Guid.NewGuid(), Amount = 20.0100m,
+            Lines = [new(_receivableId, null, 10.0000m), new(_receivableId, null, 10.0100m)] };
+        var (validDb, _) = BuildWiredContext(_tenantId, _companyId, _postgres);
+        await using var validOwned = validDb;
+        var result = await BuildHandler(validDb, _tenantId, _companyId, _createdBy)
+            .Handle(valid, CancellationToken.None).ThenDispatchAsync(validDb);
+        result.IsSuccess.Should().BeTrue(result.Error);
+        await using (var verify = CreateContext())
+        {
+            var payment = await verify.Payments.Include(p => p.Lines).SingleAsync();
+            payment.Amount.Should().Be(valid.Amount);
+            payment.Lines.Select(l => l.AppliedAmount).Order().Should().Equal(10m, 10.01m);
+            payment.Lines.Sum(l => l.AppliedAmount).Should().Be(payment.Amount);
+            (await verify.SalesReceivables.SingleAsync()).PaidAmount.Should().Be(20.01m);
+            var journal = await verify.JournalEntries.Include(e => e.Lines).SingleAsync();
+            journal.Lines.Sum(l => l.Debit).Should().Be(20.01m);
+            journal.Lines.Sum(l => l.Credit).Should().Be(20.01m);
+        }
+        var (reverseDb, _) = BuildWiredContext(_tenantId, _companyId, _postgres);
+        await using var reverseOwned = reverseDb;
+        var reversed = await BuildReverseHandler(reverseDb, _tenantId, _companyId, _createdBy)
+            .Handle(new(result.Value!.Id, "H1 reversal"), CancellationToken.None).ThenDispatchAsync(reverseDb);
+        reversed.IsSuccess.Should().BeTrue(reversed.Error);
+        await using var after = CreateContext();
+        (await after.SalesReceivables.SingleAsync()).PaidAmount.Should().Be(0m);
+        var entries = await after.JournalEntries.Include(e => e.Lines).ToListAsync();
+        entries.Should().HaveCount(2);
+        entries.Should().OnlyContain(e => e.Lines.Sum(l => l.Debit) == 20.01m && e.Lines.Sum(l => l.Credit) == 20.01m);
+    }
+
     public async Task InitializeAsync()
     {
         await _postgres.StartAsync();

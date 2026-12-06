@@ -95,6 +95,69 @@ public sealed class SupplierPaymentEndToEndTests : IAsyncLifetime
     // Sin período Open en la fecha efectiva del reverso (precondición §7 de accounting.md).
     private bool _withoutCurrentPeriod;
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task H1_supplier_rejects_fractional_applications_or_distributions_without_effects(bool applications)
+    {
+        var date = new DateOnly(2026, 8, 28);
+        var (db, _) = BuildWiredContext();
+        await using var owned = db;
+        await SeedPostingRuleAndPeriodAsync(db, date);
+        var command = new RegisterSupplierPaymentCommand(_supplierId, date, 20.01m, null,
+            [new(_transferMethodId, _companyBankAccountId, null, 20.01m, TransactionDate: date)],
+            applications ? [new(_purchaseInstallmentId, 10.005m), new(_expenseInstallmentId, 10.005m)]
+                : [new(_purchaseInstallmentId, 20.01m)],
+            applications ? [new(0, 0, 10.005m), new(0, 1, 10.005m)]
+                : [new(0, 0, 10.005m), new(0, 0, 10.005m)], ClientRequestId: Guid.NewGuid());
+        var result = await BuildHandler(db).Handle(command, CancellationToken.None).ThenDispatchAsync(db);
+        result.IsSuccess.Should().BeFalse();
+        await using var verify = CreateContext();
+        (await verify.SupplierPayments.CountAsync()).Should().Be(0);
+        (await verify.SupplierCredits.CountAsync()).Should().Be(0);
+        (await verify.JournalEntries.CountAsync()).Should().Be(0);
+        (await verify.AccountingPostings.CountAsync()).Should().Be(0);
+        (await verify.AccountsPayableInstallments.SumAsync(i => i.PaidAmount)).Should().Be(0m);
+    }
+
+    [Fact]
+    public async Task H1_supplier_preserves_valid_components_and_reverse_in_new_contexts()
+    {
+        var date = new DateOnly(2026, 8, 28);
+        var (db, _) = BuildWiredContext();
+        await using var owned = db;
+        await SeedConfirmedAndReversedRulesAndPeriodAsync(db, date);
+        var command = new RegisterSupplierPaymentCommand(_supplierId, date, 20.0100m, null,
+            [new(_transferMethodId, _companyBankAccountId, null, 20.0100m, ReferenceNumber: "H1", TransactionDate: date)],
+            [new(_purchaseInstallmentId, 10.0000m), new(_expenseInstallmentId, 10.0100m)],
+            [new(0, 0, 10.0000m), new(0, 1, 10.0100m)], ClientRequestId: Guid.NewGuid());
+        var result = await BuildHandler(db).Handle(command, CancellationToken.None).ThenDispatchAsync(db);
+        result.IsSuccess.Should().BeTrue(result.Error);
+        await using (var verify = CreateContext())
+        {
+            var payment = await verify.SupplierPayments.Include(p => p.MethodLines).Include(p => p.ApplicationLines)
+                .Include(p => p.AllocationLines).SingleAsync();
+            payment.TotalAmount.Should().Be(command.TotalAmount);
+            payment.MethodLines.Sum(l => l.Amount).Should().Be(payment.TotalAmount);
+            payment.ApplicationLines.Select(l => l.AmountApplied).Order().Should().Equal(10m, 10.01m);
+            payment.AllocationLines.Select(l => l.Amount).Order().Should().Equal(10m, 10.01m);
+            (await verify.AccountsPayableInstallments.SumAsync(i => i.PaidAmount)).Should().Be(20.01m);
+            var journal = await verify.JournalEntries.Include(e => e.Lines).SingleAsync();
+            journal.Lines.Sum(l => l.Debit).Should().Be(20.01m);
+            journal.Lines.Sum(l => l.Credit).Should().Be(20.01m);
+        }
+        var (reverseDb, _) = BuildWiredContext();
+        await using var reverseOwned = reverseDb;
+        var reversed = await BuildReverseHandler(reverseDb).Handle(new ReverseSupplierPaymentCommand(
+            result.Value!.Id, "H1 reversal", BankReversalReason: SupplierPaymentBankReversalReason.NotExecuted), CancellationToken.None).ThenDispatchAsync(reverseDb);
+        reversed.IsSuccess.Should().BeTrue(reversed.Error);
+        await using var after = CreateContext();
+        (await after.AccountsPayableInstallments.SumAsync(i => i.PaidAmount)).Should().Be(0m);
+        var entries = await after.JournalEntries.Include(e => e.Lines).ToListAsync();
+        entries.Should().HaveCount(2);
+        entries.Should().OnlyContain(e => e.Lines.Sum(l => l.Debit) == 20.01m && e.Lines.Sum(l => l.Credit) == 20.01m);
+    }
+
     public async Task InitializeAsync()
     {
         await _postgres.StartAsync();

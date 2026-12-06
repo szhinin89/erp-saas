@@ -111,6 +111,8 @@ public sealed class SupplierCredit : AuditableEntity, ITenantScopedEntity, IComp
         Guid createdBy
     )
     {
+        if (!DecimalScale.Fits(originalAmount, FiscalPrecision.TaxAmount))
+            throw new DomainRuleViolationException("El anticipo debe ser representable en la precisión monetaria.");
         if (sourceSupplierPaymentId == Guid.Empty)
             throw new ArgumentException(
                 "El pago a proveedor de origen es obligatorio.",

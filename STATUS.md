@@ -1,5 +1,25 @@
 # Project Status
 
+## ADR-053 H1 — integridad monetaria financiera implementada y validada localmente (2026-12-06)
+
+Intervención autorizada sobre `review/adr-053-fiscal-calculation`, base
+`cb9cb7a56118c92ae91b77907ed173cbaa3eead9`, sin staging ni commit. Cobros, pagos a proveedores,
+remanentes/anticipos, asignaciones de reembolso y componentes contables rechazan fracciones no representables;
+devoluciones comparan importes válidos exactos antes de congelar. Autoridad y contrato:
+[data-standards.md](docs/architecture/data-standards.md#backend). Alcance y evidencia:
+[ADR-053 §22](docs/decisions/ADR-053-sales-fiscal-calculation-engine.md#22-h1-integridad-monetaria-financiera-2026-12-06).
+
+Validación focalizada: Domain **143/143**, Application **102/102** (incluye 2 regresiones PostgreSQL),
+Infrastructure PostgreSQL 16 desechable **10/10**, frontend **56/56**, arquitectura .NET **12/12**;
+0 fallos finales y 0 omitidas. `tsc -b`, build y lint (0 errores, 37 advertencias),
+`architecture:check` (199/199, 0 violaciones nuevas), guardrail PowerShell `-SkipFrontendChunk` y
+`git diff --check`: PASS. Sin suites completas.
+
+**Gate del propietario (2026-12-06): PASS.** Ejecución manual: Domain `FinancialMonetaryIntegrityTests`
+**20/20**, Application `FinancialMonetaryIntegrityTests` **3/3**, Infrastructure `H1_` **8/8** sobre PostgreSQL
+(Testcontainers); total **31/31**, 0 fallos, 0 omitidas. Commit local autorizado (sin push ni merge);
+**ADR-053 sigue abierto**. Se conserva la decisión de Compras del 2026-12-06.
+
 ## CI-1261 — B-PREC-round-helper en `SriTaxCalculator`: CLOSED, CI #1262 SUCCESS (2026-11-30)
 
 **Cierre:** [CI #1262 SUCCESS](https://github.com/szhinin89/erp-saas/actions/runs/46504333511) sobre
@@ -63,6 +83,15 @@ por catálogo; falta de presentación en el request de repricing por cliente; re
 obsoletas y guardado/emisión durante resoluciones pendientes. Conservadas las altas concurrentes de Ventas.
 Conclusión del análisis de costos de Compras en [ADR-053 §21](docs/decisions/ADR-053-sales-fiscal-calculation-engine.md#21-unidades-base-exactas-autoridad-única-de-conversión-2026-12-04):
 la vista previa reproduce el redondeo vigente del dominio; fórmula sin modificar.
+
+**Decisión definitiva de Compras (2026-12-06, propietario): análisis de costos resuelto.** Se conservan el
+redondeo de `OperationalCostBase`, la fórmula de `LandedUnitCost`, la base fiscal conciliada del proveedor XML,
+la valoración por importes de adquisición definitivos y cantidades base exactas (sin reconstruir importes desde
+costos unitarios redondeados), la asignación de costos adicionales y la contabilización vigente.
+Fundamento y ejemplo de tres líneas con diferencia de 0.01 ante la eliminación aislada del redondeo:
+[ADR-053 §21](docs/decisions/ADR-053-sales-fiscal-calculation-engine.md#21-unidades-base-exactas-autoridad-única-de-conversión-2026-12-04).
+No reabrir sin evidencia nueva de un defecto real. Registro documental, sin nueva ejecución de pruebas ni
+implementación; ADR-053 permanece abierto.
 
 Evidencia de esta continuación: Application pricing/repricing **22/22 PASS**; formulario de Pedidos **14/14 PASS**
 (ejecución agrupada con Ventas: 31/31); última ejecución de Ventas POS, repricing y Compras **60/60 PASS**;

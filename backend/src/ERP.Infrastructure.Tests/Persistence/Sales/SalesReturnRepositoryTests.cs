@@ -41,6 +41,52 @@ public sealed class SalesReturnRepositoryTests : IAsyncLifetime
     private Guid _cashSessionId;
     private Guid _createdBy;
 
+    [Theory]
+    [InlineData(50.005, 49.995)]
+    [InlineData(100.004, 0)]
+    public async Task H1_refund_rejects_fractional_allocations_without_persisted_effects(decimal first, decimal second)
+    {
+        var (invoiceId, lineId) = await SeedAuthorizedInvoiceAsync("H1-INVALID", quantity: 1m, unitPrice: 100m);
+        await using var db = CreateContext();
+        var cashBefore = await db.CashMovements.CountAsync();
+        var outboxBefore = await db.OutboxMessages.CountAsync();
+        var returned = BuildDraftReturn(invoiceId, "H1-INVALID");
+        returned.AddLine(BuildLine(returned.Id, _tenantId, lineId, 1m, 100m), _createdBy);
+        var act = () =>
+        {
+            returned.AddRefundAllocation(SalesReturnRefundAllocation.Create(returned.Id, _tenantId, SalesReturnRefundMethod.Cash, first), _createdBy);
+            if (second > 0)
+                returned.AddRefundAllocation(SalesReturnRefundAllocation.Create(returned.Id, _tenantId, SalesReturnRefundMethod.ReceivableCredit, second), _createdBy);
+            returned.Authorize(_createdBy);
+        };
+        act.Should().Throw<ERP.Domain.Exceptions.DomainRuleViolationException>();
+        await db.SaveChangesAsync();
+        await using var verify = CreateContext();
+        (await verify.SalesReturns.CountAsync()).Should().Be(0);
+        (await verify.JournalEntries.CountAsync()).Should().Be(0);
+        (await verify.CashMovements.CountAsync()).Should().Be(cashBefore);
+        (await verify.OutboxMessages.CountAsync()).Should().Be(outboxBefore);
+    }
+
+    [Fact]
+    public async Task H1_refund_preserves_exact_allocation_sum_after_reload()
+    {
+        var (invoiceId, lineId) = await SeedAuthorizedInvoiceAsync("H1-VALID", quantity: 1m, unitPrice: 20.01m);
+        await using var db = CreateContext();
+        var returned = BuildDraftReturn(invoiceId, "H1-VALID");
+        returned.AddLine(BuildLine(returned.Id, _tenantId, lineId, 1m, 20.01m), _createdBy);
+        returned.AddRefundAllocation(SalesReturnRefundAllocation.Create(returned.Id, _tenantId, SalesReturnRefundMethod.Cash, 10.0000m), _createdBy);
+        returned.AddRefundAllocation(SalesReturnRefundAllocation.Create(returned.Id, _tenantId, SalesReturnRefundMethod.ReceivableCredit, 10.0100m), _createdBy);
+        returned.Authorize(_createdBy);
+        db.SalesReturns.Add(returned);
+        await db.SaveChangesAsync();
+        await using var verify = CreateContext();
+        var stored = await verify.SalesReturns.Include(r => r.RefundAllocations).SingleAsync();
+        stored.AuthorizedGrandTotal.Should().Be(returned.AuthorizedGrandTotal).And.Be(20.01m);
+        stored.RefundAllocations.Select(a => a.Amount).Order().Should().Equal(10m, 10.01m);
+        stored.RefundAllocations.Sum(a => a.Amount).Should().Be(stored.AuthorizedGrandTotal);
+    }
+
     public async Task InitializeAsync()
     {
         await _postgres.StartAsync();

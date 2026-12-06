@@ -127,3 +127,14 @@ describe("buildAuthorizeSalesReturnSchema — representación del mensaje (04G)"
     expect(message(3)).toBe("El total de las asignaciones (10.500) no coincide con el total devuelto (23.000).");
   });
 });
+
+it.each([[50.005, 49.995], [100.004]])("H1 rejects fractional refunds %s", (...amounts) => {
+  expect(buildAuthorizeSalesReturnSchema(100, 2).safeParse({
+    refundAllocations: amounts.map(amount => ({ method: "Cash", amount })),
+  }).success).toBe(false);
+});
+it("H1 accepts exact monetary sum without binary floating point drift", () => {
+  expect(buildAuthorizeSalesReturnSchema(20.01, 2).safeParse({
+    refundAllocations: [{ method: "Cash", amount: 10.0000 }, { method: "ReceivableCredit", amount: 10.0100 }],
+  }).success).toBe(true);
+});

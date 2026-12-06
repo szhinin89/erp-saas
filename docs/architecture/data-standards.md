@@ -71,6 +71,11 @@ Una sola política de precisión, leída siempre como `EffectivePrecisionPolicyD
   vienen de la fuente oficial del campo y un valor fuera de escala se rechaza, nunca se redondea. Cada consumidor
   conserva su propio rechazo (mensaje, excepción o resultado). Gate: `DecimalScalePredicateGuardrailTests` rechaza
   `Round(x, d) ==/!= x` fuera de la primitiva.
+  Los importes financieros definitivos de cobros (total y aplicaciones), pagos a proveedores (total, medios,
+  aplicaciones, distribuciones y anticipo resultante), asignaciones de reembolso de devoluciones y líneas de
+  asiento deben caber en `FiscalPrecision.TaxAmount` antes de aceptarse. Los ceros decimales adicionales no
+  cambian su representabilidad. Las igualdades financieras comparan los valores válidos exactos, sin redondear
+  componentes ni sumas para forzar el cuadre.
 - **Domain**: solo `decimal`/`int`/`long` — prohibido string monetario.
 - **Infrastructure**: `CultureInfo.InvariantCulture` obligatorio en todo parsing.
 - **API**: JSON numbers nativos — prohibido strings numéricos. Única excepción (ADR-053 §20/§21): los importes

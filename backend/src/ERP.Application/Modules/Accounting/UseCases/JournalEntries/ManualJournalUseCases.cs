@@ -7,6 +7,7 @@ using ERP.Application.Modules.Accounting.Posting;
 using ERP.Application.Modules.Accounting.UseCases.AccountingPeriods;
 using ERP.Application.Modules.Companies;
 using ERP.Domain.Exceptions;
+using ERP.Domain.Common;
 using ERP.Domain.Modules.Accounting.Entities;
 using ERP.Domain.Modules.Accounting.Enums;
 using ERP.Domain.Modules.Accounting.Interfaces;
@@ -50,7 +51,13 @@ public sealed class CreateManualJournalValidator : AbstractValidator<CreateManua
         RuleFor(x => x.Concept).NotEmpty().MaximumLength(JournalEntry.DescriptionMaxLength);
         RuleFor(x => x.Reference).MaximumLength(JournalEntry.DescriptionMaxLength);
         RuleFor(x => x.Lines).NotNull();
-        RuleForEach(x => x.Lines).NotNull();
+        RuleForEach(x => x.Lines).NotNull().ChildRules(line =>
+        {
+            line.RuleFor(x => x.Debit).Must(value => DecimalScale.Fits(value, FiscalPrecision.TaxAmount))
+                .WithMessage("El débito debe ser representable en la precisión monetaria.");
+            line.RuleFor(x => x.Credit).Must(value => DecimalScale.Fits(value, FiscalPrecision.TaxAmount))
+                .WithMessage("El crédito debe ser representable en la precisión monetaria.");
+        });
     }
 }
 public sealed class EditManualJournalValidator : AbstractValidator<EditManualJournalCommand>
@@ -63,7 +70,13 @@ public sealed class EditManualJournalValidator : AbstractValidator<EditManualJou
         RuleFor(x => x.Concept).NotEmpty().MaximumLength(JournalEntry.DescriptionMaxLength);
         RuleFor(x => x.Reference).MaximumLength(JournalEntry.DescriptionMaxLength);
         RuleFor(x => x.Lines).NotNull();
-        RuleForEach(x => x.Lines).NotNull();
+        RuleForEach(x => x.Lines).NotNull().ChildRules(line =>
+        {
+            line.RuleFor(x => x.Debit).Must(value => DecimalScale.Fits(value, FiscalPrecision.TaxAmount))
+                .WithMessage("El débito debe ser representable en la precisión monetaria.");
+            line.RuleFor(x => x.Credit).Must(value => DecimalScale.Fits(value, FiscalPrecision.TaxAmount))
+                .WithMessage("El crédito debe ser representable en la precisión monetaria.");
+        });
     }
 }
 public sealed class PostManualJournalValidator : AbstractValidator<PostManualJournalCommand>

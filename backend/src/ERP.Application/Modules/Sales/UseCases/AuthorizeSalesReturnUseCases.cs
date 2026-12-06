@@ -1,4 +1,5 @@
 using ERP.Application.Common;
+using ERP.Domain.Common;
 using ERP.Application.Common.Services;
 using ERP.Application.Modules.ElectronicDocuments.Readiness;
 using ERP.Application.Modules.ElectronicDocuments.Services;
@@ -58,6 +59,9 @@ public sealed class AuthorizeSalesReturnCommandValidator
                     .RuleFor(a => a.Amount)
                     .GreaterThan(0)
                     .WithMessage("El monto de la asignación de reembolso debe ser mayor a cero.");
+                allocation.RuleFor(a => a.Amount)
+                    .Must(value => DecimalScale.Fits(value, FiscalPrecision.TaxAmount))
+                    .WithMessage("El importe debe ser representable en la precisión monetaria.");
                 allocation
                     .RuleFor(a => a.Method)
                     .NotEmpty()

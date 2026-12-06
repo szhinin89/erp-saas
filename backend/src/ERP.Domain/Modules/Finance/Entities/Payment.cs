@@ -90,6 +90,8 @@ public sealed class Payment : AuditableEntity, ITenantScopedEntity, ICompanyOper
                 "El cliente o proveedor es obligatorio.",
                 nameof(partnerId)
             );
+        if (!DecimalScale.Fits(amount, FiscalPrecision.TaxAmount))
+            throw new DomainRuleViolationException("El importe debe ser representable en la precisión monetaria.");
         if (amount <= 0)
             throw new ArgumentException("El monto del pago debe ser mayor a cero.", nameof(amount));
         if (companyBankAccountId is not null && cashRegisterId is not null)

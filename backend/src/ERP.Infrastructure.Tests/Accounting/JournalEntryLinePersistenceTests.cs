@@ -35,6 +35,38 @@ public sealed class JournalEntryLinePersistenceTests : IAsyncLifetime
     private Guid _debitAccountId;
     private Guid _creditAccountId;
 
+    [Fact]
+    public async Task H1_journal_rejects_balanced_fractional_components_and_preserves_valid_entry()
+    {
+        var invalid = BuildBalancedEntry();
+        var act = () => { invalid.AddLine(_debitAccountId, null, 10.005m, 0m); invalid.AddLine(_creditAccountId, null, 0m, 10.005m); };
+        act.Should().Throw<ERP.Domain.Exceptions.DomainRuleViolationException>();
+        await using (var db = CreateContext())
+        {
+            await db.SaveChangesAsync();
+        }
+        await using (var verify = CreateContext())
+        {
+            (await verify.JournalEntries.CountAsync()).Should().Be(0);
+            (await verify.JournalEntryLines.CountAsync()).Should().Be(0);
+        }
+        var entry = BuildBalancedEntry();
+        entry.AddLine(_debitAccountId, null, 10.0000m, 0m);
+        entry.AddLine(_debitAccountId, null, 10.0100m, 0m);
+        entry.AddLine(_creditAccountId, null, 0m, 20.0100m);
+        entry.EnsureBalanced();
+        await using (var db = CreateContext())
+        {
+            db.JournalEntries.Add(entry);
+            await db.SaveChangesAsync();
+        }
+        await using var after = CreateContext();
+        var stored = await after.JournalEntries.Include(e => e.Lines).SingleAsync();
+        stored.Lines.Sum(l => l.Debit).Should().Be(entry.Lines.Sum(l => l.Debit)).And.Be(120.01m);
+        stored.Lines.Sum(l => l.Credit).Should().Be(120.01m);
+        stored.EnsureBalanced();
+    }
+
     public async Task InitializeAsync()
     {
         await _postgres.StartAsync();
