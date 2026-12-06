@@ -80,8 +80,7 @@ public sealed class SalesOrderTests
             null,
             null,
             null,
-            null,
-            QuantityDecimals: 4
+            null
         );
 
     private static SalesOrder NewOrder(params SalesOrderLineData[] lines) =>

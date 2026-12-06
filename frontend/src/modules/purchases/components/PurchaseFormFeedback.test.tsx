@@ -9,6 +9,7 @@ import { PurchaseLineCard } from "./PurchaseLineCard";
 import { lineCardContext, manualLineWithoutCommercialData, missingItemReadiness, unlinkedXmlLine } from "../pages/purchaseLineCard.fixture";
 import { PurchaseFormFeedback } from "./PurchaseFormFeedback";
 import { PurchaseRetentionDraft } from "./PurchaseRetentionDraft";
+import { withFakePreview } from "../test/fakePurchaseLinePreview";
 
 type Ctx = Parameters<typeof PurchaseFormFeedback>[0]["ctx"];
 function context(overrides: Partial<Ctx> = {}): Ctx {
@@ -120,8 +121,10 @@ describe("P1 - one form summary", () => {
     expect(container.querySelector(".zh-page-notice")).toBeNull();
   });
   it("keeps a base-unit equivalence as information next to the presentation, outside the issue tag", () => {
-    const line = { ...manualLineWithoutCommercialData, _key: 1, itemId: "item-1", context: lineCardContext,
-      packagingLevelId: "box-12", conversionFactor: 12, quantity: 1 / 12, quantityInBaseUom: 1, baseUnitPrice: 0.5, unitPrice: 6, vatCode: "4" };
+    // ADR-053 §21 — el servidor decide que 1 unidad no es exacta en BOX x12 y que se guarda en unidad base.
+    const line = withFakePreview({ ...manualLineWithoutCommercialData, _key: 1, itemId: "item-1", context: lineCardContext,
+      packagingLevelId: "box-12", conversionFactor: 12, quantity: 1 / 12, quantityInBaseUom: "1", baseUnitPrice: "0.5", unitPrice: 6, vatCode: "4" },
+      { presentationQuantityIsExact: false, persistence: { mode: "base", quantity: "1", unitPrice: "0.5", packagingLevelId: null } });
     const ctx = context({ lines: [line], lineReadinessByKey: {}, pendingReceptionItems: [], hasLineReadinessBlockers: false });
     show(ctx, <PurchaseLineCard line={line} idx={0} ctx={ctx} />);
     // La tarjeta inicia contraída (detalle compacto, 2026-10-29): el aviso vive en «Detalle».

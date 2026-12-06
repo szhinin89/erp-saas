@@ -1,6 +1,7 @@
 import { apiDelete, apiGet, apiPost, apiPut } from "../../lib/apiEnvelope";
 import type { RetentionIntentRequest } from "../../retentions/facades/purchaseRetentionFacade";
 import type { PurchaseDraftLineDto } from "./purchaseReceptionService";
+import type { DecimalText } from "../../../lib/sanitizers";
 
 const BASE = "/api/v1/purchases";
 
@@ -59,7 +60,7 @@ export interface PurchaseLineDto {
   uomCode: string;
   baseUomCode: string;
   conversionFactor: number;
-  quantityInBaseUom: number;
+  quantityInBaseUom: DecimalText;
   // ── Quantity & Price ────────────────────────────────────────────
   quantity: number;
   unitPrice: number;
@@ -344,9 +345,9 @@ export interface PurchaseItemContextDto {
   participatesInInventory: boolean;
   packagingLevels: PurchaseItemPackagingLevelDto[];
   supplierCode: string | null;
-  currentStock: number;
-  availableStock: number;
-  reservedStock: number;
+  currentStock: DecimalText;
+  availableStock: DecimalText;
+  reservedStock: DecimalText;
   averageCost: number;
   lastPurchaseCost: number;
   pvp: number;
@@ -371,7 +372,76 @@ export interface PurchaseItemPackagingLevelDto {
   isPurchaseDefault: boolean;
 }
 
+// ── Vista previa de líneas (ADR-053 §21) ─────────────────────────────
+// El servidor convierte (BaseUnitQuantity) y calcula el costo a registrar y la forma de guardado;
+// el cliente no convierte ni redondea. Ver POST /purchases/lines/preview.
+
+export type PurchaseLinePreviewOperation =
+  | { kind: "ChangePackaging"; packagingLevelId: string | null }
+  | { kind: "ResetToSupplierOrigin" }
+  | { kind: "RegisteredQuantity"; value: number }
+  | { kind: "RegisteredUnitCost"; value: number };
+
+export interface PurchaseLinePreviewInput {
+  key: string;
+  itemId: string | null;
+  packagingLevelId: string | null;
+  quantity: number;
+  unitPrice: number;
+  quantityInBaseUom: DecimalText | null;
+  baseUnitPrice: DecimalText | null;
+  baseUnitPriceDivisor: DecimalText | null;
+  discountPct: number;
+  allocatedSubtotal: number | null;
+  allocatedDiscount: number | null;
+  freightAllocated: number;
+  otherCostsAllocated: number;
+  hasSupplierOrigin: boolean;
+  xmlQuantity: number | null;
+  xmlUnitPrice: number | null;
+  xmlOriginPackagingLevelId: string | null;
+  xmlOriginFactor: number | null;
+  operation?: PurchaseLinePreviewOperation;
+}
+
+export interface PurchaseLinePersistenceDto {
+  mode: "document" | "presentation" | "base";
+  quantity: DecimalText;
+  unitPrice: DecimalText;
+  packagingLevelId: string | null;
+}
+
+export interface PurchaseLinePreviewDto {
+  key: string;
+  packagingLevelId: string | null;
+  conversionFactor: number;
+  quantity: DecimalText;
+  unitPrice: DecimalText;
+  quantityInBaseUom: DecimalText;
+  baseUnitPrice: DecimalText | null;
+  baseUnitPriceDivisor: DecimalText | null;
+  xmlOriginPackagingLevelId: string | null;
+  xmlOriginFactor: number | null;
+  baseUnitCost: DecimalText;
+  presentationQuantity: DecimalText;
+  presentationQuantityIsExact: boolean;
+  presentationUnitCost: DecimalText;
+  originBaseQuantity: DecimalText | null;
+  editedFromOrigin: boolean;
+  persistence: PurchaseLinePersistenceDto;
+}
+
+export interface PurchaseLinePreviewResultDto {
+  key: string;
+  line: PurchaseLinePreviewDto | null;
+  error: string | null;
+}
+
 export const purchaseService = {
+  /** ADR-053 §21 — líneas del formulario calculadas por el servidor, sin guardar. */
+  previewLines: (lines: PurchaseLinePreviewInput[]) =>
+    apiPost<PurchaseLinePreviewResultDto[]>(`${BASE}/lines/preview`, { lines }),
+
   list: (search?: string, status?: string, page = 1, pageSize = 25, supplierId?: string) => {
     const params = new URLSearchParams();
     if (search?.trim()) params.set("search", search.trim());

@@ -1,6 +1,7 @@
 using ERP.Application.Common;
 using ERP.Application.Modules.Companies;
 using ERP.Application.Modules.Sales.DTOs;
+using ERP.Application.Modules.Sales.Services;
 using ERP.Domain.Common;
 using ERP.Domain.Modules.Sales.Entities;
 using ERP.Domain.Modules.Sales.Enums;
@@ -373,6 +374,14 @@ file static class SalesReturnLineBuilder
                         "La línea indicada no pertenece a la factura seleccionada."
                     )
                 );
+            if (
+                SalesLineCommercialRules.QuantityScaleError(
+                    originalLine.Description,
+                    input.Quantity,
+                    quantityDecimals
+                ) is { } scaleError
+            )
+                return new(null!, Result<SalesReturnDto>.ValidationFailure(scaleError));
 
             var (alreadyReturned, error) = await SalesReturnPendingBalanceGuard.LoadAsync(
                 returnRepo,
@@ -394,8 +403,7 @@ file static class SalesReturnLineBuilder
                     originalLine,
                     invoice.DeclaredBalance(originalLine),
                     alreadyReturned,
-                    input.Quantity,
-                    quantityDecimals
+                    input.Quantity
                 )
             );
         }

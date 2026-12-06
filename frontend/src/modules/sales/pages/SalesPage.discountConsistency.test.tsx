@@ -301,7 +301,7 @@ describe("SalesPage - discount consistency", () => {
     const vatTax = { taxCode: "2", taxRateCode: "10", taxName: "IVA", rate: 15,
       taxableBase: testCase.base, taxAmount: testCase.vat };
     const summary = summaryFromCalculation({
-      lines: [{ discountAmount: String(testCase.discount), taxableBase: String(testCase.base),
+      lines: [{ discountAmount: String(testCase.discount), taxableBase: String(testCase.base), quantityInBaseUom: "1",
         taxInclusiveTotal: String(testCase.total),
         taxes: [{ ...vatTax, taxableBase: String(testCase.base), taxAmount: String(testCase.vat) }] }],
       totals: { subtotal: testCase.subtotal, totalDiscount: testCase.discount,

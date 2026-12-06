@@ -1,3 +1,4 @@
+using ERP.Domain.Common;
 using ERP.Domain.Modules.Inventory.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -14,9 +15,9 @@ public sealed class SaleCostObligationConfiguration : IEntityTypeConfiguration<S
         b.HasIndex(x => new { x.TenantId, x.CompanyId, x.ProductId, x.WarehouseId });
         b.HasIndex(x => new { x.CompanyId, x.InvoiceId, x.InvoiceLineId }).IsUnique();
         b.Property(x => x.ProvisionalUnitCost).HasColumnType("numeric(22,10)");
-        b.Property(x => x.PendingQuantity).HasColumnType("numeric(20,6)");
-        b.Property(x => x.ResolvedQuantity).HasColumnType("numeric(20,6)");
-        b.Property(x => x.ReturnedQuantity).HasColumnType("numeric(20,6)");
+        b.Property(x => x.PendingQuantity).HasColumnType(BaseUnitQuantity.ColumnType);
+        b.Property(x => x.ResolvedQuantity).HasColumnType(BaseUnitQuantity.ColumnType);
+        b.Property(x => x.ReturnedQuantity).HasColumnType(BaseUnitQuantity.ColumnType);
         b.Property(x => x.ResolvedCost).HasColumnType("numeric(22,10)");
         b.Property<uint>("xmin").HasColumnType("xid").IsRowVersion();
         b.HasOne<StockMovement>().WithMany().HasForeignKey(x => x.SaleMovementId).OnDelete(DeleteBehavior.Restrict);

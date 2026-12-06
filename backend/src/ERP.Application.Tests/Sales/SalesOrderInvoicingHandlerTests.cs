@@ -341,7 +341,7 @@ public sealed class SalesOrderInvoicingHandlerTests
                         [new("2", "4", "IVA 15%", 15m, SriTaxCalculationType.Percentage, 10m, 1.5m)],
                         1m
                     ),
-                    null, null, null, null, 4
+                    null, null, null, null
                 ),
             ],
             new ClientRequestKey(Guid.NewGuid(), new string('A', 64)),

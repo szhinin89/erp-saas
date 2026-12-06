@@ -37,7 +37,7 @@ function boxLine(overrides: Partial<SalesLineFormValues> = {}): SalesLineFormVal
     _sku: "15865",
     _name: "CLUB 850CC RB CAJA X12",
     _pvp: 1.5,
-    _stockQty: 20,
+    _stockQty: "20",
     _participatesInInventory: true,
     _packagingLevels: PACKAGING_LEVELS,
     ...overrides,
@@ -88,7 +88,8 @@ describe("SalesInvoiceDetailsSection — selector de presentación", () => {
 
   it("cantidad 1 en caja x12: muestra la equivalencia en unidad base", () => {
     renderSection([boxLine({ quantity: 1 })]);
-    expect(screen.getByText("Equivale a 12 UNIT")).not.toBeNull();
+    // ADR-053 §21 — la cantidad base la calcula el servidor (doble: fakeServerLine).
+    expect(document.body.textContent).toContain("Equivale a 12.0000 UNIT");
   });
 
   it("subtotal (Base sin IVA) usa el precio por caja, no el precio por unidad", () => {
@@ -119,7 +120,7 @@ describe("SalesInvoiceDetailsSection — selector de presentación", () => {
 
   it("stock insuficiente con presentación: mensaje explica la equivalencia en unidad base", () => {
     // Stock 10 unidades base, venta 1 caja x12 = 12 unidades base requeridas → bloquea.
-    renderSection([boxLine({ quantity: 1, _stockQty: 10 })]);
+    renderSection([boxLine({ quantity: 1, _stockQty: "10" })]);
     expect(
       screen.getByText(
         /Disponible: 10 .* Solicitado: 12 UNIT/,

@@ -45,6 +45,11 @@ export type PrecisionPolicy = {
    * → numeric(28,20)), publicada por backend. Es la escala de cálculo, no la de presentación monetaria.
    */
   exactAmountDecimals: number;
+  /**
+   * ADR-053 §21 — escala FIJA de las cantidades en unidad base (cantidad × factor exacto,
+   * BaseUnitQuantity → numeric(28,16)), publicada por backend. Es un máximo, no una escala fija.
+   */
+  baseQuantityDecimals: number;
 };
 
 /**
@@ -69,7 +74,8 @@ export type PrecisionKind =
   | "creditInstallmentPercentage"
   | "packagingWeight"
   | "costAllocation"
-  | "exactAmount";
+  | "exactAmount"
+  | "baseQuantity";
 
 /** Campos de la policy que expresan una cantidad de decimales. */
 export type PrecisionDecimalsField = Extract<keyof PrecisionPolicy, `${string}Decimals`>;
@@ -96,6 +102,7 @@ export const PRECISION_FIELD_BY_KIND = {
   packagingWeight: "packagingWeightDecimals",
   costAllocation: "costAllocationDecimals",
   exactAmount: "exactAmountDecimals",
+  baseQuantity: "baseQuantityDecimals",
 } as const satisfies Readonly<Record<PrecisionKind, PrecisionDecimalsField>>;
 
 /**
@@ -105,6 +112,7 @@ export const PRECISION_FIELD_BY_KIND = {
  */
 export const EXACT_PRECISION_MINIMUM_FIELD = {
   exactAmount: "moneyDecimals",
+  baseQuantity: "quantityDecimals",
 } as const satisfies Readonly<Partial<Record<PrecisionKind, PrecisionDecimalsField>>>;
 
 /**
@@ -289,6 +297,7 @@ export type UpdatePrecisionPolicyInput = Omit<
   | "packagingWeightDecimals"
   | "costAllocationDecimals"
   | "exactAmountDecimals"
+  | "baseQuantityDecimals"
 >;
 
 /**

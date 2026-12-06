@@ -38,6 +38,7 @@ function renderLine(line: PurchaseLineFormValues, readiness?: PurchaseLineReadin
     iceRatesMap: { "3011": 10 },
     matchingKey: null,
     updateLine: vi.fn(),
+    applyLineOperation: vi.fn(),
     updateLineWarehouse: vi.fn(),
     duplicateLine: vi.fn(),
     removeLine: vi.fn(),
@@ -172,7 +173,8 @@ describe("PurchaseLineCard — etiqueta de incidencias", () => {
     for (const label of ["Falta bodega", "Cantidad o costo distintos al documento del proveedor", "Sin precio de venta"])
       expect(within(dialog).getAllByText(label)).toHaveLength(1);
     fireEvent.click(within(dialog).getByRole("button", { name: "Recalcular desde XML" }));
-    expect(ctx.updateLine).toHaveBeenCalledWith(xmlIceEditedLine._key, "quantity", 2);
+    // ADR-053 §21 — la acción la calcula el servidor (vista previa con operación).
+    expect(ctx.applyLineOperation).toHaveBeenCalledWith(xmlIceEditedLine._key, { kind: "ResetToSupplierOrigin" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(tag.getAttribute("aria-expanded")).toBe("false");
   });

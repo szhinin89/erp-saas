@@ -661,7 +661,7 @@ public sealed class CreatePurchaseReceptionDraftHandlerTests
         lineDto.UomCode.Should().Be("PACA");
         lineDto.BaseUomCode.Should().Be("UNIT");
         lineDto.ConversionFactor.Should().Be(12m);
-        lineDto.QuantityInBaseUom.Should().Be(24m);
+        lineDto.QuantityInBaseUom.Value.Should().Be(24m);
     }
 
     [Fact]
@@ -716,7 +716,7 @@ public sealed class CreatePurchaseReceptionDraftHandlerTests
         lineDto.UomCode.Should().Be("UNIT");
         lineDto.BaseUomCode.Should().Be("UNIT");
         lineDto.ConversionFactor.Should().Be(1m);
-        lineDto.QuantityInBaseUom.Should().Be(2m);
+        lineDto.QuantityInBaseUom.Value.Should().Be(2m);
     }
 
     // ── Fase 5: nunca generar un draft "exitoso" vacío cuando el detalle no se pudo interpretar ──

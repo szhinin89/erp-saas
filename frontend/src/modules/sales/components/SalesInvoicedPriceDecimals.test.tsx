@@ -169,7 +169,7 @@ describe("precio facturado unitario neto del descuento", () => {
   ])("dto %s con %s decimales muestra %s y los importes que calcula el servidor", (pct, decimals, expected, base, vat, total) => {
     setSalesDecimals(decimals);
     const server: SalesOrderCalculatedLineDto = {
-      discountAmount: "0", taxableBase: String(base), taxInclusiveTotal: String(total),
+      discountAmount: "0", taxableBase: String(base), taxInclusiveTotal: String(total), quantityInBaseUom: "1",
       taxes: [{ taxCode: "2", taxRateCode: "4", taxName: "IVA", rate: 15, taxableBase: String(base), taxAmount: String(vat) }],
     };
     const { container } = render(row(pct, false, vi.fn(), undefined, server));
@@ -286,14 +286,16 @@ describe("draft reabierto y factura autorizada (read-only)", () => {
   });
 });
 
+// ADR-053 §21 — el precio de la presentación lo calcula el servidor a salesUnitPriceDecimals
+// (0.495 × caja de 3 = 1.485 → 1.49 con 2 decimales); la línea lo muestra sin recalcular.
 describe("conversionFactor (venta por presentación)", () => {
   it.each([
-    [2, "1.49"],
-    [3, "1.485"],
-    [4, "1.4850"],
-  ])("0.495 × caja de 3, config %i → %s", (decimals, expected) => {
+    [2, 1.49, "1.49"],
+    [3, 1.485, "1.485"],
+    [4, 1.485, "1.4850"],
+  ])("0.495 × caja de 3, config %i → %s", (decimals, presentationUnitPrice, expected) => {
     setSalesDecimals(decimals);
-    const fields = mapResolvedPricingToLineFields(0.495, 0.55, "MAYORISTA001", null, 3, "l1");
+    const fields = mapResolvedPricingToLineFields(0.495, 0.55, "MAYORISTA001", null, presentationUnitPrice, "l1");
     const { container } = renderLines([line({ unitPrice: fields.unitPrice, conversionFactor: 3 })]);
     expect(priceInput(container).value).toBe(expected);
   });
@@ -333,7 +335,7 @@ describe("modal repricing — precios actual y nuevo con decimales configurados"
       itemId: "i",
       description: "MANJAR",
       currentUnitPrice: current,
-      fields: mapResolvedPricingToLineFields(next, next, "L", null, 1, "l1"),
+      fields: mapResolvedPricingToLineFields(next, next, "L", null, next, "l1"),
     },
   ];
 
@@ -365,6 +367,8 @@ describe("modal repricing — precios actual y nuevo con decimales configurados"
         oldSelectionSource: null,
         newSelectionSource: "Customer",
         newDiscountDescription: null,
+        packagingLevelId: null,
+        newPresentationUnitPrice: 0.495,
       },
     ];
     const lines = [

@@ -62,7 +62,7 @@ public sealed class SalesOrderPersistencePostgreSqlTests(SalesWarehouseA6Fixture
                 new SalesOrderLineData(
                     null, itemId ?? f.ItemId, "A6-PRODUCT", "A6 product", "A6 product",
                     warehouseId ?? f.WarehouseA, "A", null, "UNIT", "UNIT", 1m, 2.5m, 1.2345678912m,
-                    0m, "10", Amounts(2.47m, 0.25m), null, null, null, null, QuantityDecimals: 4
+                    0m, "10", Amounts(2.47m, 0.25m), null, null, null, null
                 ),
             ],
             new ClientRequestKey(clientRequestId ?? Guid.NewGuid(), new string('A', 64)),
@@ -257,7 +257,7 @@ public sealed class SalesOrderPersistencePostgreSqlTests(SalesWarehouseA6Fixture
                     new("2", "10", "IVA", 10m, SriTaxCalculationType.Percentage, 2.50m, 0.28m),
                     new("3", "3023", "ICE", 10m, SriTaxCalculationType.Percentage, 2.50m, 0.12m),
                 ], 2.5m),
-            null, null, null, null, QuantityDecimals: 4
+            null, null, null, null
         );
 
         await using (var edit = f.Context())

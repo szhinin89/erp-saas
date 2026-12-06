@@ -1,3 +1,4 @@
+using System.Globalization;
 using ERP.Domain.Common;
 using ERP.Domain.Modules.Inventory.Entities;
 using ERP.Domain.Modules.Purchases.Entities;
@@ -7,77 +8,46 @@ using FluentAssertions;
 namespace ERP.Domain.Tests.Common;
 
 /// <summary>
-/// ERP-PRECISION-OPERATIONAL-05B — las escalas operativas (cantidad base, costo unitario) ya no
-/// son constantes de FiscalPrecision: Application las resuelve desde CompanyPrecisionPolicy y las
-/// pasa al dominio. Sin argumento, el dominio conserva exactamente el comportamiento histórico
-/// (regresión).
+/// ERP-PRECISION-OPERATIONAL-05B — la escala operativa del costo unitario la resuelve Application
+/// desde CompanyPrecisionPolicy y la pasa al dominio. ADR-053 §21 — la cantidad en unidad base es el
+/// producto exacto de cantidad y factor (<see cref="BaseUnitQuantity"/>): no depende de la política.
 /// </summary>
 public sealed class OperationalPrecisionTests
 {
     private static readonly Guid TenantId = Guid.NewGuid();
     private static readonly Guid CompanyId = Guid.NewGuid();
 
-    // ── Sales: QuantityInBaseUom ────────────────────────────────────────────
-
-    private static SalesInvoiceDetail SalesLine(
-        decimal quantity,
-        decimal factor,
-        int? quantityDecimals
-    ) =>
-        quantityDecimals is null
-            ? SalesInvoiceDetail.Create(
-                Guid.NewGuid(),
-                TenantId,
-                "Prod",
-                quantity,
-                1m,
-                "10",
-                "UNIT",
-                conversionFactor: factor
-            )
-            : SalesInvoiceDetail.Create(
-                Guid.NewGuid(),
-                TenantId,
-                "Prod",
-                quantity,
-                1m,
-                "10",
-                "UNIT",
-                conversionFactor: factor,
-                quantityDecimals: quantityDecimals.Value
-            );
-
-    [Fact]
-    public void Sales_sin_precision_configurada_conserva_4_decimales_historicos()
-    {
-        var line = SalesLine(1.1234567m, 1m, null);
-
-        line.QuantityInBaseUom.Should().Be(1.1235m);
-        FiscalPrecision.Quantity.Should().Be(4);
-    }
+    // ── Sales: QuantityInBaseUom (ADR-053 §21: producto exacto, nunca redondeado) ────
 
     [Theory]
-    [InlineData(0, 1)]
-    [InlineData(2, 1.12)]
-    [InlineData(6, 1.123457)]
-    public void Sales_QuantityInBaseUom_respeta_quantityDecimals_configurado(
-        int decimals,
-        double expected
+    [InlineData("1.1234567", "1", "1.1234567")]
+    [InlineData("1.5", "0.333333", "0.4999995")]
+    [InlineData("1.123456", "0.3333333333", "0.3744853332958848")]
+    public void Sales_QuantityInBaseUom_es_el_producto_exacto_de_cantidad_y_factor(
+        string quantity,
+        string factor,
+        string expected
     )
     {
-        var line = SalesLine(1.1234567m, 1m, decimals);
+        var line = SalesInvoiceDetail.Create(
+            Guid.NewGuid(),
+            TenantId,
+            "Prod",
+            decimal.Parse(quantity, CultureInfo.InvariantCulture),
+            1m,
+            "10",
+            "UNIT",
+            conversionFactor: decimal.Parse(factor, CultureInfo.InvariantCulture)
+        );
 
-        line.QuantityInBaseUom.Should().Be((decimal)expected);
-        // La cantidad capturada nunca se altera — solo la cantidad convertida a unidad base.
-        line.Quantity.Should().Be(1.1234567m);
+        line.QuantityInBaseUom.Should().Be(decimal.Parse(expected, CultureInfo.InvariantCulture));
+        // La cantidad capturada nunca se altera.
+        line.Quantity.Should().Be(decimal.Parse(quantity, CultureInfo.InvariantCulture));
     }
 
     // ── Purchases: QuantityInBaseUom + LandedUnitCost ───────────────────────
 
-    private static PurchaseInvoiceDetail PurchaseLine(
-        int? quantityDecimals = null,
-        int? unitCostDecimals = null
-    ) =>
+    private static PurchaseInvoiceDetail PurchaseLine(int? unitCostDecimals = null) =>
         PurchaseInvoiceDetail.Create(
             Guid.NewGuid(),
             TenantId,
@@ -87,7 +57,6 @@ public sealed class OperationalPrecisionTests
             "10",
             "CAJA",
             conversionFactor: 3m,
-            quantityDecimals: quantityDecimals ?? FiscalPrecision.Quantity,
             unitCostDecimals: unitCostDecimals ?? FiscalPrecision.UnitCost
         );
 
@@ -148,10 +117,7 @@ public sealed class OperationalPrecisionTests
 
     // ── Inventory: StockAdjustmentLine ──────────────────────────────────────
 
-    private static StockAdjustmentLine AdjustmentLine(
-        int? quantityDecimals,
-        int? unitCostDecimals
-    ) =>
+    private static StockAdjustmentLine AdjustmentLine(int? unitCostDecimals) =>
         StockAdjustmentLine.Create(
             TenantId,
             CompanyId,
@@ -166,32 +132,31 @@ public sealed class OperationalPrecisionTests
             null,
             0,
             default,
-            quantityDecimals ?? FiscalPrecision.Quantity,
             unitCostDecimals ?? FiscalPrecision.UnitCost
         );
 
     [Fact]
-    public void StockAdjustmentLine_sin_precision_configurada_conserva_4_y_6_decimales()
+    public void StockAdjustmentLine_sin_precision_configurada_conserva_costo_de_6_decimales_y_cantidad_base_exacta()
     {
-        var line = AdjustmentLine(null, null);
+        var line = AdjustmentLine(null);
 
-        line.QuantityInBaseUom.Should().Be(1.1235m);
+        line.QuantityInBaseUom.Should().Be(1.1234567m);
         line.UnitCostBase.Should().Be(1.123457m);
     }
 
     [Fact]
-    public void StockAdjustmentLine_respeta_quantityDecimals_y_unitCostDecimals_configurados()
+    public void StockAdjustmentLine_respeta_unitCostDecimals_configurado()
     {
-        var line = AdjustmentLine(6, 10);
+        var line = AdjustmentLine(10);
 
-        line.QuantityInBaseUom.Should().Be(1.123457m);
+        line.QuantityInBaseUom.Should().Be(1.1234567m);
         line.UnitCostBase.Should().Be(1.1234567890m);
     }
 
     [Fact]
     public void StockAdjustmentLine_ApplyExecutionResult_redondea_el_costo_resuelto_a_la_escala_recibida()
     {
-        var line = AdjustmentLine(6, 10);
+        var line = AdjustmentLine(10);
 
         line.ApplyExecutionResult(0m, 1.123457m, 2.123456789012m, totalCost: 2.39m, unitCostDecimals: 8);
 

@@ -132,8 +132,8 @@ beforeEach(() => {
     {
       warehouseId: "wh-1",
       warehouseName: "Bodega Norte",
-      available: 20,
-      reserved: 0,
+      available: "20",
+      reserved: "0",
       canSell: true,
     },
   ]);

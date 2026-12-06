@@ -271,7 +271,7 @@ describe("resolved/corrected reception lines on the purchase form", () => {
       line({ _key: 2, purchaseReceptionLineId: "r2", itemId: "B", quantity: 1 }),
     ];
     const [corrected, untouched] = applyResolvedReceptionLines(lines, [resolved()]);
-    expect(corrected).toMatchObject({ itemId: "C", packagingLevelId: "box", uomCode: "CJ", conversionFactor: 12, quantityInBaseUom: 24, context: undefined });
+    expect(corrected).toMatchObject({ itemId: "C", packagingLevelId: "box", uomCode: "CJ", conversionFactor: 12, quantityInBaseUom: undefined, context: undefined });
     expect(untouched).toBe(lines[1]);
   });
   it("keeps the loaded context when only the presentation changes", () => {

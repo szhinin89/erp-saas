@@ -21,6 +21,9 @@ import { purchaseReceptionService } from "../api/purchaseReceptionService";
 
 vi.mock("../api/purchaseService", () => ({
   purchaseService: {
+    // ADR-053 §21 — doble de la vista previa de líneas del servidor.
+    previewLines: vi.fn(async (inputs: import("../api/purchaseService").PurchaseLinePreviewInput[]) =>
+      (await import("../test/fakePurchaseLinePreview")).fakePreviewLines(inputs)),
     list: vi.fn(),
     getById: vi.fn(),
     getByAccessKey: vi.fn(),
@@ -224,9 +227,9 @@ beforeEach(() => {
     participatesInInventory: true,
     packagingLevels: [],
     supplierCode: null,
-    currentStock: 0,
-    availableStock: 0,
-    reservedStock: 0,
+    currentStock: "0",
+    availableStock: "0",
+    reservedStock: "0",
     averageCost: 0,
     lastPurchaseCost: 0,
     pvp: 0,
@@ -628,4 +631,25 @@ describe("P1 - one rejection channel and truthful success messages", () => {
     expect(result.current.saveError).toBe("");
     expect(message.error).not.toHaveBeenCalled();
   });
+});
+
+
+it("ignora una operacion de linea que responde despues de una edicion manual", async () => {
+  const result = await setupLoaded();
+  const original = result.current.lines[0];
+  let resolve!: (value: Awaited<ReturnType<typeof purchaseService.previewLines>>) => void;
+  vi.mocked(purchaseService.previewLines).mockReturnValueOnce(new Promise((done) => { resolve = done; }));
+  let pending!: Promise<void>;
+  act(() => { pending = result.current.applyLineOperation(original._key, { kind: "RegisteredQuantity", value: 99 }); });
+  await act(async () => { await result.current.handleSave(); });
+  expect(purchaseService.update).not.toHaveBeenCalled();
+  expect(result.current.saveError).toContain("antes de guardar o confirmar");
+  act(() => result.current.updateLine(original._key, "quantity", 3));
+  const { fakePurchaseLinePreview } = await import("../test/fakePurchaseLinePreview");
+  await act(async () => {
+    resolve([{ key: String(original._key), error: null,
+      line: fakePurchaseLinePreview(original, { quantity: "99" }) }]);
+    await pending;
+  });
+  expect(result.current.lines[0].quantity).toBe(3);
 });

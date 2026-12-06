@@ -407,14 +407,15 @@ La pantalla declara **qué** representa el dato; el Design System decide **cómo
 | Capa | Pieza única | Responsabilidad |
 |------|-------------|-----------------|
 | Origen | `EffectivePrecisionPolicyDto` (backend) | ÚNICA respuesta de precisión: 7 configurables por empresa, 4 fijos del sistema (`FiscalPrecision`) y contractuales fijos de dominio (`WarehousePrecision`, `CreditTermsPrecision`, `ItemPrecision`), los mismos que usa la columna física |
-| Semántica | `PrecisionKind` (`lib/config/precisionPolicy.config.ts`) | `money`, `tax`, `accounting`, `salesUnitPrice`, `purchaseUnitPrice`, `unitCost`, `averageCost`, `quantity`, `percentage`, `fiscalPercentage`, `conversionFactor`, `warehouseCapacity`, `creditInstallmentPercentage`, `packagingWeight`, `costAllocation`, `exactAmount` |
+| Semántica | `PrecisionKind` (`lib/config/precisionPolicy.config.ts`) | `money`, `tax`, `accounting`, `salesUnitPrice`, `purchaseUnitPrice`, `unitCost`, `averageCost`, `quantity`, `percentage`, `fiscalPercentage`, `conversionFactor`, `warehouseCapacity`, `creditInstallmentPercentage`, `packagingWeight`, `costAllocation`, `exactAmount`, `baseQuantity` (exactas: máximo publicado, mínimo de presentación; ADR-053 §20/§21) |
 | Precisión | `resolvePrecisionDecimals` + PrecisionPolicy de la empresa (React: `usePrecisionDecimals`) | semántica → decimales; único mapa `PRECISION_FIELD_BY_KIND` |
-| Formato | `formatDecimalDisplay` (`lib/sanitizers.ts`); semánticas exactas: `formatDecimalRangeDisplay` | redondeo Decimal.js `ROUND_HALF_UP`, punto decimal; `locale` explícito solo cambia separadores/agrupación |
-| Presentación | `ZHMoneyValue` (con símbolo) / `ZHNumberValue` (sin símbolo; `prefix`/`suffix` opcionales, p. ej. `suffix="%"`) | prop `precision`; `null`/`undefined` → `—`; cero con escala; signo visible; `align` end y `tabular-nums` por defecto |
+| Formato | `formatDecimalDisplay` (`lib/sanitizers.ts`); semánticas exactas: `formatDecimalRangeDisplay`; regla única por semántica `formatSemanticDecimalDisplay` (texto: `usePrecisionFormatter(kind)`) | redondeo Decimal.js `ROUND_HALF_UP`, punto decimal; `locale` explícito solo cambia separadores/agrupación |
+| Presentación | `ZHMoneyValue` (con símbolo) / `ZHNumberValue` (sin símbolo; `prefix`/`suffix` opcionales, p. ej. `suffix="%"`) | prop `precision`; `value` número o texto `ExactDecimal`; `null`/`undefined` → `—`; cero con escala; signo visible; `align` end y `tabular-nums` por defecto |
 | Layout | `ZHDataTable`, `ReportKpiCard`, `ZHInfoRow` | alojan el nodo de presentación; **nunca** conocen ni resuelven precisión |
 
 Reglas:
 
+- **Cantidades en unidad base (ADR-053 §21).** El cliente nunca multiplica ni divide por el factor de conversión: la cantidad base, el costo por unidad base y la forma de guardado los entrega el servidor (cálculo de Ventas/Pedidos, vistas previas de Compras y Ajustes). Sin presentación (factor 1) la cantidad base es la propia cantidad capturada. Las cantidades exactas (`DecimalText`) se comparan, suman o toman en valor absoluto solo con `compareDecimal`, `sumDecimals` y `absDecimal` de `lib/sanitizers.ts`, y se presentan con la semántica `baseQuantity`.
 - **`percentage` ≠ `fiscalPercentage`.** `percentage` = porcentajes operativos configurables por empresa (descuentos, márgenes, reglas). `fiscalPercentage` = porcentajes fiscales de escala FIJA del sistema (p. ej. % de retención SRI), leídos de `FiscalPrecision.Percentage` vía `fiscalPercentageDecimals`; el backend rechaza en validación valores con más escala en vez de redondearlos en silencio.
 - **Semántica ≠ símbolo.** `PrecisionKind` define la escala; el componente define la apariencia. El mismo `precision="averageCost"` se usa en `ZHMoneyValue` (con `$`) o en `ZHNumberValue` (columna sin símbolo) y resuelve los mismos decimales. Prohibido crear un kind por apariencia.
 - **Tablas:** columna numérica = `align: "right"` (header + celda) + `render` que devuelve `ZHNumberValue`/`ZHMoneyValue` con `precision`. Sin celda numérica propia, sin `text-align` por módulo.
@@ -430,6 +431,13 @@ Reglas:
 ### Importes fiscales: autoridad del servidor (ADR-053)
 
 El frontend no calcula importes fiscales (bases, descuentos declarados, impuestos, totales). Los obtiene del backend con `useServerCalculation` (`src/hooks`): pausa de edición, sin solicitudes repetidas y sin mostrar resultados obsoletos ni respuestas fuera de orden; sin resultado vigente los importes se muestran vacíos. Los documentos consultados muestran sus importes persistidos. Detalle: [ADR-053 §18](../decisions/ADR-053-sales-fiscal-calculation-engine.md#18-etapa-7-productos-pricing-buscador-y-frontend-2026-12-01).
+
+Los precios por presentación de Ventas y Pedidos llegan del servidor (`presentationUnitPrice`), incluido el
+repricing por cambio de cliente: el cliente no multiplica ni divide precios por factores. Ventas bloquea la
+emisión durante la resolución de precios y descarta una respuesta si cambió el cliente, la factura o la línea
+(incluido su precio manual). Las altas concurrentes de productos conservan claves de línea distintas.
+El precio resuelto y su metadata de lista siguen procediendo de Pricing; los cambios de presentación de Pedidos
+conservan el precio de origen según [su contrato](sales-orders.md#4-reglas-de-línea-y-cálculo).
 
 ### Precision guard (F-PREC — ZH-DESIGN-SYSTEM-PRECISION-05/06)
 

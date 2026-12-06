@@ -47,6 +47,8 @@ Código: `ERP.Domain/Modules/Inventory`, `ERP.Application/Modules/Inventory`, `E
 - El motivo debe ser de la empresa del ajuste, existir, estar activo y admitir la dirección (Ingreso, Egreso o Ambos); si `RequiresNotes`, exige observaciones. La cuenta contable del motivo se configura por empresa (`InventoryAdjustmentReasonAccount`).
 - Líneas: solo Products de la empresa; cantidad > 0; factor de conversión > 0; costo ≥ 0. Un Ingreso exige costo unitario > 0 y registra `PositiveAdjust` a ese costo. Un Egreso valida disponibilidad cuando la política la exige y registra `NegativeAdjust` al promedio corrido.
 - La fecha efectiva es el día de la empresa. La anulación registra el movimiento contrario por línea. Un documento de saldo inicial no se anula desde Ajustes.
+- Vista previa (ADR-053 §21, `POST /api/v1/inventory/stock/adjustments/lines/preview`, `inventory.adjustments.view`): mismas líneas de entrada y misma resolución que el guardado (`StockAdjustmentLineResolver`), devueltas como `StockAdjustmentLineDto` sin persistir. El formulario muestra la cantidad base exacta, el aviso de stock insuficiente y el costo estimado de un Ingreso desde ella; no convierte en el cliente.
+- Existencias y Kardex transportan sus cantidades en unidad base como texto exacto (`ExactDecimal`) y se presentan con la semántica `baseQuantity`.
 
 ## 7. Transferencias y saldo inicial
 

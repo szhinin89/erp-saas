@@ -3,13 +3,20 @@ import { getPrecisionPolicy, setPrecisionPolicyForTests } from "../../../lib/con
 import { TEST_PRECISION_POLICY } from "../../../test/precisionPolicyFixture";
 import type { PurchaseItemContextDto } from "../api/purchaseService";
 import type { PurchaseLineFormValues } from "../schemas/purchaseInvoiceSchema";
-import {
-  buildMissingSalePriceForMarginWarning,
-  buildPurchaseLinePresentation,
-  buildSuspiciousPackagingCostWarning,
-  computeUnitPriceFromBaseUnitCost,
-  headerInputKey,
-} from "./purchaseLinePresentation";
+import * as presentation from "./purchaseLinePresentation";
+import { headerInputKey } from "./purchaseLinePresentation";
+import { withFakePreview } from "../test/fakePurchaseLinePreview";
+
+// ADR-053 §21 — la VM muestra lo que calcula el servidor (cantidad base, costo a registrar): las pruebas
+// la evalúan con la vista previa del doble del servidor ya vigente en la línea.
+type VmArgs = Parameters<typeof presentation.buildPurchaseLinePresentation>;
+const buildPurchaseLinePresentation = (l: VmArgs[0], ...rest: VmArgs extends [unknown, ...infer R] ? R : never) =>
+  presentation.buildPurchaseLinePresentation(withFakePreview(l), ...rest);
+type WarningArgs = Parameters<typeof presentation.buildSuspiciousPackagingCostWarning>;
+const buildSuspiciousPackagingCostWarning = (l: WarningArgs[0], ...rest: WarningArgs extends [unknown, ...infer R] ? R : never) =>
+  presentation.buildSuspiciousPackagingCostWarning(withFakePreview(l), ...rest);
+const buildMissingSalePriceForMarginWarning = (l: WarningArgs[0], ...rest: WarningArgs extends [unknown, ...infer R] ? R : never) =>
+  presentation.buildMissingSalePriceForMarginWarning(withFakePreview(l), ...rest);
 
 const context: PurchaseItemContextDto = {
   itemId: "item-1",
@@ -29,9 +36,9 @@ const context: PurchaseItemContextDto = {
       isPurchaseDefault: true,
     },
   ],
-  currentStock: 0,
-  availableStock: 0,
-  reservedStock: 0,
+  currentStock: "0",
+  availableStock: "0",
+  reservedStock: "0",
   averageCost: 0,
   lastPurchaseCost: 0,
   pvp: 0,
@@ -79,7 +86,7 @@ describe("buildPurchaseLinePresentation — supplier presentation UX", () => {
         uomCode: "PACA",
         baseUomCode: "UNIT",
         conversionFactor: 12,
-        quantityInBaseUom: 24,
+        quantityInBaseUom: "24",
       }), getPrecisionPolicy(),
     );
 
@@ -101,7 +108,7 @@ describe("buildPurchaseLinePresentation — supplier presentation UX", () => {
         uomCode: "PACA",
         baseUomCode: "UNIT",
         conversionFactor: 12,
-        quantityInBaseUom: 24,
+        quantityInBaseUom: "24",
       }), getPrecisionPolicy(),
     );
 
@@ -118,7 +125,7 @@ describe("buildPurchaseLinePresentation — supplier presentation UX", () => {
         uomCode: "PACA",
         baseUomCode: "UNIT",
         conversionFactor: 12,
-        quantityInBaseUom: 24,
+        quantityInBaseUom: "24",
         context: {
           ...context,
           lastPurchaseCost: 5,
@@ -147,7 +154,7 @@ describe("buildPurchaseLinePresentation — supplier presentation UX", () => {
         uomCode: "SIXPACK",
         baseUomCode: "UNIT",
         conversionFactor: 6,
-        quantityInBaseUom: 48,
+        quantityInBaseUom: "48",
         context: {
           ...context,
           packagingLevels: [
@@ -185,7 +192,7 @@ describe("buildPurchaseLinePresentation — supplier presentation UX", () => {
           uomCode: "SIXPACK",
           baseUomCode: "UNIT",
           conversionFactor: 6,
-          quantityInBaseUom: 48,
+          quantityInBaseUom: "48",
           context: {
             ...context,
             packagingLevels: [
@@ -203,7 +210,7 @@ describe("buildPurchaseLinePresentation — supplier presentation UX", () => {
       );
 
       expect(vm.inventory.hasPresentation).toBe(true);
-      expect(vm.inventory.baseQuantityValue).toBe(48);
+      expect(vm.inventory.baseQuantityValue).toBe("48");
       expect(vm.inventory.conversionFactorValue).toBe(6);
     });
 
@@ -219,7 +226,7 @@ describe("buildPurchaseLinePresentation — supplier presentation UX", () => {
           uomCode: "SIXPACK",
           baseUomCode: "UNIT",
           conversionFactor: 6,
-          quantityInBaseUom: 48,
+          quantityInBaseUom: "48",
           context: {
             ...context,
             packagingLevels: [
@@ -254,7 +261,7 @@ describe("buildPurchaseLinePresentation — supplier presentation UX", () => {
           uomCode: "SIXPACK",
           baseUomCode: "UNIT",
           conversionFactor: 6,
-          quantityInBaseUom: 48,
+          quantityInBaseUom: "48",
           context: {
             ...context,
             packagingLevels: [
@@ -295,7 +302,7 @@ describe("buildPurchaseLinePresentation — supplier presentation UX", () => {
           uomCode: "SIXPACK",
           baseUomCode: "UNIT",
           conversionFactor: 6,
-          quantityInBaseUom: 48,
+          quantityInBaseUom: "48",
           context: {
             ...context,
             packagingLevels: [
@@ -313,11 +320,11 @@ describe("buildPurchaseLinePresentation — supplier presentation UX", () => {
       );
 
       expect(vm.inventory.hasPresentation).toBe(true);
-      expect(vm.inventory.baseQuantityValue).toBe(48);
+      expect(vm.inventory.baseQuantityValue).toBe("48");
       // Sin descuento/flete: baseUnitCostValue = (8*5.9125)/48, muy distinto de unitPrice (5.9125) —
       // confirma que la cabecera nunca debe combinar Cantidad=48 con Costo=5.9125.
-      expect(vm.inventory.baseUnitCostValue).toBeCloseTo((8 * 5.9125) / 48, 4);
-      expect(vm.inventory.baseUnitCostValue).not.toBeCloseTo(5.9125, 1);
+      expect(Number(vm.inventory.baseUnitCostValue)).toBeCloseTo((8 * 5.9125) / 48, 4);
+      expect(Number(vm.inventory.baseUnitCostValue)).not.toBeCloseTo(5.9125, 1);
     });
 
     it("caso exacto — Cantidad 48, Costo 0.8515, Margen 21.16%, Total línea 47.00", () => {
@@ -331,7 +338,7 @@ describe("buildPurchaseLinePresentation — supplier presentation UX", () => {
           uomCode: "SIXPACK",
           baseUomCode: "UNIT",
           conversionFactor: 6,
-          quantityInBaseUom: 48,
+          quantityInBaseUom: "48",
           context: {
             ...context,
             packagingLevels: [
@@ -349,14 +356,14 @@ describe("buildPurchaseLinePresentation — supplier presentation UX", () => {
         }), getPrecisionPolicy(),
       );
 
-      expect(vm.inventory.baseQuantityValue).toBe(48);
-      expect(vm.inventory.baseUnitCostValue).toBeCloseTo(0.8515, 3);
+      expect(vm.inventory.baseQuantityValue).toBe("48");
+      expect(Number(vm.inventory.baseUnitCostValue)).toBeCloseTo(0.8515, 3);
       expect(vm.inventory.baseUnitCost).toBe("$0.851458");
       expect(vm.commercial.profitability.marginPctValue).toBeCloseTo(21.16, 1);
       // Total línea 47.00 se compone fuera del view-model (netLine + IVA/ICE en PurchaseLineCard);
       // aquí solo se confirma que el costo real usado para el margen es consistente con esa cifra:
       // 48 * 0.8515 ≈ 40.87 (subtotal neto) + 6.13 IVA ≈ 47.00.
-      expect(48 * (vm.inventory.baseUnitCostValue ?? 0)).toBeCloseTo(40.87, 1);
+      expect(48 * Number(vm.inventory.baseUnitCostValue ?? 0)).toBeCloseTo(40.87, 1);
     });
 
     it("con flete/otros gastos: baseUnitCostValue (costo de cabecera) los incluye", () => {
@@ -371,7 +378,7 @@ describe("buildPurchaseLinePresentation — supplier presentation UX", () => {
           uomCode: "SIXPACK",
           baseUomCode: "UNIT",
           conversionFactor: 6,
-          quantityInBaseUom: 48,
+          quantityInBaseUom: "48",
           context: {
             ...context,
             packagingLevels: [
@@ -389,7 +396,7 @@ describe("buildPurchaseLinePresentation — supplier presentation UX", () => {
       );
 
       const expected = (47.3 + 4.8 + 0.86) / 48;
-      expect(vm.inventory.baseUnitCostValue).toBeCloseTo(expected, 4);
+      expect(Number(vm.inventory.baseUnitCostValue)).toBeCloseTo(expected, 4);
     });
   });
 
@@ -404,7 +411,7 @@ describe("buildPurchaseLinePresentation — supplier presentation UX", () => {
           uomCode: "SIXPACK",
           baseUomCode: "UNIT",
           conversionFactor: 6,
-          quantityInBaseUom: 48,
+          quantityInBaseUom: "48",
           context: {
             ...context,
             packagingLevels: [
@@ -429,7 +436,7 @@ describe("buildPurchaseLinePresentation — supplier presentation UX", () => {
           uomCode: "SIXPACK",
           baseUomCode: "UNIT",
           conversionFactor: 6,
-          quantityInBaseUom: 48,
+          quantityInBaseUom: "48",
           context: {
             ...context,
             packagingLevels: [
@@ -446,13 +453,13 @@ describe("buildPurchaseLinePresentation — supplier presentation UX", () => {
         }), getPrecisionPolicy(),
       );
 
-      expect(withoutDiscount.inventory.baseUnitCostValue).toBeCloseTo(
+      expect(Number(withoutDiscount.inventory.baseUnitCostValue)).toBeCloseTo(
         (8 * 5.9125) / 48,
         4,
       );
-      expect(withDiscount.inventory.baseUnitCostValue).toBeCloseTo(0.8515, 3);
-      expect(withDiscount.inventory.baseUnitCostValue).toBeLessThan(
-        withoutDiscount.inventory.baseUnitCostValue,
+      expect(Number(withDiscount.inventory.baseUnitCostValue)).toBeCloseTo(0.8515, 3);
+      expect(Number(withDiscount.inventory.baseUnitCostValue)).toBeLessThan(
+        Number(withoutDiscount.inventory.baseUnitCostValue),
       );
     });
 
@@ -467,7 +474,7 @@ describe("buildPurchaseLinePresentation — supplier presentation UX", () => {
           uomCode: "SIXPACK",
           baseUomCode: "UNIT",
           conversionFactor: 6,
-          quantityInBaseUom: 48,
+          quantityInBaseUom: "48",
           context: {
             ...context,
             packagingLevels: [
@@ -593,24 +600,25 @@ describe("buildPurchaseLinePresentation — supplier presentation UX", () => {
     it("SIXPACK X6 (factor 6): cantidad base 48, costo base 0.8515, margen ~21.16%", () => {
       const vm = buildPurchaseLinePresentation(clubPlatinoLine("sixpack-x6"), getPrecisionPolicy());
 
-      expect(vm.inventory.baseQuantityValue).toBe(48);
-      expect(vm.inventory.baseUnitCostValue).toBeCloseTo(0.8515, 4);
+      expect(vm.inventory.baseQuantityValue).toBe("48");
+      expect(Number(vm.inventory.baseUnitCostValue)).toBeCloseTo(0.8515, 4);
       expect(vm.commercial.profitability.marginPctValue).toBeCloseTo(21.16, 1);
     });
 
-    it("UNIDAD X1 (factor 1): cantidad base 8, costo base 5.1090, margen ~-373.05%", () => {
+    // ADR-053 §21 — el costo es el que registra el dominio (base de costo a centavos 40.87 ÷ 8).
+    it("UNIDAD X1 (factor 1): cantidad base 8, costo base 5.10875, margen ~-373.03%", () => {
       const vm = buildPurchaseLinePresentation(clubPlatinoLine("unidad-x1"), getPrecisionPolicy());
 
-      expect(vm.inventory.baseQuantityValue).toBe(8);
-      expect(vm.inventory.baseUnitCostValue).toBeCloseTo(5.109, 4);
-      expect(vm.commercial.profitability.marginPctValue).toBeCloseTo(-373.05, 0);
+      expect(vm.inventory.baseQuantityValue).toBe("8");
+      expect(Number(vm.inventory.baseUnitCostValue)).toBeCloseTo(5.10875, 5);
+      expect(vm.commercial.profitability.marginPctValue).toBeCloseTo(-373.03, 1);
     });
 
     it("volver a SIXPACK X6 recupera exactamente 48 / 0.8515 (no queda pegado en UNIDAD X1)", () => {
       const vm = buildPurchaseLinePresentation(clubPlatinoLine("sixpack-x6"), getPrecisionPolicy());
 
-      expect(vm.inventory.baseQuantityValue).toBe(48);
-      expect(vm.inventory.baseUnitCostValue).toBeCloseTo(0.8515, 4);
+      expect(vm.inventory.baseQuantityValue).toBe("48");
+      expect(Number(vm.inventory.baseUnitCostValue)).toBeCloseTo(0.8515, 4);
     });
 
     it("headerInputKey cambia entre SIXPACK X6 y UNIDAD X1 aunque ambas tengan hasPresentation=true", () => {
@@ -655,34 +663,6 @@ describe("buildPurchaseLinePresentation — supplier presentation UX", () => {
       ).not.toBe(headerInputKey("qty", withoutPackaging, undefined));
     });
 
-    it("edición manual de cantidad con presentación sigue reversando a quantity/quantityInBaseUom (no rompe con la key nueva)", () => {
-      // Mismo cálculo que ya usa PurchasesPage.tsx en el onBlur del input de Cantidad —
-      // verifica que la fórmula de reversa sigue intacta, la key nueva no la afecta.
-      const vm = buildPurchaseLinePresentation(clubPlatinoLine("unidad-x1"), getPrecisionPolicy());
-      const factor = vm.inventory.conversionFactorValue;
-      const entered = 10; // usuario teclea 10 unidades base
-      const reversedQuantity = entered / factor || 1;
-
-      expect(factor).toBe(1);
-      expect(reversedQuantity).toBe(10);
-    });
-
-    it("edición manual de costo con presentación sigue usando computeUnitPriceFromBaseUnitCost (no rompe con la key nueva)", () => {
-      const vm = buildPurchaseLinePresentation(clubPlatinoLine("sixpack-x6"), getPrecisionPolicy());
-
-      const recalculated = computeUnitPriceFromBaseUnitCost({
-        newBaseUnitCost: 0.9,
-        quantity: 8,
-        quantityInBaseUom: vm.inventory.baseQuantityValue,
-        discountPct: 0,
-        freightAllocated: 0,
-        otherCostsAllocated: 0,
-      });
-
-      // 0.9 * 48 / 8 = 5.4 — el mismo cálculo que ya prueba
-      // PURCHASE-LINE-HEADER-BASE-QTY-COST-EDIT-01, sin ninguna dependencia de la key de remount.
-      expect(recalculated).toBeCloseTo(5.4, 6);
-    });
   });
 
   describe("PURCHASE-LINE-PACKAGING-SUSPICIOUS-COST-GUARD-01 — buildSuspiciousPackagingCostWarning", () => {
@@ -984,7 +964,7 @@ describe("buildPurchaseLinePresentation — supplier presentation UX", () => {
           discountPct: 0,
           packagingLevelId: "unidad-x1",
           conversionFactor: 1,
-          quantityInBaseUom: 50,
+          quantityInBaseUom: "50",
         }), getPrecisionPolicy(),
       );
 
@@ -1113,103 +1093,6 @@ describe("buildPurchaseLinePresentation — supplier presentation UX", () => {
     });
   });
 
-  describe("PURCHASE-LINE-HEADER-BASE-QTY-COST-EDIT-01 — computeUnitPriceFromBaseUnitCost", () => {
-    it("caso exacto — round-trip: 8 SIXPACK/48 unidades, costo real 0.8515 → 0.8615 recalcula unitPrice consistente", () => {
-      const quantity = 8;
-      const quantityInBaseUom = 48;
-      const discountPct = (6.43 / 47.3) * 100;
-
-      const unitPrice = computeUnitPriceFromBaseUnitCost({
-        newBaseUnitCost: 0.8615,
-        quantity,
-        quantityInBaseUom,
-        discountPct,
-      });
-
-      expect(unitPrice).not.toBeNull();
-      // Round-trip: recalcular baseUnitCost hacia adelante con el unitPrice obtenido debe devolver
-      // el mismo costo real que el usuario tecleó (misma fórmula que purchaseLinePresentation.ts).
-      const netLineSubtotal =
-        quantity * (unitPrice as number) -
-        quantity * (unitPrice as number) * (discountPct / 100);
-      const roundTripBaseUnitCost = netLineSubtotal / quantityInBaseUom;
-      expect(roundTripBaseUnitCost).toBeCloseTo(0.8615, 4);
-    });
-
-    it("sin descuento/flete/otros gastos: unitPrice = (newBaseUnitCost * quantityInBaseUom) / quantity", () => {
-      const unitPrice = computeUnitPriceFromBaseUnitCost({
-        newBaseUnitCost: 1,
-        quantity: 6,
-        quantityInBaseUom: 12,
-      });
-
-      expect(unitPrice).toBeCloseTo((1 * 12) / 6, 6);
-    });
-
-    it("con flete/otros gastos: se descuentan del subtotal objetivo antes de despejar unitPrice (round-trip)", () => {
-      const quantity = 8;
-      const quantityInBaseUom = 48;
-      const freightAllocated = 4.8;
-      const otherCostsAllocated = 0.86;
-
-      const unitPrice = computeUnitPriceFromBaseUnitCost({
-        newBaseUnitCost: 1.1033,
-        quantity,
-        quantityInBaseUom,
-        discountPct: 0,
-        freightAllocated,
-        otherCostsAllocated,
-      });
-
-      expect(unitPrice).not.toBeNull();
-      const netLineSubtotal = quantity * (unitPrice as number);
-      const roundTripBaseUnitCost =
-        (netLineSubtotal + freightAllocated + otherCostsAllocated) / quantityInBaseUom;
-      expect(roundTripBaseUnitCost).toBeCloseTo(1.1033, 3);
-    });
-
-    it("devuelve null si quantity es 0 (cálculo inseguro, no se aplica)", () => {
-      expect(
-        computeUnitPriceFromBaseUnitCost({
-          newBaseUnitCost: 0.85,
-          quantity: 0,
-          quantityInBaseUom: 48,
-        }),
-      ).toBeNull();
-    });
-
-    it("devuelve null si quantityInBaseUom es 0 (cálculo inseguro, no se aplica)", () => {
-      expect(
-        computeUnitPriceFromBaseUnitCost({
-          newBaseUnitCost: 0.85,
-          quantity: 8,
-          quantityInBaseUom: 0,
-        }),
-      ).toBeNull();
-    });
-
-    it("devuelve null si discountPct >= 100 (denominador inválido)", () => {
-      expect(
-        computeUnitPriceFromBaseUnitCost({
-          newBaseUnitCost: 0.85,
-          quantity: 8,
-          quantityInBaseUom: 48,
-          discountPct: 100,
-        }),
-      ).toBeNull();
-    });
-
-    it("devuelve null si el resultado sería un unitPrice negativo (flete/otros gastos superan el costo real objetivo)", () => {
-      expect(
-        computeUnitPriceFromBaseUnitCost({
-          newBaseUnitCost: 0.1,
-          quantity: 8,
-          quantityInBaseUom: 48,
-          freightAllocated: 100,
-        }),
-      ).toBeNull();
-    });
-  });
 });
 
 
@@ -1249,7 +1132,7 @@ describe("reception presentation labels", () => {
       packagingLevelId: "internal-packaging-id",
       quantity: 4, unitPrice: 1.96,
       conversionFactor: saved ? 1 : undefined,
-      quantityInBaseUom: saved ? 4 : undefined,
+      quantityInBaseUom: saved ? "4" : undefined,
       baseUomCode: "19", uomCode: "19",
       context: { ...context, baseUomCode: "19", packagingLevels: [{
         id: "internal-packaging-id", name: "UNIDAD X1", baseQuantity: 1,
@@ -1266,13 +1149,13 @@ describe("reception presentation labels", () => {
     const vm = buildPurchaseLinePresentation(line({ packagingLevelId: "paca-12" }), getPrecisionPolicy());
     expect(vm.inventory.presentationLabel).toBe("PACA");
     expect(vm.inventory.conversionFactorLabel).toBe("12.000000 unidades por presentaci\u00f3n");
-    expect(vm.inventory.baseQuantityValue).toBe(24);
-    expect(vm.inventory.baseUnitCostValue).toBeCloseTo(9.29 / 12);
+    expect(vm.inventory.baseQuantityValue).toBe("24");
+    expect(Number(vm.inventory.baseUnitCostValue)).toBeCloseTo(9.29 / 12);
   });
   it("does not expose persisted UOM codes while detail context loads", () => {
     const vm = buildPurchaseLinePresentation(line({ context: undefined,
       packagingLevelId: "internal-packaging-id", baseUomCode: "19", uomCode: "19",
-      conversionFactor: 12, quantityInBaseUom: 24,
+      conversionFactor: 12, quantityInBaseUom: "24",
     }), getPrecisionPolicy());
     expect(vm.inventory.presentationLabel).not.toContain("19");
     expect(vm.inventory.presentationLabel).not.toContain("internal-packaging-id");

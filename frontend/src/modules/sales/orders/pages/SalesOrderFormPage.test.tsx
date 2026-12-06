@@ -142,7 +142,8 @@ beforeEach(() => {
   vi.mocked(salesOrderService.calculate).mockImplementation(
     async (request) => calculated(request) as never,
   );
-  vi.mocked(salesOrderService.itemPricing).mockResolvedValue({ unitPrice: 15 } as never);
+  // ADR-053 §21 — doble del servidor: el precio de la presentación llega calculado.
+  vi.mocked(salesOrderService.itemPricing).mockResolvedValue({ unitPrice: 15, presentationUnitPrice: 15 } as never);
   vi.mocked(salesOrderService.stock).mockResolvedValue([]);
 });
 afterEach(() => {
@@ -188,7 +189,7 @@ describe("SalesOrderFormPage", () => {
         { id: null, itemId: "item-s", quantity: 1, unitPrice: 15, warehouseId: null },
       ],
     });
-    expect(salesOrderService.itemPricing).toHaveBeenCalledWith("item-s", "cust-1");
+    expect(salesOrderService.itemPricing).toHaveBeenCalledWith("item-s", "cust-1", null);
     expect(await screen.findByText("detalle abierto")).toBeTruthy();
     expect(message.success).toHaveBeenCalled();
     expect(salesOrderService.previewInvoice).not.toHaveBeenCalled();
@@ -301,6 +302,26 @@ describe("SalesOrderFormPage", () => {
     ],
   };
 
+
+  it("bloquea guardar mientras resuelve y convierte el precio manual de la linea", async () => {
+    let resolve!: (value: never) => void;
+    vi.mocked(salesOrderService.getById).mockResolvedValue(savedOrder as never);
+    vi.mocked(salesOrderService.itemPricing).mockReturnValueOnce(new Promise((done) => { resolve = done; }));
+    vi.mocked(salesOrderService.update).mockResolvedValue({ id: "ord-1" } as never);
+    view("/sales/orders/ord-1/edit");
+    await screen.findByText(/SKU-1.*Producto/);
+    const presentation = screen.getByRole("option", { name: "Caja x12" }).closest("select")!;
+    fireEvent.change(presentation, { target: { value: "box" } });
+    expect(salesOrderService.itemPricing).toHaveBeenCalledWith("item-p", "cust-9", "box", 1.25, null);
+    expect((screen.getByRole("button", { name: /Guardando|Guardar pedido/ }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.submit(presentation.closest("form")!);
+    expect(salesOrderService.update).not.toHaveBeenCalled();
+    resolve({ unitPrice: 23.09, presentationUnitPrice: 15 } as never);
+    await save();
+    await waitFor(() => expect(salesOrderService.update).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(salesOrderService.update).mock.calls[0][1].lines[0].unitPrice).toBe(15);
+  });
+
   it("con solo edición y sin permisos auxiliares muestra los datos del pedido y permite buscar ítems", async () => {
     granted.clear();
     granted.add("sales.orders.update");
@@ -326,7 +347,7 @@ describe("SalesOrderFormPage", () => {
     });
   });
 
-  it("cambiar la presentación de una línea guardada conserva su identidad y escala el precio", async () => {
+  it("cambiar la presentación de una línea guardada conserva su identidad y toma el precio del servidor", async () => {
     vi.mocked(salesOrderService.getById).mockResolvedValue(savedOrder as never);
     vi.mocked(salesOrderService.update).mockResolvedValue({ id: "ord-1" } as never);
     view("/sales/orders/ord-1/edit");
@@ -339,6 +360,7 @@ describe("SalesOrderFormPage", () => {
     await save();
 
     await waitFor(() => expect(salesOrderService.update).toHaveBeenCalledTimes(1));
+    expect(salesOrderService.itemPricing).toHaveBeenLastCalledWith(expect.any(String), expect.anything(), "box", 1.25, null);
     expect(vi.mocked(salesOrderService.update).mock.calls[0][1]).toMatchObject({
       lines: [{ id: "line-1", packagingLevelId: "box", quantity: 2, unitPrice: 15 }],
     });

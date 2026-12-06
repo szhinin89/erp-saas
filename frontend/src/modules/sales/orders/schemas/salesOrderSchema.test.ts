@@ -53,7 +53,7 @@ const ORDER: SalesOrderDto = {
       baseUomCode: "UNIT",
       conversionFactor: 12,
       quantity: 3,
-      quantityInBaseUom: 36,
+      quantityInBaseUom: "36",
       unitPrice: 20,
       discountPct: 10,
       discountAmount: "6",
@@ -143,9 +143,9 @@ describe("salesOrderSchema", () => {
     );
   });
 
-  it("al cargar conserva el precio por unidad base y la bodega registrada", () => {
+  it("al cargar conserva la bodega registrada (el precio por presentación lo calcula el servidor)", () => {
     const [line] = toSalesOrderFormValues(ORDER).lines;
-    expect(line.baseUnitPrice).toBeCloseTo(20 / 12, 10);
+    expect(line).not.toHaveProperty("baseUnitPrice");
     expect(line.warehouseName).toBe("Principal");
   });
 

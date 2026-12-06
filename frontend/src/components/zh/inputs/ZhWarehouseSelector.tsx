@@ -4,6 +4,8 @@ import { Badge } from "../../PageShell";
 import { stockService } from "../../../modules/inventory/stock/api/stockService";
 import type { ItemWarehouseAvailabilityDto } from "../../../modules/inventory/stock/api/stockService";
 import type { WarehouseDto } from "../../../modules/inventory/warehouses/api/warehouseService";
+import { compareDecimal, type DecimalText } from "../../../lib/sanitizers";
+import { ZHNumberValue } from "../ZHNumberValue";
 import "./ZhWarehouseSelector.css";
 
 export type { ItemWarehouseAvailabilityDto };
@@ -24,11 +26,17 @@ interface ZhWarehouseSelectorProps {
   placeholder?: string;
 }
 
-function availabilityVariant(available: number): "green" | "orange" | "red" {
-  if (available <= 0) return "red";
-  if (available <= 5) return "orange";
-  return "green";
+type AvailabilityLevel = "none" | "low" | "ok";
+
+/** Nivel de disponibilidad (existencia exacta en unidad base, ADR-053 §21). */
+function availabilityLevel(available: DecimalText): AvailabilityLevel {
+  if (compareDecimal(available, 0) <= 0) return "none";
+  if (compareDecimal(available, 5) <= 0) return "low";
+  return "ok";
 }
+
+const AVAILABILITY_VARIANT = { none: "red", low: "orange", ok: "green" } as const;
+const AVAILABILITY_LABEL = { none: "Sin stock", low: "Stock bajo", ok: "Disponible" } as const;
 
 export function ZhWarehouseSelector({
   value,
@@ -57,8 +65,8 @@ export function ZhWarehouseSelector({
       fallbackWarehouses.map((w) => ({
         warehouseId: w.id,
         warehouseName: w.name,
-        available: 0,
-        reserved: 0,
+        available: "0",
+        reserved: "0",
         canSell: true,
       }));
     return base;
@@ -72,7 +80,7 @@ export function ZhWarehouseSelector({
     if (!options) return list; // sin datos de disponibilidad: mantener orden original
     return [...list].sort(
       (a, b) =>
-        b.available - a.available ||
+        compareDecimal(b.available, a.available) ||
         a.warehouseName.localeCompare(b.warehouseName),
     );
   }, [rows, query, options]);
@@ -248,20 +256,14 @@ export function ZhWarehouseSelector({
                   {options && (
                     <div className="zh-wh-selector__row-stock">
                       <span className="zh-wh-selector__row-metric">
-                        Disp. {row.available}
+                        Disp. <ZHNumberValue precision="baseQuantity" value={row.available} align="start" />
                       </span>
                       <span className="zh-wh-selector__row-metric zh-wh-selector__row-metric--muted">
-                        Res. {row.reserved}
+                        Res. <ZHNumberValue precision="baseQuantity" value={row.reserved} align="start" />
                       </span>
                       <Badge
-                        label={
-                          row.available <= 0
-                            ? "Sin stock"
-                            : row.available <= 5
-                              ? "Stock bajo"
-                              : "Disponible"
-                        }
-                        variant={availabilityVariant(row.available)}
+                        label={AVAILABILITY_LABEL[availabilityLevel(row.available)]}
+                        variant={AVAILABILITY_VARIANT[availabilityLevel(row.available)]}
                         size="md"
                       />
                     </div>

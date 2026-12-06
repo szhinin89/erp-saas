@@ -62,7 +62,7 @@ public sealed class SalesOrderHandlerTests
                         [new("2", "4", "IVA 15%", 15m, SriTaxCalculationType.Percentage, 10m, 1.5m)],
                         1m
                     ),
-                    null, null, null, null, 4
+                    null, null, null, null
                 ),
             ],
             new ClientRequestKey(Guid.NewGuid(), new string('A', 64)),
@@ -164,7 +164,7 @@ public sealed class SalesOrderHandlerTests
         sent.Should().Be(new SearchItemsForInvoiceQuery("prod", warehouse, 5, customer));
         var item = result.Value!.Should().ContainSingle().Subject;
         item.Id.Should().Be(itemId);
-        item.AvailableStock.Should().Be(5m);
+        item.AvailableStock!.Value.Value.Should().Be(5m);
         item.SalePriceWithoutTax.Should().Be(10m);
         typeof(SalesOrderItemSearchResultDto)
             .GetProperties()

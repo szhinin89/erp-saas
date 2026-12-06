@@ -133,6 +133,7 @@ describe("resolvePrecisionDecimals — semántica → campo real de la policy", 
     ["packagingWeight", 5],
     ["costAllocation", TEST_PRECISION_POLICY.costAllocationDecimals],
     ["exactAmount", TEST_PRECISION_POLICY.exactAmountDecimals],
+    ["baseQuantity", TEST_PRECISION_POLICY.baseQuantityDecimals],
   ])("%s → %s", (kind, expected) => {
     expect(resolvePrecisionDecimals(DISTINCT_POLICY, kind)).toBe(expected);
   });
@@ -184,11 +185,12 @@ describe("resolvePrecisionDecimals — semántica → campo real de la policy", 
     expect(resolvePrecisionDecimals(policy, "fiscalPercentage")).toBe(2);
   });
 
-  it("exhaustividad: el mapa cubre las 16 semánticas y cada campo *Decimals de la policy exactamente una vez", () => {
+  it("exhaustividad: el mapa cubre las 17 semánticas y cada campo *Decimals de la policy exactamente una vez", () => {
     expect(Object.keys(PRECISION_FIELD_BY_KIND).sort()).toEqual(
       [
         "accounting",
         "averageCost",
+        "baseQuantity",
         "conversionFactor",
         "costAllocation",
         "creditInstallmentPercentage",
@@ -566,6 +568,11 @@ describe("resolvePrecisionMinimumDecimals — semántica exacta (ADR-053 §20)",
   it("exactAmount: máximo = escala exacta publicada y mínimo = escala monetaria", () => {
     expect(resolvePrecisionDecimals(TEST_PRECISION_POLICY, "exactAmount")).toBe(TEST_PRECISION_POLICY.exactAmountDecimals);
     expect(resolvePrecisionMinimumDecimals(TEST_PRECISION_POLICY, "exactAmount")).toBe(TEST_PRECISION_POLICY.moneyDecimals);
+  });
+
+  it("baseQuantity (ADR-053 §21): máximo = escala de cantidad base publicada y mínimo = decimales de cantidad", () => {
+    expect(resolvePrecisionDecimals(TEST_PRECISION_POLICY, "baseQuantity")).toBe(TEST_PRECISION_POLICY.baseQuantityDecimals);
+    expect(resolvePrecisionMinimumDecimals(TEST_PRECISION_POLICY, "baseQuantity")).toBe(TEST_PRECISION_POLICY.quantityDecimals);
   });
 
   it("las demás semánticas tienen mínimo = escala", () => {

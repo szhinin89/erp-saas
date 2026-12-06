@@ -1,3 +1,4 @@
+using ERP.Application.Common;
 using ERP.Domain.Modules.Sales.Entities;
 using ERP.Domain.Modules.Sales.Enums;
 using ERP.Domain.Modules.Sales.Interfaces;
@@ -146,7 +147,7 @@ public sealed record SalesOrderStockLineDto(
     string Status,
     decimal? Quantity,
     string? UomCode,
-    decimal? BaseQuantity,
+    ExactDecimal? BaseQuantity,
     string? BaseUomCode
 )
 {

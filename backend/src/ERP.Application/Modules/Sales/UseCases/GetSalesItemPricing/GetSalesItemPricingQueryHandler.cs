@@ -1,7 +1,9 @@
 using ERP.Application.Common;
 using ERP.Application.Common.Services;
+using ERP.Application.Modules.Companies;
 using ERP.Application.Modules.Pricing.Services;
 using ERP.Application.Modules.Sales.DTOs;
+using ERP.Application.Modules.Sales.Services;
 using ERP.Domain.Modules.Items.Interfaces;
 using ERP.Domain.Modules.Purchases;
 using MediatR;
@@ -17,6 +19,7 @@ public sealed class GetSalesItemPricingQueryHandler
     private readonly ERP.Domain.Modules.Company.Interfaces.ICompanySpecialTaxResponsibilityRepository _companyTaxRepo;
     private readonly ICurrentTenant _tenant;
     private readonly ICurrentCompany _company;
+    private readonly ICompanyPrecisionPolicyProvider _precision;
 
     public GetSalesItemPricingQueryHandler(
         IItemRepository itemRepo,
@@ -24,7 +27,8 @@ public sealed class GetSalesItemPricingQueryHandler
         ISriTaxResolver taxResolver,
         ERP.Domain.Modules.Company.Interfaces.ICompanySpecialTaxResponsibilityRepository companyTaxRepo,
         ICurrentTenant tenant,
-        ICurrentCompany company
+        ICurrentCompany company,
+        ICompanyPrecisionPolicyProvider precision
     )
     {
         _itemRepo = itemRepo;
@@ -33,6 +37,7 @@ public sealed class GetSalesItemPricingQueryHandler
         _companyTaxRepo = companyTaxRepo;
         _tenant = tenant;
         _company = company;
+        _precision = precision;
     }
 
     public async Task<Result<SalesItemPricingDto>> Handle(
@@ -40,17 +45,8 @@ public sealed class GetSalesItemPricingQueryHandler
         CancellationToken ct
     )
     {
-        // ADR-032 — se necesita SpecialTaxConfigurations (fuente única de ICE/IRBPNR).
-        // SALES-ITEM-PRICING-EF-MULTIPLE-COLLECTION-
-        // WARNING-01: se usa GetByIdWithSpecialTaxConfigurationsAsync (un solo Include) en vez de
-        // GetByIdAsync (7 Includes) — este handler no lee Variants/Images/UnitConversions/
-        // Substitutes/PackagingLevels/SupplierCodes, y cargarlos disparaba el warning de EF Core
-        // de múltiples colecciones (riesgo de cartesian explosion) sin ningún beneficio.
-        var item = await _itemRepo.GetByIdWithSpecialTaxConfigurationsAsync(
-            request.ItemId,
-            _tenant.TenantId,
-            ct
-        );
+        // ADR-053 §21: impuestos y presentaciones, sin producto cartesiano de colecciones.
+        var item = await _itemRepo.GetByIdForSalesPricingAsync(request.ItemId, _tenant.TenantId, ct);
         if (item is null)
             return Result<SalesItemPricingDto>.NotFound("Ítem no encontrado.");
 
@@ -65,6 +61,32 @@ public sealed class GetSalesItemPricingQueryHandler
         );
         if (!pricingResult.IsSuccess)
             return Result<SalesItemPricingDto>.ValidationFailure(pricingResult.Error!);
+
+        // ADR-053 §21 — presentación de la línea: misma resolución que el guardado (activa y del ítem).
+        var (packaging, packagingError) = SalesLinePackagingResolver.Resolve(
+            item,
+            request.PackagingLevelId,
+            item.Code.Description
+        );
+        if (packagingError is not null)
+            return Result<SalesItemPricingDto>.ValidationFailure(packagingError);
+        var sourceFactor = 1m;
+        if (request.SourceUnitPrice.HasValue)
+        {
+            if (request.SourceUnitPrice.Value < 0)
+                return Result<SalesItemPricingDto>.ValidationFailure("El precio no puede ser negativo.");
+            var (source, sourceError) = SalesLinePackagingResolver.Resolve(
+                item, request.SourcePackagingLevelId, item.Code.Description);
+            if (sourceError is not null)
+                return Result<SalesItemPricingDto>.ValidationFailure(sourceError);
+            sourceFactor = source!.ConversionFactor;
+        }
+        var presentationUnitPrice = SalesLineCommercialRules.PresentationUnitPrice(
+            request.SourceUnitPrice ?? pricingResult.Value!.UnitPrice,
+            packaging!.ConversionFactor,
+            (await _precision.GetEffectiveAsync(ct)).SalesUnitPriceDecimals,
+            sourceFactor
+        );
 
         var vatCode = item.TaxConfig.SaleVatCode;
         string? vatName = null;
@@ -109,7 +131,9 @@ public sealed class GetSalesItemPricingQueryHandler
                 pricingResult.Value!.BasePrice,
                 pricingResult.Value!.PriceListName,
                 pricingResult.Value!.RuleDescription,
-                pricingResult.Value!.PriceListId
+                pricingResult.Value!.PriceListId,
+                packaging.PackagingLevelId,
+                presentationUnitPrice
             )
         );
     }

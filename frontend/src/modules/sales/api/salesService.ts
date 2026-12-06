@@ -17,7 +17,7 @@ export interface SalesInvoiceDetailDto {
   uomCode: string;
   baseUomCode: string;
   conversionFactor: number;
-  quantityInBaseUom: number;
+  quantityInBaseUom: DecimalText;
   quantity: number;
   unitPrice: number;
   discountPct: number;

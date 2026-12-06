@@ -15,8 +15,7 @@ internal sealed record SalesOrderTaxRequest(
     string? IceCode,
     string? IrbpnrCode,
     SalesLinePackagingSnapshot Packaging,
-    decimal ConversionFactor,
-    int QuantityDecimals
+    decimal ConversionFactor
 );
 
 /// <summary>
@@ -51,8 +50,7 @@ internal static class SalesOrderTaxCalculator
                 iceCode: request.IceCode,
                 conversionFactor: request.ConversionFactor,
                 baseUomCode: request.Packaging.BaseUomCode,
-                packagingLevelId: request.Packaging.PackagingLevelId,
-                quantityDecimals: request.QuantityDecimals
+                packagingLevelId: request.Packaging.PackagingLevelId
             );
             var error = await SalesLineTaxResolver.ResolveTaxesAsync(
                 line,

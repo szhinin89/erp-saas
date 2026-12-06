@@ -7,7 +7,6 @@ namespace ERP.Domain.Common;
 public static class FiscalPrecision
 {
     public const int TaxAmount = 2; // numeric(18,2): importes monetarios declarados (cabeceras, pagos, CxC, asientos)
-    public const int Quantity = 4; // numeric(18,4): QuantityInBaseUom
     public const int UnitCost = 6; // numeric(18,6): TotalLineCost, LandedUnitCost
     public const int Percentage = 2; // numeric(5,2): tarifa de IVA del catálogo oficial
 

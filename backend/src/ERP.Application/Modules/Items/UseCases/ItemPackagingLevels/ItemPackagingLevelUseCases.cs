@@ -1,5 +1,6 @@
 using ERP.Application.Common;
 using ERP.Application.Items.DTOs;
+using ERP.Application.Modules.Companies;
 using ERP.Domain.Common;
 using ERP.Domain.MasterData.Interfaces;
 using ERP.Domain.Modules.Items.Entities;
@@ -85,6 +86,7 @@ public sealed class ReplaceItemPackagingLevelsCommandHandler
     private readonly ISriCatalogResolver _sri;
     private readonly IItemTypeRepository _itemTypeRepo;
     private readonly IBusinessPartnerRepository _businessPartnerRepo;
+    private readonly ICompanyPrecisionPolicyProvider _precision;
 
     public ReplaceItemPackagingLevelsCommandHandler(
         IItemRepository repository,
@@ -93,7 +95,8 @@ public sealed class ReplaceItemPackagingLevelsCommandHandler
         ICurrentUser user,
         ISriCatalogResolver sri,
         IItemTypeRepository itemTypeRepo,
-        IBusinessPartnerRepository businessPartnerRepo
+        IBusinessPartnerRepository businessPartnerRepo,
+        ICompanyPrecisionPolicyProvider precision
     )
     {
         _repository = repository;
@@ -103,6 +106,7 @@ public sealed class ReplaceItemPackagingLevelsCommandHandler
         _sri = sri;
         _itemTypeRepo = itemTypeRepo;
         _businessPartnerRepo = businessPartnerRepo;
+        _precision = precision;
     }
 
     public async Task<Result<ItemDetailDto>> Handle(
@@ -136,6 +140,23 @@ public sealed class ReplaceItemPackagingLevelsCommandHandler
         {
             return Result<ItemDetailDto>.ValidationFailure(
                 "La presentación base debe tener cantidad base 1."
+            );
+        }
+
+        // ADR-053 §21 — el factor se valida contra la política al configurarlo (nunca se redondea): una
+        // presentación nueva o con cantidad base modificada debe caber en conversionFactorDecimals. Un
+        // factor ya guardado conserva su valor; la conversión a unidades base es exacta con él.
+        var factorDecimals = (await _precision.GetEffectiveAsync(cancellationToken))
+            .ConversionFactorDecimals;
+        var storedFactors = item.PackagingLevels.ToDictionary(p => p.Id, p => p.BaseQuantity);
+        var factorOutOfScale = levels.FirstOrDefault(l =>
+            !(l.Id is { } id && storedFactors.TryGetValue(id, out var stored) && stored == l.BaseQuantity)
+            && !DecimalScale.Fits(l.BaseQuantity, factorDecimals)
+        );
+        if (factorOutOfScale is not null)
+        {
+            return Result<ItemDetailDto>.ValidationFailure(
+                $"La cantidad base de la presentación '{factorOutOfScale.Name}' admite hasta {factorDecimals} decimales."
             );
         }
 

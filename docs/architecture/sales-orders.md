@@ -54,11 +54,17 @@ automáticamente a perfiles existentes.
   (`SalesLineCommercialRules`): descuento manual según preferencias de la empresa y piso de precio del ítem.
 - Cantidad y porcentaje de descuento no pueden exceder los decimales de `CompanyPrecisionPolicy`
   (`QuantityDecimals`, `PercentageDecimals`): se rechazan, no se redondean. El precio unitario se normaliza a
-  `SalesUnitPriceDecimals` y el factor de presentación a `ConversionFactorDecimals`.
+  `SalesUnitPriceDecimals`; el factor de presentación es la cantidad base de la presentación, sin redondear, y la
+  cantidad en unidad base es su producto exacto por la cantidad (ADR-053 §21).
 - «Total con impuestos (referencial)»: subtotal, descuento, base por tarifa, IVA, ICE porcentual y específico e IRBPNR.
   Lo calcula solo el backend con el motor de líneas de Facturación (sin reglas paralelas); los impuestos quedan
   guardados por línea y no se recalculan al consultar ni al cancelar. La pantalla descarta respuestas atrasadas y no
   permite guardar mientras un cálculo está en curso o fue rechazado.
+- El precio sugerido por presentación viene del endpoint de pricing compartido con Facturación. Al cambiar la
+  presentación de una línea existente se envían su precio y presentación de origen: el servidor convierte ese
+  precio, conservando lo acordado o editado manualmente. No se reemplaza por el catálogo vigente. Mientras se
+  resuelve un precio se bloquean la edición y el guardado, también el envío directo del formulario; una respuesta
+  solo se aplica si cliente y línea siguen correspondiendo a la solicitud.
 
 ## 5. Existencia informativa
 

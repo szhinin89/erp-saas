@@ -5,7 +5,8 @@ using System.Text.Json.Serialization;
 namespace ERP.Application.Common;
 
 /// <summary>
-/// ADR-053 §20 — importe exacto (resultado matemático sin redondear) en un contrato de API. Viaja como
+/// ADR-053 §20 — importe exacto (resultado matemático sin redondear) en un contrato de API; ADR-053 §21 —
+/// también la cantidad exacta en unidad base (cantidad × factor). Viaja como
 /// texto decimal canónico (<c>"0.36522"</c>, punto decimal, sin ceros finales de escala ni exponente) para
 /// que el cliente no lo convierta a un número binario y pierda precisión; los importes monetarios siguen
 /// siendo números JSON. Documentado en OpenAPI como <c>string</c> con formato <c>decimal</c>.

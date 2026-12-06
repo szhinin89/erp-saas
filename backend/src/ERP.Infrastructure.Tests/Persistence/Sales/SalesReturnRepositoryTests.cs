@@ -454,8 +454,7 @@ public sealed class SalesReturnRepositoryTests : IAsyncLifetime
                 original,
                 SalesTestReturnLines.Declared(original),
                 alreadyReturned,
-                1m,
-                SalesTestFiscalScale.Maximum.QuantityDecimals
+                1m
             );
             line.TaxableBase.Should().Be(expectedBase);
             salesReturn.AddLine(line, _createdBy);
@@ -485,8 +484,7 @@ public sealed class SalesReturnRepositoryTests : IAsyncLifetime
             original,
             SalesTestReturnLines.Declared(original),
             returned,
-            1m,
-            SalesTestFiscalScale.Maximum.QuantityDecimals
+            1m
         );
         last.TaxableBase.Should().Be(0.33m);
         returned.Plus(last.FiscalBalance).HasSameAmounts(SalesTestReturnLines.Declared(original)).Should().BeTrue();
@@ -582,8 +580,7 @@ public sealed class SalesReturnRepositoryTests : IAsyncLifetime
             original,
             SalesTestReturnLines.Declared(original),
             returned,
-            1m,
-            SalesTestFiscalScale.Maximum.QuantityDecimals
+            1m
         );
         last.TaxableBase.Should().Be(0.33m);
     }
@@ -612,8 +609,7 @@ public sealed class SalesReturnRepositoryTests : IAsyncLifetime
             var returned = await repo.GetReturnedBalanceByInvoiceDetailAsync(_tenantId, lineId);
             var salesReturn = BuildDraftReturn(invoiceId, number);
             salesReturn.AddLine(
-                SalesReturnDetail.Create(salesReturn.Id, _tenantId, original, SalesTestReturnLines.Declared(original), returned, 1m,
-                    SalesTestFiscalScale.Maximum.QuantityDecimals),
+                SalesReturnDetail.Create(salesReturn.Id, _tenantId, original, SalesTestReturnLines.Declared(original), returned, 1m),
                 _createdBy
             );
             salesReturn.AddRefundAllocation(

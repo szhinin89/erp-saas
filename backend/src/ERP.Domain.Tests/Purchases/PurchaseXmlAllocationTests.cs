@@ -12,7 +12,7 @@ public sealed class PurchaseXmlAllocationTests
     private static PurchaseInvoiceDetail Line() => PurchaseInvoiceDetail.Create(
         Guid.NewGuid(), Guid.NewGuid(), "Producto real", 15, 2, "4", "UNIT",
         itemId: Guid.NewGuid(), purchaseReceptionLineId: Guid.NewGuid(),
-        quantityDecimals: FiscalPrecision.Quantity, unitCostDecimals: FiscalPrecision.UnitCost);
+        unitCostDecimals: FiscalPrecision.UnitCost);
 
     private static PurchaseInvoiceDetailTax Tax(PurchaseInvoiceDetail line, string code, decimal amount) =>
         PurchaseInvoiceDetailTax.Create(line.Id, line.TenantId, code, "4", "Documental", 15,

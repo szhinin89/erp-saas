@@ -57,8 +57,7 @@ internal static class SalesTestReturnLines
             original,
             Declared(original),
             FiscalLineBalance.None,
-            quantity,
-            SalesTestFiscalScale.Maximum.QuantityDecimals
+            quantity
         );
 
     /// <summary>Devolución completa de una línea de factura nueva (cantidad × precio, IVA opcional).</summary>

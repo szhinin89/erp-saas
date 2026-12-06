@@ -1,6 +1,7 @@
 using ERP.Application.Modules.Inventory.ItemMatching.Mapping;
 using ERP.Application.Modules.Purchases.PurchaseReception.DTOs;
 using ERP.Application.Modules.Purchases.PurchaseReception.Mapping;
+using ERP.Domain.Common;
 
 namespace ERP.Application.Modules.Purchases.PurchaseReception.PurchaseDraft;
 
@@ -85,7 +86,7 @@ public static class PurchaseDraftMapper
             UomCode: packaging.UomCode,
             BaseUomCode: packaging.BaseUomCode,
             ConversionFactor: packaging.ConversionFactor,
-            QuantityInBaseUom: l.Quantity * packaging.ConversionFactor,
+            QuantityInBaseUom: BaseUnitQuantity.FromPresentation(l.Quantity, packaging.ConversionFactor),
             Taxes: l.Taxes.Select(t => new PurchaseDraftLineTaxDto(
                     t.TaxCode,
                     t.TaxRateCode,

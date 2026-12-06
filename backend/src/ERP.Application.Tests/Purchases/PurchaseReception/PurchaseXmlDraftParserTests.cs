@@ -39,7 +39,6 @@ public sealed class PurchaseXmlDraftParserTests
             original.VatCode,
             "UNIT",
             discountPct: original.DiscountPct,
-            quantityDecimals: 6,
             unitCostDecimals: 10,
             exactDiscountAmount: original.Discount
         );

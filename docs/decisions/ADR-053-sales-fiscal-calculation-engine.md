@@ -503,10 +503,8 @@ releer las líneas reproduce el mismo resultado exacto y declarado. 2.4348 → b
 dos líneas → 4.8696 / 0.73044 / 5.60004; 0.105 → 0.105 / 0.01575 / 0.12075; 2 × 0.105 → 0.2415 (declarado 0.24).
 
 **Pendiente:** (1) conciliación entre el total declarado y el redondeo del total exacto (2.900 de 12.320 escenarios
-difieren en un centavo; p. ej. 0.105 declara 0.13 frente a 0.12): requiere una decisión tributaria; (2) las unidades
-base (`QuantityInBaseUom`) se redondean a los decimales de cantidad al aplicar el factor de conversión: con factores
-fraccionarios la base de los impuestos específicos es esa cantidad redondeada (decisión de precisión de Inventario);
-(3) una base ya migrada (p. ej. `erp_zh_dev`) no recibe el cambio de tipos de la
+difieren en un centavo; p. ej. 0.105 declara 0.13 frente a 0.12): requiere una decisión tributaria; (2) ~~las unidades
+base se redondean al aplicar el factor de conversión~~ — resuelto en §21; (3) una base ya migrada (p. ej. `erp_zh_dev`) no recibe el cambio de tipos de la
 baseline sin recrearse, lo que requiere autorización expresa del propietario.
 
 **Consolidación de precisión (2026-12-04).**
@@ -535,5 +533,105 @@ baseline sin recrearse, lo que requiere autorización expresa del propietario.
   `SalesReturnDetail.Create` y `PurchaseInvoiceDetail` (el pedido recibe el valor ya calculado). Con factores
   fraccionarios se pierde precisión: 1.5 × 0.333333 = 0.4999995 → 0.5000 (4 decimales); un ICE específico de 0.16 por
   unidad base declara 0.08 frente al exacto 0.07999992. Consumidores: Kardex y existencias (movimientos de venta,
-  devolución y compra), base de ICE e IRBPNR específicos y unidades base de devoluciones. Sin cambios hasta decidir la
-  precisión de Inventario.
+  devolución y compra), base de ICE e IRBPNR específicos y unidades base de devoluciones. Resuelto en §21.
+
+## 21. Unidades base exactas: autoridad única de conversión (2026-12-04)
+
+**Decisión del propietario (2026-12-04):** la precisión de la cantidad capturada no es la del resultado derivado
+cantidad × factor; la conversión se centraliza en una autoridad de Domain, sin redondeos prematuros, y las columnas de
+cantidades base se corrigen en la baseline única. Sin migraciones incrementales; `erp_zh_dev` no se modifica.
+
+**Autoridad.** `BaseUnitQuantity.FromPresentation(cantidad, factor)` es la única fórmula: el producto exacto, nunca
+redondeado. Escala `BaseUnitQuantity.Decimals` = máximo de `quantityDecimals` (6) + máximo de
+`conversionFactorDecimals` (10) = 16, derivada de `PrecisionPolicyDefinitions` (no es un parámetro nuevo); cota
+|valor| < 10¹². Con ambas, el producto tiene a lo sumo 28 dígitos significativos y `decimal` (96 bits, < 7.9·10²⁸)
+lo calcula sin pérdida; fuera de ellas se rechaza (más de 16 decimales o ≥ 10¹²). PostgreSQL `numeric` no impone
+límite práctico: el límite real es `decimal` de .NET, por eso la columna es `numeric(28,16)` (12 dígitos enteros,
+16 decimales) y no una escala mayor. `CompletePresentations` es la conversión inversa (presentaciones completas hacia
+abajo a `quantityDecimals`, usada por la existencia del pedido). Productores: `SalesInvoiceDetail`, `SalesOrderLine`,
+`SalesReturnDetail`, `PurchaseInvoiceDetail`, `StockAdjustmentLine`; consumidores de Application que antes recalculaban
+(devolución de compra, líneas devolvibles, vista previa del borrador de compra, existencia del pedido) usan la misma
+autoridad.
+
+**Factor.** Se valida contra `conversionFactorDecimals` al configurar la presentación (nueva o con cantidad base
+modificada; `ReplaceItemPackagingLevels`) y se rechaza, nunca se redondea. Un factor ya guardado conserva su valor
+aunque la política cambie: la conversión sigue siendo exacta con él. Se eliminaron los nueve redondeos del factor en
+documentos (borrador de compra ×3, origen XML de compra, borrador de venta, pedido, existencia del pedido, ajuste de
+inventario) y sus mensajes «no es representable».
+
+**Columnas** (`numeric(20,6)` → `numeric(28,16)`, `BaseUnitQuantity.ColumnType`): `quantity_in_base_uom` de factura,
+pedido, devolución de venta, compra y ajuste; `current_stocks.quantity`/`reserved_quantity`;
+`stock_movements.quantity`/`previous_quantity`/`result_quantity`; `sale_cost_obligations` y `sale_cost_allocations`
+(cantidades); `stock_adjustment_lines.current_stock_before/after`. Baseline, Designer y snapshot consistentes
+(`has-pending-model-changes`: sin cambios). Ampliar la escala no altera valores existentes; los históricos no se
+recalculan. `lots` (sin consumidores) y las cantidades capturadas conservan `numeric(20,6)`.
+
+**Devoluciones.** La multiplicación exacta es lineal: Σ (cantidad devuelta × factor) = cantidad vendida × factor. Las
+devoluciones completas o la suma de parciales restituyen exactamente las unidades base originales (antes: venta de 3 ×
+0.333333 = 1.0000 con 4 decimales y tres devoluciones de 1 = 0.9999). Se eliminó la rama «devolución total = valor
+guardado» de la devolución de compra; la devolución de venta valida la escala de la cantidad capturada contra
+`quantityDecimals` (antes la ocultaba el redondeo).
+
+**Impuestos específicos y motor.** El motor valida `QuantityInBaseUom` con la escala de `BaseUnitQuantity` (antes con
+`quantityDecimals`, que habría rechazado todo factor fraccionario); la fórmula no cambia. Capacidad: ICE específico =
+valor unitario × unidades base → decimales(valor) + 16 ≤ 20; IVA sobre (base + ICE) → decimales(ICE) + decimales(tarifa)
++ 2 ≤ 20. Con el catálogo oficial vigente (valores unitarios de 2 decimales: 0.16, 0.08, 0.02, …) e IVA entero, el caso
+máximo (cantidad 6 + factor 10) da ICE de 18 decimales e IVA de 20: exacto
+(`BaseUnitQuantityTests.Ice_especifico_e_IVA_sobre_ICE_…`). Un valor unitario de 3–4 decimales (escala de catálogo
+`numeric(10,4)`) o una tarifa de IVA decimal combinados con cantidades base de más de 12–14 decimales superan
+`FiscalPrecision.ExactAmount` y el motor rechaza la línea de forma explícita: es el límite de `decimal`, no se
+compensa ni se reducen los perfiles.
+
+**Transporte.** La cantidad base de las líneas de factura, pedido, devolución de venta y líneas devolvibles viaja como
+`ExactDecimal`; `EffectivePrecisionPolicyDto.BaseQuantityDecimals` publica la escala y el frontend la presenta con la
+semántica exacta `baseQuantity` (`ZHNumberValue` acepta texto exacto, mínimo = `quantityDecimals`).
+
+**Eliminado:** `FiscalPrecision.Quantity` (4, comentario `numeric(18,4)` falso) y los parámetros/defaults
+`quantityDecimals` de los cinco productores y de `SalesOrderLineData`/`SalesOrderTaxRequest`; el parámetro de
+decimales del factor de `PurchaseXmlOriginPackagingResolver` y `SalesOrderStockUseCases`; el `Math.Pow` en coma
+flotante de la existencia del pedido.
+
+**Completado (decisión del propietario, 2026-12-05): vistas previas por el servidor y transporte exacto.**
+- *Compras:* `POST /purchases/lines/preview` (`PreviewPurchaseLinesQuery`, `PurchaseLinePackagingCalculator`)
+  reemplaza el modelo de edición local del formulario: aplica la acción de la línea (cambio de presentación,
+  «Recalcular desde XML», cantidad o costo a registrar), convierte con `BaseUnitQuantity`, calcula el costo con las
+  fórmulas de `PurchaseInvoiceDetail` (`DiscountAmountOf`, `OperationalCostBaseOf`, `CostsOf`, extraídas de la
+  entidad, que las usa) y decide la forma de guardado con comparaciones exactas. El precio base se conserva como
+  fracción (precio ÷ divisor) para no materializar cocientes. El precio persistido usa la regla única
+  `PurchaseUnitPriceScale` (también la del guardado). El costo mostrado es ahora el que registra el dominio (base de
+  costo a centavos: 25 × 2.1235 → 2.1236; DINADEC 0.996722), antes difería del registro (0.996729).
+- *Ajustes:* `POST /inventory/stock/adjustments/lines/preview` reutiliza `StockAdjustmentLineResolver` y
+  `StockAdjustmentLineDto` (cantidad base exacta y costo total del dominio).
+- *Ventas/Pedidos:* el cálculo existente (`SalesOrderCalculatedLineDto`) expone `QuantityInBaseUom`; el aviso de stock
+  y la equivalencia lo usan (factor 1: la cantidad capturada, sin conversión).
+- *Transporte `ExactDecimal`:* líneas de compra y borrador, líneas de ajuste (y existencia antes/después), existencias
+  (`CurrentStockDto`, agregado, disponibilidad por bodega, reporte), Kardex (`StockMovementDto`), costo pendiente,
+  contexto de ítem de compra y existencias del buscador y del pedido de Ventas.
+- *Eliminado del cliente:* `resolveLineBaseQuantity`, `resolveLineBaseUnitPrice`, `resolveXmlOriginFactor`,
+  `isXmlLineEditedFromOrigin`, `resolvePackagingChange`, `resetLineToSupplierOrigin`, `resolveLinePersistence`,
+  `applyRegisteredQuantity`, `applyRegisteredUnitCost`, `computeUnitPriceFromBaseUnitCost`, las tolerancias
+  `FLOAT_EPS`/`PERSISTED_QUANTITY_DECIMALS`, `computeQuantityInBaseUom` (Ajustes), `lineQuantityInBaseUom` y
+  `stockExceededMessage` (Ventas) y los cálculos `cantidad × factor` de evidencia XML, desglose y productos pendientes.
+- *Catálogo vigente:* con valores unitarios de 2 decimales e IVA entero, los cálculos admitidos son exactos en el máximo
+  de la política (`BaseUnitQuantityTests`); no hay bloqueo operativo.
+
+**Completado (2026-12-05, sin commit): precios por presentación.** `GetSalesItemPricingQuery` recibe la presentación;
+`PreviewSalesRepricingQuery` recibe las parejas ítem/presentación. Ambos usan
+`SalesLineCommercialRules.PresentationUnitPrice`, compartida con las líneas comerciales, y mantienen la resolución
+de listas en `IPricingResolver`. Eliminados `suggestedUnitPriceForPresentation` y las multiplicaciones/divisiones
+de precios por factor del cliente. Pedidos convierte el precio existente de la línea en el servidor (precio y
+presentación de origen explícitos), conservando su precio manual o acordado; abrir o guardar no consulta pricing.
+La consulta dedicada del repositorio carga impuestos y presentaciones con `AsSplitQuery`.
+Los controles de vigencia y de operaciones pendientes se describen en las SSOT de Frontend, Compras y Pedidos.
+
+**Análisis de costos de Compras (fórmula sin modificar).** La conversión exacta de cantidades no elimina el
+redondeo anterior de `PurchaseInvoiceDetail.OperationalCostBaseOf`: subtotal operativo menos descuento se redondea
+a `FiscalPrecision.TaxAmount` (2); `CostsOf` agrega costos asignados netos y redondea el total a
+`FiscalPrecision.UnitCost` (6), después divide por la cantidad base exacta y redondea a `UnitCostDecimals`.
+Por ejemplo, 25 × 2.1235 = 53.0875 → base 53.09 → costo unitario 2.1236, sin asignaciones.
+Por tanto, el costo unitario puede diferir del precio exacto por unidad aun sin costos adicionales. La vista previa
+ahora reproduce fielmente esta fórmula del dominio; no constituye una corrección del criterio de redondeo.
+El recálculo y congelación de costos usa `TaxableBase`, que puede ser la base final conciliada del XML;
+el ejemplo anterior corresponde a una línea operativa sin esa asignación fiscal.
+Cambiarlo requiere una intervención autorizada independiente que considere valoración y distribuciones;
+esta continuación no cambia la fórmula, la conciliación fiscal ni históricos.

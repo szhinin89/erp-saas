@@ -1369,19 +1369,7 @@ file static class SalesLineBuilder
 
                 uomCode = packagingSnapshot!.UomCode;
                 baseUomCode = packagingSnapshot.BaseUomCode;
-                // ERP-PRECISION-OPERATIONAL-05B: el factor snapshot respeta conversionFactorDecimals.
-                conversionFactor = Math.Round(
-                    packagingSnapshot.ConversionFactor,
-                    precision.ConversionFactorDecimals,
-                    MidpointRounding.AwayFromZero
-                );
-                if (conversionFactor <= 0m)
-                    return new(
-                        null!,
-                        Result<SalesInvoiceDto>.ValidationFailure(
-                            $"Línea '{l.Description}': el factor de conversión de la presentación no es representable con {precision.ConversionFactorDecimals} decimales."
-                        )
-                    );
+                conversionFactor = packagingSnapshot.ConversionFactor;
                 packagingLevelId = packagingSnapshot.PackagingLevelId;
 
                 // Kardex: la bodega de despacho es obligatoria por línea cuando el ítem
@@ -1459,8 +1447,7 @@ file static class SalesLineBuilder
                 conversionFactor: conversionFactor,
                 warehouseId: warehouseId,
                 baseUomCode: baseUomCode,
-                packagingLevelId: packagingLevelId,
-                quantityDecimals: precision.QuantityDecimals
+                packagingLevelId: packagingLevelId
             );
 
             var taxError = await SalesLineTaxResolver.ResolveTaxesAsync(line, tax, irbpnrCode, ct);
@@ -1520,10 +1507,10 @@ file static class SalesLineBuilder
             // tomaba UnitPrice, dejando ListPriceAtSale == UnitPrice incluso cuando sí hubo
             // descuento de regla).
             decimal? listPriceAtSale = pricingResultValue is not null
-                ? Math.Round(
-                    pricingResultValue.BasePrice * conversionFactor,
-                    precision.SalesUnitPriceDecimals,
-                    MidpointRounding.AwayFromZero
+                ? SalesLineCommercialRules.PresentationUnitPrice(
+                    pricingResultValue.BasePrice,
+                    conversionFactor,
+                    precision.SalesUnitPriceDecimals
                 )
                 : null;
             var pricingSource = pricingResultValue is not null

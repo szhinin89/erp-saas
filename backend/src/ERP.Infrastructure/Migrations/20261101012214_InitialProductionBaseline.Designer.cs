@@ -9075,11 +9075,11 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnName("product_id");
 
                     b.Property<decimal>("Quantity")
-                        .HasColumnType("numeric(20,6)")
+                        .HasColumnType("numeric(28,16)")
                         .HasColumnName("quantity");
 
                     b.Property<decimal>("ReservedQuantity")
-                        .HasColumnType("numeric(20,6)")
+                        .HasColumnType("numeric(28,16)")
                         .HasColumnName("reserved_quantity");
 
                     b.Property<Guid>("TenantId")
@@ -9387,7 +9387,7 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<decimal>("PendingQuantity")
-                        .HasColumnType("numeric(20,6)");
+                        .HasColumnType("numeric(28,16)");
 
                     b.Property<decimal?>("PreviousUnitCost")
                         .HasColumnType("numeric(22,10)");
@@ -9396,7 +9396,7 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<decimal>("ResolvedQuantity")
-                        .HasColumnType("numeric(20,6)");
+                        .HasColumnType("numeric(28,16)");
 
                     b.Property<Guid>("SaleMovementId")
                         .HasColumnType("uuid");
@@ -9447,7 +9447,7 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<decimal>("PendingQuantity")
-                        .HasColumnType("numeric(20,6)");
+                        .HasColumnType("numeric(28,16)");
 
                     b.Property<Guid>("ProductId")
                         .HasColumnType("uuid");
@@ -9459,10 +9459,10 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnType("numeric(22,10)");
 
                     b.Property<decimal>("ResolvedQuantity")
-                        .HasColumnType("numeric(20,6)");
+                        .HasColumnType("numeric(28,16)");
 
                     b.Property<decimal>("ReturnedQuantity")
-                        .HasColumnType("numeric(20,6)");
+                        .HasColumnType("numeric(28,16)");
 
                     b.Property<Guid>("SaleMovementId")
                         .HasColumnType("uuid");
@@ -9732,11 +9732,11 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnName("conversion_factor");
 
                     b.Property<decimal?>("CurrentStockAfter")
-                        .HasColumnType("numeric(20,6)")
+                        .HasColumnType("numeric(28,16)")
                         .HasColumnName("current_stock_after");
 
                     b.Property<decimal?>("CurrentStockBefore")
-                        .HasColumnType("numeric(20,6)")
+                        .HasColumnType("numeric(28,16)")
                         .HasColumnName("current_stock_before");
 
                     b.Property<Guid>("ItemId")
@@ -9763,7 +9763,7 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnName("quantity");
 
                     b.Property<decimal>("QuantityInBaseUom")
-                        .HasColumnType("numeric(20,6)")
+                        .HasColumnType("numeric(28,16)")
                         .HasColumnName("quantity_in_base_uom");
 
                     b.Property<short>("SortOrder")
@@ -9851,7 +9851,7 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnName("movement_type");
 
                     b.Property<decimal>("PreviousQuantity")
-                        .HasColumnType("numeric(20,6)")
+                        .HasColumnType("numeric(28,16)")
                         .HasColumnName("previous_quantity");
 
                     b.Property<Guid>("ProductId")
@@ -9859,7 +9859,7 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnName("product_id");
 
                     b.Property<decimal>("Quantity")
-                        .HasColumnType("numeric(20,6)")
+                        .HasColumnType("numeric(28,16)")
                         .HasColumnName("quantity");
 
                     b.Property<string>("Reference")
@@ -9868,7 +9868,7 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnName("reference");
 
                     b.Property<decimal>("ResultQuantity")
-                        .HasColumnType("numeric(20,6)")
+                        .HasColumnType("numeric(28,16)")
                         .HasColumnName("result_quantity");
 
                     b.Property<decimal>("RunningAverageCost")
@@ -13787,7 +13787,7 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnName("quantity");
 
                     b.Property<decimal>("QuantityInBaseUom")
-                        .HasColumnType("numeric(20,6)")
+                        .HasColumnType("numeric(28,16)")
                         .HasColumnName("quantity_in_base_uom");
 
                     b.Property<string>("SnapshotItemName")
@@ -16511,7 +16511,7 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnName("quantity");
 
                     b.Property<decimal>("QuantityInBaseUom")
-                        .HasColumnType("numeric(20,6)")
+                        .HasColumnType("numeric(28,16)")
                         .HasColumnName("quantity_in_base_uom");
 
                     b.Property<string>("SelectionSource")
@@ -17121,7 +17121,7 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnName("quantity");
 
                     b.Property<decimal>("QuantityInBaseUom")
-                        .HasColumnType("numeric(20,6)")
+                        .HasColumnType("numeric(28,16)")
                         .HasColumnName("quantity_in_base_uom");
 
                     b.Property<int>("SortOrder")
@@ -17788,7 +17788,7 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnName("quantity");
 
                     b.Property<decimal>("QuantityInBaseUom")
-                        .HasColumnType("numeric(20,6)")
+                        .HasColumnType("numeric(28,16)")
                         .HasColumnName("quantity_in_base_uom");
 
                     b.Property<Guid>("ReturnId")

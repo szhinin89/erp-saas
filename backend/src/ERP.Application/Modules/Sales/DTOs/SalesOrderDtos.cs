@@ -52,7 +52,7 @@ public sealed record SalesOrderLineDto(
     string BaseUomCode,
     decimal ConversionFactor,
     decimal Quantity,
-    decimal QuantityInBaseUom,
+    ExactDecimal QuantityInBaseUom,
     decimal UnitPrice,
     decimal DiscountPct,
     // ADR-053 §20 — importes exactos de la línea (texto decimal, ExactDecimal).
@@ -93,7 +93,9 @@ public sealed record SalesOrderCalculatedLineDto(
     ExactDecimal DiscountAmount,
     ExactDecimal TaxableBase,
     ExactDecimal TaxInclusiveTotal,
-    IReadOnlyList<SalesLineTaxDto> Taxes
+    IReadOnlyList<SalesLineTaxDto> Taxes,
+    // ADR-053 §21 — unidades base exactas de la línea (autoridad única BaseUnitQuantity).
+    ExactDecimal QuantityInBaseUom
 )
 {
     public static SalesOrderCalculatedLineDto From(SalesOrderLineAmounts amounts) =>
@@ -101,7 +103,8 @@ public sealed record SalesOrderCalculatedLineDto(
             amounts.DiscountAmount,
             amounts.TaxableBase,
             amounts.TaxInclusiveTotal,
-            amounts.Taxes.Select(SalesLineTaxDto.From).ToList()
+            amounts.Taxes.Select(SalesLineTaxDto.From).ToList(),
+            amounts.QuantityInBaseUom
         );
 }
 
@@ -169,7 +172,7 @@ public sealed record SalesOrderItemSearchResultDto(
     bool ParticipatesInInventory,
     bool StockControlEnabled,
     string? WarehouseName,
-    decimal? AvailableStock,
+    ExactDecimal? AvailableStock,
     decimal? SalePriceWithoutTax,
     decimal? FinalSalePrice,
     string VatDisplay,

@@ -61,7 +61,7 @@ export function SalesInvoiceLinesGrid({
   onUpdatePresentation,
   onRemove,
 }: SalesInvoiceLinesGridProps) {
-  const issues = readOnly ? [] : (lineIssues ?? collectSalesLineIssues(lines));
+  const issues = readOnly ? [] : (lineIssues ?? collectSalesLineIssues(lines, [], calculatedLines ?? []));
   if (lines.length === 0) {
     return (
       // POS-VIEWPORT-LAYOUT-01: empty state compacto y accionable (no una gran zona vacía).

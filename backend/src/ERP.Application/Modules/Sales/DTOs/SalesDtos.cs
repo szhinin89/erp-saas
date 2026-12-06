@@ -152,7 +152,7 @@ public sealed record SalesInvoiceDetailDto(
     string? SnapshotItemName,
     string UomCode,
     decimal ConversionFactor,
-    decimal QuantityInBaseUom,
+    ExactDecimal QuantityInBaseUom,
     decimal Quantity,
     decimal UnitPrice,
     decimal DiscountPct,
@@ -274,7 +274,11 @@ public sealed record SalesItemPricingDto(
     string? DiscountDescription,
     // SALES-PRICING-UX-TRACEABILITY-07C: null = ninguna lista aplicó (PVP). Permite a la UI
     // distinguir PVP real del sentinel de nombre "Precio base" sin hardcodear ese texto.
-    Guid? PriceListId
+    Guid? PriceListId,
+    // ADR-053 §21 — presentación consultada (null = unidad base) y su precio unitario resuelto
+    // (UnitPrice × cantidad base de la presentación, a salesUnitPriceDecimals): el precio de la línea.
+    Guid? PackagingLevelId,
+    decimal PresentationUnitPrice
 );
 
 public sealed record SalesListDto(
@@ -326,7 +330,7 @@ public sealed record InvoiceItemMatch(
     string UomAbbrev,
     bool ParticipatesInInventory,
     string? WarehouseName,
-    decimal? AvailableStock,
+    ExactDecimal? AvailableStock,
     decimal? AverageCost,
     decimal? SalePriceWithoutTax,
     string? VatCode,
@@ -355,7 +359,7 @@ public sealed record InvoiceItemSearchResultDto(
     string UomAbbrev,
     bool ParticipatesInInventory,
     string? WarehouseName,
-    decimal? AvailableStock,
+    ExactDecimal? AvailableStock,
     decimal? AverageCost,
     decimal? SalePriceWithoutTax,
     decimal? FinalSalePrice,

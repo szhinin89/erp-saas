@@ -3,6 +3,9 @@ using ERP.Application.Modules.Pricing.DTOs;
 using ERP.Application.Modules.Pricing.Services;
 using ERP.Application.Modules.Sales.UseCases.PreviewSalesRepricing;
 using ERP.Application.Tests.TestSupport;
+using ERP.Domain.Modules.Items.Entities;
+using ERP.Domain.Modules.Items.Interfaces;
+using ERP.Domain.Modules.Items.ValueObjects;
 using FluentAssertions;
 using Moq;
 
@@ -20,12 +23,41 @@ public sealed class PreviewSalesRepricingQueryHandlerTests
     private static readonly Guid NewCustomerId = Guid.NewGuid();
     private static readonly Guid ItemId = Guid.NewGuid();
 
+    private static readonly Guid TenantId = Guid.NewGuid();
+
+    /// <summary>Ítem con presentación CAJA x12 (ADR-053 §21: el precio de la presentación lo calcula el servidor).</summary>
+    private static Item ItemWithBox()
+    {
+        var item = Item.Create(TenantId, "SKU-R", "Item", "Item", Guid.NewGuid(), "UNIT",
+            ItemTaxConfig.Create("10", "10"), ItemSaleConfig.Create(), ItemStockConfig.Create(), Guid.NewGuid(),
+            companyId: Guid.NewGuid());
+        item.ReplacePackagingLevels(
+            [
+                ("UNIDAD", 1, 1m, "UNIT", null, null, true, true, true),
+                ("CAJA", 2, 12m, "CAJA", null, null, false, false, false),
+            ],
+            Guid.NewGuid()
+        );
+        return item;
+    }
+
     private sealed class Fixture
     {
         public Mock<IPricingResolver> Pricing { get; } = new();
+        public Item Item { get; } = ItemWithBox();
 
-        public PreviewSalesRepricingQueryHandler BuildHandler() =>
-            new(Pricing.Object, PrecisionPolicyTestDouble.Mock());
+        public PreviewSalesRepricingQueryHandler BuildHandler()
+        {
+            var items = new Mock<IItemRepository>();
+            items.Setup(r => r.GetByIdAsync(It.IsAny<Guid>(), TenantId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(Item);
+            return new(
+                Pricing.Object,
+                PrecisionPolicyTestDouble.Mock(),
+                items.Object,
+                Mock.Of<ICurrentTenant>(t => t.TenantId == TenantId)
+            );
+        }
 
         public void SetupOld(Guid? customerId, IReadOnlyDictionary<Guid, PricingResult> dict) =>
             Pricing
@@ -62,7 +94,7 @@ public sealed class PreviewSalesRepricingQueryHandlerTests
         );
 
     private static PreviewSalesRepricingQuery Query(Guid? oldCustomer, Guid? newCustomer) =>
-        new(new List<Guid> { ItemId }, oldCustomer, newCustomer);
+        new([new SalesRepricingLineInput(ItemId)], oldCustomer, newCustomer);
 
     [Fact]
     public async Task Mismo_precio_marca_Changed_false()
@@ -428,7 +460,7 @@ public sealed class PreviewSalesRepricingQueryHandlerTests
         );
 
         var query = new PreviewSalesRepricingQuery(
-            new List<Guid> { itemA, itemB, itemC },
+            [new(itemA), new(itemB), new(itemC)],
             OldCustomerId,
             NewCustomerId
         );
@@ -533,7 +565,7 @@ public sealed class PreviewSalesRepricingQueryHandlerTests
 
         var result = await f.BuildHandler()
             .Handle(
-                new PreviewSalesRepricingQuery(new List<Guid>(), OldCustomerId, NewCustomerId),
+                new PreviewSalesRepricingQuery([], OldCustomerId, NewCustomerId),
                 CancellationToken.None
             );
 
@@ -543,5 +575,23 @@ public sealed class PreviewSalesRepricingQueryHandlerTests
             p => p.ResolveManyAsync(It.IsAny<PricingBatchContext>(), It.IsAny<CancellationToken>()),
             Times.Never
         );
+    }
+    [Fact]
+    public async Task El_precio_de_la_presentacion_de_la_linea_lo_calcula_el_servidor()
+    {
+        // ADR-053 §21 — 1.2345 resuelto × caja de 12 = 14.814 → 14.81 (salesUnitPriceDecimals 2).
+        var f = new Fixture();
+        var box = f.Item.PackagingLevels.Single(p => p.UomCode == "CAJA").Id;
+        f.SetupOld(OldCustomerId, new Dictionary<Guid, PricingResult> { [ItemId] = Result_(ItemId, null, "PVP", 1.5m, 1.5m) });
+        f.SetupOld(NewCustomerId, new Dictionary<Guid, PricingResult> { [ItemId] = Result_(ItemId, null, "PVP", 1.2345m, 1.5m) });
+
+        var result = await f.BuildHandler().Handle(
+            new PreviewSalesRepricingQuery([new(ItemId), new(ItemId, box)], OldCustomerId, NewCustomerId),
+            CancellationToken.None
+        );
+
+        result.IsSuccess.Should().BeTrue(result.Error);
+        result.Value!.Select(i => (i.PackagingLevelId, i.NewPresentationUnitPrice))
+            .Should().Equal(((Guid?)null, 1.23m), ((Guid?)box, 14.81m));
     }
 }

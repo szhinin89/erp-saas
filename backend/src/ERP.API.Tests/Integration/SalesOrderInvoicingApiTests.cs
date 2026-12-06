@@ -79,7 +79,7 @@ public sealed class SalesOrderInvoicingApiTests : IClassFixture<SalesReturnFlowF
         lines[1].GetProperty("quantity").GetDecimal().Should().Be(30m);
         lines[2].GetProperty("quantity").GetDecimal().Should().Be(2.5m);
         lines[2].GetProperty("uomCode").GetString().Should().Be("CAJA");
-        lines[2].GetProperty("baseQuantity").GetDecimal().Should().Be(30m);
+        lines[2].GetProperty("baseQuantity").GetString().Should().Be("30"); // ExactDecimal (ADR-053 §21)
         lines[4].GetProperty("quantity").ValueKind.Should().Be(JsonValueKind.Null);
         foreign.Status.Should().Be(HttpStatusCode.UnprocessableEntity, foreign.Body);
         excessive.Status.Should().Be(HttpStatusCode.Created, excessive.Body);

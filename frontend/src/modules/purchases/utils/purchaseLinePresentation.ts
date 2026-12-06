@@ -1,12 +1,24 @@
+import Decimal from "decimal.js";
 import type { PurchaseLineFormValues } from "../schemas/purchaseInvoiceSchema";
 import type { ItemMatchStatus } from "../api/purchaseReceptionService";
 import {
   resolvePrecisionDecimals,
   type PrecisionPolicy,
 } from "../../../lib/config/precisionPolicy.config";
-import { formatMoney, formatMoneyWithSymbol, roundToDecimals as roundTo } from "../../../lib/sanitizers";
+import {
+  resolvePrecisionMinimumDecimals,
+} from "../../../lib/config/precisionPolicy.config";
+import {
+  compareDecimal,
+  formatMoney,
+  formatMoneyWithSymbol,
+  formatSemanticDecimalDisplay,
+  roundToDecimals as roundTo,
+  type DecimalText,
+} from "../../../lib/sanitizers";
 import { calcMarginPercent } from "../../../lib/margin";
 import { lineNet, resolveLineTaxes } from "./purchaseCalc";
+import { currentLinePreview } from "./purchaseLinePreview";
 
 /** Dato desconocido — nunca se confunde con un valor real (p. ej. stock 0). */
 const UNKNOWN = "—";
@@ -31,12 +43,12 @@ export type LineMarginState = "unavailable" | "noSalePrice" | "negative" | "zero
 
 function resolveMarginState(input: {
   hasContext: boolean;
-  quantityInBase: number;
+  hasRegistration: boolean;
   pvp: number;
   marginPctValue: number;
   percentageDecimals: number;
 }): LineMarginState {
-  if (!input.hasContext || !(input.quantityInBase > 0)) return "unavailable";
+  if (!input.hasContext || !input.hasRegistration) return "unavailable";
   if (!(input.pvp > 0)) return "noSalePrice";
   const visibleMargin = roundTo(input.marginPctValue, input.percentageDecimals);
   if (visibleMargin < 0) return "negative";
@@ -119,19 +131,17 @@ export interface PurchaseLinePresentationVM {
      * para mostrar al usuario. */
     equivalenceDetail: string;
     baseQuantity: string;
-    /** Valor numérico crudo de baseQuantity — usado por PurchaseLineCard para poblar/reversar
-     * el input de Cantidad de la cabecera cuando hay presentación vinculada (ver
-     * PURCHASE-LINE-HEADER-INVENTORY-MODE-01). */
-    baseQuantityValue: number;
-    /** Factor de conversión activo (presentación seleccionada o el persistido) — mismo valor
-     * usado internamente para calcular baseQuantityValue; expuesto para reversar la edición. */
+    /** Cantidad a registrar exacta (unidad base) calculada por el servidor; null mientras no hay
+     * vista previa vigente. Puebla el input de Cantidad de la cabecera. */
+    baseQuantityValue: DecimalText | null;
+    /** Factor de conversión activo (presentación seleccionada o el persistido). */
     conversionFactorValue: number;
     baseUnitCost: string;
     /** Valor numérico crudo de baseUnitCost — usado por PurchaseLineCard para poblar el input de
      * Costo de la cabecera en modo inventario (solo lectura, ver
      * PURCHASE-LINE-HEADER-COST-BASE-MODE-01). Nunca se reversa a unitPrice: editar unitPrice se
      * hace siempre en unidad de presentación/factura, nunca desde este valor derivado. */
-    baseUnitCostValue: number;
+    baseUnitCostValue: DecimalText | null;
   };
   /**
    * FASE 5 PURCHASE-UX — qué se registrará realmente en inventario. Cantidad y Costo de la
@@ -141,8 +151,8 @@ export interface PurchaseLinePresentationVM {
   registration: {
     /** false sin producto vinculado (nada que registrar en inventario todavía). */
     show: boolean;
-    /** Cantidad a registrar autoritativa (unidad base) — ver resolveLineBaseQuantity. */
-    baseQuantityValue: number;
+    /** Cantidad a registrar exacta (unidad base) del servidor; null mientras calcula. */
+    baseQuantityValue: DecimalText | null;
     /** "Se registrarán 24 unidades a $2.000000 c/u". */
     sentence: string;
     /** Aclaración del costo cuando incluye descuento y/o flete/gastos asignados; "" si no aplica. */
@@ -211,6 +221,16 @@ export function buildPurchaseLinePresentation(
     averageCostDecimals: resolvePrecisionDecimals(policy, "averageCost"),
     salesUnitPriceDecimals: resolvePrecisionDecimals(policy, "salesUnitPrice"),
   };
+  // ADR-053 §21 — cantidades en unidad base: texto exacto del servidor con la semántica baseQuantity.
+  const baseQuantityText = (value: DecimalText | number) =>
+    formatSemanticDecimalDisplay(
+      value,
+      resolvePrecisionDecimals(policy, "baseQuantity"),
+      resolvePrecisionMinimumDecimals(policy, "baseQuantity"),
+    );
+  // Lo que se registrará lo calcula el servidor (vista previa vigente de esta misma línea); sin
+  // ella, nada derivado de la conversión se muestra ni se evalúa.
+  const preview = currentLinePreview(line);
   const ctx = line.context;
   const hasItem = !!line.itemId;
   const isLoading = !!line._contextLoading;
@@ -237,7 +257,7 @@ export function buildPurchaseLinePresentation(
   const displayName =
     shortName || line.description?.split(" — ")[1] || line.description || "";
 
-  const currentStock = ctx?.currentStock ?? 0;
+  const currentStock = ctx?.currentStock ?? "0";
   const averageCost = ctx?.averageCost ?? 0;
   const pvp = ctx?.pvp ?? 0;
   const selectedPackaging = ctx?.packagingLevels?.find(
@@ -250,8 +270,7 @@ export function buildPurchaseLinePresentation(
   const baseUom = ctx?.baseUomCode || line.baseUomCode || UNKNOWN;
   const presentationUom =
     selectedPackaging?.uomCode || line.uomCode || ctx?.baseUomCode || UNKNOWN;
-  // FASE 5 PURCHASE-UX — cantidad a registrar autoritativa (sin round-trip por la presentación).
-  const quantityInBase = resolveLineBaseQuantity(line, conversionFactor);
+  const quantityInBase = preview?.quantityInBaseUom ?? null;
   const hasPresentation = !!line.packagingLevelId;
   // The DTO supplies UOM codes, not readable names. Never use them as labels.
   const presentationLabel = selectedPackaging?.name?.trim() ||
@@ -282,19 +301,12 @@ export function buildPurchaseLinePresentation(
         }) ??
         `1 ${selectedPackaging.name} = ${formatMoney(conversionFactor, decimals.conversionFactorDecimals)} ${baseUnitWord}`)
       : "";
-  // PURCHASE-LINE-HEADER-INVENTORY-MODE-01 — el costo real unitario base debe descontar el
-  // descuento de línea (y sumar flete/otros gastos ya asignados, si existen) antes de dividir
-  // entre la cantidad en unidad base — nunca el bruto sin descuento. Misma fórmula que
-  // `buildCostDistributionInputFromFormLines` (purchaseCalc.ts) para una sola línea.
-  const grossLineSubtotal = line.xmlAllocation?.subtotal ?? quantity * unitPrice;
-  const discountAmount = line.xmlAllocation?.discount ?? grossLineSubtotal * ((line.discountPct ?? 0) / 100);
-  const netLineSubtotal = grossLineSubtotal - discountAmount;
+  // ADR-053 §21 — costo unitario a registrar (neto de descuento, con flete/gastos asignados, por
+  // unidad base): lo calcula el servidor con la fórmula de la línea de compra (LandedUnitCost).
   const freightAllocated = line.freightAllocated ?? 0;
   const otherCostsAllocated = line.otherCostsAllocated ?? 0;
-  const baseUnitCost =
-    quantityInBase > 0
-      ? (netLineSubtotal + freightAllocated + otherCostsAllocated) / quantityInBase
-      : 0;
+  const hasRegistration = preview !== null && compareDecimal(preview.quantityInBaseUom, 0) > 0;
+  const baseUnitCost = hasRegistration ? Number(preview.baseUnitCost) : 0;
   // PURCHASE-PRESENTATION-MARGIN-AUDIT-01 — el margen siempre debe comparar valores en la misma
   // unidad: pvp es por unidad base, así que el costo comparado debe ser baseUnitCost (por unidad
   // base), nunca unitPrice (costo por unidad de presentación — p. ej. por SIXPACK). Comparar
@@ -303,7 +315,7 @@ export function buildPurchaseLinePresentation(
   const marginPctValue = hasContext ? calcMarginPercent(baseUnitCost, pvp) : 0;
   const marginState = resolveMarginState({
     hasContext,
-    quantityInBase,
+    hasRegistration,
     pvp,
     marginPctValue,
     percentageDecimals: decimals.percentageDecimals,
@@ -347,8 +359,10 @@ export function buildPurchaseLinePresentation(
 
   // FASE 5 PURCHASE-UX — lo que se registrará es la cantidad/costo autoritativos en unidad base;
   // la presentación y el documento del proveedor son información derivada.
-  const registeredBaseText = formatMoney(quantityInBase, decimals.quantityDecimals);
-  const baseUnitCostText = formatMoneyWithSymbol(baseUnitCost, decimals.unitCostDecimals);
+  const registeredBaseText = quantityInBase === null ? UNKNOWN : baseQuantityText(quantityInBase);
+  const baseUnitCostText = hasRegistration
+    ? formatMoneyWithSymbol(preview.baseUnitCost, decimals.unitCostDecimals)
+    : UNKNOWN;
   const registrationSentence =
     t?.("purchases.lines.registrationSentence", {
       qty: registeredBaseText,
@@ -373,23 +387,18 @@ export function buildPurchaseLinePresentation(
       t?.("purchases.lines.costNoteAllocated", "Incluye flete/gastos asignados.") ??
       "Incluye flete/gastos asignados.";
   // Manual o XML editada: la presentación se guarda solo si expresa EXACTO lo a registrar; si no,
-  // la línea se guarda en unidad base y la equivalencia queda solo informativa (≈).
-  const persistence = resolveLinePersistence(
-    { ...line, conversionFactor },
-    decimals.purchaseUnitPriceDecimals,
-  );
-  const savedInBaseUnit = persistence.mode === "base";
-  const presentationQuantityValue = quantityInBase / conversionFactor;
-  const presentationQuantityText = formatMoney(presentationQuantityValue, decimals.quantityDecimals);
-  const presentationQuantityIsExact =
-    Math.abs(roundTo(presentationQuantityValue, decimals.quantityDecimals) - presentationQuantityValue) <=
-    1e-9;
-  const presentationCostText = formatMoneyWithSymbol(
-    baseUnitCost * conversionFactor,
-    decimals.unitCostDecimals,
-  );
+  // la línea se guarda en unidad base y la equivalencia queda solo informativa (≈). Lo decide el
+  // servidor (forma de guardado y exactitud de la cantidad en la presentación).
+  const savedInBaseUnit = preview?.persistence.mode === "base";
+  const presentationQuantityIsExact = preview?.presentationQuantityIsExact ?? false;
+  const presentationQuantityText = preview
+    ? formatMoney(Number(preview.presentationQuantity), decimals.quantityDecimals)
+    : UNKNOWN;
+  const presentationCostText = preview
+    ? formatMoneyWithSymbol(preview.presentationUnitCost, decimals.unitCostDecimals)
+    : UNKNOWN;
   const presentationDetail =
-    hasItem && selectedPackaging && conversionFactor !== 1
+    hasItem && selectedPackaging && conversionFactor !== 1 && preview
       ? (t?.(
           presentationQuantityIsExact && !savedInBaseUnit
             ? "purchases.lines.registrationPresentationDetail"
@@ -416,7 +425,7 @@ export function buildPurchaseLinePresentation(
     hasOrigin && typeof line.xmlQuantity === "number" && typeof line.xmlUnitPrice === "number";
   const originQuantity = line.xmlQuantity ?? 0;
   const originUnitPrice = line.xmlUnitPrice ?? 0;
-  const originFactor = resolveXmlOriginFactor(line, conversionFactor);
+  const originFactor = preview?.xmlOriginFactor ?? line.xmlOriginFactor ?? conversionFactor;
   const originPresentationName =
     ctx?.packagingLevels?.find(
       (p) => p.id === (line.xmlOriginPackagingLevelId ?? line.packagingLevelId),
@@ -433,9 +442,11 @@ export function buildPurchaseLinePresentation(
   );
   const originDiffers =
     hasOriginSnapshot &&
-    (isXmlLineEditedFromOrigin(line, conversionFactor) ||
+    ((preview?.editedFromOrigin ?? false) ||
       Math.abs(roundTo(editableTaxableBase, 2) - originProductNet) > 0.005);
-  const originBaseText = formatMoney(originQuantity * originFactor, decimals.quantityDecimals);
+  const originBaseText = preview?.originBaseQuantity != null
+    ? baseQuantityText(preview.originBaseQuantity)
+    : UNKNOWN;
   const originQuantityText = [
     formatMoney(originQuantity, decimals.quantityDecimals),
     originFactor !== 1 ? originPresentationName : "",
@@ -523,21 +534,18 @@ export function buildPurchaseLinePresentation(
       presentationLabel,
       conversionFactorLabel: hasItem ? conversionFactorLabel : UNKNOWN,
       conversionDetail: hasItem
-        ? `${formatMoney(quantity, decimals.quantityDecimals)} ${presentationUom} -> ${formatMoney(quantityInBase, decimals.quantityDecimals)} ${baseUom}`
+        ? `${formatMoney(quantity, decimals.quantityDecimals)} ${presentationUom} -> ${registeredBaseText} ${baseUom}`
         : UNKNOWN,
       equivalenceDetail,
       baseQuantity: hasItem
-        ? `${formatMoney(quantityInBase, decimals.quantityDecimals)} ${baseUnitWord}`
+        ? `${registeredBaseText} ${baseUnitWord}`
         : UNKNOWN,
       baseQuantityValue: quantityInBase,
       conversionFactorValue: conversionFactor,
       // ERP-PRECISION-FRONTEND-06B: baseUnitCost es un costo unitario derivado → unitCostDecimals
       // (ya no purchaseUnitPriceDecimals, que gobierna el precio de compra capturado).
-      baseUnitCost:
-        hasItem && quantityInBase > 0
-          ? formatMoneyWithSymbol(baseUnitCost, decimals.unitCostDecimals)
-          : UNKNOWN,
-      baseUnitCostValue: baseUnitCost,
+      baseUnitCost: hasItem && hasRegistration ? baseUnitCostText : UNKNOWN,
+      baseUnitCostValue: hasRegistration ? preview.baseUnitCost : null,
     },
     registration: {
       show: hasItem,
@@ -552,21 +560,15 @@ export function buildPurchaseLinePresentation(
     commercial: {
       hasContext,
       stock: {
-        current: hasContext
-          ? formatMoney(currentStock, decimals.quantityDecimals)
-          : UNKNOWN,
-        available: hasContext
-          ? formatMoney(ctx!.availableStock, decimals.quantityDecimals)
-          : UNKNOWN,
-        reserved: hasContext
-          ? formatMoney(ctx!.reservedStock, decimals.quantityDecimals)
-          : UNKNOWN,
+        current: hasContext ? baseQuantityText(currentStock) : UNKNOWN,
+        available: hasContext ? baseQuantityText(ctx!.availableStock) : UNKNOWN,
+        reserved: hasContext ? baseQuantityText(ctx!.reservedStock) : UNKNOWN,
         statusLabel: hasContext
-          ? currentStock <= 0
+          ? compareDecimal(currentStock, 0) <= 0
             ? (t?.("purchases.lines.stockCritical", "Crítico") ?? "Crítico")
             : (t?.("purchases.lines.stockOk", "OK") ?? "OK")
           : UNKNOWN,
-        isCritical: hasContext && currentStock <= 0,
+        isCritical: hasContext && compareDecimal(currentStock, 0) <= 0,
       },
       costs: {
         average: hasContext
@@ -668,44 +670,6 @@ function buildLineStatus(
 }
 
 /**
- * PURCHASE-LINE-HEADER-BASE-QTY-COST-EDIT-01 — fórmula inversa de `baseUnitCost`
- * (ver arriba): dado un nuevo costo real unitario base tecleado en la cabecera
- * (línea con presentación vinculada), despeja el `unitPrice` de factura/presentación
- * que hace que la línea siga cuadrando fiscalmente. Único punto de esta fórmula —
- * `PurchaseLineCard` la consume, no la reimplementa. Devuelve `null` cuando el
- * cálculo no es seguro (cantidades en 0, descuento >= 100% o resultado negativo) —
- * el llamador debe entonces no aplicar el cambio, nunca inventar un valor.
- */
-export function computeUnitPriceFromBaseUnitCost(params: {
-  newBaseUnitCost: number;
-  quantity: number;
-  quantityInBaseUom: number;
-  discountPct?: number;
-  freightAllocated?: number;
-  otherCostsAllocated?: number;
-}): number | null {
-  const { newBaseUnitCost, quantity, quantityInBaseUom } = params;
-  const discountPct = params.discountPct ?? 0;
-  const freightAllocated = params.freightAllocated ?? 0;
-  const otherCostsAllocated = params.otherCostsAllocated ?? 0;
-  if (
-    !(quantity > 0) ||
-    !(quantityInBaseUom > 0) ||
-    !(discountPct < 100) ||
-    !(newBaseUnitCost >= 0)
-  ) {
-    return null;
-  }
-  const denom = quantity * (1 - discountPct / 100);
-  if (!(denom > 0)) return null;
-  const unitPrice =
-    (newBaseUnitCost * quantityInBaseUom - freightAllocated - otherCostsAllocated) /
-    denom;
-  if (!Number.isFinite(unitPrice) || unitPrice < 0) return null;
-  return unitPrice;
-}
-
-/**
  * PURCHASE-LINE-PACKAGING-SUSPICIOUS-COST-GUARD-01 — detecta una presentación evidentemente
  * incorrecta (p. ej. XML dice "UNIDAD X1" cuando en realidad el proveedor entregó "SIXPACK X6")
  * ANTES de guardar el draft: ese error de presentación diluye/infla `baseUnitCost` (ver
@@ -730,7 +694,7 @@ export function buildSuspiciousPackagingCostWarning(
 
   const vm = buildPurchaseLinePresentation(line, policy, t);
   const baseUnitCostValue = vm.inventory.baseUnitCostValue;
-  if (!(baseUnitCostValue > 0)) return null;
+  if (baseUnitCostValue === null || compareDecimal(baseUnitCostValue, 0) <= 0) return null;
   const marginPctValue = vm.commercial.profitability.marginPctValue;
   if (!(marginPctValue < SUSPICIOUS_PURCHASE_MARGIN_THRESHOLD_PCT)) return null;
 
@@ -769,7 +733,7 @@ export function buildMissingSalePriceForMarginWarning(
 
   const vm = buildPurchaseLinePresentation(line, policy, t);
   const baseUnitCostValue = vm.inventory.baseUnitCostValue;
-  if (!(baseUnitCostValue > 0)) return null;
+  if (baseUnitCostValue === null || compareDecimal(baseUnitCostValue, 0) <= 0) return null;
 
   const description = vm.xml.description !== "—" ? vm.xml.description : vm.item.name;
   const message =
@@ -840,65 +804,13 @@ export function headerInputKey(
   return `${field}-${mode}-${packagingLevelId ?? "none"}-${vm.inventory.conversionFactorValue}-${vm.inventory.baseUnitCostValue}${fieldValue}`;
 }
 
-/** Tolerancia de punto flotante para comparar valores ya en la misma escala. */
-const FLOAT_EPS = 1e-9;
-/** Escala con la que el backend persiste `quantity` (columna numeric(20,6)). */
-const PERSISTED_QUANTITY_DECIMALS = 6;
-
-type PackagingLine = Pick<
-  PurchaseLineFormValues,
-  | "quantity"
-  | "unitPrice"
-  | "quantityInBaseUom"
-  | "baseUnitPrice"
-  | "purchaseReceptionLineId"
-  | "xmlSupplierCode"
-  | "xmlQuantity"
-  | "xmlUnitPrice"
-  | "xmlOriginFactor"
-  | "xmlOriginPackagingLevelId"
->;
-
-const safeFactor = (factor: number | null | undefined) => (factor && factor > 0 ? factor : 1);
-const sameValue = (a: number, b: number) => Math.abs(a - b) <= FLOAT_EPS * Math.max(1, Math.abs(b));
+const positiveFactor = (factor: number | null | undefined) => (factor && factor > 0 ? factor : 1);
 
 /** Línea con origen documental del proveedor (Recepción Electrónica) — mismo criterio que el VM. */
-export function hasSupplierDocumentOrigin(line: PackagingLine): boolean {
+export function hasSupplierDocumentOrigin(
+  line: Pick<PurchaseLineFormValues, "purchaseReceptionLineId" | "xmlSupplierCode">,
+): boolean {
   return !!line.purchaseReceptionLineId || !!line.xmlSupplierCode;
-}
-
-/**
- * FASE 5 PURCHASE-UX — cantidad a registrar (unidad base) AUTORITATIVA de la línea. Manda
- * `quantityInBaseUom` (lo que el usuario tecleó, sin round-trip por la presentación) mientras siga
- * alineado con quantity × factor; si quedó desalineado (otro flujo cambió quantity), se deriva.
- */
-export function resolveLineBaseQuantity(line: PackagingLine, factor: number): number {
-  const derived = (line.quantity ?? 0) * safeFactor(factor);
-  const typed = line.quantityInBaseUom;
-  if (typed === undefined) return derived;
-  const tolerance = Math.max(FLOAT_EPS, safeFactor(factor) * 10 ** -PERSISTED_QUANTITY_DECIMALS);
-  return Math.abs(typed - derived) <= tolerance ? typed : derived;
-}
-
-/**
- * FASE 5 PURCHASE-UX — precio unitario base (antes de descuento/flete) AUTORITATIVO de la línea:
- * `baseUnitPrice` si sigue alineado con unitPrice / factor; si no, se deriva. El precio por
- * presentación siempre se deriva de este valor, nunca al revés.
- */
-export function resolveLineBaseUnitPrice(line: PackagingLine, factor: number): number {
-  const derived = (line.unitPrice ?? 0) / safeFactor(factor);
-  const typed = line.baseUnitPrice;
-  if (typed === undefined) return derived;
-  return sameValue(typed * safeFactor(factor), line.unitPrice ?? 0) ? typed : derived;
-}
-
-/**
- * FASE 5 PURCHASE-UX — presentación con la que se interpreta la unidad del documento del proveedor
- * (p. ej. "2 CAJA" = 2 × PACA x12). Se recuerda aparte de la presentación operativa de la línea
- * porque una XML editada puede persistirse en unidad base. Sin dato, la presentación actual.
- */
-export function resolveXmlOriginFactor(line: PackagingLine, currentFactor: number): number {
-  return safeFactor(line.xmlOriginFactor ?? currentFactor);
 }
 
 /**
@@ -925,244 +837,35 @@ export function resolveXmlOriginPresentation(
       xmlOriginFactor: persisted.xmlOriginFactor,
     };
   }
-  if (persisted.packagingLevelId && safeFactor(persisted.conversionFactor) !== 1) {
+  if (persisted.packagingLevelId && positiveFactor(persisted.conversionFactor) !== 1) {
     return {
       xmlOriginPackagingLevelId: persisted.packagingLevelId,
-      xmlOriginFactor: safeFactor(persisted.conversionFactor),
+      xmlOriginFactor: positiveFactor(persisted.conversionFactor),
     };
   }
-  if (receptionSource?.packagingLevelId && safeFactor(receptionSource.conversionFactor) > 0) {
+  if (receptionSource?.packagingLevelId && positiveFactor(receptionSource.conversionFactor) > 0) {
     return {
       xmlOriginPackagingLevelId: receptionSource.packagingLevelId,
-      xmlOriginFactor: safeFactor(receptionSource.conversionFactor),
+      xmlOriginFactor: positiveFactor(receptionSource.conversionFactor),
     };
   }
   return {
     xmlOriginPackagingLevelId: persisted.packagingLevelId ?? undefined,
-    xmlOriginFactor: safeFactor(persisted.conversionFactor),
+    xmlOriginFactor: positiveFactor(persisted.conversionFactor),
   };
 }
 
 /**
- * FASE 5 PURCHASE-UX — la línea XML ya no coincide con lo que mandó el proveedor: se compara en
- * UNIDAD BASE (cantidad y precio a registrar vs. documento × presentación de origen), así sigue
- * siendo correcto aunque la línea se haya persistido en unidad base. Sin snapshot, no hay origen.
+ * FASE 5 PURCHASE-UX — el valor del input no cambió a la escala visible (blur sin edición real).
+ * Comparación exacta (ADR-053 §21): el valor vigente puede ser texto exacto del servidor.
  */
-export function isXmlLineEditedFromOrigin(line: PackagingLine, currentFactor: number): boolean {
-  if (
-    !hasSupplierDocumentOrigin(line) ||
-    typeof line.xmlQuantity !== "number" ||
-    typeof line.xmlUnitPrice !== "number"
-  )
-    return false;
-  const originFactor = resolveXmlOriginFactor(line, currentFactor);
-  const quantityTolerance = Math.max(FLOAT_EPS, originFactor * 10 ** -PERSISTED_QUANTITY_DECIMALS);
-  const quantityEdited =
-    Math.abs(resolveLineBaseQuantity(line, currentFactor) - line.xmlQuantity * originFactor) >
-    quantityTolerance;
-  const priceEdited = !sameValue(
-    resolveLineBaseUnitPrice(line, currentFactor),
-    line.xmlUnitPrice / originFactor,
-  );
-  return quantityEdited || priceEdited;
-}
-
-export interface PackagingChangeResult {
-  /** "document": se reinterpreta el documento del proveedor; "base": se conserva lo a registrar. */
-  anchor: "document" | "base";
-  quantity: number;
-  unitPrice: number;
-  quantityInBaseUom: number;
-  baseUnitPrice: number | undefined;
-  xmlOriginFactor: number | undefined;
-  xmlOriginPackagingLevelId: string | undefined;
-}
-
-/**
- * FASE 5 PURCHASE-UX — valores de la línea al cambiar de presentación.
- * - Línea XML sin editar (`document`): la cantidad/costo ORIGINAL del proveedor se expresa en la
- *   presentación elegida → 2 cajas x12 = 24 unidades; la elegida pasa a ser la de origen.
- * - Línea manual, o XML ya editada (`base`): la cantidad y el precio a registrar se CONSERVAN
- *   exactos; la presentación solo se deriva (B / f, P × f) — nunca se encadena presentación → base →
- *   presentación, así que cambiar de presentación las veces que sea no produce drift. Una XML
- *   editada vuelve al origen solo con {@link resetLineToSupplierOrigin} (acción explícita).
- */
-export function resolvePackagingChange(
-  line: PackagingLine,
-  currentFactor: number,
-  nextFactor: number,
-  nextPackagingLevelId?: string,
-): PackagingChangeResult {
-  const next = safeFactor(nextFactor);
-  if (hasSupplierDocumentOrigin(line) && !isXmlLineEditedFromOrigin(line, currentFactor)) {
-    const quantity = line.xmlQuantity ?? line.quantity;
-    const unitPrice = line.xmlUnitPrice ?? line.unitPrice;
-    return {
-      anchor: "document",
-      quantity,
-      unitPrice,
-      quantityInBaseUom: quantity * next,
-      baseUnitPrice: undefined,
-      xmlOriginFactor: next,
-      xmlOriginPackagingLevelId: nextPackagingLevelId,
-    };
-  }
-  const baseQuantity = resolveLineBaseQuantity(line, currentFactor);
-  const baseUnitPrice = resolveLineBaseUnitPrice(line, currentFactor);
-  return {
-    anchor: "base",
-    quantity: baseQuantity / next,
-    unitPrice: baseUnitPrice * next,
-    quantityInBaseUom: baseQuantity,
-    baseUnitPrice,
-    xmlOriginFactor: line.xmlOriginFactor,
-    xmlOriginPackagingLevelId: line.xmlOriginPackagingLevelId ?? undefined,
-  };
-}
-
-/**
- * FASE 5 PURCHASE-UX — "Recalcular desde XML": única acción que restaura la cantidad/costo del
- * proveedor, en la presentación de origen. null sin snapshot documental.
- */
-export function resetLineToSupplierOrigin(
-  line: PackagingLine & Pick<PurchaseLineFormValues, "packagingLevelId">,
-  currentFactor: number,
-): (Omit<PackagingChangeResult, "anchor"> & {
-  packagingLevelId: string | undefined;
-  conversionFactor: number;
-}) | null {
-  if (typeof line.xmlQuantity !== "number" || typeof line.xmlUnitPrice !== "number") return null;
-  const originFactor = resolveXmlOriginFactor(line, currentFactor);
-  const packagingLevelId = line.xmlOriginPackagingLevelId ?? line.packagingLevelId ?? undefined;
-  return {
-    quantity: line.xmlQuantity,
-    unitPrice: line.xmlUnitPrice,
-    quantityInBaseUom: line.xmlQuantity * originFactor,
-    baseUnitPrice: undefined,
-    packagingLevelId,
-    conversionFactor: originFactor,
-    xmlOriginFactor: originFactor,
-    xmlOriginPackagingLevelId: packagingLevelId,
-  };
-}
-
-export interface LinePersistence {
-  /**
-   * "document": XML sin editar, en la unidad del documento; "presentation": presentación sin
-   * pérdida; "base": unidad base (lo a registrar no es exacto en la presentación).
-   */
-  mode: "document" | "presentation" | "base";
-  quantity: number;
-  unitPrice: number;
-  packagingLevelId: string | undefined;
-  /** Cantidad en presentación para mostrar (informativa cuando mode = "base"). */
-  presentationQuantity: number;
-}
-
-/**
- * FASE 5 PURCHASE-UX — cómo se PERSISTE una línea. El backend guarda quantity/unitPrice en la
- * presentación y deriva la base (round(quantity × factor)). Invariante: guardar → reabrir → guardar
- * nunca altera la cantidad/costo a registrar por conversión de presentación.
- * - XML sin editar: tal cual, en la unidad del documento del proveedor.
- * - Manual o XML editada: en la presentación solo si lo a registrar se expresa EXACTO en ella
- *   (24 u. en paca x12 = 2 × 25.482); si no (25 u. = 2.08333… pacas), en UNIDAD BASE — manual sin
- *   presentación; XML con el nivel base del ítem (Confirmar exige presentación en XML inventariable
- *   y, sin ella, el backend aplicaría la presentación aprendida). El snapshot XML no se toca.
- * Única fuente para el payload y para los avisos de la pantalla.
- */
-export function resolveLinePersistence(
-  line: PackagingLine &
-    Pick<PurchaseLineFormValues, "packagingLevelId" | "conversionFactor" | "context">,
-  purchaseUnitPriceDecimals: number,
-): LinePersistence {
-  const factor = safeFactor(line.conversionFactor);
-  const packagingLevelId = line.packagingLevelId ?? undefined;
-  const isXml = hasSupplierDocumentOrigin(line);
-  const asIs = (mode: LinePersistence["mode"]): LinePersistence => ({
-    mode,
-    quantity: line.quantity,
-    unitPrice: line.unitPrice,
-    packagingLevelId,
-    presentationQuantity: line.quantity,
-  });
-  if (isXml && !isXmlLineEditedFromOrigin(line, factor)) return asIs("document");
-  if (!packagingLevelId || factor === 1) return asIs("presentation");
-
-  const baseQuantity = resolveLineBaseQuantity(line, factor);
-  const baseUnitPrice = resolveLineBaseUnitPrice(line, factor);
-  const presentationQuantity = baseQuantity / factor;
-  const storedQuantity = roundTo(presentationQuantity, PERSISTED_QUANTITY_DECIMALS);
-  const presentationPrice = baseUnitPrice * factor;
-  const storedPrice = roundTo(presentationPrice, purchaseUnitPriceDecimals);
-  const lossless =
-    Math.abs(storedQuantity * factor - baseQuantity) <= FLOAT_EPS &&
-    Math.abs(storedPrice - presentationPrice) <= FLOAT_EPS;
-  if (lossless) {
-    return {
-      mode: "presentation",
-      quantity: storedQuantity,
-      unitPrice: storedPrice,
-      packagingLevelId,
-      presentationQuantity,
-    };
-  }
-  const baseUnitLevelId = line.context?.packagingLevels?.find(
-    (p) => p.isBaseUnit && p.baseQuantity === 1,
-  )?.id;
-  // XML sin nivel base conocido (contexto aún no cargado): no se puede expresar en unidad base sin
-  // que el backend aplique la presentación aprendida — se conserva la presentación actual.
-  if (isXml && !baseUnitLevelId) return asIs("presentation");
-  return {
-    mode: "base",
-    quantity: baseQuantity,
-    unitPrice: baseUnitPrice,
-    packagingLevelId: isXml ? baseUnitLevelId : undefined,
-    presentationQuantity,
-  };
-}
-
-/** FASE 5 PURCHASE-UX — el valor del input no cambió a la escala visible (blur sin edición real). */
-export function isUnchangedAtPrecision(entered: number, current: number, decimals: number): boolean {
-  return roundTo(entered, decimals) === roundTo(current, decimals);
-}
-
-/**
- * FASE 5 PURCHASE-UX — "Cantidad a registrar" tecleada (unidad base): queda AUTORITATIVA en
- * `quantityInBaseUom`; la cantidad del documento se deriva (B / factor). El precio base no cambia.
- * 0/vacío no se aplica (null).
- */
-export function applyRegisteredQuantity(
-  line: PackagingLine,
-  factor: number,
-  entered: number,
-): Pick<PackagingChangeResult, "quantity" | "quantityInBaseUom" | "baseUnitPrice"> | null {
-  if (!(entered > 0)) return null;
-  return {
-    quantity: entered / safeFactor(factor),
-    quantityInBaseUom: entered,
-    baseUnitPrice: resolveLineBaseUnitPrice(line, factor),
-  };
-}
-
-/**
- * FASE 5 PURCHASE-UX — "Costo unitario a registrar" tecleado (neto de descuento, con flete/gastos
- * asignados): se despeja el precio base AUTORITATIVO (fórmula inversa de computeUnitPriceFromBaseUnitCost
- * en unidad base) y el precio por presentación se deriva (P × factor). null si no es seguro.
- */
-export function applyRegisteredUnitCost(
-  line: PackagingLine & Pick<PurchaseLineFormValues, "discountPct" | "freightAllocated" | "otherCostsAllocated">,
-  factor: number,
-  entered: number,
-): Pick<PackagingChangeResult, "unitPrice" | "baseUnitPrice"> | null {
-  const baseQuantity = resolveLineBaseQuantity(line, factor);
-  const baseUnitPrice = computeUnitPriceFromBaseUnitCost({
-    newBaseUnitCost: entered,
-    quantity: baseQuantity,
-    quantityInBaseUom: baseQuantity,
-    discountPct: line.discountPct ?? 0,
-    freightAllocated: line.freightAllocated ?? 0,
-    otherCostsAllocated: line.otherCostsAllocated ?? 0,
-  });
-  if (baseUnitPrice === null) return null;
-  return { unitPrice: baseUnitPrice * safeFactor(factor), baseUnitPrice };
+export function isUnchangedAtPrecision(
+  entered: number | DecimalText,
+  current: number | DecimalText | null,
+  decimals: number,
+): boolean {
+  if (current === null) return false;
+  return new Decimal(entered)
+    .toDecimalPlaces(decimals, Decimal.ROUND_HALF_UP)
+    .equals(new Decimal(current).toDecimalPlaces(decimals, Decimal.ROUND_HALF_UP));
 }

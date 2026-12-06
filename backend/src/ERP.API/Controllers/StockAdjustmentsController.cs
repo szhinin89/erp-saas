@@ -5,6 +5,7 @@ using ERP.Application.Common;
 using ERP.Application.Modules.Inventory.Stock.DTOs;
 using ERP.Application.Modules.Inventory.Stock.UseCases.CancelStockAdjustment;
 using ERP.Application.Modules.Inventory.Stock.UseCases.CreateStockAdjustment;
+using ERP.Application.Modules.Inventory.Stock.UseCases.PreviewStockAdjustmentLines;
 using ERP.Application.Modules.Inventory.Stock.UseCases.ExecuteStockAdjustment;
 using ERP.Application.Modules.Inventory.Stock.UseCases.GetStockAdjustment;
 using ERP.Application.Modules.Inventory.Stock.UseCases.ListStockAdjustments;
@@ -134,6 +135,29 @@ public sealed class StockAdjustmentsController : ControllerBase
         var result = await _mediator.Send(command, ct);
         return this.ToCreatedOrBadRequest(result);
     }
+
+    /// <summary>
+    /// Calcula las líneas de un ajuste sin guardarlo.
+    /// </summary>
+    /// <remarks>
+    /// ADR-053 §21. Mismas líneas de entrada y misma resolución que el guardado (presentación, factor y cantidad
+    /// base exacta). No guarda ni produce efectos.
+    /// </remarks>
+    /// <param name="query">Líneas del ajuste.</param>
+    /// <param name="ct">Token de cancelación de la solicitud.</param>
+    /// <response code="200">Líneas calculadas, en el orden enviado.</response>
+    /// <response code="422">Alguna línea no es válida (ítem, presentación o cantidad).</response>
+    [HttpPost("adjustments/lines/preview")]
+    [Authorize(Policy = $"perm:{InventoryPermissions.AdjustmentsView}")]
+    [ProducesResponseType(
+        typeof(Contracts.ApiResponse<IReadOnlyList<StockAdjustmentLineDto>>),
+        StatusCodes.Status200OK
+    )]
+    [ProducesResponseType(typeof(Contracts.ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> PreviewAdjustmentLines(
+        [FromBody] PreviewStockAdjustmentLinesQuery query,
+        CancellationToken ct = default
+    ) => this.ToOkOrBadRequest(await _mediator.Send(query, ct), "OK");
 
     /// <summary>
     /// Actualiza un ajuste en estado Draft.

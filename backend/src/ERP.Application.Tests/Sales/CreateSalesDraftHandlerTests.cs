@@ -2571,9 +2571,9 @@ public sealed class CreateSalesDraftHandlerTests
     // mientras Quantity quedaba con 7 decimales (fuera de la política y de la columna numeric(20,6)).
     // Ahora la cantidad fuera de escala se rechaza (ver pruebas de escala más abajo); aquí se
     // conserva lo que sí es contrato: la cantidad dentro de escala se persiste tal cual y la
-    // cantidad base usa quantityDecimals de la política.
+    // cantidad base es su producto exacto por el factor (ADR-053 §21).
     [Fact]
-    public async Task Cantidad_base_de_la_linea_usa_quantityDecimals_de_la_politica_de_la_empresa()
+    public async Task Cantidad_base_de_la_linea_es_exacta_con_quantityDecimals_6()
     {
         var invoice = await CreateDraftWithQuantityAsync(
             PolicyWith(p => p with { QuantityDecimals = 6 }),
@@ -2585,7 +2585,7 @@ public sealed class CreateSalesDraftHandlerTests
     }
 
     [Fact]
-    public async Task Cantidad_base_de_la_linea_con_perfil_Estandar_conserva_4_decimales()
+    public async Task Cantidad_base_de_la_linea_con_perfil_Estandar_es_exacta()
     {
         var invoice = await CreateDraftWithQuantityAsync(null, 1.1235m);
 
@@ -2594,14 +2594,14 @@ public sealed class CreateSalesDraftHandlerTests
     }
 
     /// <summary>
-    /// SALES-OPERATIONAL-PRECISION-01 (gate final): cantidad válida según la política × factor de
-    /// presentación fraccionario válido → QuantityInBaseUom requiere redondeo y usa
-    /// quantityDecimals de la empresa; Quantity y ConversionFactor se conservan exactos.
+    /// ADR-053 §21: cantidad válida según la política × factor de presentación fraccionario válido →
+    /// QuantityInBaseUom es el producto exacto (sin redondear a quantityDecimals); Quantity y
+    /// ConversionFactor se conservan exactos.
     /// </summary>
     [Theory]
-    [InlineData((short)4, (short)6, "1.2345", "1.333333", "1.6460")] // Estándar: 1.6459995885
-    [InlineData((short)6, (short)8, "1.234567", "1.33333333", "1.646089")] // Alta: 1.64608932921811
-    public async Task Cantidad_base_con_factor_fraccionario_se_redondea_a_quantityDecimals(
+    [InlineData((short)4, (short)6, "1.2345", "1.333333", "1.6459995885")] // Estándar
+    [InlineData((short)6, (short)8, "1.234567", "1.33333333", "1.64608932921811")] // Alta precisión
+    public async Task Cantidad_base_con_factor_fraccionario_es_el_producto_exacto(
         short quantityDecimals,
         short factorDecimals,
         string quantityText,
@@ -2662,7 +2662,6 @@ public sealed class CreateSalesDraftHandlerTests
         var line = captured!.Lines.Single();
         line.Quantity.Should().Be(quantity);
         line.ConversionFactor.Should().Be(factor);
-        (quantity * factor).Should().NotBe(expectedBase, "el producto exige redondeo");
         line.QuantityInBaseUom.Should().Be(expectedBase);
     }
 

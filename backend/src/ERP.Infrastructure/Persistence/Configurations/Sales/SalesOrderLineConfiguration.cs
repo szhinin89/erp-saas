@@ -1,3 +1,4 @@
+using ERP.Domain.Common;
 using ERP.Domain.Modules.Inventory.Entities;
 using ERP.Domain.Modules.Items.Entities;
 using ERP.Domain.Modules.Sales.Entities;
@@ -83,7 +84,7 @@ public sealed class SalesOrderLineConfiguration : IEntityTypeConfiguration<Sales
         builder
             .Property(x => x.QuantityInBaseUom)
             .HasColumnName("quantity_in_base_uom")
-            .HasColumnType("numeric(20,6)")
+            .HasColumnType(BaseUnitQuantity.ColumnType)
             .IsRequired();
         builder
             .Property(x => x.UnitPrice)

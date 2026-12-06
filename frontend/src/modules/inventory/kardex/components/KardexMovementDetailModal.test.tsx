@@ -18,10 +18,10 @@ const detail: KardexMovementDetailDto = {
     warehouseId: "w-1",
     movementType: 1,
     movementTypeName: "PositiveAdjust",
-    quantity: 3,
+    quantity: "3",
     uomCode: "UND",
-    previousQuantity: 1,
-    resultQuantity: 4,
+    previousQuantity: "1",
+    resultQuantity: "4",
     sequenceNumber: 1,
     unitCost: 1.23456789,
     totalCost: 3.7,
@@ -86,7 +86,7 @@ describe("KardexMovementDetailModal — precisión de costos", () => {
     setPrecisionPolicyForTests({ ...TEST_PRECISION_POLICY,
       quantityDecimals: 6, unitCostDecimals: 10, averageCostDecimals: 10 });
     const text = renderModal({ ...detail, movement: { ...detail.movement,
-      quantity: 1.123456, unitCost: 1.1234567891, runningAverageCost: 0.1234567891 } });
+      quantity: "1.123456", unitCost: 1.1234567891, runningAverageCost: 0.1234567891 } });
     expect(text).toContain("+1.123456 UND");
     expect(text).toContain("Costo Unitario$1.1234567891");
     expect(text).toContain("Costo Promedio Corrido$0.1234567891");

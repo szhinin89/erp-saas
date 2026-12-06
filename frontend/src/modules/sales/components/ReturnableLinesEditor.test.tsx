@@ -30,8 +30,8 @@ function buildLine(overrides: Partial<ReturnableLineDto> = {}): ReturnableLineDt
     iceRate: 0,
     packagingLevelId: null,
     conversionFactor: 1,
-    originalQuantityInBaseUom: 5,
-    remainingQuantityInBaseUom: 5,
+    originalQuantityInBaseUom: "5",
+    remainingQuantityInBaseUom: "5",
     baseUomCode: "UND",
     ...overrides,
   };
@@ -101,8 +101,8 @@ describe("ReturnableLinesEditor — presentación (SALES-PRESENTATIONS-04)", () 
             returnedQuantity: 1,
             remainingQuantity: 1,
             conversionFactor: 12,
-            originalQuantityInBaseUom: 24,
-            remainingQuantityInBaseUom: 12,
+            originalQuantityInBaseUom: "24",
+            remainingQuantityInBaseUom: "12",
             baseUomCode: "UNIT",
           }),
         ]}
@@ -112,9 +112,34 @@ describe("ReturnableLinesEditor — presentación (SALES-PRESENTATIONS-04)", () 
     );
 
     expect(container.textContent).toContain("2 CAJA");
-    expect(container.textContent).toContain("= 24 UNIT");
+    // ADR-053 §21 — la cantidad base exacta se presenta con semántica baseQuantity (mínimo: decimales
+    // de cantidad de la política).
+    expect(container.textContent).toContain("= 24.0000 UNIT");
     expect(container.textContent).toContain("1 CAJA");
-    expect(container.textContent).toContain("= 12 UNIT");
+    expect(container.textContent).toContain("= 12.0000 UNIT");
+  });
+
+  it("factor fraccionario: muestra la equivalencia base exacta del contrato, sin redondearla", () => {
+    const { container } = render(
+      <ReturnableLinesEditor
+        lines={[
+          buildLine({
+            uomCode: "TER",
+            originalQuantity: 1.5,
+            returnedQuantity: 0,
+            remainingQuantity: 1.5,
+            conversionFactor: 0.333333,
+            originalQuantityInBaseUom: "0.4999995",
+            remainingQuantityInBaseUom: "0.4999995",
+            baseUomCode: "KG",
+          }),
+        ]}
+        quantities={{}}
+        onChangeQuantity={vi.fn()}
+      />,
+    );
+
+    expect(container.textContent).toContain("= 0.4999995 KG");
   });
 
   it("sin presentación (factor 1): no muestra equivalencia (comportamiento actual)", () => {

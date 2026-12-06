@@ -1,5 +1,6 @@
 using ERP.Application.Common;
 using ERP.Application.Items.UseCases.ItemPackagingLevels;
+using ERP.Application.Tests.TestSupport;
 using ERP.Domain.MasterData.Interfaces;
 using ERP.Domain.Modules.Items.Entities;
 using ERP.Domain.Modules.Items.Interfaces;
@@ -105,7 +106,8 @@ public sealed class ReplaceItemPackagingLevelsTests
             user.Object,
             Mock.Of<ISriCatalogResolver>(),
             Mock.Of<IItemTypeRepository>(),
-            Mock.Of<IBusinessPartnerRepository>()
+            Mock.Of<IBusinessPartnerRepository>(),
+            PrecisionPolicyTestDouble.Mock()
         );
 
         var baseId = item.PackagingLevels.Single(p => p.IsBaseUnit).Id;
@@ -158,7 +160,8 @@ public sealed class ReplaceItemPackagingLevelsTests
             Mock.Of<ICurrentUser>(u => u.UserId == UserId),
             Mock.Of<ISriCatalogResolver>(),
             Mock.Of<IItemTypeRepository>(),
-            Mock.Of<IBusinessPartnerRepository>()
+            Mock.Of<IBusinessPartnerRepository>(),
+            PrecisionPolicyTestDouble.Mock()
         );
 
         var result = await handler.Handle(
@@ -203,7 +206,8 @@ public sealed class ReplaceItemPackagingLevelsTests
             Mock.Of<ICurrentUser>(u => u.UserId == UserId),
             Mock.Of<ISriCatalogResolver>(),
             Mock.Of<IItemTypeRepository>(),
-            Mock.Of<IBusinessPartnerRepository>()
+            Mock.Of<IBusinessPartnerRepository>(),
+            PrecisionPolicyTestDouble.Mock()
         );
 
         var result = await handler.Handle(
@@ -219,5 +223,88 @@ public sealed class ReplaceItemPackagingLevelsTests
 
         result.IsSuccess.Should().BeFalse();
         result.Error.Should().Contain("No se puede cambiar la cantidad base");
+    }
+    private static ReplaceItemPackagingLevelsCommandHandler HandlerFor(Item item) =>
+        new(
+            Mock.Of<IItemRepository>(r =>
+                r.GetByIdAsync(item.Id, TenantId, It.IsAny<CancellationToken>())
+                == Task.FromResult<Item?>(item)
+            ),
+            Mock.Of<IPurchaseInvoiceRepository>(),
+            Mock.Of<ICurrentTenant>(t => t.TenantId == TenantId),
+            Mock.Of<ICurrentUser>(u => u.UserId == UserId),
+            Mock.Of<ISriCatalogResolver>(),
+            Mock.Of<IItemTypeRepository>(),
+            Mock.Of<IBusinessPartnerRepository>(),
+            PrecisionPolicyTestDouble.Mock()
+        );
+
+    [Fact]
+    public async Task Handler_rechaza_factor_nuevo_fuera_de_conversionFactorDecimals_sin_redondearlo()
+    {
+        // ADR-053 §21 — política de prueba: conversionFactorDecimals = 6.
+        var item = CreateItem();
+        var baseId = item.PackagingLevels.Single(p => p.IsBaseUnit).Id;
+
+        var result = await HandlerFor(item).Handle(
+            new ReplaceItemPackagingLevelsCommand(
+                item.Id,
+                [
+                    Level(baseId, "UNIDAD X1", 1, 1m, "UNIT", true),
+                    Level(null, "TERCIO", 2, 0.3333333m, "TER", false),
+                ]
+            ),
+            CancellationToken.None
+        );
+
+        result.IsSuccess.Should().BeFalse();
+        result.Error.Should().Contain("TERCIO").And.Contain("hasta 6 decimales");
+    }
+
+    [Fact]
+    public async Task Handler_conserva_un_factor_ya_guardado_aunque_exceda_la_politica_vigente()
+    {
+        // Un factor guardado con más decimales que la política vigente no se revalida ni se redondea:
+        // la conversión a unidades base sigue siendo exacta con él. La validación sigue y falla después
+        // por otra regla (quitar una presentación usada por un código de proveedor).
+        var item = Item.Create(
+            TenantId,
+            "SKU-002",
+            "Item",
+            "Item de prueba",
+            Guid.NewGuid(),
+            "UNIT",
+            ItemTaxConfig.Create("10", "10"),
+            ItemSaleConfig.Create(),
+            ItemStockConfig.Create(),
+            UserId,
+            companyId: Guid.NewGuid()
+        );
+        item.ReplacePackagingLevels(
+            [
+                ("UNIDAD X1", 1, 1m, "UNIT", null, null, true, false, true),
+                ("TERCIO", 2, 0.33333333m, "TER", null, null, false, false, false),
+                ("PACA X12", 3, 12m, "PACA", null, null, false, true, false),
+            ],
+            UserId
+        );
+        var pacaId = item.PackagingLevels.Single(p => p.UomCode == "PACA").Id;
+        item.AddSupplierCode("PROV-PACA", true, Guid.NewGuid(), UserId, pacaId);
+        var baseId = item.PackagingLevels.Single(p => p.IsBaseUnit).Id;
+        var tercioId = item.PackagingLevels.Single(p => p.UomCode == "TER").Id;
+
+        var result = await HandlerFor(item).Handle(
+            new ReplaceItemPackagingLevelsCommand(
+                item.Id,
+                [
+                    Level(baseId, "UNIDAD X1", 1, 1m, "UNIT", true),
+                    Level(tercioId, "TERCIO", 2, 0.33333333m, "TER", false),
+                ]
+            ),
+            CancellationToken.None
+        );
+
+        result.IsSuccess.Should().BeFalse();
+        result.Error.Should().Contain("presentación usada");
     }
 }

@@ -1,19 +1,10 @@
 import type { ItemPackagingLevelDto } from "../../../../types/items";
+import { compareDecimal, type DecimalText } from "../../../../lib/sanitizers";
 
 /**
- * INVENTORY-ADJUSTMENTS-03 — matemática de presentación/empaque de una línea de ajuste.
- *
- * Auditoría de reutilización: se revisó `purchases/utils/purchaseLinePresentation.ts`
- * (`buildPurchaseLinePresentation`) y `purchases/utils/purchaseCalc.ts`. Ambos contienen esta
- * misma conversión, pero embebida en un view-model acoplado a `PurchaseLineFormValues` (snapshot
- * XML del SRI, IVA/ICE/IRBPNR, prorrateo de flete, margen contra PVP) — nada de eso existe ni
- * aplica en un ajuste de inventario, y no hay en ese archivo una función pura reutilizable que
- * exponga solo la conversión. De ahí estas funciones puras mínimas, locales a Ajustes: NO se
- * bifurca ni se copia la fórmula de costo/margen de Compras, solo la equivalencia de unidades
- * (`QuantityInBaseUom = Quantity * ConversionFactor`), que es la misma regla que aplica el
- * backend al persistir la línea.
- *
- * El backend sigue siendo la autoridad: esto es cálculo visual previo, nunca la fuente de verdad.
+ * INVENTORY-ADJUSTMENTS-03 — presentación de una línea de ajuste (presentación elegida y su unidad).
+ * ADR-053 §21: la cantidad en unidad base NO se calcula aquí: la entrega el servidor
+ * (`POST /inventory/stock/adjustments/lines/preview`, autoridad única `BaseUnitQuantity`).
  */
 
 /** Factor de conversión de la presentación seleccionada; 1 cuando no hay presentación. */
@@ -25,16 +16,6 @@ export function resolveConversionFactor(
   const level = packagingLevels.find((p) => p.id === packagingLevelId);
   const factor = level?.baseQuantity ?? 1;
   return factor > 0 ? factor : 1;
-}
-
-/** `QuantityInBaseUom = Quantity * ConversionFactor` — misma regla que el backend. */
-export function computeQuantityInBaseUom(
-  quantity: number,
-  conversionFactor: number,
-): number {
-  const qty = Number.isFinite(quantity) ? quantity : 0;
-  const factor = conversionFactor > 0 ? conversionFactor : 1;
-  return qty * factor;
 }
 
 /** Código de UOM en el que se teclea la cantidad (presentación o unidad base). */
@@ -50,13 +31,13 @@ export function resolveLineUomCode(
 }
 
 /**
- * Solo aviso visual (no bloqueante): el backend valida stock real al Ejecutar.
- * Devuelve false cuando el stock aún no se conoce (`null`) — nunca se asume 0.
+ * Solo aviso visual (no bloqueante): el backend valida stock real al Ejecutar. Compara la cantidad
+ * base exacta calculada por el servidor con la existencia exacta; false si alguna aún no se conoce.
  */
 export function isStockInsufficient(
-  quantityInBaseUom: number,
-  currentStock: number | null,
+  quantityInBaseUom: DecimalText | null,
+  currentStock: DecimalText | null,
 ): boolean {
-  if (currentStock === null) return false;
-  return quantityInBaseUom > currentStock;
+  if (quantityInBaseUom === null || currentStock === null) return false;
+  return compareDecimal(quantityInBaseUom, currentStock) > 0;
 }

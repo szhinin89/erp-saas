@@ -335,6 +335,82 @@
         ]
       }
     },
+    "/api/v1/inventory/stock/adjustments/lines/preview": {
+      "post": {
+        "description": "ADR-053 \u00A721. Mismas l\u00EDneas de entrada y misma resoluci\u00F3n que el guardado (presentaci\u00F3n, factor y cantidad\r\nbase exacta). No guarda ni produce efectos.\n\n**Autorizaci\u00F3n:** requiere JWT Bearer; permiso: \u0060inventory.adjustments.view\u0060.",
+        "operationId": "StockAdjustments_PreviewAdjustmentLines",
+        "requestBody": {
+          "content": {
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewStockAdjustmentLinesQuery"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewStockAdjustmentLinesQuery"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewStockAdjustmentLinesQuery"
+              }
+            }
+          },
+          "description": "L\u00EDneas del ajuste."
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfIReadOnlyListOfStockAdjustmentLineDto"
+                }
+              }
+            },
+            "description": "L\u00EDneas calculadas, en el orden enviado."
+          },
+          "401": {
+            "description": "No autenticado: token ausente, inv\u00E1lido o vencido (rechazo del middleware JWT, sin cuerpo) o rechazo del caso de uso con envelope \u0060code\u0060 \u0060UNAUTHORIZED\u0060."
+          },
+          "403": {
+            "description": "Autorizaci\u00F3n denegada: pol\u00EDtica del endpoint (rechazo del middleware de autorizaci\u00F3n, sin cuerpo) o alcance de empresa/sucursal (envelope \u0060code\u0060 \u0060COMPANY_SCOPE_FORBIDDEN\u0060/\u0060BRANCH_SCOPE_FORBIDDEN\u0060)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            },
+            "description": "Alguna l\u00EDnea no es v\u00E1lida (\u00EDtem, presentaci\u00F3n o cantidad)."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            },
+            "description": "Error interno no controlado (ExceptionMiddleware). Envelope con \u0060code\u0060 \u0060INTERNAL_ERROR\u0060."
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Calcula las l\u00EDneas de un ajuste sin guardarlo.",
+        "tags": [
+          "Stock"
+        ],
+        "x-required-permissions": [
+          "inventory.adjustments.view"
+        ]
+      }
+    },
     "/api/v1/inventory/stock/adjustments/{id}": {
       "get": {
         "description": "**Autorizaci\u00F3n:** requiere JWT Bearer; permiso: \u0060inventory.adjustments.view\u0060.",

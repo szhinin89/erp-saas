@@ -1,4 +1,5 @@
 {
+  "purchases.lines.previewOperationPending": "Espere a que termine el cálculo de la línea antes de guardar o confirmar.",
   "purchases.pendingProducts.checkingCodes": "Verificando códigos",
   "purchases.pendingProducts.codeConflicts": "Códigos duplicados",
   "app.nav.dashboard": "Resumen",
@@ -5047,6 +5048,7 @@
   "settings.company.precision.combinedLimit.salesExactCapacity": "Precio de venta + cantidad + porcentaje: {{sum}} de {{value}} decimales permitidos para el cálculo exacto de ventas.",
   "settings.company.precision.combinedLimit.error": "Precio de venta, cantidad y porcentaje suman {{sum}} decimales; el máximo es {{value}}.",
   "settings.company.precision.system.exact": "Cálculo matemático exacto de ventas",
+  "settings.company.precision.system.baseQuantity": "Cantidades en unidad base (cantidad × factor)",
   "settings.company.precision.system.money": "Importes monetarios",
   "settings.company.precision.system.tax": "Impuestos declarados",
   "settings.company.precision.system.fiscalPercentage": "Porcentajes fiscales",

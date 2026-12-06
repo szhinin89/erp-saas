@@ -18,6 +18,7 @@ import { ZHInputGroup } from "../../../components/zh/ZHInputGroup";
 import { getPrecisionPolicy } from "../../../lib/config/precisionPolicy.config";
 import { useOptionalI18n } from "../../../i18n/i18n";
 import { formatDecimalDisplay } from "../../../lib/sanitizers";
+import { ZHNumberValue } from "../../../components/zh/ZHNumberValue";
 import { usePrecisionDecimals } from "../../../hooks/usePrecisionPolicy";
 import { resolveLinePriceListLabel } from "../utils/pricingTraceability";
 import {
@@ -25,7 +26,8 @@ import {
   lineExceedsStock,
   stockBadgeInfo,
   parenthesizeRateLabel,
-  presentationEquivalenceLabel,
+  presentationEquivalence,
+  lineBaseQuantity,
   discountBadgeText,
 } from "../utils/salesCalc";
 
@@ -161,7 +163,12 @@ export function SalesInvoiceLineGridRow({
   const unitCostAtSale = readOnly ? line._unitCostAtSale : undefined;
   // Advertencia preventiva (UX) — solo con el dato de disponibilidad ya cargado en pantalla;
   // el backend sigue siendo quien bloquea la emisión (ver lineExceedsStock, salesCalc.ts).
-  const exceedsStock = lineExceedsStock(line);
+  // ADR-053 §21 — cantidad base de la línea: la calculada por el servidor (o la persistida).
+  const quantityInBaseUom = lineBaseQuantity(
+    line,
+    calculatedLine?.quantityInBaseUom ?? (readOnly ? backendLine?.quantityInBaseUom : null),
+  );
+  const exceedsStock = lineExceedsStock(line, quantityInBaseUom);
   // SALES-PRESENTATIONS-03: selector solo visible cuando el ítem tiene más de una presentación
   // (unidad base + al menos una caja/pack) — con una sola (o ninguna) presentación, no se
   // muestra selector: el producto se vende en unidad base sin ruido visual, igual que hoy.
@@ -174,7 +181,7 @@ export function SalesInvoiceLineGridRow({
   const presentationTag = selectedPresentation
     ? `${selectedPresentation.name} x ${selectedPresentation.baseQuantity} ${line.baseUomCode ?? ""}`.trim()
     : null;
-  const equivalenceLabel = presentationEquivalenceLabel(line);
+  const equivalence = presentationEquivalence(line, quantityInBaseUom);
 
   // SALES-ITEM-SEARCH-RESULT-PRICE-HIERARCHY-01 / SALES-INVOICE-LINES-GRID-UX-01: mismo criterio
   // que el buscador — el texto completo de la regla ("Descuento 5% (regla general)") solo va en
@@ -402,7 +409,7 @@ export function SalesInvoiceLineGridRow({
                   <span
                     className={`sf-product__stock-qty ${stockQty == null ? "sf-product__stock-qty--empty" : ""}`}
                   >
-                    {stockQty ?? "—"}
+                    <ZHNumberValue precision="baseQuantity" value={stockQty} align="start" />
                     {stockQty != null && (
                       <span className="sf-product__stock-uom"> UDS</span>
                     )}
@@ -541,9 +548,11 @@ export function SalesInvoiceLineGridRow({
             }
             disabled={disabled}
           />
-          {equivalenceLabel && (
+          {equivalence && (
             <div className="sf-product__presentation-equivalence">
-              {equivalenceLabel}
+              Equivale a{" "}
+              <ZHNumberValue precision="baseQuantity" value={equivalence.quantityInBaseUom} align="start" />{" "}
+              {equivalence.baseUomCode}
             </div>
           )}
           {renderIssues("quantity")}

@@ -30,11 +30,12 @@ function renderCard(
       packagingLevelId: null,
       packagingLevels: [],
       baseUomCode: "UND",
-      currentStock: 10,
+      currentStock: "10",
       lineNotes: "",
     },
     uomCode: "UND",
-    quantityInBaseUom: overrides.quantity ?? 12.5,
+    // ADR-053 §21 — cantidad base exacta calculada por el servidor (texto exacto).
+    quantityInBaseUom: String(overrides.quantity ?? 12.5),
     insufficientStock: false,
   } as unknown as CardProps["view"];
   render(
@@ -119,12 +120,13 @@ describe("AdjustmentLineCard — displays read-only con precisión semántica (0
   it("equivalencia, stock y costo (Egreso) usan la escala semántica y REACCIONAN a la policy al instante", () => {
     setPrecisionPolicyForTests({ ...TEST_PRECISION_POLICY, quantityDecimals: 4, unitCostDecimals: 6 });
     renderCard({ movementType: "Egreso" });
-    expect(screen.getByText(/Equivale a 12\.5000/)).toBeTruthy();
-    expect(screen.getByText("10.0000 UND")).toBeTruthy();
+    // ADR-053 §21 — cantidad base y existencia: semántica baseQuantity (mínimo: decimales de cantidad).
+    expect(document.body.textContent).toMatch(/Equivale a 12\.5000/);
+    expect(document.body.textContent).toContain("10.0000 UND");
     expect(screen.getByText("0.226100")).toBeTruthy();
     act(() => setPrecisionPolicyForTests({ ...TEST_PRECISION_POLICY, quantityDecimals: 2, unitCostDecimals: 4 }));
-    expect(screen.getByText(/Equivale a 12\.50 /)).toBeTruthy();
-    expect(screen.getByText("10.00 UND")).toBeTruthy();
+    expect(document.body.textContent).toMatch(/Equivale a 12\.50 /);
+    expect(document.body.textContent).toContain("10.00 UND");
     expect(screen.getByText("0.2261")).toBeTruthy();
     // El input editable montado sin tocar conserva su texto (no se reescribe sin edición).
     expect((screen.getByLabelText(/Cantidad Arroz/) as HTMLInputElement).value).toBe("12.5000");

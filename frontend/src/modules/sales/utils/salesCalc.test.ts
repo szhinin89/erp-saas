@@ -3,10 +3,7 @@ import {
   calcInvoicedUnitPrice,
   resolveInvoicedUnitPriceEdit,
   lineExceedsStock,
-  lineQuantityInBaseUom,
-  stockExceededMessage,
-  presentationEquivalenceLabel,
-  suggestedUnitPriceForPresentation,
+  presentationEquivalence,
   resolveDefaultLinePresentation,
   resolveLinePresentationChange,
   findMergeableLineIndex,
@@ -46,137 +43,49 @@ describe("calcInvoicedUnitPrice", () => {
 });
 
 // ── lineExceedsStock — advertencia preventiva de stock (SALES-RETAIL-READY-01-FIX03) ──
+// ADR-053 §21: compara la cantidad base calculada por el servidor con la existencia, en exacto.
 describe("lineExceedsStock", () => {
+  const tracked = { _participatesInInventory: true };
+
   it("no advierte por disponibilidad cuando el control efectivo está OFF", () => {
-    expect(
-      lineExceedsStock({
-        _participatesInInventory: true,
-        _stockControlEnabled: false,
-        _stockQty: 0,
-        quantity: 100,
-      }),
-    ).toBe(false);
-  });
-  it("true cuando la cantidad supera el stock disponible en un ítem inventariable", () => {
-    expect(
-      lineExceedsStock({ _participatesInInventory: true, _stockQty: 0, quantity: 1 }),
-    ).toBe(true);
-    expect(
-      lineExceedsStock({ _participatesInInventory: true, _stockQty: 3, quantity: 5 }),
-    ).toBe(true);
+    expect(lineExceedsStock({ ...tracked, _stockControlEnabled: false, _stockQty: "0" }, "100")).toBe(false);
   });
 
-  it("false cuando la cantidad no supera el stock disponible", () => {
-    expect(
-      lineExceedsStock({ _participatesInInventory: true, _stockQty: 5, quantity: 5 }),
-    ).toBe(false);
-    expect(
-      lineExceedsStock({ _participatesInInventory: true, _stockQty: 10, quantity: 1 }),
-    ).toBe(false);
+  it("true cuando la cantidad base supera la existencia", () => {
+    expect(lineExceedsStock({ ...tracked, _stockQty: "0" }, "1")).toBe(true);
+    expect(lineExceedsStock({ ...tracked, _stockQty: "10" }, "12")).toBe(true);
+    expect(lineExceedsStock({ ...tracked, _stockQty: "0.4999994" }, "0.4999995")).toBe(true);
   });
 
-  it("false para ítems que no controlan inventario, sin importar la cantidad", () => {
-    expect(
-      lineExceedsStock({ _participatesInInventory: false, _stockQty: 0, quantity: 100 }),
-    ).toBe(false);
+  it("false cuando la cantidad base no supera la existencia", () => {
+    expect(lineExceedsStock({ ...tracked, _stockQty: "5" }, "5")).toBe(false);
+    expect(lineExceedsStock({ ...tracked, _stockQty: "20" }, "12")).toBe(false);
   });
 
-  it("false (no bloquea) cuando el dato de disponibilidad no está cargado — nunca inventa stock", () => {
-    expect(
-      lineExceedsStock({ _participatesInInventory: true, _stockQty: undefined, quantity: 100 }),
-    ).toBe(false);
+  it("false para ítems que no controlan inventario", () => {
+    expect(lineExceedsStock({ _participatesInInventory: false, _stockQty: "0" }, "100")).toBe(false);
   });
 
-  // SALES-PRESENTATIONS-03: compara contra unidad base (quantity * conversionFactor), no contra
-  // la cantidad cruda en la presentación vendida.
-  it("true cuando la cantidad en unidad base (caja x12) supera el stock disponible", () => {
-    // Stock 10 unidades base, venta 1 caja x12 = 12 unidades base requeridas → excede.
-    expect(
-      lineExceedsStock({
-        _participatesInInventory: true,
-        _stockQty: 10,
-        quantity: 1,
-        conversionFactor: 12,
-      }),
-    ).toBe(true);
-  });
-
-  it("false cuando la cantidad en unidad base (caja x12) no supera el stock disponible", () => {
-    // Stock 20 unidades base, venta 1 caja x12 = 12 unidades base requeridas → no excede.
-    expect(
-      lineExceedsStock({
-        _participatesInInventory: true,
-        _stockQty: 20,
-        quantity: 1,
-        conversionFactor: 12,
-      }),
-    ).toBe(false);
+  it("false (no bloquea) sin existencia cargada o sin cantidad base calculada — nunca inventa", () => {
+    expect(lineExceedsStock({ ...tracked, _stockQty: undefined }, "100")).toBe(false);
+    expect(lineExceedsStock({ ...tracked, _stockQty: "0" }, null)).toBe(false);
   });
 });
 
-describe("lineQuantityInBaseUom", () => {
-  it("sin presentación (factor 1), es igual a quantity", () => {
-    expect(lineQuantityInBaseUom({ quantity: 5 })).toBe(5);
-    expect(lineQuantityInBaseUom({ quantity: 5, conversionFactor: 1 })).toBe(5);
+describe("presentationEquivalence", () => {
+  it("null sin presentación (factor 1) o sin cantidad base calculada", () => {
+    expect(presentationEquivalence({ baseUomCode: "UNIT" }, "5")).toBeNull();
+    expect(presentationEquivalence({ conversionFactor: 12, baseUomCode: "UNIT" }, null)).toBeNull();
   });
 
-  it("con presentación caja x12, multiplica quantity por el factor", () => {
-    expect(lineQuantityInBaseUom({ quantity: 2, conversionFactor: 12 })).toBe(24);
-  });
-});
-
-describe("stockExceededMessage", () => {
-  it("mensaje simple sin presentación (factor 1)", () => {
-    expect(
-      stockExceededMessage({ quantity: 5, _stockQty: 3 }),
-    ).toBe("Supera el disponible (3 UDS)");
-  });
-
-  it("mensaje claro con equivalencia cuando hay presentación (caja x12)", () => {
-    expect(
-      stockExceededMessage({
-        quantity: 1,
-        conversionFactor: 12,
-        uomCode: "CAJA",
-        baseUomCode: "UNIT",
-        _stockQty: 10,
-      }),
-    ).toBe(
-      "Stock insuficiente: 1 CAJA equivale a 12 UNIT, disponible 10 UNIT.",
-    );
+  it("la cantidad base del servidor con presentación de factor ≠ 1", () => {
+    expect(presentationEquivalence({ conversionFactor: 12, baseUomCode: "UNIT" }, "24")).toEqual({
+      quantityInBaseUom: "24",
+      baseUomCode: "UNIT",
+    });
   });
 });
 
-describe("presentationEquivalenceLabel", () => {
-  it("null cuando no hay presentación (factor 1) — no aporta nada, no se muestra", () => {
-    expect(
-      presentationEquivalenceLabel({ quantity: 5, baseUomCode: "UNIT" }),
-    ).toBeNull();
-  });
-
-  it("'Equivale a X unidades' cuando hay presentación con factor > 1", () => {
-    expect(
-      presentationEquivalenceLabel({
-        quantity: 2,
-        conversionFactor: 12,
-        baseUomCode: "UNIT",
-      }),
-    ).toBe("Equivale a 24 UNIT");
-  });
-});
-
-describe("suggestedUnitPriceForPresentation", () => {
-  it("precio sugerido = precio base * factor de conversión", () => {
-    expect(suggestedUnitPriceForPresentation(1.5, 12)).toBe(18);
-  });
-
-  it("factor 1 (unidad base) deja el precio sin cambios", () => {
-    expect(suggestedUnitPriceForPresentation(1.5, 1)).toBe(1.5);
-  });
-});
-
-// ── resolveDefaultLinePresentation — regla 2/5: barcode de presentación autoselecciona,
-// búsqueda normal usa unidad base por defecto ──────────────────────────────────────
 describe("resolveDefaultLinePresentation", () => {
   const packagingLevels = [
     { id: "unit-1", uomCode: "UNIT", baseQuantity: 1 },
@@ -220,8 +129,7 @@ describe("resolveDefaultLinePresentation", () => {
   });
 });
 
-// ── resolveLinePresentationChange — regla 8: sin doble multiplicación al cambiar de
-// presentación (siempre parte del precio BASE, nunca del unitPrice ya escalado) ──────
+// ── resolveLinePresentationChange — unidad y factor de la presentación elegida ──────
 describe("resolveLinePresentationChange", () => {
   const packagingLevels = [
     { id: "unit-1", uomCode: "UNIT", baseQuantity: 1 },
@@ -229,41 +137,20 @@ describe("resolveLinePresentationChange", () => {
     { id: "pack-6", uomCode: "PACK", baseQuantity: 6 },
   ];
 
-  it("cambiar de unidad base a caja x12: recalcula factor, uomCode y precio sugerido", () => {
-    const result = resolveLinePresentationChange(
-      "caja-12",
-      packagingLevels,
-      "UNIT",
-      1.5, // precio base
-    );
-    expect(result).toEqual({
+  // ADR-053 §21 — solo unidad y factor del catálogo: el precio de la presentación lo calcula el servidor.
+  it("cambiar de unidad base a caja x12: unidad y factor de la presentación, sin precio", () => {
+    expect(resolveLinePresentationChange("caja-12", packagingLevels, "UNIT")).toEqual({
       packagingLevelId: "caja-12",
       uomCode: "CAJA",
       conversionFactor: 12,
-      unitPrice: 18,
     });
   });
 
-  it("cambiar de caja x12 a pack x6: recalcula desde el precio BASE, no desde 18 (caja)", () => {
-    // Si partiera de unitPrice=18 (ya escalado por caja) el resultado sería 108 — el cálculo
-    // correcto siempre parte de basePrice=1.5 (regla 8, evita doble multiplicación).
-    const result = resolveLinePresentationChange(
-      "pack-6",
-      packagingLevels,
-      "UNIT",
-      1.5,
-    );
-    expect(result.conversionFactor).toBe(6);
-    expect(result.unitPrice).toBe(9);
-  });
-
-  it("volver a unidad base (packagingLevelId vacío): factor 1, precio = precio base", () => {
-    const result = resolveLinePresentationChange("", packagingLevels, "UNIT", 1.5);
-    expect(result).toEqual({
+  it("volver a unidad base (packagingLevelId vacío): factor 1", () => {
+    expect(resolveLinePresentationChange("", packagingLevels, "UNIT")).toEqual({
       packagingLevelId: null,
       uomCode: "UNIT",
       conversionFactor: 1,
-      unitPrice: 1.5,
     });
   });
 });

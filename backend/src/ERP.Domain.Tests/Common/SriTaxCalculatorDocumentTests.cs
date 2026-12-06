@@ -406,7 +406,6 @@ public sealed class SriTaxCalculatorDocumentTests
 
     [Theory]
     [InlineData(1.2345, 1.2345, 1.00, 0, "*cantidad admite hasta 3 decimales*")]
-    [InlineData(1, 1.2345, 1.00, 0, "*cantidad en unidad base admite hasta 3 decimales*")]
     [InlineData(1, 1, 2.43481, 0, "*precio unitario admite hasta 4 decimales*")]
     [InlineData(1, 1, 1.00, 10.555, "*descuento admite hasta 2 decimales*")]
     public void Valores_fuera_de_escala_se_rechazan_nunca_se_redondean(
@@ -424,6 +423,26 @@ public sealed class SriTaxCalculatorDocumentTests
             );
 
         act.Should().Throw<DomainRuleViolationException>().WithMessage(message);
+    }
+
+    [Fact]
+    public void La_cantidad_base_exacta_usa_la_escala_de_BaseUnitQuantity_no_la_de_la_cantidad()
+    {
+        // ADR-053 §21 — 1.5 × 0.333333 = 0.4999995: 7 decimales con cantidad de 3 decimales.
+        var scale = new FiscalOperationalScale(3, 4, 2);
+        SriTaxCalculator
+            .CalculateDocument([Line(1, 1.5m, 1.00m, 0m, quantityInBaseUom: 0.4999995m)], scale)
+            .Total.Should()
+            .Be(1.73m);
+
+        var act = () =>
+            SriTaxCalculator.CalculateDocument(
+                [Line(1, 1m, 1.00m, 0m, quantityInBaseUom: 0.12345678901234567m)],
+                scale
+            );
+        act.Should()
+            .Throw<DomainRuleViolationException>()
+            .WithMessage("*cantidad en unidad base admite hasta 16 decimales*");
     }
 
     [Theory]

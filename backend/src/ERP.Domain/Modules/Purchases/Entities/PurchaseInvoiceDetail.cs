@@ -159,12 +159,54 @@ public sealed class PurchaseInvoiceDetail : IMustHaveTenant
     // ── Calculated (NOT persisted) ──────────────────────────────────────
     public bool IsXmlBreakdown => XmlAllocatedSubtotal.HasValue;
     public decimal LineSubtotal => XmlAllocatedSubtotal ?? Quantity * UnitPrice;
-    public decimal OperationalCostBase =>
+    public decimal OperationalCostBase => OperationalCostBaseOf(LineSubtotal, DiscountAmount);
+
+    // ── Fórmulas oficiales de costo (únicas: las usan la línea y la vista previa de Compras) ──
+
+    /// <summary>Descuento de la línea por porcentaje: subtotal × % / 100, a la escala fija de costo.</summary>
+    public static decimal DiscountAmountOf(decimal lineSubtotal, decimal discountPct) =>
+        discountPct > 0
+            ? Math.Round(
+                lineSubtotal * discountPct / 100m,
+                FiscalPrecision.UnitCost,
+                MidpointRounding.AwayFromZero
+            )
+            : 0;
+
+    /// <summary>Base operativa de costo: subtotal − descuento, a la escala monetaria.</summary>
+    public static decimal OperationalCostBaseOf(decimal lineSubtotal, decimal discountAmount) =>
         Math.Round(
-            LineSubtotal - DiscountAmount,
+            lineSubtotal - discountAmount,
             FiscalPrecision.TaxAmount,
             MidpointRounding.AwayFromZero
         );
+
+    /// <summary>
+    /// Costo total de la línea (base + costos asignados netos) y costo unitario en unidad base
+    /// (costo total ÷ cantidad base exacta, a <paramref name="unitCostDecimals"/>).
+    /// </summary>
+    public static (decimal TotalLineCost, decimal LandedUnitCost) CostsOf(
+        decimal costBase,
+        decimal allocatedCosts,
+        decimal quantityInBaseUom,
+        int unitCostDecimals
+    )
+    {
+        var total = Math.Round(
+            costBase + allocatedCosts,
+            FiscalPrecision.UnitCost,
+            MidpointRounding.AwayFromZero
+        );
+        var landed =
+            quantityInBaseUom > 0
+                ? Math.Round(
+                    total / quantityInBaseUom,
+                    unitCostDecimals,
+                    MidpointRounding.AwayFromZero
+                )
+                : 0;
+        return (total, landed);
+    }
     // The XML remains in reception. These normal tax rows carry the reconciled fiscal allocation.
     public decimal TaxableBase => IsXmlBreakdown || PurchaseReceptionLineId is null ? OperationalCostBase
         : _taxes.FirstOrDefault(t => t.TaxCode == VatSriTaxCode && t.Source == PurchaseTaxSource.Xml)
@@ -220,7 +262,6 @@ public sealed class PurchaseInvoiceDetail : IMustHaveTenant
         Guid? purchaseReceptionLineId = null,
         string? baseUomCode = null,
         Guid? packagingLevelId = null,
-        int quantityDecimals = FiscalPrecision.Quantity,
         int unitCostDecimals = FiscalPrecision.UnitCost,
         decimal? exactDiscountAmount = null,
         Guid? id = null
@@ -280,12 +321,7 @@ public sealed class PurchaseInvoiceDetail : IMustHaveTenant
             BaseUomCode = (baseUomCode ?? uomCode).Trim().ToUpperInvariant(),
             ConversionFactor = conversionFactor,
             Quantity = quantity,
-            // ERP-PRECISION-OPERATIONAL-05B: cantidad operativa según la política de la empresa.
-            QuantityInBaseUom = Math.Round(
-                quantity * conversionFactor,
-                quantityDecimals,
-                MidpointRounding.AwayFromZero
-            ),
+            QuantityInBaseUom = BaseUnitQuantity.FromPresentation(quantity, conversionFactor),
             UnitPrice = unitPrice,
             DiscountPct = discountPct,
             VatCode = vatCode.Trim(),
@@ -578,17 +614,7 @@ public sealed class PurchaseInvoiceDetail : IMustHaveTenant
     }
 
     // ── Private Calculations ────────────────────────────────────────────
-    private void RecalcDiscount()
-    {
-        DiscountAmount =
-            DiscountPct > 0
-                ? Math.Round(
-                    LineSubtotal * DiscountPct / 100m,
-                    FiscalPrecision.UnitCost,
-                    MidpointRounding.AwayFromZero
-                )
-                : 0;
-    }
+    private void RecalcDiscount() => DiscountAmount = DiscountAmountOf(LineSubtotal, DiscountPct);
 
     /// <summary>
     /// Recalcula <see cref="VatAmount"/> y la fila ICE en <see cref="_taxes"/> a partir del estado
@@ -698,21 +724,11 @@ public sealed class PurchaseInvoiceDetail : IMustHaveTenant
 
     private void RemoveTaxRow(string taxCode) => _taxes.RemoveAll(t => t.TaxCode == taxCode);
 
-    private void RecalcCosts()
-    {
-        TotalLineCost = Math.Round(
-            TaxableBase + FreightAllocated + OtherCostsAllocated - DistributedSourceAmount,
-            FiscalPrecision.UnitCost,
-            MidpointRounding.AwayFromZero
+    private void RecalcCosts() =>
+        (TotalLineCost, LandedUnitCost) = CostsOf(
+            TaxableBase,
+            FreightAllocated + OtherCostsAllocated - DistributedSourceAmount,
+            QuantityInBaseUom,
+            _unitCostDecimals
         );
-
-        LandedUnitCost =
-            QuantityInBaseUom > 0
-                ? Math.Round(
-                    TotalLineCost / QuantityInBaseUom,
-                    _unitCostDecimals,
-                    MidpointRounding.AwayFromZero
-                )
-                : 0;
-    }
 }

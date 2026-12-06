@@ -38,8 +38,8 @@ const ROW: StockReportRowDto = {
   productName: "Arroz Superior",
   warehouseId: "wh-1",
   warehouseName: "Bodega Central",
-  quantity: 100,
-  availableQuantity: 90,
+  quantity: "100",
+  availableQuantity: "90",
   averageCost: 1.5,
   stockValue: 150,
   status: "Disponible",
@@ -118,13 +118,14 @@ describe("StockReportPage — ZH-LISTING-COMPLIANCE-AUDIT-08", () => {
   });
 });
 
-// ZH-DESIGN-SYSTEM-PRECISION-02B — Stock Actual / Disponible / Unidades Totales (quantity) y
-// Costo Promedio (averageCost) salen de la PrecisionPolicy; sin los literales 4 / 6 anteriores.
+// ZH-DESIGN-SYSTEM-PRECISION-02B — Costo Promedio (averageCost) sale de la PrecisionPolicy.
+// ADR-053 §21 — Stock Actual / Disponible / Unidades Totales son existencias exactas en unidad base
+// (semántica baseQuantity): sus decimales significativos, como mínimo los de cantidad, sin redondear.
 describe("StockReportPage — precisión semántica (02B)", () => {
   const PRECISE_ROW: StockReportRowDto = {
     ...ROW,
-    quantity: 12.3456789,
-    availableQuantity: 10.5,
+    quantity: "12.3456789",
+    availableQuantity: "10.5",
     averageCost: 1.23456789,
   };
 
@@ -142,14 +143,14 @@ describe("StockReportPage — precisión semántica (02B)", () => {
 
   it("policy quantity=2 / averageCost=4", async () => {
     const cells = await renderWithPolicy(2, 4);
-    expect(cells).toEqual({ quantity: "12.35", available: "10.50", averageCost: "1.2346" });
-    expect(screen.getByText("Unidades Totales").closest(".pg-kpi")?.textContent).toContain("12.35");
+    expect(cells).toEqual({ quantity: "12.3456789", available: "10.50", averageCost: "1.2346" });
+    expect(screen.getByText("Unidades Totales").closest(".pg-kpi")?.textContent).toContain("12.3456789");
   });
 
   it("policy quantity=6 / averageCost=8", async () => {
     const cells = await renderWithPolicy(6, 8);
-    expect(cells).toEqual({ quantity: "12.345679", available: "10.500000", averageCost: "1.23456789" });
-    expect(screen.getByText("Unidades Totales").closest(".pg-kpi")?.textContent).toContain("12.345679");
+    expect(cells).toEqual({ quantity: "12.3456789", available: "10.500000", averageCost: "1.23456789" });
+    expect(screen.getByText("Unidades Totales").closest(".pg-kpi")?.textContent).toContain("12.3456789");
   });
 
   it("Valor Inventario (money) no se migra en este piloto: sigue en 2 decimales", async () => {

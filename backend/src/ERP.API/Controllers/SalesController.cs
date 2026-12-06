@@ -376,6 +376,7 @@ public sealed class SalesController : ControllerBase
     /// </summary>
     /// <param name="itemId">Id del ítem.</param>
     /// <param name="customerId">Cliente opcional para resolver su lista de precios; sin él se usa la lista por defecto de la empresa.</param>
+    /// <param name="packagingLevelId">Presentación de la línea (opcional; sin ella, unidad base): su precio llega en <c>presentationUnitPrice</c> (ADR-053 §21).</param>
     /// <response code="200">Precio, impuestos y descuento máximo del ítem.</response>
     /// <response code="404">El ítem no existe.</response>
     /// <response code="422">El ítem está inactivo o no está habilitado para venta, o no se pudo resolver su precio.</response>
@@ -387,10 +388,11 @@ public sealed class SalesController : ControllerBase
     public async Task<IActionResult> GetItemPricing(
         Guid itemId,
         [FromQuery] Guid? customerId,
+        [FromQuery] Guid? packagingLevelId,
         CancellationToken ct
     ) =>
         this.ToOkOrBadRequest(
-            await _mediator.Send(new GetSalesItemPricingQuery(itemId, customerId), ct)
+            await _mediator.Send(new GetSalesItemPricingQuery(itemId, customerId, packagingLevelId), ct)
         );
 
     /// <summary>

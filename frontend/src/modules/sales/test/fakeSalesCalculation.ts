@@ -6,7 +6,13 @@ import type { SalesOrderCalculatedLineDto } from "../orders/api/salesOrderServic
  * una regla de producción — el frontend nunca calcula importes fiscales.
  */
 export function fakeServerLine<
-  T extends { quantity: number; unitPrice: number; discountPct?: number | null; vatCode: string },
+  T extends {
+    quantity: number;
+    unitPrice: number;
+    discountPct?: number | null;
+    vatCode: string;
+    conversionFactor?: number;
+  },
 >(line: T): SalesOrderCalculatedLineDto {
   const cents = (v: number) => Math.round(v * 100) / 100;
   const rate = line.vatCode === "10" ? 15 : 0;
@@ -20,5 +26,7 @@ export function fakeServerLine<
     taxes: [
       { taxCode: "2", taxRateCode: line.vatCode, taxName: "IVA", rate, taxableBase: String(base), taxAmount: String(vat) },
     ],
+    // Doble del servidor: unidades base = cantidad × factor (BaseUnitQuantity en producción).
+    quantityInBaseUom: String(line.quantity * (line.conversionFactor ?? 1)),
   };
 }

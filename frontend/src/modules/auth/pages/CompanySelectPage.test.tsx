@@ -160,6 +160,7 @@ describe("CompanySelectPage", () => {
       packagingWeightDecimals: 3,
       costAllocationDecimals: 6,
       exactAmountDecimals: 20,
+      baseQuantityDecimals: 16,
     });
   });
 

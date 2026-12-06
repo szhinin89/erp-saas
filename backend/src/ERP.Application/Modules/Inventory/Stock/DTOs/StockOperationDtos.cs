@@ -1,3 +1,5 @@
+using ERP.Application.Common;
+
 namespace ERP.Application.Modules.Inventory.Stock.DTOs;
 
 public sealed record StockAdjustmentDto(
@@ -31,11 +33,11 @@ public sealed record StockAdjustmentLineDto(
     string BaseUomCode,
     decimal ConversionFactor,
     decimal Quantity,
-    decimal QuantityInBaseUom,
+    ExactDecimal QuantityInBaseUom,
     decimal? UnitCostBase,
     decimal? TotalCost,
-    decimal? CurrentStockBefore,
-    decimal? CurrentStockAfter,
+    ExactDecimal? CurrentStockBefore,
+    ExactDecimal? CurrentStockAfter,
     string? LineNotes
 );
 

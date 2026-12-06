@@ -237,8 +237,7 @@ public sealed class SalesInvoiceDetail : IMustHaveTenant
         decimal conversionFactor = 1m,
         Guid? warehouseId = null,
         string? baseUomCode = null,
-        Guid? packagingLevelId = null,
-        int quantityDecimals = FiscalPrecision.Quantity
+        Guid? packagingLevelId = null
     )
     {
         if (string.IsNullOrWhiteSpace(description))
@@ -293,13 +292,7 @@ public sealed class SalesInvoiceDetail : IMustHaveTenant
             BaseUomCode = (baseUomCode ?? uomCode).Trim().ToUpperInvariant(),
             ConversionFactor = conversionFactor,
             Quantity = quantity,
-            // ERP-PRECISION-OPERATIONAL-05B: escala de cantidad operativa = quantityDecimals de la
-            // política de la empresa (la resuelve Application; el default preserva el histórico).
-            QuantityInBaseUom = Math.Round(
-                quantity * conversionFactor,
-                quantityDecimals,
-                MidpointRounding.AwayFromZero
-            ),
+            QuantityInBaseUom = BaseUnitQuantity.FromPresentation(quantity, conversionFactor),
             UnitPrice = unitPrice,
             DiscountPct = discountPct,
             VatCode = vatCode.Trim(),

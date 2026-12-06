@@ -1,3 +1,4 @@
+using ERP.Domain.Common;
 using ERP.Domain.Modules.Inventory.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -48,7 +49,7 @@ public sealed class StockAdjustmentLineConfiguration : IEntityTypeConfiguration<
         builder
             .Property(x => x.QuantityInBaseUom)
             .HasColumnName("quantity_in_base_uom")
-            .HasColumnType("numeric(20,6)")
+            .HasColumnType(BaseUnitQuantity.ColumnType)
             .IsRequired();
         builder
             .Property(x => x.UnitCostBase)
@@ -61,11 +62,11 @@ public sealed class StockAdjustmentLineConfiguration : IEntityTypeConfiguration<
         builder
             .Property(x => x.CurrentStockBefore)
             .HasColumnName("current_stock_before")
-            .HasColumnType("numeric(20,6)");
+            .HasColumnType(BaseUnitQuantity.ColumnType);
         builder
             .Property(x => x.CurrentStockAfter)
             .HasColumnName("current_stock_after")
-            .HasColumnType("numeric(20,6)");
+            .HasColumnType(BaseUnitQuantity.ColumnType);
         builder
             .Property(x => x.LineNotes)
             .HasColumnName("line_notes")

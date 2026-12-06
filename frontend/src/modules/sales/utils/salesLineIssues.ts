@@ -6,7 +6,8 @@ import {
   salesLineSchema,
   type SalesLineFormValues,
 } from "../schemas/salesInvoiceSchema";
-import { lineExceedsStock, lineQuantityInBaseUom } from "./salesCalc";
+import type { SalesOrderCalculatedLineDto } from "../orders/api/salesOrderService";
+import { lineBaseQuantity, lineExceedsStock } from "./salesCalc";
 
 export type SalesLineIssueColumn =
   "product" | "stock" | "quantity" | "price" | "discount" | "total";
@@ -44,12 +45,18 @@ export function lineIssueFingerprint(
             : [line.description, line.itemId, line.packagingLevelId];
   return JSON.stringify([...common, ...fields]);
 }
+/**
+ * `calculated`: líneas calculadas por el servidor en el orden del formulario (ADR-053 §21: la
+ * cantidad base del aviso de stock es la del servidor; sin cálculo vigente no se avisa).
+ */
 export function collectSalesLineIssues(
   lines: SalesLineFormValues[],
   server: SalesLineIssue[] = [],
+  calculated: readonly (SalesOrderCalculatedLineDto | null)[] = [],
 ): SalesLineIssue[] {
   const issues: SalesLineIssue[] = [];
-  for (const line of lines) {
+  for (const [index, line] of lines.entries()) {
+    const quantityInBaseUom = lineBaseQuantity(line, calculated[index]?.quantityInBaseUom);
     const parsed = salesLineSchema.safeParse(line);
     if (!parsed.success)
       for (const issue of parsed.error.issues) {
@@ -68,13 +75,13 @@ export function collectSalesLineIssues(
         column: "stock",
         message: "Seleccione la bodega de despacho.",
       });
-    if (lineExceedsStock(line))
+    if (lineExceedsStock(line, quantityInBaseUom))
       issues.push({
         key: line._key,
         field: "stock",
         column: "stock",
         message: "Stock insuficiente",
-        detail: `Disponible: ${line._stockQty} · Solicitado: ${lineQuantityInBaseUom(line)} ${line.baseUomCode ?? "UDS"}`,
+        detail: `Disponible: ${line._stockQty} · Solicitado: ${quantityInBaseUom} ${line.baseUomCode ?? "UDS"}`,
       });
     for (const issue of server)
       if (

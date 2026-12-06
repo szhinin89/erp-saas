@@ -122,6 +122,24 @@ export function roundToDecimals(value: number, decimals: number): number {
 export type DecimalText = string;
 
 /**
+ * ADR-053 §21 — comparación exacta de valores numéricos o de texto exacto (cantidades en unidad base,
+ * existencias): -1, 0 o 1, sin pasar el texto por un número binario.
+ */
+export function compareDecimal(a: number | DecimalText, b: number | DecimalText): -1 | 0 | 1 {
+  return new Decimal(a).comparedTo(b) as -1 | 0 | 1;
+}
+
+/** ADR-053 §21 — valor absoluto exacto (p. ej. una salida de Kardex presentada sin signo). */
+export function absDecimal(value: number | DecimalText): DecimalText {
+  return new Decimal(value).abs().toFixed();
+}
+
+/** ADR-053 §21 — suma exacta de valores de texto exacto; el resultado es texto exacto. */
+export function sumDecimals(values: readonly (number | DecimalText)[]): DecimalText {
+  return values.reduce<Decimal>((sum, v) => sum.plus(v), new Decimal(0)).toFixed();
+}
+
+/**
  * ZH-DESIGN-SYSTEM-PRECISION-02A: ÚNICO motor de formato numérico de presentación. Redondea con
  * Decimal.js ROUND_HALF_UP (= backend MidpointRounding.AwayFromZero, incluidos los empates) y
  * devuelve punto decimal sin agrupación — el estándar del proyecto.
@@ -156,15 +174,31 @@ export function formatDecimalRangeDisplay(
 }
 
 /**
+ * Regla única de presentación de una semántica (la usan `ZHMoneyValue`/`ZHNumberValue` y
+ * `usePrecisionFormatter`): exacta (`minimumDecimals` < `decimals`) → sus decimales significativos
+ * entre ambos; fija → `decimals`.
+ */
+export function formatSemanticDecimalDisplay(
+  value: number | DecimalText,
+  decimals: number,
+  minimumDecimals: number,
+  locale?: string,
+): string {
+  return minimumDecimals < decimals
+    ? formatDecimalRangeDisplay(value, minimumDecimals, decimals, locale)
+    : formatDecimalDisplay(value, decimals, locale);
+}
+
+/**
  * Representación con la escala YA RESUELTA por la arquitectura (ZH-DESIGN-SYSTEM-PRECISION-06):
  * `usePrecisionDecimals(kind)` en React. Sin default: no existe forma sin escala.
  */
-export function formatMoney(value: number, decimals: number): string {
+export function formatMoney(value: number | DecimalText, decimals: number): string {
   return formatDecimalDisplay(value, decimals);
 }
 
 /** Igual que `formatMoney`, con símbolo (default `$`). La escala es obligatoria. */
-export function formatMoneyWithSymbol(value: number, decimals: number, symbol = "$"): string {
+export function formatMoneyWithSymbol(value: number | DecimalText, decimals: number, symbol = "$"): string {
   return `${symbol}${formatMoney(value, decimals)}`;
 }
 

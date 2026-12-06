@@ -301,7 +301,9 @@ export function StockAdjustmentFormPage() {
                     {isExecuted
                       ? formatMoney(ctx.executedTotalCost, totalCostDecimals)
                       : ctx.movementType === "Ingreso"
-                        ? formatMoney(ctx.estimatedTotalCost, totalCostDecimals)
+                        ? ctx.estimatedTotalCost === null
+                          ? "—"
+                          : formatMoney(ctx.estimatedTotalCost, totalCostDecimals)
                         : t(
                             "inventory.adjustments.summary.costResolvedOnExecute",
                             "Se calcula al ejecutar",

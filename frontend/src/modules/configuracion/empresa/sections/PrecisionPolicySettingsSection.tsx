@@ -373,6 +373,7 @@ function PrecisionPolicyForm({
 /** Precisiones internas del sistema (no editables): cada valor sale de su campo publicado por backend. */
 const SYSTEM_PRECISION_ROWS = [
   { key: "exact", field: "exactAmountDecimals" },
+  { key: "baseQuantity", field: "baseQuantityDecimals" },
   { key: "money", field: "moneyDecimals" },
   { key: "tax", field: "taxDecimals" },
   { key: "fiscalPercentage", field: "fiscalPercentageDecimals" },

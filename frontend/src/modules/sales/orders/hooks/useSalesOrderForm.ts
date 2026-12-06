@@ -1,10 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type BaseSyntheticEvent } from "react";
 import { useForm, type Path, type UseFormSetError } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useI18n } from "../../../../i18n/i18n";
-import { usePrecisionDecimals } from "../../../../hooks/usePrecisionPolicy";
 import { message } from "../../../../lib/messages";
-import { roundToDecimals } from "../../../../lib/sanitizers";
 import { useClientRequestId } from "../../../../lib/idempotency/useClientRequestId";
 import { useActiveBranchStore } from "../../../../store/activeBranchStore";
 import { applyServerErrors } from "../../../lib/validationErrors";
@@ -19,7 +17,7 @@ import {
 } from "../../../masterData/facades/paymentTermLookupFacade";
 import { businessPartnerLookupFacade } from "../../../masterData/facades/businessPartnerLookupFacade";
 import type { InvoiceItemSearchResultDto } from "../../api/invoiceItemSearchService";
-import { resolveDefaultLinePresentation } from "../../utils/salesCalc";
+import { resolveDefaultLinePresentation, resolveLinePresentationChange } from "../../utils/salesCalc";
 import { salesOrderService, type SalesOrderDto } from "../api/salesOrderService";
 import {
   buildSalesOrderSchema,
@@ -52,8 +50,40 @@ export function useSalesOrderForm(orderId: string | null, onSaved: (order: Sales
   const [catalogError, setCatalogError] = useState("");
   const [searchWarehouseId, setSearchWarehouseId] = useState("");
   const busy = useRef(false);
+  const priceRequests = useRef(0);
+  const [resolvingPrices, setResolvingPrices] = useState(false);
+  const trackPrice = useCallback((delta: number) => {
+    priceRequests.current += delta;
+    setResolvingPrices(priceRequests.current > 0);
+  }, []);
+
+  const changePresentation = useCallback(async (index: number, packagingLevelId: string) => {
+    if (priceRequests.current > 0 || busy.current) return;
+    const line = getValues(`lines.${index}`);
+    const snapshot = JSON.stringify(line);
+    const customerId = getValues("customerId");
+    trackPrice(1);
+    try {
+      const pricing = await salesOrderService.itemPricing(
+        line.itemId, customerId || undefined, packagingLevelId || null,
+        Number(line.unitPrice), line.packagingLevelId,
+      );
+      if (getValues("customerId") !== customerId
+        || JSON.stringify(getValues(`lines.${index}`)) !== snapshot) return;
+      const change = resolveLinePresentationChange(
+        packagingLevelId,
+        line.packagingLevels.map((p) => ({ ...p, barcode: null, isBaseUnit: false })),
+        line.baseUomCode,
+      );
+      setValue(`lines.${index}`, { ...line, ...change, unitPrice: pricing.presentationUnitPrice },
+        { shouldDirty: true, shouldValidate: true });
+    } catch (err: unknown) {
+      message.error(formatApiRequestError(err, { generic: t("sales.orders.form.priceError") }));
+    } finally {
+      trackPrice(-1);
+    }
+  }, [getValues, setValue, t, trackPrice]);
   const clientRequest = useClientRequestId();
-  const priceDecimals = usePrecisionDecimals("salesUnitPrice");
 
   // Bodegas y condiciones de pago conservan sus propios permisos: se avisa si faltan.
   useEffect(() => {
@@ -125,11 +155,17 @@ export function useSalesOrderForm(orderId: string | null, onSaved: (order: Sales
         message.error(t("sales.orders.form.selectWarehouseFirst"));
         return;
       }
+      if (busy.current) return;
+      const customerId = getValues("customerId");
+      const presentation = resolveDefaultLinePresentation(item);
       let pricing;
+      trackPrice(1);
       try {
+        // ADR-053 §21 — el precio de la presentación lo calcula el servidor.
         pricing = await salesOrderService.itemPricing(
           item.id,
-          getValues("customerId") || undefined,
+          customerId || undefined,
+          presentation.packagingLevelId,
         );
       } catch (err: unknown) {
         message.error(
@@ -137,8 +173,10 @@ export function useSalesOrderForm(orderId: string | null, onSaved: (order: Sales
             formatApiRequestError(err, { generic: t("sales.orders.form.priceError") }),
         );
         return;
+      } finally {
+        trackPrice(-1);
       }
-      const presentation = resolveDefaultLinePresentation(item);
+      if (getValues("customerId") !== customerId) return;
       setValue(
         "lines",
         [
@@ -156,12 +194,8 @@ export function useSalesOrderForm(orderId: string | null, onSaved: (order: Sales
             baseUomCode: item.baseUomCode,
             baseUomLabel: item.uomAbbrev,
             conversionFactor: presentation.conversionFactor,
-            baseUnitPrice: pricing.unitPrice,
             quantity: 1,
-            unitPrice: roundToDecimals(
-              pricing.unitPrice * presentation.conversionFactor,
-              priceDecimals,
-            ),
+            unitPrice: pricing.presentationUnitPrice,
             discountPct: 0,
             notes: "",
           },
@@ -169,11 +203,11 @@ export function useSalesOrderForm(orderId: string | null, onSaved: (order: Sales
         { shouldDirty: true, shouldValidate: form.formState.isSubmitted },
       );
     },
-    [form.formState.isSubmitted, getValues, priceDecimals, searchWarehouseId, setValue, t],
+    [form.formState.isSubmitted, getValues, searchWarehouseId, setValue, t, trackPrice],
   );
 
-  const submit = handleSubmit(async (values) => {
-    if (busy.current) return;
+  const submitValidated = handleSubmit(async (values) => {
+    if (busy.current || priceRequests.current > 0) return;
     busy.current = true;
     setSaving(true);
     setSubmitError("");
@@ -208,6 +242,14 @@ export function useSalesOrderForm(orderId: string | null, onSaved: (order: Sales
     }
   });
 
+  const submit = useCallback((event?: BaseSyntheticEvent) => {
+    if (priceRequests.current > 0 || busy.current) {
+      event?.preventDefault();
+      return Promise.resolve();
+    }
+    return submitValidated(event);
+  }, [submitValidated]);
+
   // Los datos ya registrados en el pedido siguen disponibles aunque el catálogo no los incluya o
   // no esté permitido; el servidor vuelve a validarlos al guardar.
   const paymentTermOptions = useMemo(() => {
@@ -235,6 +277,8 @@ export function useSalesOrderForm(orderId: string | null, onSaved: (order: Sales
       loadError,
       submitError,
       saving,
+      resolvingPrices,
+      changePresentation,
       warehouseOptions,
       paymentTermOptions,
       catalogError,
@@ -252,6 +296,8 @@ export function useSalesOrderForm(orderId: string | null, onSaved: (order: Sales
       loadError,
       submitError,
       saving,
+      resolvingPrices,
+      changePresentation,
       warehouseOptions,
       paymentTermOptions,
       catalogError,

@@ -103,7 +103,7 @@ public sealed class StockApiSurfaceSnapshotTests : IAsyncLifetime
             .OrderBy(l => l, StringComparer.Ordinal)
             .ToList();
 
-        endpoints.Should().HaveCount(14); // POST costs/retry retirado en ACCOUNTING-CONTINUITY-05
+        endpoints.Should().HaveCount(15); // POST costs/retry retirado en ACCOUNTING-CONTINUITY-05; POST adjustments/lines/preview (ADR-053 §21)
         MatchSnapshot("stock-routes.txt", string.Join("\n", endpoints) + "\n");
     }
 

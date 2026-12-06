@@ -34,6 +34,9 @@ function previewItem(
     oldSelectionSource: null,
     newSelectionSource: null,
     newDiscountDescription: null,
+    // ADR-053 §21 — doble del servidor: sin presentación, el precio de la línea es el resuelto.
+    packagingLevelId: null,
+    newPresentationUnitPrice: overrides.newResolvedPrice ?? 0,
     ...overrides,
   };
 }
@@ -52,10 +55,10 @@ const ITEM_A = "item-a";
 const ITEM_B = "item-b";
 
 describe("SALES-CUSTOMER-REPRICE-METADATA-06C2A — mapResolvedPricingToLineFields", () => {
-  it("_pvp/_basePrice quedan SIN escalar por conversionFactor; unitPrice SÍ se escala", () => {
-    const fields = mapResolvedPricingToLineFields(12, 15, "Lista Mayorista", "Descuento 20%", 6, "list-1");
+  it("_pvp/_basePrice en unidad base; unitPrice es el precio de la presentación del servidor", () => {
+    const fields = mapResolvedPricingToLineFields(12, 15, "Lista Mayorista", "Descuento 20%", 72, "list-1");
 
-    expect(fields.unitPrice).toBe(72); // 12 * 6
+    expect(fields.unitPrice).toBe(72); // precio de la presentación x6 calculado por el servidor
     expect(fields._pvp).toBe(12);
     expect(fields._basePrice).toBe(15);
     expect(fields._priceListName).toBe("Lista Mayorista");
@@ -239,14 +242,15 @@ describe("SALES-CUSTOMER-REPRICE-METADATA-SYNC-06C2B — buildRepricingPlan", ()
     expect(plan.metadataOnlyRows).toHaveLength(1);
   });
 
-  it("conversionFactor sigue correcto tanto para priceChanged como para metadataOnly", () => {
+  // ADR-053 §21 — el precio de la presentación lo entrega el servidor por línea (ítem + presentación).
+  it("usa el precio de la presentación de la línea que calcula el servidor (priceChanged y metadataOnly)", () => {
     const lines: RepricingLineInput[] = [
       {
         key: 1,
         itemId: ITEM_A,
         description: "Caja x6",
-        unitPrice: 72, // 12 * 6, ya facturado en la presentación
-        conversionFactor: 6,
+        unitPrice: 72, // precio de la presentación x6 ya facturado
+        packagingLevelId: "pack-6",
         _pvp: 12,
         _basePrice: 12,
         _priceListName: "Lista A",
@@ -258,7 +262,7 @@ describe("SALES-CUSTOMER-REPRICE-METADATA-SYNC-06C2B — buildRepricingPlan", ()
     // escalado correctamente en el fields interno (aunque no se aplique).
     const sameFinalPrice = buildRepricingPlan(
       lines,
-      [previewItem({ itemId: ITEM_A, newResolvedPrice: 12, newBasePrice: 12, newPriceListName: "Lista B" })],
+      [previewItem({ itemId: ITEM_A, packagingLevelId: "pack-6", newResolvedPrice: 12, newPresentationUnitPrice: 72, newBasePrice: 12, newPriceListName: "Lista B" })],
       2,
     );
     expect(sameFinalPrice.priceChangedRows).toHaveLength(0);
@@ -267,11 +271,11 @@ describe("SALES-CUSTOMER-REPRICE-METADATA-SYNC-06C2B — buildRepricingPlan", ()
     // Precio base distinto (10 en vez de 12) → sí cambia el facturado, escalado por 6.
     const differentPrice = buildRepricingPlan(
       lines,
-      [previewItem({ itemId: ITEM_A, newResolvedPrice: 10, newBasePrice: 10, newPriceListName: "Lista B" })],
+      [previewItem({ itemId: ITEM_A, packagingLevelId: "pack-6", newResolvedPrice: 10, newPresentationUnitPrice: 60, newBasePrice: 10, newPriceListName: "Lista B" })],
       2,
     );
     expect(differentPrice.priceChangedRows).toHaveLength(1);
-    expect(differentPrice.priceChangedRows[0].fields.unitPrice).toBe(60); // 10 * 6
+    expect(differentPrice.priceChangedRows[0].fields.unitPrice).toBe(60); // precio x6 del servidor
     expect(differentPrice.priceChangedRows[0].fields._pvp).toBe(10); // sin escalar
   });
 });
@@ -305,7 +309,7 @@ describe("SALES-CUSTOMER-REPRICE-METADATA-SYNC-06C2B — applyRepricingPlanToLin
         _isManualPrice: true,
       },
     ];
-    const fields = mapResolvedPricingToLineFields(70, 100, "Lista Mayorista", "Descuento 30%", 1, "list-1");
+    const fields = mapResolvedPricingToLineFields(70, 100, "Lista Mayorista", "Descuento 30%", 70, "list-1");
     const plan: RepricingPlan = {
       priceChangedRows: [{ key: 1, itemId: ITEM_A, description: "Producto A", currentUnitPrice: 90, fields }],
       metadataOnlyRows: [],

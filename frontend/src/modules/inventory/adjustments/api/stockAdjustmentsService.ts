@@ -1,7 +1,9 @@
 import { apiGet, apiPost, apiPut } from "../../../lib/apiEnvelope";
 import type {
+  CreateStockAdjustmentLineInput,
   CreateStockAdjustmentRequest,
   StockAdjustmentDto,
+  StockAdjustmentLineDto,
   StockAdjustmentListFilters,
   StockAdjustmentPagedResult,
   UpdateStockAdjustmentRequest,
@@ -36,6 +38,13 @@ export const stockAdjustmentsService = {
 
   create: (payload: CreateStockAdjustmentRequest) =>
     apiPost<StockAdjustmentDto>(BASE, payload),
+
+  /**
+   * ADR-053 §21 — líneas calculadas sin guardar (misma resolución que el guardado): cantidad base
+   * exacta y costo total de cada línea. Fuente de la vista previa del formulario.
+   */
+  previewLines: (lines: CreateStockAdjustmentLineInput[]) =>
+    apiPost<StockAdjustmentLineDto[]>(`${BASE}/lines/preview`, { lines }),
 
   update: (id: string, payload: UpdateStockAdjustmentRequest) =>
     apiPut<StockAdjustmentDto>(`${BASE}/${id}`, payload),

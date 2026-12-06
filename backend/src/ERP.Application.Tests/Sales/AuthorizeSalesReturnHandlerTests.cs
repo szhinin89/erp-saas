@@ -842,8 +842,7 @@ public sealed class AuthorizeSalesReturnHandlerTests
                 lines[0],
                 invoice.DeclaredBalance(lines[0]),
                 returned,
-                1m,
-                SalesTestFiscalScale.Maximum.QuantityDecimals
+                1m
             ),
             UserId
         );

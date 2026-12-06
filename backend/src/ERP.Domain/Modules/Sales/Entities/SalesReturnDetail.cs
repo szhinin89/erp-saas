@@ -164,8 +164,7 @@ public sealed class SalesReturnDetail : IMustHaveTenant
         SalesInvoiceDetail originalLine,
         FiscalLineBalance originalDeclared,
         FiscalLineBalance alreadyReturned,
-        decimal quantity,
-        int quantityDecimals
+        decimal quantity
     )
     {
         ArgumentNullException.ThrowIfNull(originalLine);
@@ -194,11 +193,9 @@ public sealed class SalesReturnDetail : IMustHaveTenant
             UomCode = originalLine.UomCode,
             BaseUomCode = originalLine.BaseUomCode,
             ConversionFactor = originalLine.ConversionFactor,
-            // ERP-PRECISION-OPERATIONAL-05B: ver SalesInvoiceDetail.Create.
-            QuantityInBaseUom = Math.Round(
-                quantity * originalLine.ConversionFactor,
-                quantityDecimals,
-                MidpointRounding.AwayFromZero
+            QuantityInBaseUom = BaseUnitQuantity.FromPresentation(
+                quantity,
+                originalLine.ConversionFactor
             ),
             Quantity = quantity,
             UnitPrice = originalLine.UnitPrice,

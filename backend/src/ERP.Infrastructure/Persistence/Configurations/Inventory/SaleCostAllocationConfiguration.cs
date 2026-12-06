@@ -1,3 +1,4 @@
+using ERP.Domain.Common;
 using ERP.Domain.Modules.Inventory.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -13,8 +14,8 @@ public sealed class SaleCostAllocationConfiguration : IEntityTypeConfiguration<S
         b.HasIndex(x => new { x.ObligationId, x.OriginMovementId }).IsUnique();
         b.HasIndex(x => new { x.TenantId, x.CompanyId, x.InvoiceId });
         b.Property(x => x.Kind).HasMaxLength(20);
-        b.Property(x => x.PendingQuantity).HasColumnType("numeric(20,6)");
-        b.Property(x => x.ResolvedQuantity).HasColumnType("numeric(20,6)");
+        b.Property(x => x.PendingQuantity).HasColumnType(BaseUnitQuantity.ColumnType);
+        b.Property(x => x.ResolvedQuantity).HasColumnType(BaseUnitQuantity.ColumnType);
         b.Property(x => x.PreviousUnitCost).HasColumnType("numeric(22,10)");
         b.Property(x => x.ActualUnitCost).HasColumnType("numeric(22,10)");
         b.Property(x => x.CogsAdjustment).HasColumnType("numeric(22,10)");

@@ -26,7 +26,7 @@ export const xml: PurchaseDraftLineDto = {
   uomCode: "UNIT",
   baseUomCode: "UNIT",
   conversionFactor: 1,
-  quantityInBaseUom: 1,
+  quantityInBaseUom: "1",
   taxes: [
     { purchaseReceptionLineTaxId: "tax-vat", taxCode: "2", taxRateCode: "4", tarifa: 15, taxableBase: 10, taxAmount: 1.5 },
     { purchaseReceptionLineTaxId: "tax-ice", taxCode: "3", taxRateCode: "3011", tarifa: 4, taxableBase: 10, taxAmount: 0.4 },

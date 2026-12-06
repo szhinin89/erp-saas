@@ -38,6 +38,9 @@ public interface IItemRepository
         CancellationToken cancellationToken = default
     );
 
+    /// <summary>Presentaciones e impuestos para pricing de venta.</summary>
+    Task<Item?> GetByIdForSalesPricingAsync(Guid id, Guid tenantId, CancellationToken cancellationToken = default);
+
     /// <summary>Carga ligera en batch (una sola query, sin N+1) — para read-models que necesitan varios ítems por Id.</summary>
     Task<IReadOnlyList<Item>> GetByIdsLightAsync(
         IReadOnlyCollection<Guid> ids,

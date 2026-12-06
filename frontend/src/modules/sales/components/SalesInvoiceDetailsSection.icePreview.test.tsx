@@ -50,6 +50,7 @@ function amounts(container: HTMLElement) {
 
 const serverLine: SalesOrderCalculatedLineDto = {
   discountAmount: "0",
+  quantityInBaseUom: "1",
   taxableBase: "100",
   taxInclusiveTotal: "126.5",
   taxes: [

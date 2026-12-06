@@ -1,3 +1,5 @@
+using ERP.Application.Common;
+
 namespace ERP.Application.Modules.Purchases.PurchaseReception.DTOs;
 
 /// <summary>
@@ -31,7 +33,7 @@ public sealed record PurchaseDraftLineDto(
     string UomCode,
     string BaseUomCode,
     decimal ConversionFactor,
-    decimal QuantityInBaseUom,
+    ExactDecimal QuantityInBaseUom,
     // FLOW-READY-02F.1 — snapshot fiel de todo impuesto del XML (IVA/ICE/IRBPNR), para que la vista
     // previa "Producto recibido (XML)" del formulario de compra pueda mostrarlos sin adivinar.
     List<PurchaseDraftLineTaxDto> Taxes,

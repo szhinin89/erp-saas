@@ -58,7 +58,7 @@ function renderSection(lines: SalesLineFormValues[]) {
 describe("SalesInvoiceDetailsSection — advertencia de stock por línea", () => {
   it("muestra advertencia cuando la cantidad solicitada supera el stock disponible", () => {
     renderSection([
-      baseLine({ quantity: 5, _stockQty: 0 }),
+      baseLine({ quantity: 5, _stockQty: "0" }),
     ]);
 
     expect(screen.getByText(/Cantidad excede stock/i)).not.toBeNull();
@@ -66,7 +66,7 @@ describe("SalesInvoiceDetailsSection — advertencia de stock por línea", () =>
   });
 
   it("no muestra advertencia cuando la cantidad no supera el stock disponible", () => {
-    renderSection([baseLine({ quantity: 1, _stockQty: 10 })]);
+    renderSection([baseLine({ quantity: 1, _stockQty: "10" })]);
 
     expect(screen.queryByText(/Cantidad excede stock/i)).toBeNull();
     expect(screen.queryByText(/Disponible:.*Solicitado:/i)).toBeNull();

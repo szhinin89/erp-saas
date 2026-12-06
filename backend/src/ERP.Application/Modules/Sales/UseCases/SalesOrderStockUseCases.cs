@@ -2,6 +2,7 @@ using ERP.Application.Common;
 using ERP.Application.Modules.Companies;
 using ERP.Application.Modules.Sales.DTOs;
 using ERP.Application.Modules.Sales.Services;
+using ERP.Domain.Common;
 using ERP.Domain.Modules.Inventory.Interfaces;
 using ERP.Domain.Modules.Items.Interfaces;
 using FluentValidation;
@@ -61,15 +62,13 @@ public sealed class GetSalesOrderStockHandler(
         var precision = await precisionPolicy.GetEffectiveAsync(ct);
         var result = new List<SalesOrderStockLineDto>(query.Lines.Count);
         foreach (var line in query.Lines)
-            result.Add(await ResolveAsync(line, precision.QuantityDecimals,
-                precision.ConversionFactorDecimals, ct));
+            result.Add(await ResolveAsync(line, precision.QuantityDecimals, ct));
         return Result<IReadOnlyList<SalesOrderStockLineDto>>.Success(result);
     }
 
     private async Task<SalesOrderStockLineDto> ResolveAsync(
         SalesOrderStockLineInput line,
         int quantityDecimals,
-        int factorDecimals,
         CancellationToken ct
     )
     {
@@ -88,22 +87,17 @@ public sealed class GetSalesOrderStockHandler(
         );
         if (error is not null)
             return SalesOrderStockLineDto.Without(SalesOrderStockLineDto.Unavailable);
-        var factor = Math.Round(
-            packaging!.ConversionFactor,
-            factorDecimals,
-            MidpointRounding.AwayFromZero
-        );
-        if (factor <= 0m)
-            return SalesOrderStockLineDto.Without(SalesOrderStockLineDto.Unavailable);
 
         // Sin registro de existencias para el ítem en la bodega, la existencia oficial es cero.
         var records = await stock.GetStockByWarehouseAsync(tenant.TenantId, warehouseId, item.Id, ct);
         var available = records.Sum(s => s.AvailableQuantity);
-        var scale = (decimal)Math.Pow(10, quantityDecimals);
         return new SalesOrderStockLineDto(
             SalesOrderStockLineDto.Available,
-            // Hacia abajo: nunca se muestra una presentación que no está completa.
-            Math.Floor(available / factor * scale) / scale,
+            BaseUnitQuantity.CompletePresentations(
+                available,
+                packaging!.ConversionFactor,
+                quantityDecimals
+            ),
             packaging.UomCode,
             available,
             packaging.BaseUomCode

@@ -8,6 +8,7 @@ import {
   type PrecisionKind,
   type PrecisionPolicy,
 } from "../lib/config/precisionPolicy.config";
+import { formatSemanticDecimalDisplay, type DecimalText } from "../lib/sanitizers";
 
 /**
  * ZH-DESIGN-SYSTEM-PRECISION-01D: adaptador React ÚNICO de la PrecisionPolicy. Observa el snapshot
@@ -32,4 +33,15 @@ export function usePrecisionDecimals(kind: PrecisionKind): number {
 /** Decimales mínimos de presentación de `kind` — vía `resolvePrecisionMinimumDecimals`. */
 export function usePrecisionMinimumDecimals(kind: PrecisionKind): number {
   return resolvePrecisionMinimumDecimals(usePrecisionPolicy(), kind);
+}
+
+/**
+ * Texto de un valor con la semántica `kind` (misma regla que `ZHNumberValue`), para contextos que
+ * exigen texto (KPI, campos de detalle). Acepta texto exacto (`ExactDecimal`).
+ */
+export function usePrecisionFormatter(kind: PrecisionKind): (value: number | DecimalText) => string {
+  const policy = usePrecisionPolicy();
+  const decimals = resolvePrecisionDecimals(policy, kind);
+  const minimumDecimals = resolvePrecisionMinimumDecimals(policy, kind);
+  return (value) => formatSemanticDecimalDisplay(value, decimals, minimumDecimals);
 }

@@ -13,7 +13,6 @@ public static class PurchaseXmlOriginPackagingResolver
     public static (Guid? LevelId, decimal? Factor, string? Error) Resolve(
         Item? item,
         PurchaseLineInput line,
-        int conversionFactorDecimals,
         (Guid LevelId, decimal Factor)? previous
     )
     {
@@ -32,17 +31,6 @@ public static class PurchaseXmlOriginPackagingResolver
                 null,
                 $"Línea '{line.Description}': la presentación de origen XML no pertenece al ítem."
             );
-        var factor = Math.Round(
-            level.BaseQuantity,
-            conversionFactorDecimals,
-            MidpointRounding.AwayFromZero
-        );
-        if (factor <= 0m)
-            return (
-                null,
-                null,
-                $"Línea '{line.Description}': el factor de la presentación de origen XML no es representable con {conversionFactorDecimals} decimales."
-            );
-        return (levelId, factor, null);
+        return (levelId, level.BaseQuantity, null);
     }
 }

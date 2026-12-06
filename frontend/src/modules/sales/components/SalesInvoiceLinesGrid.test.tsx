@@ -38,7 +38,7 @@ function baseLine(
     _sku: "15865",
     _name: "CLUB 850CC RB CAJA X12",
     _pvp: 26,
-    _stockQty: 5,
+    _stockQty: "5",
     _stockWarehouse: "Bodega Principal",
     _participatesInInventory: true,
     ...overrides,

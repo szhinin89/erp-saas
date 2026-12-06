@@ -3,6 +3,7 @@ using ERP.Application.Common.Persistence;
 using ERP.Application.Modules.Companies;
 using ERP.Application.Modules.Companies.UseCases.PrecisionPolicy;
 using ERP.Application.Modules.Purchases.DTOs;
+using ERP.Application.Modules.Purchases.LinePreview;
 using ERP.Application.Modules.Purchases.PurchaseReception.DTOs;
 using ERP.Application.Modules.Purchases.PurchaseReception.PurchaseDraft;
 using ERP.Application.Modules.Purchases.Services;
@@ -911,36 +912,6 @@ public sealed class CreatePurchaseDraftHandler
                     if (packagingResult.Error is not null)
                         return new(null!, packagingResult.Error);
                     packaging = packagingResult.Packaging!;
-                    packaging = packaging with
-                    {
-                        ConversionFactor = Math.Round(
-                            packaging.ConversionFactor,
-                            precision.ConversionFactorDecimals,
-                            MidpointRounding.AwayFromZero
-                        ),
-                    };
-                    if (packaging.ConversionFactor <= 0m)
-                        return new(
-                            null!,
-                            Result<PurchaseInvoiceDto>.ValidationFailure(
-                                $"Línea '{l.Description}': el factor de conversión de la presentación no es representable con {precision.ConversionFactorDecimals} decimales."
-                            )
-                        );
-                    packaging = packaging with
-                    {
-                        ConversionFactor = Math.Round(
-                            packaging.ConversionFactor,
-                            precision.ConversionFactorDecimals,
-                            MidpointRounding.AwayFromZero
-                        ),
-                    };
-                    if (packaging.ConversionFactor <= 0m)
-                        return new(
-                            null!,
-                            Result<PurchaseInvoiceDto>.ValidationFailure(
-                                $"Línea '{l.Description}': el factor de conversión de la presentación no es representable con {precision.ConversionFactorDecimals} decimales."
-                            )
-                        );
 
                     if (string.IsNullOrWhiteSpace(vatCode))
                         vatCode = item.TaxConfig.PurchaseVatCode ?? vatCode;
@@ -1009,14 +980,12 @@ public sealed class CreatePurchaseDraftHandler
                 purchaseReceptionLineId: l.PurchaseReceptionLineId,
                 baseUomCode: packaging.BaseUomCode,
                 packagingLevelId: packaging.PackagingLevelId,
-                quantityDecimals: precision.QuantityDecimals,
                 unitCostDecimals: precision.UnitCostDecimals,
                 exactDiscountAmount: normalizedLine.ExactDiscountAmount
             );
             var xmlOrigin = PurchaseXmlOriginPackagingResolver.Resolve(
                 lineItem,
                 l,
-                precision.ConversionFactorDecimals,
                 previous: null
             );
             if (xmlOrigin.Error is not null)
@@ -1367,20 +1336,6 @@ public sealed class UpdatePurchaseDraftHandler
                     if (packagingResult.Error is not null)
                         return packagingResult.Error;
                     packaging = packagingResult.Packaging!;
-                    packaging = packaging with
-                    {
-                        ConversionFactor = Math.Round(
-                            packaging.ConversionFactor,
-                            precision.ConversionFactorDecimals,
-                            MidpointRounding.AwayFromZero
-                        ),
-                    };
-                    if (packaging.ConversionFactor <= 0m)
-                        return (
-                            Result<PurchaseInvoiceDto>.ValidationFailure(
-                                $"Línea '{l.Description}': el factor de conversión de la presentación no es representable con {precision.ConversionFactorDecimals} decimales."
-                            )
-                        );
 
                     if (string.IsNullOrWhiteSpace(vatCode))
                         vatCode = item.TaxConfig.PurchaseVatCode ?? vatCode;
@@ -1446,7 +1401,6 @@ public sealed class UpdatePurchaseDraftHandler
                 purchaseReceptionLineId: l.PurchaseReceptionLineId,
                 baseUomCode: packaging.BaseUomCode,
                 packagingLevelId: packaging.PackagingLevelId,
-                quantityDecimals: precision.QuantityDecimals,
                 unitCostDecimals: precision.UnitCostDecimals,
                 exactDiscountAmount: normalizedLine.ExactDiscountAmount,
                 id: l.LineId
@@ -1454,7 +1408,6 @@ public sealed class UpdatePurchaseDraftHandler
             var xmlOrigin = PurchaseXmlOriginPackagingResolver.Resolve(
                 lineItem,
                 l,
-                precision.ConversionFactorDecimals,
                 l.PurchaseReceptionLineId is { } receptionLineId
                 && previousXmlOrigins.TryGetValue(receptionLineId, out var previousOrigin)
                     ? previousOrigin
@@ -1960,11 +1913,7 @@ file static class PurchaseLineNormalizer
         var unitPrice =
             original is not null && original.UnitPrice == line.UnitPrice
                 ? line.UnitPrice
-                : Math.Round(
-                    line.UnitPrice,
-                    precision.PurchaseUnitPriceDecimals,
-                    MidpointRounding.AwayFromZero
-                );
+                : PurchaseUnitPriceScale.Normalize(line.UnitPrice, precision.PurchaseUnitPriceDecimals);
 
         var xmlDiscountUnchanged =
             original is not null

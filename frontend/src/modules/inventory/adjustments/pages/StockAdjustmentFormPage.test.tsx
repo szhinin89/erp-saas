@@ -39,6 +39,12 @@ vi.mock("../api/stockAdjustmentsService", () => ({
     update: vi.fn(),
     execute: vi.fn(),
     cancel: vi.fn(),
+    // ADR-053 §21 — doble del servidor: cantidad base exacta y costo de cada línea.
+    previewLines: vi.fn(async (lines: { packagingLevelId: string | null; quantity: number; unitCostBase: number | null }[]) =>
+      lines.map((l) => {
+        const base = l.quantity * (l.packagingLevelId === "pk-12" ? 12 : 1);
+        return { quantityInBaseUom: String(base), totalCost: l.unitCostBase === null ? null : base * l.unitCostBase };
+      })),
   },
 }));
 
@@ -192,9 +198,9 @@ beforeEach(() => {
       id: "s1",
       itemId: "item-1",
       warehouseId: "wh-1",
-      quantity: 5,
-      reservedQuantity: 0,
-      availableQuantity: 5,
+      quantity: "5",
+      reservedQuantity: "0",
+      availableQuantity: "5",
       totalStockValue: 10,
       averageCost: 2,
       lastUpdatedAt: "2026-08-01T00:00:00Z",
@@ -379,15 +385,13 @@ describe("StockAdjustmentFormPage — creación", () => {
     await addProductLine();
 
     // Sin presentación: 1 unidad base.
-    expect(screen.getByText(/Equivale a 1.0000 unidades base/)).toBeTruthy();
+    await waitFor(() => expect(document.body.textContent).toMatch(/Equivale a 1\.0000 unidades base/));
 
     fireEvent.change(screen.getByLabelText("Presentación Arroz 1kg"), {
       target: { value: "pk-12" },
     });
 
-    expect(
-      await screen.findByText(/Equivale a 12.0000 unidades base/),
-    ).toBeTruthy();
+    await waitFor(() => expect(document.body.textContent).toMatch(/Equivale a 12\.0000 unidades base/));
   });
 
   it("aplica al campo el error de validación del backend, sin mensaje genérico", async () => {
@@ -433,11 +437,11 @@ describe("StockAdjustmentFormPage — documento existente", () => {
             baseUomCode: "UN",
             conversionFactor: 1,
             quantity: 2,
-            quantityInBaseUom: 2,
+            quantityInBaseUom: "2",
             unitCostBase: 4,
             totalCost: 8,
-            currentStockBefore: 5,
-            currentStockAfter: 7,
+            currentStockBefore: "5",
+            currentStockAfter: "7",
             lineNotes: null,
           },
         ],

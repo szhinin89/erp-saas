@@ -83,7 +83,7 @@ public sealed class SalesOrderApiTests : IClassFixture<SalesReturnFlowFixture>
         rejected.Status.Should().Be(HttpStatusCode.UnprocessableEntity, rejected.Body);
         var line = order.GetProperty("lines")[0];
         line.GetProperty("conversionFactor").GetDecimal().Should().Be(12m);
-        line.GetProperty("quantityInBaseUom").GetDecimal().Should().Be(24m);
+        line.GetProperty("quantityInBaseUom").GetString().Should().Be("24"); // ExactDecimal (ADR-053 §21)
         line.GetProperty("uomCode").GetString().Should().Be("CAJA");
         line.GetProperty("listPrice").GetDecimal().Should().Be(120m);
     }
@@ -458,7 +458,7 @@ public sealed class SalesOrderApiTests : IClassFixture<SalesReturnFlowFixture>
         line.GetProperty("id").GetGuid().Should().Be(LineId(order, 0));
         line.GetProperty("packagingLevelId").GetGuid().Should().Be(packagingLevelId);
         line.GetProperty("conversionFactor").GetDecimal().Should().Be(12m);
-        line.GetProperty("quantityInBaseUom").GetDecimal().Should().Be(24m);
+        line.GetProperty("quantityInBaseUom").GetString().Should().Be("24"); // ExactDecimal (ADR-053 §21)
         after.GetProperty("totals").GetProperty("taxableBase").GetDecimal().Should().Be(240m);
         history[0].GetProperty("action").GetString().Should().Be("Updated");
         (await EffectsAsync()).Should().Be(before);

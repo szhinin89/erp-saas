@@ -1,6 +1,6 @@
 import { hasInvalidBreakdown } from "../utils/purchaseXmlBreakdown";
 import { z } from "zod";
-import type { PurchaseItemContextDto } from "../api/purchaseService";
+import type { PurchaseItemContextDto, PurchaseLinePreviewDto } from "../api/purchaseService";
 
 type TFunction = (key: string, fallback: string) => string;
 
@@ -44,11 +44,12 @@ export const createPurchaseLineSchema = (t: TFunction) => z.object({
   uomCode: z.string().nullable().optional(),
   baseUomCode: z.string().nullable().optional(),
   conversionFactor: z.number().optional(),
-  quantityInBaseUom: z.number().optional(),
-  // FASE 5 PURCHASE-UX — precio unitario base (antes de descuento/flete) tecleado/conservado por el
-  // usuario: autoritativo frente al precio por presentación, que siempre se deriva de él. Solo
-  // estado de formulario — no viaja en el payload (ver resolveLinePersistence).
-  baseUnitPrice: z.number().optional(),
+  // ADR-053 §21 — cantidad a registrar (unidad base) y precio base (precio ÷ divisor) autoritativos,
+  // tal como los devolvió la vista previa del servidor (texto exacto). Sin ellos, el servidor los
+  // deriva de la cantidad y el precio de la presentación. Solo estado de formulario.
+  quantityInBaseUom: z.string().optional(),
+  baseUnitPrice: z.string().optional(),
+  baseUnitPriceDivisor: z.string().optional(),
   // FASE 5 PURCHASE-UX — presentación con la que se interpreta la unidad del documento del
   // proveedor (línea XML), separada de la presentación operativa: una XML editada puede
   // persistirse en unidad base sin perder "2 CAJA = 2 × PACA x12". Solo estado de formulario.
@@ -64,6 +65,10 @@ export const createPurchaseLineSchema = (t: TFunction) => z.object({
   purchaseReceptionLineId: z.string().nullable().optional(),
   // Runtime-only context (not sent to API)
   context: z.custom<PurchaseItemContextDto>().optional(),
+  // ADR-053 §21 — vista previa del servidor y la huella de la entrada que la produjo: solo vale
+  // mientras la línea no cambie (ver currentLinePreview).
+  _preview: z.custom<PurchaseLinePreviewDto>().optional(),
+  _previewFor: z.string().optional(),
   _contextLoading: z.boolean().optional(),
   _readinessIssue: z.enum(["SUPPLIER_CODE_CONFLICT"]).optional(),
   // Detalle XML de solo lectura (Recepción Electrónica → Crear compra) — nunca se envía al API.

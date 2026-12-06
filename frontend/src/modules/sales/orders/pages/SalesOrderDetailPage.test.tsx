@@ -70,7 +70,7 @@ const ORDER: SalesOrderDto = {
       baseUomCode: "UNIT",
       conversionFactor: 1,
       quantity: 3,
-      quantityInBaseUom: 3,
+      quantityInBaseUom: "3",
       unitPrice: 20,
       discountPct: 0,
       discountAmount: "0",

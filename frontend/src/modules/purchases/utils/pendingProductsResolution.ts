@@ -447,7 +447,8 @@ export function applyResolvedReceptionLines(
       uomCode: r.uomCode,
       baseUomCode: r.baseUomCode,
       conversionFactor: r.conversionFactor,
-      quantityInBaseUom: l.quantity * r.conversionFactor,
+      // ADR-053 §21 — la cantidad base la deriva el servidor (cantidad × factor exacto).
+      quantityInBaseUom: undefined,
       // FASE 5 PURCHASE-UX — la línea sigue en la unidad del documento del proveedor (quantity sin
       // cambiar): la presentación resuelta ES la que interpreta ese documento. Sin esto el origen
       // quedaba con el de la carga (p. ej. factor 1) y "50 SIXPACK × $6 = 300 u × $1" se veía como

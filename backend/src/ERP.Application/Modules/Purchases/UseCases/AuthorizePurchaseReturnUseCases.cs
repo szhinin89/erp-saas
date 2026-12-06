@@ -5,6 +5,7 @@ using ERP.Application.Common.Persistence;
 using ERP.Application.Common.Services;
 using ERP.Application.Modules.Companies;
 using ERP.Application.Modules.Purchases.DTOs;
+using ERP.Domain.Common;
 using ERP.Domain.Modules.Inventory.Enums;
 using ERP.Domain.Modules.Inventory.Interfaces;
 using ERP.Domain.Modules.Payables.Enums;
@@ -285,16 +286,11 @@ internal sealed class AuthorizePurchaseReturnHandler
                     originalTaxes
                 );
                 // PURCHASE-RETURN-COST-FIX-01: la devolución se expresa en la unidad comercial de la
-                // factura; stock/Kardex siempre en unidad base con el factor de conversión original
-                // (mismo criterio que ConfirmPurchase/CancelPurchase).
+                // factura; stock/Kardex siempre en unidad base con el factor de conversión original.
+                // La conversión exacta (ADR-053 §21) restituye en la devolución completa, o en la
+                // suma de las parciales, exactamente las unidades base de la línea original.
                 baseQuantityByLineId[line.Id] = (
-                    line.Quantity == originalLine.Quantity
-                        ? originalLine.QuantityInBaseUom
-                        : Math.Round(
-                            line.Quantity * originalLine.ConversionFactor,
-                            quantityDecimals,
-                            MidpointRounding.AwayFromZero
-                        ),
+                    BaseUnitQuantity.FromPresentation(line.Quantity, originalLine.ConversionFactor),
                     originalLine.BaseUomCode
                 );
             }

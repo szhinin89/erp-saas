@@ -67,7 +67,9 @@ public static class SriTaxCalculator
         EnsureScaleDigits(scale);
         var n = line.LineNumber;
         EnsureScale(line.Quantity, scale.QuantityDecimals, n, "la cantidad");
-        EnsureScale(line.QuantityInBaseUom, scale.QuantityDecimals, n, "la cantidad en unidad base");
+        // ADR-053 §21 — la cantidad base es el producto exacto cantidad × factor: su escala es la de
+        // BaseUnitQuantity, no la de la cantidad capturada.
+        EnsureScale(line.QuantityInBaseUom, BaseUnitQuantity.Decimals, n, "la cantidad en unidad base");
         EnsureScale(line.UnitPrice, scale.UnitPriceDecimals, n, "el precio unitario");
         EnsureScale(line.DiscountPct, scale.PercentageDecimals, n, "el descuento");
         if (line.Quantity <= 0 || line.QuantityInBaseUom <= 0)

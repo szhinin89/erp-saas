@@ -1,4 +1,5 @@
 import { apiDelete, apiGet, apiPost, apiPut } from "../../lib/apiEnvelope";
+import type { DecimalText } from "../../../lib/sanitizers";
 
 const BASE = "/api/v1/sales/returns";
 
@@ -95,8 +96,8 @@ export interface ReturnableLineDto {
   // selector de presentación distinta.
   packagingLevelId: string | null;
   conversionFactor: number;
-  originalQuantityInBaseUom: number;
-  remainingQuantityInBaseUom: number;
+  originalQuantityInBaseUom: DecimalText;
+  remainingQuantityInBaseUom: DecimalText;
   baseUomCode: string;
 }
 

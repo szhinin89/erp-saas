@@ -53,15 +53,21 @@ public static class PrecisionPolicyDefinitions
     public const string ConversionFactorDecimals = "conversionFactorDecimals";
     public const string SettlementToleranceAmount = "settlementToleranceAmount";
 
+    /// <summary>Máximo de <see cref="QuantityDecimals"/>; lo usa la escala de cantidades base (ADR-053 §21).</summary>
+    public const int MaxQuantityDecimals = 6;
+
+    /// <summary>Máximo de <see cref="ConversionFactorDecimals"/>; lo usa la escala de cantidades base (ADR-053 §21).</summary>
+    public const int MaxConversionFactorDecimals = 10;
+
     public static IReadOnlyList<PrecisionFieldDefinition> Fields { get; } =
     [
         new(SalesUnitPriceDecimals, PrecisionFieldKind.Decimals, 2, 6, 2, 4),
         new(PurchaseUnitPriceDecimals, PrecisionFieldKind.Decimals, 2, 10, 4, 6),
-        new(QuantityDecimals, PrecisionFieldKind.Decimals, 0, 6, 4, 6),
+        new(QuantityDecimals, PrecisionFieldKind.Decimals, 0, MaxQuantityDecimals, 4, 6),
         new(PercentageDecimals, PrecisionFieldKind.Decimals, 2, 6, 2, 4),
         new(UnitCostDecimals, PrecisionFieldKind.Decimals, 2, 10, 6, 6),
         new(AverageCostDecimals, PrecisionFieldKind.Decimals, 2, 10, 6, 6),
-        new(ConversionFactorDecimals, PrecisionFieldKind.Decimals, 2, 10, 6, 8),
+        new(ConversionFactorDecimals, PrecisionFieldKind.Decimals, 2, MaxConversionFactorDecimals, 6, 8),
         new(SettlementToleranceAmount, PrecisionFieldKind.Amount, 0.00m, 0.02m, 0.01m, 0.01m),
     ];
 

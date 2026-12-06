@@ -1,5 +1,6 @@
 using ERP.Application.Common;
 using ERP.Application.Modules.Sales.DTOs;
+using ERP.Domain.Common;
 using ERP.Domain.Modules.Sales.Interfaces;
 using MediatR;
 
@@ -66,7 +67,7 @@ public sealed class GetReturnableLinesByInvoiceHandler
                     line.PackagingLevelId,
                     line.ConversionFactor,
                     line.QuantityInBaseUom,
-                    remaining * line.ConversionFactor,
+                    BaseUnitQuantity.FromPresentation(remaining, line.ConversionFactor),
                     line.BaseUomCode
                 )
             );

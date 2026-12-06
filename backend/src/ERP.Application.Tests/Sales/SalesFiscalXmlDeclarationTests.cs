@@ -139,8 +139,7 @@ public sealed class SalesFiscalXmlDeclarationTests
                     original,
                     invoice.DeclaredBalance(original),
                     returned,
-                    quantity,
-                    SalesTestFiscalScale.Maximum.QuantityDecimals
+                    quantity
                 ),
                 UserId
             );

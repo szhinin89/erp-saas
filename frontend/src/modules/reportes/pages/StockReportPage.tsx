@@ -12,6 +12,7 @@ import { ZHDataTable, type ZHDataTableColumn } from "../../../components/zh/ZHDa
 import { ZHPageNotice } from "../../../components/zh/ZHPageNotice";
 import { ZHNumberValue } from "../../../components/zh/ZHNumberValue";
 import { message } from "../../../lib/messages";
+import { sumDecimals } from "../../../lib/sanitizers";
 import { formatApiRequestError } from "../../lib/apiError";
 import {
   stockLookupFacade,
@@ -81,14 +82,14 @@ export function StockReportPage() {
   }, [companySessionVersion]);
 
   const totalValue = rows.reduce((sum, r) => sum + r.stockValue, 0);
-  const totalQuantity = rows.reduce((sum, r) => sum + r.quantity, 0);
+  const totalQuantity = sumDecimals(rows.map((r) => r.quantity));
 
   const stockColumns: ZHDataTableColumn<StockReportRowDto>[] = [
     { key: "sku", header: "SKU", cellClassName: "subtle", render: (row) => row.sku },
     { key: "product", header: "Producto", render: (row) => row.productName },
     { key: "warehouse", header: "Bodega", cellClassName: "subtle", render: (row) => row.warehouseName },
-    { key: "quantity", header: "Stock Actual", align: "right", render: (row) => <ZHNumberValue value={row.quantity} precision="quantity" /> },
-    { key: "available", header: "Disponible", align: "right", render: (row) => <ZHNumberValue value={row.availableQuantity} precision="quantity" /> },
+    { key: "quantity", header: "Stock Actual", align: "right", render: (row) => <ZHNumberValue value={row.quantity} precision="baseQuantity" /> },
+    { key: "available", header: "Disponible", align: "right", render: (row) => <ZHNumberValue value={row.availableQuantity} precision="baseQuantity" /> },
     { key: "avgCost", header: "Costo Promedio", align: "right", render: (row) => <ZHNumberValue value={row.averageCost} precision="averageCost" /> },
     { key: "stockValue", header: "Valor Inventario", align: "right", render: (row) => <ZHNumberValue value={row.stockValue} precision="money" /> },
     {
@@ -117,7 +118,7 @@ export function StockReportPage() {
           icon="functions"
           tone="secondary"
           label="Unidades Totales"
-          value={<ZHNumberValue value={totalQuantity} precision="quantity" />}
+          value={<ZHNumberValue value={totalQuantity} precision="baseQuantity" />}
         />
         <ReportKpiCard
           icon="payments"

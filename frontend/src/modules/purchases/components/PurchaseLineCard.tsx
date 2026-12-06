@@ -22,7 +22,7 @@ import { useOpenItemDetail } from "../../items/facades/itemDetailNavigationFacad
 import type { PurchaseLineFormValues } from "../schemas/purchaseInvoiceSchema";
 
 type PurchaseLineDraft = PurchaseLineFormValues;
-import { buildPurchaseLinePresentation, applyRegisteredQuantity, applyRegisteredUnitCost, headerInputKey, isUnchangedAtPrecision } from "../utils/purchaseLinePresentation";
+import { buildPurchaseLinePresentation, headerInputKey, isUnchangedAtPrecision } from "../utils/purchaseLinePresentation";
 import type { usePurchasesPage } from "../hooks/usePurchasesPage";
 import { MARGIN_BADGE_VARIANT, marginBadgeLabel, readinessActionLabel } from "../utils/purchaseLineCardLabels";
 import { buildPurchaseLineHandlers } from "../utils/purchaseLineHandlers";
@@ -152,7 +152,7 @@ export function PurchaseLineCard({
     readinessActions;
   const packagingLevels = ctxData?.packagingLevels ?? [];
   const { handlePackagingChange, handleResetToSupplierOrigin, handleProductSelect, handleUnlinkProduct } =
-    buildPurchaseLineHandlers({ line: l, ctx, vm, packagingLevels, baseUomCode: ctxData?.baseUomCode });
+    buildPurchaseLineHandlers({ line: l, ctx });
   const productName =
     ctxData?.shortName || l.description?.split(" — ")[1] || l.description;
   const detailId = `pdl-detail-${l._key}`;
@@ -320,19 +320,15 @@ export function PurchaseLineCard({
                 density="compact"
                 precision="quantity"
                 positiveOnly
-                defaultValue={vm.inventory.baseQuantityValue}
+                defaultValue={vm.inventory.baseQuantityValue ?? ""}
                 onBlur={(e) => {
-                  // FASE 5 PURCHASE-UX — cantidad a registrar (unidad base), autoritativa: se
-                  // guarda tal cual en quantityInBaseUom; la cantidad del documento se deriva.
-                  // Blur sin edición real no toca la línea (evita round-trip por la escala visible).
+                  // FASE 5 PURCHASE-UX — cantidad a registrar (unidad base), autoritativa; la
+                  // cantidad del documento la deriva el servidor (ADR-053 §21). Blur sin edición
+                  // real no toca la línea (evita round-trip por la escala visible).
                   const entered = Number(e.target.value) || 0;
-                  if (isUnchangedAtPrecision(entered, vm.inventory.baseQuantityValue, quantityDecimals))
+                  if (!(entered > 0) || isUnchangedAtPrecision(entered, vm.inventory.baseQuantityValue, quantityDecimals))
                     return;
-                  const patch = applyRegisteredQuantity(l, vm.inventory.conversionFactorValue, entered);
-                  if (!patch) return;
-                  ctx.updateLine(l._key, "quantity", patch.quantity);
-                  ctx.updateLine(l._key, "quantityInBaseUom", patch.quantityInBaseUom);
-                  ctx.updateLine(l._key, "baseUnitPrice", patch.baseUnitPrice);
+                  void ctx.applyLineOperation(l._key, { kind: "RegisteredQuantity", value: entered });
                 }}
                 disabled={lineLocked}
               />
@@ -352,7 +348,7 @@ export function PurchaseLineCard({
                   // Escala del precio de compra: es la que el backend persiste para el precio base.
                   precision="purchaseUnitPrice"
                   positiveOnly
-                  defaultValue={vm.inventory.baseUnitCostValue}
+                  defaultValue={vm.inventory.baseUnitCostValue ?? ""}
                   onBlur={(e) => {
                     // FASE 5 PURCHASE-UX — costo unitario a registrar (neto de descuento, con
                     // flete/gastos asignados), autoritativo: se despeja el precio base y el precio
@@ -360,10 +356,7 @@ export function PurchaseLineCard({
                     const entered = Number(e.target.value) || 0;
                     if (isUnchangedAtPrecision(entered, vm.inventory.baseUnitCostValue, purchasePriceDecimals))
                       return;
-                    const patch = applyRegisteredUnitCost(l, vm.inventory.conversionFactorValue, entered);
-                    if (!patch) return;
-                    ctx.updateLine(l._key, "unitPrice", patch.unitPrice);
-                    ctx.updateLine(l._key, "baseUnitPrice", patch.baseUnitPrice);
+                    void ctx.applyLineOperation(l._key, { kind: "RegisteredUnitCost", value: entered });
                   }}
                   disabled={lineLocked}
                 />

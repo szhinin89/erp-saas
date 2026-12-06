@@ -53,7 +53,6 @@ public sealed class StockAdjustmentLine : ITenantScopedEntity, ICompanyOperation
         string? lineNotes,
         short sortOrder,
         Guid stockAdjustmentId = default,
-        int quantityDecimals = FiscalPrecision.Quantity,
         int unitCostDecimals = FiscalPrecision.UnitCost
     )
     {
@@ -79,13 +78,9 @@ public sealed class StockAdjustmentLine : ITenantScopedEntity, ICompanyOperation
                 nameof(unitCostBase)
             );
 
-        // ERP-PRECISION-OPERATIONAL-05B: cantidad y costo unitario operativos según la política de la
-        // empresa (la resuelve Application). TotalCost es derivado y conserva su escala fija.
-        var quantityInBaseUom = Math.Round(
-            quantity * conversionFactor,
-            quantityDecimals,
-            MidpointRounding.AwayFromZero
-        );
+        // Cantidad base exacta (ADR-053 §21); costo unitario según la política de la empresa (la
+        // resuelve Application). TotalCost es derivado y conserva su escala fija.
+        var quantityInBaseUom = BaseUnitQuantity.FromPresentation(quantity, conversionFactor);
         unitCostBase = unitCostBase.HasValue
             ? Math.Round(unitCostBase.Value, unitCostDecimals, MidpointRounding.AwayFromZero)
             : null;

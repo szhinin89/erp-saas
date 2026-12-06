@@ -219,6 +219,7 @@
         "ERP.Infrastructure.Tests.Persistence.CashMovementDirectQueryAuditTests",
         "ERP.Infrastructure.Tests.Persistence.MasterData.BpNestedResourceOwnershipIntegrationTests",
         "ERP.Infrastructure.Tests.Persistence.RegisterSupplierCreditNoteIntegrationTests",
+        "ERP.Infrastructure.Tests.Persistence.Sales.BaseUnitQuantityPostgreSqlTests",
         "ERP.Infrastructure.Tests.Persistence.Sales.InvoiceItemSearchRepositoryTests",
         "ERP.Infrastructure.Tests.Persistence.Sales.SalesOrderPersistencePostgreSqlTests",
         "ERP.Infrastructure.Tests.Persistence.Sales.SalesReturnRepositoryTests",

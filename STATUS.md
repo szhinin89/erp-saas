@@ -34,8 +34,50 @@ Validación focalizada: `ERP.Domain.Tests` 396/396 (oráculo `BigInteger` de 20.
 escenarios con ida y vuelta por persistencia); `ERP.Application.Tests` Ventas/Comprobantes/RIDE/política 586/586;
 `ERP.Infrastructure.Tests` Ventas/contabilidad/política sobre PostgreSQL 115/115 + 28/28 tras ajustes;
 `architecture:check` 0 violaciones nuevas; guardrail PowerShell completo pendiente (falta `frontend/dist`).
-Pendiente: conciliación total declarado ↔ redondeo del total exacto (2.900/12.320), redondeo de unidades base por
-factor de conversión, aplicar la baseline a bases ya migradas (requiere autorización).
+Pendiente: conciliación total declarado ↔ redondeo del total exacto (2.900/12.320), aplicar la baseline a bases ya
+migradas (requiere autorización).
+
+**Unidades base exactas (2026-12-04, sin commit):** autoridad única `BaseUnitQuantity` (producto exacto cantidad ×
+factor, escala derivada 16, `numeric(28,16)` en documentos, existencias, Kardex y costo de venta), factor validado al
+configurar la presentación sin redondeos en documentos, devoluciones que restituyen exactamente las unidades base y
+transporte `ExactDecimal` en Ventas/Pedidos/Devoluciones. Detalle, capacidad con ICE específico + IVA y pendientes en
+[ADR-053 §21](docs/decisions/ADR-053-sales-fiscal-calculation-engine.md#21-unidades-base-exactas-autoridad-única-de-conversión-2026-12-04).
+Validación focalizada: `ERP.Domain.Tests` 262/262; `ERP.Application.Tests` 598/598; `ERP.Infrastructure.Tests` sobre
+PostgreSQL 234/234 (un corte de conexión del contenedor en `InitializeAsync`, repetido aislado: correcto);
+`ERP.API.Tests` pedidos, facturación desde pedido, ajustes y devolución de compra 100/100 (dos lecturas JSON adaptadas al contrato `ExactDecimal`, `SalesOrderApiTests` repetida 24/24); frontend 158/158 focalizadas + `tsc -b` + build; `architecture:check` y guardrail PowerShell OK.
+**Vistas previas por el servidor (2026-12-05, sin commit):** Compras (`POST /purchases/lines/preview`) y Ajustes
+(`POST /inventory/stock/adjustments/lines/preview`) calculan en el servidor la cantidad base, el costo a registrar y la
+forma de guardado; el cliente ya no convierte (Ventas usa la cantidad base de su cálculo existente) y Compras, Ajustes,
+existencias y Kardex transportan cantidades base como `ExactDecimal`. El costo en pantalla de Compras es ahora el que
+registra el dominio. Validación focalizada: Application afectada 867/867 (incl. calculador 15/15 y vista previa de ajustes 2/2), Domain
+Compras/autoridad 357/357, Infrastructure PostgreSQL 51/51, API 127/127 (incl. `LinePreviewApiTests` e instantánea
+de Stock regenerada: +1 ruta), frontend 2453/2456 en los módulos afectados (3 fallos previos de
+`PurchaseReceptionFilters.visual`: su mock no exporta `usePrecisionMinimumDecimals`), `tsc -b`, lint, build,
+`architecture:check` y guardrail PowerShell OK. Esos resultados corresponden a la intervención anterior;
+los tres fallos del mock visual están corregidos en el árbol, sin acreditar aquí otra suite completa.
+
+**Continuación de §21 (2026-12-05, implementación local sin commit):** completadas las sugerencias de precio por
+presentación de Ventas/Pedidos en backend y su documentación en las SSOT. Corregidos: repositorio de pricing que no
+cargaba presentaciones (consulta dedicada con split query); conversión de Pedidos que sustituía el precio acordado
+por catálogo; falta de presentación en el request de repricing por cliente; respuestas de operaciones de línea
+obsoletas y guardado/emisión durante resoluciones pendientes. Conservadas las altas concurrentes de Ventas.
+Conclusión del análisis de costos de Compras en [ADR-053 §21](docs/decisions/ADR-053-sales-fiscal-calculation-engine.md#21-unidades-base-exactas-autoridad-única-de-conversión-2026-12-04):
+la vista previa reproduce el redondeo vigente del dominio; fórmula sin modificar.
+
+Evidencia de esta continuación: Application pricing/repricing **22/22 PASS**; formulario de Pedidos **14/14 PASS**
+(ejecución agrupada con Ventas: 31/31); última ejecución de Ventas POS, repricing y Compras **60/60 PASS**;
+`tsc -b` y eslint focal sin errores; build de API sin errores; `architecture:check` **199/199 y 0 violaciones nuevas**;
+guardrail PowerShell `-SkipFrontendChunk` **PASS**. No se repitieron suites completas.
+Prueba nueva `BaseUnitQuantityPostgreSqlTests.Pricing_carga_presentaciones_persistidas_en_contexto_nuevo`:
+**1/1 PASS** (2026-12-05), PostgreSQL 16 desechable mediante Testcontainers (`postgres:16-alpine`);
+0 fallos, 0 omitidas, duración del caso 377 ms, código de salida 0. Ejecutado exclusivamente este caso,
+sin repetir pruebas aprobadas. El primer intento quedó bloqueado por acceso del sandbox a `NuGet.Config`;
+el mismo comando fuera del sandbox completó correctamente. Sin cambios de código ni de la fórmula de costos
+de Compras, sin reconstruir `erp_zh_dev` ni regenerar Dashboard.
+Pendientes: gate del propietario, revisión manual ya prevista y publicación por el propietario. No CLOSED.
+Comando focal ejecutado desde la raíz:
+`dotnet test backend/src/ERP.Infrastructure.Tests --filter "FullyQualifiedName~Pricing_carga_presentaciones_persistidas_en_contexto_nuevo"`.
+El propietario conserva el gate PASS/FAIL, staging y commit según el flujo obligatorio; esta continuación no los ejecuta.
 
 **Integración secuencial sin publicar:** etapas 2, 4, 5, 6 y 7 permanecen en el árbol de trabajo, sin staging ni
 commit; pendientes de publicación y de validación fiscal integral; ADR-053 abierto. **Etapa 7** (detalle en

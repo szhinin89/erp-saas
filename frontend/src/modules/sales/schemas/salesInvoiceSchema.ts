@@ -44,7 +44,8 @@ export const salesLineSchema = z.object({
   // true cuando el usuario editó unitPrice a mano (dejó de reflejar el precio resuelto por la
   // lista de precios) — se limpia si el ítem se vuelve a resolver desde cero.
   _isManualPrice: z.boolean().optional(),
-  _stockQty: z.number().optional(),
+  // ADR-053 §21 — existencia exacta en unidad base (texto exacto del contrato).
+  _stockQty: z.string().optional(),
   _stockWarehouse: z.string().optional(),
   _participatesInInventory: z.boolean().optional(),
   _stockControlEnabled: z.boolean().optional(),

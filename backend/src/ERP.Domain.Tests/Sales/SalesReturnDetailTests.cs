@@ -69,8 +69,7 @@ public sealed class SalesReturnDetailTests
                 original,
                 declared,
                 returned,
-                quantity,
-                SalesTestFiscalScale.Maximum.QuantityDecimals
+                quantity
             );
             returned = returned.Plus(line.FiscalBalance);
             lines.Add(line);
@@ -269,8 +268,7 @@ public sealed class SalesReturnDetailTests
                 original,
                 Declared(original),
                 first.FiscalBalance,
-                1.5m,
-                SalesTestFiscalScale.Maximum.QuantityDecimals
+                1.5m
             );
 
         act.Should().Throw<DomainRuleViolationException>();
@@ -289,8 +287,7 @@ public sealed class SalesReturnDetailTests
                 original,
                 Declared(original),
                 excessive,
-                1m,
-                SalesTestFiscalScale.Maximum.QuantityDecimals
+                1m
             );
 
         act.Should().Throw<InvalidOperationException>().WithMessage("Invariante violada*");
@@ -368,5 +365,39 @@ public sealed class SalesReturnDetailTests
         returned.VatCode.Should().Be("4");
         returned.VatRate.Should().Be(15m);
         returned.IsFrozen.Should().BeFalse();
+    }
+    // ── Unidades base exactas (ADR-053 §21) ─────────────────────────────
+
+    private static SalesInvoiceDetail FractionalPresentation(decimal quantity)
+    {
+        var line = SalesInvoiceDetail.Create(
+            Guid.NewGuid(),
+            TenantId,
+            "Tercio",
+            quantity,
+            1m,
+            "4",
+            "TER",
+            conversionFactor: 0.333333m,
+            baseUomCode: "KG",
+            packagingLevelId: Guid.NewGuid()
+        );
+        line.ApplyTaxes("4", 15m, "IVA 15%", null, 0m, null);
+        return Calculated(line);
+    }
+
+    [Theory]
+    [InlineData(new[] { 3.0 })]
+    [InlineData(new[] { 1.0, 1.0, 1.0 })]
+    [InlineData(new[] { 1.5, 1.5 })]
+    [InlineData(new[] { 0.5, 2.5 })]
+    public void Las_devoluciones_restituyen_exactamente_las_unidades_base_de_la_venta(double[] quantities)
+    {
+        var original = FractionalPresentation(3m);
+        original.QuantityInBaseUom.Should().Be(0.999999m);
+
+        var returned = Successive(original, quantities.Select(q => (decimal)q).ToArray());
+
+        returned.Sum(r => r.QuantityInBaseUom).Should().Be(original.QuantityInBaseUom);
     }
 }

@@ -1,3 +1,5 @@
+using ERP.Application.Common;
+
 namespace ERP.Application.Modules.Sales.DTOs;
 
 public sealed record SalesReturnDto(
@@ -44,7 +46,7 @@ public sealed record SalesReturnDetailDto(
     Guid? PackagingLevelId,
     string BaseUomCode,
     decimal ConversionFactor,
-    decimal QuantityInBaseUom
+    ExactDecimal QuantityInBaseUom
 );
 
 public sealed record SalesReturnRefundAllocationDto(Guid Id, string Method, decimal Amount);

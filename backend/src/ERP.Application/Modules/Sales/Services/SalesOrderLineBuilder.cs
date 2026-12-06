@@ -215,17 +215,7 @@ internal sealed class SalesOrderLineBuilder(
             return new(null, null, packagingError);
 
         var precision = context.Precision;
-        var factor = Math.Round(
-            packaging!.ConversionFactor,
-            precision.ConversionFactorDecimals,
-            MidpointRounding.AwayFromZero
-        );
-        if (factor <= 0m)
-            return new(
-                null,
-                null,
-                $"Línea '{label}': el factor de conversión de la presentación no es representable con {precision.ConversionFactorDecimals} decimales."
-            );
+        var factor = packaging!.ConversionFactor;
 
         if (context.RequireWarehouse && item.ParticipatesInInventory && input.WarehouseId is null)
             return new(
@@ -299,18 +289,17 @@ internal sealed class SalesOrderLineBuilder(
             iceCode,
             irbpnrCode,
             packaging,
-            factor,
-            precision.QuantityDecimals
+            factor
         );
         var warehouseName = context.RequireWarehouse
             ? await WarehouseNameAsync(input.WarehouseId, context, ct)
             : null;
         var listPrice = price is null
             ? (decimal?)null
-            : Math.Round(
-                price.BasePrice * factor,
-                precision.SalesUnitPriceDecimals,
-                MidpointRounding.AwayFromZero
+            : SalesLineCommercialRules.PresentationUnitPrice(
+                price.BasePrice,
+                factor,
+                precision.SalesUnitPriceDecimals
             );
         return new(
             request,
@@ -334,8 +323,7 @@ internal sealed class SalesOrderLineBuilder(
                 listPrice,
                 price?.PriceListId,
                 price?.PriceListName,
-                input.Notes,
-                precision.QuantityDecimals
+                input.Notes
             ),
             null
         );

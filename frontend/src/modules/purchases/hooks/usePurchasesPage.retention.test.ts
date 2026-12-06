@@ -26,6 +26,9 @@ import { sriLookupFacade } from "../../items/facades/sriLookupFacade";
 
 vi.mock("../api/purchaseService", () => ({
   purchaseService: {
+    // ADR-053 §21 — doble de la vista previa de líneas del servidor.
+    previewLines: vi.fn(async (inputs: import("../api/purchaseService").PurchaseLinePreviewInput[]) =>
+      (await import("../test/fakePurchaseLinePreview")).fakePreviewLines(inputs)),
     list: vi.fn(),
     getById: vi.fn(),
     getByAccessKey: vi.fn(),

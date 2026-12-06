@@ -239,7 +239,7 @@ export function useInventoryInvestigationPage(
             itemId: selectedProductId,
             warehouseId: "",
             quantity: agg.totalQuantity,
-            reservedQuantity: 0,
+            reservedQuantity: "0",
             availableQuantity: agg.totalQuantity,
             totalStockValue: agg.totalStockValue,
             averageCost: agg.averageCost,

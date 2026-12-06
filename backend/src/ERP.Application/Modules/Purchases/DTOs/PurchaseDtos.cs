@@ -1,3 +1,4 @@
+using ERP.Application.Common;
 using ERP.Application.Modules.Purchases.PurchaseReception.DTOs;
 
 namespace ERP.Application.Modules.Purchases.DTOs;
@@ -98,7 +99,7 @@ public sealed record PurchaseInvoiceDetailDto(
     string UomCode,
     string BaseUomCode,
     decimal ConversionFactor,
-    decimal QuantityInBaseUom,
+    ExactDecimal QuantityInBaseUom,
     // ── Quantity & Price ────────────────────────────────────────────
     decimal Quantity,
     decimal UnitPrice,

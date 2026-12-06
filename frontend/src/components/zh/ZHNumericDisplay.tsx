@@ -1,7 +1,11 @@
 import { useMemo, type ReactNode } from "react";
 import { useZHLocale } from "./ZHLocaleProvider";
 import Decimal from "decimal.js";
-import { formatDecimalDisplay, formatDecimalRangeDisplay, type DecimalText } from "../../lib/sanitizers";
+import {
+  formatDecimalDisplay,
+  formatSemanticDecimalDisplay,
+  type DecimalText,
+} from "../../lib/sanitizers";
 
 /**
  * ZH-DESIGN-SYSTEM-PRECISION-02A — piezas INTERNAS compartidas por `ZHMoneyValue` y
@@ -50,8 +54,8 @@ export function NumericDisplay({
     () =>
       isEmpty
         ? null
-        : minimumDecimals !== undefined && minimumDecimals < decimals
-          ? formatDecimalRangeDisplay(value, minimumDecimals, decimals, effectiveLocale)
+        : minimumDecimals !== undefined
+          ? formatSemanticDecimalDisplay(value, decimals, minimumDecimals, effectiveLocale)
           : formatDecimalDisplay(value, decimals, effectiveLocale),
     [isEmpty, value, decimals, minimumDecimals, effectiveLocale],
   );

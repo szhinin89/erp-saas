@@ -34,6 +34,11 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
   (2026-12-03) y configuración tributaria de productos corregida (ICE/IRBPNR en la fuente única
   `ItemSpecialTaxConfiguration`), pendiente de la validación manual del propietario en navegador** (ADR-053 §18);
   `excise_tax_code` eliminada de la baseline y responsabilidad ICE/IRBPNR administrable desde la empresa (2026-12-04);
+  unidades base exactas con autoridad única de conversión, vistas previas de Compras/Ajustes por el servidor y
+  transporte exacto en Compras, Ajustes, existencias y Kardex **implementados sin commit** (ADR-053 §21); pendiente
+  real: prueba PostgreSQL focal de carga de presentaciones de pricing (Docker no disponible en la continuación),
+  gate del propietario y validación manual; precios por presentación ya resueltos por backend y consumidores
+  asíncronos corregidos sin commit (evidencia de la continuación en STATUS);
   pendientes: reconstrucción de `erp_zh_dev` por el propietario, validación manual y, sujeto a autorización, base
   física por producto para habilitar en venta las ICE específicas (cigarrillos, bebidas con azúcar);
   pendientes de publicación y validación fiscal integral; etapas 8–9 (validación fiscal oficial, documentación) **sin

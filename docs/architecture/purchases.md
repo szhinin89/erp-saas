@@ -22,9 +22,16 @@ Código: `ERP.Domain/Modules/Purchases`, `ERP.Application/Modules/Purchases`, `E
   pertenencia de producto/bodega y trazabilidad de todas las líneas XML. Cambiar un producto ya
   vinculado en la compra no reescribe el aprendizaje del código del proveedor.
 - `OperationalCostBase` representa cantidad × precio menos descuento a precisión fiscal.
+  La fórmula vigente redondea esa base a 2 decimales; `CostsOf` suma costos asignados netos,
+  redondea el total a `FiscalPrecision.UnitCost` (6) y divide por la cantidad base exacta a
+  `UnitCostDecimals`. La vista previa reutiliza esas mismas funciones del dominio. Por ello,
+  sin costos adicionales, 25 × 2.1235 produce base 53.09 y costo unitario 2.1236; el criterio
+  de redondeo no fue modificado por ADR-053 §21.
   `TaxableBase` representa la base final conciliada. La confirmación conserva las clasificaciones
   y tarifas IVA/ICE/IRBPNR del XML y concilia cada grupo fiscal por separado. Los cambios operativos
   no recalculan ICE específico/mixto ni inventan bases físicas; sus importes siguen siendo fiscales.
+  Al recalcular y congelar costos, `CostsOf` recibe esa `TaxableBase` final (en recepción XML puede
+  diferir de la base operativa); el análisis del redondeo no altera la conciliación existente.
 - Los resúmenes de cabecera se verifican contra el detalle XML. Para impuestos porcentuales se
   verifica también base × tarifa con `FiscalPrecision.TaxAmount` y `AwayFromZero`. Un descuadre
   solo admite conciliación automática dentro del intervalo matemático de redondear los sumandos y
@@ -45,6 +52,10 @@ Código: `ERP.Domain/Modules/Purchases`, `ERP.Application/Modules/Purchases`, `E
 
 ### Bodega por línea y aplicación masiva
 
+Las operaciones de presentación, origen XML, cantidad y costo a registrar aplican únicamente la
+última respuesta de su línea, si las entradas siguen vigentes. Guardar y confirmar rechazan una
+operación pendiente; una respuesta atrasada no sobrescribe una edición posterior.
+
 La bodega pertenece a cada línea Product: una compra admite múltiples bodegas.
 El selector general aplica una bodega a las líneas actuales una sola vez mediante
 `applyGlobalWarehouse`, delegando en `updateLineWarehouse` para actualizar el contexto
@@ -55,7 +66,7 @@ su tratamiento sin inventario y sin exigencia de bodega.
 
 
 - Requiere un proveedor activo con configuración SRI y una condición de pago (cuotas ≥ 1). Desde una recepción solo una factura genera compra; la NC sigue su propio flujo.
-- Líneas: la bodega debe pertenecer a la sucursal de la compra; el Item debe ser de la empresa; la presentación debe pertenecer al Item y estar activa; el factor de conversión debe ser representable con `ConversionFactorDecimals`; los códigos IVA/ICE seleccionados manualmente deben estar activos en el catálogo SRI. Si el XML trae un impuesto que no está en el catálogo, se rechaza.
+- Líneas: la bodega debe pertenecer a la sucursal de la compra; el Item debe ser de la empresa; la presentación debe pertenecer al Item y estar activa; el factor de conversión es la cantidad base de la presentación, sin redondear, y la cantidad en unidad base es su producto exacto por la cantidad (ADR-053 §21); los códigos IVA/ICE seleccionados manualmente deben estar activos en el catálogo SRI. Si el XML trae un impuesto que no está en el catálogo, se rechaza.
 - El descuento exacto de una línea vinculada a recepción XML se compara contra el subtotal
   redondeado con `FiscalPrecision.TaxAmount` y `AwayFromZero`, no contra el producto de cantidad
   por precio sin redondear. El precio y descuento originales se conservan en el XML inmutable;
@@ -140,8 +151,17 @@ El DS es la fuente unica de presentacion, apertura, accesibilidad, posicionamien
   `ItemProfitabilityUseCases.CalcMargin` y el guard de confirmación); el recargo sobre costo
   (`calcMarkupPercent`) no se usa en Compras.
 - Bases homogéneas: costo = costo unitario a registrar en unidad base (neto de descuento, con
-  flete/gastos asignados, sin IVA ni ICE, como `LandedUnitCost`); PVP = `Item.BaseSalePrice` vía
-  `PricingResolver`, sin IVA y por unidad base. Nunca el precio por presentación.
+  flete/gastos asignados, sin IVA ni ICE): el `LandedUnitCost` que registrará la línea, calculado por el
+  servidor; PVP = `Item.BaseSalePrice` vía `PricingResolver`, sin IVA y por unidad base. Nunca el precio
+  por presentación.
+- Vista previa de línea (ADR-053 §21, `POST /api/v1/purchases/lines/preview`, `purchases.view`): el
+  formulario no convierte. El servidor aplica la acción de la línea (cambio de presentación, «Recalcular
+  desde XML», cantidad o costo a registrar), convierte con `BaseUnitQuantity`, calcula el costo con las
+  fórmulas de `PurchaseInvoiceDetail` (base de costo a centavos, como el registro) y decide la forma de
+  guardado (documento, presentación exacta o unidad base). Una línea que no puede calcularse informa su
+  motivo sin afectar a las demás. La línea conserva la vista previa con la huella de su entrada: un
+  resultado de otro estado se ignora. Guardar y Confirmar calculan antes las líneas sin vista previa
+  vigente; el guardado envía la forma que decidió el servidor.
 - `marginState` del VM (`purchaseLinePresentation.ts`): `positive`/`zero`/`negative` a la escala
   visible del porcentaje; `noSalePrice` y `unavailable` muestran «Sin PVP»/«—», nunca un 0 % ficticio.
 - Avisos (slot comercial `readiness.warning`, mutuamente excluyentes, no bloqueantes, solo productos

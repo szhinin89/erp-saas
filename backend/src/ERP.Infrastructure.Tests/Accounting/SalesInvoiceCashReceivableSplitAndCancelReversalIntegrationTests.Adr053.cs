@@ -156,8 +156,7 @@ public sealed partial class SalesInvoiceCashReceivableSplitAndCancelReversalInte
                         original,
                         invoice.DeclaredBalance(invoice.Lines[index]),
                         returned,
-                        quantity,
-                        SalesTestFiscalScale.Maximum.QuantityDecimals
+                        quantity
                     ),
                     _createdBy
                 );

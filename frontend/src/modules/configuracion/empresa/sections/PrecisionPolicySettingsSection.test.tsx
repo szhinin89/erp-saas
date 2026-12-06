@@ -51,6 +51,7 @@ function policy(overrides: Partial<PrecisionPolicy> = {}): PrecisionPolicy {
     accountingDecimals: 2,
     fiscalPercentageDecimals: 2,
     exactAmountDecimals: 20,
+    baseQuantityDecimals: 16,
     ...overrides,
   } as PrecisionPolicy;
 }

@@ -8,9 +8,11 @@ import {
   getPurchaseLineSaveBlockingReasons,
   isPurchaseLineReady,
 } from "./purchaseLineReadiness";
+import { withFakePreview } from "../test/fakePurchaseLinePreview";
 
+// ADR-053 §21 — la línea lleva la vista previa vigente del servidor (doble), como en el formulario.
 function line(overrides: Partial<PurchaseLineFormValues> = {}): PurchaseLineFormValues {
-  return {
+  return withFakePreview({
     _key: 1,
     description: "Producto XML",
     quantity: 1,
@@ -29,9 +31,9 @@ function line(overrides: Partial<PurchaseLineFormValues> = {}): PurchaseLineForm
       participatesInInventory: true,
       packagingLevels: [],
       supplierCode: "SUP-1",
-      currentStock: 0,
-      availableStock: 0,
-      reservedStock: 0,
+      currentStock: "0",
+      availableStock: "0",
+      reservedStock: "0",
       averageCost: 0,
       lastPurchaseCost: 0,
       pvp: 0,
@@ -47,7 +49,7 @@ function line(overrides: Partial<PurchaseLineFormValues> = {}): PurchaseLineForm
       costMarginPercent: 0,
     },
     ...overrides,
-  };
+  });
 }
 
 describe("purchaseLineReadiness", () => {
@@ -250,7 +252,7 @@ describe("purchaseLineReadiness", () => {
       uomCode: "BOX",
       baseUomCode: "UNIT",
       conversionFactor: 12,
-      quantityInBaseUom: 12,
+      quantityInBaseUom: "12",
       context: { ...line().context!, pvp: 0 },
     });
 
@@ -300,7 +302,7 @@ describe("purchaseLineReadiness", () => {
       uomCode: "BOX",
       baseUomCode: "UNIT",
       conversionFactor: 12,
-      quantityInBaseUom: 12,
+      quantityInBaseUom: "12",
       context: { ...line().context!, pvp: 100 },
     });
 
@@ -316,7 +318,7 @@ describe("purchaseLineReadiness", () => {
       uomCode: "BOX",
       baseUomCode: "UNIT",
       conversionFactor: 12,
-      quantityInBaseUom: 12,
+      quantityInBaseUom: "12",
       context: { ...line().context!, participatesInInventory: false, pvp: 0 },
     });
 
@@ -340,7 +342,7 @@ describe("purchaseLineReadiness", () => {
       uomCode: "BOX",
       baseUomCode: "UNIT",
       conversionFactor: 12,
-      quantityInBaseUom: 12,
+      quantityInBaseUom: "12",
     });
 
     expect(isPurchaseLineReady(readyLine, { precisionPolicy: TEST_PRECISION_POLICY, vatRates: { "2": 15 } })).toBe(true);

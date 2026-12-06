@@ -104,7 +104,7 @@ describe("purchaseItemProfile", () => {
       uomCode: "PACA",
       baseUomCode: "UNIT",
       conversionFactor: 12,
-      quantityInBaseUom: 24,
+      quantityInBaseUom: "24",
     } satisfies PurchaseLineFormValues;
 
     const patch = resolvePurchaseItemSelection(
@@ -119,7 +119,7 @@ describe("purchaseItemProfile", () => {
       uomCode: "PACA",
       baseUomCode: "UNIT",
       conversionFactor: 12,
-      quantityInBaseUom: 24,
+      quantityInBaseUom: "24",
     });
     expect(patch).not.toHaveProperty("vatCode");
   });

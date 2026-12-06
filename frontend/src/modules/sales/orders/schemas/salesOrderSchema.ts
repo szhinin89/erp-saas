@@ -39,8 +39,6 @@ export function buildSalesOrderSchema(t: Translate) {
       /** Abreviatura de la unidad base que entrega la búsqueda de ítems (línea nueva). */
       baseUomLabel: z.string().optional(),
       conversionFactor: z.number(),
-      /** Precio por unidad base fijado al agregar o cargar la línea; cambiar de presentación parte de él. */
-      baseUnitPrice: z.number().nullable(),
       quantity: z.coerce
         .number({ invalid_type_error: t("sales.orders.validation.quantity") })
         .positive(t("sales.orders.validation.quantity")),
@@ -101,7 +99,6 @@ export function toSalesOrderFormValues(order: SalesOrderDto): SalesOrderFormValu
       uomCode: l.uomCode,
       baseUomCode: l.baseUomCode,
       conversionFactor: l.conversionFactor,
-      baseUnitPrice: l.unitPrice / l.conversionFactor,
       quantity: l.quantity,
       unitPrice: l.unitPrice,
       discountPct: l.discountPct,
