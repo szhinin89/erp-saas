@@ -224,7 +224,7 @@ public sealed partial class PurchaseInvoiceAffectedInvoiceResolutionTests : IAsy
         );
         inv.ReplaceLines(new[] { line }, _userId);
         if (confirm)
-            inv.Confirm(_userId);
+            inv.Confirm(_userId, PurchaseConfirmationTestScope.AllLineItems(inv));
         return inv;
     }
 

@@ -377,8 +377,21 @@ public sealed partial class PurchaseInvoice
         }
     }
 
-    public void Confirm(Guid updatedBy, IReadOnlyDictionary<Guid, ItemNature>? itemNatures = null)
+    /// <param name="updatedBy">Usuario que confirma.</param>
+    /// <param name="inventoryItemIds">
+    /// ADR-054 — ítems cuyas líneas generan entrada de inventario (mismo criterio del Kardex en la
+    /// confirmación): solo esas líneas capitalizan sus impuestos no recuperables (ICE/IRBPNR). Obligatorio:
+    /// una confirmación nueva siempre declara el criterio; un conjunto vacío declara que ninguna línea entra
+    /// al inventario.
+    /// </param>
+    /// <param name="itemNatures">Naturaleza de los ítems de la compra (servicio exento de bodega, distribuciones).</param>
+    public void Confirm(
+        Guid updatedBy,
+        IReadOnlySet<Guid> inventoryItemIds,
+        IReadOnlyDictionary<Guid, ItemNature>? itemNatures = null
+    )
     {
+        ArgumentNullException.ThrowIfNull(inventoryItemIds);
         EnsureDraft();
         if (_lines.Count == 0)
             throw new DomainRuleViolationException("No se puede confirmar una compra sin líneas.");
@@ -422,7 +435,9 @@ public sealed partial class PurchaseInvoice
 
         EnsureCostDistributionsConsistent(itemNatures);
         foreach (var line in _lines)
-            line.FreezeCosts();
+            line.FreezeCosts(
+                line.ItemId is { } inventoryItemId && inventoryItemIds.Contains(inventoryItemId)
+            );
 
         RebuildTaxSummariesFromLines();
 
@@ -443,7 +458,10 @@ public sealed partial class PurchaseInvoice
                 CompanyId,
                 IssueDate,
                 Subtotal,
-                _lines.Sum(l => l.TotalLineCost),
+                // CostSubtotal conserva su significado (base neta + flete/otros costos): el ICE y el
+                // IRBPNR capitalizados (ADR-054) viajan en TotalIce/TotalIrbpnr, que la regla vigente
+                // ya carga a Inventario — así el mayor iguala al Kardex sin duplicarlos.
+                _lines.Sum(l => l.TotalLineCost - l.CapitalizedIceAmount - l.CapitalizedIrbpnrAmount),
                 TotalVat,
                 TotalIce,
                 TotalDiscount,

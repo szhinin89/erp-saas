@@ -207,10 +207,107 @@ public sealed class PurchaseInvoiceDetail : IMustHaveTenant
                 : 0;
         return (total, landed);
     }
+
+    /// <summary>
+    /// ADR-054 — ICE porcentual de una línea de compra manual: la misma fórmula del cálculo de la
+    /// línea (<see cref="SriTaxCalculator.Compute"/>), expuesta para la vista previa.
+    /// </summary>
+    public static decimal PercentageIceOf(decimal taxableBase, decimal iceRate) =>
+        SriTaxCalculator.Compute(taxableBase, 0m, iceRate).IceAmount;
+
+    /// <summary>
+    /// ADR-054 — impuestos no recuperables de la línea (ICE + IRBPNR fiscales completos, alcance V1).
+    /// Solo forman parte del costo inventariable si la línea entra al inventario.
+    /// </summary>
+    public decimal NonRecoverableTaxAmount => IceAmount + IrbpnrAmount;
+
+    /// <summary>Costo de adquisición de la línea (sin impuestos no recuperables): base + asignados.</summary>
+    private (decimal TotalLineCost, decimal LandedUnitCost) AcquisitionCosts() =>
+        CostsOf(TaxableBase, AllocatedCostAmount, QuantityInBaseUom, _unitCostDecimals);
+
+    private decimal AllocatedCostAmount =>
+        FreightAllocated + OtherCostsAllocated - DistributedSourceAmount;
+
+    /// <summary>
+    /// ADR-054 — regla única del costo inventariable: costo de adquisición (<see cref="CostsOf"/> con la
+    /// base y los costos asignados netos) más, si <paramref name="capitalizeNonRecoverableTaxes"/>, el ICE
+    /// y el IRBPNR fiscales de la línea. La usan la línea (congelamiento, control de margen, derivación
+    /// histórica) y la vista previa de Compras.
+    /// </summary>
+    public static (decimal TotalLineCost, decimal LandedUnitCost) InventoriableCostsOf(
+        decimal taxableBase,
+        decimal allocatedCosts,
+        decimal iceAmount,
+        decimal irbpnrAmount,
+        bool capitalizeNonRecoverableTaxes,
+        decimal quantityInBaseUom,
+        int unitCostDecimals
+    ) =>
+        CostsOf(
+            taxableBase,
+            allocatedCosts + (capitalizeNonRecoverableTaxes ? iceAmount + irbpnrAmount : 0m),
+            quantityInBaseUom,
+            unitCostDecimals
+        );
+
+    /// <summary>ADR-054 — costo inventariable de esta línea (<see cref="InventoriableCostsOf(decimal, decimal, decimal, decimal, bool, decimal, int)"/>).</summary>
+    public (decimal TotalLineCost, decimal LandedUnitCost) InventoriableCostsOf(
+        bool capitalizeNonRecoverableTaxes
+    ) =>
+        InventoriableCostsOf(
+            TaxableBase,
+            AllocatedCostAmount,
+            IceAmount,
+            IrbpnrAmount,
+            capitalizeNonRecoverableTaxes,
+            QuantityInBaseUom,
+            _unitCostDecimals
+        );
+
+    /// <summary>
+    /// ADR-054 — si la línea congelada capitalizó sus impuestos no recuperables. Se deriva del
+    /// <see cref="TotalLineCost"/> congelado comparándolo con las dos únicas formas posibles (costo de
+    /// adquisición, o adquisición + ICE + IRBPNR): ambas son exactas porque la base y los impuestos
+    /// tienen 2 decimales y los asignados 6, y el total se redondea a 6. Una línea anterior a la
+    /// capitalización coincide con el costo de adquisición (false). Cualquier otro valor es una
+    /// inconsistencia y se rechaza: nunca se infiere.
+    /// </summary>
+    public bool NonRecoverableTaxesCapitalized
+    {
+        get
+        {
+            if (!IsFrozen || NonRecoverableTaxAmount == 0m)
+                return false;
+            if (TotalLineCost == AcquisitionCosts().TotalLineCost)
+                return false;
+            if (TotalLineCost == InventoriableCostsOf(true).TotalLineCost)
+                return true;
+            throw new DomainRuleViolationException(
+                $"Línea '{Description}': el costo congelado no corresponde al costo de adquisición "
+                    + "ni al costo con impuestos no recuperables."
+            );
+        }
+    }
+
+    /// <summary>ICE incluido en el costo inventariable de la línea congelada (0 si no se capitalizó).</summary>
+    public decimal CapitalizedIceAmount => NonRecoverableTaxesCapitalized ? IceAmount : 0m;
+
+    /// <summary>IRBPNR incluido en el costo inventariable de la línea congelada (0 si no se capitalizó).</summary>
+    public decimal CapitalizedIrbpnrAmount => NonRecoverableTaxesCapitalized ? IrbpnrAmount : 0m;
+
     // The XML remains in reception. These normal tax rows carry the reconciled fiscal allocation.
     public decimal TaxableBase => IsXmlBreakdown || PurchaseReceptionLineId is null ? OperationalCostBase
-        : _taxes.FirstOrDefault(t => t.TaxCode == VatSriTaxCode && t.Source == PurchaseTaxSource.Xml)
-            is { } vat ? vat.TaxableBase - IceAmount : OperationalCostBase;
+        : TaxableBaseOf(OperationalCostBase,
+            _taxes.FirstOrDefault(t => t.TaxCode == VatSriTaxCode && t.Source == PurchaseTaxSource.Xml)?.TaxableBase,
+            IceAmount);
+
+    /// <summary>
+    /// Base de costo de una línea de Recepción (no desglosada): la base de su fila de IVA del XML menos
+    /// el ICE (esa base lo incluye); sin fila de IVA del XML, la base operativa. Regla única de
+    /// <see cref="TaxableBase"/> y de la vista previa de Compras.
+    /// </summary>
+    public static decimal TaxableBaseOf(decimal operationalCostBase, decimal? xmlVatTaxableBase, decimal iceAmount) =>
+        xmlVatTaxableBase is { } vatBase ? vatBase - iceAmount : operationalCostBase;
 
     public void ReconcileXmlTaxes(IReadOnlyList<PurchaseInvoiceDetailTax> taxes)
     {
@@ -596,11 +693,14 @@ public sealed class PurchaseInvoiceDetail : IMustHaveTenant
     internal void SetSortOrder(short order) => SortOrder = order;
 
     // ── Freeze (called once on Confirm — irreversible) ─────────────────
-    internal void FreezeCosts()
+    /// <param name="capitalizeNonRecoverableTaxes">
+    /// ADR-054 — la línea entra al inventario: su costo congelado incluye ICE e IRBPNR.
+    /// </param>
+    internal void FreezeCosts(bool capitalizeNonRecoverableTaxes)
     {
         if (IsFrozen)
             return;
-        RecalcCosts();
+        (TotalLineCost, LandedUnitCost) = InventoriableCostsOf(capitalizeNonRecoverableTaxes);
         IsFrozen = true;
     }
 
@@ -705,6 +805,10 @@ public sealed class PurchaseInvoiceDetail : IMustHaveTenant
     {
         if (_taxes.Any(t => t.TaxCode == taxCode && t.Source == PurchaseTaxSource.Xml))
             return;
+        // ADR-054 (OV-OBS-07) — la fila de IVA guarda su base imponible fiscal: base comercial + ICE
+        // de la línea (regla SRI: el IVA se calcula sobre base + ICE), igual que una fila del XML. La
+        // base comercial de la línea (TaxableBase) no cambia; ICE/IRBPNR conservan la suya.
+        var rowTaxableBase = taxCode == VatSriTaxCode ? TaxableBase + IceAmount : TaxableBase;
         _taxes.RemoveAll(t => t.TaxCode == taxCode);
         _taxes.Add(
             PurchaseInvoiceDetailTax.Create(
@@ -715,7 +819,7 @@ public sealed class PurchaseInvoiceDetail : IMustHaveTenant
                 taxName,
                 rate,
                 calculationType,
-                TaxableBase,
+                rowTaxableBase,
                 taxAmount,
                 source
             )
@@ -724,11 +828,5 @@ public sealed class PurchaseInvoiceDetail : IMustHaveTenant
 
     private void RemoveTaxRow(string taxCode) => _taxes.RemoveAll(t => t.TaxCode == taxCode);
 
-    private void RecalcCosts() =>
-        (TotalLineCost, LandedUnitCost) = CostsOf(
-            TaxableBase,
-            FreightAllocated + OtherCostsAllocated - DistributedSourceAmount,
-            QuantityInBaseUom,
-            _unitCostDecimals
-        );
+    private void RecalcCosts() => (TotalLineCost, LandedUnitCost) = AcquisitionCosts();
 }

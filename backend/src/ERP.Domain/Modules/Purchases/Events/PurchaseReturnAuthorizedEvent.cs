@@ -29,6 +29,16 @@ public sealed class PurchaseReturnAuthorizedEvent : BaseDomainEvent, IAuditEvent
     /// <summary>TAX-LINE-SSOT-ICE-IRBPNR-01 Fase 5E — suma de IRBPNR revertida, ya congelada en <c>PurchaseReturn.AuthorizedIrbpnrTotal</c>. Aditivo puro: agregado al final con default 0m, ningún call site existente se rompe.</summary>
     public decimal AuthorizedIrbpnrTotal { get; }
 
+    /// <summary>
+    /// ADR-054 — parte de <see cref="AuthorizedIceTotal"/> que estaba en el costo inventariable de las
+    /// líneas originales y por eso ya sale del inventario dentro de <see cref="HistoricalCostTotal"/>.
+    /// Los importes fiscales (<c>AuthorizedIceTotal</c>) se conservan completos. Aditivo: default 0m.
+    /// </summary>
+    public decimal CapitalizedIceTotal { get; }
+
+    /// <summary>ADR-054 — mismo criterio que <see cref="CapitalizedIceTotal"/>, para el IRBPNR.</summary>
+    public decimal CapitalizedIrbpnrTotal { get; }
+
     /// <summary>Costo histórico de inventario revertido — nunca el valor reconocido (§19.1bis).</summary>
     public decimal HistoricalCostTotal { get; }
 
@@ -67,7 +77,9 @@ public sealed class PurchaseReturnAuthorizedEvent : BaseDomainEvent, IAuditEvent
         decimal supplierCreditAmount,
         Guid? supplierCreditId,
         string reason,
-        decimal authorizedIrbpnrTotal = 0m
+        decimal authorizedIrbpnrTotal = 0m,
+        decimal capitalizedIceTotal = 0m,
+        decimal capitalizedIrbpnrTotal = 0m
     )
     {
         PurchaseReturnId = purchaseReturnId;
@@ -90,5 +102,7 @@ public sealed class PurchaseReturnAuthorizedEvent : BaseDomainEvent, IAuditEvent
         SupplierCreditId = supplierCreditId;
         Reason = reason;
         AuthorizedIrbpnrTotal = authorizedIrbpnrTotal;
+        CapitalizedIceTotal = capitalizedIceTotal;
+        CapitalizedIrbpnrTotal = capitalizedIrbpnrTotal;
     }
 }

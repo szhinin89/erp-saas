@@ -1,5 +1,6 @@
 using ERP.Application.Common;
 using ERP.Application.Modules.Accounting.Posting;
+using ERP.Application.Modules.Accounting.Posting.Translators;
 using ERP.Domain.Modules.Accounting.Entities;
 using ERP.Domain.Modules.Accounting.Enums;
 using ERP.Domain.Modules.Accounting.Interfaces;
@@ -118,7 +119,12 @@ public sealed class AccountingPostingFactBuilder
             destinationAllocations.Select(d => new PostingAllocation(d.Key.Account, d.Value.Amount, d.Key.Nature, d.Value.Description))
         );
 
-        var requiredLines = await EnsureRequiredRuleLinesAsync(posting, payload, ct);
+        // ADR-054 — solo la devolución de compra: el ICE/IRBPNR capitalizado ya sale del inventario
+        // dentro del costo histórico; como impuesto aparte se contabiliza únicamente la diferencia.
+        // El payload conserva los importes fiscales completos. Cualquier otro hecho no cambia.
+        var (totalIce, totalIrbpnr) = TaxesToPost(posting, payload);
+
+        var requiredLines = await EnsureRequiredRuleLinesAsync(posting, payload, totalIrbpnr, ct);
         if (!requiredLines.IsSuccess)
             return Result<PostingFact>.ValidationFailure(requiredLines.Error!, requiredLines.Code);
 
@@ -132,7 +138,7 @@ public sealed class AccountingPostingFactBuilder
                 posting.EntryDate,
                 subtotal,
                 payload.TotalVat,
-                payload.TotalIce,
+                totalIce,
                 payload.TotalDiscount,
                 payload.GrandTotal,
                 AppliedToPayableAmount: payload.AppliedToPayableAmount,
@@ -140,7 +146,7 @@ public sealed class AccountingPostingFactBuilder
                 CostVarianceDebitAmount: payload.CostVarianceDebitAmount,
                 CostVarianceCreditAmount: payload.CostVarianceCreditAmount,
                 HistoricalCostTotal: payload.HistoricalCostTotal,
-                TotalIrbpnr: payload.TotalIrbpnr,
+                TotalIrbpnr: totalIrbpnr,
                 OverrideAmountKind: overrideKind,
                 OverrideAccountNature: overrideNature,
                 OverrideAccountId: overrideAccountId,
@@ -242,14 +248,29 @@ public sealed class AccountingPostingFactBuilder
     /// Un importe sin línea propia en la regla no puede contabilizarse: IRBPNR quedaría sin
     /// contrapartida y un anticipo se debitaría contra CxP. Sin regla, el motor informa su error.
     /// </summary>
+    private static (decimal TotalIce, decimal? TotalIrbpnr) TaxesToPost(
+        AccountingPosting posting,
+        AccountingPostingPayload payload
+    )
+    {
+        if (posting.SourceModule != PurchaseReturnPosting.SourceModuleName
+            || posting.FactType != PurchaseReturnPosting.FactTypeName)
+            return (payload.TotalIce, payload.TotalIrbpnr);
+        return (
+            payload.TotalIce - (payload.CapitalizedIce ?? 0m),
+            payload.TotalIrbpnr is { } irbpnr ? irbpnr - (payload.CapitalizedIrbpnr ?? 0m) : null
+        );
+    }
+
     private async Task<Result<bool>> EnsureRequiredRuleLinesAsync(
         AccountingPosting posting,
         AccountingPostingPayload payload,
+        decimal? totalIrbpnr,
         CancellationToken ct
     )
     {
         var required = new List<(PostingAmountKind Kind, string Label)>();
-        if (payload.TotalIrbpnr > 0m)
+        if (totalIrbpnr > 0m)
             required.Add((PostingAmountKind.TaxIrbpnr, "IRBPNR"));
         if (payload.SupplierCreditAmount > 0m)
             required.Add((PostingAmountKind.SupplierCredit, "anticipos/saldo a favor de proveedores"));

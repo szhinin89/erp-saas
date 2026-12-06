@@ -59,7 +59,7 @@ public sealed class PurchaseInvoiceConfirmMatchingTests
         );
         inv.ReplaceLines([line], UserId);
 
-        var act = () => inv.Confirm(UserId);
+        var act = () => inv.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(inv));
 
         act.Should()
             .Throw<DomainRuleViolationException>()
@@ -80,7 +80,7 @@ public sealed class PurchaseInvoiceConfirmMatchingTests
         if (nature.HasValue)
             natures.Add(ItemId, nature.Value);
 
-        var act = () => inv.Confirm(UserId, natures);
+        var act = () => inv.Confirm(UserId, PurchaseConfirmationTestScope.NonServiceLineItems(inv, natures), natures);
         if (requiresWarehouse)
         {
             act.Should().Throw<DomainRuleViolationException>().WithMessage("*bodega destino*");
@@ -112,7 +112,7 @@ public sealed class PurchaseInvoiceConfirmMatchingTests
         );
         inv.ReplaceLines([line], UserId);
 
-        var act = () => inv.Confirm(UserId);
+        var act = () => inv.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(inv));
 
         act.Should().NotThrow();
         inv.Status.Should().Be(ERP.Domain.Modules.Purchases.Enums.PurchaseStatus.Confirmed);
@@ -135,7 +135,7 @@ public sealed class PurchaseInvoiceConfirmMatchingTests
         );
         inv.ReplaceLines([line], UserId);
 
-        var act = () => inv.Confirm(UserId);
+        var act = () => inv.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(inv));
 
         act.Should().NotThrow();
     }

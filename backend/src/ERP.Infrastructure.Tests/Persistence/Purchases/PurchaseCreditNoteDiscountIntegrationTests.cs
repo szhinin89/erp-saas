@@ -168,7 +168,7 @@ public sealed class PurchaseCreditNoteDiscountIntegrationTests : IAsyncLifetime
         );
         line.ApplyTaxes("0", 0m, "IVA", null, 0m, null);
         inv.ReplaceLines(new[] { line }, _userId);
-        inv.Confirm(_userId);
+        inv.Confirm(_userId, PurchaseConfirmationTestScope.AllLineItems(inv));
 
         var payable = AccountsPayable.CreateFromOrigin(
             _tenantId,

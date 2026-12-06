@@ -336,13 +336,13 @@ export function PurchaseLineCard({
             </div>
             <div className="pdl-line__metric">
               <ZHFieldLabel size="sm">
-                {t("purchases.lines.unitCostShort", "Costo unitario")}
+                {t("purchases.lines.unitCostShort", "Costo unitario de compra")}
               </ZHFieldLabel>
               <ZHInputGroup className="pdl-line__metric-value" prefix="$">
                 <ZhDecimalInput
                   key={headerInputKey("cost", vm, l.packagingLevelId)}
                   className="pdl-input pdl-input--cost"
-                  aria-label={t("purchases.lines.unitCostToRegister", "Costo unitario a registrar")}
+                  aria-label={t("purchases.lines.unitCostToRegister", "Costo unitario de compra")}
                   aria-invalid={!!fieldMessage(costFields)} aria-describedby={fieldMessage(costFields) ? errorId("cost") : undefined}
                   density="compact"
                   // Escala del precio de compra: es la que el backend persiste para el precio base.

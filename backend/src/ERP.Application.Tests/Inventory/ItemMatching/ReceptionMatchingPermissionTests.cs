@@ -81,7 +81,7 @@ public sealed class ReceptionMatchingPermissionTests
             invoice.ReplaceLines(
                 [PurchaseInvoiceDetail.Create(invoice.Id, TenantId, "Producto", 1m, 10m, "4", "UNIT", itemId: Guid.NewGuid())],
                 UserId);
-            invoice.Confirm(UserId);
+            invoice.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(invoice));
         }
         _purchases
             .Setup(r => r.GetByAccessKeyAsync(TenantId, AccessKey, It.IsAny<CancellationToken>()))

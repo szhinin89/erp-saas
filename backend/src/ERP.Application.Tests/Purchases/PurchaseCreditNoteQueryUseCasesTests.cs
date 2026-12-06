@@ -178,7 +178,7 @@ public sealed class PurchaseCreditNoteQueryUseCasesTests
         );
         invoiceLine.ApplyTaxes("0", 0m, "IVA", null, 0m, null);
         invoice.ReplaceLines(new[] { invoiceLine }, Guid.NewGuid());
-        invoice.Confirm(Guid.NewGuid());
+        invoice.Confirm(Guid.NewGuid(), PurchaseConfirmationTestScope.AllLineItems(invoice));
 
         var purchaseReturn = PurchaseReturn.CreateDraft(
             TenantId,

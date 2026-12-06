@@ -1483,6 +1483,33 @@ file sealed class PurchaseDraftRejectionException(Result<PurchaseInvoiceDto> rej
 
 internal static class PurchaseTaxHelper
 {
+    /// <summary>
+    /// ICE de una línea manual: validación oficial única (guardado del borrador y vista previa de
+    /// Compras). Solo un ICE porcentual activo con tarifa tiene cálculo operativo; otro tipo exige el
+    /// monto declarado en el XML SRI.
+    /// </summary>
+    public static async Task<ManualIceResolution> ResolveManualIceAsync(
+        string iceCode,
+        string description,
+        ISriTaxResolver tax,
+        CancellationToken ct
+    )
+    {
+        // FLOW-READY-02F.1 — catalog-aware (no el legacy GetIceRateWithNameAsync, que exige
+        // Percentage y por eso nunca resuelve ICE "específico" como el código 3053; para un
+        // código Specific ese método devuelve null y bloquea la línea con un falso "no encontrado").
+        var iceEntry = await tax.GetIceCatalogEntryAsync(iceCode, ct);
+        if (iceEntry is null)
+            return new(null, $"Código ICE '{iceCode}' no encontrado o inactivo.", null);
+        if (iceEntry.CalculationType != SriTaxCalculationType.Percentage)
+            return new(null,
+                $"Línea '{description}': ICE {iceCode} requiere tarifa y base física verificadas. Conserve el monto declarado en el XML SRI.",
+                "PURCHASE_ICE_DATA_REQUIRED");
+        if (!iceEntry.Percentage.HasValue)
+            return new(null, $"Línea '{description}': falta la tarifa ICE {iceCode}.", "PURCHASE_ICE_DATA_REQUIRED");
+        return new(iceEntry, null, null);
+    }
+
     public static async Task<Result<PurchaseInvoiceDto>?> ResolveTaxesAsync(
         PurchaseInvoiceDetail line,
         ISriTaxResolver tax,
@@ -1516,25 +1543,12 @@ internal static class PurchaseTaxHelper
         decimal? iceExactAmount = null;
         if (!string.IsNullOrWhiteSpace(line.IceCode))
         {
-            // FLOW-READY-02F.1 — catalog-aware (no el legacy GetIceRateWithNameAsync, que exige
-            // Percentage y por eso nunca resuelve ICE "específico" como el código 3053; para un
-            // código Specific ese método devuelve null y bloquea la línea con un falso "no encontrado").
-            var iceEntry = await tax.GetIceCatalogEntryAsync(line.IceCode, ct);
-            if (iceEntry is null)
-                return Result<PurchaseInvoiceDto>.ValidationFailure(
-                    $"Código ICE '{line.IceCode}' no encontrado o inactivo."
-                );
-            iceName = iceEntry.Name;
-            iceCalculationType = iceEntry.CalculationType;
-            if (iceEntry.CalculationType != SriTaxCalculationType.Percentage)
-                return Result<PurchaseInvoiceDto>.ValidationFailure(
-                    $"Línea '{line.Description}': ICE {line.IceCode} requiere tarifa y base física verificadas. Conserve el monto declarado en el XML SRI.",
-                    "PURCHASE_ICE_DATA_REQUIRED");
-            if (!iceEntry.Percentage.HasValue)
-                return Result<PurchaseInvoiceDto>.ValidationFailure(
-                    $"Línea '{line.Description}': falta la tarifa ICE {line.IceCode}.",
-                    "PURCHASE_ICE_DATA_REQUIRED");
-            iceRate = iceEntry.Percentage.Value;
+            var ice = await ResolveManualIceAsync(line.IceCode, line.Description, tax, ct);
+            if (ice.Error is not null)
+                return Result<PurchaseInvoiceDto>.ValidationFailure(ice.Error, ice.ErrorCode);
+            iceName = ice.Entry!.Name;
+            iceCalculationType = ice.Entry.CalculationType;
+            iceRate = ice.Entry.Percentage!.Value;
         }
 
         line.ApplyTaxes(
@@ -1551,6 +1565,9 @@ internal static class PurchaseTaxHelper
     }
 }
 
+/// <summary>Resultado de <see cref="PurchaseTaxHelper.ResolveManualIceAsync"/>: la entrada del catálogo o el rechazo oficial.</summary>
+internal sealed record ManualIceResolution(Common.Services.SriTaxCatalogEntry? Entry, string? Error, string? ErrorCode);
+
 /// <summary>
 /// FLOW-READY-02F.1 — resuelve el detalle fiel de impuestos (IVA/ICE/IRBPNR, y cualquier código
 /// SRI no reconocido) capturado desde el XML de Recepción Electrónica, contra los catálogos SRI
@@ -1563,6 +1580,33 @@ internal static class ReceptionTaxHelper
     private const string SriVatTaxCode = SriTaxCategoryCodes.Vat;
     private const string SriIceTaxCode = SriTaxCategoryCodes.Ice;
     private const string SriIrbpnrTaxCode = SriTaxCategoryCodes.Irbpnr;
+
+    /// <summary>Etiqueta de un impuesto reconocido del XML (IVA/ICE/IRBPNR); null si el código no se reconoce.</summary>
+    public static string? LabelOf(string taxCode) => taxCode switch
+    {
+        SriVatTaxCode => "IVA",
+        SriIceTaxCode => "ICE",
+        SriIrbpnrTaxCode => "IRBPNR",
+        _ => null,
+    };
+
+    /// <summary>
+    /// Validación oficial única del catálogo de un impuesto reconocido del XML (guardado del borrador y
+    /// vista previa de Compras): IVA e IRBPNR en su catálogo; ICE activo o reconocido documentalmente.
+    /// </summary>
+    public static async Task<Common.Services.SriTaxCatalogEntry?> CatalogEntryAsync(
+        PurchaseReceptionLineTax t,
+        ISriTaxResolver tax,
+        CancellationToken ct
+    ) =>
+        t.TaxCode == SriVatTaxCode ? await tax.GetVatCatalogEntryAsync(t.TaxRateCode, ct)
+        : t.TaxCode == SriIceTaxCode ? (await tax.GetIceCatalogEntryAsync(t.TaxRateCode, ct)
+            ?? await tax.GetXmlIceCatalogEntryAsync(t.TaxRateCode, ct))
+        : await tax.GetIrbpnrCatalogEntryAsync(t.TaxRateCode, ct);
+
+    public static string MissingCatalogMessage(string label, string taxRateCode) =>
+        $"El XML contiene impuesto {label} {taxRateCode}, pero ese código no está "
+            + "cargado o activo en el catálogo SRI global.";
 
     public static async Task<Result<PurchaseInvoiceDto>?> ApplyReceptionTaxesAsync(
         PurchaseInvoiceDetail line,
@@ -1586,13 +1630,7 @@ internal static class ReceptionTaxHelper
 
         foreach (var t in receptionTaxes)
         {
-            var label = t.TaxCode switch
-            {
-                SriVatTaxCode => "IVA",
-                SriIceTaxCode => "ICE",
-                SriIrbpnrTaxCode => "IRBPNR",
-                _ => null,
-            };
+            var label = LabelOf(t.TaxCode);
 
             if (label is null)
             {
@@ -1615,20 +1653,9 @@ internal static class ReceptionTaxHelper
                 continue;
             }
 
-            var activeIce = t.TaxCode == SriIceTaxCode
-                ? await tax.GetIceCatalogEntryAsync(t.TaxRateCode, ct)
-                : null;
-            var entry =
-                t.TaxCode == SriVatTaxCode ? await tax.GetVatCatalogEntryAsync(t.TaxRateCode, ct)
-                : t.TaxCode == SriIceTaxCode ? (activeIce
-                    ?? await tax.GetXmlIceCatalogEntryAsync(t.TaxRateCode, ct))
-                : await tax.GetIrbpnrCatalogEntryAsync(t.TaxRateCode, ct);
-
+            var entry = await CatalogEntryAsync(t, tax, ct);
             if (entry is null)
-                return Result<PurchaseInvoiceDto>.ValidationFailure(
-                    $"El XML contiene impuesto {label} {t.TaxRateCode}, pero ese código no está "
-                        + "cargado o activo en el catálogo SRI global."
-                );
+                return Result<PurchaseInvoiceDto>.ValidationFailure(MissingCatalogMessage(label, t.TaxRateCode));
 
             // Operational edits preserve fiscal amounts and tax classifications from the XML.
             var source = PurchaseTaxSource.Xml;

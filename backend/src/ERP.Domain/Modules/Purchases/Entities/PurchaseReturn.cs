@@ -134,7 +134,11 @@ public sealed class PurchaseReturn : AuditableEntity, ITenantScopedEntity, IComp
         decimal VatRate,
         string? IceCode,
         decimal IceRate,
-        IReadOnlyList<OriginalLineTaxSnapshot> Taxes
+        IReadOnlyList<OriginalLineTaxSnapshot> Taxes,
+        // ADR-054 — la línea original congeló ICE/IRBPNR dentro de su costo inventariable
+        // (PurchaseInvoiceDetail.NonRecoverableTaxesCapitalized): su parte devuelta sale del Kardex
+        // dentro del costo histórico, no como impuesto aparte. Aditivo: default false.
+        bool NonRecoverableTaxesCapitalized = false
     );
 
     /// <summary>
@@ -403,7 +407,16 @@ public sealed class PurchaseReturn : AuditableEntity, ITenantScopedEntity, IComp
         AuthorizedGrandTotal =
             AuthorizedSubtotal + AuthorizedVatTotal + AuthorizedIceTotal + AuthorizedIrbpnrTotal;
         HistoricalCostTotal = _lines.Sum(l => l.HistoricalCostAmount!.Value);
-        CostVarianceTotal = HistoricalCostTotal - AuthorizedSubtotal;
+        // ADR-054 — ICE/IRBPNR devueltos que estaban en el costo inventariable de su línea original.
+        // La diferencia de costo compara el costo histórico retirado con el valor inventariable
+        // reconocido por el proveedor (subtotal + impuestos capitalizados devueltos).
+        var capitalizedLines = _lines
+            .Where(l => originalLinesByDetailId[l.OriginalInvoiceDetailId].NonRecoverableTaxesCapitalized)
+            .ToList();
+        var capitalizedIceTotal = capitalizedLines.Sum(l => l.ReturnedIceAmount!.Value);
+        var capitalizedIrbpnrTotal = capitalizedLines.Sum(l => l.IrbpnrAmount);
+        CostVarianceTotal =
+            HistoricalCostTotal - (AuthorizedSubtotal + capitalizedIceTotal + capitalizedIrbpnrTotal);
 
         var appliedToPayable = Math.Min(AuthorizedGrandTotal.Value, balanceDueBeforeApplication);
         var supplierCreditAmount = AuthorizedGrandTotal.Value - appliedToPayable;
@@ -455,7 +468,9 @@ public sealed class PurchaseReturn : AuditableEntity, ITenantScopedEntity, IComp
                 SupplierCreditAmount.Value,
                 credit?.Id,
                 Reason,
-                AuthorizedIrbpnrTotal!.Value
+                AuthorizedIrbpnrTotal!.Value,
+                capitalizedIceTotal,
+                capitalizedIrbpnrTotal
             )
         );
 

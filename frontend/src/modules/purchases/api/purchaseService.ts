@@ -402,6 +402,14 @@ export interface PurchaseLinePreviewInput {
   xmlOriginPackagingLevelId: string | null;
   xmlOriginFactor: number | null;
   operation?: PurchaseLinePreviewOperation;
+  /**
+   * ADR-054 — origen fiscal de la línea; el servidor resuelve y valida sus impuestos como el guardado:
+   * código ICE manual, línea del XML de Recepción o importes asignados de un desglose XML.
+   */
+  iceCode?: string | null;
+  purchaseReceptionLineId?: string | null;
+  allocatedIceAmount?: number | null;
+  allocatedIrbpnrAmount?: number | null;
 }
 
 export interface PurchaseLinePersistenceDto {
@@ -422,6 +430,7 @@ export interface PurchaseLinePreviewDto {
   baseUnitPriceDivisor: DecimalText | null;
   xmlOriginPackagingLevelId: string | null;
   xmlOriginFactor: number | null;
+  /** Costo unitario de compra en unidad base (editable), sin impuestos no recuperables. */
   baseUnitCost: DecimalText;
   presentationQuantity: DecimalText;
   presentationQuantityIsExact: boolean;
@@ -429,6 +438,8 @@ export interface PurchaseLinePreviewDto {
   originBaseQuantity: DecimalText | null;
   editedFromOrigin: boolean;
   persistence: PurchaseLinePersistenceDto;
+  /** ADR-054 — costo inventariable definitivo en unidad base: el que registra el Kardex. */
+  inventoriableUnitCost: DecimalText;
 }
 
 export interface PurchaseLinePreviewResultDto {

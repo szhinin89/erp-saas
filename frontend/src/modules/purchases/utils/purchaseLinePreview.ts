@@ -4,6 +4,7 @@ import type {
   PurchaseLinePreviewOperation,
 } from "../api/purchaseService";
 import type { PurchaseLineFormValues } from "../schemas/purchaseInvoiceSchema";
+import { resolveLineTaxes } from "./purchaseCalc";
 
 /**
  * ADR-053 §21 — proyección única de una línea del formulario de compra al contrato de vista previa
@@ -14,6 +15,9 @@ export function toPurchaseLinePreviewInput(
   line: PurchaseLineFormValues,
   operation?: PurchaseLinePreviewOperation,
 ): PurchaseLinePreviewInput {
+  // ADR-054 — origen fiscal de la línea para su costo inventariable (lo resuelve y valida el servidor
+  // como el guardado): código ICE manual, línea del XML de Recepción o importes asignados del desglose.
+  const allocatedTaxes = line.xmlAllocation ? resolveLineTaxes(line) : null;
   return {
     key: String(line._key),
     itemId: line.itemId ?? null,
@@ -33,6 +37,10 @@ export function toPurchaseLinePreviewInput(
     xmlUnitPrice: line.xmlUnitPrice ?? null,
     xmlOriginPackagingLevelId: line.xmlOriginPackagingLevelId ?? null,
     xmlOriginFactor: line.xmlOriginFactor ?? null,
+    iceCode: line.iceCode ?? null,
+    purchaseReceptionLineId: line.xmlAllocation ? null : (line.purchaseReceptionLineId ?? null),
+    allocatedIceAmount: allocatedTaxes?.ice ?? null,
+    allocatedIrbpnrAmount: allocatedTaxes?.irbpnr ?? null,
     ...(operation ? { operation } : {}),
   };
 }

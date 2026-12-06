@@ -25,6 +25,18 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
 
 ## B. Incidencias técnicas y deuda
 
+- PURCHASES-SERVICE-LINES-POSTING-DEBT (DEBT, pendiente obligatorio para la conciliación integral de Compras V1
+  antes de producción; sin autorización de implementación): las líneas de servicio no distribuidas a productos se
+  contabilizan en Inventario (`CostSubtotal` de `InvoiceReceived` incluye todas las líneas) sin entrada de Kardex.
+  Requiere separar servicios capitalizables de gasto del período y su regla contable (cuentas `5.1.01.002` y
+  `5.1.01.003` existentes sin regla), con actualización de empresas ya inicializadas. Incluye la vista previa de una
+  línea origen de transporte XML distribuida (Service): muestra su costo de compra previo a la distribución
+  (`DistributedSourceAmount` no forma parte del contrato de la vista previa) mientras su costo congelado es 0; no afecta
+  al costo inventariable ni al Kardex. Origen:
+  [ADR-054](../decisions/ADR-054-purchase-non-recoverable-taxes-inventory-cost.md) §5.
+- ADR-054 (OV-OBS-07/08, implementado sin commit): ICE/IRBPNR no recuperables en el costo inventariable y base fiscal
+  del IVA; pendientes: gate del propietario, commit, anulación y re-registro de la compra de prueba OV-03 por el flujo
+  oficial (autorización separada) y confirmación normativa de los supuestos del ADR §3.
 - SALES-PRICE-TAX-ROUNDING-CONSISTENCY-01 ([ADR-053](../decisions/ADR-053-sales-fiscal-calculation-engine.md),
   arquitectura aprobada 2026-11-29; etapa 1 CLOSED con CI #1262 SUCCESS, incluido el correctivo CI-1261; abierto
   hasta completar etapas y validación fiscal): etapa 2 reorganizada (2A Facturación + 2B Pedidos + 2C validación)

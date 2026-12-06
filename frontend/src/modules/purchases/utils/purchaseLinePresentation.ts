@@ -142,6 +142,9 @@ export interface PurchaseLinePresentationVM {
      * PURCHASE-LINE-HEADER-COST-BASE-MODE-01). Nunca se reversa a unitPrice: editar unitPrice se
      * hace siempre en unidad de presentación/factura, nunca desde este valor derivado. */
     baseUnitCostValue: DecimalText | null;
+    /** ADR-054 — costo inventariable definitivo (unidad base) calculado por el servidor. */
+    inventoriableUnitCost: string;
+    inventoriableUnitCostValue: DecimalText | null;
   };
   /**
    * FASE 5 PURCHASE-UX — qué se registrará realmente en inventario. Cantidad y Costo de la
@@ -306,13 +309,16 @@ export function buildPurchaseLinePresentation(
   const freightAllocated = line.freightAllocated ?? 0;
   const otherCostsAllocated = line.otherCostsAllocated ?? 0;
   const hasRegistration = preview !== null && compareDecimal(preview.quantityInBaseUom, 0) > 0;
-  const baseUnitCost = hasRegistration ? Number(preview.baseUnitCost) : 0;
+  // ADR-054 — costo inventariable definitivo (unidad base, con ICE/IRBPNR no recuperables de un
+  // ítem inventariable): lo que registra el Kardex. Rentabilidad, desviación, avisos y la frase de
+  // registro lo usan; el campo editable conserva el costo de compra (baseUnitCost).
+  const inventoriableUnitCost = hasRegistration ? Number(preview.inventoriableUnitCost) : 0;
   // PURCHASE-PRESENTATION-MARGIN-AUDIT-01 — el margen siempre debe comparar valores en la misma
   // unidad: pvp es por unidad base, así que el costo comparado debe ser baseUnitCost (por unidad
   // base), nunca unitPrice (costo por unidad de presentación — p. ej. por SIXPACK). Comparar
   // unitPrice contra pvp mezcla unidades y produce márgenes absurdos (ej. -447%) en cualquier
   // línea con presentación (conversionFactor > 1).
-  const marginPctValue = hasContext ? calcMarginPercent(baseUnitCost, pvp) : 0;
+  const marginPctValue = hasContext ? calcMarginPercent(inventoriableUnitCost, pvp) : 0;
   const marginState = resolveMarginState({
     hasContext,
     hasRegistration,
@@ -333,8 +339,8 @@ export function buildPurchaseLinePresentation(
       : t?.("purchases.lines.costReferenceAverage", "costo promedio") ??
         "costo promedio";
   const deviationRatio =
-    hasContext && referenceCost > 0 && baseUnitCost > 0
-      ? Math.abs(baseUnitCost - referenceCost) / referenceCost
+    hasContext && referenceCost > 0 && inventoriableUnitCost > 0
+      ? Math.abs(inventoriableUnitCost - referenceCost) / referenceCost
       : 0;
   const showDeviationAlert = hasContext && deviationRatio > 0.5;
   const deviationPercent = formatMoney(
@@ -342,7 +348,7 @@ export function buildPurchaseLinePresentation(
     decimals.percentageDecimals,
   );
   const deviationLabel = showDeviationAlert
-    ? baseUnitCost > referenceCost
+    ? inventoriableUnitCost > referenceCost
       ? t?.("purchases.lines.baseCostDeviationHigh", {
           percent: deviationPercent,
           reference: referenceLabel,
@@ -363,12 +369,15 @@ export function buildPurchaseLinePresentation(
   const baseUnitCostText = hasRegistration
     ? formatMoneyWithSymbol(preview.baseUnitCost, decimals.unitCostDecimals)
     : UNKNOWN;
+  const inventoriableUnitCostText = hasRegistration
+    ? formatMoneyWithSymbol(preview.inventoriableUnitCost, decimals.unitCostDecimals)
+    : UNKNOWN;
   const registrationSentence =
     t?.("purchases.lines.registrationSentence", {
       qty: registeredBaseText,
       unit: baseUnitWord,
-      cost: baseUnitCostText,
-    }) ?? `Se registrarán ${registeredBaseText} ${baseUnitWord} a ${baseUnitCostText} c/u`;
+      cost: inventoriableUnitCostText,
+    }) ?? `Se registrarán ${registeredBaseText} ${baseUnitWord} a ${inventoriableUnitCostText} c/u`;
   const hasDiscount = (line.discountPct ?? 0) > 0;
   const hasAllocatedCosts = freightAllocated + otherCostsAllocated > 0;
   let costNote = "";
@@ -546,6 +555,8 @@ export function buildPurchaseLinePresentation(
       // (ya no purchaseUnitPriceDecimals, que gobierna el precio de compra capturado).
       baseUnitCost: hasItem && hasRegistration ? baseUnitCostText : UNKNOWN,
       baseUnitCostValue: hasRegistration ? preview.baseUnitCost : null,
+      inventoriableUnitCost: hasItem && hasRegistration ? inventoriableUnitCostText : UNKNOWN,
+      inventoriableUnitCostValue: hasRegistration ? preview.inventoriableUnitCost : null,
     },
     registration: {
       show: hasItem,
@@ -693,8 +704,8 @@ export function buildSuspiciousPackagingCostWarning(
   if (!(salePrice > 0)) return null;
 
   const vm = buildPurchaseLinePresentation(line, policy, t);
-  const baseUnitCostValue = vm.inventory.baseUnitCostValue;
-  if (baseUnitCostValue === null || compareDecimal(baseUnitCostValue, 0) <= 0) return null;
+  const inventoriableUnitCostValue = vm.inventory.inventoriableUnitCostValue;
+  if (inventoriableUnitCostValue === null || compareDecimal(inventoriableUnitCostValue, 0) <= 0) return null;
   const marginPctValue = vm.commercial.profitability.marginPctValue;
   if (!(marginPctValue < SUSPICIOUS_PURCHASE_MARGIN_THRESHOLD_PCT)) return null;
 
@@ -703,11 +714,11 @@ export function buildSuspiciousPackagingCostWarning(
     t?.("purchases.lineReadiness.suspiciousPackagingCostDetail", {
       description,
       presentation: vm.inventory.presentationLabel,
-      baseUnitCost: vm.inventory.baseUnitCost,
+      baseUnitCost: vm.inventory.inventoriableUnitCost,
       salePrice: vm.commercial.profitability.pvp,
       marginPct: `${vm.commercial.profitability.marginPct}%`,
     }) ??
-    `Presentación sospechosa en ${description}. La presentación seleccionada (${vm.inventory.presentationLabel}) produce un costo unitario base de ${vm.inventory.baseUnitCost} frente a un precio de venta de ${vm.commercial.profitability.pvp} (${vm.commercial.profitability.marginPct}%). Revise si corresponde usar unidad, pack, paca o caja.`;
+    `Presentación sospechosa en ${description}. La presentación seleccionada (${vm.inventory.presentationLabel}) produce un costo unitario base de ${vm.inventory.inventoriableUnitCost} frente a un precio de venta de ${vm.commercial.profitability.pvp} (${vm.commercial.profitability.marginPct}%). Revise si corresponde usar unidad, pack, paca o caja.`;
 
   return { blocking: true, message };
 }
@@ -732,8 +743,8 @@ export function buildMissingSalePriceForMarginWarning(
   if (salePrice > 0) return null;
 
   const vm = buildPurchaseLinePresentation(line, policy, t);
-  const baseUnitCostValue = vm.inventory.baseUnitCostValue;
-  if (baseUnitCostValue === null || compareDecimal(baseUnitCostValue, 0) <= 0) return null;
+  const inventoriableUnitCostValue = vm.inventory.inventoriableUnitCostValue;
+  if (inventoriableUnitCostValue === null || compareDecimal(inventoriableUnitCostValue, 0) <= 0) return null;
 
   const description = vm.xml.description !== "—" ? vm.xml.description : vm.item.name;
   const message =
@@ -764,7 +775,7 @@ export function buildMarginRiskWarning(
   if (marginPctValue < SUSPICIOUS_PURCHASE_MARGIN_THRESHOLD_PCT) return null;
 
   const params = {
-    baseUnitCost: vm.inventory.baseUnitCost,
+    baseUnitCost: vm.inventory.inventoriableUnitCost,
     salePrice: vm.commercial.profitability.pvp,
     marginPct: `${vm.commercial.profitability.marginPct}%`,
   };

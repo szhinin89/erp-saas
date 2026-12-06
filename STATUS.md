@@ -1,5 +1,50 @@
 # Project Status
 
+## ADR-054 — OV-OBS-07/08: ICE/IRBPNR no recuperables en el costo inventariable, implementado sin commit (2026-12-06)
+
+**Defectos preexistentes** (no introducidos por ADR-053): la regla oficial `InvoiceReceived` carga Subtotal + ICE + IRBPNR
+a Inventario mientras el Kardex excluía esos impuestos (mayor ≠ Kardex; OV-04 FAIL: 72.59 frente a 71.09), y la fila de
+IVA calculada guardaba la base comercial con un importe calculado sobre base + ICE. Decisión y alcance:
+[ADR-054](docs/decisions/ADR-054-purchase-non-recoverable-taxes-inventory-cost.md). Implementado: las líneas que generan
+entrada de inventario congelan su costo con ICE/IRBPNR (`InventoriableCostsOf`, mismo criterio del Kardex pasado a
+`Confirm`); `CostSubtotal` conserva su significado y la regla vigente lleva ICE/IRBPNR a Inventario (Kardex = mayor sin
+duplicar); la fila de IVA guarda base + ICE; la devolución conserva los importes fiscales, publica
+`CapitalizedIceTotal`/`CapitalizedIrbpnrTotal` y, solo para `PurchaseReturn`, el hecho contabiliza la parte no
+capitalizada; la diferencia de costo se mide contra subtotal + capitalizados. Compatibilidad: la capitalización de una
+línea congelada se deriva de forma exacta de su `TotalLineCost` (compras anteriores = costo de adquisición; otro valor
+falla cerrado), sin esquema nuevo ni recálculo de históricos; la anulación sigue con espejo exacto y costo original del
+Kardex. Vista previa: `InventoriableUnitCost` (servidor, misma función del dominio); el campo editable pasa a «Costo
+unitario de compra» (D-A opción i, FASE 5 intacta); margen, desviación y avisos sobre el costo inventariable.
+Validación focal: Domain Compras 149/149 (incluye 11 nuevas); Application Compras + Contabilidad + emparejamiento 890/890
+(vista previa 4 y constructor del hecho 3 nuevas; una expectativa de desglose XML actualizada a 70.21 = 59.74 + ICE 8.97 +
+IRBPNR 1.50); PostgreSQL 16 desechable nuevas 8/8 (compra con ICE: costo 16.50 / 1.65, IVA 2.48 sobre 16.50, Kardex =
+Debe de Inventario = 16.50, CxP 18.98; anulación nueva e histórica con espejo; devoluciones total/parciales con diferencia
+0, +0.09 y −0.21 sin doble crédito; devolución histórica como antes); regresión PostgreSQL de Compras/Contabilidad afectadas 166/166; frontend Compras afectadas PASS (4 nuevas; compacta 18/18), `tsc -b`, eslint focal;
+`architecture:check` 0 violaciones nuevas, guardrail PowerShell OK, Architecture .NET 173/173. **DEBT pendiente
+obligatoria antes de producción:** servicios no distribuidos contabilizados en Inventario
+([WORK_QUEUE](docs/agent/WORK_QUEUE.md)). Pendientes: gate del propietario, commit, anulación y re-registro de la compra
+OV-03 (autorización separada), confirmación normativa de los supuestos del ADR §3. OV-04 sigue FAIL hasta revalidar.
+
+**Revisión independiente H1-H4 (2026-12-06, sin commit):** H1 `PurchaseInvoice.Confirm` exige el criterio de
+inventario (`inventoryItemIds`, sin valor por omisión); las pruebas que confirman directamente lo declaran
+(`PurchaseConfirmationTestScope`). H2 la vista previa usa la función estática única
+`PurchaseInvoiceDetail.InventoriableCostsOf` y la regla `TaxableBaseOf`, con la base, el descuento y los impuestos
+que guardará la línea resueltos en el servidor (línea del XML de Recepción, desglose asignado o ICE manual); el
+cliente ya no envía importes fiscales del XML. H3 un ICE inexistente, inactivo, específico sin XML o sin tarifa, o un
+impuesto XML fuera del catálogo, rechaza la línea con el mensaje del guardado (validaciones oficiales compartidas).
+H4 prueba PostgreSQL con los casos de uso oficiales: compra con ICE + IRBPNR (16.70), devolución parcial (4) y del
+remanente (6) con salida real del Kardex = crédito de Inventario, diferencia 0, CxP y SupplierCredit, asientos
+Posted y cuadrados. Evidencia focal: Domain Compras 321/321; Application afectadas 271/271 (incluye vista previa
+y validación ICE); PostgreSQL afectadas 74/74; API `PurchaseReturnEndToEndTests` 41/41; frontend Compras utils +
+compacta 347/347, `tsc -b`, eslint; `architecture:check` 0 nuevas, guardrail PowerShell OK, Architecture .NET
+173/173.
+
+**Gate del propietario ADR-054 + H1-H4 (2026-12-06): PASS.** Compilación PASS; Domain 29/29; Application 79/79;
+PostgreSQL 9/9; frontend 5/5 (total 122/122, 0 fallos, 0 omitidas); TypeScript PASS; `git diff --check` PASS. Patch
+definitivo de 89 archivos contra `eab94e3e0` (excluidos los artefactos generados `PLATFORM_GUARD_REPORT.md` y
+`API_USAGE_GRAPH.json`). Pendientes: commit autorizado, anulación y re-registro de la compra OV-03 y revalidación de
+OV-04 (sigue FAIL); ADR-053 sigue abierto.
+
 ## ADR-053 validación operativa — OV-OBS-03 corregido localmente, sin commit (2026-12-06)
 
 **BUG REAL** (OV-02): agregar una presentación a un ítem con varias devolvía HTTP 500. El detalle cargaba las
@@ -23,8 +68,12 @@ nuevas, guardrail PowerShell OK y `git diff --check`. **Gate del propietario (20
 (`ReplaceItemPackagingLevelsTests` + `ResolvePurchaseReceptionLinesHandlerTests`) 51/51, PostgreSQL desechable
 (`ItemPackagingLevelsPostgreSqlTests` + 3 casos de `ResolvePurchaseReceptionLinesIntegrationTests`) 14/14 y frontend
 (`CollectionSection.levels` + `pendingProductsResolution`) 69/69: 134/134, 0 fallos, 0 omitidas. Commit local
-autorizado (sin push ni merge). Pendiente: alinear el índice de `erp_zh_dev` (DDL con autorización separada, no
-ejecutado).
+autorizado (sin push ni merge): `eab94e3e03d2667ded327b7457045ae8d8a5c9de`. **Alineación de `erp_zh_dev` (2026-12-06,
+autorizada por el propietario, sin nuevo respaldo por decisión expresa; respaldo OV-00 vigente): PASS.** Destino
+`localhost:5435/erp_zh_dev` (Development), API detenida y sin sesiones; 0 duplicados de ítem + UOM + factor; en una
+transacción `CREATE UNIQUE INDEX uq_item_packaging_uom_base_quantity (item_id, uom_code, base_quantity)` y
+`DROP INDEX uq_item_packaging_uom`. Índice válido e idéntico al de la baseline; las 4 presentaciones y el historial EF
+sin cambios.
 Observaciones registradas sin corregir: **OV-OBS-04**, `ZhDecimalInput` trunca sin aviso al pegar más decimales que la
 escala (`sanitizeDecimal`); **OV-OBS-05**, `ItemRepository.ReplacePackagingLevelsAsync` elimina físicamente las
 presentaciones no enviadas. OV-02 y ADR-053 siguen abiertos; `erp_zh_dev` sin cambios (CAJA x12 se conserva en C).

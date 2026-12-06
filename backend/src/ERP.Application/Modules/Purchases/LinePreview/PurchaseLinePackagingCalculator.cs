@@ -7,13 +7,35 @@ namespace ERP.Application.Modules.Purchases.LinePreview;
 /// <summary>Datos de la línea que provienen del ítem y de la política de la empresa.</summary>
 /// <param name="FactorOf">Cantidad base de una presentación del ítem (null si no le pertenece); sin presentación, 1.</param>
 /// <param name="BaseUnitPackagingLevelId">Presentación base del ítem (cantidad base 1), si existe.</param>
+/// <param name="Inventoriable">ADR-054 — el ítem entra al inventario: su costo capitaliza ICE/IRBPNR.</param>
+/// <param name="IcePercentage">ADR-054 — tarifa del ICE manual de la línea, ya validada con la regla oficial del guardado; null sin ICE manual.</param>
+/// <param name="Document">ADR-054 — línea del XML de Recepción de la línea (no desglosada); null si no aplica.</param>
 internal sealed record PurchaseLinePackagingContext(
     Func<Guid?, decimal?> FactorOf,
     Guid? BaseUnitPackagingLevelId,
     int QuantityDecimals,
     int PurchaseUnitPriceDecimals,
-    int UnitCostDecimals
+    int UnitCostDecimals,
+    bool Inventoriable = false,
+    decimal? IcePercentage = null,
+    PurchaseLineXmlDocument? Document = null
 );
+
+/// <summary>
+/// ADR-054 — datos declarados de la línea del XML de Recepción que el guardado del borrador conserva:
+/// cantidad, precio y descuento del documento (para saber si la línea sigue igual a él) y, si la
+/// recepción capturó sus impuestos, la base de su fila de IVA y los importes de ICE e IRBPNR.
+/// </summary>
+internal sealed record PurchaseLineXmlDocument(
+    decimal Quantity,
+    decimal UnitPrice,
+    decimal DiscountPct,
+    decimal Discount,
+    PurchaseLineXmlTaxes? Taxes
+);
+
+/// <summary>Impuestos capturados de la línea del XML: base de la fila de IVA (null sin IVA), ICE e IRBPNR.</summary>
+internal sealed record PurchaseLineXmlTaxes(decimal? VatTaxableBase, decimal IceAmount, decimal IrbpnrAmount);
 
 /// <summary>
 /// ADR-053 §21 — cálculo de una línea del formulario de compra en unidad base: única implementación de
@@ -204,15 +226,15 @@ internal static class PurchaseLinePackagingCalculator
 
         var persistedFactor = persistence.Mode == "base" ? 1m : s.Factor;
         var persistedQuantity = persistence.Quantity.Value;
-        var lineSubtotal = input.AllocatedSubtotal ?? persistedQuantity * persistence.UnitPrice.Value;
-        var discount =
-            input.AllocatedDiscount ?? PurchaseInvoiceDetail.DiscountAmountOf(lineSubtotal, input.DiscountPct);
-        var (_, landedUnitCost) = PurchaseInvoiceDetail.CostsOf(
-            PurchaseInvoiceDetail.OperationalCostBaseOf(lineSubtotal, discount),
-            input.FreightAllocated + input.OtherCostsAllocated,
-            BaseUnitQuantity.FromPresentation(persistedQuantity, persistedFactor),
-            context.UnitCostDecimals
-        );
+        var registeredBaseQuantity = BaseUnitQuantity.FromPresentation(persistedQuantity, persistedFactor);
+        var (taxableBase, ice, irbpnr) = FiscalBasis(input, persistence, context);
+        var allocated = input.FreightAllocated + input.OtherCostsAllocated;
+        // ADR-054 — autoridad única de la línea: costo de compra (sin capitalizar) y costo inventariable.
+        var (_, landedUnitCost) = PurchaseInvoiceDetail.InventoriableCostsOf(
+            taxableBase, allocated, ice, irbpnr, false, registeredBaseQuantity, context.UnitCostDecimals);
+        var (_, inventoriableUnitCost) = PurchaseInvoiceDetail.InventoriableCostsOf(
+            taxableBase, allocated, ice, irbpnr, context.Inventoriable, registeredBaseQuantity,
+            context.UnitCostDecimals);
 
         return new PurchaseLinePreviewDto(
             input.Key,
@@ -228,12 +250,13 @@ internal static class PurchaseLinePackagingCalculator
             landedUnitCost,
             presentationQuantity,
             presentationIsExact,
-            landedUnitCost * s.Factor,
+            inventoriableUnitCost * s.Factor,
             input.HasSupplierOrigin && input.XmlQuantity is { } xmlQuantity
                 ? BaseUnitQuantity.FromPresentation(xmlQuantity, s.OriginFactor ?? s.Factor)
                 : null,
             edited,
-            persistence
+            persistence,
+            inventoriableUnitCost
         );
     }
 
@@ -281,6 +304,47 @@ internal static class PurchaseLinePackagingCalculator
             baseQuantity,
             PersistedPrice(input, price / divisor, context),
             input.HasSupplierOrigin ? context.BaseUnitPackagingLevelId : null
+        );
+    }
+
+    /// <summary>
+    /// ADR-054 — base de costo e impuestos no recuperables que guardará la línea, con las reglas del
+    /// guardado del borrador: desglose XML con sus importes asignados; línea del XML con su descuento e
+    /// impuestos declarados (la base de su fila de IVA mientras cantidad, precio y descuento sigan iguales
+    /// al documento; si se editó, la base operativa); manual con el ICE porcentual del catálogo.
+    /// </summary>
+    private static (decimal TaxableBase, decimal Ice, decimal Irbpnr) FiscalBasis(
+        PurchaseLinePreviewInput input,
+        PurchaseLinePersistenceDto persistence,
+        PurchaseLinePackagingContext context
+    )
+    {
+        var quantity = persistence.Quantity.Value;
+        var price = persistence.UnitPrice.Value;
+        var lineSubtotal = input.AllocatedSubtotal ?? quantity * price;
+        if (input.AllocatedSubtotal is not null)
+            return (
+                PurchaseInvoiceDetail.OperationalCostBaseOf(lineSubtotal,
+                    input.AllocatedDiscount ?? PurchaseInvoiceDetail.DiscountAmountOf(lineSubtotal, input.DiscountPct)),
+                input.AllocatedIceAmount ?? 0m,
+                input.AllocatedIrbpnrAmount ?? 0m
+            );
+
+        var matchesDocument = context.Document is { } document && document.Quantity == quantity
+            && document.UnitPrice == price && document.DiscountPct == input.DiscountPct;
+        var costBase = PurchaseInvoiceDetail.OperationalCostBaseOf(lineSubtotal,
+            matchesDocument ? context.Document!.Discount : PurchaseInvoiceDetail.DiscountAmountOf(lineSubtotal, input.DiscountPct));
+        if (context.Document?.Taxes is { } xml)
+        {
+            var vatBase = xml.VatTaxableBase is null ? (decimal?)null
+                : matchesDocument ? xml.VatTaxableBase : costBase + xml.IceAmount;
+            return (PurchaseInvoiceDetail.TaxableBaseOf(costBase, vatBase, xml.IceAmount), xml.IceAmount, xml.IrbpnrAmount);
+        }
+
+        return (
+            costBase,
+            context.IcePercentage is { } icePercentage ? PurchaseInvoiceDetail.PercentageIceOf(costBase, icePercentage) : 0m,
+            0m
         );
     }
 

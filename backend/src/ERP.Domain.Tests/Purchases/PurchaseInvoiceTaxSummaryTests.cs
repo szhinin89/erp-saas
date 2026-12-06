@@ -68,7 +68,7 @@ public sealed class PurchaseInvoiceTaxSummaryTests
         inv.ReplaceLines([line], UserId);
         line.ApplyTaxes("10", 15m, "IVA 15%", null, 0m, null);
 
-        inv.Confirm(UserId);
+        inv.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(inv));
 
         inv.TaxSummaries.Should().ContainSingle();
         var summary = inv.TaxSummaries.Single();
@@ -87,7 +87,7 @@ public sealed class PurchaseInvoiceTaxSummaryTests
         line1.ApplyTaxes("10", 15m, "IVA 15%", null, 0m, null);
         line2.ApplyTaxes("10", 15m, "IVA 15%", null, 0m, null);
 
-        inv.Confirm(UserId);
+        inv.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(inv));
 
         inv.TaxSummaries.Should().ContainSingle();
         var summary = inv.TaxSummaries.Single();
@@ -105,7 +105,7 @@ public sealed class PurchaseInvoiceTaxSummaryTests
         line1.ApplyTaxes("10", 15m, "IVA 15%", null, 0m, null);
         line2.ApplyTaxes("0", 0m, "IVA 0%", null, 0m, null);
 
-        inv.Confirm(UserId);
+        inv.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(inv));
 
         inv.TaxSummaries.Should().HaveCount(2);
         inv.TaxSummaries.Select(s => s.VatCode).Should().BeEquivalentTo(new[] { "10", "0" });
@@ -125,7 +125,7 @@ public sealed class PurchaseInvoiceTaxSummaryTests
         line1.ApplyTaxes("10", 15m, "IVA 15%", "3023", 10m, "ICE Bebidas");
         line2.ApplyTaxes("10", 15m, "IVA 15%", "3033", 20m, "ICE Cigarrillos");
 
-        inv.Confirm(UserId);
+        inv.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(inv));
 
         inv.TaxSummaries.Should().HaveCount(2);
         inv.TaxSummaries.Select(s => s.IceCode).Should().BeEquivalentTo(new[] { "3023", "3033" });
@@ -139,7 +139,7 @@ public sealed class PurchaseInvoiceTaxSummaryTests
         inv.ReplaceLines([line], UserId);
         line.ApplyTaxes("10", 15m, "IVA 15%", "3023", 10m, "ICE Bebidas");
 
-        inv.Confirm(UserId);
+        inv.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(inv));
 
         var summary = inv.TaxSummaries.Single();
         summary
@@ -156,7 +156,7 @@ public sealed class PurchaseInvoiceTaxSummaryTests
         inv.ReplaceLines([line], UserId);
         line.ApplyTaxes("10", 15m, "IVA 15%", "3023", 10m, "ICE Bebidas Azucaradas");
 
-        inv.Confirm(UserId);
+        inv.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(inv));
 
         var summary = inv.TaxSummaries.Single();
         summary.VatName.Should().Be("IVA 15%");
@@ -176,7 +176,7 @@ public sealed class PurchaseInvoiceTaxSummaryTests
         var expectedSubtotal = line1.LineSubtotal + line2.LineSubtotal;
         var expectedTax = line1.VatAmount + line1.IceAmount + line2.VatAmount + line2.IceAmount;
 
-        inv.Confirm(UserId);
+        inv.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(inv));
 
         inv.ConfirmedSubtotal.Should().Be(expectedSubtotal);
         inv.ConfirmedTotalTax.Should().Be(expectedTax);
@@ -190,7 +190,7 @@ public sealed class PurchaseInvoiceTaxSummaryTests
         inv.ReplaceLines([line], UserId);
         line.ApplyTaxes("10", 15m, "IVA 15%", null, 0m, null);
 
-        inv.Confirm(UserId);
+        inv.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(inv));
 
         var summary = inv.TaxSummaries.Single();
         summary.IceCode.Should().BeNull();
@@ -205,7 +205,7 @@ public sealed class PurchaseInvoiceTaxSummaryTests
         inv.ReplaceLines([line], UserId);
         line.ApplyTaxes("10", 15m, "IVA 15%", null, 0m, null);
 
-        inv.Confirm(UserId);
+        inv.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(inv));
 
         var summary = inv.TaxSummaries.Single();
         summary.TenantId.Should().Be(TenantId);
@@ -243,7 +243,7 @@ public sealed class PurchaseInvoiceTaxSummaryTests
         AttachIrbpnr(line1, "5001", 0.48m);
         // line2 sin IRBPNR — distinta combinación, no debe mezclarse con line1.
 
-        inv.Confirm(UserId);
+        inv.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(inv));
 
         inv.TaxSummaries.Should().HaveCount(2);
         inv.TaxSummaries.Select(s => s.IrbpnrCode).Should().BeEquivalentTo(new[] { "5001", null });
@@ -258,7 +258,7 @@ public sealed class PurchaseInvoiceTaxSummaryTests
         line.ApplyTaxes("2", 15m, "IVA 15%", null, 0m, null);
         AttachIrbpnr(line, "5001", 0.48m);
 
-        inv.Confirm(UserId);
+        inv.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(inv));
 
         var summary = inv.TaxSummaries.Single();
         summary.IrbpnrAmount.Should().Be(0.48m);
@@ -279,7 +279,7 @@ public sealed class PurchaseInvoiceTaxSummaryTests
         line1.ApplyTaxes("10", 15m, "IVA 15%", null, 0m, null);
         line2.ApplyTaxes("10", 15m, "IVA 15%", null, 0m, null);
 
-        inv.Confirm(UserId);
+        inv.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(inv));
 
         inv.TaxSummaries.Should().ContainSingle();
         inv.TaxSummaries.Single().IrbpnrCode.Should().BeNull();
@@ -300,7 +300,7 @@ public sealed class PurchaseInvoiceTaxSummaryTests
         var expectedGrandTotal = line.TaxableBase + line.VatAmount + line.IrbpnrAmount;
 
         inv.TotalIrbpnr.Should().Be(0.48m);
-        inv.Confirm(UserId);
+        inv.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(inv));
 
         inv.GrandTotal.Should().Be(expectedGrandTotal);
         inv.TotalIrbpnr.Should().Be(0.48m);

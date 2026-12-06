@@ -50,7 +50,7 @@ public sealed class PurchaseInvoiceTaxSummaryQueryHandlerTests
         );
         inv.ReplaceLines([line], UserId);
         line.ApplyTaxes("10", 15m, "IVA 15%", null, 0m, null);
-        inv.Confirm(UserId);
+        inv.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(inv));
         return inv;
     }
 

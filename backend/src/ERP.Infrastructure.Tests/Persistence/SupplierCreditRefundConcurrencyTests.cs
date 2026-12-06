@@ -341,7 +341,7 @@ public sealed class SupplierCreditRefundConcurrencyTests : IAsyncLifetime
             uomCode: "UNIT"
         );
         sourceInv.ReplaceLines(new[] { line }, _userId);
-        sourceInv.Confirm(_userId);
+        sourceInv.Confirm(_userId, PurchaseConfirmationTestScope.AllLineItems(sourceInv));
 
         var payable = AccountsPayable.CreateFromOrigin(
             _tenantId,

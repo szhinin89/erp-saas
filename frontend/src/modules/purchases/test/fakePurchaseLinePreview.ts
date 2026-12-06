@@ -42,6 +42,8 @@ export function fakePurchaseLinePreview(
     xmlOriginPackagingLevelId: line.xmlOriginPackagingLevelId ?? null,
     xmlOriginFactor: line.xmlOriginFactor ?? null,
     baseUnitCost: String(Math.round(cost * 1e6) / 1e6),
+    // ADR-054 — sin impuestos no recuperables en el doble: inventariable = costo de compra.
+    inventoriableUnitCost: String(Math.round(cost * 1e6) / 1e6),
     presentationQuantity: String(presentationQuantity),
     presentationQuantityIsExact: Math.abs(Math.round(presentationQuantity * 1e4) / 1e4 - presentationQuantity) < 1e-9,
     presentationUnitCost: String(Math.round(cost * factor * 1e6) / 1e6),
@@ -108,6 +110,7 @@ export async function fakePreviewLines(
         xmlOriginPackagingLevelId: input.xmlOriginPackagingLevelId,
         xmlOriginFactor: input.xmlOriginFactor,
         baseUnitCost: String(Math.round(cost * 1e6) / 1e6),
+        inventoriableUnitCost: String(Math.round(cost * 1e6) / 1e6),
         presentationQuantity: String(baseQuantity / factor),
         presentationQuantityIsExact: true,
         presentationUnitCost: String(Math.round(cost * factor * 1e6) / 1e6),

@@ -217,7 +217,7 @@ describe("P0 - field validation on purchase lines", () => {
       vatCode: { type: "server", message: "Tax rejected" },
       warehouseId: { type: "server", message: "Warehouse rejected" },
     }] });
-    for (const label of ["Cantidad a registrar", "Costo unitario a registrar", "Bodega"]) {
+    for (const label of ["Cantidad a registrar", "Costo unitario de compra", "Bodega"]) {
       const control = screen.getByLabelText(label);
       expect(control.getAttribute("aria-invalid")).toBe("true");
       expect(document.getElementById(control.getAttribute("aria-describedby")!)?.textContent).toMatch(/rejected/);

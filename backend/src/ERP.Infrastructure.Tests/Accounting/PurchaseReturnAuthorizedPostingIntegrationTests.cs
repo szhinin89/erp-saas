@@ -37,7 +37,7 @@ namespace ERP.Infrastructure.Tests.Accounting;
 /// <see cref="PurchaseInvoiceConfirmedPostingIntegrationTests"/> (Fase 3.4). Requiere Docker.
 /// </summary>
 [Trait("Category", "PostgreSql")]
-public sealed class PurchaseReturnAuthorizedPostingIntegrationTests : IAsyncLifetime
+public sealed partial class PurchaseReturnAuthorizedPostingIntegrationTests : IAsyncLifetime
 {
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
         .WithImage("postgres:16-alpine")
@@ -262,7 +262,11 @@ public sealed class PurchaseReturnAuthorizedPostingIntegrationTests : IAsyncLife
     /// SupplierCredit, CostVarianceDebit) + 3 créditos (HistoricalCost, ReturnedVat=TotalVat,
     /// CostVarianceCredit) — mismo criterio que PurchaseReturnPostingAmountKindRemediationTests.
     /// </summary>
-    private async Task SeedRuleAndPeriodAsync(ErpDbContext db, DateOnly entryDate)
+    private async Task SeedRuleAndPeriodAsync(
+        ErpDbContext db,
+        DateOnly entryDate,
+        bool nonRecoverableTaxLines = false
+    )
     {
         Account NewAccount(string prefix, string name, AccountType type, AccountNature nature) =>
             Account.Create(
@@ -343,6 +347,12 @@ public sealed class PurchaseReturnAuthorizedPostingIntegrationTests : IAsyncLife
         );
         rule.AddLine(historicalCostAcc.Id, AccountNature.Credit, PostingAmountKind.HistoricalCost);
         rule.AddLine(returnedVatAcc.Id, AccountNature.Credit, PostingAmountKind.TaxVat);
+        if (nonRecoverableTaxLines)
+        {
+            // Como la regla oficial (AccountingBootstrapStep): ICE e IRBPNR devueltos acreditan Inventario.
+            rule.AddLine(historicalCostAcc.Id, AccountNature.Credit, PostingAmountKind.TaxIce);
+            rule.AddLine(historicalCostAcc.Id, AccountNature.Credit, PostingAmountKind.TaxIrbpnr);
+        }
         rule.AddLine(
             costVarianceCreditAcc.Id,
             AccountNature.Credit,
@@ -408,7 +418,7 @@ public sealed class PurchaseReturnAuthorizedPostingIntegrationTests : IAsyncLife
             warehouseId: _warehouseId
         );
         inv.ReplaceLines(new[] { line }, _createdBy);
-        inv.Confirm(_createdBy);
+        inv.Confirm(_createdBy, PurchaseConfirmationTestScope.AllLineItems(inv));
         // Fixture: a previously confirmed purchase. Its mandatory InvoiceReceived posting
         // (COMPRAS-METODO-ZH-01A) is covered by PurchaseInvoiceConfirmedPostingIntegrationTests.
         inv.ClearDomainEvents();
@@ -418,7 +428,7 @@ public sealed class PurchaseReturnAuthorizedPostingIntegrationTests : IAsyncLife
         return inv;
     }
 
-    private async Task GrantStockAsync(ErpDbContext db, decimal quantity, Guid sourceDocId)
+    private async Task GrantStockAsync(ErpDbContext db, decimal quantity, Guid sourceDocId, decimal unitCost = 35m)
     {
         var stockRepo = new ERP.Infrastructure.Persistence.Repositories.Inventory.StockRepository(
             db,
@@ -439,7 +449,7 @@ public sealed class PurchaseReturnAuthorizedPostingIntegrationTests : IAsyncLife
             sourceDocId,
             "PurchaseInvoice",
             _createdBy,
-            unitCost: 35m,
+            unitCost: unitCost,
             ct: CancellationToken.None
         );
         await stockRepo.SaveChangesWithSequenceRetryAsync();

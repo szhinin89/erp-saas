@@ -274,14 +274,18 @@ public sealed class ConfirmPurchaseHandler
         // encima del precio de venta vigente. Confirmar así arrastra ese costo erróneo a
         // StockMovement/Kardex/costo promedio de forma irreversible, así que se bloquea aquí,
         // antes de STEP 2 (Confirm/FreezeCosts) y de STEP 3 (movimientos de inventario).
-        // LandedUnitCost ya está calculado por RecalcCosts() en este punto.
+        // ADR-054 — el margen se evalúa sobre el costo inventariable definitivo (incluye ICE/IRBPNR
+        // no recuperables de la línea), el mismo que congelará STEP 2 para un ítem inventariable.
         foreach (var line in inv.Lines)
         {
-            if (line.ItemId is not { } marginItemId || line.LandedUnitCost <= 0)
+            if (line.ItemId is not { } marginItemId)
                 continue;
 
             var marginItem = await _itemRepo.GetByIdLightAsync(marginItemId, tid, ct);
             if (marginItem is null || !marginItem.ParticipatesInInventory)
+                continue;
+            var inventoriableUnitCost = line.InventoriableCostsOf(true).LandedUnitCost;
+            if (inventoriableUnitCost <= 0)
                 continue;
 
             var pricingResult = await _pricingResolver.ResolveAsync(marginItemId, ct: ct);
@@ -292,18 +296,23 @@ public sealed class ConfirmPurchaseHandler
             if (salePrice <= 0)
                 continue;
 
-            var marginPct = (salePrice - line.LandedUnitCost) / salePrice * 100m;
+            var marginPct = (salePrice - inventoriableUnitCost) / salePrice * 100m;
             if (marginPct < SuspiciousPurchaseMarginThresholdPct)
                 return Result<PurchaseInvoiceDto>.ValidationFailure(
                     $"No se puede confirmar la compra. La línea '{line.Description}' tiene una "
-                        + $"presentación/costo sospechoso: costo unitario {line.LandedUnitCost:0.####}, "
+                        + $"presentación/costo sospechoso: costo unitario {inventoriableUnitCost:0.####}, "
                         + $"precio de venta {salePrice:0.####}, margen {marginPct:0.##}%. "
                         + "Revise la presentación del proveedor antes de confirmar."
                 );
         }
 
         // ── STEP 2: Confirmar (cambia estado, valida invariantes, congela costos) ─
-        inv.Confirm(uid, operationalItems.ToDictionary(p => p.Key, p => p.Value.Nature));
+        inv.Confirm(
+            uid,
+            // ADR-054 — mismo criterio que la entrada de inventario de STEP 3.
+            operationalItems.Where(p => p.Value.ParticipatesInInventory).Select(p => p.Key).ToHashSet(),
+            operationalItems.ToDictionary(p => p.Key, p => p.Value.Nature)
+        );
 
         // ── STEP 2b: Generar calendario de pagos ────────────────────────
         // PURCHASE-DRAFT-RECOVERY F2 — prioridad: cronograma enviado > cronograma manual guardado

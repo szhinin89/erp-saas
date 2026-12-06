@@ -175,7 +175,7 @@ public sealed class CalculateRetentionBranchScopeTests
     public async Task Compra_confirmada_se_rechaza_porque_la_retencion_se_define_antes_de_confirmar()
     {
         var confirmed = Draft(BranchId);
-        confirmed.Confirm(UserId);
+        confirmed.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(confirmed));
 
         var (result, eligibility) = await Preview(confirmed, confirmed.Id);
 

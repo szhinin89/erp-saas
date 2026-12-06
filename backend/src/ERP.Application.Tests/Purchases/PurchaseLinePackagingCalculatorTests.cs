@@ -1,6 +1,9 @@
 using ERP.Application.Common;
 using ERP.Application.Modules.Purchases.LinePreview;
 using ERP.Domain.Common;
+using ERP.Domain.Modules.Purchases.Entities;
+using ERP.Domain.Modules.Purchases.Enums;
+using ERP.Domain.Modules.SriCatalogs.Enums;
 using FluentAssertions;
 
 namespace ERP.Application.Tests.Purchases;
@@ -281,5 +284,126 @@ public sealed class PurchaseLinePackagingCalculatorTests
         );
 
         result.Error.Should().Contain("hasta 4 decimales");
+    }
+    // ── ADR-054: costo inventariable con impuestos no recuperables ─────────
+
+    private static PurchaseLinePreviewDto Inventoriable(PurchaseLinePreviewInput input, bool inventoriable,
+        decimal? icePercentage, PurchaseLineXmlDocument? document = null)
+    {
+        var result = PurchaseLinePackagingCalculator.Calculate(
+            input, Context with { Inventoriable = inventoriable, IcePercentage = icePercentage, Document = document });
+        result.Error.Should().BeNull();
+        return result.Line!;
+    }
+
+    // Línea del XML: 24 × 0.60 con descuento declarado 0.02 (porcentaje informado 0.10, que recalculado daría
+    // 0.0144); ICE específico 1.23 e IRBPNR 0.48; base de la fila de IVA 14.38 + 1.23 = 15.61.
+    private static readonly PurchaseLineXmlDocument IceXmlDocument =
+        new(24m, 0.60m, 0.10m, 0.02m, new PurchaseLineXmlTaxes(15.61m, 1.23m, 0.48m));
+
+    private static PurchaseLinePreviewInput IceXmlLine() =>
+        new("1", Guid.NewGuid(), null, 24m, 0.60m, null, null, null, 0.10m, null, null, 0m, 0m,
+            true, 24m, 0.60m, null, null, PurchaseReceptionLineId: Guid.NewGuid());
+
+    /// <summary>La misma línea construida como la guarda el borrador (ReceptionTaxHelper): autoridad del dominio.</summary>
+    private static PurchaseInvoiceDetail SavedIceXmlLine(bool matchesDocument)
+    {
+        var line = PurchaseInvoiceDetail.Create(Guid.NewGuid(), Guid.NewGuid(), "Bebida", 24m, 0.60m, "4", "UNIT",
+            itemId: Guid.NewGuid(), discountPct: 0.10m, purchaseReceptionLineId: Guid.NewGuid(),
+            unitCostDecimals: 6, exactDiscountAmount: matchesDocument ? 0.02m : null);
+        var vatBase = matchesDocument ? 15.61m : line.OperationalCostBase + 1.23m;
+        line.ReplaceTaxes([
+            PurchaseInvoiceDetailTax.Create(line.Id, line.TenantId, "2", "4", "IVA 15%", 15m,
+                SriTaxCalculationType.Percentage, vatBase, 2.34m, PurchaseTaxSource.Xml),
+            PurchaseInvoiceDetailTax.Create(line.Id, line.TenantId, "3", "3053", "ICE específico", 0m,
+                SriTaxCalculationType.Specific, 14.38m, 1.23m, PurchaseTaxSource.Xml),
+            PurchaseInvoiceDetailTax.Create(line.Id, line.TenantId, "5", "5001", "IRBPNR", 0.02m,
+                SriTaxCalculationType.Specific, 24m, 0.48m, PurchaseTaxSource.Xml),
+        ]);
+        line.ApplyTaxes("4", 15m, "IVA 15%", "3053", 0m, "ICE específico", SriTaxCalculationType.Specific, 1.23m);
+        return line;
+    }
+
+    [Fact]
+    public void Manual_ICE_is_added_to_the_inventoriable_cost_but_not_to_the_purchase_cost()
+    {
+        // OV-03 producto C: 10 × 1.50, ICE 10 % → compra 1.50 c/u; inventariable 16.50 / 10 = 1.65.
+        var line = Inventoriable(Manual(10m, 1.50m) with { IceCode = "3054" }, inventoriable: true, icePercentage: 10m);
+
+        line.BaseUnitCost.Value.Should().Be(1.50m, "el costo de compra editable no incluye impuestos");
+        line.InventoriableUnitCost.Value.Should().Be(1.65m);
+        line.PresentationUnitCost.Value.Should().Be(1.65m);
+    }
+
+    [Fact]
+    public void XML_line_uses_the_document_discount_base_and_taxes_exactly_like_the_saved_line()
+    {
+        var line = Inventoriable(IceXmlLine(), inventoriable: true, icePercentage: null, IceXmlDocument);
+        var saved = SavedIceXmlLine(matchesDocument: true);
+
+        // Base 15.61 − 1.23 = 14.38 (descuento declarado 0.02, no 0.0144); + 1.23 + 0.48 = 16.09 / 24.
+        saved.TaxableBase.Should().Be(14.38m);
+        line.BaseUnitCost.Value.Should().Be(saved.InventoriableCostsOf(false).LandedUnitCost);
+        line.InventoriableUnitCost.Value.Should().Be(saved.InventoriableCostsOf(true).LandedUnitCost);
+        line.InventoriableUnitCost.Value.Should().Be(0.670417m);
+    }
+
+    [Fact]
+    public void Edited_XML_line_keeps_the_declared_taxes_on_the_operational_base_like_the_saved_line()
+    {
+        var edited = IceXmlLine() with { Quantity = 20m };
+        var line = Inventoriable(edited, inventoriable: true, icePercentage: null, IceXmlDocument);
+        var saved = SavedIceXmlLine(matchesDocument: false);
+        var savedEdited = PurchaseInvoiceDetail.Create(Guid.NewGuid(), Guid.NewGuid(), "Bebida", 20m, 0.60m, "4", "UNIT",
+            itemId: Guid.NewGuid(), discountPct: 0.10m, purchaseReceptionLineId: Guid.NewGuid(), unitCostDecimals: 6);
+
+        // Editada: descuento por porcentaje y base operativa (20 × 0.60 − 0.012 = 11.99); impuestos del XML.
+        var expected = PurchaseInvoiceDetail.InventoriableCostsOf(savedEdited.OperationalCostBase, 0m,
+            saved.IceAmount, saved.IrbpnrAmount, true, 20m, 6).LandedUnitCost;
+        line.InventoriableUnitCost.Value.Should().Be(expected);
+        line.InventoriableUnitCost.Value.Should().Be(Math.Round((11.99m + 1.23m + 0.48m) / 20m, 6));
+    }
+
+    [Fact]
+    public void XML_breakdown_line_uses_its_allocated_taxes()
+    {
+        var line = Inventoriable(
+            Manual(12m, 0.60m) with
+            {
+                AllocatedSubtotal = 7.20m, AllocatedDiscount = 0.01m,
+                AllocatedIceAmount = 0.62m, AllocatedIrbpnrAmount = 0.24m,
+            },
+            inventoriable: true, icePercentage: null);
+
+        // 7.19 + 0.62 + 0.24 = 8.05 / 12.
+        line.InventoriableUnitCost.Value.Should().Be(Math.Round(8.05m / 12m, 6));
+    }
+
+    [Fact]
+    public void Freight_and_discount_are_part_of_both_costs_and_ICE_is_computed_on_the_net_base()
+    {
+        var line = Inventoriable(Manual(10m, 1.50m) with { IceCode = "3054", DiscountPct = 10m, FreightAllocated = 0.50m },
+            inventoriable: true, icePercentage: 10m);
+
+        // Base 13.50; ICE 1.35; flete 0.50 → compra 14.00 / 10; inventariable 15.35 / 10.
+        line.BaseUnitCost.Value.Should().Be(1.40m);
+        line.InventoriableUnitCost.Value.Should().Be(1.535m);
+    }
+
+    [Fact]
+    public void Non_inventory_item_keeps_the_purchase_cost_as_inventoriable_cost()
+    {
+        var line = Inventoriable(Manual(10m, 1.50m) with { IceCode = "3054" }, inventoriable: false, icePercentage: 10m);
+
+        line.InventoriableUnitCost.Value.Should().Be(line.BaseUnitCost.Value);
+    }
+
+    [Fact]
+    public void Line_without_non_recoverable_taxes_has_equal_purchase_and_inventoriable_cost()
+    {
+        var line = Inventoriable(Manual(), inventoriable: true, icePercentage: null);
+
+        line.BaseUnitCost.Value.Should().Be(2.1236m);
+        line.InventoriableUnitCost.Value.Should().Be(2.1236m);
     }
 }

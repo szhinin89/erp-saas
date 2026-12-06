@@ -58,7 +58,15 @@ public sealed record PurchaseLinePreviewInput(
     decimal? XmlUnitPrice,
     Guid? XmlOriginPackagingLevelId,
     decimal? XmlOriginFactor,
-    PurchaseLinePreviewOperation? Operation = null
+    PurchaseLinePreviewOperation? Operation = null,
+    // ADR-054 — origen fiscal de la línea para su base y su costo inventariable, resuelto por el
+    // servidor con las validaciones del guardado del borrador. Manual: código ICE (tarifa porcentual del
+    // catálogo). Recepción: la línea del XML (base, descuento e impuestos declarados). Desglose XML: los
+    // importes asignados que guardará la línea (como AllocatedSubtotal/AllocatedDiscount).
+    string? IceCode = null,
+    Guid? PurchaseReceptionLineId = null,
+    decimal? AllocatedIceAmount = null,
+    decimal? AllocatedIrbpnrAmount = null
 );
 
 /// <summary>Cómo se guarda la línea: valores que viajan al guardar el borrador.</summary>
@@ -85,13 +93,19 @@ public sealed record PurchaseLinePreviewDto(
     ExactDecimal? BaseUnitPriceDivisor,
     Guid? XmlOriginPackagingLevelId,
     decimal? XmlOriginFactor,
+    // Costo unitario de compra en unidad base (editable): neto de descuento, con flete/gastos
+    // asignados, sin impuestos no recuperables.
     ExactDecimal BaseUnitCost,
     ExactDecimal PresentationQuantity,
     bool PresentationQuantityIsExact,
+    // ADR-054 — costo inventariable por presentación (InventoriableUnitCost × factor): lo que se registra.
     ExactDecimal PresentationUnitCost,
     ExactDecimal? OriginBaseQuantity,
     bool EditedFromOrigin,
-    PurchaseLinePersistenceDto Persistence
+    PurchaseLinePersistenceDto Persistence,
+    // ADR-054 — costo inventariable definitivo en unidad base: BaseUnitCost + ICE/IRBPNR no
+    // recuperables de la línea si el ítem entra al inventario; es el costo que registra el Kardex.
+    ExactDecimal InventoriableUnitCost
 );
 
 /// <summary>Resultado por línea: el cálculo o el motivo por el que la acción no se aplica.</summary>

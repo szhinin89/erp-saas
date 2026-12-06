@@ -93,7 +93,7 @@ public sealed class PurchaseReceptionPurchaseStateResolverTests
     public async Task CONFIRMED_compra_activa_confirmada()
     {
         var confirmed = Draft();
-        confirmed.Confirm(UserId);
+        confirmed.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(confirmed));
 
         var info = await Resolve(Repo(active: confirmed, latestCancelled: null));
 

@@ -435,7 +435,7 @@ public sealed class IgnoreQueryFiltersScopeIntegrationTests : IAsyncLifetime
             warehouseId: warehouse.Id
         );
         invoice.ReplaceLines([invoiceLine], _actorId);
-        invoice.Confirm(_actorId);
+        invoice.Confirm(_actorId, PurchaseConfirmationTestScope.AllLineItems(invoice));
         invoice.ClearDomainEvents();
         db.PurchaseInvoices.Add(invoice);
         await db.SaveChangesAsync();

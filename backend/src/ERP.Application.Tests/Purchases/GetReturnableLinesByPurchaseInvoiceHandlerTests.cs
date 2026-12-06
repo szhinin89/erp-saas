@@ -55,7 +55,7 @@ public sealed class GetReturnableLinesByPurchaseInvoiceHandlerTests
             warehouseId: WarehouseId
         );
         inv.ReplaceLines(new[] { line }, UserId);
-        inv.Confirm(UserId);
+        inv.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(inv));
         return inv;
     }
 

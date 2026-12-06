@@ -61,7 +61,7 @@ public sealed class PurchaseReturnDraftUseCasesTests
             );
         }
         inv.ReplaceLines(lines, UserId);
-        inv.Confirm(UserId);
+        inv.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(inv));
         return inv;
     }
 

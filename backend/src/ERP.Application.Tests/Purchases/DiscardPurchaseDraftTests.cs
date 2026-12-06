@@ -87,7 +87,7 @@ public sealed class DiscardPurchaseDraftTests
     public void Solo_un_borrador_puede_descartarse()
     {
         var confirmed = Draft();
-        confirmed.Confirm(UserId);
+        confirmed.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(confirmed));
         FluentActions.Invoking(() => confirmed.DiscardDraft(UserId))
             .Should().Throw<DomainRuleViolationException>();
 
@@ -101,7 +101,7 @@ public sealed class DiscardPurchaseDraftTests
     public void Una_compra_confirmada_y_anulada_no_es_un_borrador_descartado()
     {
         var invoice = Draft();
-        invoice.Confirm(UserId);
+        invoice.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(invoice));
         invoice.Cancel("Anulada por error", UserId);
 
         invoice.Status.Should().Be(PurchaseStatus.Cancelled);
@@ -194,7 +194,7 @@ public sealed class DiscardPurchaseDraftTests
     public async Task Handler_rechaza_una_compra_confirmada_y_no_persiste()
     {
         var invoice = Draft();
-        invoice.Confirm(UserId);
+        invoice.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(invoice));
         var (handler, repo, _) = Build(invoice);
 
         var result = await handler.Handle(
@@ -311,7 +311,7 @@ public sealed class DiscardPurchaseDraftTests
     {
         var invoice = Draft(accessKey: AccessKey);
         var reception = Reception(linkedPurchaseId: invoice.Id);
-        invoice.Confirm(UserId);
+        invoice.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(invoice));
         var (handler, repo, _) = Build(invoice, reception);
 
         var result = await handler.Handle(new DiscardPurchaseDraftCommand(invoice.Id), CancellationToken.None);

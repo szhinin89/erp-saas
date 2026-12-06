@@ -283,7 +283,9 @@ internal sealed class AuthorizePurchaseReturnHandler
                     originalVat.Rate ?? 0m,
                     originalIce?.TaxRateCode,
                     originalIce?.Rate ?? 0m,
-                    originalTaxes
+                    originalTaxes,
+                    // ADR-054 — derivado exacto del costo congelado de la línea original.
+                    originalLine.NonRecoverableTaxesCapitalized
                 );
                 // PURCHASE-RETURN-COST-FIX-01: la devolución se expresa en la unidad comercial de la
                 // factura; stock/Kardex siempre en unidad base con el factor de conversión original.

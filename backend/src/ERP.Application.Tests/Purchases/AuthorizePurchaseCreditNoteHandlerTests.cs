@@ -78,7 +78,7 @@ public sealed class AuthorizePurchaseCreditNoteHandlerTests
             warehouseId: WarehouseId
         );
         invoice.ReplaceLines(new[] { line }, UserId);
-        invoice.Confirm(UserId);
+        invoice.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(invoice));
 
         var payable = AccountsPayable.CreateFromOrigin(
             TenantId,
@@ -277,7 +277,7 @@ public sealed class AuthorizePurchaseCreditNoteHandlerTests
             warehouseId: WarehouseId
         );
         invoice.ReplaceLines(new[] { line }, UserId);
-        invoice.Confirm(UserId);
+        invoice.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(invoice));
 
         var payable = AccountsPayable.CreateFromOrigin(
             TenantId,

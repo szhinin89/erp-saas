@@ -166,7 +166,7 @@ public sealed class GetPurchaseReceptionXmlViewAffectedInvoiceIntegrationTests :
             uomCode: "UNIT"
         );
         inv.ReplaceLines(new[] { line }, _userId);
-        inv.Confirm(_userId);
+        inv.Confirm(_userId, PurchaseConfirmationTestScope.AllLineItems(inv));
         return inv;
     }
 

@@ -247,7 +247,7 @@ public sealed class PurchaseInvoiceDetailMultiTaxTests
                 "FreezeCosts",
                 System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
             )!
-            .Invoke(line, null);
+            .Invoke(line, [false]); // ADR-054: parámetro opcional de capitalización, explícito por reflexión
 
         var act = () => line.ReplaceTaxes([]);
 
