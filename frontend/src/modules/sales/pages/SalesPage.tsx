@@ -700,6 +700,7 @@ export function SalesPage() {
         isElectronic={ctx.isElectronic}
         steps={issueStepsFor(ctx.isElectronic)}
         customerName={ctx.customerProfile?.name ?? ""}
+        isConsumerFinalCustomer={ctx.isConsumerFinalCustomer}
         lineCount={ctx.lines.length}
         subtotal={ctx.summary.subtotal}
         discount={ctx.summary.discount}

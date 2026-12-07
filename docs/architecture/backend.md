@@ -324,7 +324,7 @@ Orden canónico de locks (evita deadlocks; cada flujo toma solo un subconjunto, 
 
 Una venta autorizada se revierte por **uno** de dos caminos excluyentes, decididos bajo el lock de la `SalesInvoice`:
 
-| Situación de la factura `Authorized` | Anular (`CancelSalesInvoice`) | Devolver (`AuthorizeSalesReturn`) |
+| Situación de la factura `Authorized` | Anular (`CancelSalesInvoice`) | Devolver (`AuthorizeSalesReturn`, sujeto a elegibilidad fiscal abajo) |
 |---|---|---|
 | Sin devoluciones, CxC sin cobros | Permitido: revierte el núcleo de la factura (CxC, Kardex) | Permitido |
 | Con devolución `Draft` (o `Cancelled`) | Permitido; el Draft no tiene efectos, queda Draft y ya no puede autorizarse | Permitido mientras la factura siga `Authorized` |
@@ -334,6 +334,27 @@ Una venta autorizada se revierte por **uno** de dos caminos excluyentes, decidid
 | Comprobante electrónico `Authorized` | **Rechazado** — `ELECTRONIC_DOCUMENT_REQUIRES_SRI_ANNULMENT` | Permitido (la Nota de Crédito es la corrección fiscal) |
 | Comprobante con resultado SRI incierto (`Signed`/`Sent`/`Received`/DeadLetter de ellos) | **Rechazado** — `ELECTRONIC_DOCUMENT_IN_PROCESS` | Permitido |
 | Comprobante `Draft`/`Failed` (o DeadLetter de ellos) o `Rejected` | Permitido; el `Draft`/`Failed` queda `Discarded` en la misma transacción | Permitido |
+
+**Elegibilidad fiscal de devoluciones (SALES-RETURN-CONSUMER-FINAL-NC-01, F1):**
+`SalesReturnInvoiceEligibility`, en `SalesReturnDraftUseCases.cs`, es la única autoridad compartida por
+Create, Update y Authorize. Exige factura internamente `Authorized` y rechaza notas de crédito sobre
+facturas a Consumidor Final emitidas desde el **2026-01-01** que salieron o pudieron salir al SRI.
+El receptor proviene exclusivamente de `SalesInvoice.Customer` (snapshot original), mediante
+`TaxIdentification.IsConsumidorFinal()`; nunca del nombre ni del maestro vigente. La autorización
+interna no acredita transmisión: se consulta y recarga el `ElectronicDocument` por origen `Sales`,
+con el scope vigente de tenant/empresa. Se reutilizan sus estados y `CanBeDiscarded`: sin documento,
+`Draft`, `Failed`, `XmlGenerated`, `Discarded` y DeadLetter de esos estados no activan la restricción;
+`Signed` (ambiguo según ADR-036), `Dispatching`, `Sent`, `Received`, `Authorized`, `Rejected`,
+`AnnulmentPending`, `Cancelled` y DeadLetter sin certeza de ausencia de intento externo la activan.
+Authorize revalida después de adquirir el advisory lock y `SalesInvoice FOR UPDATE`, antes de
+asignaciones, Kardex, Caja, CxC, Contabilidad, secuencias y emisión electrónica. El mensaje normativo
+es distinto del de factura no autorizada. Cancelar un borrador sigue permitido; clientes identificados
+y facturas anteriores a la vigencia conservan el comportamiento existente. Frontend informa en el
+formulario de devolución y advierte en la confirmación de emisión electrónica a Consumidor Final con
+`ZHPageNotice` dentro del `SalesIssueModal` oficial.
+Fundamento: [NAC-DGERCGC25-00000014, art. 3, último inciso](https://www.sri.gob.ec/o/sri-portlet-biblioteca-alfresco-internet/descargar?id=137046a6-787c-47fb-a2d7-176595d292dc&nombre=NAC-DGERCGC25-00000014.pdf),
+con vigencia diferida por [NAC-DGERCGC25-00000017, art. 1.f](https://www.sri.gob.ec/o/sri-portlet-biblioteca-alfresco-internet/descargar?id=e98fc8a6-299e-4ea9-8de7-2f6c70dbb4f5&nombre=NAC-DGERCGC25-00000017.pdf).
+F1 no implementa recuperación de rechazos con efectos internos ni regulariza documentos históricos.
 
 Una devolución autorizada es terminal y ya reingresó Kardex, reembolsó, emitió su Nota de Crédito; la anulación revierte la factura completa, así que nunca se combinan: Σ devuelto + Σ anulado ≤ vendido en cantidad, costo, reembolso/CxC e impuestos. Mismo criterio que Compras (PI-CANC-01). Ambas reglas se evalúan bajo el lock de la factura antes de cualquier efecto, por lo que la anulación y la autorización concurrentes se serializan y la segunda ve el resultado de la primera. La UI muestra "Anular" en toda factura autorizada; el servidor es la autoridad (ocultarlo requeriría exponer las devoluciones en el DTO — mejora de UX opcional, no implementada). Las filas del comprobante electrónico (R12 Fase A) las decide `IElectronicDocumentSourceCancellation` bajo ese mismo lock de la factura, que es también el que toma el reclamo de envío de su comprobante (guard `Sales`, [ADR-023](../decisions/ADR-023-electronic-documents-v1-closure.md)): anular y enviar se serializan, y un envío nunca sale después de la anulación.
 

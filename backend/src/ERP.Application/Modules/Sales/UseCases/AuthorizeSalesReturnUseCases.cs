@@ -8,6 +8,7 @@ using ERP.Application.Modules.Sales.Services;
 using ERP.Domain.Modules.Company.Enums;
 using ERP.Domain.Modules.Company.Interfaces;
 using ERP.Domain.Modules.ElectronicDocuments.Enums;
+using ERP.Domain.Modules.ElectronicDocuments.Interfaces;
 using ERP.Domain.Modules.Inventory.Enums;
 using ERP.Domain.Modules.Inventory.Interfaces;
 using ERP.Domain.Modules.Sales.Entities;
@@ -86,6 +87,7 @@ public sealed class AuthorizeSalesReturnHandler
     private readonly IEstablishmentRepository _estRepo;
     private readonly IElectronicDocumentIssuer _edocIssuer;
     private readonly IUnitOfWork _uow;
+    private readonly IElectronicDocumentRepository _electronicDocuments;
     private readonly ICurrentTenant _t;
     private readonly ICurrentCompany _c;
     private readonly ICurrentBranch _b;
@@ -110,10 +112,12 @@ public sealed class AuthorizeSalesReturnHandler
         ICurrentUser u,
         ILogger<AuthorizeSalesReturnHandler> logger,
         ICompanyClock companyClock,
-        IElectronicEmissionRequirementsValidator emissionRequirements
+        IElectronicEmissionRequirementsValidator emissionRequirements,
+        IElectronicDocumentRepository electronicDocuments
     )
     {
         _emissionRequirements = emissionRequirements;
+        _electronicDocuments = electronicDocuments;
         _returnRepo = returnRepo;
         _invoiceRepo = invoiceRepo;
         _stockRepo = stockRepo;
@@ -177,11 +181,11 @@ public sealed class AuthorizeSalesReturnHandler
                 await _uow.RollbackAsync(ct);
                 return Result<SalesReturnDto>.NotFound("Factura no encontrada.");
             }
-            if (!SalesReturnInvoiceEligibility.IsReturnable(invoice))
+            if (await SalesReturnInvoiceEligibility.GetErrorAsync(invoice, _electronicDocuments, ct) is { } eligibilityError)
             {
                 await _uow.RollbackAsync(ct);
                 return Result<SalesReturnDto>.ValidationFailure(
-                    SalesReturnInvoiceEligibility.NotReturnableMessage
+                    eligibilityError
                 );
             }
 

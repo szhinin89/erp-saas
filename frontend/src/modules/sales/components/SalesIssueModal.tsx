@@ -27,6 +27,7 @@ interface SalesIssueModalProps {
 
   // Confirm
   customerName: string;
+  isConsumerFinalCustomer?: boolean;
   lineCount: number;
   /** Importes oficiales del documento (ADR-053); null mientras no hay cálculo vigente. */
   subtotal: number | null;
@@ -65,6 +66,7 @@ export function SalesIssueModal({
   phase,
   isElectronic,
   customerName,
+  isConsumerFinalCustomer = false,
   lineCount,
   subtotal,
   discount,
@@ -325,6 +327,10 @@ export function SalesIssueModal({
     >
       {phase === "confirm" && (
         <div className="sf-authorize-summary">
+          {isElectronic && isConsumerFinalCustomer && (
+            <ZHPageNotice variant="warning"
+              message="Desde el 01/01/2026, una vez transmitida al SRI, esta factura no admite notas de crédito. Verifique el receptor antes de emitir; si necesita identificar al cliente, cámbielo ahora." />
+          )}
           <dl className="zh-description-grid">
             <dt>Cliente</dt>
             <dd>{customerName || "—"}</dd>

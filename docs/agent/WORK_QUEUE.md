@@ -29,11 +29,15 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
   implementación autorizada): revisar la restricción que impide facturar totalmente al contado a un
   cliente con condición Crédito (en OV-07/07B/08 se usó Consumidor Final). Evidencia en [STATUS](../../STATUS.md).
 - SALES-RETURN-CONSUMER-FINAL-NC-01 (BUG, **bloqueante obligatorio antes de producción V1** por decisión
-  del propietario, registrado 2026-12-07; sin implementación autorizada). Alcance: (1) prevención
+  del propietario, registrado 2026-12-07; **F1 prevención autorizada e implementada, gate del propietario aprobado**:
+  Application 75/75 PASS (34,3 s), API PostgreSQL 2/2 PASS (40,7 s), cero fallos y cero omitidas;
+  pendientes commit, push y CI;
+  F2 recuperación sin autorización). Comportamiento vigente de F1: [SSOT](../architecture/backend.md#revertir-una-venta-un-solo-camino-por-factura-zh-sales-cancel-authorized-return-rule-01).
+  Alcance pendiente: (1) commit, push y CI de prevención
   normativa antes de autorizar una devolución y (2) tratamiento de rechazos fiscales definitivos con
   efectos internos ya aplicados. el SRI rechaza NC con receptor Consumidor Final (error 69; referencia del
-  propietario NAC-DGERCGC25-00000014, texto normativo por confirmar). El ERP no lo valida antes de
-  autorizar la devolución, aplica Kardex, reembolso, CxC y asientos antes del resultado del SRI y no
+  propietario NAC-DGERCGC25-00000014, reformada por NAC-DGERCGC25-00000017; ver SSOT). El defecto original
+  permitía autorizar sin esta prevención; aplica Kardex, reembolso, CxC y asientos antes del resultado del SRI y no
   ofrece salida para una NC `Rejected` no corregible. Caso real: DEV-1cef7f35e2 (NC 001-001-000000003,
   6.70) Authorized con efectos y NC rechazada; su regularización requiere decisión del propietario.
   **Excepción fiscal NC-003 vigente:** el mayor incluye sus efectos internos (devoluciones 5.98, IVA 0.74,

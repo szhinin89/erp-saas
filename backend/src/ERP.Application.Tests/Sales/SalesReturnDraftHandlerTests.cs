@@ -3,6 +3,9 @@ using ERP.Application.Modules.Sales.UseCases;
 using ERP.Application.Tests.Common;
 using ERP.Application.Tests.TestSupport;
 using ERP.Domain.Modules.Company.Enums;
+using ERP.Domain.Modules.ElectronicDocuments.Entities;
+using ERP.Domain.Modules.ElectronicDocuments.Enums;
+using ERP.Domain.Modules.ElectronicDocuments.Interfaces;
 using ERP.Domain.Modules.Sales.Entities;
 using ERP.Domain.Modules.Sales.Enums;
 using ERP.Domain.Modules.Sales.Interfaces;
@@ -20,6 +23,104 @@ namespace ERP.Application.Tests.Sales;
 /// </summary>
 public sealed class SalesReturnDraftHandlerTests
 {
+    [Theory]
+    [InlineData(ElectronicDocumentState.Draft, false)]
+    [InlineData(ElectronicDocumentState.Failed, false)]
+    [InlineData(ElectronicDocumentState.XmlGenerated, false)]
+    [InlineData(ElectronicDocumentState.Signed, true)]
+    [InlineData(ElectronicDocumentState.Dispatching, true)]
+    [InlineData(ElectronicDocumentState.Sent, true)]
+    [InlineData(ElectronicDocumentState.Received, true)]
+    [InlineData(ElectronicDocumentState.Authorized, true)]
+    [InlineData(ElectronicDocumentState.Rejected, true)]
+    [InlineData(ElectronicDocumentState.Cancelled, true)]
+    [InlineData(ElectronicDocumentState.AnnulmentPending, true)]
+    [InlineData(ElectronicDocumentState.Discarded, false)]
+    public async Task ConsumerFinal_create_y_update_validan_estado_electronico_y_cancel_permitido(
+        ElectronicDocumentState state, bool blocked)
+    {
+        var (invoice, lines) = BuildAuthorizedInvoice(("Producto", 2m, 10m));
+        typeof(SalesInvoice).GetProperty(nameof(SalesInvoice.Customer))!.SetValue(invoice,
+            CustomerSnapshot.Create("Nombre original", "9999999999999", "07"));
+        var document = ElectronicDocument.Create(TenantId, CompanyId,
+            ElectronicDocumentType.Invoice, "Sales", invoice.Id, UserId);
+        typeof(ElectronicDocument).GetProperty(nameof(ElectronicDocument.CurrentState))!.SetValue(document, state);
+        var electronic = new Mock<IElectronicDocumentRepository>();
+        electronic.Setup(r => r.GetBySourceAsync(TenantId, "Sales", invoice.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(document);
+        var draft = BuildDraftReturn(invoice.Id);
+        var returns = MockReturnRepo(existing: draft);
+        var invoices = MockInvoiceRepo(invoice);
+        var inputs = new List<SalesReturnLineInput> { new(lines[0].Id, 1m) };
+        var create = new CreateSalesReturnDraftHandler(returns.Object, invoices.Object,
+            Tenant(), Company(), Branch(), User(), PrecisionPolicyTestDouble.Mock(), electronic.Object);
+        var update = new UpdateSalesReturnDraftHandler(returns.Object, invoices.Object,
+            Tenant(), Branch(), User(), PrecisionPolicyTestDouble.Mock(), electronic.Object);
+
+        var created = await create.Handle(new(invoice.Id, "Devolución", inputs), default);
+        var updated = await update.Handle(new(draft.Id, inputs), default);
+        created.IsSuccess.Should().Be(!blocked);
+        updated.IsSuccess.Should().Be(!blocked);
+        if (blocked)
+        {
+            created.Error.Should().Contain("NAC-DGERCGC25-00000014");
+            updated.Error.Should().Be(created.Error);
+            returns.Verify(r => r.AddAsync(It.IsAny<SalesReturn>(), It.IsAny<CancellationToken>()), Times.Never);
+            returns.Verify(r => r.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        }
+        var cancel = new CancelSalesReturnDraftHandler(returns.Object, invoices.Object, Tenant(), Branch(), User());
+        (await cancel.Handle(new(draft.Id), default)).IsSuccess.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(2025, 12, 31, "07", "9999999999999", true)]
+    [InlineData(2026, 1, 1, "07", "9999999999999", false)]
+    [InlineData(2026, 1, 1, "05", "1710034065", true)]
+    [InlineData(2026, 1, 1, "07", "otro", true)]
+    public async Task ConsumerFinal_respeta_vigencia_y_snapshot(int year, int month, int day,
+        string type, string number, bool allowed)
+    {
+        var (invoice, lines) = BuildAuthorizedInvoice(("Producto", 2m, 10m));
+        typeof(SalesInvoice).GetProperty(nameof(SalesInvoice.Customer))!.SetValue(invoice,
+            CustomerSnapshot.Create("Consumidor Final", number, type));
+        typeof(SalesInvoice).GetProperty(nameof(SalesInvoice.IssueDate))!.SetValue(invoice, new DateOnly(year, month, day));
+        var document = ElectronicDocument.Create(TenantId, CompanyId, ElectronicDocumentType.Invoice, "Sales", invoice.Id, UserId);
+        typeof(ElectronicDocument).GetProperty(nameof(ElectronicDocument.CurrentState))!.SetValue(document, ElectronicDocumentState.Authorized);
+        var electronic = new Mock<IElectronicDocumentRepository>();
+        electronic.Setup(r => r.GetBySourceAsync(TenantId, "Sales", invoice.Id, It.IsAny<CancellationToken>())).ReturnsAsync(document);
+        var handler = new CreateSalesReturnDraftHandler(MockReturnRepo().Object, MockInvoiceRepo(invoice).Object,
+            Tenant(), Company(), Branch(), User(), PrecisionPolicyTestDouble.Mock(), electronic.Object);
+        var result = await handler.Handle(new(invoice.Id, "Devolución", [new(lines[0].Id, 1m)]), default);
+        result.IsSuccess.Should().Be(allowed);
+    }
+
+    [Theory]
+    [InlineData(ElectronicDocumentState.Draft, true, true)]
+    [InlineData(ElectronicDocumentState.Failed, true, true)]
+    [InlineData(ElectronicDocumentState.XmlGenerated, true, true)]
+    [InlineData(ElectronicDocumentState.Signed, true, false)]
+    [InlineData(ElectronicDocumentState.Received, true, false)]
+    [InlineData(null, true, false)]
+    [InlineData(null, false, true)]
+    public async Task ConsumerFinal_deadletter_y_ausencia_de_documento(
+        ElectronicDocumentState? previous, bool hasDocument, bool allowed)
+    {
+        var (invoice, lines) = BuildAuthorizedInvoice(("Producto", 2m, 10m));
+        typeof(SalesInvoice).GetProperty(nameof(SalesInvoice.Customer))!.SetValue(invoice,
+            CustomerSnapshot.Create("Snapshot original", "9999999999999", "07"));
+        var document = ElectronicDocument.Create(TenantId, CompanyId, ElectronicDocumentType.Invoice, "Sales", invoice.Id, UserId);
+        typeof(ElectronicDocument).GetProperty(nameof(ElectronicDocument.CurrentState))!.SetValue(document, ElectronicDocumentState.DeadLetter);
+        typeof(ElectronicDocument).GetProperty(nameof(ElectronicDocument.PreDeadLetterState))!.SetValue(document, previous);
+        var electronic = new Mock<IElectronicDocumentRepository>();
+        electronic.Setup(r => r.GetBySourceAsync(TenantId, "Sales", invoice.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(hasDocument ? document : null);
+        var handler = new CreateSalesReturnDraftHandler(MockReturnRepo().Object, MockInvoiceRepo(invoice).Object,
+            Tenant(), Company(), Branch(), User(), PrecisionPolicyTestDouble.Mock(), electronic.Object);
+
+        var result = await handler.Handle(new(invoice.Id, "Devolución", [new(lines[0].Id, 1m)]), default);
+        result.IsSuccess.Should().Be(allowed);
+    }
+
     private static readonly Guid TenantId = Guid.NewGuid();
     private static readonly Guid CompanyId = Guid.NewGuid();
     private static readonly Guid BranchId = Guid.NewGuid();
@@ -159,7 +260,8 @@ public sealed class SalesReturnDraftHandlerTests
             Company(),
             Branch(),
             User(),
-            PrecisionPolicyTestDouble.Mock()
+            PrecisionPolicyTestDouble.Mock(),
+            Mock.Of<ERP.Domain.Modules.ElectronicDocuments.Interfaces.IElectronicDocumentRepository>()
         );
 
         var result = await handler.Handle(
@@ -199,7 +301,8 @@ public sealed class SalesReturnDraftHandlerTests
             Company(),
             Branch(),
             User(),
-            PrecisionPolicyTestDouble.Mock()
+            PrecisionPolicyTestDouble.Mock(),
+            Mock.Of<ERP.Domain.Modules.ElectronicDocuments.Interfaces.IElectronicDocumentRepository>()
         );
 
         var result = await handler.Handle(
@@ -231,7 +334,8 @@ public sealed class SalesReturnDraftHandlerTests
             Company(),
             Branch(),
             User(),
-            PrecisionPolicyTestDouble.Mock()
+            PrecisionPolicyTestDouble.Mock(),
+            Mock.Of<ERP.Domain.Modules.ElectronicDocuments.Interfaces.IElectronicDocumentRepository>()
         );
 
         var result = await handler.Handle(
@@ -275,7 +379,8 @@ public sealed class SalesReturnDraftHandlerTests
             Company(),
             Branch(),
             User(),
-            PrecisionPolicyTestDouble.Mock()
+            PrecisionPolicyTestDouble.Mock(),
+            Mock.Of<ERP.Domain.Modules.ElectronicDocuments.Interfaces.IElectronicDocumentRepository>()
         );
 
         var result = await handler.Handle(
@@ -306,7 +411,8 @@ public sealed class SalesReturnDraftHandlerTests
             Company(),
             Branch(),
             User(),
-            PrecisionPolicyTestDouble.Mock()
+            PrecisionPolicyTestDouble.Mock(),
+            Mock.Of<ERP.Domain.Modules.ElectronicDocuments.Interfaces.IElectronicDocumentRepository>()
         );
 
         var result = await handler.Handle(
@@ -336,7 +442,8 @@ public sealed class SalesReturnDraftHandlerTests
             Company(),
             Branch(),
             User(),
-            PrecisionPolicyTestDouble.Mock()
+            PrecisionPolicyTestDouble.Mock(),
+            Mock.Of<ERP.Domain.Modules.ElectronicDocuments.Interfaces.IElectronicDocumentRepository>()
         );
 
         var result = await handler.Handle(
@@ -399,7 +506,8 @@ public sealed class SalesReturnDraftHandlerTests
             Tenant(),
             Branch(),
             User(),
-            PrecisionPolicyTestDouble.Mock()
+            PrecisionPolicyTestDouble.Mock(),
+            Mock.Of<ERP.Domain.Modules.ElectronicDocuments.Interfaces.IElectronicDocumentRepository>()
         );
 
         var result = await handler.Handle(
@@ -445,7 +553,8 @@ public sealed class SalesReturnDraftHandlerTests
             Tenant(),
             Branch(),
             User(),
-            PrecisionPolicyTestDouble.Mock()
+            PrecisionPolicyTestDouble.Mock(),
+            Mock.Of<ERP.Domain.Modules.ElectronicDocuments.Interfaces.IElectronicDocumentRepository>()
         );
 
         var result = await handler.HandleWithDomainRules(
@@ -476,7 +585,8 @@ public sealed class SalesReturnDraftHandlerTests
             Tenant(),
             Branch(),
             User(),
-            PrecisionPolicyTestDouble.Mock()
+            PrecisionPolicyTestDouble.Mock(),
+            Mock.Of<ERP.Domain.Modules.ElectronicDocuments.Interfaces.IElectronicDocumentRepository>()
         );
 
         var result = await handler.HandleWithDomainRules(
@@ -597,7 +707,8 @@ public sealed class SalesReturnDraftHandlerTests
             Company(),
             Branch(),
             User(),
-            PrecisionPolicyTestDouble.Mock()
+            PrecisionPolicyTestDouble.Mock(),
+            Mock.Of<ERP.Domain.Modules.ElectronicDocuments.Interfaces.IElectronicDocumentRepository>()
         );
 
     [Fact]

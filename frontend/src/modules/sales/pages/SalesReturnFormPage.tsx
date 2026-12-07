@@ -238,6 +238,10 @@ export function SalesReturnFormPage() {
         </ZHBtn>
       }
     >
+      {isDraft && (
+        <ZHPageNotice variant="warning"
+          message="Las facturas a Consumidor Final emitidas desde el 01/01/2026 y transmitidas al SRI no admiten notas de crédito (NAC-DGERCGC25-00000014 y su reforma NAC-DGERCGC25-00000017). Puede cancelar un borrador existente." />
+      )}
       {editing && (
         <ZHCard
           title="Datos generales"

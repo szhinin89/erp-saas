@@ -6,6 +6,11 @@ using ERP.API.Tests.Support;
 using ERP.Domain.Modules.Caja.Enums;
 using ERP.Domain.Modules.Inventory.Enums;
 using ERP.Domain.Modules.Sales.Enums;
+using ERP.Domain.Modules.Sales.Entities;
+using ERP.Domain.Modules.Sales.ValueObjects;
+using ERP.Domain.Modules.ElectronicDocuments.Entities;
+using ERP.Domain.Modules.ElectronicDocuments.Enums;
+using ERP.Domain.Modules.ElectronicDocuments.ValueObjects;
 using ERP.Infrastructure.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -336,6 +341,45 @@ public sealed class SalesReturnInvoiceStateConcurrencyTests : IClassFixture<Sale
     }
 
     // ── secuencial ──────────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ConsumerFinal_borrador_preexistente_rechazado_sin_efectos_y_cancelable(bool cashRefund)
+    {
+        var scenario = await CreateScenarioAsync(cashRefund);
+        // Solo fixture aislado: representa un borrador anterior a la prevención F1.
+        using (var scope = _f.CreateDbScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+            var invoice = await db.SalesInvoices.IgnoreQueryFilters().SingleAsync(x => x.Id == scenario.InvoiceId);
+            typeof(SalesInvoice).GetProperty(nameof(SalesInvoice.Customer))!.SetValue(invoice,
+                CustomerSnapshot.Create("Snapshot fiscal original", "9999999999999", "07"));
+            typeof(SalesInvoice).GetProperty(nameof(SalesInvoice.IssueDate))!.SetValue(invoice, new DateOnly(2026, 1, 1));
+            var document = ElectronicDocument.Create(_f.TenantId, invoice.CompanyId,
+                ElectronicDocumentType.Invoice, "Sales", invoice.Id, invoice.CreatedBy);
+            document.MarkXmlGenerated("fixture.xml", "1.1.0", "1.1.0", invoice.CreatedBy);
+            document.MarkSigned("fixture-signed.xml", AccessKey.Create(new string(cashRefund ? '1' : '2', 49)), invoice.CreatedBy);
+            document.MarkSent(invoice.CreatedBy);
+            db.ElectronicDocuments.Add(document);
+            await db.SaveChangesAsync();
+        }
+        var before = await StateAsync(scenario);
+        var response = await AuthorizeReturnAsync(scenario);
+        response.Status.Should().Be(HttpStatusCode.UnprocessableEntity);
+        response.Code.Should().Be(NotReturnable);
+        (await StateAsync(scenario)).Should().Be(before,
+            "el rechazo normativo no altera Kardex, Caja, CxC, asientos, outbox ni secuencial");
+        using (var scope = _f.CreateDbScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+            (await db.ElectronicDocuments.IgnoreQueryFilters()
+                .CountAsync(x => x.SourceModule == "Sales" && x.SourceEntityId == scenario.ReturnId)).Should().Be(0);
+        }
+        var cancelled = await _f.Client.DeleteAsync($"/api/v1/sales/returns/{scenario.ReturnId}");
+        cancelled.StatusCode.Should().Be(HttpStatusCode.OK, await cancelled.Content.ReadAsStringAsync());
+        (await StateAsync(scenario)).ReturnStatus.Should().Be(SalesReturnStatus.Cancelled);
+    }
 
     [Theory]
     [InlineData(true)]
