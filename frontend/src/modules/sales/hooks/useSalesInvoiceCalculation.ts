@@ -16,6 +16,7 @@ import { toSalesLineInput } from "../utils/salesLinePayload";
 /** Código SRI del IVA («2»): única constante del módulo de Ventas. */
 export const VAT_TAX_CODE = "2";
 const ICE_TAX_CODE = "3";
+export const IRBPNR_TAX_CODE = "5";
 
 /**
  * Resumen de importes de la factura en pantalla (ADR-053). En edición lo calcula el servidor con el
@@ -30,6 +31,8 @@ export interface SalesInvoiceSummary {
   netSubtotal: number | null;
   vat: number | null;
   ice: number | null;
+  /** IRBPNR declarado (código SRI «5»), parte del total; 0 cuando el documento no lo tiene. */
+  irbpnr: number | null;
   total: number | null;
   taxBreakdown: TaxBreakdownEntry[];
   /** Importes oficiales por línea, en el orden del formulario (solo en edición con resultado vigente). */
@@ -47,12 +50,14 @@ const pending = (
   netSubtotal: null,
   vat: null,
   ice: null,
+  irbpnr: null,
   total: null,
   taxBreakdown: [],
   lines: [],
 });
 
-const amountOf = (taxes: SalesOrderTaxDto[], taxCode: string) =>
+/** Suma de los importes de un código SRI de impuesto tal como los entrega el servidor. */
+export const amountOf = (taxes: readonly { taxCode: string; taxAmount: number }[], taxCode: string) =>
   taxes.filter((t) => t.taxCode === taxCode).reduce((sum, t) => sum + t.taxAmount, 0);
 
 /** Desglose de IVA por tarifa tal como lo consolidó el servidor (sin recalcular). */
@@ -80,6 +85,7 @@ export function summaryFromCalculation(result: SalesOrderCalculationDto): SalesI
     netSubtotal: totals.taxableBase,
     vat: amountOf(totals.taxes, VAT_TAX_CODE),
     ice: amountOf(totals.taxes, ICE_TAX_CODE),
+    irbpnr: amountOf(totals.taxes, IRBPNR_TAX_CODE),
     total: totals.totalAmount,
     taxBreakdown: vatBreakdown(totals.taxes),
     lines: result.lines,

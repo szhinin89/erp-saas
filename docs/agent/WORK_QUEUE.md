@@ -25,6 +25,48 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
 
 ## B. Incidencias técnicas y deuda
 
+- SALES-PAYMENT-CONDITION-01 (pendiente obligatorio antes del cierre V1, registrado 2026-12-07; sin
+  implementación autorizada): revisar la restricción que impide facturar totalmente al contado a un
+  cliente con condición Crédito (en OV-07/07B/08 se usó Consumidor Final). Evidencia en [STATUS](../../STATUS.md).
+- Presentación fiscal de resúmenes (registrado 2026-12-07; **CORRECCIÓN APROBADA, no es un pendiente
+  de implementación**: revisión visual y gate del propietario 131/131 PASS el 2026-12-07; solo resta
+  su commit, y la entrada se retira de la cola al publicarse) — entrega final acumulada con el historial de Ventas (HTTP 500), el resumen del panel
+  de Facturación y el listado de Devoluciones; incluye `TotalIrbpnr` y la ampliación aditiva de
+  `SalesReturnListDto`): (1) **Facturación**: la factura 010 incluye IRBPNR 0.06
+  en el total 7.65, pero el resumen no lo muestra (`authorized_total_tax` 1.59 = ICE + IVA);
+  (2) **Devoluciones**: el resumen tampoco muestra IRBPNR (NC-004, IRBPNR 0.02 en el total 6.70);
+  (3) **Compras**: «Base imponible» del resumen tributario (71.09 frente a base fiscal 72.59,
+  OV-OBS-07/08). Evidencia en [STATUS](../../STATUS.md).
+- SALES-RETURN-CONSUMER-FINAL-NC-01 (BUG, **bloqueante obligatorio antes de producción V1** por decisión
+  del propietario, registrado 2026-12-07; sin implementación autorizada). Alcance: (1) prevención
+  normativa antes de autorizar una devolución y (2) tratamiento de rechazos fiscales definitivos con
+  efectos internos ya aplicados. el SRI rechaza NC con receptor Consumidor Final (error 69; referencia del
+  propietario NAC-DGERCGC25-00000014, texto normativo por confirmar). El ERP no lo valida antes de
+  autorizar la devolución, aplica Kardex, reembolso, CxC y asientos antes del resultado del SRI y no
+  ofrece salida para una NC `Rejected` no corregible. Caso real: DEV-1cef7f35e2 (NC 001-001-000000003,
+  6.70) Authorized con efectos y NC rechazada; su regularización requiere decisión del propietario.
+  Definir también el proceso de devoluciones de ventas a Consumidor Final. Evidencia en [STATUS](../../STATUS.md).
+- RECEIVABLES-MULTI-COLLECTION-01 (mejora posterior, registrada 2026-12-07; sin implementación
+  autorizada): el backend admite cobros aplicados a varias facturas (`payment_application_lines`),
+  pero el formulario de cobro solo permite una factura por cobro. Incorporar una interfaz de cobro
+  conjunto reutilizando el motor financiero existente. La distribución automática entre cuotas
+  («Sin cuota específica») funciona y no es defecto. Evidencia OV-10 en [STATUS](../../STATUS.md).
+- Reembolso de devolución por defecto en efectivo (observación de UX, registrada 2026-12-07; sin
+  implementación autorizada): `AuthorizeSalesReturnModal` propone «Efectivo (Caja)» por el total también
+  en facturas con CxC pendiente; en OV-09 ambas NC se reembolsaron en efectivo en lugar de crédito a CxC.
+  Revisar el valor propuesto. Evidencia en [STATUS](../../STATUS.md).
+- Snapshot de costo de la línea de factura (revisión pendiente, registrado 2026-12-07; sin
+  implementación autorizada): `sales_invoice_details.total_cost_at_sale` difiere en centésimas de la
+  obligación de costo y del Kardex (Σ 46.334292 frente a 46.34); contabilidad, Kardex y devoluciones
+  usan la obligación. Revisar los consumidores del snapshot. Evidencia en [STATUS](../../STATUS.md).
+- ICE-CAPITALIZADO-TRAZABILIDAD (PENDING independiente, registrado 2026-12-07; sin implementación
+  autorizada): revisar la trazabilidad descriptiva y estructurada del ICE capitalizado en los
+  movimientos contables, desde documento/línea e impuesto origen hasta importe y movimiento
+  de Inventario. No equivale a un descuadre: OV-04 aprobado, Kardex = mayor 72.59. No reabre
+  Compras ni autoriza alterar fórmulas, datos históricos o asientos Posted. Relación con
+  [ADR-054](../decisions/ADR-054-purchase-non-recoverable-taxes-inventory-cost.md) y continuación
+  OV-05–12 en [STATUS](../../STATUS.md).
+
 - OV-OBS-11-CXC (revisión independiente obligatoria antes del cierre de V1; sin implementación
   autorizada): `SalesReceivable.BalanceDue` conserva `OriginalAmount − PaidAmount` tras Cancel,
   que vacía las cuotas. Revisar la semántica de saldo vigente y su exposición en listado/detalle
@@ -41,29 +83,39 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
   (`DistributedSourceAmount` no forma parte del contrato de la vista previa) mientras su costo congelado es 0; no afecta
   al costo inventariable ni al Kardex. Origen:
   [ADR-054](../decisions/ADR-054-purchase-non-recoverable-taxes-inventory-cost.md) §5.
-- ADR-054 (OV-OBS-07/08, implementado sin commit): ICE/IRBPNR no recuperables en el costo inventariable y base fiscal
-  del IVA; pendientes: gate del propietario, commit, anulación y re-registro de la compra de prueba OV-03 por el flujo
-  oficial (autorización separada) y confirmación normativa de los supuestos del ADR §3.
+- ADR-054 (OV-OBS-07/08 validados operativamente; OV-04 PASS, 2026-12-07): corrección publicada,
+  compra 101 anulada y compra 102 confirmada y conciliada; no repetir ni reabrir Compras. Pendiente:
+  confirmación normativa de los supuestos del ADR §3. La presentación de «Base imponible IVA» del
+  resumen tributario (OV-OBS-07/08: base fiscal 72.59, resumen comercial 71.09) es corrección aprobada
+  en la entrega acumulada de ADR-053, pendiente solo de commit. Evidencia y continuación operativa en [STATUS](../../STATUS.md).
 - SALES-PRICE-TAX-ROUNDING-CONSISTENCY-01 ([ADR-053](../decisions/ADR-053-sales-fiscal-calculation-engine.md),
   arquitectura aprobada 2026-11-29; etapa 1 CLOSED con CI #1262 SUCCESS, incluido el correctivo CI-1261; abierto
   hasta completar etapas y validación fiscal): etapa 2 reorganizada (2A Facturación + 2B Pedidos + 2C validación)
-  **IMPLEMENTADA y aprobada, sin publicar** (integración secuencial: no se publica hasta un estado coherente con
-  XML); etapas 4 Devoluciones, 5 XML y 6 RIDE/Contabilidad **implementadas y validadas localmente** (ADR-053
+  **IMPLEMENTADA y aprobada**, integrada en la versión publicada `f18069277`; etapas 4 Devoluciones, 5 XML y 6 RIDE/Contabilidad **implementadas y validadas localmente** (ADR-053
   §15–§17); etapa 7 Productos/Pricing/buscador/frontend **implementada con corrección final y cierre técnico local
   (2026-12-03) y configuración tributaria de productos corregida (ICE/IRBPNR en la fuente única
   `ItemSpecialTaxConfiguration`), pendiente de la validación manual del propietario en navegador** (ADR-053 §18);
   `excise_tax_code` eliminada de la baseline y responsabilidad ICE/IRBPNR administrable desde la empresa (2026-12-04);
   unidades base exactas con autoridad única de conversión, vistas previas de Compras/Ajustes por el servidor y
-  transporte exacto en Compras, Ajustes, existencias y Kardex **implementados sin commit** (ADR-053 §21); pendiente
-  real: prueba PostgreSQL focal de carga de presentaciones de pricing (Docker no disponible en la continuación),
-  gate del propietario y validación manual; precios por presentación ya resueltos por backend y consumidores
-  asíncronos corregidos sin commit (evidencia de la continuación en STATUS);
+  transporte exacto en Compras, Ajustes, existencias y Kardex publicados (ADR-053 §21); prueba PostgreSQL
+  focal de carga de presentaciones de pricing **1/1 PASS el 2026-12-05**, no pendiente. Precios por
+  presentación y consumidores asíncronos corregidos; OV-04 y OV-OBS-07–11 aprobados operativamente.
+  OV-05–OV-09 aprobados; OV-10 (cobros/pagos con reversión, cuenta OV-BANCO-PRUEBA) y OV-11
+  ejecutados y conciliados en solo lectura el 2026-12-07: matriz íntegra PASS, sin diferencias
+  (Inventario = Kardex 28.67, costo de ventas 43.92, Caja 16.45, Banco contable 0.54, CxC 17.49,
+  CxP 58.45, 26 asientos Posted sin duplicados ni obligaciones Pending/Failed). OV-12: XML ↔
+  persistido verificado en 6 facturas y 2 NC; pendientes la revisión visual del RIDE, líneas
+  idénticas no consolidadas y la cobertura N1–N6 restante de §11. OV-10/11 aprobados; preparación
+  del cierre fiscal registrada; FX-1, FX-2 y NC-004 autorizadas (NC-FX rechazada, error 69):
+  criterios fiscales acreditados salvo D1–D3; pendientes de cierre: RIDE, D1–D5 y confirmación
+  normativa de ADR-054 §3 (presentación fiscal de resúmenes aprobada, pendiente solo de commit). Detalle en
+  [STATUS](../../STATUS.md);
   `erp_zh_dev` reconstruida por el propietario el 2026-12-04 y verificada alineada con la baseline del HEAD el
   2026-12-06 (236 tablas, 742 índices, 0 diferencias reales de columnas; decisión definitiva: no requiere
   reconstrucción; detalle en STATUS); pendientes: validación operativa/manual y, sujeto a autorización, base
   física por producto para habilitar en venta las ICE específicas (cigarrillos, bebidas con azúcar);
-  pendientes de publicación y validación fiscal integral; etapas 8–9 (validación fiscal oficial, documentación) **sin
-  autorización**;
+  pendiente validación fiscal integral; validación oficial ante SRI sin autorización de ejecución en
+  esta tarea. Actualización documental de cobertura autorizada el 2026-12-07, sin cierre del ADR;
   pendientes de decisión del propietario: liquidación de NC con precio derivado (§7), columnas de foto y datos
   históricos (§8). Evidencia en [STATUS](../../STATUS.md).
 - Incidencia Redis #1171: intento 1 FAILURE, intento 2 SUCCESS sobre el mismo SHA, confirmados por API; causa pendiente de diagnóstico independiente. Detalle en [STATUS](../../STATUS.md).

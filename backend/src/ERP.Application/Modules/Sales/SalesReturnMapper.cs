@@ -28,11 +28,18 @@ internal static class SalesReturnMapper
                 .ToList(),
             r.RefundAllocations.Select(MapAllocation).ToList(),
             r.CreatedAt,
-            r.UpdatedAt
+            r.UpdatedAt,
+            r.TotalIrbpnr
         );
     }
 
-    public static SalesReturnListDto ToListDto(SalesReturn r) =>
+    public static SalesReturnListDto ToListDto(
+        SalesReturn r,
+        string invoiceNumber,
+        string customerName,
+        string customerTaxId,
+        string electronicStatus
+    ) =>
         new(
             r.Id,
             r.ReturnNumber,
@@ -41,7 +48,12 @@ internal static class SalesReturnMapper
             r.Status.ToString(),
             r.Lines.Count,
             r.GrandTotal,
-            r.CreatedAt
+            r.CreatedAt,
+            r.CreditNoteDocumentNumber,
+            invoiceNumber,
+            customerName,
+            customerTaxId,
+            electronicStatus
         );
 
     private static SalesReturnDetailDto MapDetail(SalesReturnDetail d, FiscalLineResult declared) =>

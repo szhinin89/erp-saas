@@ -59,8 +59,22 @@ public sealed class SalesReturnRepository : ISalesReturnRepository
 
         if (!string.IsNullOrWhiteSpace(search))
         {
+            // ADR-053 — referencias comerciales y fiscales: devolución, NC SRI, factura de origen y
+            // su cliente (nombre o identificación).
             var s = search.Trim();
-            q = q.Where(x => x.ReturnNumber.Contains(s));
+            q = q.Where(x =>
+                x.ReturnNumber.Contains(s)
+                || (x.CreditNoteDocumentNumber != null && x.CreditNoteDocumentNumber.Contains(s))
+                || _db.SalesInvoices.Any(i =>
+                    i.TenantId == tenantId
+                    && i.Id == x.SalesInvoiceId
+                    && (
+                        i.InvoiceNumber.Contains(s)
+                        || i.Customer.Name.Contains(s)
+                        || i.Customer.TaxId.Contains(s)
+                    )
+                )
+            );
         }
 
         var total = await q.CountAsync(ct);

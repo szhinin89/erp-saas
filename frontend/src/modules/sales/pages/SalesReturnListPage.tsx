@@ -14,6 +14,8 @@ import {
   salesReturnService,
   type SalesReturnListItemDto,
 } from "../api/salesReturnService";
+import { SalesElectronicStatusBadge } from "../components/SalesStatusBadges";
+import { useI18n } from "../../../i18n/i18n";
 import {
   SALES_RETURN_STATUS_LABEL as STATUS_LABEL,
   SALES_RETURN_STATUS_BADGE as STATUS_BADGE,
@@ -30,6 +32,7 @@ const PAGE_SIZE = 25;
  */
 export function SalesReturnListPage() {
   const navigate = useNavigate();
+  const { t } = useI18n();
   const [items, setItems] = useState<SalesReturnListItemDto[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -63,20 +66,52 @@ export function SalesReturnListPage() {
     void fetchList();
   }, [fetchList]);
 
+  // ADR-053 — mismo patrón que el historial de Facturación: identificación fiscal (NC SRI) y
+  // comercial (factura de origen, cliente), estado interno y estado SRI en columnas separadas. El
+  // número interno de devolución queda como referencia secundaria.
   const columns: ZHDataTableColumn<SalesReturnListItemDto>[] = [
     {
-      key: "returnNumber",
-      header: "N.º Devolución",
-      render: (row) => row.returnNumber,
+      key: "creditNote",
+      header: "Nota de crédito",
+      render: (row) => (
+        <div className="sr-list-ref">
+          <span className="zh-font-mono">{row.creditNoteDocumentNumber ?? "Sin emitir"}</span>
+          <span className="sr-list-ref__secondary">{row.returnNumber}</span>
+        </div>
+      ),
     },
     {
-      key: "customerId",
+      key: "invoiceNumber",
+      header: "Factura origen",
+      render: (row) => <span className="zh-font-mono">{row.invoiceNumber}</span>,
+    },
+    {
+      key: "customer",
       header: "Cliente",
-      render: (row) => row.customerId,
+      render: (row) => (
+        <div className="sr-list-ref">
+          <span>{row.customerName}</span>
+          <span className="sr-list-ref__secondary">{row.customerTaxId}</span>
+        </div>
+      ),
+    },
+    {
+      key: "createdAt",
+      header: "Fecha de creación",
+      render: (row) => formatDateTime(row.createdAt),
+    },
+    {
+      key: "grandTotal",
+      header: "Total",
+      align: "right",
+      cellClassName: "zh-table-cell--num",
+      render: (row) => (
+        <ZHMoneyValue value={row.grandTotal} precision="money" currencySymbol="" />
+      ),
     },
     {
       key: "status",
-      header: "Estado",
+      header: "Estado devolución",
       render: (row) => (
         <Badge
           label={STATUS_LABEL[row.status] ?? row.status}
@@ -85,27 +120,13 @@ export function SalesReturnListPage() {
       ),
     },
     {
-      key: "lineCount",
-      header: "Líneas",
-      align: "center",
-      render: (row) => row.lineCount,
-    },
-    {
-      key: "grandTotal",
-      header: "Total",
-      align: "right",
+      key: "electronicStatus",
+      header: t("sales.status.column.electronic"),
+      // Estado del documento electrónico propio de la NC, resuelto por el servidor; sin documento
+      // (borrador o NC de una factura física) el servidor envía "None" → «Sin documento electrónico».
       render: (row) => (
-        <ZHMoneyValue
-          value={row.grandTotal}
-          precision="money"
-          currencySymbol=""
-        />
+        <SalesElectronicStatusBadge emissionType="Electronic" electronicStatus={row.electronicStatus} />
       ),
-    },
-    {
-      key: "createdAt",
-      header: "Creada",
-      render: (row) => formatDateTime(row.createdAt),
     },
     {
       key: "actions",
@@ -160,7 +181,7 @@ export function SalesReturnListPage() {
                 setPage(1);
                 setSearch(e.target.value);
               }}
-              placeholder="N.º de devolución, cliente..."
+              placeholder="NC, factura, cliente, identificación o N.º de devolución..."
             />
           </ZHField>
           <ZHField label="Estado" density="compact">

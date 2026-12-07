@@ -101,6 +101,23 @@ function renderModal(props: Partial<Parameters<typeof SalesIssueModal>[0]> = {})
   );
 }
 
+describe("SalesIssueModal — confirmación con impuestos especiales (ADR-053)", () => {
+  it("factura 010: muestra ICE 0.60 e IRBPNR 0.06 incluidos en el total 7.65", () => {
+    renderModal({ phase: "confirm", subtotal: 6, discount: 0, vat: 0.99, ice: 0.6, irbpnr: 0.06, total: 7.65, result: null });
+    expect(screen.getByText("ICE")).toBeTruthy();
+    expect(screen.getByText("IRBPNR")).toBeTruthy();
+    expect(screen.getByText(/0\.60/)).toBeTruthy();
+    expect(screen.getByText(/0\.06/)).toBeTruthy();
+    expect(screen.getByText(/7\.65/)).toBeTruthy();
+  });
+
+  it("sin impuestos especiales no agrega filas ICE/IRBPNR", () => {
+    renderModal({ phase: "confirm", ice: 0, irbpnr: 0, result: null });
+    expect(screen.queryByText("ICE")).toBeNull();
+    expect(screen.queryByText("IRBPNR")).toBeNull();
+  });
+});
+
 describe("SalesIssueModal — procesamiento sin progreso simulado", () => {
   it("física: pasos reales, sin XML / Firma / SRI", () => {
     renderModal({ phase: "processing", steps: issueStepsFor(false), stepIndex: 2 });

@@ -516,6 +516,7 @@ describe("SalesPage — valores monetarios read-only migrados a ZHMoneyValue (SA
           netSubtotal: 100,
           vat: 15,
           ice: 0,
+          irbpnr: 0,
           total: 115,
           taxBreakdown: [],
           status: "ready",
@@ -536,6 +537,29 @@ describe("SalesPage — valores monetarios read-only migrados a ZHMoneyValue (SA
       ".sales-result__highlight-amount .zh-money-value",
     );
     expect(pendingAmount?.textContent).toBe("$65.00");
+  });
+
+  it("ADR-053 — factura 010: el resumen de impuestos muestra ICE e IRBPNR", () => {
+    useSalesPageMock.mockReturnValue(
+      buildCtx({
+        grandTotal: 7.65,
+        summary: {
+          subtotal: 6, discount: 0, netSubtotal: 6, vat: 0.99, ice: 0.6, irbpnr: 0.06, total: 7.65,
+          taxBreakdown: [], status: "ready", error: null, lines: [],
+        },
+      }),
+    );
+    const { container } = renderSalesPage();
+    const summary = container.querySelector(".sales-tax-summary");
+    const values = Array.from(summary?.querySelectorAll(".zh-money-value") ?? []).map((el) => el.textContent);
+    expect(values).toEqual(["$6.00", "$0.99", "$0.60", "$0.06"]);
+    expect(summary?.textContent).toContain("IRBPNR");
+  });
+
+  it("ADR-053 — sin IRBPNR el resumen de impuestos no lo muestra", () => {
+    useSalesPageMock.mockReturnValue(buildCtx());
+    const { container } = renderSalesPage();
+    expect(container.querySelector(".sales-tax-summary")?.textContent).not.toContain("IRBPNR");
   });
 
   it("el input editable de efectivo recibido sigue siendo un <input> nativo, no ZHMoneyValue", () => {

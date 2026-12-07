@@ -1,5 +1,6 @@
 using ERP.Application.Common;
 using ERP.Application.Modules.Sales.DTOs;
+using ERP.Domain.Modules.ElectronicDocuments.Interfaces;
 using ERP.Domain.Modules.Sales.Interfaces;
 using FluentValidation;
 using MediatR;
@@ -71,11 +72,20 @@ public sealed class GetSalesReturnListHandler
     : IRequestHandler<GetSalesReturnListQuery, Result<SalesReturnListResponse>>
 {
     private readonly ISalesReturnRepository _repo;
+    private readonly ISalesInvoiceRepository _invoices;
+    private readonly IElectronicDocumentRepository _edocRepo;
     private readonly ICurrentTenant _t;
 
-    public GetSalesReturnListHandler(ISalesReturnRepository repo, ICurrentTenant t)
+    public GetSalesReturnListHandler(
+        ISalesReturnRepository repo,
+        ISalesInvoiceRepository invoices,
+        IElectronicDocumentRepository edocRepo,
+        ICurrentTenant t
+    )
     {
         _repo = repo;
+        _invoices = invoices;
+        _edocRepo = edocRepo;
         _t = t;
     }
 
@@ -92,7 +102,37 @@ public sealed class GetSalesReturnListHandler
             q.PageSize,
             ct
         );
-        var dtos = items.Select(SalesReturnMapper.ToListDto).ToList();
+        // ADR-053 — una lectura en lote por página para la factura de origen (número y cliente) y
+        // otra para el estado electrónico de la NC (mismo origen "Sales" que la factura); nunca N+1.
+        var invoices = await _invoices.GetReceivableSummariesByIdsAsync(
+            _t.TenantId,
+            items.Select(r => r.SalesInvoiceId).Distinct().ToList(),
+            ct
+        );
+        var electronicStates = await _edocRepo.GetCurrentStatesBySourcesAsync(
+            _t.TenantId,
+            "Sales",
+            items.Select(r => r.Id).ToList(),
+            ct
+        );
+        var dtos = items
+            .Select(r =>
+            {
+                // La factura de origen es obligatoria (FK); su ausencia en el alcance es un error.
+                var invoice = invoices.TryGetValue(r.SalesInvoiceId, out var found)
+                    ? found
+                    : throw new InvalidOperationException(
+                        $"Invariante violada: la devolución {r.ReturnNumber} no tiene factura de origen."
+                    );
+                return SalesReturnMapper.ToListDto(
+                    r,
+                    invoice.InvoiceNumber,
+                    invoice.CustomerName,
+                    invoice.CustomerTaxId,
+                    electronicStates.TryGetValue(r.Id, out var state) ? state.ToString() : "None"
+                );
+            })
+            .ToList();
         return Result<SalesReturnListResponse>.Success(
             new SalesReturnListResponse(dtos, total, q.PageNumber, q.PageSize)
         );

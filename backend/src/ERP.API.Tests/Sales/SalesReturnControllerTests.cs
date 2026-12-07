@@ -65,7 +65,8 @@ public sealed class SalesReturnControllerTests
             Array.Empty<SalesReturnDetailDto>(),
             Array.Empty<SalesReturnRefundAllocationDto>(),
             DateTime.UtcNow,
-            null
+            null,
+            0m
         );
 
     // ── Autorización declarativa ─────────────────────────────────────────────

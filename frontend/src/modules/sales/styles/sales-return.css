@@ -97,3 +97,16 @@
   font-weight: inherit;
   color: inherit;
 }
+
+/* ADR-053 — listado: referencia principal con su referencia secundaria debajo (número interno de
+   devolución bajo la NC; identificación bajo el nombre del cliente). */
+.sr-list-ref {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sr-list-ref__secondary {
+  font-size: var(--text-label-sm-size);
+  color: var(--color-text-secondary);
+}

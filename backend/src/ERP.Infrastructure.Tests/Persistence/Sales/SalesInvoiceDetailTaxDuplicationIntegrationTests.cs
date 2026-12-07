@@ -476,6 +476,45 @@ public sealed class SalesInvoiceDetailTaxDuplicationIntegrationTests : IAsyncLif
         recalculate.Should().Throw<ERP.Domain.Exceptions.DomainRuleViolationException>();
     }
 
+    /// <summary>
+    /// ADR-053 — regresión del HTTP 500 del historial (GET /api/v1/sales): el listado y el reporte
+    /// diario cargaban <c>Lines</c> sin <c>Lines.Taxes</c>; un borrador (sin totales autorizados)
+    /// proyecta su total desde las filas de impuestos persistidas y fallaba con la invariante de IVA.
+    /// La factura autorizada conserva su total congelado (Authorized*), sin recalcular.
+    /// </summary>
+    [Fact]
+    public async Task Listado_y_reporte_diario_cargan_impuestos_de_linea_para_borradores_y_autorizadas()
+    {
+        var draftId = await SeedDraftWithVatLineAsync("LIST-DRAFT-001", unitPrice: 2.4348m);
+        var authorizedId = await SeedDraftWithVatLineAsync("LIST-AUTH-001", unitPrice: 0.30m);
+        await using (var db = CreateContext())
+        {
+            var repo = new SalesInvoiceRepository(db, new FixedCurrentCompany(_companyId));
+            var inv = (await repo.GetByIdAsync(_tenantId, authorizedId))!;
+            inv.Authorize(_createdBy, cashApplied: inv.GrandTotal);
+            await repo.SaveChangesAsync();
+        }
+
+        await using var detailDb = CreateContext();
+        var detailRepo = new SalesInvoiceRepository(detailDb, new FixedCurrentCompany(_companyId));
+        var draftTotal = (await detailRepo.GetByIdAsync(_tenantId, draftId))!.GrandTotal;
+        var authorizedTotal = (await detailRepo.GetByIdAsync(_tenantId, authorizedId))!.GrandTotal;
+
+        await using var listDb = CreateContext();
+        var listRepo = new SalesInvoiceRepository(listDb, new FixedCurrentCompany(_companyId));
+        var (items, total) = await listRepo.GetPagedAsync(_tenantId, null, null, 1, 25);
+        total.Should().Be(2);
+        items.Single(i => i.Id == draftId).GrandTotal.Should().Be(draftTotal).And.Be(2.80m);
+        items.Single(i => i.Id == authorizedId).GrandTotal.Should().Be(authorizedTotal);
+
+        await using var reportDb = CreateContext();
+        var report = await new SalesInvoiceRepository(reportDb, new FixedCurrentCompany(_companyId))
+            .GetForDailyReportAsync(_tenantId, new DateOnly(2026, 7, 25), new DateOnly(2026, 7, 25));
+        report.Select(i => (i.Id, i.Subtotal, i.TotalVat, i.GrandTotal)).Should().BeEquivalentTo(
+            items.Select(i => (i.Id, i.Subtotal, i.TotalVat, i.GrandTotal))
+        );
+    }
+
     private sealed class FixedCurrentTenant(Guid tenantId) : ICurrentTenant
     {
         public Guid TenantId => tenantId;

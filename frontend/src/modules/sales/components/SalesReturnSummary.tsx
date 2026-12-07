@@ -132,6 +132,18 @@ export function SalesReturnSummary({ salesReturn }: Readonly<Props>) {
               />
             </span>
           </div>
+          {salesReturn.totalIrbpnr > 0 && (
+            <div>
+              <span className="zh-summary-grid__label">IRBPNR</span>
+              <span className="zh-summary-grid__value">
+                <ZHMoneyValue
+                  value={salesReturn.totalIrbpnr}
+                  precision="tax"
+                  currencySymbol=""
+                />
+              </span>
+            </div>
+          )}
           <div className="sr-totals-grid__grand">
             <span className="zh-summary-grid__label">Total a reembolsar</span>
             <span className="zh-summary-grid__value">

@@ -4437,7 +4437,7 @@
   "purchases.summary.subtotal": "Subtotal",
   "purchases.summary.discount": "Descuento",
   "purchases.summary.vatRate": "% IVA",
-  "purchases.summary.taxableBase": "Base imponible",
+  "purchases.summary.taxableBase": "Base imponible IVA",
   "purchases.summary.rowTotal": "Total",
   "purchases.summary.irbpnrHint": "Valor del comprobante XML — incluido en el Gran Total.",
   "purchases.summary.lines": "Líneas",

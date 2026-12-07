@@ -95,6 +95,8 @@ import {
   type SalesPaymentFormValues,
 } from "../schemas/salesInvoiceSchema";
 import {
+  amountOf,
+  IRBPNR_TAX_CODE,
   useSalesInvoiceCalculation,
   type SalesInvoiceSummary,
   VAT_TAX_CODE,
@@ -319,6 +321,8 @@ export function useSalesPage() {
   const [tab, setTab] = useState<Tab>("nuevo");
   const [listItems, setListItems] = useState<SalesListItemDto[]>([]);
   const [listLoading, setListLoading] = useState(false);
+  // Falla de consulta del historial: nunca se presenta como "sin facturas".
+  const [listError, setListError] = useState<string | null>(null);
   const [listSearch, setListSearch] = useState("");
 
   const [saving, setSaving] = useState(false);
@@ -875,11 +879,13 @@ export function useSalesPage() {
   // ── List ───────────────────────────────────────────────────────────
   const fetchList = useCallback(async () => {
     setListLoading(true);
+    setListError(null);
     try {
       const r = await salesService.list(listSearch || undefined);
       setListItems(r.items);
-    } catch {
-      /* silent */
+    } catch (err) {
+      setListItems([]);
+      setListError(extractErrorText(err, "No se pudo cargar el historial de facturas."));
     }
     setListLoading(false);
   }, [listSearch]);
@@ -2076,6 +2082,7 @@ export function useSalesPage() {
     setTab,
     listItems,
     listLoading,
+    listError,
     listSearch,
     setListSearch,
     saving,
@@ -2282,6 +2289,8 @@ function persistedSalesSummary(invoice: SalesInvoiceDto): SalesInvoiceSummary {
     netSubtotal: invoice.totalWithoutTaxes,
     vat: invoice.totalVat,
     ice: invoice.totalIce,
+    // IRBPNR: grupos «5» del resumen declarado (el comprobante), no una diferencia de totales.
+    irbpnr: amountOf(invoice.taxSummary, IRBPNR_TAX_CODE),
     total: invoice.grandTotal,
     taxBreakdown: [...vatGroups]
       .sort((a, b) => a.rate - b.rate)

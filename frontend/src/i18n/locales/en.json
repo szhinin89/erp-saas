@@ -4368,7 +4368,7 @@
   "purchases.summary.subtotal": "Subtotal",
   "purchases.summary.discount": "Discount",
   "purchases.summary.vatRate": "VAT %",
-  "purchases.summary.taxableBase": "Taxable base",
+  "purchases.summary.taxableBase": "VAT taxable base",
   "purchases.summary.rowTotal": "Total",
   "purchases.summary.irbpnrHint": "XML document value — included in the grand total.",
   "purchases.summary.lines": "Lines",

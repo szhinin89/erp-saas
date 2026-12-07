@@ -432,3 +432,26 @@ describe("SalesPage — claridad entre estado de la venta y estado SRI", () => {
     expect(screen.queryByTestId("sales-electronic-status")).toBeNull();
   });
 });
+
+describe("SalesPage — historial: error de consulta vs. ausencia de resultados", () => {
+  afterEach(() => cleanup());
+
+  it("una consulta fallida muestra el error y nunca «Sin facturas registradas»", () => {
+    useSalesPageMock.mockReturnValue(
+      buildCtx({ tab: "listado", listError: "Error interno del servidor." }),
+    );
+    renderSalesPage();
+
+    expect(screen.getByText("No se pudo cargar el historial de facturas.")).toBeTruthy();
+    expect(screen.getByText("Error interno del servidor.")).toBeTruthy();
+    expect(screen.queryByText("Sin facturas registradas.")).toBeNull();
+  });
+
+  it("una consulta exitosa sin resultados muestra «Sin facturas registradas»", () => {
+    useSalesPageMock.mockReturnValue(buildCtx({ tab: "listado", listError: null }));
+    renderSalesPage();
+
+    expect(screen.getByText("Sin facturas registradas.")).toBeTruthy();
+    expect(screen.queryByText("No se pudo cargar el historial de facturas.")).toBeNull();
+  });
+});

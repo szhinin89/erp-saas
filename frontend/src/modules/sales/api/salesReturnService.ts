@@ -48,6 +48,8 @@ export interface SalesReturnDto {
   subtotal: number;
   totalVat: number;
   totalIce: number;
+  /** ADR-053 — IRBPNR declarado (congelado al autorizar), incluido en grandTotal; 0 sin IRBPNR. */
+  totalIrbpnr: number;
   totalDiscount: number;
   grandTotal: number;
   lines: SalesReturnDetailDto[];
@@ -65,6 +67,14 @@ export interface SalesReturnListItemDto {
   lineCount: number;
   grandTotal: number;
   createdAt: string;
+  /** Secuencial SRI de la nota de crédito; null mientras la devolución es borrador. */
+  creditNoteDocumentNumber: string | null;
+  /** Factura de origen y su cliente (snapshot de la factura). */
+  invoiceNumber: string;
+  customerName: string;
+  customerTaxId: string;
+  /** Estado real del documento electrónico de la NC; "None" sin documento. */
+  electronicStatus: string;
 }
 
 export interface SalesReturnListResponse {

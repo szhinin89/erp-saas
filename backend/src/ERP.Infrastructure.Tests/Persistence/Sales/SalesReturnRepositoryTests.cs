@@ -410,6 +410,36 @@ public sealed class SalesReturnRepositoryTests : IAsyncLifetime
         items.Should().ContainSingle().Which.Id.Should().Be(authorized.Id);
     }
 
+    [Theory]
+    [InlineData("DEV-SRCH-001", 1)] // número interno de devolución
+    [InlineData("000000777", 1)] // secuencial SRI de la nota de crédito
+    [InlineData("RET-SRCH-B", 1)] // número de la factura de origen
+    [InlineData("Cliente Test", 2)] // nombre del cliente de la factura
+    [InlineData("1710034065", 2)] // identificación del cliente
+    [InlineData("sin-coincidencia", 0)]
+    public async Task GetPagedAsync_busca_por_referencias_comerciales_y_fiscales(string search, int expected)
+    {
+        // ADR-053 — la búsqueda del listado identifica la devolución por sus referencias comerciales
+        // y fiscales (traducción real en PostgreSQL del subquery sobre la factura y su cliente).
+        var (invoiceA, _) = await SeedAuthorizedInvoiceAsync("RET-SRCH-A");
+        var (invoiceB, _) = await SeedAuthorizedInvoiceAsync("RET-SRCH-B");
+
+        await using var db = CreateContext();
+        var repo = new SalesReturnRepository(db, new FixedCurrentCompany(_companyId));
+        var withCreditNote = BuildDraftReturn(invoiceA, "DEV-SRCH-001");
+        withCreditNote.SetCreditNoteDocumentNumber("001-001-000000777");
+        await repo.AddAsync(withCreditNote);
+        await repo.AddAsync(BuildDraftReturn(invoiceB, "DEV-SRCH-002"));
+        await repo.SaveChangesAsync();
+
+        var (items, total) = await repo.GetPagedAsync(_tenantId, search, null, 1, 10);
+
+        total.Should().Be(expected);
+        items.Should().HaveCount(expected);
+        if (search == "RET-SRCH-B")
+            items.Single().ReturnNumber.Should().Be("DEV-SRCH-002");
+    }
+
     // ── GetReturnedQuantityByInvoiceDetailAsync ───────────────────────
 
     [Fact]

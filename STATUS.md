@@ -1,5 +1,885 @@
 # Project Status
 
+## ADR-053 — entrega final acumulada de correcciones pendientes, sin commit (2026-12-07)
+
+**Gate del propietario 131/131 PASS y revisión visual aprobada; sin staging, commit, push ni merge.
+ADR-053 permanece abierto.** Base `f18069277` (rama `review/adr-053-fiscal-calculation`); diff único contra HEAD en
+`C:\tmp\ADR-053-final-review.diff` (excluye `CollectionSection.test.tsx` y reportes generados
+`docs/ci/PLATFORM_GUARD_REPORT.md` y `docs/future-platform/API_USAGE_GRAPH.json`). Sin cambios de
+datos en `erp_zh_dev`, motor de precisión, fórmulas, importes históricos ni estados fiscales/contables.
+
+| Corrección | Evidencia técnica | Revisión visual del propietario |
+|---|---|---|
+| Presentación fiscal de resúmenes (Compras base IVA, IRBPNR en Facturación y Devoluciones; `TotalIrbpnr` aditivo) | frontend 111/111; backend 17/17 + 24/24; Architecture .NET 173/173 | Compra 102 PASS; NC-004 PASS (IRBPNR 0.02) |
+| Historial de Ventas HTTP 500 (`Lines.Taxes` en listado y reporte diario; error de consulta ≠ historial vacío) | regresión PostgreSQL roja→verde, clase 6/6; vitest 19/19 | Historial PASS (9 facturas) |
+| Resumen fiscal del panel de Facturación sin desbordamiento | vitest 24/24 | Factura 012 PASS (010 comparte componente; sin revisión posterior explícita) |
+| Listado de Devoluciones con NC, factura origen, cliente y estado SRI (contrato aditivo aprobado) | handler 1/1; PostgreSQL 7/7; API 24/24; Architecture .NET 173/173; vitest 5/5 | PASS (NC-003 «Rechazada por SRI» / NC-004 «Autorizada por SRI») |
+
+**Gate del propietario: 131/131 PASS** (2026-12-07). Gates de la entrega: `tsc -b` PASS; eslint 0 errores; `architecture:check` 0 nuevas; guardrail
+PowerShell PASS (SalesPage 764 ≤ 773, ADR-047); `git diff --check` PASS. Detalle por corrección
+en las secciones siguientes.
+
+**Pendientes vigentes (sin cambios por esta entrega):** cierre de ADR-053 — revisión visual de RIDE,
+decisiones D1–D5 y confirmación normativa de ADR-054 §3 (ver «Requisitos pendientes para cerrar
+ADR-053»). V1 — SALES-RETURN-CONSUMER-FINAL-NC-01 (bloqueante antes de producción), con la
+**excepción fiscal NC-003** (`DEV-1cef7f35e2`, NC 001-001-000000003, 6.70): Authorized en el ERP con
+efectos internos aplicados y NC rechazada por el SRI (error 69); no se regulariza sin decisión del
+propietario. Además SALES-PAYMENT-CONDITION-01, OV-OBS-11-CXC, RECEIVABLES-MULTI-COLLECTION-01,
+reembolso por defecto en efectivo, snapshot de costo de línea, ICE-CAPITALIZADO-TRAZABILIDAD y demás
+entradas de [WORK_QUEUE](docs/agent/WORK_QUEUE.md).
+
+## ADR-053 — ajustes finales de presentación (2026-12-07)
+
+**Validación visual del propietario:** compra 102 PASS; historial de ventas PASS (9 facturas);
+NC-004 PASS (IRBPNR 0.02); facturas 010/012 FAIL por desbordamiento del resumen tributario →
+corregido; factura 012 y listado de Devoluciones **PASS** tras la corrección.
+ADR-053 permanece abierto; sin cambios de importes, fórmulas, datos ni estados fiscales.
+
+- **Tarea 1 — resumen fiscal del panel izquierdo de Facturación (implementado, sin commit):**
+  causa: `.sales-tax-summary` era un flex de una sola línea con `white-space: nowrap`; con ICE e
+  IRBPNR los cuatro importes excedían el ancho del panel. Ahora envuelve por pares completos
+  (`.sales-tax-summary__item` indivisible), sin separadores «·» que quedarían al inicio de línea;
+  Base e IVA siempre, ICE/IRBPNR solo si > 0 (mismos importes del servidor). Validación: vitest
+  `SalesPage.viewportLayout.css` + `moneyValues` + `discountConsistency` 24/24; `tsc -b` PASS;
+  eslint 0 errores; `architecture:check` PASS; guardrail PowerShell PASS (SalesPage 764 ≤ 773).
+  Revisión visual: factura 012 PASS.
+- **Tarea 2 — listado de Devoluciones de Venta (implementado, sin commit):** causa:
+  `SalesReturnListDto` no publicaba número de NC, factura de origen, cliente (la columna
+  «Cliente» mostraba el GUID) ni estado SRI; la búsqueda solo cubría `ReturnNumber`. Datos (solo
+  lectura): NC-003 (`DEV-1cef7f35e2`, factura 011) documento electrónico Rejected; NC-004
+  (`DEV-b57d9432b3`, factura 012) Authorized.
+  **Contrato ampliado (aprobado por el propietario, aditivo):** `CreditNoteDocumentNumber`,
+  `InvoiceNumber`, `CustomerName`, `CustomerTaxId` y `ElectronicStatus` ("None" sin documento).
+  `GetSalesReturnListHandler` los resuelve con dos lecturas en lote por página
+  (`GetReceivableSummariesByIdsAsync` y `GetCurrentStatesBySourcesAsync("Sales")`, mismo criterio
+  que el historial de Facturación), sin N+1. `SalesReturnRepository.GetPagedAsync` busca por
+  devolución, NC SRI, factura de origen y nombre/identificación del cliente. Frontend: columnas
+  Nota de crédito (N.º interno como referencia secundaria; «Sin emitir» en borrador), Factura
+  origen, Cliente (identificación secundaria), Fecha de creación, Total, Estado devolución, Estado SRI
+  (`SalesElectronicStatusBadge`: «Rechazada por SRI» / «Autorizada por SRI») y acciones; se retira
+  «Líneas». La fecha sigue siendo `CreatedAt` (la NC no persiste otra).
+  Autoridad del cliente (control previo al staging): nombre e identificación salen del snapshot
+  histórico de la factura (`sales_invoices.customer_name`/`customer_tax_id`, `CustomerSnapshot`), no
+  del maestro; la búsqueda del repositorio usa las mismas columnas. Cabecera «Fecha de creación».
+  Validación: `GetSalesReturnListHandlerTests` 1/1 (nuevo); PostgreSQL
+  `SalesReturnRepositoryTests.GetPagedAsync*` 7/7 (6 búsquedas nuevas); `SalesReturnControllerTests`
+  24/24; Architecture .NET 173/173; vitest `SalesReturnListPage` 5/5 (2 nuevos); `tsc -b` PASS;
+  eslint 0; `architecture:check` PASS; guardrail PowerShell PASS; `git diff --check` PASS.
+  Revisión visual: PASS.
+
+## ADR-053 — bloqueante: historial de Ventas HTTP 500 corregido, sin commit (2026-12-07)
+
+**Implementado y validado localmente; pendiente del gate del propietario. ADR-053 permanece
+abierto.** Sin cambios de datos, invariante, motor fiscal ni importes históricos.
+
+- **Causa raíz (demostrada):** `SalesInvoiceRepository.GetPagedAsync` (listado) y
+  `GetForDailyReportAsync` (reporte diario) cargaban `Lines` sin `Lines.Taxes`. Desde
+  `69c8a8ef3` (ADR-053 §8) `SalesInvoiceDetail.TaxableBase` se lee de la fila de IVA persistida;
+  un borrador (sin `Authorized*`) proyecta `GrandTotal` vía `FiscalDocument()` y, con la colección
+  sin cargar, disparaba la invariante. `GetByIdAsync` ya incluía `Taxes` (detalle 010/012 sin fallo).
+- **Datos (consulta de solo lectura, `erp_zh_dev`):** 9 facturas, todas sus líneas con fila de IVA;
+  las 8 autorizadas (005–012) usan su total congelado; el disparador es `DRAFT-0e53b947`
+  (borrador, 2 líneas, totales proyectados). No faltan datos persistidos.
+- **Corrección:** `.ThenInclude(l => l.Taxes)` en ambas consultas (mismo patrón que `GetByIdAsync`
+  y `SalesReturnRepository`). Frontend: `useSalesPage.fetchList` dejaba el error en silencio y la
+  tabla mostraba «Sin facturas registradas»; ahora expone `listError` y `SalesPage` muestra un
+  `ZHPageNotice` de error en lugar de la tabla vacía.
+- **Validación:** regresión PostgreSQL real `Listado_y_reporte_diario_cargan_impuestos_de_linea_…`
+  roja antes del fix con la traza exacta (183/200/148–149/140) y verde después; clase
+  `SalesInvoiceDetailTaxDuplicationIntegrationTests` 6/6; vitest `SalesPage.electronicStatus` +
+  `SalesPage.tabs` 19/19; `tsc -b` PASS; `architecture:check` 0 nuevas; guardrail PowerShell PASS
+  (SalesPage 769 ≤ 773). Revisión visual del propietario: historial PASS (9 facturas).
+
+## ADR-053 — presentación fiscal de resúmenes: corrección focal implementada, sin commit (2026-12-07)
+
+**Implementado y validado localmente; pendiente del gate del propietario. ADR-053 permanece
+abierto.** Sin cambios en persistencia, motor de precisión, redondeo, XML, RIDE, Kardex,
+Contabilidad, CxC ni CxP; sin recálculo de históricos ni cambios de datos en `erp_zh_dev`.
+
+| Punto | Causa raíz | Solución |
+|---|---|---|
+| Compras: «Base imponible» 71.09 en lugar de 72.59 | `calcVatBreakdown` sumaba el neto comercial (`lineNet`), mientras el IVA se resuelve sobre base + ICE (ADR-054) | `resolveLineTaxes` se apoya en `resolveLineFiscal`, que además devuelve el operando ya usado para el IVA: base de la fila de IVA del XML (asignada o documental) o base + ICE; el desglose la presenta como «Base imponible IVA». Subtotal comercial, ICE, IVA y total sin cambios |
+| Facturación: IRBPNR ausente del resumen y de la confirmación de emisión | `SalesInvoiceSummary` no tenía IRBPNR; el modal tampoco recibía ICE | `irbpnr` del código SRI «5»: cálculo del servidor en edición y `taxSummary` declarado en consulta (sin diferencia de totales). Barra de impuestos y modal muestran ICE/IRBPNR solo si > 0 |
+| Devoluciones: IRBPNR ausente del resumen | `SalesReturnDto` no publicaba `SalesReturn.TotalIrbpnr` | **Contrato ampliado (aprobado por el propietario):** campo aditivo `TotalIrbpnr` (= `AuthorizedTotalIrbpnr` congelado o proyección declarada en borrador, igual que ICE/IVA); `SalesReturnSummary` lo muestra si > 0 |
+
+Criterios de aceptación cubiertos por pruebas focales: compra 102 (71.09 / base IVA 72.59 / ICE
+1.50 / IVA 10.89 / total 83.48), factura 010 (6.00 / ICE 0.60 / IRBPNR 0.06 / IVA 0.99 / 7.65),
+factura 012 (6.41 / 0.24 / 0.80 / 0.20 / 0.02 / 7.19), NC-004 (5.98 / 0.24 / 0.74 / 0.20 / 0.02 /
+6.70), documentos sin impuestos especiales (sin filas ICE/IRBPNR; base IVA = neto) y borrador de
+devolución. Una expectativa previa de `calcVatBreakdown` (base 450 sin ICE en línea con ICE 2 %)
+codificaba el defecto y se corrigió a 459.
+
+Validación: frontend focal 9 archivos 111/111; `tsc -b` PASS; eslint focal 0 errores (aviso
+`max-lines` preexistente en SalesPage); `architecture:check` 0 nuevas; guardrail PowerShell PASS
+(SalesPage 773 = techo ADR-047); `git diff --check` PASS; backend `AuthorizeSalesReturnHandlerTests`
+17/17, `SalesReturnControllerTests` 24/24, Architecture .NET 173/173. Revisión visual: compra 102
+y NC-004 PASS; facturas 010/012 corregidas en «ajustes finales de presentación» (012 PASS).
+
+## ADR-053 — validación fiscal complementaria final: FX-2 y NC-FX2 autorizadas (2026-12-07)
+
+**Verificación única en solo lectura (`erp_zh_dev`, `default_transaction_read_only=on`, XML
+autorizados almacenados). Sin repetir operaciones, regularizar NC-FX, cambiar código/datos ni
+ejecutar pruebas. ADR-053 permanece abierto.**
+
+| Control | Resultado | Evidencia |
+|---|---|---|
+| FX-2 = 001-001-000000012, FERNANDO ZHININ, CREDITO 2X15, autorizada | PASS | XML idéntico a FX-1: subtotal 6.17, desc. 0.24, IVA 0 % 1.00/0.00, 15 % 5.26/0.79, 5 % 0.11/0.01, ICE 0.20, IRBPNR 0.02 (1 u), total 7.19; persistido bruto 6.41, impuestos 1.00, desc. 0.24 |
+| NC-FX2 = DEV-b57d9432b3, NC 001-001-000000004, sustento 012, autorizada | PASS | Persistido = XML: subtotal 5.74, desc. 0.24, IVA 0 % 1.00/0.00, 15 % 4.83/0.73, 5 % 0.11/0.01, ICE 0.20, IRBPNR 0.02, **total 6.70** |
+| Líneas NC frente a la factura original | PASS | L1 A 2.19/desc. 0.24/0.33; L2 C 2.00/ICE 0.20/IVA 0.33 (base 2.20)/IRBPNR 0.02; L3 1.00/0 %; L4 0.11/5 % 0.01: completas = saldo exacto; precio heredado |
+| N5 NC parcial TROPICAL (B, 1 de 2) | PASS | Base **0.44**, IVA **0.07**, total **0.51** frente a r2(1 × 0.4348) = 0.43 |
+| N6 en NC | PASS | Cabecera 15 %: r2(4.83 × 0.15) = 0.72, declarado 0.73 (Σ exactos) |
+| CxC 012 remanente | PASS | ReceivableCredit 6.70 (método 2); saldo **0.49** en cuotas **0.25 + 0.24** pendientes; `original_amount` persistido 0.49 (el crédito reduce el importe de la CxC y sus cuotas) |
+| Sin efectivo en NC-FX2 | PASS | Último movimiento de caja: reembolso de NC-FX (14:52); ninguno posterior; sin cobros nuevos |
+| Existencias A / B / C | PASS | 7.5 / **2.000001** / 7 |
+| Kardex = mayor Inventario | PASS | 15.92 + 0.60 + 11.55 = **28.07** |
+| Costo de ventas | PASS | **44.52** (FX-2 4.37, restitución 4.07) |
+| Caja / Banco | PASS | **16.94** / **0.54** |
+| CxC / CxP | PASS | **17.98** (005 3.90, 007 13.59, 012 0.49) / **58.45** |
+| Asientos | PASS | 38 Posted, 38 orígenes distintos, 0 descuadrados; FX-2 #33 (7.43) y #34 (4.37); NC-FX2 #35–#37 (1.65/2.12/0.30) y #38 (6.94: Debe devoluciones 5.98, IVA 0.74, ICE 0.20, IRBPNR 0.02 / Haber descuentos 0.24, CxC 6.70) |
+| Obligaciones contables | PASS | 0 Pending/Failed |
+
+Mayor final (deudor / acreedor): Caja 16.94, Bancos 0.54, CxC 17.98, Inventario 28.07, IVA crédito
+10.89, Descuentos 0.13, Devoluciones 14.82, Costo de ventas 44.52 = **133.89**; CxP 58.45, IVA cobrado
+7.87, ICE 0.60, IRBPNR 0.06, Ventas 66.91 = **133.89**.
+
+**Efectos fiscales autorizados frente a efectos internos de NC-FX (rechazada):** el mayor incluye
+NC-FX (DEV-1cef7f35e2), Authorized en el ERP sin NC autorizada. Sus efectos internos: Devoluciones
+5.98, descuentos −0.24, IVA −0.74, ICE −0.20, IRBPNR −0.02, Caja −6.70, Inventario +4.07 y costo de
+ventas −4.07 (Kardex A +1, B +1, C +1). Posición respaldada por comprobantes autorizados (8 facturas
+y 3 NC: 001, 002, 004): base neta **57.70** (66.30 − 8.60), IVA **8.61** (9.79 − 1.18), ICE **0.80**
+(1.00 − 0.20), IRBPNR **0.08** (0.10 − 0.02). Mayor actual = posición autorizada − efectos de NC-FX:
+base 51.96, IVA 7.87, ICE 0.60, IRBPNR 0.06. La diferencia se mantiene hasta la regularización de
+SALES-RETURN-CONSUMER-FINAL-NC-01; no se ajusta por datos.
+
+Observación de forma: el XML de NC-FX2 lista los detalles en orden distinto al de la factura (FX-IVA0,
+C, A, FX-IVA5, B); importes por línea correctos; no afecta la autorización.
+
+### Cobertura definitiva de criterios fiscales (ambiente de pruebas del SRI)
+
+| Criterio | Evidencia autorizada | Estado |
+|---|---|---|
+| Línea de 6 decimales, canasta | 005–010 | Acreditado |
+| Tres tarifas de IVA | FX-1, FX-2, NC-004 | Acreditado |
+| Descuento en factura y NC | 006, FX-1/2, NC-004 | Acreditado |
+| ICE ad valorem + IRBPNR en factura y NC | 010, FX-1/2, NC-004 | Acreditado |
+| NC parcial y liquidación de línea | NC-001/002 (parcial), NC-004 (L1–L4 completas + parcial) | Acreditado |
+| N1 AwayFromZero | 006 L2 0.195 → 0.20 | Acreditado |
+| N2 IVA por línea | 005 L2, 009 | Acreditado |
+| N3 / N4 NC y precio | NC-001, 002, 004 | Acreditado |
+| N5 factura y NC parcial | 006 L1; NC-004 L5 | Acreditado |
+| N6 cabecera factura y NC | 006, NC-001, NC-004 | Acreditado |
+| §20 (1) total declarado ≠ r2(exacto) | FX-1, FX-2 (7.19 frente a 7.18) | Evidencia aceptada; **decisión tributaria D3 pendiente** |
+| Extremo de 80 líneas / líneas idénticas | — | **Pendiente D1** |
+| ICE específico | — | **Pendiente D2** (no operable) |
+
+Autorización en ambiente de pruebas: evidencia técnica, no aceptación tributaria definitiva.
+
+### Requisitos pendientes para cerrar ADR-053
+
+1. Revisión visual de RIDE: 005, 006, 007, 009, 010, NC-001, FX-2 y NC-004 (FX-1 se omite: misma
+   estructura que FX-2; NC-FX no tiene RIDE autorizado).
+2. Presentación fiscal: IRBPNR ausente en los resúmenes de **Facturación y Devoluciones**, y «Base
+   imponible» del resumen tributario de **Compras** (pendiente único en WORK_QUEUE). **Implementado
+   y aprobado el 2026-12-07 (revisión visual y gate del propietario 131/131 PASS; entrega final
+   acumulada); pendiente solo del commit.**
+3. Decisiones D1 (80 líneas), D2 (ICE específico), D3 (§20 (1)), D4 (§7 y §8) y D5 (autorización
+   formal de etapas 8–9 y actualización de la cabecera del ADR, que aún indica «sin publicar»).
+4. Confirmación normativa de los supuestos de ADR-054 §3 (vinculada a OV-OBS-07/08).
+
+No bloquean ADR-053, sí V1: SALES-RETURN-CONSUMER-FINAL-NC-01 (bloqueante antes de producción,
+incluye regularizar NC-FX), SALES-PAYMENT-CONDITION-01 y los demás pendientes de WORK_QUEUE.
+
+## ADR-053 — FX-1 autorizada; NC-FX rechazada por receptor Consumidor Final (2026-12-07)
+
+**Verificación única en solo lectura (`erp_zh_dev`, `default_transaction_read_only=on`, XML
+almacenados). Sin reenvío, cambios de código/datos ni pruebas. ADR-053 permanece abierto.**
+
+**FX-1 = factura 001-001-000000011, Consumidor Final, autorizada: evidencia válida y conservada.**
+XML autorizado idéntico a la previsión: subtotal 6.17, descuento 0.24, IVA 0 % base 1.00 / 0.00,
+IVA 15 % base 5.26 / 0.79, IVA 5 % base 0.11 / 0.01, ICE 0.20, IRBPNR 0.02 (base 1 u), **total 7.19**
+frente a r2(total exacto 7.180308) = 7.18. Acredita ante el SRI (ambiente de pruebas): **tres tarifas
+de IVA**, **§20 (1) total declarado ≠ redondeo del exacto**, descuento por línea e ICE + IRBPNR.
+
+**NC-FX = devolución DEV-1cef7f35e2, NC 001-001-000000003, total 6.70: rechazada.** Documento
+electrónico tipo 04 en estado **Rejected (7)**, sin reintentos: «[69] ERROR EN LA IDENTIFICACION DEL
+RECEPTOR: No se puede emitir el documento electronico Nota de Crédito para CONSUMIDOR FINAL». Sin
+XML autorizado almacenado.
+
+**Estado interno y efectos reales:** la devolución quedó **Authorized (2)** con todos sus efectos
+aplicados al autorizar, antes del resultado del SRI: reembolso Cash 6.70 (egreso `SaleRefund` del
+turno); reingresos Kardex A +1 (2.12), B +1 (0.30), C +1 (1.65); asientos Posted #29–#31 (reversión
+de costo 1.65/0.30/2.12) y #32 (devolución 6.94 = 6.70 + descuento 0.24). FX-1: asientos #27 (7.43)
+y #28 (costo 4.37). Todos Posted y cuadrados; 0 obligaciones Pending/Failed. Saldos reales: Caja
+**16.94**, Banco 0.54, CxC 17.49, CxP 58.45, Inventario = Kardex **28.37** (A 7.5, B **3.000001**, C 7),
+costo de ventas **44.22**, ventas 60.50, devoluciones 8.84, descuentos 0.13, IVA cobrado 7.81, ICE
+0.60 e IRBPNR 0.06 (FX-1 y su devolución se compensan). Contablemente cuadra, pero la devolución,
+el reembolso y sus efectos **carecen de NC autorizada** que los respalde fiscalmente.
+
+**Hallazgo normativo (registrado con la referencia aportada por el propietario, resolución
+NAC-DGERCGC25-00000014; confirmación del texto normativo pendiente):** el SRI no admite NC con
+receptor Consumidor Final (error 69 observado). El ERP **no tiene validación previa**:
+`SalesReturnInvoiceEligibility` solo exige factura autorizada; ninguna regla de Devoluciones evalúa
+el receptor (las políticas de Consumidor Final existentes son de Facturación).
+
+**Mecanismo oficial para resolver la devolución rechazada: no existe.** `Rejected` es terminal para
+la NC (ADR-023); la única salida, `ClaimCorrectedRetransmission` (R12 Fase B), admite solo los
+códigos 35/36/47/48/52/58/67 y la misma operación; el 69 no es elegible y cambiar el receptor sería
+otro documento. Una devolución solo se cancela en borrador (§15). DEV-1cef7f35e2 permanece Authorized,
+sin regularización posible por el flujo actual: requiere decisión del propietario y diseño autorizado
+(SALES-RETURN-CONSUMER-FINAL-NC-01, WORK_QUEUE). No se modifica ni reenvía.
+
+**Cliente de contado con identificación válida: no existe en `erp_zh_dev`.** Socios: Consumidor
+Final (07), FERNANDO ZHININ (cédula 0350016432, dígito verificador válido, CREDITO 2X15) y el
+proveedor OV-P1. SALES-PAYMENT-CONDITION-01 impide facturar a FERNANDO totalmente al contado.
+
+**Decisión del propietario (2026-12-07):** FX-1 se conserva como evidencia fiscal válida. **NC-FX
+queda registrada como rechazada fiscalmente, con efectos operativos y contables aplicados, pendiente
+de regularización** (SALES-RETURN-CONSUMER-FINAL-NC-01, bloqueante obligatorio antes de producción
+V1; sin implementación autorizada). **Aprobada la opción (B):** el propietario registrará FX-2 a
+crédito a FERNANDO ZHININ y NC-FX2 aplicada a CxC.
+
+### Procedimiento mínimo para completar NC-FX
+
+FX-1 no se repite como evidencia de tres tarifas y §20 (1); solo falta una NC autorizada sobre una
+factura con receptor identificado. Se necesita una factura FX-2 con las mismas cinco líneas de FX-1
+(mismo orden, precios, descuento 10 % en A y B cantidad 2): total **7.19**, mismos importes declarados.
+
+- **Opción recomendada (B), sin nuevos datos maestros:** FX-2 a **FERNANDO ZHININ**, condición
+  CREDITO 2X15, crédito total 7.19. NC-FX2 con las mismas cantidades de NC-FX (L1–L4 completas,
+  L5 1 de 2): total **6.70**, L5 0.44 / 0.07 / 0.51 (N5), y reembolso **«Crédito a Cuenta por Cobrar»
+  elegido explícitamente** (no el efectivo propuesto): CxC FX-2 7.19 → **0.49**. Además ejercita
+  ReceivableCredit, no ejecutado en la cadena.
+- **Opción (A):** el propietario crea un cliente con cédula/RUC válidos y condición Contado; FX-2 al
+  contado en efectivo 7.19 y NC-FX2 con reembolso Efectivo 6.70.
+
+Expectativas con (B): costos de FX-2 A 2.12, C 1.65, B 0.60 y restitución 2.12 / 1.65 / 0.30;
+existencias finales A 7.5, B **2.000001**, C 7; Inventario **28.07**; Caja sin cambio 16.94; CxC
+**17.98**. Si la vista previa oficial difiere, detener y conservar el resultado. RIDE a revisar: FX-1
+y NC-FX2 (sustituye a NC-FX en la lista de la sección siguiente).
+
+## ADR-053 — preparación del cierre fiscal (2026-12-07)
+
+**OV-00 a OV-11 aprobados por el propietario respecto de los criterios evaluados; se conservan
+resultados y observaciones.** Esta sección contrasta §11, §20 y N1–N6 con las evidencias existentes
+y fija el mínimo de documentos restantes. Revisión documental: sin pruebas, operaciones ni cambios
+de código/datos. ADR-053 permanece abierto.
+
+### Requisito → evidencia
+
+| Requisito (ADR-053) | Pruebas automatizadas (E1–E5, §19/§20) | XML autorizados OV-05–09 (8) | Falta autorización SRI |
+|---|---|---|---|
+| Línea de 6 decimales 2.43/0.37/2.80 (§11) | Sí | 008/NC-001 (2.4348) | No |
+| Canasta de varias líneas (§11) | Sí, barrido 12.320 | 005–010 | No |
+| Tres tarifas de IVA (§11) | Sí | **No** (solo 15 %) | **Sí** |
+| Descuento (§11) | Sí | 006 (0.13, N5) | No en factura |
+| Extremo de 80 líneas (§11, L5/N6 ≤ 0.06) | Sí, cota L5 | **No** | **Sí** (ver decisión D1) |
+| ICE ad valorem + IRBPNR (§11) | Sí | 010 | No en factura |
+| ICE específico (§11) | Sí, motor | **No** | **Bloqueado**: base física por producto pendiente; la configuración lo rechaza (D2) |
+| NC parcial (§11, N3/N4) | Sí | NC-001, NC-002 | No |
+| NC de liquidación (§11) | Sí | **No** | **Sí** |
+| NC con descuento / ICE / IRBPNR / varias tarifas (§15–16) | Sí | **No** | **Sí** |
+| N1 AwayFromZero | Sí | 006 L2 0.195 → 0.20 | No |
+| N2 IVA por línea ≠ r2(base × tarifa) | Sí | 005 L2, 009 | No |
+| N5 factura (cantidad × precio − descuento) | Sí | 006 L1 3.5222 → 3.53 | No |
+| N5 NC parcial con base asignada ≠ r2(cantidad × precio) (§15) | Sí | **No** (NC-001/002 coinciden) | **Sí** |
+| N6 valor ≠ r2(base × tarifa) en cabecera | Sí | 006, NC-001 | No |
+| §20 (1) total declarado ≠ r2(total exacto) | Sí, 2.900/12.320 | **No** (los 8 coinciden) | **Sí** + decisión tributaria (D3) |
+| Líneas idénticas no consolidadas (OV-12) | Sí | **No** (adaptación OV-07) | Cubierto por D1 si se registra |
+
+Las pruebas acreditan fórmula, persistencia, XML/XSD y RIDE; solo la autorización efectiva del SRI
+acredita aceptación. Ambiente de pruebas ≠ aceptación tributaria definitiva.
+
+### Documentos adicionales mínimos: 1 factura + 1 NC (más D1 si el propietario lo decide)
+
+**Configuración previa (propietario, no son documentos fiscales):** crear dos ítems de naturaleza
+**Service** (sin bodega, stock, Kardex ni costo; items.md): `FX-IVA0` IVA código **0** (0 %),
+precio neto **1.000000**; `FX-IVA5` IVA código **5** (5 %), precio neto **0.105000**. Sin ICE/IRBPNR
+ni descuento predefinido. Si un dato no se admite, detener y registrar; no forzar valores.
+
+**FX-1 — factura, Consumidor Final, Contado, efectivo exacto 7.19.** Líneas en este orden:
+
+| L | Ítem | Cantidad × precio neto | Desc. | Declarado esperado (base / desc. / impuestos / total) |
+|---|---|---|---|---|
+| 1 | A Unidad | 1 × 2.434800 | **10 %** | 2.19 / 0.24 / IVA 0.33 / 2.52 |
+| 2 | C Unidad | 1 × 2.000000 | 0 | 2.00 / 0 / ICE 0.20, IVA 0.33, IRBPNR 0.02 / 2.55 |
+| 3 | FX-IVA0 | 1 × 1.000000 | 0 | 1.00 / 0 / IVA 0 % 0.00 / 1.00 |
+| 4 | FX-IVA5 | 1 × 0.105000 | 0 | 0.11 / 0 / IVA 5 % 0.01 / 0.12 |
+| 5 | B Unidad | **2** × 0.434800 | 0 | 0.87 / 0 / IVA 0.13 / 1.00 |
+
+Cabecera esperada: subtotal 6.17 (15 % 5.06; 0 % 1.00; 5 % 0.11), descuento 0.24, ICE 0.20, IVA 15 %
+0.79 (base IVA 5.26), IVA 5 % 0.01, IRBPNR 0.02, **total 7.19**; total exacto 7.180308 → r2 7.18:
+**caso §20 (1)**. Cubre tres tarifas, descuento, ICE + IRBPNR y total declarado ≠ exacto.
+
+**NC-FX — devolución de FX-1, reembolso Efectivo (Caja) 6.70, elegido de forma explícita.**
+Devolver L1, L2, L3 y L4 **completas** (liquidación: saldo exacto) y **1 de 2** unidades de L5:
+
+| L | Devolver | Esperado (base / desc. / impuestos / total) |
+|---|---|---|
+| 1 | 1 (completa) | 2.19 / 0.24 / IVA 0.33 / 2.52 |
+| 2 | 1 (completa) | 2.00 / 0 / ICE 0.20, IVA 0.33, IRBPNR 0.02 / 2.55 |
+| 3 | 1 (completa) | 1.00 / 0 / 0.00 / 1.00 |
+| 4 | 1 (completa) | 0.11 / 0 / IVA 5 % 0.01 / 0.12 |
+| 5 | 1 de 2 | r2(0.87/2) = **0.44** / 0 / r2(0.13/2) = **0.07** / 0.51 |
+
+Total NC **6.70** (subtotal 5.74, descuento 0.24, ICE 0.20, IVA 15 % 0.73, IVA 5 % 0.01, IRBPNR 0.02).
+L5 declara 0.44 frente a r2(1 × 0.4348) = 0.43: **N5 de NC parcial**. Cubre NC de liquidación, con
+descuento, ICE/IRBPNR y tres tarifas. Costos esperados (obligación): salida A 2.12, C 1.65, B 0.60;
+restitución A 2.12, C 1.65, B 0.30; Caja +7.19 − 6.70 = **+0.49**. Si la vista previa oficial difiere,
+detener y conservar el resultado; no ajustar importes.
+
+### Decisiones del propietario que bloquean el cierre
+
+- **D1 — extremo de 80 líneas.** Facturación fusiona un producto repetido en la misma línea
+  (`findMergeableLineIndex`), por lo que la interfaz no produce 80 líneas idénticas. Opciones:
+  (a) aceptar la cota L5 acreditada por pruebas y las desviaciones de 0.01 ya autorizadas,
+  documentando el riesgo residual; (b) autorizar un registro por otra vía oficial que conserve
+  líneas separadas (sin verificar en esta revisión). Recomendación: (a).
+- **D2 — ICE específico.** No operable en venta hasta la base física por producto; decidir excluirlo
+  del alcance de cierre de ADR-053 (documentado como no operable) o autorizar su implementación.
+- **D3 — §20 (1)** total declarado ≠ r2(total exacto): decisión tributaria tras la evidencia de FX-1.
+- **D4 — §7** liquidación con precio derivado y **§8** columnas de foto: aceptar o descartar
+  formalmente (no autorizadas).
+- **D5 — etapas 8 y 9:** autorizar formalmente la validación fiscal en curso y la documentación final;
+  la cabecera del ADR aún dice «integración sin publicar», ya superado por `f18069277`.
+
+### RIDE a revisar (sin duplicados)
+
+005 (pago mixto), 006 (descuento), 007 (CAJA ×12), 009 (fracción), 010 (ICE/IRBPNR: verificar que
+IRBPNR aparezca), NC-001 (NC parcial), FX-1 y NC-FX. Se omiten 008 (estructura de 005) y NC-002
+(estructura de NC-001).
+
+### Clasificación de pendientes
+
+**Bloquean el cierre de ADR-053:** autorización SRI de FX-1 y NC-FX; D1–D5; revisión de los RIDE
+anteriores; IRBPNR fuera del resumen de Facturación (presentación fiscal del alcance §18); «Base
+imponible» del resumen tributario de Compras (registrado antes del cierre, vinculado a OV-OBS-07/08).
+Limitaciones documentadas que se conservan sin bloquear: retransmisión corregida de históricos
+rechazados (bloqueada por el comparador) y NC que liquide descuento histórico de 6 decimales.
+
+**Independientes de ADR-053, pendientes de V1:** SALES-PAYMENT-CONDITION-01 (obligatorio antes
+del cierre V1), RECEIVABLES-MULTI-COLLECTION-01, reembolso de devolución por defecto en efectivo,
+snapshot de costo de la línea de factura, ICE-CAPITALIZADO-TRAZABILIDAD, OV-OBS-11-CXC (WORK_QUEUE).
+
+## ADR-053 — OV-10 y OV-11 ejecutados; conciliación integral PASS (2026-12-07)
+
+**Operaciones del propietario por la interfaz oficial; verificación única en solo lectura
+(`erp_zh_dev`, `default_transaction_read_only=on`, XML autorizados almacenados). Se reutilizan
+OV-00–OV-09 aprobados; sin pruebas, operaciones ni cambios de código/datos. ADR-053 permanece
+abierto.** Estos resultados sustituyen las expectativas previas de OV-10/OV-11 (cobro 20.01
+repartido 5.56/14.45, pago 30.00, CxC 23.05, CxP 53.48, banco −9.99) y las de las secciones
+anteriores: el propietario ejecutó cobros separados por factura y un pago de 25.03.
+
+**Cuenta bancaria:** OV-BANCO-PRUEBA (0000000001), activa, cuenta contable 1.1.02.001; sin saldo
+inicial (B0 = 0, sin ASI ni depósito).
+
+**OV-10 cobros** (`payments`, dirección cobro, cuenta OV-BANCO-PRUEBA, sin caja):
+
+| Cobro | Factura | Importe | Estado | Aplicación / cuotas | Asiento |
+|---|---|---|---|---|---|
+| OV-COBRO-001 | 007 | 20.01 | Reversed («pruebas») | Sin cuota específica; conserva su línea histórica | #20 Debe Banco / Haber CxC; reverso #22 vinculado a #20, espejo exacto |
+| 000002 | 006 | 5.56 | Vigente | Cuotas 2.78 + 2.78 pagadas | #21 Debe Banco / Haber CxC 5.56 |
+| OV-COBRO-003 | 007 | 20.01 | Vigente | Distribución automática: cuota 1 16.80 pagada, cuota 2 3.21 de 16.80 (parcial) | #23 Debe Banco / Haber CxC 20.01 |
+
+Reversión: la CxC 007 volvió a 33.60 antes del nuevo cobro (paid actual 20.01 = solo el vigente;
+sin doble aplicación). Cobros vigentes **25.57**. CxC: 005 **3.90** (1.95 + 1.95), 006 **0.00**,
+007 **13.59**; total **17.49** = mayor. La cabecera `sales_receivables.status` sigue «pending» en
+006 liquidada: por diseño solo distingue vigente/anulada (`SalesReceivable`); el estado de pago
+se deriva de saldo y cuotas. No es defecto.
+
+**OV-10 pagos** (compra 102, cuota 1, cuenta OV-BANCO-PRUEBA, transferencia, sin caja):
+
+| Pago | Recibo / referencia | Importe | Estado | Asiento |
+|---|---|---|---|---|
+| 00000001 | OV-PAGO-001 | 25.03 | Reversed (motivo «pruenas», motivo bancario 1) | #24 Debe CxP / Haber Banco; reverso #25 vinculado a #24, espejo exacto |
+| 00000002 | 12312321 / OV-PAGO-002 | 25.03 | Confirmado | #26 Debe CxP / Haber Banco 25.03 |
+
+Aplicación definitiva única: cuota de 102 con `paid_amount` **25.03** (no 50.06); saldo **58.45**.
+Sin `supplier_credits` (ningún anticipo); cada pago conserva su asignación medio↔aplicación.
+101 anulada: cuota 0.00 pagada, estado anulado.
+
+**OV-11 — matriz de conciliación**
+
+| Control | Esperado | Real | Resultado |
+|---|---|---|---|
+| Existencias A / B / C | 7.5 / 4.000001 / 7 | 7.5 / 4.000001 / 7 | PASS |
+| Kardex (valor corrido) | 28.67 | A 15.92 + B 1.20 + C 11.55 = 28.67 | PASS |
+| Mayor Inventario 1.1.04.001 | 28.67 | 28.67 | PASS |
+| Costo de ventas neto | 43.92 | 46.34 − 2.42 = 43.92 | PASS |
+| Caja: turno = mayor 1.1.01.001 | 16.45 | 16.45 (ingresos 19.75 − reembolsos NC 3.30) | PASS |
+| Banco contable 1.1.02.001 | 0.54 | 25.57 − 25.03 = 0.54 | PASS |
+| CxC: submayor = mayor | 17.49 | 3.90 + 0.00 + 13.59 = 17.49 | PASS |
+| CxP: submayor = mayor | 58.45 | 83.48 − 25.03 = 58.45 | PASS |
+| IVA ventas | 8.19 − 0.44 = 7.75 | 7.75 (= Σ IVA declarado de 6 facturas − 2 NC) | PASS |
+| ICE / IRBPNR | 0.60 / 0.06 | 0.60 / 0.06 | PASS |
+| IVA crédito (compra 102) | 10.89 | 10.89; posición neta deudora 3.14 sin compensación artificial | PASS |
+| Asientos | Posted y cuadrados | 26 Posted, 0 con diferencia, 26 orígenes distintos (sin duplicados) | PASS |
+| Reversos | Exactos y vinculados | #2→#1 (compra 101), #22→#20, #25→#24; líneas espejo | PASS |
+| Obligaciones contables | Sin Pending/Failed | 26 Posted, 0 Pending/Failed | PASS |
+| Comprobantes | Autorizados | 6 facturas + 2 NC autorizadas (ambiente de pruebas) | PASS |
+
+Saldos finales del mayor (Debe neto / Haber neto): Caja 16.45, Bancos 0.54, CxC 17.49, Inventario
+28.67, IVA crédito 10.89, Descuentos 0.13, Devoluciones 2.86, Costo de ventas 43.92 = **120.95**;
+CxP 58.45, IVA cobrado 7.75, ICE 0.60, IRBPNR 0.06, Ventas 54.09 = **120.95**. Ventas netas 51.10;
+resultado comercial bruto 51.10 − 43.92 = **7.18**. **Sin diferencias.** Las variaciones respecto
+de expectativas previas (inventario 28.67 y no 28.68; Caja 16.45; CxC 17.49; CxP 58.45; banco
++0.54) provienen de las decisiones operativas aprobadas (líneas consolidadas, NC en efectivo,
+cobros por factura, pago 25.03), no de descuadres.
+
+**Banco contable frente a movimientos bancarios operativos:** 0.54 es el saldo del mayor 1.1.02.001
+derivado de los asientos de cobro/pago. `CompanyBankAccount` no tiene saldo, movimientos ni
+conciliación bancaria (TREASURY-BANK-ACCOUNTS-01); el detalle operativo son los cobros (`payments`)
+y las líneas de pago (`supplier_payment_methods`) con referencia y fecha de transacción. No existe
+extracto conciliado en el ERP: 0.54 no acredita disponibilidad real en el banco.
+
+### OV-12 y criterios N1–N6 — estado de cobertura (reutilizando XML autorizados)
+
+Correspondencia documento persistido ↔ XML autorizado verificada para las 6 facturas (registro
+OV-05–08) y las 2 NC (registro OV-09): bases, descuentos, impuestos por línea/cabecera y totales.
+Casos cubiertos: pago mixto, descuento, CAJA ×12, líneas consolidadas, fracción 0.999999, C con
+ICE porcentual + IRBPNR, NC parciales de A y B. Pendiente de OV-12: **revisión visual del RIDE**
+por el propietario (el RIDE se genera del XML autorizado, §17) y el caso de líneas idénticas no
+consolidadas (reparto por ordinal), no ejercido por la adaptación de OV-07.
+
+| Criterio | Evidencia en XML autorizados (ambiente de pruebas) | Estado |
+|---|---|---|
+| N1 redondeo | 006 L2: 1.30 × 15 % = 0.195 declarado 0.20 (AwayFromZero) | Evidencia parcial aceptada |
+| N2 IVA por línea | 005 L2 B: base 0.44, IVA 0.06 (r2 sería 0.07); 009: 0.43 → 0.07 (r2 0.06) | Aceptado en pruebas |
+| N3 Tabla 21 en NC | 2 NC parciales con sustento 005/006 | Aceptado; sin NC de liquidación total ni con ICE/IRBPNR |
+| N4 precio NC = factura | Precio heredado 2.4348 / 0.4348 | Aceptado en pruebas |
+| N5 cantidad × precio − descuento | 006 L1: 3.5222 frente a 3.53 declarado | Aceptado en pruebas |
+| N6 valor = r2(base × tarifa) | 006 cabecera 4.83 → 0.73 (r2 0.72); NC-1 2.43 → 0.37 (r2 0.36) | Aceptado en pruebas |
+
+Sin cubrir de §11: tres tarifas de IVA, extremo de 80 líneas, ICE específico (sujeto a base
+física por producto), NC de liquidación y NC con ICE/IRBPNR o descuento. Autorización en ambiente
+de pruebas es evidencia técnica, no aceptación tributaria definitiva; validación oficial (§11,
+etapa 8) sigue sin autorización de ejecución en esta tarea.
+
+Pendientes conservados sin implementación: SALES-PAYMENT-CONDITION-01, IRBPNR en resumen de
+Facturación, «Base imponible» del resumen tributario de Compras, snapshot de costo de la línea de
+factura, reembolso de devolución por defecto en efectivo, ICE-CAPITALIZADO-TRAZABILIDAD,
+OV-OBS-11-CXC y RECEIVABLES-MULTI-COLLECTION-01 (WORK_QUEUE). La distribución automática entre
+cuotas mediante «Sin cuota específica» funciona (OV-COBRO-003) y no se registra como defecto.
+
+## ADR-053 — OV-09 ejecutado y verificado en solo lectura (2026-12-07)
+
+**Dos NC autorizadas por el SRI (ambiente de pruebas); verificación única en solo lectura
+(`erp_zh_dev`, `default_transaction_read_only=on`, más XML autorizados almacenados). Sin
+anulaciones, repeticiones, pruebas ni cambios de código/datos. ADR-053 permanece abierto.**
+
+| NC | Devolución / factura origen | Línea | Base / IVA / total | Costo restituido | Reembolso real |
+|---|---|---|---|---|---|
+| 001-001-000000001 | DEV-9f21649dfd / 005 L1 A | 1 Unidad (base 1) | 2.43 / 0.37 / **2.80** | **2.12** | **Cash 2.80** |
+| 001-001-000000002 | DEV-e614050559 / 006 L2 B | 1 Unidad (base 1) | 0.43 / 0.07 / **0.50** | **0.30** | **Cash 0.50** |
+
+**Importes fiscales, costos, existencias e inventario: PASS.** XML autorizado de ambas NC
+(documento sustento 005/006, cantidad 1, precio heredado 2.4348/0.4348, sin descuento, IVA 15 %)
+coincide con lo persistido. Obligaciones de costo: `ReturnedQuantity` 1 en 005 A y 006 B; cada
+asignación `Return` con `CogsAdjustment` −2.12/−0.30; Kardex con entradas `SalesReturn` A +1
+(2.12) y B +1 (0.30). Existencias A **7.5**, B **4.000001**, C **7**; Kardex A 15.92 + B 1.20 +
+C 11.55 = **28.67** = mayor de Inventario. Costo de ventas neto **43.92**. Cuatro asientos nuevos
+Posted y cuadrados, uno por hecho, sin duplicados: costo revertido (Debe Inventario / Haber
+Costo de ventas) 2.12 y 0.30; devolución (Debe Devoluciones en ventas 2.43/0.43, IVA cobrado
+0.37/0.07 / Haber **Caja general** 2.80/0.50). Total: 19 asientos Posted.
+
+**Desviación respecto de la instrucción (ReceivableCredit): ambas devoluciones se reembolsaron
+en efectivo, no solo la segunda.** `sales_return_refund_allocations.method = 1` (Cash) por el
+total en las dos; el turno abierto registra dos egresos `SaleRefund` (2.80 y 0.50). Efecto real:
+**Caja 19.75 → 16.45** (turno = mayor); **CxC sin cambios, 43.06** (005 3.90, 006 5.56, 007 33.60;
+sin aplicaciones de crédito); contabilidad con Haber Caja en lugar de Haber CxC. Es un resultado
+válido del flujo oficial, no un descuadre; no se anula ni se repite. Causa operativa:
+`AuthorizeSalesReturnModal` propone por defecto «Efectivo (Caja)» por el total, también sobre
+facturas con CxC pendiente. Observación de UX sin implementación autorizada (ver WORK_QUEUE).
+
+Saldos reales tras OV-09: Caja **16.45**, CxC **43.06**, CxP **83.48**, Inventario **28.67**;
+ventas 54.09, descuentos 0.13, devoluciones 2.86 (ventas netas **51.10**); IVA ventas neto
+**7.75**, ICE 0.60, IRBPNR 0.06, IVA crédito 10.89; costo de ventas **43.92**. Mayor: 145.98 de
+saldos deudores = 145.98 de acreedores.
+
+### OV-10 — expectativas actualizadas según las aplicaciones efectivas
+
+La decisión anterior (5.06 a 006 y 14.95 a 007) suponía 006 con saldo 5.06 tras la NC a crédito.
+Con el reembolso en efectivo, 006 conserva **5.56**: aplicar 5.06 la dejaría en 0.50 y **no**
+liquidaría 006, contra la intención declarada. **OV-09 aprobado y nueva distribución autorizada
+por el propietario (2026-12-07), sustituye la decisión 5.06/14.95:** cobro **20.01** = **5.56 a
+006** (liquidación completa) + **14.45 a 007** (parcial), **sin aplicación a 005**; misma
+distribución en el nuevo registro tras la reversión. CxC total 43.06 → **23.05**.
+
+| Paso de OV-10 (misma cuenta bancaria) | CxC 005 / 006 / 007 | CxC total | CxP 102 | Banco vs B0 |
+|---|---|---|---|---|
+| Inicio (tras OV-09) | 3.90 / 5.56 / 33.60 | 43.06 | 83.48 | B0 |
+| 1. Cobro 20.01 (5.56 + 14.45) | 3.90 / 0.00 / 19.15 | 23.05 | 83.48 | B0 + 20.01 |
+| 2. Reversión del cobro | 3.90 / 5.56 / 33.60 | 43.06 | 83.48 | B0 |
+| 3. Nuevo cobro 20.01, misma distribución | 3.90 / 0.00 / 19.15 | **23.05** | 83.48 | B0 + 20.01 |
+| 4. Pago 30.00 a la cuota de 102 | igual | 23.05 | 53.48 | B0 − 9.99 |
+| 5. Reversión del pago | igual | 23.05 | 83.48 | B0 + 20.01 |
+| 6. Nuevo pago 30.00 | 3.90 / 0.00 / 19.15 | **23.05** | **53.48** | **B0 − 9.99** |
+
+Sin cambios por OV-10: Caja **16.45**, Inventario = mayor **28.67**, costo de ventas **43.92**.
+
+Conciliación neta esperada de la cadena tras OV-10 (compra 102 + OV-05–10, B0 excluido): Debe
+Caja 16.45, CxC 23.05, Inventario 28.67, IVA neto 3.14 (10.89 − 7.75), Devoluciones 2.86,
+Descuentos 0.13, Costo de ventas 43.92 = **118.22**; Haber Ventas 54.09, CxP 53.48, Banco 9.99,
+ICE 0.60, IRBPNR 0.06 = **118.22**. Estos valores sustituyen, para OV-10/OV-11, las expectativas
+de las secciones siguientes que suponían NC a crédito (Caja 19.75, CxC 19.75, inventario 28.68).
+
+## ADR-053 — OV-05 a OV-08 ejecutados y verificados en solo lectura (2026-12-07)
+
+**Emisión completada por el propietario; verificación técnica única, sin pruebas automatizadas
+ni cambios de código/datos. ADR-053 permanece abierto.** Consulta PostgreSQL sobre `erp_zh_dev`
+con `default_transaction_read_only=on`, más lectura de los XML autorizados almacenados.
+Adaptaciones operativas aceptadas: productos iguales consolidados en una línea, OV-06 dividida
+en 006 (Unidad) y 007 (CAJA ×12), Consumidor Final en las ventas al contado.
+
+| Factura | Caso | Cliente / condición | Líneas (cantidad base) | Base / desc. / impuestos / total | Costo (obligación = Kardex) |
+|---|---|---|---|---|---|
+| 005 | OV-05 | FERNANDO ZHININ, CREDITO 2X15; efectivo 5.00 + crédito 3.90 | A 3; B 1 | 7.74 / 0.00 / IVA 1.16 / **8.90** | 6.37 + 0.30 = 6.67 |
+| 006 | OV-06a | ídem, crédito | A 1.5 desc. 3.3333 %; B 3 | 4.83 / **0.13** / IVA 0.73 / **5.56** | 3.19 + 0.90 = 4.09 |
+| 007 | OV-06b | ídem, crédito | A CAJA ×12 cantidad 1 (base **12**) | 29.22 / 0.00 / IVA 4.38 / **33.60** | 25.48 |
+| 008 | OV-07 | Consumidor Final, Contado, efectivo | A 2; B 2 | 5.74 / 0.00 / IVA 0.86 / **6.60** | 4.25 + 0.60 = 4.85 |
+| 009 | OV-07B | ídem | B FRACCION 3 × 0.333333 (base **0.999999**) | 0.43 / 0.00 / IVA 0.07 / **0.50** | 0.30 |
+| 010 | OV-08 | ídem | C 3 | 6.00 / 0.00 / ICE 0.60, IVA 0.99 (base 6.60), IRBPNR 0.06 (base 3 u) / **7.65** | 4.95 |
+
+**Resultado: PASS de las comprobaciones solicitadas.** Total facturado **62.81**. Caja: turno
+abierto, apertura 0.00 + cuatro ingresos (5.00, 6.60, 0.50, 7.65) = **19.75**, igual al mayor.
+CxC **43.06** (3.90 + 5.56 + 33.60, cuotas abiertas iguales). CxP **83.48** (102 vigente; 101
+anulada, estado 3). Existencias A **6.5**, B **3.000001**, C **7**. Factura 009: cantidad base
+persistida y salida Kardex **0.999999** exactas. Factura 010: ICE 0.60, IRBPNR 0.06, IVA 0.99,
+costo 4.95. Kardex A 13.80 + B 0.90 + C 11.55 = **26.25** = mayor de Inventario, diferencia 0.00.
+Costo de ventas 46.34 = Σ obligaciones `ResolvedCost` = Σ salidas Kardex; promedio corrido sin
+cambio (A 2.1236, B 0.30, C 1.65). 15 asientos Posted (2 de compras 101/102, reverso de la 101 y
+12 de ventas: emisión + costo por factura, uno por hecho, sin duplicados), cada uno Debe = Haber;
+mayor total 146.42 = 146.42. Saldos: ventas 54.09, descuentos 0.13, IVA ventas 8.19, ICE 0.60,
+IRBPNR 0.06, IVA crédito 10.89. Seis comprobantes 01 autorizados (ambiente de pruebas); los
+totales, bases, descuentos e impuestos por línea y cabecera del XML autorizado coinciden con la
+proyección declarada persistida (`Authorized*`). El RIDE se genera desde ese XML autorizado
+(ADR-053 §17), sin regeneración en esta verificación; su revisión visual corresponde al propietario.
+
+Diferencias respecto de la previsión anterior, explicadas por las adaptaciones y conformes a la
+regla vigente (no son defectos): (1) costo de 008 4.85 en lugar de 4.84: la línea A consolidada
+redondea 2 × 2.1236 = 4.2472 → 4.25, frente a 2.12 + 2.12; inventario 26.25 en lugar de 26.26.
+(2) Descuento de 006 **0.13**: con OV-06 dividida, el descuento declarado es bruto declarado 4.96 −
+base declarada 4.83 (ADR-053 §19); en la línea, 1.5 × 2.4348 − 0.13 = 3.5222 frente a 3.53
+declarado: caso N5 ya pendiente de validación fiscal oficial, aceptado por el ambiente de pruebas.
+(3) Filas de impuesto de 010: `taxable_base` persiste la base comercial 6.00 en IVA e IRBPNR; el
+XML declara 6.60 y 3 unidades, compuestas según ADR-053 §15. Semántica documentada, no defecto.
+
+Observaciones registradas (sin implementación autorizada):
+
+- **SALES-PAYMENT-CONDITION-01** (pendiente obligatorio antes del cierre V1): un cliente con
+  condición Crédito no puede facturarse totalmente al contado; se recurrió a Consumidor Final.
+  Revisar la restricción. Registrada en [WORK_QUEUE](docs/agent/WORK_QUEUE.md).
+- **IRBPNR fuera del resumen de Facturación** (pendiente de presentación): 010 persiste
+  `authorized_total_tax` 1.59 (ICE + IVA) y total 7.65, que incluye IRBPNR 0.06 no visible en el
+  resumen. Vinculada con el pendiente de «Base imponible» del resumen tributario.
+- **Costo en el snapshot de la línea de factura**: `sales_invoice_details.total_cost_at_sale`
+  difiere en centésimas de la obligación de costo y del Kardex (005 A 6.3708 frente a 6.37;
+  006 A 3.185454 / 3.19; 007 25.48098 / 25.48; 008 A 4.247058 / 4.25; suma 46.334292 frente a
+  46.34). 006–008 usan 2.123636… = valor/cantidad en lugar del promedio corrido 2.1236. La
+  contabilidad, el Kardex y las devoluciones usan la obligación; revisar qué consumidores
+  (márgenes/reportes) leen el snapshot. Registrada en WORK_QUEUE.
+- Borrador `DRAFT-0e53b947` (FERNANDO ZHININ, efectivo 6.60) sin número, Kardex ni asiento;
+  no forma parte de la cadena. Decisión del propietario: descartarlo por el flujo oficial o conservarlo.
+
+### OV-09 — valores exactos de las dos devoluciones
+
+Regla oficial: saldo pendiente = importes **declarados** de la línea original
+(`SalesInvoice.DeclaredBalance`) y componente = r2(saldo × cantidad devuelta / cantidad pendiente),
+AwayFromZero (ADR-053 §15). Costo = `SaleCostObligation.Return`: costo resuelto × proporción,
+redondeado a 2 decimales. Sin devoluciones previas sobre estas líneas (`ReturnedQuantity` 0).
+
+| NC | Origen | Devolver | Base | IVA | Total | Costo | Aplicación |
+|---|---|---|---|---|---|---|---|
+| NC-1 | 005 L1 A (3 u; declarado 7.30 / 1.10 / 8.40) | **1 Unidad** | 7.30 × 1/3 = **2.43** | 1.10 × 1/3 = **0.37** | **2.80** | 6.37 × 1/3 = **2.12** | ReceivableCredit sobre 005: 3.90 → **1.10** |
+| NC-2 | 006 L2 B (3 u; declarado 1.30 / 0.20 / 1.50) | **1 Unidad** | **0.43** | **0.07** | **0.50** | 0.90 × 1/3 = **0.30** | ReceivableCredit sobre 006: 5.56 → **5.06** |
+
+Sin descuento ni ICE/IRBPNR en ambas líneas. No devolver desde 009 (fracción) ni desde 007.
+Asientos esperados de las dos NC: Debe devoluciones de ventas 2.86 e IVA 0.44 / Haber CxC 3.30;
+costo: Debe Inventario 2.42 / Haber costo de ventas 2.42.
+
+Saldos esperados tras OV-09: existencias A **7.5**, B **4.000001**, C **7**; Inventario = mayor
+**28.67** (A 15.92, B 1.20, C 11.55); costo de ventas neto **43.92**; Caja **19.75**; CxC **39.76**
+(005 1.10, 006 5.06, 007 33.60); CxP **83.48**. Ventas netas: base 53.96 − 2.86 = **51.10**,
+IVA 8.19 − 0.44 = **7.75**. Estos valores sustituyen, para OV-09 a OV-11, las referencias de la
+sección de continuación siguiente basadas en líneas no consolidadas (inventario 28.68, costo
+43.91, NC sobre «L2 A de OV-05»). La previsión de OV-10 conserva el cobro 20.01 y el pago 30.00,
+pero «aplicar íntegro a OV-06» ya no tiene un único documento. **Decisión del propietario
+(2026-12-07):** el cobro 20.01 (y su nuevo registro tras la reversión) se aplica **5.06 a 006**
+(liquidación completa) y **14.95 a 007** (liquidación parcial), **sin aplicación a 005**. CxC
+esperada tras OV-10: 005 **1.10**, 006 **0.00**, 007 **18.65**; total **19.75**.
+
+## ADR-053 — OV-04 aprobado y observaciones validadas operativamente (2026-12-07)
+
+**Gate del propietario: PASS. ADR-053 permanece abierto.** Versión evaluada:
+`f180692771ff36b91fc9f4dc0605510a4ea4cdd2`, publicada y verificada en GitHub según
+confirmación del propietario. Se reutilizan la validación visual y la verificación PostgreSQL
+de solo lectura ya ejecutadas; este registro no implica nuevas operaciones ni pruebas.
+
+Compra `001-001-000000102` Confirmed por **83.48**. Existencias A **25**, B **10**, C **10**;
+Kardex A **53.09**, B **3.00**, C **16.50**. Valoración y mayor de Inventario **72.59**,
+diferencia **0.00**; IVA crédito tributario **10.89**, CxP pendiente **83.48**, Caja **0.00**.
+Base fiscal IVA persistida de C **16.50**, acumulada **72.59**. Un único asiento de la compra
+Posted, Debe = Haber = **83.48**, diferencia **0.00**, sin duplicados. Se conserva la evidencia
+aprobada de la anulación de la compra 101 y su reversión exacta; no se repite su comprobación.
+
+**OV-OBS-07, OV-OBS-08, OV-OBS-09, OV-OBS-10 y OV-OBS-11: validados operativamente** por el
+propietario. Incluye la conciliación fiscal/inventario de la compra 102 y la revalidación de la
+101 anulada: CxP cero en cabecera, cuotas y API, importe histórico **83.48** conservado;
+producto C con costo de compra **1.50**, costo inventariable histórico **1.50**, PVP actual
+**2.00** y margen **25%**. Las validaciones focales técnicas y del DTO permanecen referenciadas
+en los registros siguientes; no se vuelven a ejecutar. El promedio conservado con stock cero
+corresponde al diseño vigente de [Inventario](docs/architecture/inventory.md#4-valoración-promedio-ponderado).
+
+**Pendiente antes del cierre de ADR-053**, vinculado con OV-OBS-07/08: inconsistencia de
+presentación de «Base imponible» en el resumen tributario. Muestra **71.09**, base comercial
+sin ICE, mientras las filas fiscales persistidas de IVA conservan **72.59** y su IVA **10.89**.
+`PurchaseSummaryPanel`/`calcVatBreakdown` presentan el neto comercial; el resumen persistido
+también separa esa base del ICE. No confundirlo con la base fiscal de las filas de impuestos
+ni sustituirla sin revisar la semántica del resumen (su total agrega ICE por separado).
+No afecta los datos fiscales comprobados ni revoca el PASS de OV-04; requiere resolver la
+presentación antes del cierre, sin implementación autorizada por este registro.
+
+### ADR-053 — cobertura y continuación de OV-05 a OV-12 (2026-12-07)
+
+El propietario proporcionó la secuencia operativa de referencia; se registra aquí su continuación,
+sin otro plan ni cambio de criterios. **Revisión documental, no ejecución ni autorización de operaciones.**
+Compras/OV-04 no se reabren. No se dispone de evidencia de ejecución de estas ventas y sus movimientos
+en la empresa de OV-04: las pruebas desechables acreditan reglas, no sustituyen esa cadena acumulada.
+
+Evidencias de ejecución reutilizadas (resultados registrados en las entradas fechadas de este STATUS):
+
+| Ref. | Ejecución acreditada y versión evaluada | Alcance y vigencia |
+|---|---|---|
+| E1 | 2026-12-04, precisión exacta §20: Domain 396/396, Application 586/586, PostgreSQL 115/115 + 28/28; trabajo integrado en `590b9b6bf` | Proyección monetaria desde exactos persistidos, ida/vuelta y consumidores. No prueba los documentos concretos OV-05–12; conserva el pendiente 2.900/12.320 sobre total declarado frente a redondeo del exacto. |
+| E2 | 2026-12-04/05, §21: Domain 262/262, Application 598/598, PostgreSQL 234/234, API 100/100, frontend 158/158; pricing/repricing 22/22, POS/repricing/Compras 60/60 y carga de presentaciones PostgreSQL 1/1; integrado en `cb9cb7a56` | Conversión exacta, presentación y transporte. La prueba PostgreSQL inicialmente pendiente sí terminó PASS el 05/12. El correctivo de identidades/presentaciones `eab94e3e0` es posterior: no atribuirle esas ejecuciones; OV-02 aprobado aporta la configuración operativa, no una venta en caja. |
+| E3 | 2026-12-01, §15–17: XML `SalesFiscalXmlDeclarationTests` 14/14; RIDE Application 87/87 e Infrastructure 101/101; asientos PostgreSQL 12/12; ejecución conjunta Infrastructure 346/346 y API 424/424 | Prueba efectiva de XML/RIDE, NC y asientos, no mera presencia de tests. Versión de trabajo anterior a §20/21, sin SHA individual de ejecución registrado: no certifica por sí sola la proyección final actual. Se complementa con E1/E2 y la ejecución §19 del 04/12 (Application 1250/1250, API 74/74, PostgreSQL 126/126); falta correspondencia de los documentos operativos actuales. |
+| E4 | 2026-12-06, H1 §22: Domain 143/143, Application 102/102, PostgreSQL 10/10, frontend 56/56; gate del propietario 31/31; integrado en `0d40086f5` | Incluye cobro/pago 20.0100 con aplicaciones 10.0000 + 10.0100, relectura, reversas, saldos y asientos. Autorizar devoluciones y validar asientos cambió después de E1/E3: usar esta evidencia adicional, no asumir validez de aquellas sin ella. No acredita el pago operativo de 30.00 ni sus documentos enlazados. |
+| E5 | 2026-12-06, ADR-054: Domain Compras 149/149, Application 890/890 y PostgreSQL nuevo 8/8; `0300f1617`. Corrección CxP/históricos: Domain 40/40, Application 70/70 + 18/18, PostgreSQL 3/3, frontend 121/121, visual 9/9; DTO Application 13/13 y frontend 10/10; `f18069277` | No repetir. Costo inicial de C actualizado a 1.65; saldos activos y bloqueos CxP cubiertos. No equivale a vender/devolver C en la cadena actual. OV-04 operativo en `f18069277` acredita la partida inicial 72.59. |
+
+Los SHA identifican la integración del trabajo, no una nueva ejecución de todas las suites sobre
+ese SHA. E1–E4 siguen siendo evidencia de sus invariantes; la revisión del diff posterior a
+`cb9cb7a56` muestra cambios financieros H1, presentaciones y Compras/CxP, no una sustitución del
+motor fiscal de ventas. E4/E5 cubren los cambios focales posteriores; ninguna combinación de esos
+conteos demuestra que se haya ejecutado íntegramente esta secuencia en `f18069277`.
+
+| Caso de la secuencia vigente | Requisito de precisión y evidencia suficiente de reglas | Validación operativa adicional y dependencias |
+|---|---|---|
+| OV-05 | A 2 + A 1 + B 1; exactos sin redondeo prematuro, declaración conjunta 8.90, efectivo 5.00 + CxC 3.90 exactos, costo de referencia 6.67. E1/E2 y asientos mixtos E3, liquidación H1 E4. | Sí: conservar identidades de ambas líneas A, venta mixta y costo real congelado. Necesaria como origen de NC OV-09 y obligación de OV-10/11; no hay evidencia equivalente de esos documentos. |
+| OV-06 | A 1.5 con 3.3333%, B 3 y A caja ×12; precio oficial por presentación, descuento exacto, cantidad base 12 para caja, crédito 39.16 y costo de referencia 29.57. E1/E2. | Sí: verifica captura/resolución actual de presentación y crédito; origina la segunda NC y CxC de OV-10/11. La prueba de carga de presentaciones no acredita emitir esta factura. |
+| OV-07 | A,A,B,B, una unidad por línea; mantener cuatro líneas y reparto determinista, total 6.60; costo de referencia 4.84 sujeto al Kardex por movimiento. E1/E2. | Sí: el reparto fiscal y los costos por línea no se sustituyen por agrupar productos. Aporta salidas y efectivo a OV-11; verificar ausencia de duplicados por identidad. |
+| OV-07B | B 3 × FRACCION 1/3, factor 0.333333: base 0.999999 exacta, precio sugerido 0.144933; base fiscal exacta 0.434799, IVA 0.06521985; declaración 0.43 + 0.07 = 0.50, costo de referencia 0.30. E1/E2 y ajuste operativo aprobado del 06/12. | Sí: integración de presentación, precio y Kardex actual; no redondear unidades a 1. No fusionar con OV-07: cambiaría el documento/reparto. Necesario para el residuo de B en OV-11. |
+| OV-08 | C 1 + C 2: base 6.00, ICE 0.60, IVA 0.99, IRBPNR 0.06, total 7.65; costo actualizado 4.95. E1/E3 y partida capitalizada E5. | Sí: venta con impuestos especiales y consumo del costo 1.65 efectivamente recibido; evidencia anterior a ADR-054 no acredita el costo actualizado. Aporta efectivo, impuestos y salida de C a OV-11/12. |
+| OV-09 | NC de A 1 de OV-05 y B 1 de OV-06: asignación oficial del saldo declarado, sin exceder original, unidades base exactas y reversión del costo histórico de la salida. E1/E2/E3, autorización monetaria E4. | Sí, dos devoluciones enlazadas: devolver completa la segunda línea A (cantidad original 1) de OV-05 y una unidad de la línea B de OV-06. Aplicar cada total por ReceivableCredit a su factura origen, sin efectivo. Costos 2.12 y 0.30; precede al cobro. |
+| OV-10 | Cobro 20.01, reversión y nuevo registro; pago 30.00, reversión y nuevo registro: importes de dos decimales, aplicaciones exactas, preservación histórica y espejo contable. E4/E5 acreditan invariantes. | Sí, tres acciones por flujo, sin duplicar efecto neto. Medio bancario común autorizado el 07/12: cobro aplicado solo a OV-06; pago aplicado solo a la cuota de compra 102. Precondición actualmente incumplida: no existe cuenta bancaria en erp_zh_dev; no ejecutar ni crear/fondear una por este registro. |
+| OV-11 | Conciliar cantidades/importes de Kardex y valoración con mayor, COGS, Caja, CxC/CxP, cuotas y aplicaciones, impuestos y asientos Posted cuadrados, sin duplicados. E3/E4/E5 cubren reglas; OV-04 acredita solo partida inicial. | Sí, una conciliación integral de solo lectura tras completar o identificar evidencia equivalente de todos los documentos anteriores. No reemplazable por sumas de suites de bases desechables diferentes. Expectativas acumuladas observadas abajo, no aprobadas como resultado. |
+| OV-12 | Documento exacto → proyección declarada → XML → parser/RIDE, con igualdad de líneas, bases, descuentos, IVA/ICE/IRBPNR y totales de facturas y NC. E1/E3 aportan cobertura ejecutada. | Sí, revisar XML/RIDE disponibles de la misma cadena; al menos mixto, descuento/caja, repetidas, fracción, C y ambas NC. Puede revisarse cada documento al crearlo, sin otra venta. XML existente y RIDE deben conservar la fuente oficial; no regenerar autorizados. Ausencia de artefacto deja ese alcance pendiente, no PASS por XSD. Autorización efectiva SRI es validación distinta y requiere su alcance/autorización propios. |
+
+Fundamentos vigentes: [ADR-053 §15–22](docs/decisions/ADR-053-sales-fiscal-calculation-engine.md#15-devoluciones-corrección-estructural-y-regla-única-de-asignación-2026-12-01),
+`SriTaxCalculator.CalculateDocument`/`DeclareDocument`/`AllocatePending`, `BaseUnitQuantity`,
+`StockRepository.AppendMovementAsync` (valoración monetaria por movimiento y promedio corrido),
+`InventoryCostLedger.GetCurrentInvoiceCostAsync` y `SalesReturnRefundHandler` (Cash/ReceivableCredit).
+No se introduce una fórmula alternativa ni se ejecuta el motor durante esta revisión.
+
+**Referencias numéricas resueltas e instrucciones de registro (2026-12-07):**
+
+Cobertura aceptada por el propietario; no se repite investigación ni suites. Los valores siguientes
+son expectativas derivadas de las autoridades vigentes, no evidencia de nuevas ventas ejecutadas
+ni de una llamada de cálculo al servidor. Se contrastaron las operaciones aritméticas decimales;
+no se compiló ni agregó código o pruebas. Partida inicial: compra 102/OV-04 aprobada, política y
+precios de OV-01/02 conservados, misma empresa/bodega, sin operaciones intercaladas ni costos
+pendientes. Si la vista previa oficial difiere, detener el registro y conservar el resultado;
+no sobrescribir importes calculados para forzar estas expectativas.
+
+**Precondición bancaria — NO CUMPLIDA.** El propietario autorizó la misma cuenta bancaria
+existente y activa para cobro y pago, conservando ambos ciclos. Consulta PostgreSQL del 07/12
+sobre `erp_zh_dev`, `default_transaction_read_only=on`, transacción REPEATABLE READ READ ONLY:
+`company_bank_accounts` devuelve **0 filas** (sin filtrar empresa). No hay cuenta seleccionable
+ni saldo verificable. `CompanyBankAccount` no persiste un saldo disponible: el mayor Posted de
+su cuenta permite comprobar saldo contable, distinto de disponibilidad bancaria real.
+Para OV-10 se requiere una cuenta bancaria activa de la empresa de OV-04 con cuenta contable
+activa/imputable de la misma empresa. Revisión de código del 07/12, sin ejecución: el pago a
+proveedor solo valida saldo en líneas de efectivo (`SupplierPaymentRegistrar`, saldo del turno);
+para una cuenta bancaria valida existencia, empresa y estado activo, no saldo, y el medio no
+físico exige cuenta bancaria, fecha de transacción y referencia si el medio la requiere
+(`PaymentMethodDestinationPolicy`). Por ello **B0 ≥ 9.99 no es precondición del sistema** y se
+sustituye la exigencia anterior: es un hecho bancario real, no verificable en el ERP
+(`CompanyBankAccount` no tiene saldo, movimientos ni conciliación). La inexistencia de cuenta
+no se presenta como saldo cero aprobado.
+
+**Procedimiento oficial de configuración (lo ejecuta el propietario; no autorizado a agentes):**
+
+1. Contabilidad → Plan de cuentas: confirmar en la empresa de OV-04 una cuenta activa e
+   imputable bajo 1.1.02 «Bancos» (sembradas 1.1.02.001 «Bancos cuenta corriente» y
+   1.1.02.002 «Bancos cuenta ahorros»); no crear otra si existe.
+2. Configuración → Catálogos → Bancos (`/settings/catalogs/banks`): confirmar el banco activo
+   en el catálogo maestro (seed Ecuador); no escribir el banco como texto libre.
+3. Caja y Bancos → Bancos → Cuentas bancarias (`/treasury/banks/accounts`), permiso
+   `treasury.banks.accounts.create`: Nueva cuenta con banco del catálogo, tipo (Corriente/Ahorros/
+   Otra), número (≤ 50), alias (≤ 200) y la cuenta contable del paso 1; queda activa. Única por
+   empresa + banco + tipo + número.
+4. Confirmar medio de pago bancario activo (p. ej. Transferencia, no físico) y las reglas
+   contables Enabled de `Finance/CollectionApplied` y `Payables/SupplierPaymentConfirmed`
+   con destino bancario sustituible; no editar reglas para esta prueba.
+
+**Saldo inicial: no es necesario para OV-10.** Con B0 = 0 el mayor de la cuenta bancaria
+termina con saldo acreedor **9.99**, que es exactamente la variación conciliada abajo. Si el
+propietario decide reflejar un saldo bancario real previo, el único canal oficial es el
+**ASI de apertura** de Carga inicial ([Contabilidad](docs/architecture/accounting.md#importes-de-pagos-costos-y-apertura)):
+Debe banco / Haber cuenta puente de apertura (3.1.04.001, reclasificable en el mismo ASI), con
+fecha de apertura sujeta, carga no cerrada y todos los períodos desde la apertura abiertos; si la
+carga está cerrada no se publica. No usar asiento manual (ACCOUNTING-08) contra ingreso, Capital
+o Resultados, ni depósito Caja → Banco (`bank-deposits`): cambiaría Caja 19.75 y no es saldo inicial.
+En cualquier caso B0 queda fuera de la conciliación de la secuencia, que mide solo variación −9.99.
+
+El cobro oficial de CxC no crea `CashMovement` ni mueve el turno, aunque se seleccione una caja
+como destino contable ([CxC](docs/architecture/receivables.md#reversa-de-un-cobro)); el pago efectivo
+sí exige turno y saldo (`SupplierPaymentRegistrar`). Por ello se descarta la referencia condicional
+anterior de Caja 9.76 como instrucción ejecutable: el turno solo recibe 19.75 de las ventas y no
+puede pagar 30.00. Ambos flujos bancarios evitan confundir saldo del turno y mayor de Caja.
+
+**Captura exacta de ventas:** mismo cliente con crédito habilitado en OV-05/06, misma bodega
+de compra 102; sin descuento global, retenciones, anticipos ni otros medios. Mantener este orden
+de líneas; el ordinal interviene en el reparto. A/B con IVA 15%, sin impuestos especiales;
+C con ICE 3054 al 10%, IVA 15% e IRBPNR 5001 específico 0.02. Los precios son netos sin impuestos,
+resueltos por el servidor, no PVP finales digitados como precios netos.
+
+| Registro, en orden | Líneas a capturar (cantidad × precio neto de presentación; descuento) | Liquidación exacta | Costo por línea y total |
+|---|---|---|---|
+| OV-05 | L1 A Unidad 2 × 2.434800; L2 A Unidad 1 × 2.434800; L3 B Unidad 1 × 0.434800; descuentos 0 | Total 8.90: efectivo exacto 5.00, crédito 3.90, sin vuelto | 4.25 + 2.12 + 0.30 = **6.67** |
+| OV-06 | L1 A Unidad 1.5 × 2.434800, descuento **3.3333%**; L2 B Unidad 3 × 0.434800, 0%; L3 A CAJA ×12, cantidad **1**, precio neto oficial **29.217600**, 0% | Total **39.16**, crédito completo; la caja consume **12** unidades base, no 1 ni 144 | 3.19 + 0.90 + 25.48 = **29.57** |
+| OV-07 | L1 A Unidad 1; L2 A Unidad 1; L3 B Unidad 1; L4 B Unidad 1; precios A 2.434800 y B 0.434800, descuentos 0; no agrupar | Total **6.60**, efectivo exacto, sin vuelto | 2.12 + 2.12 + 0.30 + 0.30 = **4.84** |
+| OV-07B | L1 B FRACCION 1/3, cantidad **3**, factor **0.333333**, precio oficial **0.144933**, descuento 0; cantidad base **0.999999** | Total **0.50**, efectivo exacto | **0.30** |
+| OV-08 | L1 C Unidad 1 × 2.000000; L2 C Unidad 2 × 2.000000; descuento 0; conservar ambas líneas | Total **7.65**, efectivo exacto | 1.65 + 3.30 = **4.95** (costo capitalizado de ADR-054) |
+
+**Resultados fiscales declarados por línea** (`base comercial / IVA / total`; el descuento de
+OV-06 L1 es 0.12 declarado). Las líneas exactas permanecen exactas; estos importes monetarios
+proceden de `DeclareDocument`, no de redondear cada base e IVA de forma independiente:
+
+| Documento | Desglose declarado en orden de línea | Totales fiscales |
+|---|---|---|
+| OV-05 | L1 4.87 / 0.73 / 5.60; L2 2.43 / 0.37 / 2.80; L3 0.44 / 0.06 / 0.50 | Base 7.74; IVA 1.16; total 8.90 |
+| OV-06 | L1 3.53 / 0.53 / 4.06; L2 1.30 / 0.20 / 1.50; L3 29.22 / 4.38 / 33.60 | Bruto declarado 34.17; descuento 0.12; base 34.05; IVA 5.11; total 39.16 |
+| OV-07 | L1 2.43 / 0.37 / 2.80; L2 2.43 / 0.37 / 2.80; L3 0.44 / 0.06 / 0.50; L4 0.44 / 0.06 / 0.50 | Base 5.74; IVA 0.86; total 6.60 |
+| OV-07B | L1 0.43 / 0.07 / 0.50 | Base exacta 0.434799, IVA exacto 0.06521985; base declarada 0.43 e IVA 0.07 |
+| OV-08 | L1: base 2.00, ICE 0.20, base IVA 2.20, IVA 0.33, IRBPNR 0.02, total 2.55; L2: base 4.00, ICE 0.40, base IVA 4.40, IVA 0.66, IRBPNR 0.04, total 5.10 | Base comercial 6.00; ICE 0.60; base IVA 6.60; IVA 0.99; IRBPNR 0.06 (base específica 3 unidades); total 7.65 |
+
+Conservar, por ejemplo, B declarado 0.44/0.06 tras el reparto conjunto: no corregirlo a 0.43/0.07
+con otra fórmula. La compatibilidad fiscal N5/N6 sigue siendo un pendiente independiente del ADR;
+esta previsión no afirma autorización SRI ni cambia la regla oficial.
+
+**OV-09, dos devoluciones por el flujo oficial:**
+
+1. Desde OV-05 seleccionar **L2 A, cuya cantidad original es 1**, y devolverla completa: base
+   2.43, IVA 0.37, total **2.80**, costo histórico **2.12**, entrada A +1. Asignar el total 2.80
+   a **ReceivableCredit** de la factura OV-05, sin efectivo. CxC OV-05: 3.90 → **1.10**.
+   No seleccionar media L1 A: su costo original 4.25 repartido por mitad devolvería **2.13**
+   (`AwayFromZero`), y cambiaría un centavo la conciliación. Se fija L2 para evitar ambigüedad.
+2. Desde OV-06 seleccionar **L2 B, cantidad original 3**, devolver **1 Unidad**: asignación
+   del saldo declarado, base 0.43, IVA 0.07, total **0.50**, costo histórico **0.30**, entrada B +1.
+   Asignar 0.50 a **ReceivableCredit** de OV-06, sin efectivo. CxC OV-06: 39.16 → **38.66**.
+   No devolver la presentación fraccionaria de OV-07B ni recalcular desde el precio actual.
+
+No se fabrica un cobro para esas NC: cada aplicación corresponde a su obligación original.
+CxC total tras NC **39.76**; Caja permanece **19.75**. En las dos NC: Debe devolución de ventas
+2.86 e IVA 0.44 / Haber CxC 3.30; costo: Debe Inventario 2.42 / Haber costo de ventas 2.42.
+
+**OV-10, instrucciones condicionadas a la precondición bancaria anterior:** misma cuenta bancaria
+en las seis acciones, medio bancario oficial habilitado, referencia propia de cada registro y
+motivo de reversión; fechas dentro del período abierto. No seleccionar Caja como destino/origen.
+
+| Orden | Acción oficial y aplicación | CxC total (OV-05 / OV-06) | CxP compra 102 | Banco respecto de B0 |
+|---|---|---|---|---|
+| 1 | CxC → registrar cobro **20.01**, cliente de OV-06, aplicado íntegro a OV-06 (FIFO si no se elige cuota; no aplicar a OV-05) | **19.75** (1.10 / 18.65) | 83.48 | B0 + 20.01 |
+| 2 | Consultar/anular ese cobro completo, motivo «OV-10: validación de reversión documental» | **39.76** (1.10 / 38.66) | 83.48 | B0 |
+| 3 | Nuevo cobro **20.01**, nueva intención/identificador, misma aplicación y cuenta; no reenviar la intención original | **19.75** (1.10 / 18.65) | 83.48 | B0 + 20.01 |
+| 4 | CxP → pago proveedor **30.00**, una línea bancaria, aplicado íntegro a la cuota de **83.48 de compra 102**, sin anticipo ni crédito remanente | 19.75 | **53.48** | B0 − 9.99 |
+| 5 | Revertir ese pago completo por el flujo oficial, sin otra aplicación posterior | 19.75 | **83.48** | B0 + 20.01 |
+| 6 | Nuevo pago **30.00**, nueva intención, misma cuenta y cuota de 102 | 19.75 | **53.48** | B0 − 9.99 |
+
+Los registros originales Reversed conservan sus aplicaciones e importes; reversos contables son
+espejos y los nuevos registros dejan un único efecto neto. Cobro: Debe Banco 20.01 / Haber CxC
+20.01; pago: Debe CxP 30.00 / Haber Banco 30.00. Caja no cambia en ninguna de estas seis acciones.
+
+**OV-11, saldos acumulados esperados, sin operaciones intercaladas:**
+
+| Después de | Cantidades A / B / C | Inventario = mayor | Caja | CxC | CxP |
+|---|---|---|---|---|---|
+| Compra 102 (aprobado) | 25 / 10 / 10 | 72.59 | 0.00 | 0.00 | 83.48 |
+| OV-05 | 22 / 9 / 10 | 65.92 | 5.00 | 3.90 | 83.48 |
+| OV-06 | 8.5 / 6 / 10 | 36.35 | 5.00 | 43.06 | 83.48 |
+| OV-07 | 6.5 / 4 / 10 | 31.51 | 11.60 | 43.06 | 83.48 |
+| OV-07B | 6.5 / 3.000001 / 10 | 31.21 | 12.10 | 43.06 | 83.48 |
+| OV-08 | 6.5 / 3.000001 / 7 | 26.26 | 19.75 | 43.06 | 83.48 |
+| OV-09 A | 7.5 / 3.000001 / 7 | 28.38 | 19.75 | 40.26 | 83.48 |
+| OV-09 B | **7.5 / 4.000001 / 7** | **28.68** | **19.75** | 39.76 | 83.48 |
+| OV-10 completo, si se habilita la precondición | **7.5 / 4.000001 / 7** | **28.68** | **19.75** | **19.75** | **53.48** |
+
+Valor final por producto: A **15.93**, B **1.20**, C **11.55**, total **28.68**. Costos de salida
+6.67 + 29.57 + 4.84 + 0.30 + 4.95 = **46.33**; devoluciones **2.42**; costo de ventas neto
+**43.91**. Kardex y contabilidad: 72.59 − 46.33 + 2.42 = 28.68, diferencia **0.00**. La salida
+al promedio no cambia ese promedio por redividir el valor monetario redondeado; el costo de NC
+se obtiene de su obligación original (`StockRepository`/`SaleCostObligation.Return`), no del
+promedio vigente después de otras ventas. No reconstruir valoración final como cantidad ×
+promedio de presentación: el importe canónico es la suma de movimientos.
+
+Ventas declaradas brutas **62.81**, NC **3.30**, neto **59.51**: base comercial neta **51.10**,
+IVA ventas neto **7.75**, ICE **0.60**, IRBPNR **0.06**. Base IVA neta **51.70** (incluye ICE);
+IVA de compras **10.89**, posición IVA neta deudora **3.14**, sin asiento artificial de compensación.
+Ventas antes de NC: base 53.96, IVA 8.19; descuento declarado 0.12 conservado; base devuelta 2.86,
+IVA devuelto 0.44. Resultado comercial antes de otros gastos: 51.10 − 43.91 = **7.19**.
+Banco: variación neta **−9.99**, saldo final **B0 − 9.99**, no un saldo absoluto inventado.
+Conciliación contable neta de la compra 102 y esta secuencia (excluye el saldo bancario inicial
+y otros hechos ajenos; rubros agregados, no cuentas nuevas):
+
+| Rubro | Debe neto | Haber neto |
+|---|---|---|
+| Inventario | 28.68 | — |
+| Caja | 19.75 | — |
+| CxC | 19.75 | — |
+| IVA, posición neta sin compensación nueva | 3.14 | — |
+| Costo de ventas neto | 43.91 | — |
+| Banco, solo variación de OV-10 | — | 9.99 |
+| CxP | — | 53.48 |
+| ICE ventas | — | 0.60 |
+| IRBPNR ventas | — | 0.06 |
+| Ventas netas de descuento y devoluciones (agregado de sus cuentas) | — | 51.10 |
+| **Total de efectos netos** | **115.23** | **115.23** |
+
+Cada asiento debe quedar Posted y cuadrado, sin obligaciones fallidas ni duplicados; los reversos
+compensan sus originales y no se excluyen al sumar el mayor. Conciliar CxC 1.10 + 18.65 = 19.75
+y CxP de 102 83.48 − 30.00 = 53.48; la 101 anulada permanece cero.
+
+Se sustituyen las referencias incorrectas A 9.5, B 5.000001, inventario 33.23, costo neto 39.36,
+Caja 4.76 y CxC total 18.65. Esta última cifra solo corresponde al saldo individual de OV-06.
+Para esta secuencia bancaria Caja es 19.75; Banco se concilia aparte, no se suma como efectivo
+del turno. Identificar cuenta/IDs y saldos reales sigue siendo precondición, no prueba aprobada.
+
+**Secuencia mínima restante, preservando los mismos casos:**
+
+1. Al autorizarse la operación, identificar primero en solo lectura si ya existen documentos
+   equivalentes de OV-05–10 en la empresa/versión y registrar IDs, líneas, aplicaciones, artefactos
+   y movimientos. Reutilizar lo acreditado; no repetir por falta de un nombre OV en la factura.
+   Aplicar las instrucciones numéricas anteriores; OV-10 permanece condicionado a una cuenta
+   bancaria activa creada por el propietario según el procedimiento oficial anterior (consulta
+   actual: no existe); el fondeo no es requisito. La compra 102 y OV-04 son la partida inicial
+   aprobada; ningún agente crea ni fondea cuentas dentro de esta tarea.
+2. Solo si no existen, efectuar una vez OV-05 → OV-06 → OV-07 → OV-07B → OV-08, manteniendo
+   documentos/líneas/presentaciones. Cada uno tiene un requisito distinto y aporta al saldo integral;
+   no hay evidencia equivalente identificada que permita suprimirlo. Obtener sus valores oficiales.
+3. OV-09: dos devoluciones desde sus facturas/líneas; comprobar costo de origen y aplicar a las
+   obligaciones correspondientes antes del cobro. OV-10: cobro → reversión → nuevo cobro;
+   después pago → reversión → nuevo pago. Sin evidencia equivalente faltan como máximo cinco
+   ventas, dos NC y seis acciones financieras; no son una orden de ejecutarlas ahora.
+4. OV-12 se incorpora a la lectura de esos mismos documentos/artefactos, sin operaciones comerciales
+   adicionales; OV-11 cierra con una única conciliación integral de sus efectos netos, incluyendo
+   originales/reversas, y evidencia del propietario. No autoriza envío al SRI ni otra suite.
+5. Para cierre completo de ADR-053, además del PASS operativo, conservar y resolver sus pendientes
+   fiscales expresos (§11/16/20: N3–N6, NC y diferencia declarado/exacto), la presentación tributaria
+   ya registrada y los gates restantes del ADR. OV-12 local no equivale a aceptación efectiva SRI.
+
+Pendiente independiente de trazabilidad descriptiva y estructurada del ICE capitalizado registrado
+en [WORK_QUEUE](docs/agent/WORK_QUEUE.md); no implica descuadre del asiento aprobado ni autoriza
+modificar Contabilidad o reabrir Compras. ADR-053 continúa abierto; sin nuevas pruebas u operaciones.
+
 ## OV-OBS-10 — costo de compra diferenciado en DTO, revisión focal (2026-12-06)
 
 OV-OBS-09 y OV-OBS-11 aprobados por revisión independiente del propietario. OV-OBS-10:

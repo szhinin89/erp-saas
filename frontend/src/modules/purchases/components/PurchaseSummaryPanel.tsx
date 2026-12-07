@@ -55,7 +55,7 @@ export function PurchaseSummaryPanel({ lines, vatRatesMap, iceRatesMap, totals }
             <thead>
               <tr>
                 <th>{t("purchases.summary.vatRate", "% IVA")}</th>
-                <th className="zh-table-cell--num">{t("purchases.summary.taxableBase", "Base imponible")}</th>
+                <th className="zh-table-cell--num">{t("purchases.summary.taxableBase", "Base imponible IVA")}</th>
                 <th className="zh-table-cell--num">{t("purchases.lines.vatShort", "IVA")}</th>
                 {hasIce && <th className="zh-table-cell--num">{t("purchases.lines.iceShort", "ICE")}</th>}
                 <th className="zh-table-cell--num">{t("purchases.summary.rowTotal", "Total")}</th>

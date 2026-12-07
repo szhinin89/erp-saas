@@ -416,6 +416,9 @@ public sealed class AuthorizeSalesReturnHandlerTests
         // ACCOUNTING-CONTINUITY-04: configuración exclusivamente contable → obligación Failed.
         result.IsSuccess.Should().BeTrue(result.Error);
         salesReturn.Status.Should().Be(SalesReturnStatus.Authorized);
+        // ADR-053 — el DTO publica el IRBPNR congelado al autorizar (incluido en GrandTotal).
+        result.Value!.TotalIrbpnr.Should().Be(0.40m);
+        result.Value.TotalIrbpnr.Should().Be(salesReturn.AuthorizedTotalIrbpnr);
     }
 
     [Fact]

@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 // detalle de líneas, con la cabecera de columnas fija.
 const invoiceCss = readFileSync(new URL("../styles/sales-invoice.css", import.meta.url), "utf8");
 const productCss = readFileSync(new URL("../styles/sales-product-card.css", import.meta.url), "utf8");
+const pageCss = readFileSync(new URL("./SalesPage.css", import.meta.url), "utf8");
 const shellCss = readFileSync(
   new URL("../../../components/layout/LayoutFrame.css", import.meta.url),
   "utf8",
@@ -58,5 +59,14 @@ describe("POS — layout de viewport fijo", () => {
   it("el shell expone el opt-in .shell-fill-viewport sin afectar a otras páginas", () => {
     expect(shellCss).toContain(".shell-content-frame--tenant:has(.shell-fill-viewport)");
     expect(block(shellCss, ".shell-content-frame--tenant")).toMatch(/min-height:\s*100vh/);
+  });
+});
+
+describe("ADR-053 — resumen de impuestos del panel izquierdo", () => {
+  it("envuelve por pares completos (Base/IVA/ICE/IRBPNR) sin desbordar el panel", () => {
+    const summary = block(pageCss, ".sales-tax-summary");
+    expect(summary).toMatch(/flex-wrap:\s*wrap/);
+    expect(summary).not.toMatch(/white-space:\s*nowrap/);
+    expect(block(pageCss, ".sales-tax-summary__item")).toMatch(/white-space:\s*nowrap/);
   });
 });
