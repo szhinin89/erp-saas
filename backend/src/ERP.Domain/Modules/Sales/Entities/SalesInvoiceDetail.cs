@@ -120,8 +120,8 @@ public sealed class SalesInvoiceDetail : IMustHaveTenant
 
     // ── ICE — TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.3, Fase 3) ────────
     // Legacy compatibility mirror: solo lectura, derivados de _taxes — mismo patrón exacto que
-    // IrbpnrCode/IrbpnrRate/IrbpnrAmount (abajo). Nunca se escriben directamente; ApplyTaxes()/
-    // RecalcTaxes() escriben únicamente a _taxes vía UpsertTaxRow/RemoveTaxRow.
+    // IrbpnrCode/IrbpnrRate/IrbpnrAmount (abajo). Nunca se escriben directamente; ApplyTaxes() y
+    // CalculateDocument() escriben únicamente a _taxes vía SetTaxRow/RemoveTaxRow.
     public string? IceCode => _taxes.FirstOrDefault(t => t.TaxCode == IceSriTaxCode)?.TaxRateCode;
     public decimal IceRate => _taxes.FirstOrDefault(t => t.TaxCode == IceSriTaxCode)?.Rate ?? 0m;
     public decimal IceAmount => _taxes.Where(t => t.TaxCode == IceSriTaxCode).Sum(t => t.TaxAmount);
@@ -161,44 +161,59 @@ public sealed class SalesInvoiceDetail : IMustHaveTenant
     public short SortOrder { get; private set; }
     public bool IsFrozen { get; private set; }
 
+    /// <summary>
+    /// ADR-053 — la línea cambió su configuración tributaria o su descuento y sus importes aún no
+    /// se han recalculado con el documento. No se persiste: una línea cargada conserva los importes
+    /// con que fue guardada. La factura no se emite con líneas pendientes de cálculo.
+    /// </summary>
+    public bool RequiresCalculation => _requiresCalculation;
+
+    private bool _requiresCalculation;
+
     // ── Calculated (NOT persisted) ──────────────────────────────────────
+    /// <summary>Bruto exacto de la línea: cantidad × precio (ADR-053, sin redondear).</summary>
     public decimal LineSubtotal => Quantity * UnitPrice;
 
     /// <summary>
-    /// SALES-INVOICE-ROUNDING-SUBTOTAL-GRANDTOTAL-01 (Fase 6A) — Subtotal BRUTO (antes de
-    /// descuento) de la línea, derivado de <see cref="TaxableBase"/> (ya redondeada a 2
-    /// decimales por línea, mismo criterio que <see cref="TaxInclusiveTotal"/>) sumándole de
-    /// vuelta <see cref="DiscountAmount"/> — en vez de <see cref="LineSubtotal"/> crudo
-    /// (Quantity*UnitPrice, sin redondear). Con esto, <c>SalesInvoice.Subtotal -
-    /// SalesInvoice.TotalDiscount</c> es SIEMPRE exactamente igual a la suma de
-    /// <see cref="TaxableBase"/> de todas las líneas — el mismo bloque que alimenta
-    /// <see cref="TaxInclusiveTotal"/>/GrandTotal — cerrando el descuadre de sub-centavo que
-    /// producía <c>UnitPrice</c> con fracción de centavo (numeric 18,6, p. ej. 1.995): antes,
-    /// Subtotal usaba <see cref="LineSubtotal"/> sin redondear (1.995) mientras GrandTotal ya
-    /// redondeaba por línea (2.00), sin relación aritmética entre ambos. Se conserva
-    /// deliberadamente la semántica BRUTA (antes de descuento) de "Subtotal" — no se adopta
-    /// Subtotal = suma de TaxableBase directamente (semánticamente ya neto de descuento) porque
-    /// esto rompería el "waterfall" Subtotal → Descuento → IVA → Total que consumen el recibo
-    /// impreso (<c>SalesReceiptPrintPayloadDto.Totals</c>/<c>printAgentClient.ts</c>) y el XML SRI
-    /// (<c>totalSinImpuestos</c> vía <c>SalesInvoiceElectronicDocumentDataProvider</c>) — ninguno
-    /// de los dos se toca en este lote (frozen fuera de alcance), y ambos siguen leyendo un
-    /// Subtotal bruto sin ningún cambio de contrato.
+    /// ADR-053 §8 — base comercial exacta de la línea, leída de su fila de IVA persistida (única
+    /// fuente; nunca se recalcula desde cantidad, precio o descuento). La fila de IVA guarda siempre la
+    /// base comercial de la línea (sin ICE), tal como la escribe <see cref="CalculateDocument"/>.
     /// </summary>
-    public decimal LineSubtotalRounded => TaxableBase + DiscountAmount;
-
     public decimal TaxableBase =>
-        Math.Round(
-            LineSubtotal - DiscountAmount,
-            FiscalPrecision.TaxAmount,
-            MidpointRounding.AwayFromZero
-        );
-    public decimal TaxInclusiveTotal =>
-        Math.Round(
-            // TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.3) — paridad con Compras: IRBPNR forma parte
-            // del valor real de la línea y del total de la factura.
-            TaxableBase + IceAmount + VatAmount + IrbpnrAmount,
-            FiscalPrecision.TaxAmount,
-            MidpointRounding.AwayFromZero
+        (_taxes.FirstOrDefault(t => t.TaxCode == VatSriTaxCode)
+            ?? throw new InvalidOperationException(
+                "Invariante violada: la línea de venta no tiene configuración ni importes de IVA."
+            )).TaxableBase;
+
+    /// <summary>
+    /// Total exacto de la línea: base + impuestos exactos (IRBPNR incluido, ADR-032 §3.3). Los importes
+    /// declarados de la línea salen de la proyección del documento (<c>SalesInvoice.FiscalDocument</c>).
+    /// </summary>
+    public decimal TaxInclusiveTotal => TaxableBase + IceAmount + VatAmount + IrbpnrAmount;
+
+    /// <summary>
+    /// ADR-053 — línea exacta reconstruida de sus importes persistidos
+    /// (<see cref="SriTaxCalculator.PersistedLine"/>), sin recalcular: entrada de la proyección declarada
+    /// del documento (<see cref="SriTaxCalculator.DeclareDocument"/>).
+    /// </summary>
+    public FiscalExactLine ExactFiscalLine(int lineNumber) =>
+        SriTaxCalculator.PersistedLine(
+            lineNumber,
+            DiscountAmount,
+            TaxableBase,
+            QuantityInBaseUom,
+            _taxes
+                .Select(t => new FiscalPersistedTax(
+                    t.TaxCode,
+                    t.TaxRateCode,
+                    t.CalculationType,
+                    t.Rate
+                        ?? throw new InvalidOperationException(
+                            $"Invariante violada: el impuesto {t.TaxCode}/{t.TaxRateCode} de la línea '{Description}' no tiene tarifa."
+                        ),
+                    t.TaxAmount
+                ))
+                .ToList()
         );
 
     // ── Constructor ─────────────────────────────────────────────────────
@@ -222,8 +237,7 @@ public sealed class SalesInvoiceDetail : IMustHaveTenant
         decimal conversionFactor = 1m,
         Guid? warehouseId = null,
         string? baseUomCode = null,
-        Guid? packagingLevelId = null,
-        int quantityDecimals = FiscalPrecision.Quantity
+        Guid? packagingLevelId = null
     )
     {
         if (string.IsNullOrWhiteSpace(description))
@@ -278,44 +292,37 @@ public sealed class SalesInvoiceDetail : IMustHaveTenant
             BaseUomCode = (baseUomCode ?? uomCode).Trim().ToUpperInvariant(),
             ConversionFactor = conversionFactor,
             Quantity = quantity,
-            // ERP-PRECISION-OPERATIONAL-05B: escala de cantidad operativa = quantityDecimals de la
-            // política de la empresa (la resuelve Application; el default preserva el histórico).
-            QuantityInBaseUom = Math.Round(
-                quantity * conversionFactor,
-                quantityDecimals,
-                MidpointRounding.AwayFromZero
-            ),
+            QuantityInBaseUom = BaseUnitQuantity.FromPresentation(quantity, conversionFactor),
             UnitPrice = unitPrice,
             DiscountPct = discountPct,
             VatCode = vatCode.Trim(),
             Notes = notes?.Trim(),
             IsFrozen = false,
         };
-        line.RecalcDiscount();
-        // Mismo criterio que el objeto-initializer anterior: solo el código se conoce en Create()
-        // (tarifa/nombre/monto llegan después vía ApplyTaxes) — se registra igual como fila inicial
-        // para que IceCode ya sea consultable inmediatamente tras Create(), sin esperar ApplyTaxes.
+        // Solo el código se conoce en Create() (tarifa/nombre llegan con ApplyTaxes): se registra
+        // como fila inicial sin tarifa para que IceCode sea consultable de inmediato. Sin ApplyTaxes
+        // la línea no puede calcularse (CalculateDocument rechaza un ICE sin tarifa del catálogo).
         var normalizedIceCode = OptionalCode.Normalize(iceCode);
         if (!string.IsNullOrWhiteSpace(normalizedIceCode))
-            line.UpsertTaxRow(
+            line.SetTaxRow(
                 IceSriTaxCode,
                 normalizedIceCode,
                 "ICE",
                 null,
                 SriTaxCalculationType.Percentage,
+                0m,
                 0m
             );
         return line;
     }
 
-    // ── Tax Application ─────────────────────────────────────────────────
+    // ── Tax configuration (ADR-053 §5) ──────────────────────────────────
     /// <summary>
-    /// TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.3) — extendido con <paramref name="iceCalculationType"/>/
-    /// <paramref name="iceExactAmount"/> para paridad con
-    /// <see cref="ERP.Domain.Modules.Purchases.Entities.PurchaseInvoiceDetail.ApplyTaxes"/> (cierra el
-    /// gap de ICE "específico" en Ventas). Cambio de contrato sobre infraestructura FROZEN
-    /// (docs/architecture/frozen-infrastructure.md § Configuración Tributaria, Regla 4) amparado por
-    /// ADR-032 — parámetros nuevos con default, ningún caller existente requiere cambios.
+    /// ADR-053 §5 — aplica a la línea la configuración tributaria resuelta del catálogo oficial
+    /// (IVA y, si corresponde, ICE): códigos, nombres, tipo de cálculo y tarifa — porcentaje, o valor
+    /// unitario por unidad base para un ICE específico. No calcula importes: los calcula únicamente
+    /// <see cref="CalculateDocument"/> sobre el documento completo; hasta entonces la línea queda sin
+    /// importes. Un ICE mixto o sin su valor de catálogo se rechaza (sin valores de respaldo).
     /// </summary>
     public void ApplyTaxes(
         string vatCode,
@@ -325,7 +332,7 @@ public sealed class SalesInvoiceDetail : IMustHaveTenant
         decimal iceRate,
         string? iceName,
         SriTaxCalculationType iceCalculationType = SriTaxCalculationType.Percentage,
-        decimal? iceExactAmount = null
+        decimal? iceUnitValue = null
     )
     {
         EnsureNotFrozen();
@@ -339,64 +346,218 @@ public sealed class SalesInvoiceDetail : IMustHaveTenant
         VatCode = vatCode.Trim();
         VatRate = vatRate;
         SnapshotVatName = vatName?.Trim();
+        VatAmount = 0m;
+        DiscountAmount = 0m;
+        _requiresCalculation = true;
+        SetTaxRow(
+            VatSriTaxCode,
+            VatCode,
+            string.IsNullOrWhiteSpace(SnapshotVatName) ? "IVA" : SnapshotVatName,
+            VatRate,
+            SriTaxCalculationType.Percentage,
+            0m,
+            0m
+        );
 
         var normalizedIceCode = OptionalCode.Normalize(iceCode);
-        if (!string.IsNullOrWhiteSpace(normalizedIceCode))
-        {
-            // Paridad con Compras: un ICE "específico" no se recalcula desde una tarifa porcentual —
-            // se fija aquí al monto exacto resuelto; RecalcTaxes lo preserva y solo recalcula
-            // VatAmount.
-            var initialIceAmount =
-                iceCalculationType == SriTaxCalculationType.Specific ? (iceExactAmount ?? 0m) : 0m;
-            UpsertTaxRow(
-                IceSriTaxCode,
-                normalizedIceCode,
-                string.IsNullOrWhiteSpace(iceName) ? "ICE" : iceName.Trim(),
-                iceRate,
-                iceCalculationType,
-                initialIceAmount
-            );
-        }
-        else
+        if (string.IsNullOrWhiteSpace(normalizedIceCode))
         {
             RemoveTaxRow(IceSriTaxCode);
+            return;
         }
-
-        RecalcTaxes();
-
-        // TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.3) — SalesInvoiceDetailTax es la fuente de verdad
-        // desde el día uno: toda escritura de IVA/ICE vive directamente aquí, sin tocar otras filas
-        // ya presentes (p. ej. IRBPNR, poblado aparte vía ReplaceTaxes por el consumidor de Ventas).
-        SyncVatIntoCollection();
+        SetTaxRow(
+            IceSriTaxCode,
+            normalizedIceCode,
+            string.IsNullOrWhiteSpace(iceName) ? "ICE" : iceName.Trim(),
+            CatalogRate(IceSriTaxCode, iceCalculationType, iceRate, iceUnitValue),
+            iceCalculationType,
+            0m,
+            0m
+        );
     }
 
     /// <summary>
-    /// TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.3) — espejo de
-    /// <see cref="ERP.Domain.Modules.Purchases.Entities.PurchaseInvoiceDetail.ReplaceTaxes"/>: fija
-    /// impuestos que <see cref="ApplyTaxes"/> no administra por código fijo (hoy, IRBPNR — sin campos
-    /// escalares legacy propios). Reemplaza únicamente las filas de los códigos presentes en
-    /// <paramref name="taxes"/> — nunca toca VAT/ICE, administrados exclusivamente por
-    /// <see cref="ApplyTaxes"/>/<see cref="SyncScalarTaxesIntoCollection"/>. Llamar antes de
-    /// <see cref="ApplyTaxes"/> si ambos se invocan en el mismo ciclo (mismo orden que Compras).
+    /// ADR-053 §5 — aplica la configuración del IRBPNR resuelta del catálogo oficial (o la retira
+    /// con <paramref name="irbpnrCode"/> nulo). <paramref name="rate"/> es el porcentaje o el valor
+    /// unitario según <paramref name="calculationType"/>. No calcula importes.
     /// </summary>
-    public void ReplaceTaxes(IEnumerable<SalesInvoiceDetailTax> taxes)
+    public void ApplyIrbpnr(
+        string? irbpnrCode,
+        string? irbpnrName,
+        SriTaxCalculationType calculationType,
+        decimal? rate
+    )
     {
         EnsureNotFrozen();
-        foreach (var code in taxes.Select(t => t.TaxCode).Distinct())
-            RemoveTaxRow(code);
-        _taxes.AddRange(taxes);
+        _requiresCalculation = true;
+        var normalizedCode = OptionalCode.Normalize(irbpnrCode);
+        if (string.IsNullOrWhiteSpace(normalizedCode))
+        {
+            RemoveTaxRow(IrbpnrSriTaxCode);
+            return;
+        }
+        SetTaxRow(
+            IrbpnrSriTaxCode,
+            normalizedCode,
+            string.IsNullOrWhiteSpace(irbpnrName) ? "IRBPNR" : irbpnrName.Trim(),
+            CatalogRate(
+                IrbpnrSriTaxCode,
+                calculationType,
+                calculationType == SriTaxCalculationType.Percentage ? rate : null,
+                calculationType == SriTaxCalculationType.Specific ? rate : null
+            ),
+            calculationType,
+            0m,
+            0m
+        );
+    }
+
+    /// <summary>Tarifa de catálogo según el tipo de cálculo (porcentaje o valor unitario); nunca un valor de respaldo.</summary>
+    private static decimal CatalogRate(
+        string taxCode,
+        SriTaxCalculationType calculationType,
+        decimal? percentage,
+        decimal? unitValue
+    )
+    {
+        var rate = calculationType switch
+        {
+            SriTaxCalculationType.Percentage => percentage,
+            SriTaxCalculationType.Specific => unitValue,
+            _ => throw new DomainRuleViolationException(
+                $"El impuesto {taxCode} de cálculo {calculationType} no habilita cálculo operativo."
+            ),
+        };
+        if (rate is null or < 0)
+            throw new DomainRuleViolationException(
+                $"El impuesto {taxCode} no tiene una tarifa válida en el catálogo para el cálculo {calculationType}."
+            );
+        return rate.Value;
     }
 
     // ── Discount ────────────────────────────────────────────────────────
-    public void ApplyDiscount(decimal pct)
+    /// <summary>Fija el porcentaje de descuento; el importe lo calcula el documento (<see cref="CalculateDocument"/>).</summary>
+    internal void SetDiscountPct(decimal pct)
     {
         EnsureNotFrozen();
         if (pct is < 0 or > 100)
             throw new ArgumentException("El descuento debe estar entre 0 y 100.", nameof(pct));
         DiscountPct = pct;
-        RecalcDiscount();
-        RecalcTaxes();
-        SyncVatIntoCollection();
+        _requiresCalculation = true;
+    }
+
+    // ── Document calculation (ADR-053) ──────────────────────────────────
+    /// <summary>
+    /// ADR-053 — único punto en que las líneas de venta (factura o pedido) obtienen sus importes:
+    /// calcula el documento completo con <see cref="SriTaxCalculator.CalculateDocument"/> y escribe en
+    /// cada línea sus importes exactos (descuento, base e impuestos de la fórmula oficial, sin
+    /// redondear). Devuelve también la proyección declarada del documento. El número de línea es la
+    /// posición en <paramref name="lines"/>.
+    /// </summary>
+    public static FiscalDocumentResult CalculateDocument(
+        IReadOnlyList<SalesInvoiceDetail> lines,
+        FiscalOperationalScale scale
+    )
+    {
+        ArgumentNullException.ThrowIfNull(lines);
+        var result = SriTaxCalculator.CalculateDocument(
+            lines.Select((line, index) => line.ToFiscalInput(index + 1)).ToList(),
+            scale
+        );
+        for (var index = 0; index < lines.Count; index++)
+            lines[index].ApplyExactAmounts(result.Exact.Lines.Single(r => r.LineNumber == index + 1));
+        return result;
+    }
+
+    /// <summary>
+    /// ADR-053 etapa 7 — precio unitario sin impuestos que, con la cantidad y la configuración
+    /// tributaria de <paramref name="line"/>, se acerca al total objetivo
+    /// (<see cref="SriTaxCalculator.QuoteUnitPriceForTotal"/>). No modifica la línea.
+    /// </summary>
+    public static FiscalUnitPriceQuote QuoteUnitPriceForTotal(
+        SalesInvoiceDetail line,
+        decimal targetTotal,
+        FiscalOperationalScale scale
+    )
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        return SriTaxCalculator.QuoteUnitPriceForTotal(targetTotal, line.ToFiscalInput(1), scale);
+    }
+
+    private FiscalLineInput ToFiscalInput(int lineNumber)
+    {
+        EnsureNotFrozen();
+        return FiscalInput(lineNumber, Quantity, QuantityInBaseUom);
+    }
+
+    /// <summary>
+    /// ADR-053 §15 — entrada de la fórmula oficial para devolver <paramref name="quantity"/> unidades
+    /// de esta línea vendida: su precio, descuento y tarifas persistidos, nunca el catálogo vigente.
+    /// </summary>
+    internal FiscalLineInput ReturnInput(decimal quantity, decimal quantityInBaseUom) =>
+        FiscalInput(1, quantity, quantityInBaseUom);
+
+    private FiscalLineInput FiscalInput(int lineNumber, decimal quantity, decimal quantityInBaseUom)
+    {
+        var vat =
+            _taxes.FirstOrDefault(t => t.TaxCode == VatSriTaxCode)
+            ?? throw new InvalidOperationException(
+                $"Invariante violada: la línea '{Description}' no tiene configuración tributaria de IVA."
+            );
+        return new FiscalLineInput(
+            lineNumber,
+            quantity,
+            quantityInBaseUom,
+            UnitPrice,
+            DiscountPct,
+            new FiscalVatInput(
+                vat.TaxRateCode,
+                vat.Rate
+                    ?? throw new InvalidOperationException(
+                        $"Invariante violada: la línea '{Description}' no tiene tarifa de IVA."
+                    )
+            ),
+            SpecialTaxInput(IceSriTaxCode),
+            SpecialTaxInput(IrbpnrSriTaxCode)
+        );
+    }
+
+    private FiscalSpecialTaxInput? SpecialTaxInput(string taxCode)
+    {
+        var row = _taxes.FirstOrDefault(t => t.TaxCode == taxCode);
+        return row is null
+            ? null
+            : new FiscalSpecialTaxInput(
+                row.TaxRateCode,
+                row.CalculationType,
+                row.CalculationType == SriTaxCalculationType.Percentage ? row.Rate : null,
+                row.CalculationType == SriTaxCalculationType.Specific ? row.Rate : null
+            );
+    }
+
+    /// <summary>
+    /// Escribe los importes exactos. Toda fila de impuesto guarda como base la base comercial exacta
+    /// de la línea; la base del IVA (base + ICE) la compone la regla única del motor.
+    /// </summary>
+    private void ApplyExactAmounts(FiscalExactLine result)
+    {
+        DiscountAmount = result.DiscountAmount;
+        _requiresCalculation = false;
+        foreach (var tax in result.Taxes)
+        {
+            var row = _taxes.First(t => t.TaxCode == tax.TaxCode);
+            SetTaxRow(
+                tax.TaxCode,
+                row.TaxRateCode,
+                row.TaxName,
+                row.Rate,
+                row.CalculationType,
+                result.TaxableBase,
+                tax.Amount
+            );
+            if (tax.TaxCode == VatSriTaxCode)
+                VatAmount = tax.Amount;
+        }
     }
 
     // ── Historical Commercial Snapshot (SALES-HISTORICAL-PRICING-SNAPSHOT-01) ──────────────
@@ -450,8 +611,6 @@ public sealed class SalesInvoiceDetail : IMustHaveTenant
     {
         if (IsFrozen)
             return;
-        RecalcTaxes();
-        SyncVatIntoCollection();
         IsFrozen = true;
     }
 
@@ -464,95 +623,13 @@ public sealed class SalesInvoiceDetail : IMustHaveTenant
             );
     }
 
-    // ── Private Calculations ────────────────────────────────────────────
-    private void RecalcDiscount()
-    {
-        DiscountAmount =
-            DiscountPct > 0
-                ? Math.Round(
-                    LineSubtotal * DiscountPct / 100m,
-                    FiscalPrecision.UnitCost,
-                    MidpointRounding.AwayFromZero
-                )
-                : 0;
-    }
-
-    /// <summary>
-    /// Recalcula <see cref="VatAmount"/> y la fila ICE en <see cref="_taxes"/> a partir del estado
-    /// actual (identidad ICE ya presente en <c>_taxes</c> — código/tarifa/nombre/tipo de cálculo —
-    /// más <see cref="TaxableBase"/> vigente). No conoce ni necesita conocer quién la invocó
-    /// (<see cref="ApplyTaxes"/> tras fijar una identidad nueva, <see cref="ApplyDiscount"/> tras
-    /// cambiar la base imponible, o <see cref="Freeze"/>): siempre relee la fila ICE actual, nunca un
-    /// escalar paralelo.
-    /// </summary>
-    private void RecalcTaxes()
-    {
-        var iceRow = _taxes.FirstOrDefault(t => t.TaxCode == IceSriTaxCode);
-        var iceCalculationType = iceRow?.CalculationType ?? SriTaxCalculationType.Percentage;
-        decimal iceAmount;
-
-        if (iceCalculationType == SriTaxCalculationType.Specific)
-        {
-            // Paridad con Compras — un impuesto específico (p. ej. ICE código 3053, USD por cada
-            // 100g de azúcar) no es proporcional a la base imponible ni al descuento: el monto ya
-            // quedó fijado (en ApplyTaxes, o en la fila ya existente) y nunca se recalcula aquí. Solo
-            // se recalcula VatAmount, incluyendo ese ICE ya fijo en la base del IVA (regla SRI: IVA
-            // se calcula sobre base + ICE, sin importar cómo se determinó el ICE).
-            iceAmount = iceRow?.TaxAmount ?? 0m;
-            var vatBase = TaxableBase + iceAmount;
-            VatAmount =
-                VatRate > 0
-                    ? Math.Round(
-                        vatBase * VatRate / 100m,
-                        FiscalPrecision.TaxAmount,
-                        MidpointRounding.AwayFromZero
-                    )
-                    : 0m;
-        }
-        else
-        {
-            (iceAmount, VatAmount, _) = SriTaxCalculator.Compute(
-                TaxableBase,
-                VatRate,
-                iceRow is not null ? (iceRow.Rate ?? 0m) : 0m
-            );
-        }
-
-        if (iceRow is not null)
-            UpsertTaxRow(
-                IceSriTaxCode,
-                iceRow.TaxRateCode,
-                iceRow.TaxName,
-                iceRow.Rate,
-                iceCalculationType,
-                iceAmount
-            );
-    }
-
-    // TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.3) ────────────────────────
-    /// <summary>
-    /// Sincroniza el campo escalar VAT hacia su fila correspondiente en <see cref="_taxes"/> —
-    /// upsert por <c>TaxCode</c>, nunca toca otras filas (ICE/IRBPNR, cada una con su propio
-    /// mecanismo).
-    /// </summary>
-    private void SyncVatIntoCollection()
-    {
-        UpsertTaxRow(
-            VatSriTaxCode,
-            VatCode,
-            string.IsNullOrWhiteSpace(SnapshotVatName) ? "IVA" : SnapshotVatName,
-            VatRate,
-            SriTaxCalculationType.Percentage,
-            VatAmount
-        );
-    }
-
-    private void UpsertTaxRow(
+    private void SetTaxRow(
         string taxCode,
         string taxRateCode,
         string taxName,
         decimal? rate,
         SriTaxCalculationType calculationType,
+        decimal taxableBase,
         decimal taxAmount
     )
     {
@@ -566,7 +643,7 @@ public sealed class SalesInvoiceDetail : IMustHaveTenant
                 taxName,
                 rate,
                 calculationType,
-                TaxableBase,
+                taxableBase,
                 taxAmount,
                 SalesTaxSource.Calculated
             )

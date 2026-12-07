@@ -1,4 +1,5 @@
 using ERP.Domain.Common;
+using ERP.Domain.Exceptions;
 using ERP.Domain.Modules.Sales.Enums;
 
 namespace ERP.Domain.Modules.Sales.Entities;
@@ -30,6 +31,8 @@ public sealed class SalesReturnRefundAllocation : IMustHaveTenant
             throw new ArgumentException("La devolución es obligatoria.", nameof(returnId));
         if (!Enum.IsDefined(method))
             throw new ArgumentException("La forma de reembolso es obligatoria.", nameof(method));
+        if (!DecimalScale.Fits(amount, FiscalPrecision.TaxAmount))
+            throw new DomainRuleViolationException("El importe debe ser representable en la precisión monetaria.");
         if (amount <= 0)
             throw new ArgumentException(
                 "El monto de la asignación de reembolso debe ser mayor a cero.",

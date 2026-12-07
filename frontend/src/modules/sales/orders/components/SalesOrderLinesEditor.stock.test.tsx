@@ -51,7 +51,7 @@ afterEach(cleanup);
 describe("Existencia informativa de las líneas del pedido (F1-B)", () => {
   it("muestra el disponible en la presentación y en unidad base; un servicio no muestra nada", async () => {
     vi.mocked(salesOrderService.stock).mockResolvedValue([
-      { status: "Available", quantity: 2.5, uomCode: "CAJA", baseQuantity: 30, baseUomCode: "UNIT" },
+      { status: "Available", quantity: 2.5, uomCode: "CAJA", baseQuantity: "30", baseUomCode: "UNIT" },
       { status: "NotTracked", quantity: null, uomCode: null, baseQuantity: null, baseUomCode: null },
     ]);
     view([{ ...PRODUCT, packagingLevelId: "box" }, { itemId: "s", warehouseId: null, packagingLevelId: null }]);
@@ -75,7 +75,7 @@ describe("Existencia informativa de las líneas del pedido (F1-B)", () => {
 
   it("al cambiar bodega o presentación vuelve a consultar y no muestra el dato anterior", async () => {
     vi.mocked(salesOrderService.stock).mockResolvedValueOnce([
-      { status: "Available", quantity: 7, uomCode: "UNIT", baseQuantity: 7, baseUomCode: "UNIT" },
+      { status: "Available", quantity: 7, uomCode: "UNIT", baseQuantity: "7", baseUomCode: "UNIT" },
     ]);
     const { rerender } = view([PRODUCT]);
     await waitFor(() => expect(screen.getByTestId("line-0").textContent).toMatch(/7/));

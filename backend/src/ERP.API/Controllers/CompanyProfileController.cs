@@ -363,6 +363,55 @@ public sealed class CompanyProfileController : ControllerBase
     }
 
     /// <summary>
+    /// Obtiene la responsabilidad de la empresa activa de aplicar ICE e IRBPNR en sus ventas.
+    /// </summary>
+    /// <remarks>
+    /// Una entrada por impuesto especial (ICE "3", IRBPNR "5"). Sin configuración explícita la empresa no
+    /// es responsable: la venta no aplica ese impuesto aunque el producto lo tenga configurado (ADR-032).
+    /// </remarks>
+    /// <response code="200">Responsabilidades de la empresa.</response>
+    [HttpGet("profile/special-tax-responsibilities")]
+    [Authorize(Policy = $"perm:{SettingsPermissions.CompaniesView}")]
+    [ProducesResponseType(
+        typeof(ApiResponse<IReadOnlyList<ERP.Application.Modules.Companies.UseCases.SpecialTaxResponsibilities.CompanySpecialTaxResponsibilityDto>>),
+        StatusCodes.Status200OK
+    )]
+    public async Task<IActionResult> GetSpecialTaxResponsibilities(CancellationToken cancellationToken = default)
+    {
+        var result = await _mediator.Send(
+            new ERP.Application.Modules.Companies.UseCases.SpecialTaxResponsibilities.GetCompanySpecialTaxResponsibilitiesQuery(),
+            cancellationToken
+        );
+        return this.ToOkOrBadRequest(result);
+    }
+
+    /// <summary>
+    /// Actualiza la responsabilidad de la empresa activa de aplicar ICE y/o IRBPNR en sus ventas.
+    /// </summary>
+    /// <remarks>
+    /// Cada cambio queda en el registro de cambios de configuración. Afecta solo a las operaciones nuevas;
+    /// los documentos emitidos conservan sus impuestos. Devuelve las responsabilidades resultantes.
+    /// </remarks>
+    /// <param name="command">Impuestos especiales y su nueva responsabilidad.</param>
+    /// <response code="200">Responsabilidades actualizadas.</response>
+    /// <response code="422">Impuesto no admitido o repetido.</response>
+    [HttpPut("profile/special-tax-responsibilities")]
+    [Authorize(Policy = $"perm:{SettingsPermissions.CompaniesUpdate}")]
+    [ProducesResponseType(
+        typeof(ApiResponse<IReadOnlyList<ERP.Application.Modules.Companies.UseCases.SpecialTaxResponsibilities.CompanySpecialTaxResponsibilityDto>>),
+        StatusCodes.Status200OK
+    )]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> UpdateSpecialTaxResponsibilities(
+        [FromBody] ERP.Application.Modules.Companies.UseCases.SpecialTaxResponsibilities.UpdateCompanySpecialTaxResponsibilitiesCommand command,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var result = await _mediator.Send(command, cancellationToken);
+        return this.ToOkOrBadRequest(result);
+    }
+
+    /// <summary>
     /// Actualiza el monto máximo de venta a Consumidor Final de la empresa activa.
     /// </summary>
     /// <remarks>

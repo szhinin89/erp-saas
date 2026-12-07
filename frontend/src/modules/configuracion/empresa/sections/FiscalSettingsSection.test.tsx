@@ -17,6 +17,7 @@ vi.mock("../api/companyProfileService", () => ({
     updateFiscal: (payload: unknown) => updateFiscal(payload),
     getFiscalPolicy: () =>
       Promise.resolve({ consumerFinalMaxAmount: 50, consumerFinalMaxAmountSource: "Manual" }),
+    getSpecialTaxResponsibilities: () => Promise.resolve([]),
   },
 }));
 vi.mock("../../../items/facades/sriLookupFacade", () => ({

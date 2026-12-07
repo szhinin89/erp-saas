@@ -1,3 +1,5 @@
+using ERP.Application.Common;
+
 namespace ERP.Application.Modules.Purchases.DTOs;
 
 public sealed class PurchaseItemContextDto
@@ -13,9 +15,9 @@ public sealed class PurchaseItemContextDto
     public string? SupplierCode { get; init; }
 
     // ── STOCK (SSOT) ─────────────────────────────────────────────
-    public decimal CurrentStock { get; init; }
-    public decimal AvailableStock { get; init; }
-    public decimal ReservedStock { get; init; }
+    public ExactDecimal CurrentStock { get; init; }
+    public ExactDecimal AvailableStock { get; init; }
+    public ExactDecimal ReservedStock { get; init; }
 
     // ── COSTS (SSOT INVENTORY) ───────────────────────────────────
     public decimal AverageCost { get; init; }

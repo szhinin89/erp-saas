@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useSalesPage } from "./useSalesPage";
 import { apiGet, apiPost } from "../../lib/apiEnvelope";
 import { salesItemPricingService } from "../api/salesItemPricingService";
+import { salesRepricingPreviewService } from "../api/salesRepricingPreviewService";
 import { salesService } from "../api/salesService";
 import { stockLookupFacade } from "../../inventory/facades/stockLookupFacade";
 import type { ItemWarehouseAvailabilityDto } from "../../inventory/facades/stockLookupFacade";
@@ -32,7 +33,7 @@ const item = (id: string): InvoiceItemSearchResultDto => ({
   sku: id,
   description: id,
   participatesInInventory: true,
-  availableStock: 100,
+  availableStock: "100",
   packagingLevels: [],
   baseUomCode: "UNIT",
   productFamilyName: null,
@@ -74,7 +75,7 @@ beforeEach(() => {
       return { defaultWarehouseId: "wh-1", configurationWarnings: [] };
     if (url.includes("runtime-context")) return { consumerFinalPolicy: null };
     if (url.includes("/pricing"))
-      return { unitPrice: 10, basePrice: 10, vatCode: "10", priceListId: null };
+      return { unitPrice: 10, basePrice: 10, vatCode: "10", priceListId: null, packagingLevelId: null, presentationUnitPrice: 10 };
     if (url.includes("payment-methods")) return [cash];
     if (url.includes("warehouses"))
       return [
@@ -85,12 +86,46 @@ beforeEach(() => {
     if (url.startsWith("/api/v1/sales" + "?")) return { items: [] };
     return [];
   });
-  vi.mocked(apiPost).mockResolvedValue({
-    id: "invoice",
-    status: "Authorized",
-    emissionType: "Physical",
-    payments: [],
-    lines: [],
+  vi.mocked(apiPost).mockImplementation(async (url: string, body?: unknown) => {
+    // ADR-053: transporte simulado del cálculo oficial del servidor (precio 10, IVA 15 %).
+    if (url === "/api/v1/sales/calculate") {
+      const cents = (v: number) => Math.round(v * 100) / 100;
+      const lines = (body as { lines: { quantity: number; unitPrice: number; discountPct?: number }[] })
+        .lines.map((l) => {
+          const gross = cents(l.quantity * l.unitPrice);
+          const base = cents(l.quantity * l.unitPrice * (1 - (l.discountPct ?? 0) / 100));
+          const vat = cents(base * 0.15);
+          return {
+            discountAmount: cents(gross - base),
+            taxableBase: base,
+            taxInclusiveTotal: cents(base + vat),
+            taxes: [{ taxCode: "2", taxRateCode: "10", taxName: "IVA", rate: 15, taxableBase: base, taxAmount: vat }],
+          };
+        });
+      const sum = (f: (l: (typeof lines)[number]) => number) => cents(lines.reduce((s, l) => s + f(l), 0));
+      const base = sum((l) => l.taxableBase);
+      const vat = sum((l) => l.taxes[0].taxAmount);
+      const discount = sum((l) => l.discountAmount);
+      // Contrato ADR-053 §20: importes exactos de línea como texto decimal; totales numéricos.
+      const exactLines = lines.map((l) => ({
+        discountAmount: String(l.discountAmount),
+        taxableBase: String(l.taxableBase),
+        taxInclusiveTotal: String(l.taxInclusiveTotal),
+        taxes: l.taxes.map((t) => ({ ...t, taxableBase: String(t.taxableBase), taxAmount: String(t.taxAmount) })),
+      }));
+      return { lines: exactLines, totals: { subtotal: cents(base + discount), totalDiscount: discount, taxableBase: base,
+        totalTax: vat, totalAmount: cents(base + vat), taxes: [{ taxCode: "2", taxRateCode: "10", taxName: "IVA",
+          rate: 15, taxableBase: base, taxAmount: vat }] } };
+    }
+    return {
+      id: "invoice",
+      status: "Authorized",
+      emissionType: "Physical",
+      totalWithoutTaxes: 0,
+      taxSummary: [],
+      payments: [],
+      lines: [],
+    };
   });
 });
 afterEach(() => {
@@ -110,9 +145,10 @@ describe("POS hardening: real hook, mocked transport only", () => {
   it.each([[1,[1]],[5,[2,4]],[30,[3,15,27]]])("keeps %i rows blocked until every invalid row is corrected", async (count, invalid) => {
     const {result} = await setup();
     await act(async () => { for(let i=1;i<=count;i++) await result.current.addLineWithItem(item(String(i))); });
+    act(() => result.current.form.setValue("customerId","customer"));
+    await waitFor(() => expect(result.current.summary.status).toBe("ready"));
     act(() => {
-      result.current.form.setValue("customerId","customer");
-      result.current.form.setValue("payments",[{_key:1,paymentMethodId:"cash",amount:result.current.summary.total}]);
+      result.current.form.setValue("payments",[{_key:1,paymentMethodId:"cash",amount:result.current.summary.total ?? 0}]);
       result.current.setCashReceivedInput("100000");
       for(const number of invalid) result.current.updateLine(result.current.lines[number-1]._key,"quantity",101);
     });
@@ -121,18 +157,23 @@ describe("POS hardening: real hook, mocked transport only", () => {
     act(() => result.current.openIssueFlow());
     expect(result.current.issuePhase).toBe("idle");
     await act(async () => { await result.current.confirmIssue(); });
-    expect(vi.mocked(apiPost)).not.toHaveBeenCalled();
+    // Solo el cálculo oficial (ADR-053) llega al servidor; ni guardado ni emisión.
+    expect(vi.mocked(apiPost).mock.calls.filter(([url]) => url !== "/api/v1/sales/calculate")).toHaveLength(0);
     for (let index=0; index<invalid.length; index++) {
       act(() => result.current.updateLine(result.current.lines[invalid[index]-1]._key,"quantity",1));
       expect(new Set(result.current.lineIssues.map(issue=>issue.key)).size).toBe(invalid.length-index-1);
-      expect(result.current.canEmit).toBe(index===invalid.length-1);
+      if (index < invalid.length-1) expect(result.current.canEmit).toBe(false);
     }
+    await waitFor(() => expect(result.current.canEmit).toBe(true));
   });
   it("routes server stock errors inline instead of showing a ready footer and global banner", async () => {
     const {result}=await setup();
     await act(async () => { await result.current.addLineWithItem(item("A")); });
     act(()=> {result.current.form.setValue("customerId","customer");result.current.form.setValue("payments",[{_key:1,paymentMethodId:"cash",amount:11.5}]);result.current.setCashReceivedInput("20");});
-    vi.mocked(apiPost).mockImplementation(async (url) => {
+    await waitFor(() => expect(result.current.canEmit).toBe(true));
+    const serverCalculation = vi.mocked(apiPost).getMockImplementation()!;
+    vi.mocked(apiPost).mockImplementation(async (url, body) => {
+      if(url === "/api/v1/sales/calculate") return serverCalculation(url, body);
       if(url.endsWith("/authorize")) throw {isAxiosError:true,response:{status:422,data:{data:{errors:["L\u00ednea 'A \u2014 A': stock insuficiente en la bodega seleccionada (disponible: 0, solicitado: 1)."]}}}};
       return {id:"invoice",status:"Draft",payments:[],lines:[],emissionType:"Physical"};
     });
@@ -146,7 +187,7 @@ describe("POS hardening: real hook, mocked transport only", () => {
     expect(result.current.emitBlockers[0].source).toBe("lines");
     act(()=> result.current.updateLine(result.current.lines[0]._key,"quantity",0.5));
     expect(result.current.lineIssues).toEqual([]);
-    expect(result.current.canEmit).toBe(true);
+    await waitFor(() => expect(result.current.canEmit).toBe(true));
   });
   it("a document error also blocks readiness and clears after changing its input", async () => {
     const {result}=await setup();
@@ -157,7 +198,7 @@ describe("POS hardening: real hook, mocked transport only", () => {
     expect(result.current.emitBlockers.some(blocker=>blocker.source==="document")).toBe(true);
     act(()=> result.current.form.setValue("customerId","other"));
     expect(result.current.saveError).toBeNull();
-    expect(result.current.canEmit).toBe(true);
+    await waitFor(() => expect(result.current.canEmit).toBe(true));
   });
 
   it("does not restore a pending product after clearing the sale", async () => {
@@ -192,10 +233,47 @@ describe("POS hardening: real hook, mocked transport only", () => {
         priceListName: "",
         discountDescription: null,
         priceListId: null,
+        packagingLevelId: null,
+        presentationUnitPrice: 10,
       });
       await pending;
     });
     expect(result.current.lines).toEqual([]);
+  });
+
+  it("blocks emission during presentation pricing and discards a response after manual editing", async () => {
+    const { result } = await setup();
+    await act(async () => { await result.current.addLineWithItem(item("A")); });
+    const key = result.current.lines[0]._key;
+    let resolve!: (value: Awaited<ReturnType<typeof salesItemPricingService.get>>) => void;
+    vi.spyOn(salesItemPricingService, "get").mockReturnValueOnce(new Promise((done) => { resolve = done; }));
+    let pending!: Promise<void>;
+    act(() => { pending = result.current.onUpdateLinePresentation(key, ""); });
+    expect(result.current.fieldDisabled).toBe(true);
+    expect(result.current.canEmit).toBe(false);
+    await act(async () => { await result.current.confirmIssue(); });
+    expect(vi.mocked(apiPost).mock.calls.filter(([url]) => url !== "/api/v1/sales/calculate")).toHaveLength(0);
+    act(() => result.current.updateLine(key, "unitPrice", 7));
+    await act(async () => {
+      resolve({ unitPrice: 99, presentationUnitPrice: 99 } as Awaited<ReturnType<typeof salesItemPricingService.get>>);
+      await pending;
+    });
+    expect(result.current.lines[0].unitPrice).toBe(7);
+    expect(result.current.fieldDisabled).toBe(false);
+  });
+
+  it("sends the line presentation for customer repricing and locks prices until it resolves", async () => {
+    const { result } = await setup();
+    await act(async () => { await result.current.addLineWithItem(item("A")); });
+    act(() => result.current.form.setValue("lines.0.packagingLevelId", "box"));
+    let resolve!: (value: Awaited<ReturnType<typeof salesRepricingPreviewService.preview>>) => void;
+    const preview = vi.spyOn(salesRepricingPreviewService, "preview")
+      .mockReturnValueOnce(new Promise((done) => { resolve = done; }));
+    act(() => result.current.handleCustomerChange({ id: "new-customer" } as never));
+    expect(preview).toHaveBeenCalledWith(expect.objectContaining({ lines: [{ itemId: "A", packagingLevelId: "box" }] }));
+    expect(result.current.fieldDisabled).toBe(true);
+    await act(async () => { resolve([]); });
+    await waitFor(() => expect(result.current.fieldDisabled).toBe(false));
   });
   it("uses distinct row keys for concurrent product additions", async () => {
     const { result } = await setup();
@@ -223,12 +301,12 @@ describe("POS hardening: real hook, mocked transport only", () => {
     expect(result.current.lines[0]._stockQty).toBeUndefined();
     expect(result.current.lines[0]._stockWarehouse).toBeUndefined();
     const rows: ItemWarehouseAvailabilityDto[] = [
-      { warehouseId: "wh-1", warehouseName: "Principal", canSell: true, reserved: 0, available: 5 },
-      { warehouseId: "wh-2", warehouseName: "Alterna", canSell: true, reserved: 0, available: 20 },
+      { warehouseId: "wh-1", warehouseName: "Principal", canSell: true, reserved: "0", available: "5" },
+      { warehouseId: "wh-2", warehouseName: "Alterna", canSell: true, reserved: "0", available: "20" },
     ];
     await act(async () => { resolveB(rows); });
     await act(async () => { resolveA(rows); });
-    expect(result.current.lines[0]).toMatchObject({ warehouseId: "wh-2", _stockQty: 20, _stockWarehouse: "Alterna" });
+    expect(result.current.lines[0]).toMatchObject({ warehouseId: "wh-2", _stockQty: "20", _stockWarehouse: "Alterna" });
   });
 
   // F1-B paridad: un borrador reabierto (directo o desde pedido) muestra las existencias actuales
@@ -239,7 +317,7 @@ describe("POS hardening: real hook, mocked transport only", () => {
       customerIdentificationType: "04", customerEmail: null, customerAddress: null,
       issueDate: "2026-11-28", dueDate: null, notes: null, paymentTermId: null, docTypeCode: "01",
       sriPaymentMethodCode: "01", payments: [], paymentSchedule: [], isPaymentScheduleManual: false,
-      pricingTraceabilityVersion: 1,
+      pricingTraceabilityVersion: 1, totalWithoutTaxes: 0, taxSummary: [],
       lines: [
         { itemId: "beer", warehouseId: "wh-1", description: "PILSENER", quantity: 2, unitPrice: 2.4348,
           vatCode: "10", discountPct: 0, iceCode: null, notes: null, packagingLevelId: null, uomCode: "19",
@@ -258,12 +336,12 @@ describe("POS hardening: real hook, mocked transport only", () => {
     const { result } = await setup();
     vi.spyOn(salesService, "getById").mockResolvedValue(savedInvoice("Draft"));
     const stock = vi.spyOn(stockLookupFacade, "getWarehouseAvailability").mockResolvedValue([
-      { warehouseId: "wh-1", warehouseName: "Bodega Principal", canSell: true, reserved: 0, available: 10 },
+      { warehouseId: "wh-1", warehouseName: "Bodega Principal", canSell: true, reserved: "0", available: "10" },
     ]);
 
     await act(async () => { await result.current.loadForEdit("inv-1"); });
 
-    await waitFor(() => expect(result.current.lines[0]._stockQty).toBe(10));
+    await waitFor(() => expect(result.current.lines[0]._stockQty).toBe("10"));
     expect(stock).toHaveBeenCalledTimes(1);
     expect(stock).toHaveBeenCalledWith("beer");
     expect(result.current.lines[0]).toMatchObject({ _stockWarehouse: "Bodega Principal", unitPrice: 2.4348 });
@@ -272,14 +350,14 @@ describe("POS hardening: real hook, mocked transport only", () => {
   });
 
   it.each([
-    ["sin disponible y sin permiso de venta: advierte y bloquea como una captura", 0, false, true],
-    ["sin disponible pero vendible sin stock: no bloquea", 0, true, false],
-    ["con disponible insuficiente y política desconocida: decide el backend", 1, true, false],
+    ["sin disponible y sin permiso de venta: advierte y bloquea como una captura", "0", false, true],
+    ["sin disponible pero vendible sin stock: no bloquea", "0", true, false],
+    ["con disponible insuficiente y política desconocida: decide el backend", "1", true, false],
   ])("al reabrir, %s", async (_label, available, canSell, blocked) => {
     const { result } = await setup();
     vi.spyOn(salesService, "getById").mockResolvedValue(savedInvoice("Draft"));
     vi.spyOn(stockLookupFacade, "getWarehouseAvailability").mockResolvedValue([
-      { warehouseId: "wh-1", warehouseName: "Bodega Principal", canSell, reserved: 0, available },
+      { warehouseId: "wh-1", warehouseName: "Bodega Principal", canSell, reserved: "0", available },
     ]);
 
     await act(async () => { await result.current.loadForEdit("inv-1"); });
@@ -309,10 +387,10 @@ describe("POS hardening: real hook, mocked transport only", () => {
       .mockImplementationOnce(() => new Promise((done) => { resolve = done; }));
     act(() => { result.current.handleWarehouseChange("wh-1"); });
     act(() => { result.current.onUpdateLineWarehouse(result.current.lines[0]._key, "wh-2", {
-      warehouseId: "wh-2", warehouseName: "Alterna", canSell: true, reserved: 0, available: 20,
+      warehouseId: "wh-2", warehouseName: "Alterna", canSell: true, reserved: "0", available: "20",
     }); });
-    await act(async () => { resolve([{ warehouseId: "wh-1", warehouseName: "Principal", canSell: true, reserved: 0, available: 5 }]); });
-    expect(result.current.lines[0]).toMatchObject({ warehouseId: "wh-2", _stockQty: 20, _stockWarehouse: "Alterna" });
+    await act(async () => { resolve([{ warehouseId: "wh-1", warehouseName: "Principal", canSell: true, reserved: "0", available: "5" }]); });
+    expect(result.current.lines[0]).toMatchObject({ warehouseId: "wh-2", _stockQty: "20", _stockWarehouse: "Alterna" });
   });
 
   it("merges rescan, edits quantity/discount/net price, changes warehouse and clears", async () => {
@@ -326,21 +404,22 @@ describe("POS hardening: real hook, mocked transport only", () => {
     const key = result.current.lines[0]._key;
     act(() => result.current.updateLine(key, "quantity", 3));
     act(() => result.current.updateLine(key, "discountPct", 10));
+    await waitFor(() => expect(result.current.summary.status).toBe("ready"));
     expect(result.current.summary.subtotal).toBe(30);
     expect(result.current.summary.netSubtotal).toBe(27);
     expect(result.current.summary.vat).toBe(4.05);
     expect(result.current.summary.total).toBe(31.05);
     act(() => result.current.updateLine(key, "invoicedUnitPrice", 8));
     expect(result.current.lines[0].quantity).toBe(3);
-    expect(result.current.summary.netSubtotal).toBe(24);
+    await waitFor(() => expect(result.current.summary.netSubtotal).toBe(24));
     expect(result.current.summary.vat).toBe(3.6);
     expect(result.current.summary.total).toBe(27.6);
     act(() =>
       result.current.onUpdateLineWarehouse(key, "wh-2", {
         warehouseId: "wh-2",
         warehouseName: "Alterna",
-        available: 50,
-        reserved: 0,
+        available: "50",
+        reserved: "0",
         canSell: true,
       }),
     );
@@ -356,13 +435,14 @@ describe("POS hardening: real hook, mocked transport only", () => {
     await act(async () => {
       await result.current.addLineWithItem(item("A"));
     });
+    act(() => result.current.form.setValue("customerId", "customer"));
+    await waitFor(() => expect(result.current.summary.status).toBe("ready"));
     act(() => {
-      result.current.form.setValue("customerId", "customer");
       result.current.form.setValue("payments", [
         {
           _key: 1,
           paymentMethodId: "cash",
-          amount: result.current.summary.total,
+          amount: result.current.summary.total ?? 0,
         },
       ]);
       result.current.setCashReceivedInput("20");

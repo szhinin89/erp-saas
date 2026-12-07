@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { LoadingState, NoAccessPage } from "../../../../components/PageShell";
 import { ZHPageNotice } from "../../../../components/zh/ZHPageNotice";
 import { ZHBtn, ZHField, ZHGrid } from "../../../../components/zh/ZHForm";
+import { ZHInfoRow } from "../../../../components/zh/ZHInfoRow";
 import { ZhNumberInput, ZhDecimalInput } from "../../../../components/zh/inputs";
 import { useI18n } from "../../../../i18n/i18n";
 import { useAsync } from "../../../../hooks/useAsync";
@@ -23,6 +24,7 @@ import "./operational-readiness.css";
 import {
   assertPrecisionMetadata,
   buildPrecisionPolicySchema,
+  combinedLimitSum,
   type PrecisionPolicyFormValues,
 } from "../schemas/precisionPolicySchema";
 
@@ -234,7 +236,13 @@ function PrecisionPolicyForm({
                       className="cfg-precision-profile"
                     >
                       <strong>{t(PROFILE_TITLES[id])}</strong>
-                      <span className="zh-text-muted cfg-precision-profile__summary">
+                      <span
+                        className={
+                          active
+                            ? "cfg-precision-profile__summary"
+                            : "zh-text-muted cfg-precision-profile__summary"
+                        }
+                      >
                         {profileSummary(id, profiles, t)}
                       </span>
                     </ZHBtn>
@@ -242,6 +250,19 @@ function PrecisionPolicyForm({
                 })}
               </ZHGrid>
             </div>
+
+            {metadata.combinedLimits.map((limit) => {
+              const sum = combinedLimitSum(limit, watch());
+              return (
+                <p
+                  key={limit.key}
+                  className="zh-text-muted zh-mb-16"
+                  data-testid={`precision-combined-limit-${limit.key}`}
+                >
+                  {t(`settings.company.precision.combinedLimit.${limit.key}`, { value: limit.max, sum })}
+                </p>
+              );
+            })}
 
             {!readOnly && profileType !== "Custom" && (
               <p className="zh-text-muted zh-mb-16" data-testid="precision-custom-hint">
@@ -301,12 +322,22 @@ function PrecisionPolicyForm({
         ))}
 
         <div className="pg-section" data-testid="precision-fiscal-block">
+          <div className="pg-section-header">
+            <div className="pg-section-header-left">
+              <span className="material-symbols-outlined pg-section-icon">lock</span>
+              <p className="pg-section-label">{t("settings.company.precision.fiscal.title")}</p>
+            </div>
+          </div>
           <div className="pg-section-body">
-            <ZHPageNotice
-              variant="info"
-              message={t("settings.company.precision.fiscal.title")}
-              detail={t("settings.company.precision.fiscal.body")}
-            />
+            <p className="zh-text-muted zh-mb-16">{t("settings.company.precision.fiscal.body")}</p>
+            {SYSTEM_PRECISION_ROWS.map(({ key, field }) => (
+              <ZHInfoRow
+                key={key}
+                data-testid={`precision-system-${key}`}
+                label={t(`settings.company.precision.system.${key}`)}
+                value={t("settings.company.precision.system.decimals", { value: policy[field] })}
+              />
+            ))}
           </div>
         </div>
 
@@ -338,6 +369,16 @@ function PrecisionPolicyForm({
     </>
   );
 }
+
+/** Precisiones internas del sistema (no editables): cada valor sale de su campo publicado por backend. */
+const SYSTEM_PRECISION_ROWS = [
+  { key: "exact", field: "exactAmountDecimals" },
+  { key: "baseQuantity", field: "baseQuantityDecimals" },
+  { key: "money", field: "moneyDecimals" },
+  { key: "tax", field: "taxDecimals" },
+  { key: "fiscalPercentage", field: "fiscalPercentageDecimals" },
+  { key: "accounting", field: "accountingDecimals" },
+] as const satisfies readonly { key: string; field: keyof PrecisionPolicy }[];
 
 function toFormValues(cfg: PrecisionPolicy): PrecisionPolicyFormValues {
   return {

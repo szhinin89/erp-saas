@@ -512,3 +512,19 @@ describe("ZHMoneyValue — modificadores de signo (ZH-DS-ERP-PATTERNS-01)", () =
     expect(root(empty.container).className).not.toMatch(/--(zero|negative)/);
   });
 });
+
+describe("ZHMoneyValue — semántica exacta (ADR-053 §20)", () => {
+  it.each([
+    [0.36522, "0.36522"],
+    [0.06522, "0.06522"],
+    [5.6, "5.60"],
+  ])("exactAmount %s → %s: sin redondeo monetario ni relleno", (value, expected) => {
+    render(<ZHMoneyValue precision="exactAmount" value={value} />);
+    expect(document.querySelector(".zh-money-value__amount")?.textContent).toBe(expected);
+  });
+
+  it("money sigue redondeando a su escala", () => {
+    render(<ZHMoneyValue precision="money" value={0.36522} />);
+    expect(document.querySelector(".zh-money-value__amount")?.textContent).toBe("0.37");
+  });
+});

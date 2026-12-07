@@ -251,7 +251,7 @@ public sealed class PurchaseExpenseReprocessAfterCancelConstraintsTests : IAsync
     )
     {
         var inv = BuildDraftInvoice(ctx, invoiceNumber, accessKey);
-        inv.Confirm(_userId);
+        inv.Confirm(_userId, PurchaseConfirmationTestScope.AllLineItems(inv));
         return inv;
     }
 

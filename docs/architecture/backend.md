@@ -4,6 +4,18 @@ Contabilidad: [accounting.md](./accounting.md).
 
 Canónico para .NET 10 / Clean Architecture. Catálogo PR B-xx: [PR-RULES-CATALOG.md](./pr-rules-catalog.md). Seguridad tenant: [SECURITY.md](./security.md).
 
+## Cuentas por pagar — saldo pendiente vigente
+
+`AccountsPayableInstallment.OutstandingAmount` representa el saldo pendiente vigente: una cuota
+`Cancelled` devuelve cero; las cuotas activas restan de `Amount` los pagos, retenciones y créditos
+aplicados. `AccountsPayable.OutstandingAmount` suma exclusivamente los getters de sus cuotas;
+no existe un acumulador persistido de cabecera. Anular conserva los importes originales, aplicaciones,
+identificadores y vencimientos, y marca cabecera y cuotas `Cancelled`; no simula un pago.
+Listado y detalle exponen ese saldo, incluso al consultar anuladas. Las consultas SQL/LINQ que
+proyectan la fórmula respetan también el estado de la cuota. Cartera pendiente/vencida y selectores
+operativos excluyen obligaciones anuladas; pagos y créditos siguen rechazándolas en servidor.
+Este contrato no modifica CxC ni la reversión de asientos publicados ([Contabilidad](accounting.md)).
+
 ---
 
 ## Capas (dependencias solo hacia abajo)

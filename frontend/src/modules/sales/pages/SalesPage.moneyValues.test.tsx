@@ -100,6 +100,8 @@ function buildInvoice(overrides: Partial<SalesInvoiceDto> = {}): SalesInvoiceDto
     totalVat: 15,
     totalTax: 15,
     grandTotal: 115,
+    totalWithoutTaxes: 100,
+    taxSummary: [],
     payments: [],
     lines: [],
     paymentSchedule: [],
@@ -203,6 +205,8 @@ function buildCtx(
       taxBreakdown: [],
     },
     grandTotal: 115,
+    totalWithoutTaxes: 100,
+    taxSummary: [],
     totalDiscount: 0,
     taxBreakdown: [],
     isElectronic: true,
@@ -415,13 +419,15 @@ describe("SalesPage — valores monetarios read-only migrados a ZHMoneyValue (SA
   // se falsea como si se hubiera cobrado el total exacto); cuando la diferencia contra el total
   // cae dentro de la tolerancia de settlement de la empresa (CompanyPrecisionPolicy — 0.01 en el
   // fixture de tests), se aclara con una nota corta.
-  it("muestra la nota de tolerancia cuando el pago difiere del total dentro de la tolerancia de settlement", () => {
+  it("una factura anterior autorizada con diferencia la muestra tal cual, sin presentarla como saldada", () => {
     useSalesPageMock.mockReturnValue(
       buildCtx({
         readOnly: true,
         grandTotal: 4.0,
         editing: buildInvoice({
           grandTotal: 4.0,
+          totalWithoutTaxes: 90,
+          taxSummary: [],
           payments: [
             {
               id: "p1",
@@ -448,7 +454,7 @@ describe("SalesPage — valores monetarios read-only migrados a ZHMoneyValue (SA
 
     const note = container.querySelector(".sales-payment-tolerance-note");
     expect(note?.textContent).toBe(
-      "Diferencia $0.01 dentro de tolerancia — saldada",
+      "Diferencia de $0.01 entre los cobros y el total de la factura",
     );
   });
 
@@ -459,6 +465,8 @@ describe("SalesPage — valores monetarios read-only migrados a ZHMoneyValue (SA
         grandTotal: 4.0,
         editing: buildInvoice({
           grandTotal: 4.0,
+          totalWithoutTaxes: 90,
+          taxSummary: [],
           payments: [
             {
               id: "p1",
@@ -508,8 +516,12 @@ describe("SalesPage — valores monetarios read-only migrados a ZHMoneyValue (SA
           netSubtotal: 100,
           vat: 15,
           ice: 0,
+          irbpnr: 0,
           total: 115,
           taxBreakdown: [],
+          status: "ready",
+          error: null,
+          lines: [],
         },
       }),
     );
@@ -525,6 +537,29 @@ describe("SalesPage — valores monetarios read-only migrados a ZHMoneyValue (SA
       ".sales-result__highlight-amount .zh-money-value",
     );
     expect(pendingAmount?.textContent).toBe("$65.00");
+  });
+
+  it("ADR-053 — factura 010: el resumen de impuestos muestra ICE e IRBPNR", () => {
+    useSalesPageMock.mockReturnValue(
+      buildCtx({
+        grandTotal: 7.65,
+        summary: {
+          subtotal: 6, discount: 0, netSubtotal: 6, vat: 0.99, ice: 0.6, irbpnr: 0.06, total: 7.65,
+          taxBreakdown: [], status: "ready", error: null, lines: [],
+        },
+      }),
+    );
+    const { container } = renderSalesPage();
+    const summary = container.querySelector(".sales-tax-summary");
+    const values = Array.from(summary?.querySelectorAll(".zh-money-value") ?? []).map((el) => el.textContent);
+    expect(values).toEqual(["$6.00", "$0.99", "$0.60", "$0.06"]);
+    expect(summary?.textContent).toContain("IRBPNR");
+  });
+
+  it("ADR-053 — sin IRBPNR el resumen de impuestos no lo muestra", () => {
+    useSalesPageMock.mockReturnValue(buildCtx());
+    const { container } = renderSalesPage();
+    expect(container.querySelector(".sales-tax-summary")?.textContent).not.toContain("IRBPNR");
   });
 
   it("el input editable de efectivo recibido sigue siendo un <input> nativo, no ZHMoneyValue", () => {

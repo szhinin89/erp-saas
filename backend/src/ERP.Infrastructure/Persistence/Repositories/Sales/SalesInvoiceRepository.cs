@@ -109,7 +109,10 @@ public sealed class SalesInvoiceRepository : ISalesInvoiceRepository
             .ThenByDescending(x => x.CreatedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
+            // ADR-053: los totales de un borrador se proyectan desde las filas de impuestos de sus
+            // líneas; sin ellas la invariante de IVA falla (HTTP 500 del historial).
             .Include(x => x.Lines)
+                .ThenInclude(l => l.Taxes)
             .ToListAsync(ct);
 
         return (items, total);
@@ -243,6 +246,7 @@ public sealed class SalesInvoiceRepository : ISalesInvoiceRepository
             .OrderBy(x => x.IssueDate)
             .ThenBy(x => x.CreatedAt)
             .Include(x => x.Lines)
+                .ThenInclude(l => l.Taxes)
             .AsNoTracking()
             .ToListAsync(ct);
 

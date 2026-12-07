@@ -38,6 +38,14 @@ public sealed record EffectivePrecisionPolicyDto(
 {
     // Escala interna fija de asignaciones; distinta del costo unitario configurable.
     public int CostAllocationDecimals => ERP.Domain.Common.FiscalPrecision.UnitCost;
+
+    // ADR-053 §20 — escala fija de los importes exactos de línea de venta (cálculo, no presentación
+    // monetaria); el frontend la usa como máximo de la semántica "exactAmount".
+    public int ExactAmountDecimals => ERP.Domain.Common.FiscalPrecision.ExactAmount;
+
+    // ADR-053 §21 — escala fija de las cantidades en unidad base (cantidad × factor, exacta); el
+    // frontend la usa como máximo de la semántica "baseQuantity".
+    public int BaseQuantityDecimals => ERP.Domain.Common.BaseUnitQuantity.Decimals;
 }
 
 /// <summary>Payload de entrada para actualizar la policy. ProfileType Standard/HighPrecision ignora los campos individuales.</summary>
@@ -71,8 +79,15 @@ public sealed record PrecisionProfileMetadataDto(
     IReadOnlyDictionary<string, decimal> Values
 );
 
-/// <summary>Definiciones + perfiles predefinidos — metadata estática, igual para todas las empresas.</summary>
+/// <summary>
+/// ADR-053 §20 — límite conjunto: la suma de <paramref name="Keys"/> no puede superar
+/// <paramref name="Max"/> (<c>PrecisionPolicyDefinitions.CombinedLimits</c>).
+/// </summary>
+public sealed record PrecisionCombinedLimitMetadataDto(string Key, IReadOnlyList<string> Keys, int Max);
+
+/// <summary>Definiciones, perfiles predefinidos y límites conjuntos — metadata estática, igual para todas las empresas.</summary>
 public sealed record PrecisionPolicyMetadataDto(
     IReadOnlyList<PrecisionFieldMetadataDto> Fields,
-    IReadOnlyList<PrecisionProfileMetadataDto> Profiles
+    IReadOnlyList<PrecisionProfileMetadataDto> Profiles,
+    IReadOnlyList<PrecisionCombinedLimitMetadataDto> CombinedLimits
 );

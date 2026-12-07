@@ -44,12 +44,13 @@ describe("purchaseXmlBreakdown", () => {
 
   it("replaces the promotional row in place and keeps the rest of the purchase untouched", () => {
     const lines = [manual, promo()];
-    const next = replaceBreakdownRows(lines, xml.purchaseReceptionLineId, balanced(), 10, 6);
+    const next = replaceBreakdownRows(lines, xml.purchaseReceptionLineId, balanced(), 10);
     expect(next).toHaveLength(3);
     expect(next[0]).toBe(manual);
     expect(next.slice(1).map(l => [l._key, l.itemId, l.xmlSupplierCode, l.quantityInBaseUom])).toEqual([
-      [10, "item-a", "13563", 2],
-      [11, "item-b", "13563", 1],
+      // ADR-053 §21 — la cantidad base la deriva el servidor (sin conversión en el cliente).
+      [10, "item-a", "13563", undefined],
+      [11, "item-b", "13563", undefined],
     ]);
     expect(hasInvalidBreakdown(next)).toBe(false);
   });
@@ -57,23 +58,23 @@ describe("purchaseXmlBreakdown", () => {
   it("keeps the form unchanged when the split does not reconcile", () => {
     const lines = [promo()];
     const unbalanced = balanced().map((l, i) => (i === 0 ? { ...l, xmlAllocation: { ...l.xmlAllocation!, subtotal: 1 } } : l));
-    expect(replaceBreakdownRows(lines, xml.purchaseReceptionLineId, unbalanced, 10, 6)).toBe(lines);
+    expect(replaceBreakdownRows(lines, xml.purchaseReceptionLineId, unbalanced, 10)).toBe(lines);
   });
 
   it("components are new lines: no saved id or distributed costs are carried over", () => {
     const components = balanced().map(l => ({ ...l, lineId: "saved-line", freightAllocated: 1 }));
-    const next = replaceBreakdownRows([promo()], xml.purchaseReceptionLineId, components, 10, 6);
+    const next = replaceBreakdownRows([promo()], xml.purchaseReceptionLineId, components, 10);
     expect(next.map(l => [l.lineId, l.freightAllocated])).toEqual([[undefined, undefined], [undefined, undefined]]);
   });
 
   it("re-splitting replaces the previous components of the same origin", () => {
-    const first = replaceBreakdownRows([promo()], xml.purchaseReceptionLineId, balanced(), 10, 6);
-    const again = replaceBreakdownRows(first, xml.purchaseReceptionLineId, balanced().reverse(), 20, 6);
+    const first = replaceBreakdownRows([promo()], xml.purchaseReceptionLineId, balanced(), 10);
+    const again = replaceBreakdownRows(first, xml.purchaseReceptionLineId, balanced().reverse(), 20);
     expect(again.map(l => [l._key, l.itemId])).toEqual([[20, "item-b"], [21, "item-a"]]);
   });
 
   it("flags a tampered group so the form cannot be saved", () => {
-    const next = replaceBreakdownRows([promo()], xml.purchaseReceptionLineId, balanced(), 10, 6);
+    const next = replaceBreakdownRows([promo()], xml.purchaseReceptionLineId, balanced(), 10);
     const tampered = next.map((l, i) => i === 0 ? { ...l, xmlAllocation: { ...l.xmlAllocation!, subtotal: 9 } } : l);
     expect(hasInvalidBreakdown(tampered)).toBe(true);
   });

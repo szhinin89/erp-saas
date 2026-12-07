@@ -1,5 +1,4 @@
 import { xmlEvidenceFromDraftLine } from "./purchaseXmlEvidence";
-import { roundToDecimals } from "../../../lib/sanitizers";
 import Decimal from "decimal.js";
 import type { PurchaseLineDto } from "../api/purchaseService";
 import type { PurchaseLineFormValues } from "../schemas/purchaseInvoiceSchema";
@@ -80,8 +79,7 @@ export function breakdownBalance(source: Line, components: Line[]) {
 }
 
 /** Replace the whole origin group at its existing position; never keep the promotion row. */
-export function replaceBreakdownRows(lines: Line[], sourceId: string, components: Line[], nextKey: number,
-  quantityDecimals: number): Line[] {
+export function replaceBreakdownRows(lines: Line[], sourceId: string, components: Line[], nextKey: number): Line[] {
   const first = lines.findIndex(l => l.purchaseReceptionLineId === sourceId);
   if (first < 0) return lines;
   const source = lines[first];
@@ -90,7 +88,7 @@ export function replaceBreakdownRows(lines: Line[], sourceId: string, components
   // distribución no se desglosa hasta editarla o retirarla).
   const replacement = components.map((c, i) => ({ ...xmlEvidenceFromDraftLine(source.xmlSource!), ...c, _key: nextKey + i,
     lineId: undefined, freightAllocated: undefined, otherCostsAllocated: undefined,
-    xmlSource: source.xmlSource, quantityInBaseUom: roundToDecimals(c.quantity * (c.conversionFactor ?? 1), quantityDecimals) }));
+    xmlSource: source.xmlSource, quantityInBaseUom: undefined }));
   return lines.flatMap((l, index) => {
     if (index === first) return replacement;
     return l.purchaseReceptionLineId === sourceId ? [] : [l];

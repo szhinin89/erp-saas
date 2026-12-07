@@ -11,6 +11,26 @@ namespace ERP.Application.Modules.Sales.Services;
 internal static class SalesLineCommercialRules
 {
     /// <summary>
+    /// ADR-053 §21 — precio unitario de una presentación: el precio por unidad base que resolvió la
+    /// autoridad de precios (<c>IPricingResolver</c>) × la cantidad base de la presentación, a la escala
+    /// con la que se persiste el precio de venta (<c>salesUnitPriceDecimals</c>). Única fórmula: la usan
+    /// el precio del ítem, la re-tarificación por cambio de cliente y el precio de lista de las líneas.
+    /// Para un precio acordado de pedido, el divisor es el factor de su presentación de origen;
+    /// se redondea solo el resultado de precio × factor destino ÷ factor origen.
+    /// </summary>
+    public static decimal PresentationUnitPrice(
+        decimal baseUnitPrice,
+        decimal conversionFactor,
+        int salesUnitPriceDecimals,
+        decimal sourceConversionFactor = 1m
+    ) =>
+        Math.Round(
+            baseUnitPrice * conversionFactor / sourceConversionFactor,
+            salesUnitPriceDecimals,
+            MidpointRounding.AwayFromZero
+        );
+
+    /// <summary>
     /// POS-DISCOUNT-RULES-01 (sales.pos.allow_manual_discount / max_discount_percent):
     /// <paramref name="discountPct"/> es siempre un descuento MANUAL de línea — un descuento por
     /// lista de precios/promoción ya viene reflejado en el precio unitario (precio ya resuelto más

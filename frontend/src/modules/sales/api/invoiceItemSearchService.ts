@@ -1,4 +1,5 @@
 import { apiGet } from "../../lib/apiEnvelope";
+import type { DecimalText } from "../../../lib/sanitizers";
 
 const BASE = "/api/v1/sales";
 
@@ -24,7 +25,7 @@ export interface InvoiceItemSearchResultDto {
   participatesInInventory: boolean;
   stockControlEnabled?: boolean;
   warehouseName: string | null;
-  availableStock: number | null;
+  availableStock: DecimalText | null;
   averageCost: number | null;
   salePriceWithoutTax: number | null;
   finalSalePrice: number | null;

@@ -40,6 +40,16 @@ export type PrecisionPolicy = {
   packagingWeightDecimals: number;
   /** Escala interna fija de asignaciones, publicada por backend. */
   costAllocationDecimals: number;
+  /**
+   * ADR-053 §20 — escala FIJA de los importes exactos de línea de venta (FiscalPrecision.ExactAmount
+   * → numeric(28,20)), publicada por backend. Es la escala de cálculo, no la de presentación monetaria.
+   */
+  exactAmountDecimals: number;
+  /**
+   * ADR-053 §21 — escala FIJA de las cantidades en unidad base (cantidad × factor exacto,
+   * BaseUnitQuantity → numeric(28,16)), publicada por backend. Es un máximo, no una escala fija.
+   */
+  baseQuantityDecimals: number;
 };
 
 /**
@@ -63,7 +73,9 @@ export type PrecisionKind =
   | "warehouseCapacity"
   | "creditInstallmentPercentage"
   | "packagingWeight"
-  | "costAllocation";
+  | "costAllocation"
+  | "exactAmount"
+  | "baseQuantity";
 
 /** Campos de la policy que expresan una cantidad de decimales. */
 export type PrecisionDecimalsField = Extract<keyof PrecisionPolicy, `${string}Decimals`>;
@@ -89,7 +101,36 @@ export const PRECISION_FIELD_BY_KIND = {
   creditInstallmentPercentage: "creditInstallmentPercentageDecimals",
   packagingWeight: "packagingWeightDecimals",
   costAllocation: "costAllocationDecimals",
+  exactAmount: "exactAmountDecimals",
+  baseQuantity: "baseQuantityDecimals",
 } as const satisfies Readonly<Record<PrecisionKind, PrecisionDecimalsField>>;
+
+/**
+ * ADR-053 §20 — semánticas de precisión EXACTA: su escala (`PRECISION_FIELD_BY_KIND`) es un máximo,
+ * no una escala fija. El valor se presenta con sus decimales significativos, sin redondear a la
+ * escala monetaria ni rellenar con ceros, y como mínimo con la escala indicada aquí.
+ */
+export const EXACT_PRECISION_MINIMUM_FIELD = {
+  exactAmount: "moneyDecimals",
+  baseQuantity: "quantityDecimals",
+} as const satisfies Readonly<Partial<Record<PrecisionKind, PrecisionDecimalsField>>>;
+
+/**
+ * Decimales mínimos de presentación de `kind`: los de su escala, salvo en las semánticas exactas,
+ * cuyo mínimo es el campo de `EXACT_PRECISION_MINIMUM_FIELD`. Mismas reglas fail-closed.
+ */
+export function resolvePrecisionMinimumDecimals(
+  policy: Readonly<Pick<PrecisionPolicy, PrecisionDecimalsField>>,
+  kind: PrecisionKind,
+): number {
+  const field = (EXACT_PRECISION_MINIMUM_FIELD as Partial<Record<PrecisionKind, PrecisionDecimalsField>>)[kind];
+  if (field === undefined) return resolvePrecisionDecimals(policy, kind);
+  const decimals = policy[field];
+  if (!Number.isInteger(decimals)) {
+    throw new TypeError(`La política de precisión no define un entero válido para el mínimo de "${kind}" (${field}).`);
+  }
+  return decimals;
+}
 
 /**
  * Decimales que la policy de la empresa define para `kind`. Puro: no lee caché/API/React, no
@@ -122,9 +163,17 @@ export type PrecisionProfileMetadata = {
   values: Record<string, number>;
 };
 
+/** ADR-053 §20 — límite conjunto: la suma de `keys` no puede superar `max` (definido solo en backend). */
+export type PrecisionCombinedLimitMetadata = {
+  key: string;
+  keys: string[];
+  max: number;
+};
+
 export type PrecisionPolicyMetadata = {
   fields: PrecisionFieldMetadata[];
   profiles: PrecisionProfileMetadata[];
+  combinedLimits: PrecisionCombinedLimitMetadata[];
 };
 
 export class PrecisionPolicyNotLoadedError extends Error {
@@ -247,6 +296,8 @@ export type UpdatePrecisionPolicyInput = Omit<
   | "creditInstallmentPercentageDecimals"
   | "packagingWeightDecimals"
   | "costAllocationDecimals"
+  | "exactAmountDecimals"
+  | "baseQuantityDecimals"
 >;
 
 /**

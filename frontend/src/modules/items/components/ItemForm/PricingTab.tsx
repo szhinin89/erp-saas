@@ -9,11 +9,11 @@ import {
 import { ZhDecimalInput, ZhSelect } from "../../../../components/zh/inputs";
 import { usePrecisionDecimals } from "../../../../hooks/usePrecisionPolicy";
 import { formatMoney } from "../../../../lib/sanitizers";
-import { grossFromNet, netFromGross } from "../../../../lib/salePrice";
 import { useAsync } from "../../../../hooks/useAsync";
+import { useSaleUnitPriceQuote } from "../../hooks/useSaleUnitPriceQuote";
 import { priceListLookupFacade } from "../../../pricing/facades/priceListLookupFacade";
 import { companyProfileLookupFacade } from "../../../configuracion/empresa/facades/companyProfileLookupFacade";
-import { itemService } from "../../api/itemService";
+import { itemService, type SaleUnitPriceQuoteLine } from "../../api/itemService";
 import type { CreateItemFormValues } from "../../schemas/createItemSchema";
 
 type Props = {
@@ -63,26 +63,24 @@ function formatVatRate(
   return `${rate.name} (${formatMoney(rate.percentage, decimals)}%)`;
 }
 
-function calculateNetPrice(
+/**
+ * ADR-053 — solicitud de cotización oficial de una unidad: el backend calcula precio sin impuestos,
+ * impuestos y precio final con el motor fiscal de la factura. Ningún cálculo fiscal en el cliente.
+ */
+function toQuoteRequest(
+  taxes: { vatCode: string | undefined; iceCode: string | null; irbpnrCode: string | null },
   inputPriceValue: number | null,
   inputPriceMode: PriceInputMode,
-  vatDecimal: number | null,
-) {
-  if (inputPriceValue == null) return null;
-  if (inputPriceMode === "net") return inputPriceValue;
-  if (vatDecimal == null) return null;
-  return netFromGross(inputPriceValue, vatDecimal * 100);
-}
-
-function calculateGrossPrice(
-  inputPriceValue: number | null,
-  inputPriceMode: PriceInputMode,
-  vatDecimal: number | null,
-) {
-  if (inputPriceValue == null) return null;
-  if (inputPriceMode === "gross") return inputPriceValue;
-  if (vatDecimal == null) return null;
-  return grossFromNet(inputPriceValue, vatDecimal * 100);
+): SaleUnitPriceQuoteLine | null {
+  const { vatCode, iceCode, irbpnrCode } = taxes;
+  if (!vatCode || inputPriceValue == null) return null;
+  if (inputPriceMode === "net")
+    return inputPriceValue >= 0
+      ? { vatCode, iceCode, irbpnrCode, unitPrice: inputPriceValue, targetTotal: null }
+      : null;
+  return inputPriceValue > 0
+    ? { vatCode, iceCode, irbpnrCode, unitPrice: null, targetTotal: inputPriceValue }
+    : null;
 }
 
 function Metric({
@@ -117,6 +115,7 @@ export function PricingTab({ t, disabled, itemId, vatRateOptions }: Props) {
   // Escalas semánticas (06): IVA es porcentaje FISCAL; margen/markup, porcentaje operativo.
   const pp = {
     salesUnitPriceDecimals: usePrecisionDecimals("salesUnitPrice"),
+    moneyDecimals: usePrecisionDecimals("money"),
     unitCostDecimals: usePrecisionDecimals("unitCost"),
     averageCostDecimals: usePrecisionDecimals("averageCost"),
     percentageDecimals: usePrecisionDecimals("percentage"),
@@ -146,8 +145,6 @@ export function PricingTab({ t, disabled, itemId, vatRateOptions }: Props) {
   const saleVatCode = watch("taxConfig.saleVatCode");
   const selectedVatRate =
     vatRateOptions.find((rate) => rate.code === saleVatCode) ?? null;
-  const vatPercent = selectedVatRate?.percentage ?? null;
-  const vatDecimal = vatPercent != null ? vatPercent / 100 : null;
 
   const profitabilityState = useAsync(
     () =>
@@ -162,20 +159,28 @@ export function PricingTab({ t, disabled, itemId, vatRateOptions }: Props) {
   const lastCost: number | null = null;
 
   const parsedInputPriceValue = toNullableNumber(inputPriceValue);
-  const computedNetPrice = calculateNetPrice(
-    parsedInputPriceValue,
-    inputPriceMode,
-    vatDecimal,
+  // ADR-053 §18 — la cotización usa la configuración tributaria que se está editando (IVA, ICE e
+  // IRBPNR del formulario), la misma que se guardará y aplicará la factura.
+  const iceCode = watch("taxConfig.exciseTaxCode")?.trim() || null;
+  const irbpnrCode = watch("taxConfig.irbpnrCode")?.trim() || null;
+  const quote = useSaleUnitPriceQuote(
+    toQuoteRequest({ vatCode: saleVatCode, iceCode, irbpnrCode }, parsedInputPriceValue, inputPriceMode),
   );
-  const computedGrossPrice = calculateGrossPrice(
-    parsedInputPriceValue,
-    inputPriceMode,
-    vatDecimal,
-  );
-  const computedTaxAmount =
-    computedNetPrice != null && computedGrossPrice != null
-      ? computedGrossPrice - computedNetPrice
-      : null;
+  const quoted = quote.status === "ready" ? quote.result : null;
+  // Sin IVA: el precio ingresado es el que se guarda. Con IVA: el precio sin impuestos lo deriva
+  // el servidor desde el precio final; mientras no hay respuesta vigente no hay precio que guardar.
+  const computedNetPrice =
+    inputPriceMode === "net" ? parsedInputPriceValue : (quoted?.unitPrice ?? null);
+  const computedGrossPrice = quoted?.total ?? null;
+  const computedTaxAmount = quoted?.totalTax ?? null;
+  // ADR-032: un impuesto especial configurado se aplica en ventas solo si la empresa es responsable
+  // de él; el precio final oficial lo refleja y aquí se explica por qué no lo incluye.
+  const notResponsible = quoted == null ? [] : [
+    ...(iceCode && !quoted.appliedIceCode ? ["ICE"] : []),
+    ...(irbpnrCode && !quoted.appliedIrbpnrCode ? ["IRBPNR"] : []),
+  ];
+  const unreachableTarget =
+    inputPriceMode === "gross" && quoted != null && !quoted.representable ? quoted : null;
   const utilidad =
     hasCost && computedNetPrice != null ? computedNetPrice - averageCost : null;
   const margen =
@@ -226,6 +231,7 @@ export function PricingTab({ t, disabled, itemId, vatRateOptions }: Props) {
 
   const persistNetPrice = (netPrice: number | null) => {
     const next = netPrice == null ? null : roundTo(netPrice, pp.salesUnitPriceDecimals);
+    if (next === syncedBasePrice.current) return;
     syncedBasePrice.current = next;
     setValue("baseSalePrice", next, {
       shouldDirty: true,
@@ -240,7 +246,7 @@ export function PricingTab({ t, disabled, itemId, vatRateOptions }: Props) {
     }
     persistNetPrice(computedNetPrice);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inputPriceMode, vatDecimal]);
+  }, [inputPriceMode, saleVatCode, computedNetPrice]);
 
   // El salto solo aplica al commit en que se sincronizó el precio persistido.
   useEffect(() => {
@@ -249,8 +255,8 @@ export function PricingTab({ t, disabled, itemId, vatRateOptions }: Props) {
 
   const handlePriceChange = (nextValue: string) => {
     setInputPriceValue(nextValue);
-    const parsed = toNullableNumber(nextValue);
-    persistNetPrice(calculateNetPrice(parsed, inputPriceMode, vatDecimal));
+    // Sin IVA se guarda tal cual; con IVA, el precio sin impuestos llega del servidor (efecto arriba).
+    persistNetPrice(inputPriceMode === "net" ? toNullableNumber(nextValue) : null);
   };
 
   const handleModeChange = (nextMode: PriceInputMode) => {
@@ -309,6 +315,30 @@ export function PricingTab({ t, disabled, itemId, vatRateOptions }: Props) {
           )}
         />
       )}
+      {notResponsible.length > 0 && (
+        <ZHFormAlert
+          type="info"
+          message={t(
+            "items.pricing.notResponsible",
+            "La empresa no está registrada como responsable de {{taxes}} en ventas: la factura no lo aplica y el precio final no lo incluye.",
+          ).replace("{{taxes}}", notResponsible.join(" / "))}
+        />
+      )}
+      {quote.status === "error" && (
+        <ZHFormAlert type="error" message={quote.error} />
+      )}
+      {unreachableTarget && (
+        <ZHFormAlert
+          type="warning"
+          message={t(
+            "items.pricing.unreachableTarget",
+            "El precio final ingresado no se puede obtener exactamente con la precisión de precios configurada. Con el precio sin IVA más cercano, el precio final oficial es {{total}}.",
+          ).replace(
+            "{{total}}",
+            formatOptionalMoney(unreachableTarget.total, currencyCode, pp.moneyDecimals),
+          )}
+        />
+      )}
       {!hasCost && (
         <ZHFormAlert
           type="neutral"
@@ -355,7 +385,7 @@ export function PricingTab({ t, disabled, itemId, vatRateOptions }: Props) {
           value={formatOptionalMoney(
             computedTaxAmount,
             currencyCode,
-            pp.salesUnitPriceDecimals,
+            pp.moneyDecimals,
           )}
         />
         <Metric
@@ -363,7 +393,7 @@ export function PricingTab({ t, disabled, itemId, vatRateOptions }: Props) {
           value={formatOptionalMoney(
             computedGrossPrice,
             currencyCode,
-            pp.salesUnitPriceDecimals,
+            pp.moneyDecimals,
           )}
         />
         <Metric

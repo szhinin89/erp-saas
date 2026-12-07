@@ -77,7 +77,8 @@ public sealed class CancelSalesInvoiceHandlerTests
             conversionFactor: conversionFactor,
             baseUomCode: "UNIT"
         );
-        inv.ReplaceLines(new[] { line }, UserId);
+        line.ApplyTaxes(line.VatCode, 0m, null, line.IceCode, 0m, null);
+        inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
 
         var payment = SalesInvoicePayment.Create(
             inv.Id,

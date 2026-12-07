@@ -57,15 +57,11 @@ public sealed class GetItemByIdQueryHandler
             .Where(c => !string.IsNullOrWhiteSpace(c))
             .Cast<string>();
 
-        // TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.2/Fase 3) — ICE se resuelve desde
-        // ItemSpecialTaxConfiguration, no desde TaxConfig.ExciseTaxCode (legacy compatibility
-        // mirror, ya no se lee para decisiones nuevas).
-        var exciseTaxCode = item
-            .SpecialTaxConfigurations.FirstOrDefault(c =>
-                c.IsActive
-                && c.SriTaxCategoryCode == ERP.Domain.Modules.Purchases.SriTaxCategoryCodes.Ice
-            )
-            ?.TaxCatalogCode;
+        // ADR-032 — ICE: fuente única ItemSpecialTaxConfiguration.
+        var exciseTaxCode = ItemMappingService.ConfiguredSpecialTax(
+            item,
+            ERP.Domain.Modules.Purchases.SriTaxCategoryCodes.Ice
+        );
         var iceCodes = !string.IsNullOrWhiteSpace(exciseTaxCode) ? new[] { exciseTaxCode } : [];
 
         var uomMap = await _sri.ResolveUomsAsync(uomCodes, cancellationToken);

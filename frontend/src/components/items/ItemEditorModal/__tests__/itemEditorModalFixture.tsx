@@ -41,6 +41,7 @@ export const existingItem: ItemDetailDto = {
     purchaseVatName: "IVA 15%",
     exciseTaxCode: null,
     exciseTaxName: null,
+    irbpnrCode: null,
   },
   saleConfig: {
     isForSale: true,

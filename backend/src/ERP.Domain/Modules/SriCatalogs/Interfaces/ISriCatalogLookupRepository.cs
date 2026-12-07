@@ -23,6 +23,10 @@ public interface ISriCatalogLookupRepository
         CancellationToken cancellationToken = default
     );
 
+    Task<IReadOnlyList<SriIrbpnrRate>> GetActiveIrbpnrRatesAsync(
+        CancellationToken cancellationToken = default
+    );
+
     Task<IReadOnlyList<SriRetentionCode>> GetActiveRetentionCodesAsync(
         string? taxType,
         CancellationToken cancellationToken = default

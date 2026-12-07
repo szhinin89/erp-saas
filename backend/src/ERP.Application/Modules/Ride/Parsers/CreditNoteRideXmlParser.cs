@@ -72,7 +72,12 @@ public sealed class CreditNoteRideXmlParser : IRideXmlParser
                 authorizationNumber: accessKey.Value,
                 authorizationDate: null,
                 subtotalWithoutTax: ParseDecimal(RequireText(infoNotaCredito, "totalSinImpuestos")),
-                totalDiscount: 0m,
+                // ADR-053 etapa 6A — el esquema de NC no tiene totalDescuento: el total mostrado es la
+                // suma de los descuentos que el propio XML declara por línea (antes 0 fijo, aunque las
+                // líneas declararan descuento).
+                totalDiscount: detalles
+                    .Elements("detalle")
+                    .Sum(d => ParseDecimal(RequireText(d, "descuento"))),
                 tip: 0m,
                 grandTotal: ParseDecimal(RequireText(infoNotaCredito, "valorModificacion")),
                 reason: RequireText(infoNotaCredito, "motivo"),

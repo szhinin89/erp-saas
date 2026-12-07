@@ -8,6 +8,7 @@ using ERP.Domain.Modules.Company.Entities;
 using ERP.Domain.Modules.Company.Interfaces;
 using ERP.Domain.Modules.ElectronicDocuments.Enums;
 using ERP.Domain.Modules.Purchases;
+using ERP.Domain.Exceptions;
 using ERP.Domain.Modules.Sales.Entities;
 using ERP.Domain.Modules.Sales.Enums;
 using ERP.Domain.Modules.Sales.Interfaces;
@@ -148,7 +149,33 @@ public sealed class SalesReturnCreditNoteDataProvider : IElectronicDocumentDataP
         if (errors.Count > 0)
             return Result<ElectronicDocumentData>.ValidationFailure(string.Join(" ", errors));
 
-        var details = salesReturn.Lines.Select(BuildDetailLine).ToList();
+        // ADR-053 — importes declarados: proyección de las líneas devueltas exactas persistidas; el
+        // resumen y los totales cuadran por construcción (SalesElectronicDocumentProjection).
+        SalesElectronicDocumentProjection.Projection projection;
+        try
+        {
+            var declared = salesReturn.FiscalDocument();
+            projection = SalesElectronicDocumentProjection.Project(
+                salesReturn
+                    .Lines.Select(line => new SalesElectronicDocumentProjection.DocumentLine(
+                        line.SnapshotSku ?? string.Empty,
+                        line.Description,
+                        line.Quantity,
+                        line.UnitPrice,
+                        salesReturn.FiscalLineNumber(line)
+                    ))
+                    .ToList(),
+                declared,
+                salesReturn.TotalWithoutTaxes,
+                salesReturn.TotalDiscount,
+                salesReturn.GrandTotal,
+                invoice!.CurrencyCode
+            );
+        }
+        catch (DomainRuleViolationException ex)
+        {
+            return Result<ElectronicDocumentData>.FromDomainRule(ex);
+        }
 
         // ZH-TEMPORAL-CONTRACT-02: fechaEmision es fecha de negocio de la empresa. El origen es un
         // instante (UpdatedAt/CreatedAt, UTC) — formatearlo directo tomaba el día UTC, que entre las
@@ -183,16 +210,9 @@ public sealed class SalesReturnCreditNoteDataProvider : IElectronicDocumentDataP
                 Address: invoice.Customer.Address,
                 Email: invoice.Customer.Email
             ),
-            Details: details,
-            TaxSummary: BuildTaxSummary(details),
-            Totals: new ElectronicDocumentTotals(
-                Subtotal: salesReturn.Subtotal,
-                TotalDiscount: salesReturn.TotalDiscount,
-                // TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.3, Subfase 5D-4) — incluye IRBPNR.
-                TotalTax: salesReturn.TotalVat + salesReturn.TotalIce + salesReturn.TotalIrbpnr,
-                GrandTotal: salesReturn.GrandTotal,
-                CurrencyCode: invoice.CurrencyCode
-            ),
+            Details: projection.Details,
+            TaxSummary: projection.TaxSummary,
+            Totals: projection.Totals,
             Payments: [],
             AdditionalInfo: [],
             Reason: salesReturn.Reason,
@@ -205,78 +225,6 @@ public sealed class SalesReturnCreditNoteDataProvider : IElectronicDocumentDataP
 
         return Result<ElectronicDocumentData>.Success(data);
     }
-
-    /// <summary>
-    /// TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.5, Subfase 5D-4) — igual criterio que
-    /// <see cref="SalesInvoiceElectronicDocumentDataProvider"/> (Subfase 5C): etiqueta que
-    /// <see cref="ERP.Infrastructure.Services.ElectronicDocuments.SriTaxCategoryCodeResolver"/> ya
-    /// traduce a código SRI (hoy solo "VAT"/"ICE" — IRBPNR pendiente en
-    /// ELECTRONIC-DOCUMENTS-IRBPNR-CATEGORY-01, registrado en ADR-032).
-    /// </summary>
-    private static readonly IReadOnlyDictionary<string, string> ElectronicDocumentTaxLabelByCode =
-        new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            [SriTaxCategoryCodes.Vat] = "VAT",
-            [SriTaxCategoryCodes.Ice] = "ICE",
-            [SriTaxCategoryCodes.Irbpnr] = "IRBPNR",
-        };
-
-    private static readonly IReadOnlyDictionary<string, int> ElectronicDocumentTaxSortOrder =
-        new Dictionary<string, int>(StringComparer.Ordinal)
-        {
-            [SriTaxCategoryCodes.Vat] = 0,
-            [SriTaxCategoryCodes.Ice] = 1,
-            [SriTaxCategoryCodes.Irbpnr] = 2,
-        };
-
-    /// <summary>
-    /// TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.5, Subfase 5D-4) — construye la lista de impuestos
-    /// desde <see cref="SalesReturnDetail.Taxes"/> (fuente de verdad), nunca desde los campos
-    /// escalares legacy (IceCode/IceRate/IceAmount) — esos quedan como legacy compatibility mirror.
-    /// </summary>
-    private static ElectronicDocumentDetailLine BuildDetailLine(SalesReturnDetail line)
-    {
-        var taxes = line
-            .Taxes.OrderBy(t =>
-                ElectronicDocumentTaxSortOrder.TryGetValue(t.TaxCode, out var order)
-                    ? order
-                    : int.MaxValue
-            )
-            .Select(t => new ElectronicDocumentDetailTax(
-                ElectronicDocumentTaxLabelByCode.TryGetValue(t.TaxCode, out var label)
-                    ? label
-                    : t.TaxCode,
-                t.TaxRateCode,
-                line.TaxableBase,
-                t.Rate ?? 0m,
-                t.TaxAmount
-            ))
-            .ToList();
-
-        return new ElectronicDocumentDetailLine(
-            Code: line.SnapshotSku ?? string.Empty,
-            Description: line.Description,
-            Quantity: line.Quantity,
-            UnitPrice: line.UnitPrice,
-            Discount: line.DiscountAmount,
-            Subtotal: line.LineSubtotal,
-            Taxes: taxes
-        );
-    }
-
-    private static IReadOnlyList<ElectronicDocumentTaxSummary> BuildTaxSummary(
-        IReadOnlyList<ElectronicDocumentDetailLine> details
-    ) =>
-        details
-            .SelectMany(d => d.Taxes)
-            .GroupBy(t => (t.TaxCode, t.TaxPercentageCode))
-            .Select(g => new ElectronicDocumentTaxSummary(
-                g.Key.TaxCode,
-                g.Key.TaxPercentageCode,
-                g.Sum(t => t.TaxableBase),
-                g.Sum(t => t.TaxAmount)
-            ))
-            .ToList();
 
     /// <summary>
     /// El secuencial ya fue capturado y congelado en

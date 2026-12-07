@@ -18,7 +18,14 @@ describe("salesItemPricingService", () => {
   it("sin customerId, llama GET .../pricing sin params", () => {
     salesItemPricingService.get("item-1");
     expect(apiGet).toHaveBeenCalledWith("/api/v1/sales/items/item-1/pricing", {
-      params: undefined,
+      params: {},
+    });
+  });
+
+  it("con presentación (ADR-053 §21), la envía para que el servidor calcule su precio", () => {
+    salesItemPricingService.get("item-1", undefined, "caja-12");
+    expect(apiGet).toHaveBeenCalledWith("/api/v1/sales/items/item-1/pricing", {
+      params: { packagingLevelId: "caja-12" },
     });
   });
 

@@ -394,7 +394,7 @@ public sealed partial class PurchaseReturnEndToEndTests : IAsyncLifetime
                 {
                     [_itemId] = ERP.Domain.Modules.Items.Entities.ItemNature.Product,
                 }, _userId);
-        inv.Confirm(_userId);
+        inv.Confirm(_userId, PurchaseConfirmationTestScope.AllLineItems(inv));
         var confirmedLine = inv.Lines.Single();
 
         var payable = ERP.Domain.Modules.Payables.Entities.AccountsPayable.CreateFromOrigin(

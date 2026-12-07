@@ -78,15 +78,7 @@ internal sealed class StockAdjustmentLineResolver
                         $"La presentación seleccionada para '{item.DefaultUomCode}' no es válida o está inactiva."
                     );
                 uomCode = level.UomCode;
-                conversionFactor = Math.Round(
-                    level.BaseQuantity,
-                    precision.ConversionFactorDecimals,
-                    MidpointRounding.AwayFromZero
-                );
-                if (conversionFactor <= 0)
-                    return Result<List<StockAdjustmentLine>>.ValidationFailure(
-                        $"El factor de conversión de la presentación de '{item.DefaultUomCode}' no es representable con {precision.ConversionFactorDecimals} decimales."
-                    );
+                conversionFactor = level.BaseQuantity;
             }
             else
             {
@@ -109,7 +101,6 @@ internal sealed class StockAdjustmentLineResolver
                     input.LineNotes,
                     sort++,
                     stockAdjustmentId,
-                    quantityDecimals: precision.QuantityDecimals,
                     unitCostDecimals: precision.UnitCostDecimals
                 )
             );

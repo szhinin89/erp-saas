@@ -46,12 +46,18 @@ export interface SriVatRateLookup {
   name: string;
   percentage: number;
 }
-export interface SriIceRateLookup {
+/** Tarifa de un impuesto especial SRI (ICE/IRBPNR): porcentual o valor por unidad según su tipo. */
+export interface SriSpecialTaxRateLookup {
   code: string;
   name: string;
-  percentage: number;
+  percentage: number | null;
+  unitValue: number | null;
   calculationType: "Percentage" | "Specific" | "Mixed";
+  /** Motivo por el que no es aplicable en la venta de un producto (regla oficial del backend); null = operable. */
+  saleOperationalError: string | null;
 }
+export type SriIceRateLookup = SriSpecialTaxRateLookup;
+export type SriIrbpnrRateLookup = SriSpecialTaxRateLookup;
 export interface SriRetentionCodeLookup {
   id: string;
   taxType: string;
@@ -138,6 +144,7 @@ export const sriLookupService = {
   uoms: () => apiGet<SriUomLookup[]>(`${BASE}/sri-uom`),
   vatRates: () => apiGet<SriVatRateLookup[]>(`${BASE}/sri-vat-rates`),
   iceRates: () => apiGet<SriIceRateLookup[]>(`${BASE}/sri-ice-rates`),
+  irbpnrRates: () => apiGet<SriIrbpnrRateLookup[]>(`${BASE}/sri-irbpnr-rates`),
   retentionCodes: (taxType?: string) =>
     apiGet<SriRetentionCodeLookup[]>(
       `${BASE}/sri-retention-codes${taxType ? `?taxType=${taxType}` : ""}`,

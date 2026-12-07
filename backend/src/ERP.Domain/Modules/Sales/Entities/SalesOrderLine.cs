@@ -28,8 +28,7 @@ public sealed record SalesOrderLineData(
     decimal? ListPrice,
     Guid? PriceListId,
     string? PriceListName,
-    string? Notes,
-    int QuantityDecimals
+    string? Notes
 );
 
 /// <summary>
@@ -94,7 +93,7 @@ public sealed class SalesOrderLine : ITenantScopedEntity, ICompanyOperationalEnt
         _taxes.OrderBy(t => t.TaxCode, StringComparer.Ordinal).ToList();
 
     public SalesOrderLineAmounts Amounts =>
-        new(DiscountAmount, TaxableBase, TaxInclusiveTotal, Taxes.Select(t => t.ToData()).ToList());
+        new(DiscountAmount, TaxableBase, TaxInclusiveTotal, Taxes.Select(t => t.ToData()).ToList(), QuantityInBaseUom);
 
     private SalesOrderLine() { }
 
@@ -137,11 +136,7 @@ public sealed class SalesOrderLine : ITenantScopedEntity, ICompanyOperationalEnt
         if (string.IsNullOrWhiteSpace(data.UomCode) || string.IsNullOrWhiteSpace(data.BaseUomCode))
             throw new DomainRuleViolationException("La unidad de medida es obligatoria.");
 
-        var quantityInBaseUom = Math.Round(
-            data.Quantity * data.ConversionFactor,
-            data.QuantityDecimals,
-            MidpointRounding.AwayFromZero
-        );
+        var quantityInBaseUom = BaseUnitQuantity.FromPresentation(data.Quantity, data.ConversionFactor);
         if (quantityInBaseUom <= 0)
             throw new DomainRuleViolationException(
                 "La cantidad en unidad base debe ser mayor a cero."

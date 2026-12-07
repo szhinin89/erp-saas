@@ -1,12 +1,9 @@
-import type { CreatePurchasePayload } from "../api/purchaseService";
+import type { CreatePurchasePayload, PurchaseLinePersistenceDto } from "../api/purchaseService";
 import type { PurchaseRetentionIntentState } from "./purchaseRetentionIntent";
 import type { PurchaseInvoiceFormValues } from "../schemas/purchaseInvoiceSchema";
 import { fromDateTimeLocalInputValue } from "../../../lib/formatters/dateFormatters";
 import { normalizeOptionalCode } from "../../../lib/sanitizers";
-import {
-  hasSupplierDocumentOrigin,
-  resolveLinePersistence,
-} from "./purchaseLinePresentation";
+import { hasSupplierDocumentOrigin } from "./purchaseLinePresentation";
 
 /** Fila de cuota tal como la edita el formulario (ScheduleRow del hook). */
 export interface PurchaseDraftScheduleRow {
@@ -35,11 +32,10 @@ export interface PurchaseDraftExtras {
 export function buildPurchaseDraftPayload(
   data: PurchaseInvoiceFormValues,
   extras?: PurchaseDraftExtras,
-  // FASE 5 PURCHASE-UX — con la escala del precio de compra, una línea manual o XML editada con
-  // presentación se persiste en la presentación solo si es exacta; si no, en unidad base (sin
-  // round-trip — ver resolveLinePersistence). Sin ella (huella de cambios sin guardar) la línea
-  // viaja tal cual está en el formulario.
-  precision?: { purchaseUnitPriceDecimals: number },
+  // FASE 5 PURCHASE-UX / ADR-053 §21 — forma de guardado de cada línea calculada por el servidor
+  // (vista previa vigente, por `_key`): documento, presentación exacta o unidad base. Sin ella
+  // (huella de cambios sin guardar) la línea viaja tal cual está en el formulario.
+  persistence?: ReadonlyMap<number, PurchaseLinePersistenceDto>,
 ): CreatePurchasePayload {
   return {
     supplierId: data.supplierId,
@@ -47,22 +43,20 @@ export function buildPurchaseDraftPayload(
     invoiceNumber: data.invoiceNumber,
     issueDate: data.issueDate,
     lines: data.lines.map((l) => {
-      const persisted = precision && !l.xmlAllocation
-        ? resolveLinePersistence(l, precision.purchaseUnitPriceDecimals)
-        : null;
+      const persisted = !l.xmlAllocation ? (persistence?.get(l._key) ?? null) : null;
       return {
       xmlAllocation: l.xmlAllocation,
       itemId: l.itemId,
       description: l.description,
-      quantity: persisted ? persisted.quantity : l.quantity,
-      unitPrice: persisted ? persisted.unitPrice : l.unitPrice,
+      quantity: persisted ? Number(persisted.quantity) : l.quantity,
+      unitPrice: persisted ? Number(persisted.unitPrice) : l.unitPrice,
       vatCode: l.vatCode,
       discountPct: l.discountPct ?? 0,
       iceCode: normalizeOptionalCode(l.iceCode),
       warehouseId: l.warehouseId,
       notes: l.notes,
       purchaseReceptionLineId: l.purchaseReceptionLineId ?? undefined,
-      packagingLevelId: persisted ? persisted.packagingLevelId : (l.packagingLevelId ?? undefined),
+      packagingLevelId: persisted ? (persisted.packagingLevelId ?? undefined) : (l.packagingLevelId ?? undefined),
       // FASE 5 PURCHASE-UX — la presentación de origen XML se persiste (sobrevive reabrir sin volver
       // a depender de la recepción). Solo líneas de recepción.
       xmlOriginPackagingLevelId: hasSupplierDocumentOrigin(l)

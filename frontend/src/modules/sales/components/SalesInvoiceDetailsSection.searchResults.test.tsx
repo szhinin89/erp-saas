@@ -35,7 +35,7 @@ function makeResult(
     uomAbbrev: "CAJA",
     participatesInInventory: true,
     warehouseName: "Matriz",
-    availableStock: 5,
+    availableStock: "5",
     averageCost: 18.5,
     salePriceWithoutTax: 24.3,
     finalSalePrice: 27.95,

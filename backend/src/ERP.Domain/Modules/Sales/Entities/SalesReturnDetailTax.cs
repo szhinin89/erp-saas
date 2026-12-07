@@ -4,12 +4,12 @@ using ERP.Domain.Modules.SriCatalogs.Enums;
 namespace ERP.Domain.Modules.Sales.Entities;
 
 /// <summary>
-/// TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.3, Subfase 5D-3) — impuesto (IVA/ICE/IRBPNR) de una línea
-/// de <see cref="SalesReturnDetail"/>, prorrateado desde <see cref="SalesInvoiceDetailTax"/> de la
-/// línea de factura original por la fracción <c>Quantity / originalLine.Quantity</c> (mismo patrón
-/// que <see cref="ERP.Domain.Modules.Purchases.Entities.PurchaseReturnDetailTax"/> en Compras). Nunca
-/// se recalcula desde la configuración tributaria actual del ítem. Sin <c>Source</c>: siempre es una
-/// proporción del snapshot fiscal ya congelado en la factura, nunca XML ni cálculo independiente.
+/// TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.3) — importe de un impuesto (IVA/ICE/IRBPNR) de una línea
+/// de <see cref="SalesReturnDetail"/>: código, tarifa y tipo de cálculo heredados de
+/// <see cref="SalesInvoiceDetailTax"/> de la línea original; importe asignado del saldo pendiente de
+/// ese impuesto (ADR-053 §15, <see cref="ERP.Domain.Common.SriTaxCalculator.AllocatePending"/>). Nunca
+/// se recalcula desde la configuración tributaria actual del ítem. La base comercial de la línea vive
+/// en <see cref="SalesReturnDetail.TaxableBase"/>; esta fila no la duplica.
 /// </summary>
 public sealed class SalesReturnDetailTax : IMustHaveTenant
 {

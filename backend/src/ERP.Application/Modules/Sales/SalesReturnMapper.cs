@@ -1,12 +1,17 @@
 using ERP.Application.Modules.Sales.DTOs;
+using ERP.Domain.Common;
+using ERP.Domain.Modules.Purchases;
 using ERP.Domain.Modules.Sales.Entities;
 
 namespace ERP.Application.Modules.Sales;
 
 internal static class SalesReturnMapper
 {
-    public static SalesReturnDto ToDto(SalesReturn r) =>
-        new(
+    public static SalesReturnDto ToDto(SalesReturn r)
+    {
+        // ADR-053 — importes monetarios de las líneas: proyección declarada de la Nota de Crédito.
+        var declared = r.FiscalDocument();
+        return new(
             r.Id,
             r.SalesInvoiceId,
             r.CustomerId,
@@ -18,13 +23,23 @@ internal static class SalesReturnMapper
             r.TotalIce,
             r.TotalDiscount,
             r.GrandTotal,
-            r.Lines.Select(MapDetail).ToList(),
+            r.Lines
+                .Select(l => MapDetail(l, declared.Lines.Single(d => d.LineNumber == r.FiscalLineNumber(l))))
+                .ToList(),
             r.RefundAllocations.Select(MapAllocation).ToList(),
             r.CreatedAt,
-            r.UpdatedAt
+            r.UpdatedAt,
+            r.TotalIrbpnr
         );
+    }
 
-    public static SalesReturnListDto ToListDto(SalesReturn r) =>
+    public static SalesReturnListDto ToListDto(
+        SalesReturn r,
+        string invoiceNumber,
+        string customerName,
+        string customerTaxId,
+        string electronicStatus
+    ) =>
         new(
             r.Id,
             r.ReturnNumber,
@@ -33,10 +48,15 @@ internal static class SalesReturnMapper
             r.Status.ToString(),
             r.Lines.Count,
             r.GrandTotal,
-            r.CreatedAt
+            r.CreatedAt,
+            r.CreditNoteDocumentNumber,
+            invoiceNumber,
+            customerName,
+            customerTaxId,
+            electronicStatus
         );
 
-    private static SalesReturnDetailDto MapDetail(SalesReturnDetail d) =>
+    private static SalesReturnDetailDto MapDetail(SalesReturnDetail d, FiscalLineResult declared) =>
         new(
             d.Id,
             d.OriginalInvoiceDetailId,
@@ -49,22 +69,25 @@ internal static class SalesReturnMapper
             d.Quantity,
             d.UnitPrice,
             d.DiscountPct,
-            d.DiscountAmount,
+            declared.DiscountAmount,
             d.VatCode,
             d.VatRate,
-            d.VatAmount,
+            DeclaredTax(declared, SriTaxCategoryCodes.Vat),
             d.IceCode,
             d.IceRate,
-            d.IceAmount,
-            d.LineSubtotal,
-            d.TaxableBase,
-            d.TaxInclusiveTotal,
+            DeclaredTax(declared, SriTaxCategoryCodes.Ice),
+            declared.GrossAmount,
+            declared.TaxableBase,
+            declared.Total,
             d.IsFrozen,
             d.PackagingLevelId,
             d.BaseUomCode,
             d.ConversionFactor,
             d.QuantityInBaseUom
         );
+
+    private static decimal DeclaredTax(FiscalLineResult declared, string taxCode) =>
+        declared.Taxes.Where(t => t.TaxCode == taxCode).Sum(t => t.Amount);
 
     private static SalesReturnRefundAllocationDto MapAllocation(SalesReturnRefundAllocation a) =>
         new(a.Id, a.Method.ToString(), a.Amount);

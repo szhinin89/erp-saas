@@ -7,6 +7,7 @@ import { setPrecisionPolicyForTests, type PrecisionPolicy } from "../../../lib/c
 import { TEST_PRECISION_POLICY } from "../../../test/precisionPolicyFixture";
 import type { SalesLineFormValues } from "../schemas/salesInvoiceSchema";
 import type { WarehouseDto } from "../../inventory/facades/warehouseLookupFacade";
+import { fakeServerLine } from "../test/fakeSalesCalculation";
 
 /**
  * ZH-DESIGN-SYSTEM-PRECISION-03E — piloto en Ventas: Dto. % → `precision="percentage"`, precio
@@ -45,12 +46,11 @@ function renderRow(overrides: Partial<SalesLineFormValues> = {}) {
   const { container } = render(
     <MemoryRouter>
       <SalesInvoiceLineGridRow
-        line={line}
+        line={line} calculatedLine={fakeServerLine(line)}
         readOnly={false}
         disabled={false}
         index={0}
         vatLabel="IVA 15%"
-        vatRates={{ "10": 15 }}
         warehouses={WAREHOUSES}
         selectedWarehouseId="wh-1"
         onUpdate={onUpdate}
@@ -147,8 +147,12 @@ describe("SalesInvoiceLineGridRow — displays read-only y reset del precio (04A
             _key: 1, itemId: "item-1", warehouseId: "wh-1", description: "MANJAR", quantity: 1,
             unitPrice: 0.3, vatCode: "10", discountPct, _sku: "M1", _name: "MANJAR", _pvp: 0.3,
             _basePrice: 0.3, _isManualPrice: false, _listPriceAtSale: 0.3,
-          }}
-          readOnly disabled={false} index={0} vatLabel="IVA 15%" vatRates={{ "10": 15 }}
+          }} calculatedLine={fakeServerLine({
+            _key: 1, itemId: "item-1", warehouseId: "wh-1", description: "MANJAR", quantity: 1,
+            unitPrice: 0.3, vatCode: "10", discountPct, _sku: "M1", _name: "MANJAR", _pvp: 0.3,
+            _basePrice: 0.3, _isManualPrice: false, _listPriceAtSale: 0.3,
+          })}
+          readOnly disabled={false} index={0} vatLabel="IVA 15%"
           warehouses={WAREHOUSES} selectedWarehouseId="wh-1"
           onUpdate={() => {}} onUpdateWarehouse={() => {}} onRemove={() => {}}
         />

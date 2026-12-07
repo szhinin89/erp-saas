@@ -361,6 +361,7 @@ public sealed class CreateSalesDraftHandler
             ct
         );
 
+        var precision = await _precision.GetEffectiveAsync(ct);
         var linesResult = await SalesLineBuilder.BuildAsync(
             cmd.Lines,
             invoiceId,
@@ -373,7 +374,7 @@ public sealed class CreateSalesDraftHandler
             _costService,
             preferences.SalesPos,
             companyResponsibleCodes,
-            await _precision.GetEffectiveAsync(ct),
+            precision,
             ct
         );
         if (linesResult.Error is not null)
@@ -388,7 +389,12 @@ public sealed class CreateSalesDraftHandler
             c.Source == PriceListSelectionSource.Customer
         );
 
-        var provisionalGrandTotal = linesResult.Lines.Sum(l => l.TaxInclusiveTotal);
+        // ADR-053: el total previo a crear la factura (decide condición de pago y saldo) es el del
+        // documento completo calculado por el motor común, en el mismo orden de líneas con que
+        // ReplaceLines lo recalcula después — mismo resultado, una sola fuente de cálculo.
+        var provisionalGrandTotal = SalesInvoiceDetail
+            .CalculateDocument(linesResult.Lines, SalesFiscalScale.From(precision))
+            .Total;
 
         List<SalesInvoicePayment> paymentItems = new();
         var cashApplied = 0m;
@@ -544,7 +550,7 @@ public sealed class CreateSalesDraftHandler
             id: invoiceId
         );
 
-        inv.ReplaceLines(linesResult.Lines, _u.UserId);
+        inv.ReplaceLines(linesResult.Lines, SalesFiscalScale.From(precision), _u.UserId);
         inv.SetPreferredPriceListSnapshot(
             preferredCustomerList?.PriceListId,
             preferredCustomerList?.PriceListName
@@ -847,6 +853,7 @@ public sealed class UpdateSalesDraftHandler
                 ct
             );
 
+        var precision = await _precision.GetEffectiveAsync(ct);
         var linesResult = await SalesLineBuilder.BuildAsync(
             cmd.Lines,
             inv.Id,
@@ -859,14 +866,14 @@ public sealed class UpdateSalesDraftHandler
             _costService,
             preferences.SalesPos,
             companyResponsibleCodes,
-            await _precision.GetEffectiveAsync(ct),
+            precision,
             ct
         );
         if (linesResult.Error is not null)
             return linesResult.Error;
 
         await _repo.RemoveLinesByInvoiceAsync(inv.Id, linesResult.Lines, ct);
-        inv.ReplaceLines(linesResult.Lines, _u.UserId);
+        inv.ReplaceLines(linesResult.Lines, SalesFiscalScale.From(precision), _u.UserId);
 
         // SALES-PRICING-TRACEABILITY-SNAPSHOT-07B: se refresca en cada Update mientras la
         // factura sigue en Draft (cmd.CustomerId puede haber cambiado) — nunca se toca desde
@@ -1139,13 +1146,102 @@ public sealed class GetSalesInvoiceListHandler
     }
 }
 
+/// <summary>
+/// ADR-053 etapa 7 — importes e impuestos de las líneas de una factura en edición, calculados con
+/// las mismas reglas que el guardado del borrador (<c>SalesLineBuilder</c> + motor del documento),
+/// sin guardar nada ni consumir numeración. Es la única fuente de la previsualización de
+/// Facturación; el frontend no calcula importes fiscales.
+/// </summary>
+/// <param name="CustomerId">Cliente para resolver su lista de precios; opcional mientras se edita.</param>
+/// <param name="Lines">Líneas a calcular, en el orden del documento.</param>
+public sealed record CalculateSalesInvoiceQuery(Guid? CustomerId, List<SalesLineInput> Lines)
+    : IRequest<Result<SalesOrderCalculationDto>>,
+        IBranchScopedRequest;
+
+public sealed class CalculateSalesInvoiceValidator : AbstractValidator<CalculateSalesInvoiceQuery>
+{
+    public CalculateSalesInvoiceValidator()
+    {
+        RuleFor(x => x.Lines).NotEmpty().WithMessage("Debe incluir al menos una línea.");
+        RuleForEach(x => x.Lines)
+            .ChildRules(line =>
+            {
+                line.RuleFor(l => l.Description)
+                    .NotEmpty()
+                    .MaximumLength(SalesInvoiceDetail.DescriptionMaxLen);
+                line.RuleFor(l => l.Quantity).GreaterThan(0);
+                line.RuleFor(l => l.UnitPrice).GreaterThanOrEqualTo(0);
+                line.RuleFor(l => l.VatCode)
+                    .NotEmpty()
+                    .WithMessage("El código IVA es obligatorio por línea.");
+                line.RuleFor(l => l.DiscountPct).InclusiveBetween(0, 100);
+            });
+    }
+}
+
+public sealed class CalculateSalesInvoiceHandler(
+    IItemRepository itemRepo,
+    ISriTaxResolver tax,
+    IPricingResolver pricing,
+    IWarehouseRepository warehouseRepo,
+    IAverageCostService costService,
+    IOperationalPreferencesResolver preferences,
+    ERP.Domain.Modules.Company.Interfaces.ICompanySpecialTaxResponsibilityRepository companyTaxRepo,
+    ICompanyPrecisionPolicyProvider precision,
+    ICurrentTenant t,
+    ICurrentCompany c
+) : IRequestHandler<CalculateSalesInvoiceQuery, Result<SalesOrderCalculationDto>>
+{
+    public async Task<Result<SalesOrderCalculationDto>> Handle(
+        CalculateSalesInvoiceQuery q,
+        CancellationToken ct
+    )
+    {
+        var salesPos = (await preferences.ResolveAsync(ct)).SalesPos;
+        var responsibleCodes = await companyTaxRepo.GetResponsibleSriTaxCategoryCodesAsync(
+            c.CompanyId,
+            t.TenantId,
+            ct
+        );
+        var policy = await precision.GetEffectiveAsync(ct);
+        var built = await SalesLineBuilder.BuildAsync(
+            q.Lines,
+            Guid.NewGuid(),
+            t.TenantId,
+            q.CustomerId,
+            itemRepo,
+            tax,
+            pricing,
+            warehouseRepo,
+            costService,
+            salesPos,
+            responsibleCodes,
+            policy,
+            ct
+        );
+        if (built.Error is not null)
+            return Result<SalesOrderCalculationDto>.ValidationFailure(built.Error.Error!);
+
+        SalesInvoiceDetail.CalculateDocument(built.Lines, SalesFiscalScale.From(policy));
+        var amounts = built.Lines.Select(SalesOrderTaxCalculator.AmountsOf).ToList();
+        return Result<SalesOrderCalculationDto>.Success(
+            new SalesOrderCalculationDto(
+                amounts
+                    .Select(SalesOrderCalculatedLineDto.From)
+                    .ToList(),
+                SalesOrderTotals.From(amounts)
+            )
+        );
+    }
+}
+
 file static class SalesLineBuilder
 {
     public static async Task<LinesBuildResult> BuildAsync(
         List<SalesLineInput> inputs,
         Guid invoiceId,
         Guid tid,
-        Guid customerId,
+        Guid? customerId,
         IItemRepository itemRepo,
         ISriTaxResolver tax,
         IPricingResolver pricingResolver,
@@ -1273,19 +1369,7 @@ file static class SalesLineBuilder
 
                 uomCode = packagingSnapshot!.UomCode;
                 baseUomCode = packagingSnapshot.BaseUomCode;
-                // ERP-PRECISION-OPERATIONAL-05B: el factor snapshot respeta conversionFactorDecimals.
-                conversionFactor = Math.Round(
-                    packagingSnapshot.ConversionFactor,
-                    precision.ConversionFactorDecimals,
-                    MidpointRounding.AwayFromZero
-                );
-                if (conversionFactor <= 0m)
-                    return new(
-                        null!,
-                        Result<SalesInvoiceDto>.ValidationFailure(
-                            $"Línea '{l.Description}': el factor de conversión de la presentación no es representable con {precision.ConversionFactorDecimals} decimales."
-                        )
-                    );
+                conversionFactor = packagingSnapshot.ConversionFactor;
                 packagingLevelId = packagingSnapshot.PackagingLevelId;
 
                 // Kardex: la bodega de despacho es obligatoria por línea cuando el ítem
@@ -1363,8 +1447,7 @@ file static class SalesLineBuilder
                 conversionFactor: conversionFactor,
                 warehouseId: warehouseId,
                 baseUomCode: baseUomCode,
-                packagingLevelId: packagingLevelId,
-                quantityDecimals: precision.QuantityDecimals
+                packagingLevelId: packagingLevelId
             );
 
             var taxError = await SalesLineTaxResolver.ResolveTaxesAsync(line, tax, irbpnrCode, ct);
@@ -1424,10 +1507,10 @@ file static class SalesLineBuilder
             // tomaba UnitPrice, dejando ListPriceAtSale == UnitPrice incluso cuando sí hubo
             // descuento de regla).
             decimal? listPriceAtSale = pricingResultValue is not null
-                ? Math.Round(
-                    pricingResultValue.BasePrice * conversionFactor,
-                    precision.SalesUnitPriceDecimals,
-                    MidpointRounding.AwayFromZero
+                ? SalesLineCommercialRules.PresentationUnitPrice(
+                    pricingResultValue.BasePrice,
+                    conversionFactor,
+                    precision.SalesUnitPriceDecimals
                 )
                 : null;
             var pricingSource = pricingResultValue is not null

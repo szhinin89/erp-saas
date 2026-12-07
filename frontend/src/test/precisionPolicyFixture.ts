@@ -26,6 +26,8 @@ export const TEST_PRECISION_POLICY: PrecisionPolicy = {
   creditInstallmentPercentageDecimals: 2,
   packagingWeightDecimals: 3,
   costAllocationDecimals: 6,
+  exactAmountDecimals: 20,
+  baseQuantityDecimals: 16,
 };
 
 /**
@@ -69,6 +71,13 @@ export const TEST_PRECISION_METADATA: PrecisionPolicyMetadata = {
         conversionFactorDecimals: 8,
         settlementToleranceAmount: 0.01,
       },
+    },
+  ],
+  combinedLimits: [
+    {
+      key: "salesExactCapacity",
+      keys: ["salesUnitPriceDecimals", "quantityDecimals", "percentageDecimals"],
+      max: 14,
     },
   ],
 };

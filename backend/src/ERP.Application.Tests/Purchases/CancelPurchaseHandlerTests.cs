@@ -75,7 +75,7 @@ public sealed class CancelPurchaseHandlerTests
             uomCode: "UNIT"
         );
         inv.ReplaceLines(new[] { line }, UserId);
-        inv.Confirm(UserId);
+        inv.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(inv));
         return inv;
     }
 
@@ -113,7 +113,7 @@ public sealed class CancelPurchaseHandlerTests
             baseUomCode: "UNIT"
         );
         inv.ReplaceLines([line], UserId);
-        inv.Confirm(UserId);
+        inv.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(inv));
         return inv;
     }
 
@@ -957,7 +957,7 @@ public sealed class CancelPurchaseHandlerTests
             uomCode: "UNIT"
         );
         inv.ReplaceLines(new[] { line }, UserId);
-        inv.Confirm(UserId);
+        inv.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(inv));
         return inv;
     }
 

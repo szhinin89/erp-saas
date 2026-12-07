@@ -101,7 +101,7 @@ public sealed class PurchaseCreditNoteDraftUseCasesTests
             invoiceLines.Add(other);
         }
         invoice.ReplaceLines(invoiceLines, UserId);
-        invoice.Confirm(UserId);
+        invoice.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(invoice));
 
         var payable = AccountsPayable.CreateFromOrigin(
             TenantId,
@@ -501,7 +501,7 @@ public sealed class PurchaseCreditNoteDraftUseCasesTests
         );
         line.ApplyTaxes("2", 15m, "IVA", null, 0m, null);
         invoice.ReplaceLines(new[] { line }, UserId);
-        invoice.Confirm(UserId);
+        invoice.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(invoice));
 
         var payable = AccountsPayable.CreateFromOrigin(
             TenantId,

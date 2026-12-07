@@ -678,14 +678,21 @@
 .sf-sidebar .sales-price-list-context--none {
   display: none;
 }
+/* ADR-053: con ICE e IRBPNR el resumen no cabe en una línea del panel; envuelve por pares
+   completos (etiqueta + importe), sin recortar ni partir un importe. */
 .sales-tax-summary {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--space-1);
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
   margin-top: var(--space-1);
-  white-space: nowrap;
+  min-width: 0;
   font-size: var(--text-help-size);
   color: var(--color-text-secondary);
+}
+.sales-tax-summary__item {
+  white-space: nowrap;
 }
 .sales-tax-summary .zh-money-value {
   font-size: inherit;

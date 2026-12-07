@@ -65,7 +65,7 @@ public sealed class PurchaseXmlOriginPackagingResolverTests
         var item = CreateItem();
         var line = XmlLine(LevelId(item, 6m), operationalLevelId: LevelId(item, 1m));
 
-        var result = PurchaseXmlOriginPackagingResolver.Resolve(item, line, FactorDecimals, previous: null);
+        var result = PurchaseXmlOriginPackagingResolver.Resolve(item, line, previous: null);
 
         result.Error.Should().BeNull();
         result.LevelId.Should().Be(LevelId(item, 6m));
@@ -81,7 +81,6 @@ public sealed class PurchaseXmlOriginPackagingResolverTests
         var result = PurchaseXmlOriginPackagingResolver.Resolve(
             item,
             XmlLine(x12),
-            FactorDecimals,
             previous: (x12, 10m)
         );
 
@@ -96,7 +95,6 @@ public sealed class PurchaseXmlOriginPackagingResolverTests
         var result = PurchaseXmlOriginPackagingResolver.Resolve(
             item,
             XmlLine(LevelId(item, 6m)),
-            FactorDecimals,
             previous: (LevelId(item, 12m), 12m)
         );
 
@@ -110,7 +108,6 @@ public sealed class PurchaseXmlOriginPackagingResolverTests
         var result = PurchaseXmlOriginPackagingResolver.Resolve(
             CreateItem(),
             XmlLine(Guid.NewGuid()),
-            FactorDecimals,
             previous: null
         );
 
@@ -123,13 +120,13 @@ public sealed class PurchaseXmlOriginPackagingResolverTests
         var item = CreateItem();
 
         PurchaseXmlOriginPackagingResolver
-            .Resolve(item, XmlLine(null), FactorDecimals, previous: null)
+            .Resolve(item, XmlLine(null), previous: null)
             .Should()
             .Be(((Guid?)null, (decimal?)null, (string?)null));
 
         var manual = XmlLine(LevelId(item, 12m)) with { PurchaseReceptionLineId = null };
         PurchaseXmlOriginPackagingResolver
-            .Resolve(item, manual, FactorDecimals, previous: null)
+            .Resolve(item, manual, previous: null)
             .LevelId.Should()
             .BeNull();
     }

@@ -587,11 +587,11 @@ flujo operativo invoca el motor. Se conservan las identidades contables existent
 
 | Hecho (SourceModule / FactType) | Identidad | Fecha | Datos persistidos |
 |---|---|---|---|
-| Sales / InvoiceIssued | Factura | IssueDate | Importes, IRBPNR, contado sin destino, saldo CxC, destino de cada cobro no-Crédito |
-| Sales / SalesReturn | Devolución | Fecha Company al autorizar | Importes, IRBPNR, factura de origen, reembolso en Caja (`CashApplied`, caja de la sesión del `SaleRefund` sustituye la cuenta Haber de Caja) y crédito CxC (`PendingBalance`) desde `RefundAllocations`. Regla: Debe 4.1.03.001 Devoluciones en ventas/IVA/ICE/IRBPNR; Haber Descuentos/Caja/CxC |
+| Sales / InvoiceIssued | Factura | IssueDate | Importes oficiales del documento (ADR-053: Subtotal bruto, Descuento, IVA, ICE e IRBPNR consolidados, los mismos que declara el XML), contado sin destino, saldo CxC, destino de cada cobro no-Crédito |
+| Sales / SalesReturn | Devolución | Fecha Company al autorizar | Importes asignados del saldo de la factura (ADR-053 §15: Subtotal = base + descuento asignados), IRBPNR, factura de origen, reembolso en Caja (`CashApplied`, caja de la sesión del `SaleRefund` sustituye la cuenta Haber de Caja) y crédito CxC (`PendingBalance`) desde `RefundAllocations`. Regla: Debe 4.1.03.001 Devoluciones en ventas/IVA/ICE/IRBPNR; Haber Descuentos/Caja/CxC |
 | Payables / SupplierPaymentConfirmed | Pago | PaymentDate | Total, aplicado a CxP, remanente anticipo, caja/banco de cada medio |
 | Finance / CollectionApplied | Cobro | PaymentDate | Monto, caja o banco elegido (sustituye la cuenta Debe GrandTotal de la regla) |
-| Purchases / PurchaseReturn | Devolución | Fecha Company al autorizar | IVA/ICE/IRBPNR, CxP aplicada, saldo a favor, costo histórico, diferencia de costo Debe/Haber |
+| Purchases / PurchaseReturn | Devolución | Fecha Company al autorizar | IVA/ICE/IRBPNR fiscales completos, ICE/IRBPNR capitalizados (`CapitalizedIce`/`CapitalizedIrbpnr`, ADR-054: salen dentro del costo histórico y solo la diferencia se contabiliza como impuesto), CxP aplicada, saldo a favor, costo histórico, diferencia de costo Debe/Haber contra subtotal + capitalizados |
 | Purchases / PurchaseCreditNoteAuthorized | NC (solo Discount) | Fecha Company al autorizar | Subtotal, IVA, ICE, IRBPNR, total, CxP aplicada |
 | Purchases / SupplierCreditApplied | Movimiento de aplicación | Fecha Company al aplicar | Monto, saldo a favor y CxP destino |
 | Purchases / SupplierCreditRefunded | Movimiento de reembolso | Fecha efectiva | Monto, caja o banco que recibe |

@@ -248,7 +248,7 @@ public sealed class CashSessionCollectionSummaryRepositoryTests : IAsyncLifetime
             uomCode: "UNIT"
         );
         line.ApplyTaxes("0", 0m, "IVA 0%", null, 0m, null);
-        inv.ReplaceLines(new[] { line }, _createdBy);
+        inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, _createdBy);
         return inv;
     }
 

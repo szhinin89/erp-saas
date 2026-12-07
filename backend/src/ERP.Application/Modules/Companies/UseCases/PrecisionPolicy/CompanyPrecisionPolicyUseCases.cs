@@ -107,7 +107,13 @@ public sealed class GetPrecisionPolicyMetadataHandler
 
         return Task.FromResult(
             Result<PrecisionPolicyMetadataDto>.Success(
-                new PrecisionPolicyMetadataDto(fields, profiles)
+                new PrecisionPolicyMetadataDto(
+                    fields,
+                    profiles,
+                    PrecisionPolicyDefinitions
+                        .CombinedLimits.Select(l => new PrecisionCombinedLimitMetadataDto(l.Key, l.Keys, l.Max))
+                        .ToList()
+                )
             )
         );
     }

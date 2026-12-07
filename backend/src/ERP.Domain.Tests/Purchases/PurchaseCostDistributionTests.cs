@@ -218,11 +218,11 @@ public sealed class PurchaseCostDistributionTests
         var total = inv.GrandTotal;
         inv.ReplaceCostDistribution(XmlTransport(inv, inv.Lines[0].Id), Natures, UserId);
 
-        var withoutNatures = () => inv.Confirm(UserId);
+        var withoutNatures = () => inv.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(inv));
         withoutNatures.Should().Throw<DomainRuleViolationException>();
         inv.Status.Should().Be(PurchaseStatus.Draft);
 
-        inv.Confirm(UserId, Natures);
+        inv.Confirm(UserId, PurchaseConfirmationTestScope.NonServiceLineItems(inv, Natures), Natures);
         inv.ConfirmedGrandTotal.Should().Be(total);
         var confirmed = inv.DomainEvents.OfType<PurchaseInvoiceConfirmedEvent>().Single();
         confirmed.CostSubtotal.Should().Be(110);

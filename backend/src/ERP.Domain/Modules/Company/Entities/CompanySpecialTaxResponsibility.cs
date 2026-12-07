@@ -59,12 +59,20 @@ public sealed class CompanySpecialTaxResponsibility : IMustHaveTenant
         };
     }
 
+    /// <summary>
+    /// Fija la responsabilidad vigente de la empresa para este impuesto. Una sola fila por
+    /// (empresa, impuesto): configurarla de nuevo la reactiva si estaba deshabilitada.
+    /// </summary>
     public void SetResponsibility(bool isResponsibleOnSales, Guid? updatedBy)
     {
         IsResponsibleOnSales = isResponsibleOnSales;
+        IsActive = true;
         UpdatedAt = DateTime.UtcNow;
         UpdatedBy = updatedBy;
     }
+
+    /// <summary>Responsabilidad efectiva: fila activa y marcada como responsable en ventas.</summary>
+    public bool AppliesOnSales => IsActive && IsResponsibleOnSales;
 
     public void Disable(Guid? updatedBy)
     {

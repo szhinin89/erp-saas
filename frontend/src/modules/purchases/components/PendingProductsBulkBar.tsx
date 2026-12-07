@@ -4,6 +4,9 @@ import { ZHBtn, ZHField } from "../../../components/zh/ZHForm";
 import { ZhSelect } from "../../../components/zh/inputs/ZhSelect";
 import { ZhDecimalInput } from "../../../components/zh/inputs/ZhDecimalInput";
 import { useI18n } from "../../../i18n/i18n";
+import { message } from "../../../lib/messages";
+import { formatApiRequestError } from "../../lib/apiError";
+import { itemLookupFacade } from "../../items/facades/itemLookupFacade";
 import type { PendingProductsFormValues } from "../schemas/pendingProductsSchema";
 import {
   applyBulkAssignment,
@@ -73,9 +76,17 @@ export function PendingProductsBulkBar({
         variant="secondary"
         size="md"
         disabled={margin == null || margin >= 100}
-        onClick={() =>
-          replaceRows(applyMarginToSelected(getValues("rows"), sourcesById, margin ?? 0, pricing))
-        }
+        onClick={async () => {
+          try {
+            replaceRows(
+              await applyMarginToSelected(
+                getValues("rows"), sourcesById, margin ?? 0, pricing, itemLookupFacade.quoteSalePrices,
+              ),
+            );
+          } catch (err) {
+            message.error(formatApiRequestError(err, { generic: "No se pudo calcular el PVP final." }));
+          }
+        }}
       >
         {t("purchases.pendingProducts.applyMargin", "Sugerir PVP final")}
       </ZHBtn>

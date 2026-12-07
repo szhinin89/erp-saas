@@ -1,4 +1,6 @@
 import type { SalesLineIssue, SalesLineIssueColumn } from "../utils/salesLineIssues";
+import type { SalesOrderCalculatedLineDto } from "../orders/api/salesOrderService";
+import { lineDisplayAmounts } from "../hooks/useSalesInvoiceCalculation";
 import { Link } from "react-router-dom";
 import type { SalesInvoiceDetailDto } from "../api/salesService";
 import type { SalesLineFormValues } from "../schemas/salesInvoiceSchema";
@@ -16,15 +18,16 @@ import { ZHInputGroup } from "../../../components/zh/ZHInputGroup";
 import { getPrecisionPolicy } from "../../../lib/config/precisionPolicy.config";
 import { useOptionalI18n } from "../../../i18n/i18n";
 import { formatDecimalDisplay } from "../../../lib/sanitizers";
+import { ZHNumberValue } from "../../../components/zh/ZHNumberValue";
 import { usePrecisionDecimals } from "../../../hooks/usePrecisionPolicy";
 import { resolveLinePriceListLabel } from "../utils/pricingTraceability";
 import {
-  calcFiscalLine,
   calcInvoicedUnitPrice,
   lineExceedsStock,
   stockBadgeInfo,
   parenthesizeRateLabel,
-  presentationEquivalenceLabel,
+  presentationEquivalence,
+  lineBaseQuantity,
   discountBadgeText,
 } from "../utils/salesCalc";
 
@@ -35,8 +38,9 @@ interface SalesInvoiceLineGridRowProps {
   disabled: boolean;
   readOnly: boolean;
   vatLabel: string;
-  vatRates?: Record<string, number>;
-  iceRates?: Record<string, number>;
+  /** ADR-053 — importes oficiales de esta línea calculados por el servidor sobre el documento
+   * completo (edición). null mientras no hay un cálculo vigente. */
+  calculatedLine?: SalesOrderCalculatedLineDto | null;
   warehouses: WarehouseDto[];
   selectedWarehouseId: string;
   onUpdate: (key: number, field: string, value: unknown) => void;
@@ -78,8 +82,7 @@ export function SalesInvoiceLineGridRow({
   disabled,
   readOnly,
   vatLabel,
-  vatRates,
-  iceRates,
+  calculatedLine,
   warehouses,
   selectedWarehouseId,
   onUpdate,
@@ -99,21 +102,8 @@ export function SalesInvoiceLineGridRow({
     line.discountPct ?? 0,
     dc.salesUnitPriceDecimals,
   );
-  const previewFiscal = calcFiscalLine(line, vatRates, iceRates);
-  const priceChanged =
-    backendLine &&
-    ((backendLine.unitPrice != null &&
-      backendLine.unitPrice !== line.unitPrice) ||
-      (backendLine.discountPct != null &&
-        backendLine.discountPct !== (line.discountPct ?? 0)) ||
-      (backendLine.quantity != null && backendLine.quantity !== line.quantity));
-  const fiscalSnapshot = readOnly || !priceChanged ? backendLine : undefined;
-  const total = fiscalSnapshot?.taxInclusiveTotal ?? previewFiscal.total;
-
-  // Vista previa fiscal: Base/IVA/Total usan el mismo orden de redondeo por línea que
-  // calcSummary y el backend. El snapshot manda hasta editar los importes del borrador.
-  const baseAmount = fiscalSnapshot?.taxableBase ?? previewFiscal.taxableBase;
-  const vatAmount = fiscalSnapshot?.vatAmount ?? previewFiscal.vat;
+  // ADR-053 — importes oficiales, nunca provisionales (ver lineDisplayAmounts).
+  const { total, baseAmount, vatAmount } = lineDisplayAmounts(readOnly, backendLine, calculatedLine);
   const ivaTotalsLabel = parenthesizeRateLabel(vatLabel);
 
   const sku = line._sku ?? backendLine?.snapshotSku ?? "";
@@ -173,7 +163,12 @@ export function SalesInvoiceLineGridRow({
   const unitCostAtSale = readOnly ? line._unitCostAtSale : undefined;
   // Advertencia preventiva (UX) — solo con el dato de disponibilidad ya cargado en pantalla;
   // el backend sigue siendo quien bloquea la emisión (ver lineExceedsStock, salesCalc.ts).
-  const exceedsStock = lineExceedsStock(line);
+  // ADR-053 §21 — cantidad base de la línea: la calculada por el servidor (o la persistida).
+  const quantityInBaseUom = lineBaseQuantity(
+    line,
+    calculatedLine?.quantityInBaseUom ?? (readOnly ? backendLine?.quantityInBaseUom : null),
+  );
+  const exceedsStock = lineExceedsStock(line, quantityInBaseUom);
   // SALES-PRESENTATIONS-03: selector solo visible cuando el ítem tiene más de una presentación
   // (unidad base + al menos una caja/pack) — con una sola (o ninguna) presentación, no se
   // muestra selector: el producto se vende en unidad base sin ruido visual, igual que hoy.
@@ -186,7 +181,7 @@ export function SalesInvoiceLineGridRow({
   const presentationTag = selectedPresentation
     ? `${selectedPresentation.name} x ${selectedPresentation.baseQuantity} ${line.baseUomCode ?? ""}`.trim()
     : null;
-  const equivalenceLabel = presentationEquivalenceLabel(line);
+  const equivalence = presentationEquivalence(line, quantityInBaseUom);
 
   // SALES-ITEM-SEARCH-RESULT-PRICE-HIERARCHY-01 / SALES-INVOICE-LINES-GRID-UX-01: mismo criterio
   // que el buscador — el texto completo de la regla ("Descuento 5% (regla general)") solo va en
@@ -414,7 +409,7 @@ export function SalesInvoiceLineGridRow({
                   <span
                     className={`sf-product__stock-qty ${stockQty == null ? "sf-product__stock-qty--empty" : ""}`}
                   >
-                    {stockQty ?? "—"}
+                    <ZHNumberValue precision="baseQuantity" value={stockQty} align="start" />
                     {stockQty != null && (
                       <span className="sf-product__stock-uom"> UDS</span>
                     )}
@@ -553,9 +548,11 @@ export function SalesInvoiceLineGridRow({
             }
             disabled={disabled}
           />
-          {equivalenceLabel && (
+          {equivalence && (
             <div className="sf-product__presentation-equivalence">
-              {equivalenceLabel}
+              Equivale a{" "}
+              <ZHNumberValue precision="baseQuantity" value={equivalence.quantityInBaseUom} align="start" />{" "}
+              {equivalence.baseUomCode}
             </div>
           )}
           {renderIssues("quantity")}
@@ -566,7 +563,7 @@ export function SalesInvoiceLineGridRow({
           <details className="sf-product__tax-details">
             <summary aria-label="Total con impuestos; ver base tributaria" title="Ver base sin IVA">
               <ZHMoneyValue
-                precision="money"
+                precision="exactAmount"
                 value={total}
                 emphasis="total"
                 className="sf-product__total-amount"
@@ -575,7 +572,7 @@ export function SalesInvoiceLineGridRow({
             <div className="sf-product__tax-base">
               Base sin IVA{" "}
               <ZHMoneyValue
-                precision="money"
+                precision="exactAmount"
                 value={baseAmount}
                 className="sf-product__subtotal-value"
               />
@@ -584,7 +581,7 @@ export function SalesInvoiceLineGridRow({
           <div className="sf-product__subtotal-row">
             <span className="sf-product__vat-label">{ivaTotalsLabel}</span>
             <ZHMoneyValue
-              precision="tax"
+              precision="exactAmount"
               value={vatAmount}
               className="sf-product__subtotal-value"
             />

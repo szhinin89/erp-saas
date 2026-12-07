@@ -5,12 +5,14 @@ import {
   type ZHNumericEmphasis,
 } from "./ZHNumericDisplay";
 import { SemanticDecimals } from "./SemanticDecimals";
+import type { DecimalText } from "../../lib/sanitizers";
 
 export type ZHMoneyValueEmphasis = ZHNumericEmphasis;
 export type ZHMoneyValueAlign = ZHNumericAlign;
 
 export type ZHMoneyValueProps = {
-  value: number | null | undefined;
+  /** Número, o texto decimal exacto de un contrato `ExactDecimal` (ADR-053 §20). */
+  value: number | DecimalText | null | undefined;
   currencySymbol?: string;
   emphasis?: ZHMoneyValueEmphasis;
   align?: ZHMoneyValueAlign;
@@ -39,11 +41,12 @@ export function ZHMoneyValue({
   precision,
   className,
 }: ZHMoneyValueProps) {
-  const render = (resolvedDecimals: number) => (
+  const render = (resolvedDecimals: number, minimumDecimals: number) => (
     <NumericDisplay
       block="zh-money-value"
       value={value}
       decimals={resolvedDecimals}
+      minimumDecimals={minimumDecimals}
       locale={locale}
       emphasis={emphasis}
       align={align}

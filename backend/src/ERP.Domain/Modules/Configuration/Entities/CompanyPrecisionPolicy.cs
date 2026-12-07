@@ -173,7 +173,35 @@ public sealed record PrecisionPolicyValues(
         Check(AverageCostDecimals, PrecisionPolicyDefinitions.AverageCostDecimals);
         Check(ConversionFactorDecimals, PrecisionPolicyDefinitions.ConversionFactorDecimals);
         Check(SettlementToleranceAmount, PrecisionPolicyDefinitions.SettlementToleranceAmount);
+
+        // ADR-053 — ninguna combinación admitida puede exceder la capacidad del cálculo exacto de ventas.
+        foreach (var limit in PrecisionPolicyDefinitions.CombinedLimits)
+        {
+            var sum = limit.Keys.Sum(ValueOf);
+            if (sum > limit.Max)
+                throw new ArgumentOutOfRangeException(
+                    limit.Key,
+                    sum,
+                    FormattableString.Invariant(
+                        $"Los decimales de precio de venta, cantidad y porcentaje suman {sum}; el cálculo exacto de ventas admite hasta {limit.Max}."
+                    )
+                );
+        }
     }
+
+    private decimal ValueOf(string key) =>
+        key switch
+        {
+            PrecisionPolicyDefinitions.SalesUnitPriceDecimals => SalesUnitPriceDecimals,
+            PrecisionPolicyDefinitions.PurchaseUnitPriceDecimals => PurchaseUnitPriceDecimals,
+            PrecisionPolicyDefinitions.QuantityDecimals => QuantityDecimals,
+            PrecisionPolicyDefinitions.PercentageDecimals => PercentageDecimals,
+            PrecisionPolicyDefinitions.UnitCostDecimals => UnitCostDecimals,
+            PrecisionPolicyDefinitions.AverageCostDecimals => AverageCostDecimals,
+            PrecisionPolicyDefinitions.ConversionFactorDecimals => ConversionFactorDecimals,
+            PrecisionPolicyDefinitions.SettlementToleranceAmount => SettlementToleranceAmount,
+            _ => throw new ArgumentOutOfRangeException(nameof(key), key, "Campo de precisión desconocido."),
+        };
 
     private static void Check(decimal value, string key)
     {

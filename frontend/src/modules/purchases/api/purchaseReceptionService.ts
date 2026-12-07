@@ -1,4 +1,5 @@
 import { apiGet, apiPost } from "../../lib/apiEnvelope";
+import type { DecimalText } from "../../../lib/sanitizers";
 
 const BASE = "/api/v1/purchases/reception";
 
@@ -235,7 +236,7 @@ export interface PurchaseDraftLineDto {
   uomCode: string;
   baseUomCode: string;
   conversionFactor: number;
-  quantityInBaseUom: number;
+  quantityInBaseUom: DecimalText;
   /** FLOW-READY-02F.1 — snapshot fiel de todo impuesto del XML (IVA/ICE/IRBPNR), solo lectura. */
   taxes: PurchaseDraftLineTax[];
   /** PURCHASE-XML-LINE-ADDITIONAL-FIELDS-01 — snapshot fiel de detallesAdicionales/detAdicional, solo lectura. */

@@ -159,6 +159,8 @@ describe("CompanySelectPage", () => {
       creditInstallmentPercentageDecimals: 2,
       packagingWeightDecimals: 3,
       costAllocationDecimals: 6,
+      exactAmountDecimals: 20,
+      baseQuantityDecimals: 16,
     });
   });
 

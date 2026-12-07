@@ -262,7 +262,7 @@ public sealed class UpdateSalesDraftScheduleTests
                 "UNIT"
             );
             line.ApplyTaxes("10", 15m, "IVA 15%", null, 0m, null);
-            inv.ReplaceLines(new[] { line }, UserId);
+            inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
 
             if (manualSchedule)
                 inv.ReplacePaymentSchedule(
@@ -366,7 +366,7 @@ public sealed class UpdateSalesDraftScheduleTests
                 "UNIT"
             );
             line.ApplyTaxes("10", 15m, "IVA 15%", null, 0m, null);
-            inv.ReplaceLines(new[] { line }, UserId);
+            inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
 
             var payment = SalesInvoicePayment.Create(
                 inv.Id,
@@ -562,7 +562,8 @@ public sealed class UpdateSalesDraftScheduleTests
             "10",
             "UNIT"
         );
-        inv.ReplaceLines(new[] { line }, UserId);
+        line.ApplyTaxes(line.VatCode, 0m, null, line.IceCode, 0m, null);
+        inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
         // Deliberadamente SIN GeneratePaymentSchedule() — simula el estado legacy.
         f.Repo.Setup(r => r.GetByIdAsync(TenantId, inv.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(inv);

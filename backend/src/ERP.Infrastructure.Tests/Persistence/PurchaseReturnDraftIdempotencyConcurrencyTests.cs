@@ -205,7 +205,7 @@ public sealed class PurchaseReturnDraftIdempotencyConcurrencyTests : IAsyncLifet
             warehouseId: _warehouseId
         );
         inv.ReplaceLines(new[] { line }, _userId);
-        inv.Confirm(_userId);
+        inv.Confirm(_userId, PurchaseConfirmationTestScope.AllLineItems(inv));
         db.PurchaseInvoices.Add(inv);
         await db.SaveChangesAsync();
         return inv.Id;

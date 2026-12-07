@@ -1619,7 +1619,7 @@
     minmax(200px, 3.6fr) 104px 128px minmax(76px, 0.5fr) minmax(112px, 0.6fr) minmax(92px, 0.6fr) minmax(68px, 0.4fr);
 }
 .pf-purchase-form .pdl-line__summary > * { padding: 0 var(--space-2); }
-.pf-purchase-form .pdl-line__metric .zh-field-label { white-space: nowrap; }
+.pf-purchase-form .pdl-line__metric .zh-field-label { white-space: normal; overflow-wrap: anywhere; }
 .pf-purchase-form .pdl-line__identity {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

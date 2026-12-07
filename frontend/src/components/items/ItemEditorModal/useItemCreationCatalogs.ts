@@ -7,6 +7,7 @@ import {
   type BarcodeTypeLookup,
   type BrandDto,
   type SriIceRateLookup,
+  type SriIrbpnrRateLookup,
   type SriUomLookup,
   type SriVatRateLookup,
 } from "../../../modules/items/catalog/api/catalogService";
@@ -89,6 +90,9 @@ export function useItemCreationCatalogs() {
   const iceRatesState = useAsync(() =>
     sriLookupService.iceRates().catch(() => [] as SriIceRateLookup[]),
   );
+  const irbpnrRatesState = useAsync(() =>
+    sriLookupService.irbpnrRates().catch(() => [] as SriIrbpnrRateLookup[]),
+  );
 
   return {
     itemTypesState,
@@ -106,6 +110,8 @@ export function useItemCreationCatalogs() {
     vatRateByCode: new Map(vatRateOptions.map((v) => [v.code, v])),
     iceRatesState,
     iceRateOptions: iceRatesState.data ?? [],
+    irbpnrRatesState,
+    irbpnrRateOptions: irbpnrRatesState.data ?? [],
     ready:
       itemTypesState.data != null &&
       brandsState.data != null &&

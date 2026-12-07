@@ -420,8 +420,8 @@ namespace ERP.Infrastructure.Migrations
                     company_id = table.Column<Guid>(type: "uuid", nullable: false),
                     product_id = table.Column<Guid>(type: "uuid", nullable: false),
                     warehouse_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    quantity = table.Column<decimal>(type: "numeric(20,6)", nullable: false),
-                    reserved_quantity = table.Column<decimal>(type: "numeric(20,6)", nullable: false),
+                    quantity = table.Column<decimal>(type: "numeric(28,16)", nullable: false),
+                    reserved_quantity = table.Column<decimal>(type: "numeric(28,16)", nullable: false),
                     total_stock_value = table.Column<decimal>(type: "numeric(22,10)", nullable: false),
                     cost_basis = table.Column<decimal>(type: "numeric(22,10)", nullable: true),
                     cost_pending = table.Column<bool>(type: "boolean", nullable: false),
@@ -1868,10 +1868,10 @@ namespace ERP.Infrastructure.Migrations
                     product_id = table.Column<Guid>(type: "uuid", nullable: false),
                     warehouse_id = table.Column<Guid>(type: "uuid", nullable: false),
                     movement_type = table.Column<int>(type: "integer", nullable: false),
-                    quantity = table.Column<decimal>(type: "numeric(20,6)", nullable: false),
+                    quantity = table.Column<decimal>(type: "numeric(28,16)", nullable: false),
                     uom_code = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
-                    previous_quantity = table.Column<decimal>(type: "numeric(20,6)", nullable: false),
-                    result_quantity = table.Column<decimal>(type: "numeric(20,6)", nullable: false),
+                    previous_quantity = table.Column<decimal>(type: "numeric(28,16)", nullable: false),
+                    result_quantity = table.Column<decimal>(type: "numeric(28,16)", nullable: false),
                     sequence_number = table.Column<long>(type: "bigint", nullable: false),
                     reference = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
                     source_doc_id = table.Column<Guid>(type: "uuid", nullable: true),
@@ -2870,10 +2870,10 @@ namespace ERP.Infrastructure.Migrations
                     SaleMovementId = table.Column<Guid>(type: "uuid", nullable: false),
                     SequenceNumber = table.Column<long>(type: "bigint", nullable: false),
                     ProvisionalUnitCost = table.Column<decimal>(type: "numeric(22,10)", nullable: true),
-                    PendingQuantity = table.Column<decimal>(type: "numeric(20,6)", nullable: false),
-                    ResolvedQuantity = table.Column<decimal>(type: "numeric(20,6)", nullable: false),
+                    PendingQuantity = table.Column<decimal>(type: "numeric(28,16)", nullable: false),
+                    ResolvedQuantity = table.Column<decimal>(type: "numeric(28,16)", nullable: false),
                     ResolvedCost = table.Column<decimal>(type: "numeric(22,10)", nullable: false),
-                    ReturnedQuantity = table.Column<decimal>(type: "numeric(20,6)", nullable: false),
+                    ReturnedQuantity = table.Column<decimal>(type: "numeric(28,16)", nullable: false),
                     xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
                     TenantId = table.Column<Guid>(type: "uuid", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
@@ -3134,11 +3134,11 @@ namespace ERP.Infrastructure.Migrations
                     base_uom_code = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: false),
                     conversion_factor = table.Column<decimal>(type: "numeric(22,10)", nullable: false),
                     quantity = table.Column<decimal>(type: "numeric(20,6)", nullable: false),
-                    quantity_in_base_uom = table.Column<decimal>(type: "numeric(20,6)", nullable: false),
+                    quantity_in_base_uom = table.Column<decimal>(type: "numeric(28,16)", nullable: false),
                     unit_cost_base = table.Column<decimal>(type: "numeric(22,10)", nullable: true),
                     total_cost = table.Column<decimal>(type: "numeric(18,2)", nullable: true),
-                    current_stock_before = table.Column<decimal>(type: "numeric(20,6)", nullable: true),
-                    current_stock_after = table.Column<decimal>(type: "numeric(20,6)", nullable: true),
+                    current_stock_before = table.Column<decimal>(type: "numeric(28,16)", nullable: true),
+                    current_stock_after = table.Column<decimal>(type: "numeric(28,16)", nullable: true),
                     line_notes = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: true),
                     sort_order = table.Column<short>(type: "smallint", nullable: false)
                 },
@@ -3305,8 +3305,8 @@ namespace ERP.Infrastructure.Migrations
                     OriginMovementId = table.Column<Guid>(type: "uuid", nullable: false),
                     OriginDocumentId = table.Column<Guid>(type: "uuid", nullable: true),
                     OriginLineId = table.Column<Guid>(type: "uuid", nullable: true),
-                    PendingQuantity = table.Column<decimal>(type: "numeric(20,6)", nullable: false),
-                    ResolvedQuantity = table.Column<decimal>(type: "numeric(20,6)", nullable: false),
+                    PendingQuantity = table.Column<decimal>(type: "numeric(28,16)", nullable: false),
+                    ResolvedQuantity = table.Column<decimal>(type: "numeric(28,16)", nullable: false),
                     PreviousUnitCost = table.Column<decimal>(type: "numeric(22,10)", nullable: true),
                     ActualUnitCost = table.Column<decimal>(type: "numeric(22,10)", nullable: true),
                     CogsAdjustment = table.Column<decimal>(type: "numeric(22,10)", nullable: false),
@@ -3435,6 +3435,7 @@ namespace ERP.Infrastructure.Migrations
                     table.CheckConstraint("ck_company_precision_policy_percentage", "percentage_decimals BETWEEN 2 AND 6");
                     table.CheckConstraint("ck_company_precision_policy_purchase_unit_price", "purchase_unit_price_decimals BETWEEN 2 AND 10");
                     table.CheckConstraint("ck_company_precision_policy_quantity", "quantity_decimals BETWEEN 0 AND 6");
+                    table.CheckConstraint("ck_company_precision_policy_sales_exact_capacity", "sales_unit_price_decimals + quantity_decimals + percentage_decimals <= 14");
                     table.CheckConstraint("ck_company_precision_policy_sales_unit_price", "sales_unit_price_decimals BETWEEN 2 AND 6");
                     table.CheckConstraint("ck_company_precision_policy_settlement_tolerance", "settlement_tolerance_amount BETWEEN 0.00 AND 0.02");
                     table.CheckConstraint("ck_company_precision_policy_unit_cost", "unit_cost_decimals BETWEEN 2 AND 10");
@@ -3609,7 +3610,6 @@ namespace ERP.Infrastructure.Migrations
                     base_sale_price = table.Column<decimal>(type: "numeric(18,6)", nullable: true),
                     sale_vat_code = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: true),
                     purchase_vat_code = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: true),
-                    excise_tax_code = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: true),
                     is_for_sale = table.Column<bool>(type: "boolean", nullable: false),
                     max_discount_percent = table.Column<decimal>(type: "numeric(9,6)", nullable: true),
                     available_on_web = table.Column<bool>(type: "boolean", nullable: false),
@@ -5140,7 +5140,7 @@ namespace ERP.Infrastructure.Migrations
                     uom_code = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: false, defaultValue: "UNIT"),
                     base_uom_code = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: false, defaultValue: "UNIT"),
                     conversion_factor = table.Column<decimal>(type: "numeric(22,10)", nullable: false, defaultValue: 1m),
-                    quantity_in_base_uom = table.Column<decimal>(type: "numeric(20,6)", nullable: false),
+                    quantity_in_base_uom = table.Column<decimal>(type: "numeric(28,16)", nullable: false),
                     xml_origin_packaging_level_id = table.Column<Guid>(type: "uuid", nullable: true),
                     xml_origin_factor = table.Column<decimal>(type: "numeric(22,10)", nullable: true),
                     quantity = table.Column<decimal>(type: "numeric(20,6)", nullable: false),
@@ -5876,14 +5876,14 @@ namespace ERP.Infrastructure.Migrations
                     uom_code = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: false),
                     base_uom_code = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: false),
                     conversion_factor = table.Column<decimal>(type: "numeric(22,10)", nullable: false),
-                    quantity_in_base_uom = table.Column<decimal>(type: "numeric(20,6)", nullable: false),
+                    quantity_in_base_uom = table.Column<decimal>(type: "numeric(28,16)", nullable: false),
                     quantity = table.Column<decimal>(type: "numeric(20,6)", nullable: false),
                     unit_price = table.Column<decimal>(type: "numeric(18,6)", nullable: false),
                     discount_pct = table.Column<decimal>(type: "numeric(9,6)", nullable: false),
-                    discount_amount = table.Column<decimal>(type: "numeric(18,6)", nullable: false),
+                    discount_amount = table.Column<decimal>(type: "numeric(28,20)", nullable: false),
                     vat_code = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: false),
                     vat_rate = table.Column<decimal>(type: "numeric(5,2)", nullable: false),
-                    vat_amount = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
+                    vat_amount = table.Column<decimal>(type: "numeric(28,20)", nullable: false),
                     snapshot_vat_name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
                     notes = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: true),
                     sort_order = table.Column<short>(type: "smallint", nullable: false),
@@ -6441,8 +6441,8 @@ namespace ERP.Infrastructure.Migrations
                     tax_name = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
                     rate = table.Column<decimal>(type: "numeric(10,4)", nullable: true),
                     calculation_type = table.Column<int>(type: "integer", nullable: false),
-                    taxable_base = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
-                    tax_amount = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
+                    taxable_base = table.Column<decimal>(type: "numeric(28,20)", nullable: false),
+                    tax_amount = table.Column<decimal>(type: "numeric(28,20)", nullable: false),
                     source = table.Column<int>(type: "integer", nullable: false)
                 },
                 constraints: table =>
@@ -6605,11 +6605,12 @@ namespace ERP.Infrastructure.Migrations
                     uom_code = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: false),
                     base_uom_code = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: false),
                     conversion_factor = table.Column<decimal>(type: "numeric(22,10)", nullable: false),
-                    quantity_in_base_uom = table.Column<decimal>(type: "numeric(20,6)", nullable: false),
+                    quantity_in_base_uom = table.Column<decimal>(type: "numeric(28,16)", nullable: false),
                     quantity = table.Column<decimal>(type: "numeric(20,6)", nullable: false),
                     unit_price = table.Column<decimal>(type: "numeric(18,6)", nullable: false),
                     discount_pct = table.Column<decimal>(type: "numeric(9,6)", nullable: false),
                     discount_amount = table.Column<decimal>(type: "numeric(18,6)", nullable: false),
+                    taxable_base = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
                     vat_code = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: false),
                     vat_rate = table.Column<decimal>(type: "numeric(5,2)", nullable: false),
                     vat_amount = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
@@ -8917,9 +8918,9 @@ namespace ERP.Infrastructure.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "uq_item_packaging_uom",
+                name: "uq_item_packaging_uom_base_quantity",
                 table: "item_packaging_levels",
-                columns: new[] { "item_id", "uom_code" },
+                columns: new[] { "item_id", "uom_code", "base_quantity" },
                 unique: true);
 
             migrationBuilder.CreateIndex(
@@ -12108,12 +12109,12 @@ namespace ERP.Infrastructure.Migrations
                     base_uom_code = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
                     conversion_factor = table.Column<decimal>(type: "numeric(22,10)", nullable: false),
                     quantity = table.Column<decimal>(type: "numeric(20,6)", nullable: false),
-                    quantity_in_base_uom = table.Column<decimal>(type: "numeric(20,6)", nullable: false),
+                    quantity_in_base_uom = table.Column<decimal>(type: "numeric(28,16)", nullable: false),
                     unit_price = table.Column<decimal>(type: "numeric(22,10)", nullable: false),
                     discount_pct = table.Column<decimal>(type: "numeric(9,6)", nullable: false),
-                    discount_amount = table.Column<decimal>(type: "numeric(18,6)", nullable: false),
-                    taxable_base = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
-                    tax_inclusive_total = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
+                    discount_amount = table.Column<decimal>(type: "numeric(28,20)", nullable: false),
+                    taxable_base = table.Column<decimal>(type: "numeric(28,20)", nullable: false),
+                    tax_inclusive_total = table.Column<decimal>(type: "numeric(28,20)", nullable: false),
                     vat_code = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: false),
                     list_price = table.Column<decimal>(type: "numeric(22,10)", nullable: true),
                     price_list_id = table.Column<Guid>(type: "uuid", nullable: true),
@@ -12161,8 +12162,8 @@ namespace ERP.Infrastructure.Migrations
                     tax_name = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
                     rate = table.Column<decimal>(type: "numeric(10,4)", nullable: true),
                     calculation_type = table.Column<int>(type: "integer", nullable: false),
-                    taxable_base = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
-                    tax_amount = table.Column<decimal>(type: "numeric(18,2)", nullable: false)
+                    taxable_base = table.Column<decimal>(type: "numeric(28,20)", nullable: false),
+                    tax_amount = table.Column<decimal>(type: "numeric(28,20)", nullable: false)
                 },
                 constraints: table =>
                 {

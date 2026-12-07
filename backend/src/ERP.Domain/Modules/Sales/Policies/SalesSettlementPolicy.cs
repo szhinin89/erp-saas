@@ -13,22 +13,16 @@ public readonly record struct SalesSettlementResult(
     decimal PendingBalance
 )
 {
-    /// <summary>true cuando el saldo pendiente es cero dentro de la tolerancia de redondeo del
-    /// módulo (<see cref="SalesSettlementPolicy.Tolerance"/>) — no exige condición de pago,
-    /// fecha de vencimiento ni cronograma; no genera CxC.</summary>
-    public bool IsFullyCovered => PendingBalance <= SalesSettlementPolicy.Tolerance;
+    /// <summary>
+    /// true cuando no queda saldo pendiente: los cobros aplicados cubren exactamente el total (ADR-053
+    /// §20, sin tolerancia financiera) — no exige condición de pago, fecha de vencimiento ni
+    /// cronograma; no genera CxC.
+    /// </summary>
+    public bool IsFullyCovered => PendingBalance == 0m;
 }
 
 public static class SalesSettlementPolicy
 {
-    /// <summary>
-    /// Tolerancia monetaria para considerar saldada una venta — misma magnitud que
-    /// INVOICE_PAYMENT_TOLERANCE en frontend/src/modules/sales/constants/tolerances.ts (absorbe
-    /// errores de redondeo cuando hay múltiples formas de pago con decimales). Cambiar aquí sin
-    /// cambiar el equivalente de frontend puede producir mensajes inconsistentes entre ambas capas.
-    /// </summary>
-    public const decimal Tolerance = 0.02m;
-
     /// <summary>
     /// <paramref name="total"/>: GrandTotal de la venta. <paramref name="cashApplied"/>: suma de
     /// pagos aplicados EXCLUYENDO cualquier pago registrado con un método de pago

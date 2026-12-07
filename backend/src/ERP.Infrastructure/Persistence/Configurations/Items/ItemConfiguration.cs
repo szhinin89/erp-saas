@@ -69,9 +69,6 @@ public sealed class ItemConfiguration : IEntityTypeConfiguration<Item>
                 tax.Property(t => t.PurchaseVatCode)
                     .HasColumnName("purchase_vat_code")
                     .HasMaxLength(10);
-                tax.Property(t => t.ExciseTaxCode)
-                    .HasColumnName("excise_tax_code")
-                    .HasMaxLength(10);
             }
         );
 

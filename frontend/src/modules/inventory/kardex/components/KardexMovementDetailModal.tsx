@@ -3,8 +3,8 @@ import { ZHModal } from "../../../../components/zh/ZHModal";
 import { ZHBtn } from "../../../../components/zh/ZHForm";
 import { Badge } from "../../../../components/PageShell";
 import { formatDate, formatDateTime } from "../../../../lib/formatters/dateFormatters";
-import { formatMoney, formatMoneyWithSymbol } from "../../../../lib/sanitizers";
-import { usePrecisionDecimals } from "../../../../hooks/usePrecisionPolicy";
+import { compareDecimal, formatMoney, formatMoneyWithSymbol } from "../../../../lib/sanitizers";
+import { usePrecisionDecimals, usePrecisionFormatter } from "../../../../hooks/usePrecisionPolicy";
 import type { KardexMovementDetailDto } from "../../stock/api/kardexService";
 
 type Props = {
@@ -41,7 +41,7 @@ export function KardexMovementDetailModal({
 }: Props) {
   const navigate = useNavigate();
   // ZH-DESIGN-SYSTEM-PRECISION-04E — presentación: semántica declarada, mismo resolver y motor.
-  const qty = usePrecisionDecimals("quantity");
+  const baseQuantity = usePrecisionFormatter("baseQuantity");
   const unitCost = usePrecisionDecimals("unitCost");
   const averageCost = usePrecisionDecimals("averageCost");
   const salesUnitPrice = usePrecisionDecimals("salesUnitPrice");
@@ -101,7 +101,7 @@ export function KardexMovementDetailModal({
               <Field label="Movimiento" value={typeLabel} />
               <Field
                 label="Cantidad"
-                value={`${m.quantity > 0 ? "+" : ""}${formatMoney(m.quantity, qty)} ${m.uomCode}`}
+                value={`${compareDecimal(m.quantity, 0) > 0 ? "+" : ""}${baseQuantity(m.quantity)} ${m.uomCode}`}
               />
               <Field
                 label="Costo Unitario"
@@ -121,11 +121,11 @@ export function KardexMovementDetailModal({
               />
               <Field
                 label="Saldo Antes"
-                value={formatMoney(m.previousQuantity, qty)}
+                value={baseQuantity(m.previousQuantity)}
               />
               <Field
                 label="Saldo Después"
-                value={formatMoney(m.resultQuantity, qty)}
+                value={baseQuantity(m.resultQuantity)}
               />
               <Field
                 label="Costo Promedio Corrido"

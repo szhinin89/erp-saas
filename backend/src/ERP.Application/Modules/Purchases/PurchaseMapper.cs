@@ -8,7 +8,8 @@ internal static class PurchaseMapper
 {
     public static PurchaseInvoiceDto ToDto(
         PurchaseInvoice i,
-        IReadOnlyDictionary<Guid, PurchaseDraftLineDto>? xmlSourceByReceptionLine = null
+        IReadOnlyDictionary<Guid, PurchaseDraftLineDto>? xmlSourceByReceptionLine = null,
+        int? unitCostDecimals = null
     ) =>
         new(
             i.Id,
@@ -47,7 +48,7 @@ internal static class PurchaseMapper
             i.GrandTotal,
             i.TotalIrbpnr,
             i.Lines.OrderBy(l => l.SortOrder)
-                .Select(l => MapLine(l, FindXmlSource(l, xmlSourceByReceptionLine)))
+                .Select(l => MapLine(l, FindXmlSource(l, xmlSourceByReceptionLine), unitCostDecimals))
                 .ToList(),
             i.PaymentSchedules.OrderBy(s => s.InstallmentNumber).Select(MapSchedule).ToList(),
             i.CancelReason,
@@ -88,7 +89,8 @@ internal static class PurchaseMapper
 
     public static PurchaseInvoiceDetailDto MapLine(
         PurchaseInvoiceDetail l,
-        PurchaseDraftLineDto? xmlSource = null
+        PurchaseDraftLineDto? xmlSource = null,
+        int? unitCostDecimals = null
     ) =>
         new(
             l.Id,
@@ -136,7 +138,8 @@ internal static class PurchaseMapper
             xmlSource,
             l.XmlOriginPackagingLevelId,
             l.XmlOriginFactor,
-            l.XmlAllocatedSubtotal
+            l.XmlAllocatedSubtotal,
+            unitCostDecimals is int decimals ? l.AcquisitionCosts(decimals).LandedUnitCost : null
         );
 
     public static PurchasePaymentScheduleDto MapSchedule(PurchasePaymentSchedule s) =>

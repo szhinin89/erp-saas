@@ -35,10 +35,9 @@ public sealed class SalesReturnDraftSpecialTaxTests
         string? iceCode = null,
         decimal iceRate = 0m,
         SriTaxCalculationType iceCalculationType = SriTaxCalculationType.Percentage,
-        decimal? iceExactAmount = null,
+        decimal? iceUnitValue = null,
         string? irbpnrCode = null,
-        decimal irbpnrRate = 0m,
-        decimal irbpnrAmount = 0m
+        decimal irbpnrUnitValue = 0m
     )
     {
         var customer = CustomerSnapshot.Create("Cliente Test", "1710034065", "05");
@@ -67,21 +66,7 @@ public sealed class SalesReturnDraftSpecialTaxTests
             uomCode: "UNIT",
             iceCode: iceCode
         );
-        if (!string.IsNullOrWhiteSpace(irbpnrCode))
-            line.ReplaceTaxes([
-                SalesInvoiceDetailTax.Create(
-                    line.Id,
-                    TenantId,
-                    "5",
-                    irbpnrCode,
-                    "IRBPNR",
-                    irbpnrRate,
-                    SriTaxCalculationType.Specific,
-                    line.TaxableBase,
-                    irbpnrAmount,
-                    SalesTaxSource.Calculated
-                ),
-            ]);
+        line.ApplyIrbpnr(irbpnrCode, "IRBPNR", SriTaxCalculationType.Specific, irbpnrUnitValue);
         line.ApplyTaxes(
             "2",
             15m,
@@ -90,9 +75,9 @@ public sealed class SalesReturnDraftSpecialTaxTests
             iceRate,
             "ICE",
             iceCalculationType,
-            iceExactAmount
+            iceUnitValue
         );
-        inv.ReplaceLines(new[] { line }, UserId);
+        inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
 
         var payment = SalesInvoicePayment.Create(
             inv.Id,
@@ -120,13 +105,13 @@ public sealed class SalesReturnDraftSpecialTaxTests
     {
         var repo = new Mock<ISalesReturnRepository>();
         repo.Setup(r =>
-                r.GetReturnedQuantityByInvoiceDetailAsync(
+                r.GetReturnedBalanceByInvoiceDetailAsync(
                     TenantId,
                     It.IsAny<Guid>(),
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync(alreadyReturned);
+            .ReturnsAsync(new ERP.Domain.Common.FiscalLineBalance(alreadyReturned, 0m, 0m, []));
         return repo;
     }
 
@@ -185,8 +170,7 @@ public sealed class SalesReturnDraftSpecialTaxTests
             iceCode: "3010",
             iceRate: 10m,
             irbpnrCode: "5001",
-            irbpnrRate: 0.02m,
-            irbpnrAmount: 1.00m
+            irbpnrUnitValue: 0.10m
         );
 
         var salesReturn = await CreateReturnAsync(invoice, line, returnQuantity: 10m);
@@ -207,8 +191,7 @@ public sealed class SalesReturnDraftSpecialTaxTests
             iceCode: "3010",
             iceRate: 10m,
             irbpnrCode: "5001",
-            irbpnrRate: 0.02m,
-            irbpnrAmount: 1.00m
+            irbpnrUnitValue: 0.10m
         );
 
         var salesReturn = await CreateReturnAsync(invoice, line, returnQuantity: 3m);
@@ -226,7 +209,7 @@ public sealed class SalesReturnDraftSpecialTaxTests
             unitPrice: 100m,
             iceCode: "3053",
             iceCalculationType: SriTaxCalculationType.Specific,
-            iceExactAmount: 5.00m
+            iceUnitValue: 0.50m
         );
 
         var salesReturn = await CreateReturnAsync(invoice, line, returnQuantity: 3m);
@@ -257,8 +240,7 @@ public sealed class SalesReturnDraftSpecialTaxTests
             iceCode: "3010",
             iceRate: 10m,
             irbpnrCode: "5001",
-            irbpnrRate: 0.02m,
-            irbpnrAmount: 0.02m
+            irbpnrUnitValue: 0.02m
         );
 
         var salesReturn = await CreateReturnAsync(invoice, line, returnQuantity: 1m);
@@ -279,8 +261,7 @@ public sealed class SalesReturnDraftSpecialTaxTests
             iceCode: "3010",
             iceRate: 10m,
             irbpnrCode: "5001",
-            irbpnrRate: 0.02m,
-            irbpnrAmount: 0m
+            irbpnrUnitValue: 0m
         );
 
         var salesReturn = SalesReturn.CreateDraft(
@@ -298,13 +279,13 @@ public sealed class SalesReturnDraftSpecialTaxTests
             .Setup(r => r.GetByIdAsync(TenantId, salesReturn.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(salesReturn);
         returnRepo.Setup(r =>
-                r.GetReturnedQuantityByInvoiceDetailAsync(
+                r.GetReturnedBalanceByInvoiceDetailAsync(
                     TenantId,
                     It.IsAny<Guid>(),
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync(0m);
+            .ReturnsAsync(ERP.Domain.Common.FiscalLineBalance.None);
 
         var invoiceRepo = MockInvoiceRepo(invoice);
 

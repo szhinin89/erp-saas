@@ -5,13 +5,18 @@ import {
   ZHGrid,
 } from "../../../../components/zh/ZHForm";
 import { ZhSelect } from "../../../../components/zh/inputs";
+import { SpecialTaxFields } from "../../../../components/items/SpecialTaxFields";
+import type { SriSpecialTaxRateLookup } from "../../catalog/api/catalogService";
 import type { CreateItemFormValues } from "../../schemas/createItemSchema";
 
 type Props = {
   t: (key: string, fallback?: string) => string;
   disabled: boolean;
   vatRateOptions: { code: string; name: string; percentage: number }[];
-  iceRateOptions: { code: string; name: string; percentage: number }[];
+  iceRateOptions: SriSpecialTaxRateLookup[];
+  irbpnrRateOptions: SriSpecialTaxRateLookup[];
+  /** Configuración especial ya guardada del producto (se conserva aunque sea histórica). */
+  saved?: { iceCode: string | null; irbpnrCode: string | null };
 };
 
 export function TaxConfigTab({
@@ -19,6 +24,8 @@ export function TaxConfigTab({
   disabled,
   vatRateOptions,
   iceRateOptions,
+  irbpnrRateOptions,
+  saved,
 }: Props) {
   const {
     register,
@@ -86,32 +93,23 @@ export function TaxConfigTab({
       </ZHFormSection>
 
       <ZHFormSection
-        title={t("items.tax.excise", "Impuesto ICE")}
+        title={t("items.tax.special", "Impuestos especiales (ICE e IRBPNR)")}
         description={t(
-          "items.tax.exciseDesc",
-          "Impuesto a los Consumos Especiales, solo aplica a ciertos bienes/servicios definidos por el SRI. La mayoría de ítems no lo requiere.",
+          "items.tax.specialDesc",
+          "Solo para bienes gravados por el SRI. Se aplican en las ventas cuando la empresa es responsable de ese impuesto.",
         )}
       >
-        <ZHGrid cols={2}>
-          <ZHField
-            label={t("items.tax.exciseTaxCode", "Código ICE")}
-            fieldError={fe(errors.taxConfig?.exciseTaxCode?.message)}
-          >
-            <ZhSelect
-              {...register("taxConfig.exciseTaxCode")}
-              disabled={disabled}
-            >
-              <option value="">
-                {t("items.tax.notApplicable", "— No aplica —")}
-              </option>
-              {iceRateOptions.map((v) => (
-                <option key={v.code} value={v.code}>
-                  {v.code} — {v.name} ({v.percentage}%)
-                </option>
-              ))}
-            </ZhSelect>
-          </ZHField>
-        </ZHGrid>
+        <SpecialTaxFields
+          iceField="taxConfig.exciseTaxCode"
+          irbpnrField="taxConfig.irbpnrCode"
+          iceOptions={iceRateOptions}
+          irbpnrOptions={irbpnrRateOptions}
+          disabled={disabled}
+          iceError={fe(errors.taxConfig?.exciseTaxCode?.message)}
+          irbpnrError={fe(errors.taxConfig?.irbpnrCode?.message)}
+          currentIce={saved?.iceCode}
+          currentIrbpnr={saved?.irbpnrCode}
+        />
       </ZHFormSection>
     </>
   );

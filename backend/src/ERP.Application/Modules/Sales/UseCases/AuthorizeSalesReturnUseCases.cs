@@ -1,4 +1,5 @@
 using ERP.Application.Common;
+using ERP.Domain.Common;
 using ERP.Application.Common.Services;
 using ERP.Application.Modules.ElectronicDocuments.Readiness;
 using ERP.Application.Modules.ElectronicDocuments.Services;
@@ -58,6 +59,9 @@ public sealed class AuthorizeSalesReturnCommandValidator
                     .RuleFor(a => a.Amount)
                     .GreaterThan(0)
                     .WithMessage("El monto de la asignación de reembolso debe ser mayor a cero.");
+                allocation.RuleFor(a => a.Amount)
+                    .Must(value => DecimalScale.Fits(value, FiscalPrecision.TaxAmount))
+                    .WithMessage("El importe debe ser representable en la precisión monetaria.");
                 allocation
                     .RuleFor(a => a.Method)
                     .NotEmpty()
@@ -181,6 +185,11 @@ public sealed class AuthorizeSalesReturnHandler
                 );
             }
 
+            // ADR-053 §15 — bajo lock, cada línea debe conservar exactamente la asignación del
+            // saldo pendiente vigente: si otra devolución se autorizó desde que se preparó el
+            // borrador, sus importes ya no corresponden y se rechaza sin efectos (no se recalcula
+            // en silencio: el reembolso se indicó sobre el total del borrador).
+            var validated = new List<SalesReturnDetail>();
             foreach (var line in salesReturn.Lines)
             {
                 var originalLine = invoice.Lines.FirstOrDefault(l =>
@@ -194,18 +203,34 @@ public sealed class AuthorizeSalesReturnHandler
                     );
                 }
 
-                var remainingError = await SalesReturnRemainingQuantityGuard.ValidateAsync(
-                    _returnRepo,
-                    tid,
-                    originalLine,
-                    line.Quantity,
-                    ct
-                );
+                var (alreadyReturned, remainingError) =
+                    await SalesReturnPendingBalanceGuard.LoadAsync(
+                        _returnRepo,
+                        tid,
+                        originalLine,
+                        SalesReturnPendingBalanceGuard.SameDocument(validated, originalLine.Id),
+                        line.Quantity,
+                        ct
+                    );
                 if (remainingError is not null)
                 {
                     await _uow.RollbackAsync(ct);
                     return Result<SalesReturnDto>.ValidationFailure(remainingError);
                 }
+                var expected = SalesReturnDetail.Allocate(
+                    invoice.DeclaredBalance(originalLine),
+                    alreadyReturned,
+                    line.Quantity
+                );
+                if (!line.FiscalBalance.HasSameAmounts(expected))
+                {
+                    await _uow.RollbackAsync(ct);
+                    return Result<SalesReturnDto>.ValidationFailure(
+                        $"Línea '{line.Description}': el saldo pendiente de la factura cambió por otra "
+                            + "devolución autorizada. Actualice el borrador antes de autorizar."
+                    );
+                }
+                validated.Add(line);
             }
 
             // 4b. READINESS-PREVENTIVE-1B — gate fiscal preventivo de la Nota de Crédito 04 de una

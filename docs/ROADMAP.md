@@ -113,6 +113,12 @@ Fuera del alcance funcional V1 (depuración aprobada el 2026-11-26); sin autoriz
 - Empleados: definición del propietario sobre las asignaciones futuras al dar de baja (limitación aceptada: hoy
   bloquea la baja; ver [Empleados](architecture/employees.md)). No reabre Empleados V1.
 - Design System: bloques 4–5 de [UIUX-GLOBAL-ARCHITECTURE-02](agent/UIUX-GLOBAL-ARCHITECTURE-02.md).
+- Impuestos especiales en ventas (registrado el 2026-12-04, ADR-053 §18): (1) ICE específicos que requieren bases
+  físicas adicionales por producto —cigarrillos por unidad (`3011`, `3021`), gramos de azúcar añadida (`3053`,
+  `3111`)— para calcularlos en la venta; hoy se rechazan en la configuración del producto y Compras conserva el
+  importe del XML; (2) ICE mixtos (`3031`, `3033`, `3041`, `3043`, `3532`, `3533`, `3541`, `3545`), sin cálculo
+  operativo y deshabilitados por `ck_sri_ice_mixed_catalog_only`. Ambos exigen cambio estructural y autorización
+  ([architecture.md § ICE](architecture/architecture.md#ice-definición-oficial-y-corrección-de-referencias)).
 - Comprobantes electrónicos que exceden el tamaño admitido (R16): recuperación o límite de líneas, decisión pendiente
   ([matriz SRI §5.6](sri/SRI-2.34-COMPLIANCE-CLOSURE.md#5-limitaciones-externas-y-puntos-blocked)).
 

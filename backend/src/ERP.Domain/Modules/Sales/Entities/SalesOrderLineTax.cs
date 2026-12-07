@@ -1,5 +1,6 @@
 using ERP.Domain.Common;
 using ERP.Domain.Exceptions;
+using ERP.Domain.Modules.Purchases;
 using ERP.Domain.Modules.SriCatalogs.Enums;
 
 namespace ERP.Domain.Modules.Sales.Entities;
@@ -15,12 +16,18 @@ public sealed record SalesOrderTaxData(
     decimal TaxAmount
 );
 
-/// <summary>Importes de una línea calculados por Application; el dominio solo los conserva.</summary>
+/// <summary>
+/// Importes exactos de una línea (fórmula oficial, ADR-053 §20) calculados por Application; el dominio
+/// solo los conserva y los presenta tal cual. Los totales del documento son su proyección declarada
+/// (<see cref="SalesOrderTotals"/>).
+/// </summary>
+/// <param name="QuantityInBaseUom">Unidades base de la línea: base de sus impuestos específicos.</param>
 public sealed record SalesOrderLineAmounts(
     decimal DiscountAmount,
     decimal TaxableBase,
     decimal TaxInclusiveTotal,
-    IReadOnlyList<SalesOrderTaxData> Taxes
+    IReadOnlyList<SalesOrderTaxData> Taxes,
+    decimal QuantityInBaseUom
 );
 
 /// <summary>Un impuesto y tarifa sumados sobre las líneas del documento.</summary>
@@ -34,8 +41,10 @@ public sealed record SalesOrderTaxSummary(
 );
 
 /// <summary>
-/// Totales del pedido: sumas de importes de línea ya redondeados, igual que la factura. Es la única
-/// agregación usada por el documento guardado, su historial y el cálculo en pantalla.
+/// Totales del pedido: la proyección declarada de sus líneas exactas
+/// (<see cref="SriTaxCalculator.DeclareDocument"/>, ADR-053 §20), igual que la factura, en el orden de
+/// las líneas. Es la única agregación usada por el documento guardado, su historial, el cálculo en
+/// pantalla y la comparación con el borrador de factura (DT-2).
 /// </summary>
 public sealed record SalesOrderTotals(
     decimal Subtotal,
@@ -48,7 +57,9 @@ public sealed record SalesOrderTotals(
 {
     public static SalesOrderTotals From(IEnumerable<SalesOrderLineAmounts> lines)
     {
-        var all = lines.ToList();
+        var exact = lines.ToList();
+        var declared = Declare(exact);
+        var all = DeclaredLines(exact, declared);
         var taxes = all.SelectMany(l => l.Taxes)
             .GroupBy(t => (t.TaxCode, t.TaxRateCode, t.TaxName, t.Rate))
             .Select(g => new SalesOrderTaxSummary(
@@ -64,14 +75,64 @@ public sealed record SalesOrderTotals(
             .ThenBy(t => t.TaxRateCode, StringComparer.Ordinal)
             .ToList();
         return new SalesOrderTotals(
-            all.Sum(l => l.TaxableBase + l.DiscountAmount),
-            all.Sum(l => l.DiscountAmount),
-            all.Sum(l => l.TaxableBase),
-            taxes.Sum(t => t.TaxAmount),
-            all.Sum(l => l.TaxInclusiveTotal),
+            declared.GrossAmount,
+            declared.TotalDiscount,
+            declared.Subtotal,
+            declared.TotalTax,
+            declared.Total,
             taxes
         );
     }
+
+    private static FiscalDocumentResult Declare(IReadOnlyList<SalesOrderLineAmounts> lines) =>
+        SriTaxCalculator.DeclareDocument(
+            lines
+                .Select((l, index) =>
+                    SriTaxCalculator.PersistedLine(
+                        index + 1,
+                        l.DiscountAmount,
+                        l.TaxableBase,
+                        l.QuantityInBaseUom,
+                        l.Taxes
+                            .Select(t => new FiscalPersistedTax(
+                                t.TaxCode,
+                                t.TaxRateCode,
+                                t.CalculationType,
+                                t.Rate
+                                    ?? throw new InvalidOperationException(
+                                        $"Invariante violada: el impuesto {t.TaxCode}/{t.TaxRateCode} del pedido no tiene tarifa."
+                                    ),
+                                t.TaxAmount
+                            ))
+                            .ToList()
+                    )
+                )
+                .ToList()
+        );
+
+    private static IReadOnlyList<SalesOrderLineAmounts> DeclaredLines(
+        IReadOnlyList<SalesOrderLineAmounts> lines,
+        FiscalDocumentResult declared
+    ) =>
+        lines
+            .Select((l, index) =>
+            {
+                var line = declared.Lines.Single(d => d.LineNumber == index + 1);
+                return l with
+                {
+                    DiscountAmount = line.DiscountAmount,
+                    TaxableBase = line.TaxableBase,
+                    TaxInclusiveTotal = line.Total,
+                    Taxes = l
+                        .Taxes.Select(t => t with
+                        {
+                            TaxableBase = line.TaxableBase,
+                            TaxAmount = line.Taxes.Where(d => d.TaxCode == t.TaxCode).Sum(d => d.Amount),
+                        })
+                        .ToList(),
+                };
+            })
+            .ToList();
 }
 
 /// <summary>

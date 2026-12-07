@@ -93,6 +93,48 @@ public sealed class CompanyPrecisionPolicyTests
         act.Should().Throw<ArgumentOutOfRangeException>();
     }
 
+    [Theory]
+    [InlineData(6, 6, 2)] // 14: máximo admitido
+    [InlineData(4, 6, 4)] // 14: perfil Alta precisión
+    [InlineData(2, 4, 2)] // 8: perfil Estándar
+    public void Decimales_de_venta_dentro_de_la_capacidad_exacta_se_aceptan(short sales, short qty, short pct)
+    {
+        var act = () =>
+            CompanyPrecisionPolicy.CreateCustom(
+                TenantId,
+                CompanyId,
+                new PrecisionPolicyValues(sales, 4, qty, pct, 6, 6, 6, 0.01m),
+                UserId
+            );
+
+        act.Should().NotThrow();
+        PrecisionPolicyDefinitions.MaxSalesExactInputDecimals.Should().Be(14);
+    }
+
+    [Theory]
+    [InlineData(6, 6, 6)] // 18
+    [InlineData(6, 6, 3)] // 15
+    [InlineData(5, 6, 4)] // 15
+    public void Decimales_de_venta_que_exceden_la_capacidad_exacta_se_rechazan(short sales, short qty, short pct)
+    {
+        var act = () =>
+            CompanyPrecisionPolicy.CreateCustom(
+                TenantId,
+                CompanyId,
+                new PrecisionPolicyValues(sales, 4, qty, pct, 6, 6, 6, 0.01m),
+                UserId
+            );
+
+        act.Should().Throw<ArgumentOutOfRangeException>().WithMessage("*cálculo exacto de ventas admite hasta 14*");
+    }
+
+    [Fact]
+    public void Los_perfiles_predefinidos_cumplen_la_capacidad_exacta()
+    {
+        PrecisionPolicyDefinitions.Standard.EnsureWithinRange();
+        PrecisionPolicyDefinitions.HighPrecision.EnsureWithinRange();
+    }
+
     [Fact]
     public void UpdateProfile_a_StandardCommercial_ignora_los_valores_custom_recibidos()
     {

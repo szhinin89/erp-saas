@@ -221,4 +221,47 @@ public sealed class AccountingPostingFactBuilderTests
         factB.IsSuccess.Should().BeFalse();
         factB.Code.Should().Be(AccountingPostingFactBuilder.DestinationNotFoundCode);
     }
+
+    // ── ADR-054: ICE/IRBPNR capitalizado en la devolución de compra ───────
+
+    private static AccountingPostingPayload CapitalizedReturnPayload() =>
+        new(0m, 2.48m, 1.50m, 0m, 0m, TotalIrbpnr: 0.20m, AppliedToPayableAmount: 19.18m,
+            HistoricalCostTotal: 16.70m, CapitalizedIce: 1.50m, CapitalizedIrbpnr: 0.20m);
+
+    [Fact]
+    public async Task Devolucion_de_compra_contabiliza_solo_el_ICE_IRBPNR_no_capitalizado()
+    {
+        var fact = await Builder.BuildAsync(
+            Obligation(CapitalizedReturnPayload(), "Purchases", "PurchaseReturn"), CancellationToken.None);
+
+        fact.IsSuccess.Should().BeTrue(fact.Error);
+        fact.Value!.TotalIce.Should().Be(0m);
+        fact.Value.TotalIrbpnr.Should().Be(0m);
+        fact.Value.HistoricalCostTotal.Should().Be(16.70m);
+    }
+
+    [Fact]
+    public async Task Otros_hechos_ignoran_los_importes_capitalizados()
+    {
+        var fact = await Builder.BuildAsync(
+            Obligation(CapitalizedReturnPayload(), "Purchases", "InvoiceReceived"), CancellationToken.None);
+
+        fact.IsSuccess.Should().BeTrue(fact.Error);
+        fact.Value!.TotalIce.Should().Be(1.50m, "solo la devolución de compra aplica la deducción");
+        fact.Value.TotalIrbpnr.Should().Be(0.20m);
+    }
+
+    [Fact]
+    public void Payload_conserva_los_importes_fiscales_y_capitalizados_al_serializar()
+    {
+        var payload = CapitalizedReturnPayload();
+        var restored = AccountingPostingPayload.Deserialize(AccountingPostingPayload.CurrentVersion, payload.Serialize())!;
+
+        restored.TotalIce.Should().Be(1.50m);
+        restored.CapitalizedIce.Should().Be(1.50m);
+        restored.CapitalizedIrbpnr.Should().Be(0.20m);
+        AccountingPostingPayload.Deserialize(AccountingPostingPayload.CurrentVersion,
+            "{\"subtotal\":0,\"totalVat\":1,\"totalIce\":0.5,\"totalDiscount\":0,\"grandTotal\":1.5}")!
+            .CapitalizedIce.Should().BeNull("un payload anterior se lee sin cambios");
+    }
 }

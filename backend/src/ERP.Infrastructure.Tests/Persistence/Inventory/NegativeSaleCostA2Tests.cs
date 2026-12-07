@@ -133,7 +133,8 @@ public sealed class NegativeSaleCostA2Tests : IAsyncLifetime
             CustomerSnapshot.Create("Customer", "1710034065", "05"), "A2-DRAFT", date, _actor,
             PaymentTermSnapshot.Create(paymentTerm.Id, "Cash", 1, 0), session.Id, emissionType: EmissionType.Physical);
         var line = SalesInvoiceDetail.Create(invoice.Id, _tenantId, "Product", 3m, 10m, "10", itemId: item.Id, warehouseId: _warehouse1, uomCode: "UNIT");
-        invoice.ReplaceLines([line], _actor);
+        line.ApplyTaxes(line.VatCode, 0m, null, line.IceCode, 0m, null);
+        invoice.ReplaceLines([line], SalesTestFiscalScale.Maximum, _actor);
         invoice.ReplacePayments([SalesInvoicePayment.Create(invoice.Id, _tenantId, method.Id, "01", "Cash", 34.5m)], _actor);
         await using (var seed = Context(_companyA))
         {
@@ -191,7 +192,7 @@ public sealed class NegativeSaleCostA2Tests : IAsyncLifetime
         {
             ObligationId = obligation.Id, InvoiceId = invoice.Id, invoice.InvoiceNumber, IssueDate = (DateOnly?)invoice.IssueDate,
             InvoiceLineId = invoice.Lines.Single().Id, ProductId = item.Id, ItemSku = "PENDING-CTX", ItemName = "PENDING-CTX",
-            WarehouseId = _warehouse1, WarehouseName = "Warehouse 1", PendingQuantity = 3m, Status = "CostPending"
+            WarehouseId = _warehouse1, WarehouseName = "Warehouse 1", PendingQuantity = new ExactDecimal(3m), Status = "CostPending"
         });
         (await new GetPendingInventoryCostsHandler(new InventoryCostLedger(db), new CurrentTenant(_tenantId),
             new CurrentCompany(_companyB)).Handle(new(), CancellationToken.None)).Value.Should().BeEmpty();
@@ -202,9 +203,9 @@ public sealed class NegativeSaleCostA2Tests : IAsyncLifetime
         var original = invoice.Lines.Single();
         var document = SalesReturn.CreateDraft(_tenantId, _companyA, invoice.Id, invoice.CustomerId,
             $"A2-{Guid.NewGuid().ToString("N")[..20]}", "A2 return", _actor);
-        var detail = SalesReturnDetail.Create(document.Id, _tenantId, original.Id, original.Description,
-            quantity, original.UnitPrice, original.DiscountPct, original.VatCode, original.VatRate, "UNIT",
-            item.Id, _warehouse1);
+        original.ItemId.Should().Be(item.Id);
+        original.WarehouseId.Should().Be(_warehouse1);
+        var detail = SalesTestReturnLines.Return(document.Id, _tenantId, original, quantity);
         document.AddLine(detail, _actor);
         document.AddRefundAllocation(SalesReturnRefundAllocation.Create(document.Id, _tenantId,
             ERP.Domain.Modules.Sales.Enums.SalesReturnRefundMethod.Cash, document.GrandTotal), _actor);

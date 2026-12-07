@@ -16,3 +16,10 @@ describe("buildRegisterCollectionSchema — representación del saldo (05)", () 
     expect(buildRegisterCollectionSchema(43.5, 3).safeParse({ amount: 43.5 }).success).toBe(true);
   });
 });
+
+it.each([10.005, 100.004])("H1 rejects fractional collection %s", amount => {
+  expect(buildRegisterCollectionSchema(200, 2).safeParse({ amount }).success).toBe(false);
+});
+it("H1 accepts monetary collection with trailing zeroes", () => {
+  expect(buildRegisterCollectionSchema(200, 2).safeParse({ amount: 20.0100 }).success).toBe(true);
+});

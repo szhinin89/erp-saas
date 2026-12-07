@@ -81,7 +81,10 @@ public sealed class ConfirmPurchaseHandlerTests
         var result = await handler.Handle(new ConfirmPurchaseCommand(inv.Id), default);
         result.IsSuccess.Should().BeTrue(result.Error);
         inv.GrandTotal.Should().Be(80.52m);
-        inv.TotalCostValue.Should().Be(59.74m);
+        // ADR-054 — costo inventariable: base 59.74 + ICE asignado 8.97 (4 + 4.97) + IRBPNR 1.50 (0.70 + 0.80).
+        inv.TotalCostValue.Should().Be(70.21m);
+        inv.Lines.Sum(l => l.CapitalizedIceAmount).Should().Be(8.97m);
+        inv.Lines.Sum(l => l.CapitalizedIrbpnrAmount).Should().Be(1.50m);
         var entries = stock.Invocations.Where(i => i.Method.Name == nameof(IStockRepository.AppendMovementAsync)).ToList();
         entries.Should().HaveCount(2);
         entries.Select(i => (Guid?)i.Arguments[16]).Should().BeEquivalentTo(lines.Select(l => (Guid?)l.Id));

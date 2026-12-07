@@ -88,7 +88,7 @@ public sealed class AuthorizePurchaseReturnHandlerTests
         );
         line.ApplyTaxes("10", vatRate, "IVA", null, 0m, null);
         invoice.ReplaceLines(new[] { line }, UserId);
-        invoice.Confirm(UserId);
+        invoice.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(invoice));
         var confirmedLine = invoice.Lines.Single();
 
         // LandedUnitCost se congela en Confirm() vía FreezeCosts() a partir de UnitPrice (sin
@@ -629,7 +629,7 @@ public sealed class AuthorizePurchaseReturnHandlerTests
         ]);
         line.ApplyTaxes("10", 12m, "IVA", null, 0m, null);
         invoice.ReplaceLines(new[] { line }, UserId);
-        invoice.Confirm(UserId);
+        invoice.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(invoice));
         var confirmedLine = invoice.Lines.Single();
 
         var payable = AccountsPayable.CreateFromOrigin(
@@ -733,7 +733,7 @@ public sealed class AuthorizePurchaseReturnHandlerTests
         ]);
         line.ApplyTaxes("10", 12m, "IVA", null, 0m, null);
         invoice.ReplaceLines(new[] { line }, UserId);
-        invoice.Confirm(UserId);
+        invoice.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(invoice));
         var confirmedLine = invoice.Lines.Single();
 
         var payable = AccountsPayable.CreateFromOrigin(
@@ -830,7 +830,7 @@ public sealed class AuthorizePurchaseReturnHandlerTests
         // No se llama ApplyTaxes: _taxes queda vacío (escenario forzado, no alcanzable en el flujo
         // real desde que existe el backfill de Fase 4).
         invoice.ReplaceLines(new[] { line }, UserId);
-        invoice.Confirm(UserId);
+        invoice.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(invoice));
         var confirmedLine = invoice.Lines.Single();
 
         var payable = AccountsPayable.CreateFromOrigin(

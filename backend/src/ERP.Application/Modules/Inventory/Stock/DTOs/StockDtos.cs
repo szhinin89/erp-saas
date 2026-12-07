@@ -1,12 +1,14 @@
+using ERP.Application.Common;
+
 namespace ERP.Application.Modules.Inventory.Stock.DTOs;
 
 public sealed record CurrentStockDto(
     Guid Id,
     Guid ItemId,
     Guid WarehouseId,
-    decimal Quantity,
-    decimal ReservedQuantity,
-    decimal AvailableQuantity,
+    ExactDecimal Quantity,
+    ExactDecimal ReservedQuantity,
+    ExactDecimal AvailableQuantity,
     decimal TotalStockValue,
     decimal AverageCost,
     DateTime LastUpdatedAt,
@@ -20,10 +22,10 @@ public sealed record StockMovementDto(
     Guid WarehouseId,
     int MovementType,
     string MovementTypeName,
-    decimal Quantity,
+    ExactDecimal Quantity,
     string UomCode,
-    decimal PreviousQuantity,
-    decimal ResultQuantity,
+    ExactDecimal PreviousQuantity,
+    ExactDecimal ResultQuantity,
     long SequenceNumber,
     decimal? UnitCost,
     decimal? TotalCost,
@@ -42,7 +44,7 @@ public sealed record StockMovementDto(
 
 public sealed record AggregatedStockDto(
     Guid ItemId,
-    decimal TotalQuantity,
+    ExactDecimal TotalQuantity,
     decimal TotalStockValue,
     decimal AverageCost
 );
@@ -50,7 +52,7 @@ public sealed record AggregatedStockDto(
 public sealed record ItemWarehouseAvailabilityDto(
     Guid WarehouseId,
     string WarehouseName,
-    decimal Available,
-    decimal Reserved,
+    ExactDecimal Available,
+    ExactDecimal Reserved,
     bool CanSell
 );

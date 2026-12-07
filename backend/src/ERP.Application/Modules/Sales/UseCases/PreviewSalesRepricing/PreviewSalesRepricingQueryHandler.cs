@@ -1,6 +1,9 @@
 using ERP.Application.Common;
 using ERP.Application.Modules.Companies;
 using ERP.Application.Modules.Pricing.Services;
+using ERP.Application.Modules.Sales.Services;
+using ERP.Domain.Modules.Items.Entities;
+using ERP.Domain.Modules.Items.Interfaces;
 using MediatR;
 
 namespace ERP.Application.Modules.Sales.UseCases.PreviewSalesRepricing;
@@ -14,14 +17,20 @@ public sealed class PreviewSalesRepricingQueryHandler
     private readonly IPricingResolver _pricing;
 
     private readonly ICompanyPrecisionPolicyProvider _precision;
+    private readonly IItemRepository _items;
+    private readonly ICurrentTenant _tenant;
 
     public PreviewSalesRepricingQueryHandler(
         IPricingResolver pricing,
-        ICompanyPrecisionPolicyProvider precision
+        ICompanyPrecisionPolicyProvider precision,
+        IItemRepository items,
+        ICurrentTenant tenant
     )
     {
         _pricing = pricing;
         _precision = precision;
+        _items = items;
+        _tenant = tenant;
     }
 
     public async Task<Result<IReadOnlyList<SalesRepricingPreviewItemDto>>> Handle(
@@ -29,7 +38,8 @@ public sealed class PreviewSalesRepricingQueryHandler
         CancellationToken ct
     )
     {
-        var itemIds = request.ItemIds.Distinct().ToList();
+        var lines = request.Lines.Distinct().ToList();
+        var itemIds = lines.Select(l => l.ItemId).Distinct().ToList();
         if (itemIds.Count == 0)
             return Result<IReadOnlyList<SalesRepricingPreviewItemDto>>.Success(
                 Array.Empty<SalesRepricingPreviewItemDto>()
@@ -60,8 +70,9 @@ public sealed class PreviewSalesRepricingQueryHandler
         var oldByItem = oldPricing.Value!;
         var newByItem = newPricing.Value!;
 
+        var catalog = new Dictionary<Guid, Item?>();
         var items = new List<SalesRepricingPreviewItemDto>();
-        foreach (var itemId in itemIds)
+        foreach (var (itemId, packagingLevelId) in lines)
         {
             // Un ítem sin BaseSalePrice simplemente no aparece en ninguno de los dos diccionarios
             // (ResolveManyAsync ya lo excluye) — sin precio no hay nada que previsualizar.
@@ -73,6 +84,22 @@ public sealed class PreviewSalesRepricingQueryHandler
 
             var oldPrice = Round(oldResult.UnitPrice, priceDecimals);
             var newPrice = Round(newResult.UnitPrice, priceDecimals);
+
+            // ADR-053 §21 — precio de la presentación de la línea: misma resolución de presentación
+            // que el guardado y la fórmula única de precio por presentación.
+            if (!catalog.TryGetValue(itemId, out var item))
+                catalog[itemId] = item = await _items.GetByIdAsync(itemId, _tenant.TenantId, ct);
+            if (item is null)
+                continue;
+            var (packaging, packagingError) = SalesLinePackagingResolver.Resolve(
+                item,
+                packagingLevelId,
+                item.Code.Description
+            );
+            if (packagingError is not null)
+                return Result<IReadOnlyList<SalesRepricingPreviewItemDto>>.ValidationFailure(
+                    packagingError
+                );
 
             items.Add(
                 new SalesRepricingPreviewItemDto(
@@ -87,7 +114,13 @@ public sealed class PreviewSalesRepricingQueryHandler
                     oldResult.SelectionSource,
                     newResult.SelectionSource,
                     newResult.RuleDescription,
-                    newResult.BasePrice
+                    newResult.BasePrice,
+                    packaging!.PackagingLevelId,
+                    SalesLineCommercialRules.PresentationUnitPrice(
+                        newResult.UnitPrice,
+                        packaging.ConversionFactor,
+                        priceDecimals
+                    )
                 )
             );
         }

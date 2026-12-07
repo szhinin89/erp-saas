@@ -70,10 +70,8 @@ internal static class ItemMappingService
             .Where(c => !string.IsNullOrWhiteSpace(c))
             .Cast<string>();
 
-        // TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.2/Fase 3) — ICE se resuelve desde
-        // ItemSpecialTaxConfiguration, no desde TaxConfig.ExciseTaxCode (legacy compatibility
-        // mirror, ya no se lee para decisiones nuevas).
-        var exciseTaxCode = ResolveExciseTaxCode(item);
+        // ADR-032 — ICE/IRBPNR: fuente única ItemSpecialTaxConfiguration.
+        var exciseTaxCode = ConfiguredSpecialTax(item, ERP.Domain.Modules.Purchases.SriTaxCategoryCodes.Ice);
         var iceCodes = !string.IsNullOrWhiteSpace(exciseTaxCode) ? new[] { exciseTaxCode } : [];
 
         var uomMap = await sri.ResolveUomsAsync(uomCodes, ct);
@@ -125,7 +123,8 @@ internal static class ItemMappingService
             item.Images.Select(MapImage).ToList(),
             item.UnitConversions.Select(c => MapConversion(c, uomMap)).ToList(),
             item.Substitutes.Select(MapSubstitute).ToList(),
-            item.PackagingLevels.Select(p => MapPackaging(p, uomMap)).ToList(),
+            // OV-OBS-03 — orden determinista por nivel (no por el orden de carga de EF).
+            item.PackagingLevels.OrderBy(p => p.Level).Select(p => MapPackaging(p, uomMap)).ToList(),
             item.SupplierCodes.Select(s => MapSupplierCode(s, supplierInfo)).ToList(),
             item.BaseSalePrice,
             item.IsActive,
@@ -141,10 +140,8 @@ internal static class ItemMappingService
         IReadOnlyDictionary<string, SriIceInfo> iceMap
     )
     {
-        // TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.2/Fase 3) — ICE se resuelve desde
-        // ItemSpecialTaxConfiguration, no desde TaxConfig.ExciseTaxCode (legacy compatibility
-        // mirror, ya no se lee para decisiones nuevas).
-        var exciseTaxCode = ResolveExciseTaxCode(item);
+        // ADR-032 — ICE/IRBPNR: fuente única ItemSpecialTaxConfiguration.
+        var exciseTaxCode = ConfiguredSpecialTax(item, ERP.Domain.Modules.Purchases.SriTaxCategoryCodes.Ice);
         return new(
             item.TaxConfig.SaleVatCode,
             !string.IsNullOrWhiteSpace(item.TaxConfig.SaleVatCode)
@@ -160,16 +157,14 @@ internal static class ItemMappingService
             !string.IsNullOrWhiteSpace(exciseTaxCode)
             && iceMap.TryGetValue(exciseTaxCode, out var ice)
                 ? ice.Name
-                : null
+                : null,
+            ConfiguredSpecialTax(item, ERP.Domain.Modules.Purchases.SriTaxCategoryCodes.Irbpnr)
         );
     }
 
-    private static string? ResolveExciseTaxCode(Item item) =>
-        item
-            .SpecialTaxConfigurations.FirstOrDefault(c =>
-                c.IsActive
-                && c.SriTaxCategoryCode == ERP.Domain.Modules.Purchases.SriTaxCategoryCodes.Ice
-            )
+    /// <summary>Tarifa activa configurada del impuesto especial <paramref name="category"/>; null si no aplica.</summary>
+    internal static string? ConfiguredSpecialTax(Item item, string category) =>
+        item.SpecialTaxConfigurations.FirstOrDefault(c => c.IsActive && c.SriTaxCategoryCode == category)
             ?.TaxCatalogCode;
 
     private static ItemSaleConfigDto MapSaleConfig(Item item) =>

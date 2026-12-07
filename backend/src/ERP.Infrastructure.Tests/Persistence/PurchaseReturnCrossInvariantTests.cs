@@ -235,7 +235,7 @@ public sealed class PurchaseReturnCrossInvariantTests : IAsyncLifetime
             uomCode: "UNIT"
         );
         inv.ReplaceLines(new[] { line }, _userId);
-        inv.Confirm(_userId);
+        inv.Confirm(_userId, PurchaseConfirmationTestScope.AllLineItems(inv));
 
         var payable = AccountsPayable.CreateFromOrigin(
             _tenantId,
@@ -300,7 +300,7 @@ public sealed class PurchaseReturnCrossInvariantTests : IAsyncLifetime
             warehouseId: _warehouseId
         );
         inv.ReplaceLines(new[] { line }, _userId);
-        inv.Confirm(_userId);
+        inv.Confirm(_userId, PurchaseConfirmationTestScope.AllLineItems(inv));
         var confirmedLine = inv.Lines.Single();
 
         var payable = AccountsPayable.CreateFromOrigin(

@@ -14,7 +14,7 @@ import { EMPTY_RECEPTION_FILTERS } from "../utils/receptionFilters";
 import { buildReceptionRow } from "../utils/reception.testFixtures";
 
 // SSR sin store de PrecisionPolicy: los inputs de moneda solo necesitan la escala para render.
-vi.mock("../../../hooks/usePrecisionPolicy", () => ({ usePrecisionDecimals: () => 2 }));
+vi.mock("../../../hooks/usePrecisionPolicy", () => ({ usePrecisionDecimals: () => 2, usePrecisionMinimumDecimals: () => 2 }));
 
 /**
  * PURCHASES-RECEPTION-FILTERS-01 — revisión visual focalizada (mismo patrón que

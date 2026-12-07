@@ -1,3 +1,4 @@
+using ERP.Domain.Common;
 using ERP.Domain.Modules.Inventory.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -22,12 +23,12 @@ public sealed class CurrentStockConfiguration : IEntityTypeConfiguration<Current
         builder
             .Property(x => x.Quantity)
             .HasColumnName("quantity")
-            .HasColumnType("numeric(20,6)")
+            .HasColumnType(BaseUnitQuantity.ColumnType)
             .IsRequired();
         builder
             .Property(x => x.ReservedQuantity)
             .HasColumnName("reserved_quantity")
-            .HasColumnType("numeric(20,6)")
+            .HasColumnType(BaseUnitQuantity.ColumnType)
             .IsRequired();
         builder
             .Property(x => x.TotalStockValue)

@@ -1,6 +1,5 @@
-import type { SalesLineInput } from "../api/salesService";
 import Decimal from "decimal.js";
-import { normalizeOptionalCode } from "../../../lib/sanitizers";
+import { compareDecimal, normalizeOptionalCode, type DecimalText } from "../../../lib/sanitizers";
 
 // Local precision for products of decimal inputs; never mutate Decimal globally.
 const SalesDecimal = Decimal.clone({ precision: 64 });
@@ -24,10 +23,6 @@ export function calcInvoicedUnitPrice(
   return normalized.toDecimalPlaces(decimals, Decimal.ROUND_HALF_UP).toNumber();
 }
 
-export function lineGross(l: SalesLineInput): number {
-  return l.quantity * l.unitPrice;
-}
-
 /** Invert the line discount against the persisted, resolved unit price.
  * A higher net remains an allowed manual price, never a negative discount. */
 export function resolveInvoicedUnitPriceEdit(
@@ -47,146 +42,51 @@ export function resolveInvoicedUnitPriceEdit(
   };
 }
 
-export function lineDiscountAmt(l: SalesLineInput): number {
-  return lineGross(l) * ((l.discountPct ?? 0) / 100);
-}
-
-export function lineNet(l: SalesLineInput): number {
-  return lineGross(l) - lineDiscountAmt(l);
-}
-
-export function calcLineTax(
-  l: SalesLineInput,
-  vatRates?: Record<string, number>,
-  iceRates?: Record<string, number>,
-): { vat: number; ice: number } {
-  const net = lineNet(l);
-  const iceRate = (l.iceCode ? iceRates?.[l.iceCode] : undefined) ?? 0;
-  const ice = iceRate > 0 ? (net * iceRate) / 100 : 0;
-  // La base imponible del IVA incluye el ICE cuando aplica (normativa SRI Ecuador)
-  const taxableBase = net + ice;
-  const vatRate = vatRates?.[l.vatCode] ?? 0;
-  return { vat: (taxableBase * vatRate) / 100, ice };
-}
-
-/** Mirrors SalesInvoiceDetail.RecalcDiscount/TaxableBase and SriTaxCalculator.Compute.
- * FiscalPrecision: discount = 6 decimals; base, ICE, VAT and total = 2.
- * TaxableBase excludes ICE; only the VAT calculation includes rounded ICE. */
-export function calcFiscalLine(
-  l: SalesLineInput,
-  vatRates?: Record<string, number>,
-  iceRates?: Record<string, number>,
-): {
-  discount: number;
-  taxableBase: number;
-  vat: number;
-  ice: number;
-  total: number;
-  vatRate: number;
-} {
-  const gross = new SalesDecimal(l.quantity).times(l.unitPrice);
-  const discountPct = l.discountPct ?? 0;
-  const discount = (discountPct > 0
-    ? gross.times(discountPct).div(100)
-    : new SalesDecimal(0)).toDecimalPlaces(6, Decimal.ROUND_HALF_UP);
-  const taxableBase = gross.minus(discount).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-  const iceRate = (l.iceCode ? iceRates?.[l.iceCode] : undefined) ?? 0;
-  const ice = (iceRate > 0
-    ? taxableBase.times(iceRate).div(100)
-    : new SalesDecimal(0)).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-  const vatRate = vatRates?.[l.vatCode] ?? 0;
-  const vat = (vatRate > 0
-    ? taxableBase.plus(ice).times(vatRate).div(100)
-    : new SalesDecimal(0)).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-  const total = taxableBase.plus(ice).plus(vat).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-
-  return {
-    discount: discount.toNumber(),
-    taxableBase: taxableBase.toNumber(),
-    vat: vat.toNumber(),
-    ice: ice.toNumber(),
-    total: total.toNumber(),
-    vatRate,
-  };
-}
-
-/** SALES-PRESENTATIONS-03: cantidad ingresada por el usuario en la presentación seleccionada
- * (ej. "1" al vender 1 caja x12) convertida a unidad base (ej. "12") — la misma fórmula que
- * SalesInvoiceDetail.Create usa en backend (Quantity * ConversionFactor). Sin presentación,
- * conversionFactor es 1 y esto es un no-op (preserva el comportamiento actual). */
-export function lineQuantityInBaseUom(line: {
-  quantity: number;
-  conversionFactor?: number;
-}): number {
-  return line.quantity * (line.conversionFactor ?? 1);
+/**
+ * ADR-053 §21 — cantidad en unidad base de la línea: sin presentación (factor 1) es la propia cantidad
+ * capturada (identidad, no hay conversión); con presentación, la que calculó el servidor
+ * (`BaseUnitQuantity`), o null mientras no exista ese cálculo. El cliente nunca multiplica por el factor.
+ */
+export function lineBaseQuantity(
+  line: { quantity: number; conversionFactor?: number },
+  calculatedQuantityInBaseUom: DecimalText | null | undefined,
+): DecimalText | null {
+  if ((line.conversionFactor ?? 1) === 1) return String(line.quantity);
+  return calculatedQuantityInBaseUom ?? null;
 }
 
 /** Advertencia preventiva de stock (UX únicamente): solo se activa cuando el frontend ya tiene
  * el dato de disponibilidad (`_stockQty`, snapshot tomado al agregar el ítem o cambiar de
- * bodega) — nunca infiere ni bloquea si ese dato no llegó a cargarse; en ese caso la única
- * fuente de verdad sigue siendo el backend (`AuthorizeSalesUseCases`), cuyo error se muestra
- * tal cual llega. No duplica la regla de stock, solo anticipa el mismo resultado en pantalla.
- * SALES-PRESENTATIONS-03: compara contra la cantidad en UNIDAD BASE (`lineQuantityInBaseUom`),
- * nunca contra `quantity` cruda — el stock disponible (`_stockQty`) siempre está en unidad base,
- * así que comparar contra "1 caja" en vez de "12 unidades" bloquearía/permitiría mal la venta. */
-export function lineExceedsStock(line: {
-  _participatesInInventory?: boolean;
-  _stockControlEnabled?: boolean;
-  _stockQty?: number;
-  quantity: number;
-  conversionFactor?: number;
-}): boolean {
+ * bodega) y la cantidad base de la línea calculada por el servidor (ADR-053 §21: el cliente no
+ * convierte) — nunca infiere ni bloquea si falta alguno; la fuente de verdad sigue siendo el
+ * backend (`AuthorizeSalesUseCases`). Compara en UNIDAD BASE, con aritmética exacta. */
+export function lineExceedsStock(
+  line: {
+    _participatesInInventory?: boolean;
+    _stockControlEnabled?: boolean;
+    _stockQty?: DecimalText;
+  },
+  quantityInBaseUom: DecimalText | null | undefined,
+): boolean {
   return (
     !!line._participatesInInventory &&
     line._stockControlEnabled !== false &&
     line._stockQty != null &&
-    lineQuantityInBaseUom(line) > line._stockQty
+    quantityInBaseUom != null &&
+    compareDecimal(quantityInBaseUom, line._stockQty) > 0
   );
 }
 
-/** Mensaje claro de stock insuficiente cuando la línea tiene una presentación con factor > 1
- * (ej. "1 CAJA equivale a 12 UNIT, disponible 10 UNIT") — sin presentación, cae al mensaje
- * simple de siempre ("Supera el disponible (X UDS)"). */
-export function stockExceededMessage(line: {
-  quantity: number;
-  conversionFactor?: number;
-  uomCode?: string;
-  baseUomCode?: string;
-  _stockQty?: number;
-}): string {
-  const stockQty = line._stockQty ?? 0;
+/** SALES-PRESENTATIONS-03: "Equivale a X unidades" bajo el campo Cantidad — solo con una
+ * presentación que convierte (conversionFactor != 1) y con la cantidad base ya calculada por el
+ * servidor (ADR-053 §21); el texto lo presenta `baseQuantity` con su semántica exacta. */
+export function presentationEquivalence(
+  line: { conversionFactor?: number; baseUomCode?: string },
+  quantityInBaseUom: DecimalText | null | undefined,
+): { quantityInBaseUom: DecimalText; baseUomCode: string } | null {
   const factor = line.conversionFactor ?? 1;
-  if (factor === 1 || !line.uomCode || !line.baseUomCode) {
-    return `Supera el disponible (${stockQty} UDS)`;
-  }
-  const baseQty = lineQuantityInBaseUom(line);
-  return (
-    `Stock insuficiente: ${line.quantity} ${line.uomCode} equivale a ${baseQty} ${line.baseUomCode}, ` +
-    `disponible ${stockQty} ${line.baseUomCode}.`
-  );
-}
-
-/** SALES-PRESENTATIONS-03: "Equivale a X unidades" bajo el campo Cantidad — solo cuando la
- * presentación seleccionada realmente convierte a algo distinto de la cantidad ingresada
- * (conversionFactor != 1); con unidad base (factor 1) no aporta nada y no se muestra. */
-export function presentationEquivalenceLabel(line: {
-  quantity: number;
-  conversionFactor?: number;
-  baseUomCode?: string;
-}): string | null {
-  const factor = line.conversionFactor ?? 1;
-  if (factor === 1 || !line.baseUomCode) return null;
-  return `Equivale a ${lineQuantityInBaseUom(line)} ${line.baseUomCode}`;
-}
-
-/** SALES-PRESENTATIONS-03: precio sugerido al cambiar de presentación = precio unitario base
- * actual * factor de conversión (nunca una tabla de precios por presentación — PricingResolver
- * no se toca). El usuario puede seguir editando "Precio Facturado" libremente después. */
-export function suggestedUnitPriceForPresentation(
-  baseUnitPrice: number,
-  conversionFactor: number,
-): number {
-  return baseUnitPrice * conversionFactor;
+  if (factor === 1 || !line.baseUomCode || quantityInBaseUom == null) return null;
+  return { quantityInBaseUom, baseUomCode: line.baseUomCode };
 }
 
 export type PresentationCandidate = {
@@ -222,26 +122,20 @@ export function resolveDefaultLinePresentation(item: {
 }
 
 /**
- * SALES-PRESENTATIONS-03 — resuelve el cambio de presentación de una línea ya agregada (selector
- * ZhSelect en SalesProductCard): recalcula uomCode/conversionFactor y sugiere un nuevo Precio
- * Facturado (precio base * factor) a partir del precio base ya resuelto una única vez al agregar
- * el producto (`basePrice`, snapshot de `_pvp`) — nunca del `unitPrice` actual de la línea, que ya
- * puede estar escalado por una presentación anterior (evita doble multiplicación, regla 8).
+ * SALES-PRESENTATIONS-03 — presentación elegida en una línea ya agregada (selector ZhSelect en
+ * SalesProductCard): unidad y factor del catálogo. El precio de la presentación NO se calcula aquí:
+ * lo entrega el servidor (`GET …/items/{id}/pricing?packagingLevelId=`, ADR-053 §21).
  */
 export function resolveLinePresentationChange(
   packagingLevelId: string,
   packagingLevels: PresentationCandidate[],
   baseUomCode: string,
-  basePrice: number,
-): { packagingLevelId: string | null; uomCode: string; conversionFactor: number; unitPrice: number } {
+): { packagingLevelId: string | null; uomCode: string; conversionFactor: number } {
   const selected = packagingLevels.find((p) => p.id === packagingLevelId);
-  const conversionFactor = selected?.baseQuantity ?? 1;
-  const uomCode = selected?.uomCode ?? baseUomCode;
   return {
     packagingLevelId: packagingLevelId || null,
-    uomCode,
-    conversionFactor,
-    unitPrice: suggestedUnitPriceForPresentation(basePrice, conversionFactor),
+    uomCode: selected?.uomCode ?? baseUomCode,
+    conversionFactor: selected?.baseQuantity ?? 1,
   };
 }
 
@@ -252,9 +146,9 @@ export type StockBadgeInfo = { label: string; variant: StockBadgeVariant };
  * stock) — mismos umbrales que ya usaba la tarjeta de línea de factura (≤0 sin stock, ≤5 stock
  * bajo), reutilizados también por el buscador de productos para no duplicar el criterio. Es
  * solo presentación: no decide si se puede vender, eso lo sigue validando el backend. */
-export function stockBadgeInfo(stockQty: number): StockBadgeInfo {
-  if (stockQty <= 0) return { label: "Sin stock", variant: "red" };
-  if (stockQty <= 5) return { label: "Stock bajo", variant: "orange" };
+export function stockBadgeInfo(stockQty: number | DecimalText): StockBadgeInfo {
+  if (compareDecimal(stockQty, 0) <= 0) return { label: "Sin stock", variant: "red" };
+  if (compareDecimal(stockQty, 5) <= 0) return { label: "Stock bajo", variant: "orange" };
   return { label: "Disponible", variant: "green" };
 }
 
@@ -339,56 +233,4 @@ export type TaxBreakdownEntry = {
  * no repetir la misma regla de formato en tres lugares. */
 export function formatVatLabel(rate: number): string {
   return rate === 0 ? "IVA 0%" : `IVA ${rate}%`;
-}
-
-export function calcSummary(
-  lines: SalesLineInput[],
-  vatRates?: Record<string, number>,
-  iceRates?: Record<string, number>,
-) {
-  // SalesInvoice sums already rounded line values. Its gross subtotal is
-  // LineSubtotalRounded = TaxableBase + DiscountAmount (not raw quantity * price).
-  const byRate = new Map<number, { base: Decimal; tax: Decimal }>();
-  let subtotal = new SalesDecimal(0);
-  let discount = new SalesDecimal(0);
-  let netSubtotal = new SalesDecimal(0);
-  let totalVat = new SalesDecimal(0);
-  let totalIce = new SalesDecimal(0);
-  let total = new SalesDecimal(0);
-
-  for (const l of lines) {
-    const fiscal = calcFiscalLine(l, vatRates, iceRates);
-    subtotal = subtotal.plus(fiscal.taxableBase).plus(fiscal.discount);
-    discount = discount.plus(fiscal.discount);
-    netSubtotal = netSubtotal.plus(fiscal.taxableBase);
-    totalIce = totalIce.plus(fiscal.ice);
-    totalVat = totalVat.plus(fiscal.vat);
-    total = total.plus(fiscal.total);
-
-    const entry = byRate.get(fiscal.vatRate) ?? {
-      base: new SalesDecimal(0), tax: new SalesDecimal(0),
-    };
-    entry.base = entry.base.plus(fiscal.taxableBase);
-    entry.tax = entry.tax.plus(fiscal.vat);
-    byRate.set(fiscal.vatRate, entry);
-  }
-
-  const taxBreakdown: TaxBreakdownEntry[] = Array.from(byRate.entries())
-    .sort((a, b) => a[0] - b[0])
-    .map(([rate, v]) => ({
-      label: formatVatLabel(rate),
-      rate,
-      base: v.base.toNumber(),
-      tax: v.tax.toNumber(),
-    }));
-
-  return {
-    subtotal: subtotal.toNumber(),
-    discount: discount.toNumber(),
-    netSubtotal: netSubtotal.toNumber(),
-    vat: totalVat.toNumber(),
-    ice: totalIce.toNumber(),
-    total: total.toNumber(),
-    taxBreakdown,
-  };
 }

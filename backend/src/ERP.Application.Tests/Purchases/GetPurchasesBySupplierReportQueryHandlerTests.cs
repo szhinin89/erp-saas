@@ -84,7 +84,7 @@ public sealed class GetPurchasesBySupplierReportQueryHandlerTests
 
         if (confirm)
         {
-            invoice.Confirm(UserId);
+            invoice.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(invoice));
             if (cancel)
                 invoice.Cancel("Anulación de prueba", UserId);
         }

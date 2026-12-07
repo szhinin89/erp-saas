@@ -218,15 +218,11 @@ export function SalesPage() {
               </span>
             </ZHBtn>
           </div>
-          <ZHDataTable
-            columns={salesListColumns}
-            rows={ctx.listItems}
-            rowKey={(inv) => inv.id}
-            loading={ctx.listLoading}
-            showRowNumber
-            tableClassName="table--compact table--neutral"
-            emptyMessage="Sin facturas registradas."
-          />
+          {/* Una consulta fallida nunca se presenta como historial vacío. */}
+          {ctx.listError ? <ZHPageNotice variant="error" message="No se pudo cargar el historial de facturas." detail={ctx.listError} /> : (
+            <ZHDataTable columns={salesListColumns} rows={ctx.listItems} rowKey={(inv) => inv.id} loading={ctx.listLoading}
+              showRowNumber tableClassName="table--compact table--neutral" emptyMessage="Sin facturas registradas." />
+          )}
         </div>
       )}
 
@@ -345,21 +341,16 @@ export function SalesPage() {
                     emphasis="total"
                   />
                 </div>
+                {/* Base e IVA siempre; ICE e IRBPNR solo si el documento los declara (ADR-053).
+                    Cada par etiqueta-importe es indivisible y el resumen envuelve sin desbordar. */}
                 <div className="sales-tax-summary" aria-label="Resumen de impuestos">
-                  <span>
-                    Base <ZHMoneyValue value={ctx.summary.netSubtotal} precision="money" />
-                  </span>
-                  <span aria-hidden="true">{"\u00b7"}</span>
-                  <span>
-                    IVA <ZHMoneyValue value={ctx.summary.vat} precision="tax" />
-                  </span>
-                  {ctx.summary.ice > 0 && (
-                    <span>
-                      {"\u00b7"} ICE <ZHMoneyValue value={ctx.summary.ice} precision="tax" />
-                    </span>
-                  )}
+                  {([["Base", ctx.summary.netSubtotal, "money", true], ["IVA", ctx.summary.vat, "tax", true],
+                    ["ICE", ctx.summary.ice, "tax", false], ["IRBPNR", ctx.summary.irbpnr, "tax", false]] as const)
+                    .filter(([, amount, , always]) => always || (amount ?? 0) > 0).map(([label, amount, precision]) => (
+                      <span key={label} className="sales-tax-summary__item">{label} <ZHMoneyValue value={amount} precision={precision} /></span>
+                    ))}
                 </div>
-                {ctx.totalDiscount > 0 && (
+                {(ctx.totalDiscount ?? 0) > 0 && (
                   <div className="sf-summary__discount-total">
                     <span>Descuento:</span>
                     <span>
@@ -411,7 +402,7 @@ export function SalesPage() {
               selectedWarehouseId={ctx.selectedWarehouseId}
               onWarehouseChange={ctx.handleWarehouseChange}
               vatRates={ctx.vatRatesMap}
-              iceRates={ctx.iceRatesMap}
+              calculatedLines={ctx.summary.lines}
               focusSignal={ctx.productSearchFocusKey}
               customerId={ctx.formWatch.customerId || undefined}
             />
@@ -713,6 +704,7 @@ export function SalesPage() {
         subtotal={ctx.summary.subtotal}
         discount={ctx.summary.discount}
         vat={ctx.summary.vat}
+        ice={ctx.summary.ice} irbpnr={ctx.summary.irbpnr}
         total={ctx.summary.total}
         stepIndex={ctx.issueStepIndex}
         result={ctx.issueResult}

@@ -55,6 +55,9 @@ export function buildItemEditorSchema(mode: ItemEditorMode) {
       // Ambos IVA requieren selección explícita e independiente, también al actualizar.
       saleVatCode: z.string().trim().min(1, "Debe seleccionar un código de IVA para venta."),
       purchaseVatCode: z.string().trim().min(1, "Debe seleccionar un código de IVA para compra."),
+      // Impuestos especiales (ADR-032): código del catálogo SRI; vacío = no aplica.
+      exciseTaxCode: z.string().max(10).optional(),
+      irbpnrCode: z.string().max(10).optional(),
       // Precio de Venta — obligatorio al crear (el Item debe quedar vendible sin reproceso
       // manual); en Update sigue siendo opcional salvo que se active "Actualizar precio".
       salePrice: z

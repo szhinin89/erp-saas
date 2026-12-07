@@ -418,7 +418,7 @@ public sealed class SupplierCreditApplyPayablesIntegrationTests : IAsyncLifetime
             ],
             _userId
         );
-        invoice.Confirm(_userId);
+        invoice.Confirm(_userId, PurchaseConfirmationTestScope.AllLineItems(invoice));
         var payable = AccountsPayable.CreateFromOrigin(
             _tenantId,
             _companyId,

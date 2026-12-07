@@ -53,20 +53,20 @@ const ORDER: SalesOrderDto = {
       baseUomCode: "UNIT",
       conversionFactor: 12,
       quantity: 3,
-      quantityInBaseUom: 36,
+      quantityInBaseUom: "36",
       unitPrice: 20,
       discountPct: 10,
-      discountAmount: 6,
-      taxableBase: 54,
-      taxInclusiveTotal: 62.1,
+      discountAmount: "6",
+      taxableBase: "54",
+      taxInclusiveTotal: "62.1",
       taxes: [
         {
           taxCode: "2",
           taxRateCode: "4",
           taxName: "IVA 15%",
           rate: 15,
-          taxableBase: 54,
-          taxAmount: 8.1,
+          taxableBase: "54",
+          taxAmount: "8.1",
         },
       ],
       vatCode: "4",
@@ -143,9 +143,9 @@ describe("salesOrderSchema", () => {
     );
   });
 
-  it("al cargar conserva el precio por unidad base y la bodega registrada", () => {
+  it("al cargar conserva la bodega registrada (el precio por presentación lo calcula el servidor)", () => {
     const [line] = toSalesOrderFormValues(ORDER).lines;
-    expect(line.baseUnitPrice).toBeCloseTo(20 / 12, 10);
+    expect(line).not.toHaveProperty("baseUnitPrice");
     expect(line.warehouseName).toBe("Principal");
   });
 

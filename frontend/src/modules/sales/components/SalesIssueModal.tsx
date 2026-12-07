@@ -28,10 +28,14 @@ interface SalesIssueModalProps {
   // Confirm
   customerName: string;
   lineCount: number;
-  subtotal: number;
-  discount: number;
-  vat: number;
-  total: number;
+  /** Importes oficiales del documento (ADR-053); null mientras no hay cálculo vigente. */
+  subtotal: number | null;
+  discount: number | null;
+  vat: number | null;
+  /** ICE e IRBPNR declarados; solo se muestran cuando el documento los tiene. */
+  ice?: number | null;
+  irbpnr?: number | null;
+  total: number | null;
 
   // Processing — pasos reales que el frontend conoce (issueStepsFor, POS-ISSUE-REAL-PROGRESS-01)
   steps: readonly string[];
@@ -65,6 +69,8 @@ export function SalesIssueModal({
   subtotal,
   discount,
   vat,
+  ice = null,
+  irbpnr = null,
   total,
   steps,
   stepIndex,
@@ -336,6 +342,22 @@ export function SalesIssueModal({
             <dd>
               <ZHMoneyValue value={vat} precision="tax" />
             </dd>
+            {(ice ?? 0) > 0 && (
+              <>
+                <dt>ICE</dt>
+                <dd>
+                  <ZHMoneyValue value={ice} precision="tax" />
+                </dd>
+              </>
+            )}
+            {(irbpnr ?? 0) > 0 && (
+              <>
+                <dt>IRBPNR</dt>
+                <dd>
+                  <ZHMoneyValue value={irbpnr} precision="tax" />
+                </dd>
+              </>
+            )}
             <dt>Total</dt>
             <dd>
               <ZHMoneyValue value={total} precision="money" emphasis="total" />

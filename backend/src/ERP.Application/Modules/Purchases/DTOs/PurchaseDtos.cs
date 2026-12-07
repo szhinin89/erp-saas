@@ -1,3 +1,4 @@
+using ERP.Application.Common;
 using ERP.Application.Modules.Purchases.PurchaseReception.DTOs;
 
 namespace ERP.Application.Modules.Purchases.DTOs;
@@ -98,7 +99,7 @@ public sealed record PurchaseInvoiceDetailDto(
     string UomCode,
     string BaseUomCode,
     decimal ConversionFactor,
-    decimal QuantityInBaseUom,
+    ExactDecimal QuantityInBaseUom,
     // ── Quantity & Price ────────────────────────────────────────────
     decimal Quantity,
     decimal UnitPrice,
@@ -149,7 +150,10 @@ public sealed record PurchaseInvoiceDetailDto(
     // FASE 5 PURCHASE-UX — presentación de origen XML persistida (null: manual / borrador anterior).
     Guid? XmlOriginPackagingLevelId = null,
     decimal? XmlOriginFactor = null,
-    decimal? XmlAllocatedSubtotal = null
+    decimal? XmlAllocatedSubtotal = null,
+    // Derivado en la lectura de detalle desde componentes persistidos con UnitCostDecimals efectivo;
+    // no es un snapshot unitario histórico. Null si la respuesta no resolvió esa precisión.
+    decimal? PurchaseUnitCost = null
 );
 
 /// <summary>FLOW-READY-02F.1 — snapshot fiel de un &lt;impuesto&gt; del XML (IVA/ICE/IRBPNR).</summary>

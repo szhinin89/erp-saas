@@ -54,6 +54,7 @@ function buildSalesReturn(
     subtotal: 100,
     totalVat: 15,
     totalIce: 0,
+    totalIrbpnr: 0,
     totalDiscount: 5,
     grandTotal: 110,
     lines: [buildLine()],
@@ -188,5 +189,32 @@ describe("SalesReturnSummary — cantidad reactiva sin remount (ZH-DESIGN-SYSTEM
     act(() => setPrecisionPolicyForTests({ ...TEST_PRECISION_POLICY, quantityDecimals: 4 }));
     expect(cells()).toContain("1.5000");
     expect(container.querySelector(".sr-lines-table")?.textContent).not.toContain("$");
+  });
+});
+
+describe("SalesReturnSummary — IRBPNR en el resumen fiscal (ADR-053)", () => {
+  const label = (container: HTMLElement, text: string) =>
+    Array.from(container.querySelectorAll(".zh-summary-grid__label")).find((l) => l.textContent === text);
+
+  it("NC-004: subtotal 5.98, descuento 0.24, IVA 0.74, ICE 0.20, IRBPNR 0.02, total 6.70", () => {
+    const { container } = render(
+      <SalesReturnSummary
+        salesReturn={buildSalesReturn({
+          subtotal: 5.98, totalDiscount: 0.24, totalVat: 0.74, totalIce: 0.2, totalIrbpnr: 0.02, grandTotal: 6.7,
+        })}
+      />,
+    );
+    const values = Array.from(container.querySelectorAll(".zh-summary-grid__value .zh-money-value")).map(
+      (el) => el.textContent,
+    );
+    expect(values).toEqual(["5.98", "0.24", "0.74", "0.20", "0.02", "6.70"]);
+    expect(label(container, "IRBPNR")?.nextElementSibling?.textContent).toBe("0.02");
+  });
+
+  it("borrador sin IRBPNR no muestra la fila", () => {
+    const { container } = render(
+      <SalesReturnSummary salesReturn={buildSalesReturn({ status: "Draft", totalIrbpnr: 0 })} />,
+    );
+    expect(label(container, "IRBPNR")).toBeUndefined();
   });
 });

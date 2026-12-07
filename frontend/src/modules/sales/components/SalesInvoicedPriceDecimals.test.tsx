@@ -5,7 +5,8 @@ import { MemoryRouter } from "react-router-dom";
 import { SalesInvoiceDetailsSection } from "./SalesInvoiceDetailsSection";
 import { SalesRepricingTable } from "./SalesRepricingTable";
 import { roundToDecimals } from "../../../lib/sanitizers";
-import { calcFiscalLine, resolveInvoicedUnitPriceEdit } from "../utils/salesCalc";
+import { resolveInvoicedUnitPriceEdit } from "../utils/salesCalc";
+import type { SalesOrderCalculatedLineDto } from "../orders/api/salesOrderService";
 import { mapInvoiceLinesToFormValues } from "../utils/salesInvoiceHydration";
 import { useState } from "react";
 import { SalesInvoiceLineGridRow } from "./SalesInvoiceLineGridRow";
@@ -87,7 +88,7 @@ describe("precio facturado unitario neto del descuento", () => {
     return <MemoryRouter>
       <SalesInvoiceLineGridRow
         line={current} backendLine={snapshot} readOnly={false} disabled={false} index={0}
-        vatLabel="IVA 15%" vatRates={{ "10": 15 }}
+        vatLabel="IVA 15%"
         warehouses={WAREHOUSES} selectedWarehouseId="wh-1"
         onUpdate={(_key, field, value) => setCurrent(previous => ({
           ...previous,
@@ -101,10 +102,9 @@ describe("precio facturado unitario neto del descuento", () => {
       <button onClick={() => {
         // Simulate the existing wire contract: persistDraft sends both fields;
         // hydration reads them back without re-resolving live list/PVP metadata.
-        const fiscal = calcFiscalLine(current, { "10": 15 });
         const persisted = JSON.parse(JSON.stringify({ lines: [{
-          ...current, listPriceAtSale: 0.3, taxableBase: fiscal.taxableBase,
-          vatAmount: fiscal.vat, taxInclusiveTotal: fiscal.total,
+          ...current, listPriceAtSale: 0.3, taxableBase: 9.99,
+          vatAmount: 9.99, taxInclusiveTotal: 9.99,
         }] })) as SalesInvoiceDto;
         setSnapshot(persisted.lines[0]);
         setCurrent(mapInvoiceLinesToFormValues(persisted)[0]);
@@ -112,11 +112,14 @@ describe("precio facturado unitario neto del descuento", () => {
     </MemoryRouter>;
   }
 
+  // ADR-053: en edición la fila no calcula importes fiscales ni reutiliza el snapshot persistido
+  // (el reparto depende del documento completo): sin resultado vigente del servidor no muestra
+  // importes. La relación comercial neto - descuento - precio de referencia sí es local.
   it.each([
-    ["0.2250", "25.00", "0.3", "$0.23", "$0.03", "$0.26"],
-    ["0.3000", "0.00", "0.3", "$0.30", "$0.05", "$0.35"],
-    ["0.4000", "0.00", "0.4", "$0.40", "$0.06", "$0.46"],
-  ])("editar neto %s sincroniza descuento, fiscalidad y snapshot", (net, discount, reference, base, vat, total) => {
+    ["0.2250", "25.00", "0.3"],
+    ["0.3000", "0.00", "0.3"],
+    ["0.4000", "0.00", "0.4"],
+  ])("editar neto %s sincroniza descuento y snapshot sin importes provisionales", (net, discount, reference) => {
     setSalesDecimals(4);
     const { container, getByText, getByTestId } = render(<EditableRow />);
     expect(priceInput(container).value).toBe("0.2700");
@@ -128,9 +131,8 @@ describe("precio facturado unitario neto del descuento", () => {
       expect(priceInput(container).value).toBe(net);
       expect(container.querySelector<HTMLInputElement>(".sf-product__disc-input")?.value).toBe(discount);
       expect(getByTestId("reference-price").textContent).toBe(reference);
-      expect(Array.from(container.querySelectorAll(".sf-product__subtotal-value"), el => el.textContent))
-        .toEqual([base, vat]);
-      expect(container.querySelector(".sf-product__total-amount")?.textContent).toBe(total);
+      expect(container.querySelector(".sf-product__total-amount")?.textContent ?? "").not.toMatch(/[0-9]/);
+      expect(container.textContent).not.toContain("9.99");
     };
     assertRelation();
     fireEvent.click(getByText("Reabrir snapshot"));
@@ -139,16 +141,21 @@ describe("precio facturado unitario neto del descuento", () => {
     fireEvent.change(discountInput, { target: { value: "10" } });
     fireEvent.blur(discountInput);
     expect(priceInput(container).value).toBe(reference === "0.3" ? "0.2700" : "0.3600");
-    expect(container.querySelector(".sf-product__total-amount")?.textContent)
-      .toBe(reference === "0.3" ? "$0.31" : "$0.41");
   });
 
-  function row(discountPct: number, readOnly = false, onUpdate = vi.fn(), backendLine?: SalesInvoiceDetailDto) {
+  function row(
+    discountPct: number,
+    readOnly = false,
+    onUpdate = vi.fn(),
+    backendLine?: SalesInvoiceDetailDto,
+    calculatedLine?: SalesOrderCalculatedLineDto,
+  ) {
     return <MemoryRouter><SalesInvoiceLineGridRow
       line={line({ unitPrice: 0.3, discountPct })}
       backendLine={backendLine}
+      calculatedLine={calculatedLine}
       readOnly={readOnly} disabled={readOnly} index={0}
-      vatLabel="IVA 15%" vatRates={{ "10": 15 }}
+      vatLabel="IVA 15%"
       warehouses={WAREHOUSES} selectedWarehouseId="wh-1"
       onUpdate={onUpdate} onUpdateWarehouse={vi.fn()} onRemove={vi.fn()}
     /></MemoryRouter>;
@@ -159,15 +166,17 @@ describe("precio facturado unitario neto del descuento", () => {
     [10, 4, "0.2700", 0.27, 0.04, 0.31],
     [1.15, 4, "0.2966", 0.30, 0.05, 0.35],
     [1.15, 5, "0.29655", 0.30, 0.05, 0.35],
-  ])("dto %s con %s decimales muestra %s sin alterar impuestos", (pct, decimals, expected, base, vat, total) => {
+  ])("dto %s con %s decimales muestra %s y los importes que calcula el servidor", (pct, decimals, expected, base, vat, total) => {
     setSalesDecimals(decimals);
-    const { container } = render(row(pct));
+    const server: SalesOrderCalculatedLineDto = {
+      discountAmount: "0", taxableBase: String(base), taxInclusiveTotal: String(total), quantityInBaseUom: "1",
+      taxes: [{ taxCode: "2", taxRateCode: "4", taxName: "IVA", rate: 15, taxableBase: String(base), taxAmount: String(vat) }],
+    };
+    const { container } = render(row(pct, false, vi.fn(), undefined, server));
     expect(priceInput(container).value).toBe(expected);
-    const fiscal = calcFiscalLine(line({ unitPrice: 0.3, discountPct: pct }), { "10": 15 });
-    expect(fiscal).toMatchObject({ taxableBase: base, vat, total });
     expect(Array.from(container.querySelectorAll(".sf-product__subtotal-value"), el => el.textContent))
-      .toEqual([`$${fiscal.taxableBase.toFixed(2)}`, `$${fiscal.vat.toFixed(2)}`]);
-    expect(container.querySelector(".sf-product__total-amount")?.textContent).toBe(`$${fiscal.total.toFixed(2)}`);
+      .toEqual([`$${base.toFixed(2)}`, `$${vat.toFixed(2)}`]);
+    expect(container.querySelector(".sf-product__total-amount")?.textContent).toBe(`$${total.toFixed(2)}`);
   });
 
   it("actualiza el neto al cambiar el descuento en la misma fila", () => {
@@ -182,8 +191,8 @@ describe("precio facturado unitario neto del descuento", () => {
 
   it("reabierto usa precio y porcentaje persistidos sin dividir la base fiscal", () => {
     setSalesDecimals(5);
-    const backend = { unitPrice: 0.3, discountPct: 1.15, taxableBase: 0.3,
-      vatAmount: 0.05, taxInclusiveTotal: 0.35 } as SalesInvoiceDetailDto;
+    const backend = { unitPrice: 0.3, discountPct: 1.15, taxableBase: "0.3",
+      vatAmount: "0.05", taxInclusiveTotal: "0.35" } as SalesInvoiceDetailDto;
     const { container } = render(row(1.15, true, vi.fn(), backend));
     expect(priceInput(container).value).toBe("0.29655");
     expect(priceInput(container).disabled).toBe(true);
@@ -277,14 +286,16 @@ describe("draft reabierto y factura autorizada (read-only)", () => {
   });
 });
 
+// ADR-053 §21 — el precio de la presentación lo calcula el servidor a salesUnitPriceDecimals
+// (0.495 × caja de 3 = 1.485 → 1.49 con 2 decimales); la línea lo muestra sin recalcular.
 describe("conversionFactor (venta por presentación)", () => {
   it.each([
-    [2, "1.49"],
-    [3, "1.485"],
-    [4, "1.4850"],
-  ])("0.495 × caja de 3, config %i → %s", (decimals, expected) => {
+    [2, 1.49, "1.49"],
+    [3, 1.485, "1.485"],
+    [4, 1.485, "1.4850"],
+  ])("0.495 × caja de 3, config %i → %s", (decimals, presentationUnitPrice, expected) => {
     setSalesDecimals(decimals);
-    const fields = mapResolvedPricingToLineFields(0.495, 0.55, "MAYORISTA001", null, 3, "l1");
+    const fields = mapResolvedPricingToLineFields(0.495, 0.55, "MAYORISTA001", null, presentationUnitPrice, "l1");
     const { container } = renderLines([line({ unitPrice: fields.unitPrice, conversionFactor: 3 })]);
     expect(priceInput(container).value).toBe(expected);
   });
@@ -324,7 +335,7 @@ describe("modal repricing — precios actual y nuevo con decimales configurados"
       itemId: "i",
       description: "MANJAR",
       currentUnitPrice: current,
-      fields: mapResolvedPricingToLineFields(next, next, "L", null, 1, "l1"),
+      fields: mapResolvedPricingToLineFields(next, next, "L", null, next, "l1"),
     },
   ];
 
@@ -356,6 +367,8 @@ describe("modal repricing — precios actual y nuevo con decimales configurados"
         oldSelectionSource: null,
         newSelectionSource: "Customer",
         newDiscountDescription: null,
+        packagingLevelId: null,
+        newPresentationUnitPrice: 0.495,
       },
     ];
     const lines = [

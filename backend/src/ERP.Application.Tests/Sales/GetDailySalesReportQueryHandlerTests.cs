@@ -105,7 +105,7 @@ public sealed class GetDailySalesReportQueryHandlerTests
             snapshotItemName: "Producto Test"
         );
         line.ApplyTaxes("0", 0m, "IVA 0%", null, 0m, null);
-        invoice.ReplaceLines(new[] { line }, UserId);
+        invoice.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
 
         if (authorize)
         {

@@ -64,7 +64,9 @@ export interface CreateItemRequest {
   // SSOT del precio base del ítem (ADR-021) — siempre presente en el payload, nunca
   // omitido: `null` es "sin precio aún", nunca "no lo toqué".
   baseSalePrice: number | null;
+  /** Impuestos especiales (ADR-032): conjunto completo; null = no aplica. */
   exciseTaxCode?: string | null;
+  irbpnrCode?: string | null;
   isForSale?: boolean;
   maxDiscountPercent?: number | null;
   isAvailableOnWeb?: boolean;
@@ -249,6 +251,10 @@ export const itemService = {
   getProfitability: (itemId: string) =>
     apiGet<ItemProfitabilityDto>(`/api/v1/items/${itemId}/profitability`),
 
+  /** ADR-053 — precio de venta oficial de una unidad por línea, calculado por el servidor (nada se guarda). */
+  quoteSalePrices: (lines: SaleUnitPriceQuoteLine[]) =>
+    apiPost<SaleUnitPriceQuoteDto[]>(`/api/v1/items/sale-price-quote`, { lines }),
+
   /** Listas de precios a las que pertenece el ítem — asignación administrativa, sin reglas ni precios. */
   getPriceLists: (itemId: string) =>
     apiGet<string[]>(`/api/v1/items/${itemId}/price-lists`),
@@ -276,4 +282,34 @@ export interface ItemProfitabilityDto {
   marginAmount: number;
   marginPercent: number;
   marginStatus: MarginStatusCode;
+}
+
+/**
+ * Línea de cotización: `unitPrice` (sin impuestos) o `targetTotal` (precio final), nunca ambos. Lleva
+ * la configuración tributaria que se está editando (IVA, ICE e IRBPNR del catálogo SRI); el servidor
+ * aplica ICE/IRBPNR solo si la empresa es responsable de ellos en ventas, igual que la factura.
+ */
+export interface SaleUnitPriceQuoteLine {
+  vatCode: string;
+  iceCode: string | null;
+  irbpnrCode: string | null;
+  unitPrice: number | null;
+  targetTotal: number | null;
+}
+
+/** Resultado oficial de vender una unidad (ADR-053): lo calcula el backend con el motor fiscal. */
+export interface SaleUnitPriceQuoteDto {
+  unitPrice: number;
+  taxableBase: number;
+  vatAmount: number;
+  iceAmount: number;
+  irbpnrAmount: number;
+  /** Impuestos totales oficiales (IVA + ICE + IRBPNR). */
+  totalTax: number;
+  total: number;
+  /** Falso si ningún precio con la precisión configurada produce exactamente el precio final objetivo. */
+  representable: boolean;
+  /** Impuestos especiales que aplicó la configuración de venta del ítem (null si no aplica). */
+  appliedIceCode: string | null;
+  appliedIrbpnrCode: string | null;
 }

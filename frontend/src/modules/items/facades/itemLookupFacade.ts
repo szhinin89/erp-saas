@@ -10,7 +10,10 @@ import { itemService } from "../api/itemService";
 import { getItemCodeConflicts, refreshItemCodeConflicts } from "../api/itemCodeConflicts";
 export { codeConflictRevision, subscribeCodeConflicts } from "../api/itemCodeConflicts";
 export type { ItemCodeCandidate, ItemCodeConflict } from "../api/itemCodeConflicts";
-import type { GetItemsParams } from "../api/itemService";
+import type { GetItemsParams, SaleUnitPriceQuoteDto, SaleUnitPriceQuoteLine } from "../api/itemService";
+export type { SaleUnitPriceQuoteDto, SaleUnitPriceQuoteLine };
+/** ADR-053 — cotización oficial de varias líneas en una sola solicitud (hook con pausa y sin resultados obsoletos). */
+export { useSaleUnitPriceQuotes } from "../hooks/useSaleUnitPriceQuote";
 import type { GetItemsResponse, ItemDetailDto, ItemDto } from "../../../types/items";
 
 export type { GetItemsParams, GetItemsResponse, ItemDetailDto, ItemDto };
@@ -22,4 +25,7 @@ export const itemLookupFacade = {
     itemService.getAll(params),
 
   getById: (id: string): Promise<ItemDetailDto> => itemService.getById(id),
+  /** ADR-053 — precio de venta oficial de una unidad por línea, calculado por el servidor. */
+  quoteSalePrices: (lines: SaleUnitPriceQuoteLine[]): Promise<SaleUnitPriceQuoteDto[]> =>
+    itemService.quoteSalePrices(lines),
 };

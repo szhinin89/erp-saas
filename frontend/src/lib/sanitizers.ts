@@ -116,6 +116,30 @@ export function roundToDecimals(value: number, decimals: number): number {
 }
 
 /**
+ * ADR-053 §20 — importe exacto transportado como texto decimal canónico (`"0.36522"`): se formatea con
+ * Decimal.js directamente desde el texto, sin pasar por un número binario.
+ */
+export type DecimalText = string;
+
+/**
+ * ADR-053 §21 — comparación exacta de valores numéricos o de texto exacto (cantidades en unidad base,
+ * existencias): -1, 0 o 1, sin pasar el texto por un número binario.
+ */
+export function compareDecimal(a: number | DecimalText, b: number | DecimalText): -1 | 0 | 1 {
+  return new Decimal(a).comparedTo(b) as -1 | 0 | 1;
+}
+
+/** ADR-053 §21 — valor absoluto exacto (p. ej. una salida de Kardex presentada sin signo). */
+export function absDecimal(value: number | DecimalText): DecimalText {
+  return new Decimal(value).abs().toFixed();
+}
+
+/** ADR-053 §21 — suma exacta de valores de texto exacto; el resultado es texto exacto. */
+export function sumDecimals(values: readonly (number | DecimalText)[]): DecimalText {
+  return values.reduce<Decimal>((sum, v) => sum.plus(v), new Decimal(0)).toFixed();
+}
+
+/**
  * ZH-DESIGN-SYSTEM-PRECISION-02A: ÚNICO motor de formato numérico de presentación. Redondea con
  * Decimal.js ROUND_HALF_UP (= backend MidpointRounding.AwayFromZero, incluidos los empates) y
  * devuelve punto decimal sin agrupación — el estándar del proyecto.
@@ -124,7 +148,7 @@ export function roundToDecimals(value: number, decimals: number): number {
  * agrupación): Intl recibe el texto ya fijado a `decimals` como cadena decimal exacta, nunca un
  * Number, y con min = max = `decimals` no tiene nada que redondear. No hay segundo redondeo.
  */
-export function formatDecimalDisplay(value: number, decimals: number, locale?: string): string {
+export function formatDecimalDisplay(value: number | DecimalText, decimals: number, locale?: string): string {
   const fixed = new Decimal(value).toFixed(decimals, Decimal.ROUND_HALF_UP);
   if (!locale) return fixed;
   return new Intl.NumberFormat(locale, {
@@ -134,15 +158,47 @@ export function formatDecimalDisplay(value: number, decimals: number, locale?: s
 }
 
 /**
+ * ADR-053 §20 — representación de un valor exacto: redondeo ROUND_HALF_UP solo a la escala máxima
+ * (`maximumDecimals`) y presentación con sus decimales significativos, nunca menos de
+ * `minimumDecimals` (0.36522 → "0.36522"; 5.6 → "5.60" con mínimo 2). Mismo contrato de locale que
+ * `formatDecimalDisplay`.
+ */
+export function formatDecimalRangeDisplay(
+  value: number | DecimalText,
+  minimumDecimals: number,
+  maximumDecimals: number,
+  locale?: string,
+): string {
+  const rounded = new Decimal(value).toDecimalPlaces(maximumDecimals, Decimal.ROUND_HALF_UP);
+  return formatDecimalDisplay(rounded.toFixed(), Math.max(rounded.decimalPlaces(), minimumDecimals), locale);
+}
+
+/**
+ * Regla única de presentación de una semántica (la usan `ZHMoneyValue`/`ZHNumberValue` y
+ * `usePrecisionFormatter`): exacta (`minimumDecimals` < `decimals`) → sus decimales significativos
+ * entre ambos; fija → `decimals`.
+ */
+export function formatSemanticDecimalDisplay(
+  value: number | DecimalText,
+  decimals: number,
+  minimumDecimals: number,
+  locale?: string,
+): string {
+  return minimumDecimals < decimals
+    ? formatDecimalRangeDisplay(value, minimumDecimals, decimals, locale)
+    : formatDecimalDisplay(value, decimals, locale);
+}
+
+/**
  * Representación con la escala YA RESUELTA por la arquitectura (ZH-DESIGN-SYSTEM-PRECISION-06):
  * `usePrecisionDecimals(kind)` en React. Sin default: no existe forma sin escala.
  */
-export function formatMoney(value: number, decimals: number): string {
+export function formatMoney(value: number | DecimalText, decimals: number): string {
   return formatDecimalDisplay(value, decimals);
 }
 
 /** Igual que `formatMoney`, con símbolo (default `$`). La escala es obligatoria. */
-export function formatMoneyWithSymbol(value: number, decimals: number, symbol = "$"): string {
+export function formatMoneyWithSymbol(value: number | DecimalText, decimals: number, symbol = "$"): string {
   return `${symbol}${formatMoney(value, decimals)}`;
 }
 

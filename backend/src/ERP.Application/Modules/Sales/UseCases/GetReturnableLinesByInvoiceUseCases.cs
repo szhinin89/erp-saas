@@ -1,5 +1,6 @@
 using ERP.Application.Common;
 using ERP.Application.Modules.Sales.DTOs;
+using ERP.Domain.Common;
 using ERP.Domain.Modules.Sales.Interfaces;
 using MediatR;
 
@@ -42,11 +43,9 @@ public sealed class GetReturnableLinesByInvoiceHandler
         var result = new List<ReturnableLineDto>();
         foreach (var line in invoice.Lines)
         {
-            var returned = await _returnRepo.GetReturnedQuantityByInvoiceDetailAsync(
-                _t.TenantId,
-                line.Id,
-                ct
-            );
+            var returned = (
+                await _returnRepo.GetReturnedBalanceByInvoiceDetailAsync(_t.TenantId, line.Id, ct)
+            ).Quantity;
             var remaining = line.Quantity - returned;
             result.Add(
                 new ReturnableLineDto(
@@ -68,7 +67,7 @@ public sealed class GetReturnableLinesByInvoiceHandler
                     line.PackagingLevelId,
                     line.ConversionFactor,
                     line.QuantityInBaseUom,
-                    remaining * line.ConversionFactor,
+                    BaseUnitQuantity.FromPresentation(remaining, line.ConversionFactor),
                     line.BaseUomCode
                 )
             );

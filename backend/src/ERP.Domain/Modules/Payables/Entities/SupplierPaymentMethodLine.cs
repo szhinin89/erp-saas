@@ -83,6 +83,8 @@ public sealed class SupplierPaymentMethodLine : IMustHaveTenant
                 "El medio de pago no puede tener cuenta bancaria y caja destino a la vez.",
                 nameof(cashRegisterId)
             );
+        if (!DecimalScale.Fits(amount, FiscalPrecision.TaxAmount))
+            throw new DomainRuleViolationException("El importe debe ser representable en la precisión monetaria.");
         if (amount <= 0)
             throw new ArgumentException(
                 "El monto del medio de pago debe ser mayor a cero.",

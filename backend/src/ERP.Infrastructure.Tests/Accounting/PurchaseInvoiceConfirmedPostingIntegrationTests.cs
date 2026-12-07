@@ -482,7 +482,7 @@ public sealed class PurchaseInvoiceConfirmedPostingIntegrationTests : IAsyncLife
         db.PurchaseInvoices.Add(inv);
         await db.SaveChangesAsync();
 
-        inv.Confirm(_createdBy);
+        inv.Confirm(_createdBy, PurchaseConfirmationTestScope.AllLineItems(inv));
         await db.SaveChangesAsync();
         await PostPendingAsync(db);
 
@@ -518,7 +518,7 @@ public sealed class PurchaseInvoiceConfirmedPostingIntegrationTests : IAsyncLife
 
         inv.GrandTotal.Should().Be(100m + 0.48m);
 
-        inv.Confirm(_createdBy);
+        inv.Confirm(_createdBy, PurchaseConfirmationTestScope.AllLineItems(inv));
         await db.SaveChangesAsync();
         await PostPendingAsync(db);
 
@@ -687,7 +687,7 @@ public sealed class PurchaseInvoiceConfirmedPostingIntegrationTests : IAsyncLife
         line.IceAmount.Should().Be(10m);
         line.IrbpnrAmount.Should().Be(0.30m);
 
-        inv.Confirm(_createdBy);
+        inv.Confirm(_createdBy, PurchaseConfirmationTestScope.AllLineItems(inv));
         await db.SaveChangesAsync();
         await PostPendingAsync(db);
 
@@ -801,7 +801,7 @@ public sealed class PurchaseInvoiceConfirmedPostingIntegrationTests : IAsyncLife
             new PostgresDatabaseExceptionTranslator(),
             precision.Object
         );
-        invoice.Confirm(_createdBy);
+        invoice.Confirm(_createdBy, PurchaseConfirmationTestScope.AllLineItems(invoice));
         foreach (var line in invoice.Lines)
             await stock.AppendMovementAsync(
                 _tenantId,
@@ -974,7 +974,7 @@ public sealed class PurchaseInvoiceConfirmedPostingIntegrationTests : IAsyncLife
         Guid productId
     )
     {
-        invoice.Confirm(_createdBy);
+        invoice.Confirm(_createdBy, PurchaseConfirmationTestScope.AllLineItems(invoice));
         foreach (var line in invoice.Lines)
             await stock.AppendMovementAsync(
                 _tenantId,
@@ -1198,7 +1198,7 @@ public sealed class PurchaseInvoiceConfirmedPostingIntegrationTests : IAsyncLife
         db.PurchaseInvoices.Add(inv);
         await db.SaveChangesAsync();
 
-        inv.Confirm(_createdBy);
+        inv.Confirm(_createdBy, PurchaseConfirmationTestScope.AllLineItems(inv));
         await db.SaveChangesAsync();
         await PostPendingAsync(db);
 
@@ -1230,7 +1230,7 @@ public sealed class PurchaseInvoiceConfirmedPostingIntegrationTests : IAsyncLife
         var inv = BuildConfirmableInvoice(issueDate, "001-001-000000301");
         db.PurchaseInvoices.Add(inv);
         await db.SaveChangesAsync();
-        inv.Confirm(_createdBy);
+        inv.Confirm(_createdBy, PurchaseConfirmationTestScope.AllLineItems(inv));
         await db.SaveChangesAsync();
         await PostPendingAsync(db);
 
@@ -1256,7 +1256,7 @@ public sealed class PurchaseInvoiceConfirmedPostingIntegrationTests : IAsyncLife
         var failed = BuildConfirmableInvoice(issueDate, "001-001-000000302");
         db.PurchaseInvoices.Add(failed);
         await db.SaveChangesAsync();
-        failed.Confirm(_createdBy);
+        failed.Confirm(_createdBy, PurchaseConfirmationTestScope.AllLineItems(failed));
         await db.SaveChangesAsync();
         await PostPendingAsync(db);
 
@@ -1264,7 +1264,7 @@ public sealed class PurchaseInvoiceConfirmedPostingIntegrationTests : IAsyncLife
         var next = BuildConfirmableInvoice(issueDate, "001-001-000000303");
         db.PurchaseInvoices.Add(next);
         await db.SaveChangesAsync();
-        next.Confirm(_createdBy);
+        next.Confirm(_createdBy, PurchaseConfirmationTestScope.AllLineItems(next));
         await db.SaveChangesAsync();
         await PostPendingAsync(db);
 
@@ -1288,7 +1288,7 @@ public sealed class PurchaseInvoiceConfirmedPostingIntegrationTests : IAsyncLife
         db.PurchaseInvoices.Add(inv);
         await db.SaveChangesAsync();
 
-        inv.Confirm(_createdBy);
+        inv.Confirm(_createdBy, PurchaseConfirmationTestScope.AllLineItems(inv));
         await db.SaveChangesAsync();
         await PostPendingAsync(db);
 
@@ -1338,7 +1338,7 @@ public sealed class PurchaseInvoiceConfirmedPostingIntegrationTests : IAsyncLife
         seedDb.PurchaseInvoices.Add(inv);
         await seedDb.SaveChangesAsync();
 
-        inv.Confirm(_createdBy);
+        inv.Confirm(_createdBy, PurchaseConfirmationTestScope.AllLineItems(inv));
         await seedDb.SaveChangesAsync();
 
         var evt = new PurchaseInvoiceConfirmedEvent(

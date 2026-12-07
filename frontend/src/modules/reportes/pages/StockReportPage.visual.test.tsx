@@ -36,7 +36,7 @@ for (const width of [390, 1440]) for (const scenario of ["empty", "loading", "re
     else if (scenario === "error") getReport.mockRejectedValue(new Error("Fallo simulado"));
     else getReport.mockResolvedValue(scenario === "empty" ? [] : [{
       productId: "p-1", warehouseId: "w-1", sku: "SKU-001", productName: "Producto de prueba",
-      warehouseName: "Bodega Central", quantity: 12000, availableQuantity: 11900,
+      warehouseName: "Bodega Central", quantity: "12000", availableQuantity: "11900",
       averageCost: 0.1218575, stockValue: 1462.29, status: "Disponible",
     }]);
     let container!: HTMLElement;

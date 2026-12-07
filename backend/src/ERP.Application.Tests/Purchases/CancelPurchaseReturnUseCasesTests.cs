@@ -77,7 +77,7 @@ public sealed class CancelPurchaseReturnUseCasesTests
         );
         line.ApplyTaxes("10", 12m, "IVA", null, 0m, null);
         invoice.ReplaceLines(new[] { line }, UserId);
-        invoice.Confirm(UserId);
+        invoice.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(invoice));
         var confirmedLine = invoice.Lines.Single();
 
         var payable = AccountsPayable.CreateFromOrigin(

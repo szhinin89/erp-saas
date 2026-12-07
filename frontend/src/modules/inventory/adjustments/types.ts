@@ -1,3 +1,5 @@
+import type { DecimalText } from "../../../lib/sanitizers";
+
 /**
  * INVENTORY-ADJUSTMENTS-03 — espejo 1:1 de `StockAdjustmentDto` / `StockAdjustmentLineDto` y
  * de los comandos Create/Update (backend: StockOperationDtos.cs + StockController). Casing
@@ -21,12 +23,12 @@ export interface StockAdjustmentLineDto {
   baseUomCode: string;
   conversionFactor: number;
   quantity: number;
-  quantityInBaseUom: number;
+  quantityInBaseUom: DecimalText;
   /** Solo resuelto por el backend al Ejecutar (Egreso: desde RunningAverageCost). */
   unitCostBase: number | null;
   totalCost: number | null;
-  currentStockBefore: number | null;
-  currentStockAfter: number | null;
+  currentStockBefore: DecimalText | null;
+  currentStockAfter: DecimalText | null;
   lineNotes: string | null;
 }
 

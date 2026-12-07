@@ -1,4 +1,5 @@
 using ERP.Domain.Common;
+using ERP.Domain.Exceptions;
 
 namespace ERP.Domain.Modules.Finance.Entities;
 
@@ -95,6 +96,8 @@ public sealed class PaymentApplicationLine : IMustHaveTenant
         short sortOrder
     )
     {
+        if (!DecimalScale.Fits(appliedAmount, FiscalPrecision.TaxAmount))
+            throw new DomainRuleViolationException("El importe debe ser representable en la precisión monetaria.");
         if (appliedAmount <= 0)
             throw new ArgumentException(
                 "El monto aplicado debe ser mayor a cero.",

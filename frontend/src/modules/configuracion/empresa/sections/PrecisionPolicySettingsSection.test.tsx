@@ -49,6 +49,9 @@ function policy(overrides: Partial<PrecisionPolicy> = {}): PrecisionPolicy {
     moneyDecimals: 2,
     taxDecimals: 2,
     accountingDecimals: 2,
+    fiscalPercentageDecimals: 2,
+    exactAmountDecimals: 20,
+    baseQuantityDecimals: 16,
     ...overrides,
   } as PrecisionPolicy;
 }
@@ -127,8 +130,27 @@ describe("estructura: secciones y campos (keys existentes)", () => {
       screen.getByText(/Decimales del precio de UN producto al vender \(valor unitario/),
     ).toBeTruthy();
     const fiscal = screen.getByTestId("precision-fiscal-block").textContent ?? "";
-    expect(fiscal).toContain("Precisión fiscal");
-    expect(fiscal).toContain("no se configuran aquí");
+    expect(fiscal).toContain("Precisión interna del sistema");
+    expect(fiscal).toContain("no configurable");
+    // ADR-053 §20 — cada precisión interna sale de su campo publicado por el backend.
+    for (const [key, decimals] of [["exact", 20], ["money", 2], ["tax", 2], ["fiscalPercentage", 2], ["accounting", 2]] as const) {
+      expect(screen.getByTestId(`precision-system-${key}`).textContent).toContain(`${decimals} decimales`);
+    }
+  });
+
+  it("muestra el límite conjunto de la metadata y bloquea combinaciones que lo exceden", async () => {
+    await renderSection(policy({ salesUnitPriceDecimals: 6, quantityDecimals: 6, percentageDecimals: 2 }));
+    const limit = screen.getByTestId("precision-combined-limit-salesExactCapacity").textContent ?? "";
+    expect(limit).toContain("14 de 14");
+
+    fireEvent.change(screen.getByLabelText(/Porcentajes/), { target: { value: "3" } });
+
+    await waitFor(() =>
+      expect(screen.getByTestId("precision-combined-limit-salesExactCapacity").textContent).toContain("15 de 14"),
+    );
+    fireEvent.submit(screen.getByTestId("precision-combined-limit-salesExactCapacity").closest("form")!);
+    await waitFor(() => expect(screen.getAllByText(/el máximo es 14/).length).toBeGreaterThan(0));
+    expect(saveMock).not.toHaveBeenCalled();
   });
 
   it("los campos se muestran también con perfiles predefinidos (deshabilitados)", async () => {

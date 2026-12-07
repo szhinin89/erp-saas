@@ -61,7 +61,17 @@ export function XmlFacts({
       {source.iceCode && (
         <>
           <dt>ICE</dt>
-          <dd>{ice?.name ?? source.iceCode}</dd>
+          <dd>
+            {ice?.name ?? source.iceCode}
+            {(!ice || ice.saleOperationalError) && (
+              <div className="prl-muted">
+                {t(
+                  "purchases.pendingProducts.iceNotForSale",
+                  "Se conserva en esta compra con el importe del XML; no se configura como impuesto de venta del producto.",
+                )}
+              </div>
+            )}
+          </dd>
         </>
       )}
     </dl>

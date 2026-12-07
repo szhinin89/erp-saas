@@ -50,6 +50,15 @@ public sealed class SriCatalogLookupRepository : ISriCatalogLookupRepository
             .OrderBy(r => r.Code)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<SriIrbpnrRate>> GetActiveIrbpnrRatesAsync(
+        CancellationToken cancellationToken = default
+    ) =>
+        await _db
+            .SriIrbpnrRates.AsNoTracking()
+            .Where(r => r.IsActive)
+            .OrderBy(r => r.Code)
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<SriRetentionCode>> GetActiveRetentionCodesAsync(
         string? taxType,
         CancellationToken cancellationToken = default

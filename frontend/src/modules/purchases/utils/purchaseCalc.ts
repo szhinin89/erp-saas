@@ -75,10 +75,27 @@ export function resolveLineTaxes(
   vatRates?: Record<string, number>,
   iceRates?: Record<string, number>,
 ): { vat: number; ice: number; irbpnr: number } {
+  const { vat, ice, irbpnr } = resolveLineFiscal(l, vatRates, iceRates);
+  return { vat, ice, irbpnr };
+}
+
+/**
+ * ADR-053 / ADR-054 — `resolveLineTaxes` más la base imponible sobre la que se resolvió el IVA: la
+ * base de la fila de IVA del XML (asignada o documental) o, en líneas calculadas por tarifa, la
+ * misma base + ICE con la que se calcula el IVA. No es una fórmula nueva: es el operando ya usado.
+ */
+function resolveLineFiscal(
+  l: LineWithContext,
+  vatRates?: Record<string, number>,
+  iceRates?: Record<string, number>,
+): { vat: number; ice: number; irbpnr: number; vatTaxableBase: number } {
   if (l.xmlAllocation) {
-    const sum = (code: string) => l.xmlAllocation!.taxes.reduce((total, tax) =>
-      total + (l.xmlSource?.taxes.find(t => t.purchaseReceptionLineTaxId === tax.purchaseReceptionLineTaxId)?.taxCode === code ? tax.taxAmount : 0), 0);
-    return { vat: sum("2"), ice: sum("3"), irbpnr: sum("5") };
+    const codeOf = (taxId: string) =>
+      l.xmlSource?.taxes.find(t => t.purchaseReceptionLineTaxId === taxId)?.taxCode;
+    const sum = (code: string, field: "taxAmount" | "taxableBase" = "taxAmount") =>
+      l.xmlAllocation!.taxes.reduce((total, tax) =>
+        total + (codeOf(tax.purchaseReceptionLineTaxId) === code ? tax[field] : 0), 0);
+    return { vat: sum("2"), ice: sum("3"), irbpnr: sum("5"), vatTaxableBase: sum("2", "taxableBase") };
   }
   const irbpnr = l.xmlIrbpnrAmount ?? 0;
   const hasFiscalSnapshot = !!l.purchaseReceptionLineId;
@@ -100,14 +117,16 @@ export function resolveLineTaxes(
         : new FiscalDecimal(l.xmlIceAmount ?? 0);
 
   const vatPct = vatRates?.[l.vatCode] ?? l.context?.vatPercent ?? 0;
-  const vat =
-    hasFiscalSnapshot && l.xmlTaxValue != null
-      ? l.xmlTaxValue
-      : vatPct > 0
-        ? fiscalRound(base.plus(ice).times(vatPct).div(100), 2).toNumber()
-        : 0;
+  const documental = hasFiscalSnapshot && l.xmlTaxValue != null;
+  const vatBase = base.plus(ice);
+  const vat = documental
+    ? l.xmlTaxValue!
+    : vatPct > 0
+      ? fiscalRound(vatBase.times(vatPct).div(100), 2).toNumber()
+      : 0;
+  const vatTaxableBase = documental && l.xmlTaxableBase != null ? l.xmlTaxableBase : vatBase.toNumber();
 
-  return { vat, ice: ice.toNumber(), irbpnr };
+  return { vat, ice: ice.toNumber(), irbpnr, vatTaxableBase };
 }
 
 /**
@@ -174,6 +193,7 @@ export function calcSummary(
 export type VatBreakdownRow = {
   vatCode: string;
   vatPercent: number;
+  /** Base imponible de IVA (incluye ICE), no el neto comercial: la base sobre la que se resolvió el IVA. */
   taxableBase: number;
   discount: number;
   vat: number;
@@ -190,7 +210,7 @@ export function calcVatBreakdown(
   for (const l of lines) {
     const vatCode = l.vatCode ?? "";
     const vatPercent = l.context?.vatPercent ?? vatRates?.[vatCode] ?? 0;
-    const { vat, ice } = resolveLineTaxes(l, vatRates, iceRates);
+    const { vat, ice, vatTaxableBase } = resolveLineFiscal(l, vatRates, iceRates);
     const net = lineNet(l);
     const row = rows.get(vatCode) ?? {
       vatCode,
@@ -201,7 +221,7 @@ export function calcVatBreakdown(
       ice: 0,
       total: 0,
     };
-    row.taxableBase += net;
+    row.taxableBase += vatTaxableBase;
     row.discount += lineDiscountAmt(l);
     row.vat += vat;
     row.ice += ice;

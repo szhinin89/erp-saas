@@ -12,11 +12,15 @@ namespace ERP.Application.Modules.Sales.UseCases.PreviewSalesRepricing;
 /// IPricingResolver.ResolveManyAsync (mismo SSOT que Create/Update Draft usan tras 06B), una vez
 /// por cliente, nunca por ítem.
 /// </summary>
+/// ADR-053 §21: cada línea informa su presentación; el precio de la presentación lo calcula el servidor.
 public sealed record PreviewSalesRepricingQuery(
-    IReadOnlyList<Guid> ItemIds,
+    IReadOnlyList<SalesRepricingLineInput> Lines,
     Guid? OldCustomerId,
     Guid? NewCustomerId
 ) : IRequest<Result<IReadOnlyList<SalesRepricingPreviewItemDto>>>, ICompanyScopedRequest;
+
+/// <summary>Ítem de una línea y su presentación (null = unidad base).</summary>
+public sealed record SalesRepricingLineInput(Guid ItemId, Guid? PackagingLevelId = null);
 
 /// <summary>
 /// Comparación de precio resuelto para un ítem entre el cliente anterior y el nuevo. Los campos
@@ -39,5 +43,9 @@ public sealed record SalesRepricingPreviewItemDto(
     // (PricingResult.BasePrice del cliente nuevo) — sin esto, el frontend no podía reconstruir
     // el mismo estado de línea que produce addLineWithItem (ver SalesItemPricingDto.basePrice,
     // mismo campo en el endpoint de pricing puntual).
-    decimal NewBasePrice
+    decimal NewBasePrice,
+    // ADR-053 §21 — presentación de la línea (null = unidad base) y el precio unitario resuelto para
+    // el cliente nuevo en esa presentación (SalesLineCommercialRules.PresentationUnitPrice).
+    Guid? PackagingLevelId,
+    decimal NewPresentationUnitPrice
 );

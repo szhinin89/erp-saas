@@ -1,4 +1,5 @@
 using ERP.Application.Common;
+using ERP.Domain.Common;
 using ERP.Domain.Modules.Sales.Entities;
 using ERP.Domain.Modules.Sales.Enums;
 using ERP.Domain.Modules.Sales.Interfaces;
@@ -31,8 +32,11 @@ public sealed class SalesReturnRepository : ISalesReturnRepository
         Guid id,
         CancellationToken ct = default
     ) =>
+        // Las filas de impuestos (IVA/ICE/IRBPNR) son parte de los importes de la línea: sin ellas el
+        // total autorizado y el saldo devuelto omitirían ICE/IRBPNR (ADR-053 §15).
         Scoped(tenantId)
             .Include(x => x.Lines)
+                .ThenInclude(l => l.Taxes)
             .Include(x => x.RefundAllocations)
             .FirstOrDefaultAsync(x => x.Id == id, ct);
 
@@ -55,8 +59,22 @@ public sealed class SalesReturnRepository : ISalesReturnRepository
 
         if (!string.IsNullOrWhiteSpace(search))
         {
+            // ADR-053 — referencias comerciales y fiscales: devolución, NC SRI, factura de origen y
+            // su cliente (nombre o identificación).
             var s = search.Trim();
-            q = q.Where(x => x.ReturnNumber.Contains(s));
+            q = q.Where(x =>
+                x.ReturnNumber.Contains(s)
+                || (x.CreditNoteDocumentNumber != null && x.CreditNoteDocumentNumber.Contains(s))
+                || _db.SalesInvoices.Any(i =>
+                    i.TenantId == tenantId
+                    && i.Id == x.SalesInvoiceId
+                    && (
+                        i.InvoiceNumber.Contains(s)
+                        || i.Customer.Name.Contains(s)
+                        || i.Customer.TaxId.Contains(s)
+                    )
+                )
+            );
         }
 
         var total = await q.CountAsync(ct);
@@ -64,27 +82,34 @@ public sealed class SalesReturnRepository : ISalesReturnRepository
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Include(x => x.Lines)
+                .ThenInclude(l => l.Taxes)
             .Include(x => x.RefundAllocations)
             .ToListAsync(ct);
 
         return (items, total);
     }
 
-    public Task<decimal> GetReturnedQuantityByInvoiceDetailAsync(
+    public async Task<FiscalLineBalance> GetReturnedBalanceByInvoiceDetailAsync(
         Guid tenantId,
         Guid invoiceDetailId,
         CancellationToken ct = default
-    ) =>
-        (
-            from d in _db.SalesReturnDetails
-            join r in _db.SalesReturns on d.ReturnId equals r.Id
-            where
+    )
+    {
+        var returned = await _db
+            .SalesReturnDetails.AsNoTracking()
+            .Include(d => d.Taxes)
+            .Where(d =>
                 d.TenantId == tenantId
                 && d.OriginalInvoiceDetailId == invoiceDetailId
-                && r.TenantId == tenantId
-                && r.Status == SalesReturnStatus.Authorized
-            select d.Quantity
-        ).SumAsync(ct);
+                && _db.SalesReturns.Any(r =>
+                    r.Id == d.ReturnId
+                    && r.TenantId == tenantId
+                    && r.Status == SalesReturnStatus.Authorized
+                )
+            )
+            .ToListAsync(ct);
+        return returned.Aggregate(FiscalLineBalance.None, (sum, line) => sum.Plus(line.FiscalBalance));
+    }
 
     public Task<bool> ExistsAuthorizedBySalesInvoiceIdAsync(
         Guid tenantId,

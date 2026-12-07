@@ -3,6 +3,7 @@ import { ZHLineCard } from "../../../../components/zh/ZHLineCard";
 import { ZHRowDeleteAction } from "../../../../components/zh/ZHRowDeleteAction";
 import { ZHFieldLabel } from "../../../../components/zh/ZHFieldLabel";
 import { ZHDataValue } from "../../../../components/zh/ZHDataValue";
+import { ZHNumberValue } from "../../../../components/zh/ZHNumberValue";
 import { ZhDecimalInput } from "../../../../components/zh/inputs/ZhDecimalInput";
 import { ZhSelect } from "../../../../components/zh/inputs/ZhSelect";
 import { ZhTextarea } from "../../../../components/zh/inputs/ZhTextarea";
@@ -50,7 +51,6 @@ export function AdjustmentLineCard({
   const baseUnitWord = t("inventory.adjustments.lines.baseUnit", "unidades base");
   // Textos compuestos de solo lectura (opción de <select>, "Equivale a …", "stock UOM"): la
   // semántica se declara y la escala la resuelve el Design System (reactiva a la policy).
-  const quantityDecimals = usePrecisionDecimals("quantity");
   const conversionFactorDecimals = usePrecisionDecimals("conversionFactor");
   const unitCostDecimals = usePrecisionDecimals("unitCost");
 
@@ -134,9 +134,9 @@ export function AdjustmentLineCard({
             {t("inventory.adjustments.lines.equivalence", "Equivalencia")}
           </ZHFieldLabel>
           <ZHDataValue variant="numeric">
-            {/* ERP-PRECISION-FRONTEND-06B: la equivalencia en unidad base usa quantityDecimals. */}
+            {/* ADR-053 §21: cantidad base exacta calculada por el servidor (— mientras calcula). */}
             {t("inventory.adjustments.lines.equivalentTo", "Equivale a")}{" "}
-            {formatDecimalDisplay(view.quantityInBaseUom, quantityDecimals)} {baseUnitWord}
+            <ZHNumberValue precision="baseQuantity" value={view.quantityInBaseUom} align="start" /> {baseUnitWord}
           </ZHDataValue>
         </div>
 
@@ -145,9 +145,8 @@ export function AdjustmentLineCard({
             {t("inventory.adjustments.lines.currentStock", "Stock actual")}
           </ZHFieldLabel>
           <ZHDataValue variant="numeric">
-            {line.currentStock === null
-              ? "—"
-              : `${formatDecimalDisplay(line.currentStock, quantityDecimals)} ${line.baseUomCode}`}
+            <ZHNumberValue precision="baseQuantity" value={line.currentStock} align="start" />{" "}
+            {line.currentStock !== null && line.baseUomCode}
           </ZHDataValue>
         </div>
 

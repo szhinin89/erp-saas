@@ -65,4 +65,22 @@ public sealed class ItemSpecialTaxConfiguration : AuditableEntity
         IsActive = false;
         SetUpdated(updatedBy);
     }
+
+    /// <summary>
+    /// Fija la tarifa vigente de este impuesto para el ítem y la activa. Una sola fila por
+    /// (ítem, impuesto): cambiar la tarifa o volver a gravar el ítem reutiliza la misma fila.
+    /// </summary>
+    public void Configure(string taxCatalogCode, Guid updatedBy)
+    {
+        if (string.IsNullOrWhiteSpace(taxCatalogCode))
+            throw new ArgumentException(
+                "El código de tarifa del catálogo es obligatorio.",
+                nameof(taxCatalogCode)
+            );
+        if (IsActive && TaxCatalogCode == taxCatalogCode.Trim())
+            return;
+        TaxCatalogCode = taxCatalogCode.Trim();
+        IsActive = true;
+        SetUpdated(updatedBy);
+    }
 }

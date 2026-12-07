@@ -35,7 +35,7 @@ namespace ERP.Infrastructure.Tests.Accounting;
 /// anular la venta reversa los asientos "InvoiceIssued"/"CostOfGoodsSold" ya generados.
 /// </summary>
 [Trait("Category", "PostgreSql")]
-public sealed class SalesInvoiceCashReceivableSplitAndCancelReversalIntegrationTests
+public sealed partial class SalesInvoiceCashReceivableSplitAndCancelReversalIntegrationTests
     : IAsyncLifetime
 {
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
@@ -248,6 +248,17 @@ public sealed class SalesInvoiceCashReceivableSplitAndCancelReversalIntegrationT
         services.AddScoped<IJournalEntrySequenceRepository, JournalEntrySequenceRepository>();
         services.AddScoped<IAccountRepository, AccountRepository>();
         services.AddScoped<IPostingEngine, PostingEngine>();
+        // La devolución autorizada también publica su auditoría de proceso (SalesReturnAuditHandler).
+        services.AddScoped(
+            typeof(ERP.Application.Audit.IAuditWriter<>),
+            typeof(ERP.Infrastructure.Audit.EfAuditWriter<>)
+        );
+        services.AddScoped<ERP.Application.Audit.IAuditService, ERP.Infrastructure.Audit.AuditService>();
+        services.AddScoped<ERP.Application.Audit.IAuditContext>(_ => new ERP.Infrastructure.Tests.Audit.FixedAuditContext(
+            () => _tenantId,
+            () => _companyId,
+            _createdBy
+        ));
         services.AddScoped<
             ERP.Application.Common.Persistence.IDatabaseExceptionTranslator,
             ERP.Infrastructure.Persistence.PostgresDatabaseExceptionTranslator
@@ -327,7 +338,7 @@ public sealed class SalesInvoiceCashReceivableSplitAndCancelReversalIntegrationT
             uomCode: "UNIT"
         );
         line.ApplyTaxes("0", 0m, "IVA 0%", null, 0m, null);
-        inv.ReplaceLines(new[] { line }, _createdBy);
+        inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, _createdBy);
 
         var payments = new List<SalesInvoicePayment>();
         if (cashPortion > 0)
@@ -381,8 +392,8 @@ public sealed class SalesInvoiceCashReceivableSplitAndCancelReversalIntegrationT
                 cashPortion: 0.30m
             );
             var line = invoice.Lines.Single();
-            line.ApplyDiscount(1.15m);
             line.ApplyTaxes("10", 15m, "IVA 15%", null, 0m, null);
+            invoice.ApplyGlobalDiscount(1.15m, SalesTestFiscalScale.Maximum, _createdBy);
             invoice.ReplacePayments(
                 new[]
                 {
@@ -392,29 +403,34 @@ public sealed class SalesInvoiceCashReceivableSplitAndCancelReversalIntegrationT
                         Guid.NewGuid(),
                         "01",
                         "Efectivo",
-                        0.35m
+                        0.34m
                     ),
                 },
                 _createdBy
             );
 
-            line.DiscountAmount.Should().Be(0.003450m);
-            line.TaxableBase.Should().Be(0.30m);
-            invoice.Subtotal.Should().Be(0.303450m);
-            invoice.TotalVat.Should().Be(0.05m);
-            invoice.GrandTotal.Should().Be(0.35m);
+            // ADR-053 §20: la línea conserva sus importes exactos (descuento 0.00345, base 0.29655, IVA
+            // 0.0444825); lo declarado es la proyección: descuento r2(0.30) − r2(0.29655) = 0.00, base 0.30,
+            // IVA r2(0.0444825) = 0.04.
+            (line.DiscountAmount, line.TaxableBase, line.VatAmount).Should().Be((0.00345m, 0.29655m, 0.0444825m));
+            var declaredLine = invoice.FiscalDocument().Lines.Single();
+            (declaredLine.DiscountAmount, declaredLine.TaxableBase).Should().Be((0.00m, 0.30m));
+            invoice.Subtotal.Should().Be(0.30m);
+            invoice.TotalVat.Should().Be(0.04m);
+            invoice.GrandTotal.Should().Be(0.34m);
 
             postingDb.SalesInvoices.Add(invoice);
             await postingDb.SaveChangesAsync();
             await AccountingContinuityTestWiring.DispatchPendingAsync(postingDb);
-            invoice.Authorize(_createdBy, cashApplied: 0.35m);
+            invoice.Authorize(_createdBy, cashApplied: 0.34m);
             await postingDb.SaveChangesAsync();
             await AccountingContinuityTestWiring.DispatchPendingAsync(postingDb);
             invoiceId = invoice.Id;
         }
 
-        // A new context is essential: PostgreSQL numeric(18,2), not tracked CLR values,
-        // must be the source of both the assertions and the cancellation/reversal.
+        // A new context is essential: the persisted PostgreSQL values (exact line amounts, numeric(28,20);
+        // authorized totals, numeric(18,2)), not tracked CLR values, must be the source of both the
+        // assertions and the cancellation/reversal.
         var (cancellationDb, _) = BuildWiredContext();
         await using (cancellationDb)
         {
@@ -427,8 +443,8 @@ public sealed class SalesInvoiceCashReceivableSplitAndCancelReversalIntegrationT
             original.Status.Should().Be(JournalEntryStatus.Posted);
             original.Lines.Should().HaveCount(3);
             original.Lines.Should().OnlyContain(l => l.Debit > 0m || l.Credit > 0m);
-            original.Lines.Sum(l => l.Debit).Should().Be(0.35m);
-            original.Lines.Sum(l => l.Credit).Should().Be(0.35m);
+            original.Lines.Sum(l => l.Debit).Should().Be(0.34m);
+            original.Lines.Sum(l => l.Credit).Should().Be(0.34m);
             var accounts = await cancellationDb
                 .Accounts.Where(a => a.CompanyId == _companyId)
                 .ToListAsync();
@@ -457,8 +473,8 @@ public sealed class SalesInvoiceCashReceivableSplitAndCancelReversalIntegrationT
         reversal.OriginalJournalEntryId.Should().Be(originalEntryId);
         reversal.Lines.Should().HaveCount(3);
         reversal.Lines.Should().OnlyContain(l => l.Debit > 0m || l.Credit > 0m);
-        reversal.Lines.Sum(l => l.Debit).Should().Be(0.35m);
-        reversal.Lines.Sum(l => l.Credit).Should().Be(0.35m);
+        reversal.Lines.Sum(l => l.Debit).Should().Be(0.34m);
+        reversal.Lines.Sum(l => l.Credit).Should().Be(0.34m);
         reversal
             .Lines.Select(l => new
             {

@@ -5,6 +5,7 @@ import type { PurchaseLineFormValues } from "../schemas/purchaseInvoiceSchema";
 import { buildConfirmCommercialRisk, buildConfirmLineWarnings } from "./purchaseConfirmChecklist";
 import { buildPurchaseLinePresentation } from "./purchaseLinePresentation";
 import { getPurchaseLineReadiness } from "./purchaseLineReadiness";
+import { withFakePreview } from "../test/fakePurchaseLinePreview";
 
 // Caso real DINADEC 034-005-002241241 (datos leídos de la recepción y del borrador):
 // XML cantidad 30 (SIXPACK X6) × $6.52167, descuento $16.24, precioTotalSinImpuesto $179.41,
@@ -22,9 +23,9 @@ const context: PurchaseItemContextDto = {
     { id: "unit", name: "Unidad", baseQuantity: 1, uomCode: "19", isBaseUnit: true, isPurchaseDefault: false },
     { id: "six", name: "SIXPACK X6", baseQuantity: 6, uomCode: "02", isBaseUnit: false, isPurchaseDefault: true },
   ],
-  currentStock: 0,
-  availableStock: 0,
-  reservedStock: 0,
+  currentStock: "0",
+  availableStock: "0",
+  reservedStock: "0",
   averageCost: 0,
   lastPurchaseCost: 0,
   pvp: 1.09,
@@ -41,7 +42,7 @@ const context: PurchaseItemContextDto = {
 };
 
 function dinadecLine(overrides: Partial<PurchaseLineFormValues> = {}): PurchaseLineFormValues {
-  return {
+  return withFakePreview({
     _key: 1,
     itemId: "corona",
     description: "CERVEZA CORONA EXTRA 330CC X6U LOCAL MQ",
@@ -52,7 +53,7 @@ function dinadecLine(overrides: Partial<PurchaseLineFormValues> = {}): PurchaseL
     warehouseId: "wh-1",
     packagingLevelId: "six",
     conversionFactor: 6,
-    quantityInBaseUom: 180,
+    quantityInBaseUom: "180",
     xmlOriginPackagingLevelId: "six",
     xmlOriginFactor: 6,
     purchaseReceptionLineId: "rx-1",
@@ -68,28 +69,27 @@ function dinadecLine(overrides: Partial<PurchaseLineFormValues> = {}): PurchaseL
     xmlTaxableBase: 179.41,
     context,
     ...overrides,
-  } as PurchaseLineFormValues;
+  } as PurchaseLineFormValues);
 }
 
+// ADR-053 §21 — la VM y las reglas evalúan lo que calcula el servidor (doble con su vista previa).
 const vmOf = (line: PurchaseLineFormValues) =>
-  buildPurchaseLinePresentation(line, TEST_PRECISION_POLICY);
+  buildPurchaseLinePresentation(withFakePreview(line), TEST_PRECISION_POLICY);
 
 describe("Regresión DINADEC 034-005-002241241 — 30 SIXPACK X6 → 180 unidades", () => {
   it("la equivalencia 30 × 6 = 180 correctamente vinculada no produce 'Cantidad o costo distintos'", () => {
     const vm = vmOf(dinadecLine());
-    expect(vm.inventory.baseQuantityValue).toBe(180);
+    expect(vm.inventory.baseQuantityValue).toBe("180");
     expect(vm.editableHeader.taxableBase).toBeCloseTo(179.41, 2);
     expect(vm.registration.originDiffers).toBe(false);
   });
 
-  // PENDIENTE DE DECISIÓN — el backend registra LandedUnitCost = round2(base) / 180 = 179.41 / 180
-  // = $0.996722; la pantalla usa la base sin redondear (195.6501 × 0.917 = 179.41114) → $0.996729.
-  // Alinear exige redondear a centavos el costo tecleado (contrato FASE 5); no se cambia aquí.
-  it("costo base = neto sin IVA / 180: $0.996729 en pantalla (backend: $0.996722, diferencia < $0.00001)", () => {
+  // ADR-053 §21 — la pantalla muestra el costo que registra el backend (LandedUnitCost: base a
+  // centavos 179.41 / 180 = $0.996722), calculado por el servidor: ya no difiere del registro.
+  it("costo base = base de costo a centavos / 180: $0.996722, el mismo que registra el backend", () => {
     const vm = vmOf(dinadecLine());
-    expect(vm.inventory.baseUnitCostValue).toBeCloseTo((30 * 6.52167 * (1 - 0.083)) / 180, 9);
-    expect(vm.inventory.baseUnitCost).toBe("$0.996729");
-    expect(Math.abs(vm.inventory.baseUnitCostValue - 179.41 / 180)).toBeLessThan(0.00001);
+    expect(vm.inventory.baseUnitCost).toBe("$0.996722");
+    expect(Number(vm.inventory.baseUnitCostValue)).toBeCloseTo(179.41 / 180, 6);
   });
 
   it("margen 8.56 % = (PVP 1.09 − 0.996722) / 1.09 — margen sobre precio, ambos sin IVA y por unidad", () => {
@@ -99,7 +99,7 @@ describe("Regresión DINADEC 034-005-002241241 — 30 SIXPACK X6 → 180 unidade
 });
 
 const readinessOf = (line: PurchaseLineFormValues) =>
-  getPurchaseLineReadiness(line, { precisionPolicy: TEST_PRECISION_POLICY });
+  getPurchaseLineReadiness(withFakePreview(line), { precisionPolicy: TEST_PRECISION_POLICY });
 const withPvp = (pvp: number, overrides: Partial<PurchaseLineFormValues> = {}) =>
   dinadecLine({ context: { ...context, pvp }, ...overrides });
 /** XML sin descuento a $6 el SIXPACK → $1.00 por unidad, igual al PVP. */
@@ -118,7 +118,7 @@ describe("Regresión DINADEC — validaciones conservadas", () => {
   });
 
   it("divergencia real de cantidad (29 SIXPACK en vez de 30) sigue avisando", () => {
-    expect(vmOf(dinadecLine({ quantity: 29, quantityInBaseUom: 174 })).registration.originDiffers).toBe(true);
+    expect(vmOf(dinadecLine({ quantity: 29, quantityInBaseUom: "174" })).registration.originDiffers).toBe(true);
   });
 
   it("divergencia real de costo (precio editado) sigue avisando", () => {
@@ -131,10 +131,10 @@ describe("Regresión DINADEC — validaciones conservadas", () => {
 
   it("presentación incorrecta (Unidad en vez de SIXPACK): bloqueo de margen extremo intacto y sin aviso comercial duplicado", () => {
     const line = dinadecLine({
-      packagingLevelId: "unit", conversionFactor: 1, quantityInBaseUom: 30,
+      packagingLevelId: "unit", conversionFactor: 1, quantityInBaseUom: "30",
       xmlOriginPackagingLevelId: "unit", xmlOriginFactor: 1,
     });
-    expect(vmOf(line).inventory.baseUnitCostValue).toBeCloseTo(179.41 / 30, 4);
+    expect(Number(vmOf(line).inventory.baseUnitCostValue)).toBeCloseTo(179.41 / 30, 4);
     const readiness = readinessOf(line);
     expect(readiness.status).toBe("SUSPICIOUS_PACKAGING_COST");
     expect(readiness.blocking).toBe(true);
@@ -151,7 +151,7 @@ describe("Rentabilidad de línea — margen sobre precio; costo y PVP sin IVA, p
     const readiness = readinessOf(line);
     expect(readiness.blocking).toBe(false);
     expect(readiness.warning).toMatchObject({ status: "NEGATIVE_MARGIN", label: "Margen negativo" });
-    expect(readiness.warning?.detail).toContain("$0.996729");
+    expect(readiness.warning?.detail).toContain("$0.996722");
     expect(readiness.warning?.detail).toContain("$0.90");
     expect(readiness.warning?.detail).toContain("-10.75%");
   });
@@ -159,7 +159,7 @@ describe("Rentabilidad de línea — margen sobre precio; costo y PVP sin IVA, p
   it("margen cero (a la escala visible): aviso no bloqueante", () => {
     const line = zeroMarginLine();
     const vm = vmOf(line);
-    expect(vm.inventory.baseUnitCostValue).toBe(1);
+    expect(vm.inventory.baseUnitCostValue).toBe("1");
     expect(vm.registration.originDiffers).toBe(false);
     expect(vm.commercial.profitability.marginState).toBe("zero");
     expect(vm.commercial.profitability.marginPct).toBe("0.00");
@@ -185,7 +185,7 @@ describe("Rentabilidad de línea — margen sobre precio; costo y PVP sin IVA, p
   });
 
   it("sin cantidad a registrar: margen no evaluable ('—'), nunca 100 % ficticio", () => {
-    const vm = vmOf(dinadecLine({ quantity: 0, quantityInBaseUom: 0 }));
+    const vm = vmOf(dinadecLine({ quantity: 0, quantityInBaseUom: "0" }));
     expect(vm.commercial.profitability).toMatchObject({ marginState: "unavailable", marginPct: "—" });
   });
 
@@ -223,7 +223,7 @@ describe("Rentabilidad de línea — margen sobre precio; costo y PVP sin IVA, p
       context: packs,
     }));
     expect(vm.registration.originDiffers).toBe(false);
-    expect(vm.inventory.baseUnitCostValue).toBeCloseTo(vmOf(dinadecLine()).inventory.baseUnitCostValue, 9);
+    expect(Number(vm.inventory.baseUnitCostValue)).toBeCloseTo(Number(vmOf(dinadecLine()).inventory.baseUnitCostValue), 9);
     expect(vm.commercial.profitability.marginPct).toBe("8.56");
   });
 });
@@ -253,7 +253,7 @@ describe("Modal de confirmación — riesgo comercial compacto", () => {
   });
 
   it("una divergencia operativa real sigue listada por línea en el modal", () => {
-    const lines = [dinadecLine({ quantity: 29, quantityInBaseUom: 174 })];
+    const lines = [dinadecLine({ quantity: 29, quantityInBaseUom: "174" })];
     const warnings = buildConfirmLineWarnings(lines, { 1: readinessOf(lines[0]) }, TEST_PRECISION_POLICY, {}, {}, t);
     expect(warnings.map((w) => w.reason)).toEqual(["purchases.lines.registrationOriginDiffers"]);
   });

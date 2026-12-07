@@ -1,4 +1,5 @@
 using ERP.Domain.Common;
+using ERP.Domain.Exceptions;
 
 namespace ERP.Domain.Modules.Payables.Entities;
 
@@ -40,6 +41,8 @@ public sealed class SupplierPaymentAllocationLine : IMustHaveTenant
                 "La aplicación de la distribución es obligatoria.",
                 nameof(supplierPaymentApplicationLineId)
             );
+        if (!DecimalScale.Fits(amount, FiscalPrecision.TaxAmount))
+            throw new DomainRuleViolationException("El importe debe ser representable en la precisión monetaria.");
         if (amount <= 0)
             throw new ArgumentException(
                 "El monto de la distribución debe ser mayor a cero.",

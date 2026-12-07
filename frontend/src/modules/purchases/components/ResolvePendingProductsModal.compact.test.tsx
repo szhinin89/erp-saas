@@ -8,13 +8,19 @@ import type { PendingProductSource } from "../utils/pendingProductsResolution";
 const mocks = vi.hoisted(() => ({ resolve: vi.fn() }));
 vi.mock("../api/purchaseReceptionService", () => ({ purchaseReceptionService: { resolveLines: mocks.resolve, getLineMatch: vi.fn() } }));
 vi.mock("../../../components/items/useItemCodeConflicts", () => ({ useItemCodeConflicts: () => ({ conflicts: [], failed: false, verified: true, pending: false }) }));
+vi.mock("../../items/facades/itemLookupFacade", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../items/facades/itemLookupFacade")>();
+  const fake = await import("../test/fakeSaleQuote");
+  return { ...actual, useSaleUnitPriceQuotes: fake.fakeUseSaleUnitPriceQuotes,
+    itemLookupFacade: { ...actual.itemLookupFacade, quoteSalePrices: fake.fakeQuoteSalePrices } };
+});
 vi.mock("./ProductPicker", () => ({ ProductPicker: () => null }));
 vi.mock("../../../i18n/i18n", () => ({ useI18n: () => ({ t: (key: string, fallback?: unknown) => typeof fallback === "string" ? fallback
   : fallback && typeof fallback === "object" && "count" in fallback ? `${key}:${String(fallback.count)}` : key }) }));
 vi.mock("../../../components/items/ItemEditorModal/useItemCreationCatalogs", () => ({ useItemCreationCatalogs: () => ({
   barcodeTypeOptions: [], itemTypeOptions: [{ id: "type", name: "Type" }], brandOptions: [{ id: "brand", name: "Brand" }],
   categoryOptions: [{ id: "category", name: "Category" }], uomOptions: [{ code: "19", name: "Unidad" }], vatRateOptions: VAT_RATES,
-  vatRateByCode: new Map(VAT_RATES.map((v) => [v.code, v])), iceRateOptions: [],
+  vatRateByCode: new Map(VAT_RATES.map((v) => [v.code, v])), iceRateOptions: [], iceRatesState: { data: [] },
 }) }));
 const VAT_RATES = vi.hoisted(() => [{ code: "0", name: "IVA 0", percentage: 0 }]);
 

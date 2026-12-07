@@ -64,7 +64,7 @@ public sealed class PurchaseInvoiceCostProrationConsistencyTests
         inv.ApplyGlobalDiscount(10m, UserId);
         inv.Distribute(PurchaseCostType.Freight, 12m, [inv.Lines[0].Id], UserId);
         inv.Distribute(PurchaseCostType.OtherCost, 3m, [inv.Lines[1].Id], UserId);
-        inv.Confirm(UserId);
+        inv.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(inv));
         var e = inv
             .DomainEvents.OfType<ERP.Domain.Modules.Purchases.Events.PurchaseInvoiceConfirmedEvent>()
             .Single();

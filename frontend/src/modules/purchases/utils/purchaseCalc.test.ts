@@ -195,7 +195,8 @@ describe("calcVatBreakdown — agrupación por tarifa IVA", () => {
     expect(rows).toHaveLength(2);
     // Orden descendente por tarifa: 15% primero, luego 0%.
     expect(rows[0].vatPercent).toBe(15);
-    expect(rows[0].taxableBase).toBe(950 + 450);
+    // ADR-053/054 — base imponible de IVA = base + ICE (la misma sobre la que se calcula el IVA).
+    expect(rows[0].taxableBase).toBe(950 + 450 + 9);
     // IVA sobre base + ICE (SriTaxCalculator.Compute): (450 + 9) × 15%.
     expect(rows[0].vat).toBeCloseTo(950 * 0.15 + (450 + 9) * 0.15, 10);
     expect(rows[0].ice).toBe(450 * 0.02);
@@ -420,6 +421,39 @@ describe("resolveLineTaxes — IVA/ICE/IRBPNR documental vs recalculado (espejo 
   it("calcVatBreakdown usa el mismo IVA documental", () => {
     const [row] = calcVatBreakdown([xmlLine]);
     expect(row.vat).toBe(0.49);
+  });
+
+  it("calcVatBreakdown presenta la base de la fila de IVA del XML, no el neto comercial", () => {
+    const [row] = calcVatBreakdown([{ ...xmlLine, xmlTaxableBase: 4.53 }]);
+    expect(row.taxableBase).toBe(4.53);
+    // El total de la fila no cambia: neto comercial + ICE + IVA.
+    expect(row.total).toBeCloseTo(3.33 + 1.2 + 0.49, 6);
+  });
+});
+
+describe("calcVatBreakdown — ADR-053 presentación fiscal (compra 102)", () => {
+  // A 53.09 y B 3.00 sin ICE; C 15.00 con ICE 10 % = 1.50 (base IVA 16.50).
+  const lines = [
+    mkLine(25, 2.1236, "4", 0, { vatPercent: 15, icePercent: 0 }),
+    mkLine(10, 0.3, "4", 0, { vatPercent: 15, icePercent: 0 }),
+    mkLine(10, 1.5, "4", 0, { vatPercent: 15, icePercent: 10 }),
+  ];
+
+  it("subtotal comercial 71.09, base IVA 72.59, ICE 1.50, IVA 10.89, total 83.48", () => {
+    const s = calcSummary(lines);
+    expect(s.netSubtotal).toBeCloseTo(71.09, 6);
+    const [row] = calcVatBreakdown(lines);
+    expect(row.taxableBase).toBeCloseTo(72.59, 6);
+    expect(row.ice).toBeCloseTo(1.5, 6);
+    expect(row.vat).toBeCloseTo(10.89, 6);
+    expect(row.total).toBeCloseTo(83.48, 6);
+    expect(s.total).toBeCloseTo(83.48, 6);
+  });
+
+  it("sin impuestos especiales la base IVA coincide con el neto comercial", () => {
+    const [row] = calcVatBreakdown(lines.slice(0, 2));
+    expect(row.taxableBase).toBeCloseTo(56.09, 6);
+    expect(row.ice).toBe(0);
   });
 });
 

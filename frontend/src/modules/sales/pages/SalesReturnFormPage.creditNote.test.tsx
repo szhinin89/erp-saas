@@ -64,6 +64,7 @@ function buildReturn(overrides: Partial<SalesReturnDto> = {}): SalesReturnDto {
     subtotal: 20,
     totalVat: 3,
     totalIce: 0,
+    totalIrbpnr: 0,
     totalDiscount: 0,
     grandTotal: 23,
     lines: [],

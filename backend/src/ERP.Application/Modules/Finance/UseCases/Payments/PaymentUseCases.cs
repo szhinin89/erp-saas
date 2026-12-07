@@ -95,7 +95,9 @@ public sealed class PaymentApplicationLineInputValidator
     public PaymentApplicationLineInputValidator()
     {
         RuleFor(x => x.DocumentId).NotEmpty();
-        RuleFor(x => x.AppliedAmount).GreaterThan(0);
+        RuleFor(x => x.AppliedAmount).GreaterThan(0)
+            .Must(value => DecimalScale.Fits(value, FiscalPrecision.TaxAmount))
+            .WithMessage("El importe debe ser representable en la precisión monetaria.");
     }
 }
 
@@ -108,7 +110,9 @@ public sealed class RegisterCollectionCommandValidator
             .NotEmpty()
             .WithMessage("El identificador de idempotencia es obligatorio.");
         RuleFor(x => x.CustomerId).NotEmpty();
-        RuleFor(x => x.Amount).GreaterThan(0);
+        RuleFor(x => x.Amount).GreaterThan(0)
+            .Must(value => DecimalScale.Fits(value, FiscalPrecision.TaxAmount))
+            .WithMessage("El importe debe ser representable en la precisión monetaria.");
         RuleFor(x => x.Lines)
             .NotEmpty()
             .WithMessage("El cobro debe tener al menos una línea de aplicación.");

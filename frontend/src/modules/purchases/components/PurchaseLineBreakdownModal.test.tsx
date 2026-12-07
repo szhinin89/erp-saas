@@ -20,7 +20,7 @@ const context = {
   packagingLevels: [{ id: "box", name: "Caja x12", baseQuantity: 12, uomCode: "BOX", isBaseUnit: false, isPurchaseDefault: true }],
 };
 
-function renderModal(lines = replaceBreakdownRows([promo()], xml.purchaseReceptionLineId, balanced(), 10, 6)) {
+function renderModal(lines = replaceBreakdownRows([promo()], xml.purchaseReceptionLineId, balanced(), 10)) {
   const onApply = vi.fn().mockReturnValue(true);
   const onCancel = vi.fn();
   render(<PurchaseLineBreakdownModal source={lines[0]} lines={lines} supplierId="sup-1" warehouseId="wh-1"
@@ -118,7 +118,7 @@ it("P0 - keeps operation failures inside the split modal", async () => {
   expect(screen.getByRole("dialog").contains(screen.getByRole("alert"))).toBe(true);
 });
 it("P0 - links invalid quantities and amounts to their fields", () => {
-  const lines = replaceBreakdownRows([promo()], xml.purchaseReceptionLineId, balanced(), 10, 6);
+  const lines = replaceBreakdownRows([promo()], xml.purchaseReceptionLineId, balanced(), 10);
   lines[0].quantity = 0;
   lines[0].xmlAllocation!.subtotal = -1;
   renderModal(lines);

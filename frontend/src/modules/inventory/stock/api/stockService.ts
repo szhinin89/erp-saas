@@ -1,12 +1,13 @@
 import { apiGet } from "../../../lib/apiEnvelope";
+import type { DecimalText } from "../../../../lib/sanitizers";
 
 export type CurrentStockDto = {
   id: string;
   itemId: string;
   warehouseId: string;
-  quantity: number;
-  reservedQuantity: number;
-  availableQuantity: number;
+  quantity: DecimalText;
+  reservedQuantity: DecimalText;
+  availableQuantity: DecimalText;
   totalStockValue: number;
   averageCost: number;
   lastUpdatedAt: string;
@@ -18,10 +19,10 @@ export type StockMovementDto = {
   warehouseId: string;
   movementType: number;
   movementTypeName: string;
-  quantity: number;
+  quantity: DecimalText;
   uomCode: string;
-  previousQuantity: number;
-  resultQuantity: number;
+  previousQuantity: DecimalText;
+  resultQuantity: DecimalText;
   sequenceNumber: number;
   unitCost: number | null;
   totalCost: number | null;
@@ -38,7 +39,7 @@ export type StockMovementDto = {
 
 export type AggregatedStockDto = {
   itemId: string;
-  totalQuantity: number;
+  totalQuantity: DecimalText;
   totalStockValue: number;
   averageCost: number;
 };
@@ -46,8 +47,8 @@ export type AggregatedStockDto = {
 export type ItemWarehouseAvailabilityDto = {
   warehouseId: string;
   warehouseName: string;
-  available: number;
-  reserved: number;
+  available: DecimalText;
+  reserved: DecimalText;
   canSell: boolean;
 };
 
@@ -59,8 +60,8 @@ export type StockReportRowDto = {
   productName: string;
   warehouseId: string;
   warehouseName: string;
-  quantity: number;
-  availableQuantity: number;
+  quantity: DecimalText;
+  availableQuantity: DecimalText;
   averageCost: number;
   stockValue: number;
   status: StockReportStatus;
@@ -81,7 +82,7 @@ export type PendingSaleCostDto = {
   itemName: string | null;
   warehouseId: string;
   warehouseName: string | null;
-  pendingQuantity: number;
+  pendingQuantity: DecimalText;
   provisionalUnitCost: number | null;
   status: "Provisional" | "CostPending";
 };

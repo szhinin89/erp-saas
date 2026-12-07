@@ -2,6 +2,7 @@ using ERP.API.Attributes;
 using ERP.API.Contracts;
 using ERP.API.Extensions;
 using ERP.Application.Modules.Purchases.DTOs;
+using ERP.Application.Modules.Purchases.LinePreview;
 using ERP.Application.Modules.Purchases.UseCases;
 using ERP.Application.Modules.Purchases.UseCases.GetPurchaseItemContext;
 using ERP.Application.Modules.Purchases.UseCases.GetPurchasesBySupplierReport;
@@ -187,6 +188,31 @@ public sealed class PurchasesController : ControllerBase
         this.ToOkOrBadRequest(
             await _mediator.Send(new ApplyGlobalDiscountCommand(id, request.DiscountPct), ct)
         );
+
+    /// <summary>
+    /// Calcula las líneas del formulario de compra en unidad base, sin guardar.
+    /// </summary>
+    /// <remarks>
+    /// ADR-053 §21. Aplica la acción de cada línea (cambio de presentación, retorno al documento del proveedor,
+    /// cantidad o costo a registrar) y devuelve la cantidad base exacta, el costo unitario a registrar y cómo se
+    /// guardará la línea. No guarda ni produce efectos. Una línea que no puede calcularse devuelve su motivo en
+    /// <c>error</c> sin afectar a las demás.
+    /// </remarks>
+    /// <param name="query">Líneas del formulario con su acción.</param>
+    /// <param name="ct">Token de cancelación de la solicitud.</param>
+    /// <response code="200">Resultado por línea, en el orden enviado.</response>
+    /// <response code="422">Solicitud inválida (sin líneas, demasiadas líneas o valores negativos).</response>
+    [HttpPost("lines/preview")]
+    [Authorize(Policy = $"perm:{PurchasePermissions.View}")]
+    [ProducesResponseType(
+        typeof(ApiResponse<IReadOnlyList<PurchaseLinePreviewResultDto>>),
+        StatusCodes.Status200OK
+    )]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> PreviewLines(
+        [FromBody] PreviewPurchaseLinesQuery query,
+        CancellationToken ct
+    ) => this.ToOkOrBadRequest(await _mediator.Send(query, ct), "OK");
 
     /// <summary>
     /// Recalcula los importes de un borrador de compra.

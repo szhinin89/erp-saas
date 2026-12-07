@@ -67,6 +67,11 @@ public sealed class CreateItemCommandValidator : AbstractValidator<CreateItemCom
             .WithMessage("El código de ICE no puede exceder 10 caracteres.")
             .When(x => !string.IsNullOrWhiteSpace(x.ExciseTaxCode));
 
+        RuleFor(x => x.IrbpnrCode)
+            .MaximumLength(10)
+            .WithMessage("El código de IRBPNR no puede exceder 10 caracteres.")
+            .When(x => !string.IsNullOrWhiteSpace(x.IrbpnrCode));
+
         RuleFor(x => x.Barcodes)
             .NotEmpty()
             .WithMessage("Debe registrar al menos un código de barras.");

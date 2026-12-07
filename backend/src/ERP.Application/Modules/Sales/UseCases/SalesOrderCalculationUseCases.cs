@@ -72,12 +72,7 @@ public sealed class CalculateSalesOrderHandler
         return Result<SalesOrderCalculationDto>.Success(
             new SalesOrderCalculationDto(
                 amounts
-                    .Select(a => new SalesOrderCalculatedLineDto(
-                        a.DiscountAmount,
-                        a.TaxableBase,
-                        a.TaxInclusiveTotal,
-                        a.Taxes
-                    ))
+                    .Select(SalesOrderCalculatedLineDto.From)
                     .ToList(),
                 SalesOrderTotals.From(amounts)
             )

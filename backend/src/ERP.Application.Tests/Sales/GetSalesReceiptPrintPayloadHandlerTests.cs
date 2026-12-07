@@ -225,7 +225,7 @@ public sealed class GetSalesReceiptPrintPayloadHandlerTests
             discountPct: 10m
         );
         line.ApplyTaxes("2", 15m, "IVA 15%", null, 0m, null);
-        invoice.ReplaceLines(new[] { line }, UserId);
+        invoice.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
         invoice.ReplacePayments(payments(invoice.Id), UserId);
         invoice.Authorize(UserId);
         return invoice;
@@ -356,7 +356,7 @@ public sealed class GetSalesReceiptPrintPayloadHandlerTests
             baseUomCode: "UNIT"
         );
         line.ApplyTaxes("2", 15m, "IVA 15%", null, 0m, null);
-        invoice.ReplaceLines(new[] { line }, UserId);
+        invoice.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
         var payment = SalesInvoicePayment.Create(
             invoice.Id,
             TenantId,
@@ -486,7 +486,7 @@ public sealed class GetSalesReceiptPrintPayloadHandlerTests
             discountPct: 10m
         );
         line.ApplyTaxes("2", 15m, "IVA 15%", null, 0m, null);
-        invoice.ReplaceLines(new[] { line }, UserId);
+        invoice.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
 
         var payment = SalesInvoicePayment.Create(
             invoice.Id,

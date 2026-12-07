@@ -79,14 +79,39 @@ describe("computeSalesCollectionStatus — efectivo único (flujo B)", () => {
   });
 });
 
-describe("computeSalesCollectionStatus — tolerancia de settlement (la de la empresa, nunca de UI)", () => {
-  it("diferencia aplicada de 0.01 con tolerancia 0.01 → cuadra (resumen y appliedOk coinciden)", () => {
+describe("computeSalesCollectionStatus — cuadre exacto; la tolerancia de la empresa solo informa (ADR-053 §20)", () => {
+  it.each([0, 0.01, 0.02])("diferencia aplicada de 0.01 con tolerancia %s no cuadra ni permite emitir", (tolerance) => {
     const s = status({
       payments: [{ paymentMethodId: CARD, amount: 14.65 }],
+      tolerance,
+    });
+    expect(s.appliedOk).toBe(false);
+    expect(s.state).toBe("pending");
+    expect(s.amount).toBe(0.01);
+    expect(s.isComplete).toBe(false);
+    expect(s.withinInformativeMargin).toBe(tolerance >= 0.01);
+    expect(s.label).toBe(tolerance >= 0.01 ? "Diferencia de redondeo por cobrar" : "Falta por cobrar");
+  });
+
+  it.each([0, 0.01, 0.02])("cobro que excede en 0.01 con tolerancia %s no permite emitir", (tolerance) => {
+    const s = status({
+      payments: [{ paymentMethodId: CARD, amount: 14.67 }],
+      tolerance,
+    });
+    expect(s.state).toBe("exceeds");
+    expect(s.amount).toBe(0.01);
+    expect(s.isComplete).toBe(false);
+  });
+
+  it.each([0, 0.01, 0.02])("cobro exacto cuadra con tolerancia %s", (tolerance) => {
+    const s = status({
+      payments: [{ paymentMethodId: CARD, amount: 14.66 }],
+      tolerance,
     });
     expect(s.appliedOk).toBe(true);
     expect(s.state).toBe("complete");
     expect(s.isComplete).toBe(true);
+    expect(s.withinInformativeMargin).toBe(false);
   });
 
   it("diferencia de 0.02 con tolerancia 0.01 → Falta por cobrar (no hay estado 'verde' con Emitir bloqueado)", () => {
@@ -99,19 +124,29 @@ describe("computeSalesCollectionStatus — tolerancia de settlement (la de la em
     expect(s.isComplete).toBe(false);
   });
 
-  it("la misma diferencia con tolerancia 0.02 sí cuadra — la tolerancia viene del llamador", () => {
+  it("la misma diferencia con tolerancia 0.02 sigue sin cuadrar: la tolerancia solo cambia el texto", () => {
     const s = status({
       payments: [{ paymentMethodId: CARD, amount: 14.64 }],
       tolerance: 0.02,
     });
-    expect(s.appliedOk).toBe(true);
-    expect(s.isComplete).toBe(true);
+    expect(s.appliedOk).toBe(false);
+    expect(s.isComplete).toBe(false);
+    expect(s.label).toBe("Diferencia de redondeo por cobrar");
   });
 
-  it("efectivo recibido 0.01 menos que lo aplicado (dentro de tolerancia) → Pago exacto", () => {
-    const s = status({ cashReceived: 14.65 });
-    expect(s.state).toBe("exact");
-    expect(s.isComplete).toBe(true);
+  it.each([0, 0.01, 0.02])("efectivo recibido 0.01 menos que lo aplicado con tolerancia %s → falta por cobrar", (tolerance) => {
+    const s = status({ cashReceived: 14.65, tolerance });
+    expect(s.state).toBe("cashShort");
+    expect(s.cashShortfall).toBe(0.01);
+    expect(s.isComplete).toBe(false);
+  });
+
+  it("efectivo recibido igual a lo aplicado → Pago exacto; mayor → Vuelto", () => {
+    expect(status({ cashReceived: 14.66 }).state).toBe("exact");
+    const change = status({ cashReceived: 20 });
+    expect(change.state).toBe("change");
+    expect(change.cashChange).toBe(5.34);
+    expect(change.isComplete).toBe(true);
   });
 });
 

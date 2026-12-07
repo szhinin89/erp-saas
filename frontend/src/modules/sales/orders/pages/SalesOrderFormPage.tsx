@@ -38,7 +38,9 @@ function SalesOrderForm({ orderId }: { orderId: string | null }) {
   const state = useSalesOrderForm(orderId, (saved) =>
     navigate(`${SALES_ORDERS_ROUTE}/${saved.id}`),
   );
-  const { form, order, saving } = state;
+  const { form, order } = state;
+  const saving = state.saving;
+  const busy = saving || state.resolvingPrices;
   const {
     register,
     control,
@@ -111,7 +113,7 @@ function SalesOrderForm({ orderId }: { orderId: string | null }) {
                           }
                           clearLabel={t("sales.orders.form.changeCustomer")}
                           onClear={
-                            canShow(CUSTOMER_SEARCH_PERMISSION) && !saving
+                            canShow(CUSTOMER_SEARCH_PERMISSION) && !busy
                               ? () => void state.changeCustomer("")
                               : undefined
                           }
@@ -119,7 +121,7 @@ function SalesOrderForm({ orderId }: { orderId: string | null }) {
                       ) : (
                         <CustomerPicker
                           value={field.value || null}
-                          disabled={saving}
+                          disabled={busy}
                           onChange={(customer) => void state.changeCustomer(customer?.id ?? "")}
                         />
                       )
@@ -132,7 +134,7 @@ function SalesOrderForm({ orderId }: { orderId: string | null }) {
                   required
                   fieldError={errors.orderDate?.message}
                 >
-                  <ZhDateInput disabled={saving} {...register("orderDate")} />
+                  <ZhDateInput disabled={busy} {...register("orderDate")} />
                 </ZHField>
                 <ZHField
                   density="compact"
@@ -140,7 +142,7 @@ function SalesOrderForm({ orderId }: { orderId: string | null }) {
                   required
                   fieldError={errors.paymentTermId?.message}
                 >
-                  <ZhSelect disabled={saving} {...register("paymentTermId")}>
+                  <ZhSelect disabled={busy} {...register("paymentTermId")}>
                     <option value="">{t("sales.orders.form.selectPaymentTerm")}</option>
                     {state.paymentTermOptions.map((term) => (
                       <option key={term.id} value={term.id}>
@@ -154,13 +156,14 @@ function SalesOrderForm({ orderId }: { orderId: string | null }) {
                   label={t("sales.orders.field.notes")}
                   fieldError={errors.notes?.message}
                 >
-                  <ZhTextarea rows={1} maxLength={1000} disabled={saving} {...register("notes")} />
+                  <ZhTextarea rows={1} maxLength={1000} disabled={busy} {...register("notes")} />
                 </ZHField>
               </div>
             </ZHCard>
 
             <ZHFormSection title={t("sales.orders.lines.title")}>
               <SalesOrderLinesEditor
+                onChangePresentation={state.changePresentation}
                 warehouses={state.warehouseOptions}
                 searchWarehouseId={state.searchWarehouseId}
                 onSearchWarehouseChange={state.setSearchWarehouseId}
@@ -169,7 +172,7 @@ function SalesOrderForm({ orderId }: { orderId: string | null }) {
                   canShow(SALES_ORDER_PERMISSIONS.create) ||
                   canShow(SALES_ORDER_PERMISSIONS.update)
                 }
-                disabled={saving}
+                disabled={busy}
                 calculated={calculation.result?.lines ?? null}
               />
             </ZHFormSection>
@@ -214,7 +217,7 @@ function SalesOrderForm({ orderId }: { orderId: string | null }) {
                 <ZHBtn
                   type="button"
                   variant="ghost"
-                  disabled={saving}
+                  disabled={busy}
                   onClick={() => navigate(back)}
                 >
                   {t("common.cancel")}
@@ -222,7 +225,7 @@ function SalesOrderForm({ orderId }: { orderId: string | null }) {
                 <ZHBtn
                   type="submit"
                   variant="primary"
-                  disabled={saving || calculating || calculation.status === "error"}
+                  disabled={busy || calculating || calculation.status === "error"}
                 >
                   {saving ? t("common.saving") : t("sales.orders.form.save")}
                 </ZHBtn>

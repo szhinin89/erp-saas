@@ -152,7 +152,7 @@
     },
     "F-04-native-input": {
       "frontend/src/components/items/ItemEditorModal/ItemEditorForm.tsx": {
-        "count": 8,
+        "count": 7,
         "reason": "Ítems FROZEN v1.0: el módulo no se modifica (ver frozen-infrastructure y ADR-040/041)."
       },
       "frontend/src/components/items/ItemEditorModal/ItemEditorPurchaseInfo.tsx": {
@@ -237,10 +237,6 @@
       }
     },
     "F-04-native-checkbox": {
-      "frontend/src/components/items/ItemEditorModal/ItemEditorForm.tsx": {
-        "count": 1,
-        "reason": "Ítems FROZEN v1.0: el módulo no se modifica (ver frozen-infrastructure y ADR-040/041)."
-      },
       "frontend/src/modules/admin-core/pages/AdminCoreDashboardPage.tsx": {
         "count": 1,
         "reason": "Formulario de acceso (Auth/AdminCore) con estilo propio (lp-*/zh-auth-*): fuera del alcance del Paquete C."

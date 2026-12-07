@@ -89,7 +89,8 @@ export function recoverLearnedMatch(
     uomCode: xmlSource.uomCode,
     baseUomCode: xmlSource.baseUomCode,
     conversionFactor: xmlSource.conversionFactor,
-    quantityInBaseUom: line.quantity * xmlSource.conversionFactor,
+    // ADR-053 §21 — la cantidad base la deriva el servidor (cantidad × factor exacto).
+    quantityInBaseUom: undefined,
     // FASE 5 PURCHASE-UX — la presentación aprendida interpreta el documento del proveedor (la
     // cantidad sigue en sus unidades): es también la presentación de origen.
     xmlOriginPackagingLevelId: xmlSource.packagingLevelId ?? undefined,

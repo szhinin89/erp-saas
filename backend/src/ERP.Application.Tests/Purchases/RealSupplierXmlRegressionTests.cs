@@ -162,7 +162,7 @@ public sealed class RealSupplierXmlRegressionTests
         invoice.GrandTotal.Should().Be(544.84m);
         // Reconciliation is idempotent and survives the normal confirmation recalculation/freeze.
         (await guard.ValidateAsync(invoice, default)).Should().BeNull();
-        invoice.Confirm(user);
+        invoice.Confirm(user, PurchaseConfirmationTestScope.AllLineItems(invoice));
         invoice.TotalCostValue.Should().Be(473.77m);
         invoice.GrandTotal.Should().Be(544.84m);
         invoice.TaxSummaries.Sum(t => t.TaxableBase).Should().Be(473.77m);

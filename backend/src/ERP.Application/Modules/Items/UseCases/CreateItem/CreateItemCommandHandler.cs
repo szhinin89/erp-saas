@@ -23,6 +23,7 @@ public sealed class CreateItemCommandHandler : IRequestHandler<CreateItemCommand
     private readonly IDatabaseExceptionTranslator _dbEx;
     private readonly ISriCatalogResolver _sri;
     private readonly ICompanyClock _clock;
+    private readonly ISriTaxResolver _taxes;
 
     public CreateItemCommandHandler(
         IItemRepository repository,
@@ -34,9 +35,11 @@ public sealed class CreateItemCommandHandler : IRequestHandler<CreateItemCommand
         IDatabaseExceptionTranslator dbEx,
         ISriCatalogResolver sri,
         ICurrentCompany company,
-        ICompanyClock clock
+        ICompanyClock clock,
+        ISriTaxResolver taxes
     )
     {
+        _taxes = taxes;
         _repository = repository;
         _categoryNodeRepo = categoryNodeRepo;
         _catalogRepo = catalogRepo;
@@ -57,6 +60,9 @@ public sealed class CreateItemCommandHandler : IRequestHandler<CreateItemCommand
         var today = await _clock.TodayAsync(_company.CompanyId, _currentTenant.TenantId, cancellationToken);
         var vatError = await ItemVatValidation.ValidateAsync(_sri, cmd.SaleVatCode, cmd.PurchaseVatCode, today, cancellationToken);
         if (vatError is not null) return Result<ItemDto>.ValidationFailure(vatError);
+        var (specialTaxes, specialTaxError) = await ItemSpecialTaxValidation.ResolveAsync(
+            _taxes, cmd.ExciseTaxCode, cmd.IrbpnrCode, cancellationToken);
+        if (specialTaxError is not null) return Result<ItemDto>.ValidationFailure(specialTaxError);
 
         var tenantId = _currentTenant.TenantId;
         var userId = _user.UserId;
@@ -159,7 +165,7 @@ public sealed class CreateItemCommandHandler : IRequestHandler<CreateItemCommand
                 cmd.Description,
                 cmd.ItemTypeId,
                 cmd.DefaultUomCode,
-                ItemTaxConfig.Create(cmd.SaleVatCode, cmd.PurchaseVatCode, cmd.ExciseTaxCode),
+                ItemTaxConfig.Create(cmd.SaleVatCode, cmd.PurchaseVatCode),
                 ItemSaleConfig.Create(
                     cmd.IsForSale,
                     cmd.MaxDiscountPercent,
@@ -187,6 +193,7 @@ public sealed class CreateItemCommandHandler : IRequestHandler<CreateItemCommand
                 nature: cmd.Nature
             );
             AddBasePresentation(item, userId);
+            item.ReplaceSpecialTaxConfigurations(specialTaxes, userId);
         }
         catch (ArgumentException ex)
         {

@@ -1,5 +1,6 @@
 using ERP.Domain.Common;
 using ERP.Domain.Exceptions;
+using ERP.Domain.Modules.Purchases;
 using ERP.Domain.Modules.Sales.Enums;
 using ERP.Domain.Modules.Sales.Events;
 
@@ -58,12 +59,43 @@ public sealed class SalesReturn : AuditableEntity, ITenantScopedEntity, ICompany
         _refundAllocations.AsReadOnly();
 
     // ── Calculated (NOT persisted) ──────────────────────────────────────
-    public decimal Subtotal => AuthorizedSubtotal ?? _lines.Sum(l => l.LineSubtotal);
-    public decimal TotalDiscount => AuthorizedTotalDiscount ?? _lines.Sum(l => l.DiscountAmount);
-    public decimal TotalIce => AuthorizedTotalIce ?? _lines.Sum(l => l.IceAmount);
-    public decimal TotalVat => AuthorizedTotalVat ?? _lines.Sum(l => l.VatAmount);
-    public decimal TotalIrbpnr => AuthorizedTotalIrbpnr ?? _lines.Sum(l => l.IrbpnrAmount);
-    public decimal GrandTotal => AuthorizedGrandTotal ?? _lines.Sum(l => l.TaxInclusiveTotal);
+    // ADR-053 — las líneas devueltas persisten sus importes exactos; los totales monetarios son la
+    // proyección declarada de esas líneas (FiscalDocument) y se congelan en Authorized* al autorizar.
+    public decimal Subtotal => AuthorizedSubtotal ?? FiscalDocument().GrossAmount;
+    public decimal TotalDiscount => AuthorizedTotalDiscount ?? FiscalDocument().TotalDiscount;
+
+    /// <summary>ADR-053 etapa 5 — total sin impuestos (Σ base declarada de las líneas devueltas).</summary>
+    public decimal TotalWithoutTaxes => Subtotal - TotalDiscount;
+    public decimal TotalIce => AuthorizedTotalIce ?? DeclaredTax(SriTaxCategoryCodes.Ice);
+    public decimal TotalVat => AuthorizedTotalVat ?? DeclaredTax(SriTaxCategoryCodes.Vat);
+    public decimal TotalIrbpnr => AuthorizedTotalIrbpnr ?? DeclaredTax(SriTaxCategoryCodes.Irbpnr);
+    public decimal GrandTotal => AuthorizedGrandTotal ?? FiscalDocument().Total;
+
+    /// <summary>
+    /// ADR-053 — proyección declarada de la Nota de Crédito (<see cref="SriTaxCalculator.DeclareDocument"/>)
+    /// desde los importes exactos persistidos de sus líneas. Numeración determinista (por Id), la misma
+    /// al autorizar y al emitir.
+    /// </summary>
+    public FiscalDocumentResult FiscalDocument() =>
+        SriTaxCalculator.DeclareDocument(
+            OrderedLines().Select((line, index) => line.ExactFiscalLine(index + 1)).ToList()
+        );
+
+    /// <summary>Número de <paramref name="line"/> en <see cref="FiscalDocument"/>.</summary>
+    public int FiscalLineNumber(SalesReturnDetail line)
+    {
+        var index = OrderedLines().FindIndex(l => ReferenceEquals(l, line));
+        if (index < 0)
+            throw new InvalidOperationException("Invariante violada: la línea no pertenece a la devolución.");
+        return index + 1;
+    }
+
+    private List<SalesReturnDetail> OrderedLines() => _lines.OrderBy(l => l.Id).ToList();
+
+    private decimal DeclaredTax(string taxCode) => DeclaredTax(FiscalDocument(), taxCode);
+
+    private static decimal DeclaredTax(FiscalDocumentResult declared, string taxCode) =>
+        declared.TaxGroups.Where(g => g.TaxCode == taxCode).Sum(g => g.Amount);
 
     private SalesReturn() { }
 
@@ -190,38 +222,26 @@ public sealed class SalesReturn : AuditableEntity, ITenantScopedEntity, ICompany
                 "No puedes autorizar esta devolución porque no has indicado cómo se reembolsará. Agrega al menos una asignación de reembolso (efectivo o crédito) antes de autorizar."
             );
 
-        Freeze();
-
-        AuthorizedSubtotal = _lines.Sum(l => l.LineSubtotal);
-        AuthorizedTotalDiscount = _lines.Sum(l => l.DiscountAmount);
-        AuthorizedTotalVat = _lines.Sum(l => l.VatAmount);
-        AuthorizedTotalIce = _lines.Sum(l => l.IceAmount);
-        AuthorizedTotalIrbpnr = _lines.Sum(l => l.IrbpnrAmount);
-        AuthorizedGrandTotal = _lines.Sum(l => l.TaxInclusiveTotal);
-
-        if (AuthorizedGrandTotal <= 0)
+        // Validar la igualdad monetaria antes de congelar o modificar la autorización.
+        var declared = FiscalDocument();
+        if (declared.Total <= 0)
             throw new DomainRuleViolationException(
                 "No puedes autorizar esta devolución porque su total es $0 o negativo. Revisa las cantidades de las líneas antes de autorizar."
             );
-
-        // ACCOUNTING-10 — igualdad exacta a precisión monetaria (2 decimales), sin tolerancia de
-        // liquidación: cada asignación mueve dinero/crédito real (Caja/CxC) y el asiento de la
-        // devolución (Caja + CxC = GrandTotal) debe cuadrar sin diferencia.
-        var allocationSum = Math.Round(
-            _refundAllocations.Sum(a => a.Amount),
-            FiscalPrecision.TaxAmount,
-            MidpointRounding.AwayFromZero
-        );
-        var grandTotal = Math.Round(
-            AuthorizedGrandTotal.Value,
-            FiscalPrecision.TaxAmount,
-            MidpointRounding.AwayFromZero
-        );
-        if (allocationSum != grandTotal)
+        var allocationSum = _refundAllocations.Sum(a => a.Amount);
+        if (allocationSum != declared.Total)
             throw new DomainRuleViolationException(
-                $"El total de las asignaciones de reembolso (${allocationSum:F2}) no coincide con el total devuelto (${grandTotal:F2}). "
+                $"El total de las asignaciones de reembolso (${allocationSum:F2}) no coincide con el total devuelto (${declared.Total:F2}). "
                     + "Ajusta las asignaciones de reembolso hasta que sumen exactamente el total."
             );
+
+        Freeze();
+        AuthorizedSubtotal = declared.GrossAmount;
+        AuthorizedTotalDiscount = declared.TotalDiscount;
+        AuthorizedTotalVat = DeclaredTax(declared, SriTaxCategoryCodes.Vat);
+        AuthorizedTotalIce = DeclaredTax(declared, SriTaxCategoryCodes.Ice);
+        AuthorizedTotalIrbpnr = DeclaredTax(declared, SriTaxCategoryCodes.Irbpnr);
+        AuthorizedGrandTotal = declared.Total;
 
         Status = SalesReturnStatus.Authorized;
         SetUpdated(updatedBy);

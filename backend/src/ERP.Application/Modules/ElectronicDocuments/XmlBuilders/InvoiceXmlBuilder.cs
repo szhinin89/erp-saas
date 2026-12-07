@@ -251,7 +251,7 @@ public sealed class InvoiceXmlBuilder : IElectronicDocumentXmlBuilder
             data.Counterparty.Address is null
                 ? null
                 : new XElement("direccionComprador", data.Counterparty.Address),
-            new XElement("totalSinImpuestos", FormatMoney(totals.Subtotal)),
+            new XElement("totalSinImpuestos", FormatMoney(totals.TotalWithoutTaxes)),
             new XElement("totalDescuento", FormatMoney(totals.TotalDiscount)),
             new XElement("totalConImpuestos", data.TaxSummary.Select(BuildTotalImpuesto)),
             new XElement("propina", FormatMoney(0m)),
@@ -308,7 +308,7 @@ public sealed class InvoiceXmlBuilder : IElectronicDocumentXmlBuilder
             new XElement("cantidad", FormatQuantity(line.Quantity)),
             new XElement("precioUnitario", FormatQuantity(line.UnitPrice)),
             new XElement("descuento", FormatMoney(line.Discount)),
-            new XElement("precioTotalSinImpuesto", FormatMoney(line.Subtotal)),
+            new XElement("precioTotalSinImpuesto", FormatMoney(line.PriceTotalWithoutTax)),
             new XElement("impuestos", line.Taxes.Select(BuildImpuestoDetalle))
         );
 

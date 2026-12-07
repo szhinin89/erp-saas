@@ -1,3 +1,4 @@
+using ERP.Domain.Common;
 using ERP.Domain.Modules.Inventory.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -31,7 +32,7 @@ public sealed class StockMovementConfiguration : IEntityTypeConfiguration<StockM
         builder
             .Property(x => x.Quantity)
             .HasColumnName("quantity")
-            .HasColumnType("numeric(20,6)")
+            .HasColumnType(BaseUnitQuantity.ColumnType)
             .IsRequired();
         builder
             .Property(x => x.UomCode)
@@ -41,12 +42,12 @@ public sealed class StockMovementConfiguration : IEntityTypeConfiguration<StockM
         builder
             .Property(x => x.PreviousQuantity)
             .HasColumnName("previous_quantity")
-            .HasColumnType("numeric(20,6)")
+            .HasColumnType(BaseUnitQuantity.ColumnType)
             .IsRequired();
         builder
             .Property(x => x.ResultQuantity)
             .HasColumnName("result_quantity")
-            .HasColumnType("numeric(20,6)")
+            .HasColumnType(BaseUnitQuantity.ColumnType)
             .IsRequired();
         builder.Property(x => x.SequenceNumber).HasColumnName("sequence_number").IsRequired();
         builder

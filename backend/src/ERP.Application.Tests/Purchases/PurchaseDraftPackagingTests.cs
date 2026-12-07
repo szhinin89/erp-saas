@@ -155,7 +155,7 @@ public sealed class PurchaseDraftPackagingTests
         var dtoLine = result.Value!.Lines.Should().ContainSingle().Subject;
         dtoLine.PackagingLevelId.Should().Be(packagingId);
         dtoLine.ConversionFactor.Should().Be(12m);
-        dtoLine.QuantityInBaseUom.Should().Be(24m);
+        dtoLine.QuantityInBaseUom.Value.Should().Be(24m);
         dtoLine.UomCode.Should().Be("PACA");
         dtoLine.BaseUomCode.Should().Be("UNIT");
     }

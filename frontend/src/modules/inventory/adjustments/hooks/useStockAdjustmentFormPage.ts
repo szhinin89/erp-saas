@@ -20,13 +20,18 @@ import {
   type StockAdjustmentHeaderValues,
 } from "../../../../schemas/inventory/stockAdjustmentSchema";
 import { stockAdjustmentsService } from "../api/stockAdjustmentsService";
-import type { AdjustmentMovementType, StockAdjustmentDto } from "../types";
+import type {
+  AdjustmentMovementType,
+  CreateStockAdjustmentLineInput,
+  StockAdjustmentDto,
+} from "../types";
 import {
-  computeQuantityInBaseUom,
   isStockInsufficient,
   resolveConversionFactor,
   resolveLineUomCode,
 } from "../utils/adjustmentLineMath";
+import { useServerCalculation } from "../../../../hooks/useServerCalculation";
+import type { DecimalText } from "../../../../lib/sanitizers";
 import { useAdjustmentLifecycleActions } from "./useAdjustmentLifecycleActions";
 import type { StockItemProfile } from "../../components/StockItemPicker";
 
@@ -43,7 +48,7 @@ export type AdjustmentEditorLine = {
   unitCostBase: number | null;
   lineNotes: string;
   /** Stock actual en unidad base para la bodega elegida; null = aún desconocido (nunca 0 falso). */
-  currentStock: number | null;
+  currentStock: DecimalText | null;
   /** Ya resuelto por el backend (solo en ajustes ejecutados). */
   totalCost: number | null;
 };
@@ -207,12 +212,12 @@ export function useStockAdjustmentFormPage() {
     async (
       itemId: string,
       forWarehouseId: string,
-    ): Promise<{ quantity: number; averageCost: number } | null> => {
+    ): Promise<{ quantity: DecimalText; averageCost: number } | null> => {
       if (!forWarehouseId) return null;
       try {
         const rows = await stockService.getStock(itemId, forWarehouseId);
         const row = rows?.find((r) => r.warehouseId === forWarehouseId);
-        if (!row) return { quantity: 0, averageCost: 0 };
+        if (!row) return { quantity: "0", averageCost: 0 };
         return { quantity: row.quantity, averageCost: row.averageCost };
       } catch {
         // Best-effort: la advertencia visual de stock es una ayuda, no un requisito para operar.
@@ -316,6 +321,36 @@ export function useStockAdjustmentFormPage() {
     setLines((prev) => prev.filter((l) => l._key !== key));
   }, []);
 
+  // ── Vista previa del servidor (ADR-053 §21) ───────────────────────────────
+  // La cantidad base y el costo total de cada línea los calcula el servidor con la misma
+  // resolución que el guardado; el cliente no convierte. Solo se envían las líneas completas.
+  const previewLines = useMemo(
+    () => lines.filter((l) => !!l.itemId && !!l.itemName && l.quantity > 0),
+    [lines],
+  );
+  const preview = useServerCalculation(
+    previewLines.length > 0
+      ? previewLines.map((l) => toAdjustmentLineInput(l, movementType))
+      : null,
+    stockAdjustmentsService.previewLines,
+    (err) =>
+      readApiErrorMessage(err) ??
+      t("inventory.adjustments.messages.previewError", "No se pudo calcular la línea."),
+  );
+  const previewByKey = useMemo(() => {
+    const byKey = new Map<number, { quantityInBaseUom: DecimalText; totalCost: number | null }>();
+    if (preview.status === "ready")
+      previewLines.forEach((l, i) => {
+        const calculated = preview.result[i];
+        if (calculated)
+          byKey.set(l._key, {
+            quantityInBaseUom: calculated.quantityInBaseUom,
+            totalCost: calculated.totalCost,
+          });
+      });
+    return byKey;
+  }, [preview, previewLines]);
+
   // ── Derivados de presentación ─────────────────────────────────────────────
   const lineViews = useMemo(
     () =>
@@ -324,10 +359,7 @@ export function useStockAdjustmentFormPage() {
           line.packagingLevels,
           line.packagingLevelId,
         );
-        const quantityInBaseUom = computeQuantityInBaseUom(
-          line.quantity,
-          conversionFactor,
-        );
+        const quantityInBaseUom = previewByKey.get(line._key)?.quantityInBaseUom ?? null;
         return {
           line,
           conversionFactor,
@@ -343,7 +375,7 @@ export function useStockAdjustmentFormPage() {
             isStockInsufficient(quantityInBaseUom, line.currentStock),
         };
       }),
-    [lines, movementType],
+    [lines, movementType, previewByKey],
   );
 
   const insufficientStockLines = useMemo(
@@ -351,17 +383,18 @@ export function useStockAdjustmentFormPage() {
     [lineViews],
   );
 
-  /** Estimación cliente para Ingreso; el costo real lo fija el backend al Ejecutar. */
-  const estimatedTotalCost = useMemo(
-    () =>
-      movementType === "Ingreso"
-        ? lineViews.reduce(
-            (sum, v) => sum + v.line.quantity * (v.line.unitCostBase ?? 0),
-            0,
-          )
-        : 0,
-    [lineViews, movementType],
-  );
+  /**
+   * Costo estimado de un Ingreso: suma de los costos de línea que calcula el servidor (cantidad base
+   * exacta × costo unitario base); null mientras alguna línea no tenga cálculo vigente. El costo
+   * real lo fija el backend al Ejecutar.
+   */
+  const estimatedTotalCost = useMemo(() => {
+    if (movementType !== "Ingreso") return 0;
+    const totals = lines.map((l) => previewByKey.get(l._key)?.totalCost ?? null);
+    return totals.some((total) => total === null)
+      ? null
+      : totals.reduce<number>((sum, total) => sum + (total ?? 0), 0);
+  }, [lines, movementType, previewByKey]);
 
   const executedTotalCost = useMemo(
     () => (adjustment?.lines ?? []).reduce((s, l) => s + (l.totalCost ?? 0), 0),
@@ -424,16 +457,7 @@ export function useStockAdjustmentFormPage() {
       movementType: values.movementType,
       reasonId: values.reasonId,
       notes: (values.notes ?? "").trim() || null,
-      lines: lines.map((l) => ({
-        itemId: l.itemId,
-        itemName: l.itemName,
-        packagingLevelId: l.packagingLevelId,
-        quantity: l.quantity,
-        // Egreso: el backend deriva el costo de RunningAverageCost y no acepta uno manual.
-        unitCostBase:
-          values.movementType === "Ingreso" ? (l.unitCostBase ?? null) : null,
-        lineNotes: l.lineNotes.trim() || null,
-      })),
+      lines: lines.map((l) => toAdjustmentLineInput(l, values.movementType)),
     };
 
     setSaving(true);
@@ -518,5 +542,23 @@ export function useStockAdjustmentFormPage() {
     executedTotalCost,
     save,
     lifecycle,
+  };
+}
+
+/**
+ * Línea de entrada del ajuste: única proyección para el guardado y para la vista previa del servidor.
+ * Egreso: el backend deriva el costo de RunningAverageCost y no acepta uno manual.
+ */
+function toAdjustmentLineInput(
+  l: AdjustmentEditorLine,
+  movementType: AdjustmentMovementType,
+): CreateStockAdjustmentLineInput {
+  return {
+    itemId: l.itemId,
+    itemName: l.itemName,
+    packagingLevelId: l.packagingLevelId,
+    quantity: l.quantity,
+    unitCostBase: movementType === "Ingreso" ? (l.unitCostBase ?? null) : null,
+    lineNotes: l.lineNotes.trim() || null,
   };
 }

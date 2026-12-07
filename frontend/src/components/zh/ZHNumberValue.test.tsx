@@ -184,3 +184,14 @@ describe("motor único: ZHMoneyValue, ZHNumberValue y formatMoney convergen (02A
     expect(formatMoney(value, decimals)).toBe(expected);
   });
 });
+
+describe("ZHNumberValue — cantidad base exacta (ADR-053 §21)", () => {
+  it("baseQuantity presenta el texto exacto con sus decimales significativos y como mínimo los de cantidad", () => {
+    setPrecisionPolicyForTests(POLICY_A);
+    const exact = render(<ZHNumberValue precision="baseQuantity" value="0.3744853332958848" />);
+    expect(amount(exact.container)).toBe("0.3744853332958848");
+    cleanup();
+    const whole = render(<ZHNumberValue precision="baseQuantity" value="24" />);
+    expect(amount(whole.container)).toBe("24.0000");
+  });
+});

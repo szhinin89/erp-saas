@@ -123,6 +123,14 @@ export interface SalesFiscalPolicy {
   amountExceededMessage: string;
 }
 
+/** ADR-032 — responsabilidad de la empresa de aplicar un impuesto especial en sus ventas. */
+export interface CompanySpecialTaxResponsibility {
+  /** "3" ICE, "5" IRBPNR. */
+  sriTaxCategoryCode: string;
+  name: string;
+  isResponsibleOnSales: boolean;
+}
+
 export interface UpdateConsumerFinalMaxAmountPayload {
   consumerFinalMaxAmount: number;
 }

@@ -5,9 +5,11 @@ import {
   type ZHNumericEmphasis,
 } from "./ZHNumericDisplay";
 import { SemanticDecimals } from "./SemanticDecimals";
+import type { DecimalText } from "../../lib/sanitizers";
 
 type ZHNumberValueBaseProps = {
-  value: number | null | undefined;
+  /** Número, o texto decimal exacto de un contrato `ExactDecimal` (ADR-053 §20/§21). */
+  value: number | DecimalText | null | undefined;
   /** Texto antes del valor (p. ej. `"×"`). */
   prefix?: string;
   /** Texto después del valor (p. ej. `"%"`, una unidad). */
@@ -42,11 +44,12 @@ export function ZHNumberValue({
   locale,
   className,
 }: ZHNumberValueProps) {
-  const render = (resolvedDecimals: number) => (
+  const render = (resolvedDecimals: number, minimumDecimals: number) => (
     <NumericDisplay
       block="zh-number-value"
       value={value}
       decimals={resolvedDecimals}
+      minimumDecimals={minimumDecimals}
       locale={locale}
       emphasis={emphasis}
       align={align}

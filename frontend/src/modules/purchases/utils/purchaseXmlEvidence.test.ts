@@ -85,7 +85,7 @@ describe("PURCHASE-DRAFT-RECOVERY D1 — match aprendido", () => {
     expect(recoverLearnedMatch(formLine(), learned)).toMatchObject({
       itemId: "item-1",
       packagingLevelId: "pkg-1",
-      quantityInBaseUom: 36,
+      quantityInBaseUom: undefined,
     });
     expect(recoverLearnedMatch(formLine({ itemId: "item-guardado" }), learned)).toBeNull();
     expect(

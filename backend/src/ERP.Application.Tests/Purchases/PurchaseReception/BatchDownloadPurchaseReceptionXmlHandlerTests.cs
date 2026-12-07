@@ -487,7 +487,7 @@ public sealed class BatchDownloadPurchaseReceptionXmlHandlerTests
             [PurchaseInvoiceDetail.Create(confirmed.Id, TenantId, "FANTA", 1m, 1m, "0", "UNIT")],
             UserId
         );
-        confirmed.Confirm(UserId);
+        confirmed.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(confirmed));
         h.PurchaseRepo.Setup(r => r.GetByAccessKeyAsync(TenantId, withConfirmed.AccessKey, It.IsAny<CancellationToken>()))
             .ReturnsAsync(confirmed);
         var cancelledId = Guid.NewGuid();

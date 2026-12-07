@@ -474,7 +474,8 @@ public sealed class PurchaseDraftRecoveryTests
             ReceptionRepo(document, receptionLine.Id).Object,
             itemRepo.Object,
             Mock.Of<ICurrentTenant>(t => t.TenantId == TenantId),
-            Mock.Of<ICurrentBranch>(b => b.BranchId == BranchId)
+            Mock.Of<ICurrentBranch>(b => b.BranchId == BranchId),
+            ERP.Application.Tests.TestSupport.PrecisionPolicyTestDouble.Mock()
         ).Handle(new GetPurchaseByIdQuery(inv.Id), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue(result.Error);

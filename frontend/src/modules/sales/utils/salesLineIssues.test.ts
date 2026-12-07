@@ -5,6 +5,7 @@ import {
   salesLineCorrectionSummary,
 } from "./salesLineIssues";
 import type { SalesLineFormValues } from "../schemas/salesInvoiceSchema";
+import { fakeServerLine } from "../test/fakeSalesCalculation";
 const line = (key = 1): SalesLineFormValues => ({
   _key: key,
   itemId: `item-${key}`,
@@ -15,7 +16,7 @@ const line = (key = 1): SalesLineFormValues => ({
   vatCode: "10",
   warehouseId: "wh",
   _participatesInInventory: true,
-  _stockQty: 10,
+  _stockQty: "10",
 });
 const error = (errors: unknown) => ({
   isAxiosError: true,
@@ -39,10 +40,11 @@ describe("POS line issues", () => {
     );
   });
   it("uses stock in base units for packaged quantities", () => {
-    const issues = collectSalesLineIssues([
-      { ...line(), quantity: 1, conversionFactor: 12, _stockQty: 10 },
-    ]);
+    // ADR-053 §21 — la cantidad base de la presentación la calcula el servidor.
+    const packaged = { ...line(), quantity: 1, conversionFactor: 12, _stockQty: "10" };
+    const issues = collectSalesLineIssues([packaged], [], [{ ...fakeServerLine(packaged) }]);
     expect(issues[0].detail).toContain("Solicitado: 12");
+    expect(collectSalesLineIssues([packaged])).toEqual([]);
   });
   it("maps indexed server fields to stable keys even when indexes differ from keys", () => {
     const result = mapSalesServerLineIssues(

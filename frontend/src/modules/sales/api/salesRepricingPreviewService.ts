@@ -22,10 +22,14 @@ export interface SalesRepricingPreviewItemDto {
    * cliente nuevo (PricingResult.BasePrice tal cual, sin recalcular) — necesario para que el
    * repricing de una línea deje el mismo estado que addLineWithItem. */
   newBasePrice: number;
+  /** ADR-053 §21 — presentación de la línea (null = unidad base). */
+  packagingLevelId: string | null;
+  /** ADR-053 §21 — precio unitario del cliente nuevo en esa presentación (servidor). */
+  newPresentationUnitPrice: number;
 }
 
 export interface PreviewSalesRepricingRequest {
-  itemIds: string[];
+  lines: { itemId: string; packagingLevelId: string | null }[];
   oldCustomerId?: string | null;
   newCustomerId?: string | null;
 }

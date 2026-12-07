@@ -376,7 +376,7 @@ public sealed class SupplierCreditApplicationReversedPostingIntegrationTests : I
             warehouseId: _warehouseId
         );
         inv.ReplaceLines(new[] { line }, _createdBy);
-        inv.Confirm(_createdBy);
+        inv.Confirm(_createdBy, PurchaseConfirmationTestScope.AllLineItems(inv));
         // Fixture: a previously confirmed purchase. Its mandatory InvoiceReceived posting
         // (COMPRAS-METODO-ZH-01A) is covered by PurchaseInvoiceConfirmedPostingIntegrationTests.
         inv.ClearDomainEvents();

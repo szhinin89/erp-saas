@@ -60,7 +60,7 @@ import {
   todayIso,
   addDaysIso,
 } from "../../../lib/formatters/dateFormatters";
-import { normalizeOptionalCode } from "../../../lib/sanitizers";
+import { compareDecimal, normalizeOptionalCode } from "../../../lib/sanitizers";
 import { isEditableTarget } from "../../../lib/inputUtils";
 import { mapInvoiceLinesToFormValues } from "../utils/salesInvoiceHydration";
 import { useCustomerPriceListContext } from "./useCustomerPriceListContext";
@@ -71,10 +71,10 @@ import {
   logApiDevError,
 } from "../../lib/apiError";
 import {
-  calcSummary,
   resolveInvoicedUnitPriceEdit,
   formatVatLabel,
   lineExceedsStock,
+  lineBaseQuantity,
   findMergeableLineIndex,
   resolveDefaultLinePresentation,
   resolveLinePresentationChange,
@@ -94,6 +94,14 @@ import {
   type SalesLineFormValues,
   type SalesPaymentFormValues,
 } from "../schemas/salesInvoiceSchema";
+import {
+  amountOf,
+  IRBPNR_TAX_CODE,
+  useSalesInvoiceCalculation,
+  type SalesInvoiceSummary,
+  VAT_TAX_CODE,
+} from "./useSalesInvoiceCalculation";
+import { toSalesLineInput } from "../utils/salesLinePayload";
 import {
   basePaymentsForAdditionalMethod,
   computeSalesCollectionStatus,
@@ -313,9 +321,17 @@ export function useSalesPage() {
   const [tab, setTab] = useState<Tab>("nuevo");
   const [listItems, setListItems] = useState<SalesListItemDto[]>([]);
   const [listLoading, setListLoading] = useState(false);
+  // Falla de consulta del historial: nunca se presenta como "sin facturas".
+  const [listError, setListError] = useState<string | null>(null);
   const [listSearch, setListSearch] = useState("");
 
   const [saving, setSaving] = useState(false);
+  const pricePendingRef = useRef(0);
+  const [pricePending, setPricePending] = useState(false);
+  const trackPrice = useCallback((delta: number) => {
+    pricePendingRef.current += delta;
+    setPricePending(pricePendingRef.current > 0);
+  }, []);
   const [serverLineIssues, setServerLineIssues] = useState<SalesLineIssue[]>([]);
   const [pendingLineFocus, setPendingLineFocus] = useState<SalesLineIssue | null>(null);
   const [saveError, setSaveError] = useState<SalesErrorNotice | null>(null);
@@ -412,7 +428,6 @@ export function useSalesPage() {
   >([]);
   const [tenantDefaults, setTenantDefaults] =
     useState<SalesInvoiceDefaultsDto | null>(null);
-  const [iceRatesMap, setIceRatesMap] = useState<Record<string, number>>({});
   // Política fiscal de Consumidor Final + defaults, resuelta por el backend (autoridad única).
   // No reemplaza la validación del backend al emitir — solo previene en UI.
   const [runtimeContext, setRuntimeContext] =
@@ -509,7 +524,7 @@ export function useSalesPage() {
   // ── Derived state ──────────────────────────────────────────────────
   const isDraft = !editing || editing.status === "Draft";
   const readOnly = !isDraft;
-  const fieldDisabled = saving || readOnly;
+  const fieldDisabled = saving || readOnly || pricePending;
 
   // SALES-PRICING-UX-TRACEABILITY-07C: cabecera "Lista preferente". Editable → contexto LIVE de
   // Pricing (refresca al cambiar de cliente; un error deja estado neutro, nunca bloquea la venta).
@@ -530,14 +545,22 @@ export function useSalesPage() {
     live: liveCustomerPriceListContext,
   });
 
-  const summary = useMemo(
-    () => calcSummary(lines, vatRatesMap, iceRatesMap),
-    [lines, vatRatesMap, iceRatesMap],
+  // ADR-053 — importes oficiales: en edición, calculados por el servidor sobre el documento completo;
+  // en consulta, los persistidos. El cliente no calcula importes fiscales.
+  const calculatedSummary = useSalesInvoiceCalculation(
+    formWatch.customerId,
+    lines,
+    !readOnly,
+    "No se pudieron calcular los importes de la factura.",
+  );
+  const summary: SalesInvoiceSummary = useMemo(
+    () => (readOnly && editing ? persistedSalesSummary(editing) : calculatedSummary),
+    [readOnly, editing, calculatedSummary],
   );
 
   const hasCustomer = !!formWatch.customerId?.trim();
   const hasLines = lines.length > 0;
-  const lineIssues = useMemo(() => readOnly ? [] : collectSalesLineIssues(lines, serverLineIssues), [lines,serverLineIssues,readOnly]);
+  const lineIssues = useMemo(() => readOnly ? [] : collectSalesLineIssues(lines, serverLineIssues, calculatedSummary.lines), [lines,serverLineIssues,readOnly,calculatedSummary.lines]);
   const focusFirstInvalidLine = useCallback(() => { if (lineIssues[0]) focusSalesLineIssue(lineIssues[0]); }, [lineIssues]);
   useEffect(() => {
     if (pendingLineFocus) { focusSalesLineIssue(pendingLineFocus); setPendingLineFocus(null); }
@@ -578,8 +601,9 @@ export function useSalesPage() {
     [paymentMethods],
   );
   const cashReceivedValue = parseCashReceivedInput(cashReceivedInput);
+  // Sin importes vigentes el total es desconocido: el cobro queda en "noTotal" (no muestra montos).
   const collection = computeSalesCollectionStatus({
-    total: summary.total,
+    total: summary.total ?? 0,
     payments,
     isCashMethod: isCashMethodId,
     cashReceived: cashReceivedValue,
@@ -598,7 +622,7 @@ export function useSalesPage() {
   // redistribuyen: la diferencia se muestra como Falta / Excede.
   const cashOnlyApplied = collection.isCashOnly ? collection.cashApplied : null;
   useEffect(() => {
-    if (readOnly || cashOnlyApplied === null) return;
+    if (readOnly || cashOnlyApplied === null || summary.total === null) return;
     const next = syncCashOnlyAppliedAmount(getValues("payments"), isCashMethodId, summary.total);
     if (next) setValue("payments", next, { shouldDirty: true });
   }, [readOnly, cashOnlyApplied, summary.total, isCashMethodId, getValues, setValue]);
@@ -607,13 +631,12 @@ export function useSalesPage() {
   // disponibilidad (_stockQty), solo anticipa el mismo resultado que ya valida el backend al
   // emitir (AuthorizeSalesUseCases). No duplica la regla de stock, solo evita el roundtrip.
   const hasInsufficientStock = useMemo(
-    () => lines.some((l) => lineExceedsStock(l)),
-    [lines],
+    () => lines.some((l, i) => lineExceedsStock(l, lineBaseQuantity(l, calculatedSummary.lines[i]?.quantityInBaseUom))),
+    [lines, calculatedSummary.lines],
   );
 
-  const grandTotal = editing && readOnly ? editing.grandTotal : summary.total;
-  const totalDiscount =
-    editing && readOnly ? editing.totalDiscount : summary.discount;
+  const grandTotal = summary.total;
+  const totalDiscount = summary.discount;
 
   // Consumidor Final: el backend es la autoridad (AuthorizeSalesInvoiceHandler bloquea igual
   // si se manipula el payload) — esto solo previene el intento en UI con un mensaje claro,
@@ -625,6 +648,7 @@ export function useSalesPage() {
   const consumerFinalAmountExceeded =
     isConsumerFinalCustomer &&
     !!consumerFinalPolicy &&
+    grandTotal !== null &&
     grandTotal > consumerFinalPolicy.consumerFinalMaxAmount;
 
   // POS-CONFIG-STATUS-SEVERITY-01: solo los issues `error` bloquean (y SIEMPRE bloquean).
@@ -651,6 +675,14 @@ export function useSalesPage() {
     emitBlockers.push({ source: "lines", message: "Agregue productos a la factura." });
   if (lineIssues.length)
     emitBlockers.push({source:"lines",message:salesLineCorrectionSummary(lineIssues)});
+  if (!readOnly && hasLines && !lineIssues.length && summary.status !== "ready")
+    emitBlockers.push({
+      source: "lines",
+      message:
+        summary.status === "error"
+          ? (summary.error ?? "No se pudieron calcular los importes de la factura.")
+          : "Calculando los importes de la factura…",
+    });
   if (saveError) emitBlockers.push({source:"document",message:saveError.detail || saveError.title});
   if (hasCashSession !== true)
     emitBlockers.push({
@@ -675,26 +707,7 @@ export function useSalesPage() {
 
   const canEmit = !fieldDisabled && emitBlockers.length === 0;
 
-  const taxBreakdown: TaxBreakdownEntry[] = useMemo(() => {
-    if (editing && readOnly && editing.lines.length > 0) {
-      const byRate = new Map<number, { base: number; tax: number }>();
-      for (const l of editing.lines) {
-        const entry = byRate.get(l.vatRate) ?? { base: 0, tax: 0 };
-        entry.base += l.taxableBase;
-        entry.tax += l.vatAmount;
-        byRate.set(l.vatRate, entry);
-      }
-      return Array.from(byRate.entries())
-        .sort((a, b) => a[0] - b[0])
-        .map(([rate, v]) => ({
-          label: formatVatLabel(rate),
-          rate,
-          base: v.base,
-          tax: v.tax,
-        }));
-    }
-    return summary.taxBreakdown;
-  }, [editing, readOnly, summary.taxBreakdown]);
+  const taxBreakdown: TaxBreakdownEntry[] = summary.taxBreakdown;
 
   // ELECTRONIC-INVOICING-SRI-CONNECTIVITY-CHECK-SCOPE-01: conectividad SRI acotada a Ventas —
   // el bootstrap global (SessionBootstrap) ya no hace ping al SRI, solo esta pantalla, y solo
@@ -786,14 +799,6 @@ export function useSalesPage() {
           .catch(() => {}),
         checkCashSession(),
         sriLookupFacade
-          .iceRates()
-          .then((rates) => {
-            const map: Record<string, number> = {};
-            for (const r of rates) map[r.code] = r.percentage;
-            setIceRatesMap(map);
-          })
-          .catch(() => {}),
-        sriLookupFacade
           .idTypes("Customer")
           .then((types) =>
             setSriIdTypes(types.map((t) => ({ code: t.code, name: t.name }))),
@@ -874,11 +879,13 @@ export function useSalesPage() {
   // ── List ───────────────────────────────────────────────────────────
   const fetchList = useCallback(async () => {
     setListLoading(true);
+    setListError(null);
     try {
       const r = await salesService.list(listSearch || undefined);
       setListItems(r.items);
-    } catch {
-      /* silent */
+    } catch (err) {
+      setListItems([]);
+      setListError(extractErrorText(err, "No se pudo cargar el historial de facturas."));
     }
     setListLoading(false);
   }, [listSearch]);
@@ -972,21 +979,34 @@ export function useSalesPage() {
       // SALES-CONTEXTUAL-PRICING-READ-06A: se informa el cliente actual (o ninguno) — Sales no
       // decide qué lista corresponde, solo deja que el backend resuelva Customer → CompanyDefault
       // → PVP con ese dato.
+      const pricingCustomerId = getValues("customerId");
       const lineLoadVersion = lineLoadVersionRef.current;
+      // SALES-PRESENTATIONS-03: por defecto se vende en unidad base (comportamiento actual
+      // preservado) — salvo que el texto buscado haya coincidido con el barcode de una
+      // presentación específica (ItemPackagingLevel.Barcode), en cuyo caso esa presentación se
+      // autoselecciona (regla 2/5 de la tarea). IsSaleDefault deliberadamente NO se usa todavía
+      // (backend tampoco lo consume en esta fase — ver SalesLinePackagingResolver).
+      const defaultPresentation = resolveDefaultLinePresentation(item);
+      const { packagingLevelId, uomCode, conversionFactor } = defaultPresentation;
       let pricing;
+      trackPrice(1);
       try {
+        // ADR-053 §21 — el precio de la presentación lo calcula el servidor.
         pricing = await salesItemPricingService.get(
           item.id,
           getValues("customerId") || undefined,
+          packagingLevelId,
         );
       } catch (err: unknown) {
         message.error(
           extractErrorText(err, "No se pudo obtener el precio del producto."),
         );
         return;
+      } finally {
+        trackPrice(-1);
       }
 
-      if (lineLoadVersion !== lineLoadVersionRef.current) return;
+      if (pricingCustomerId !== getValues("customerId") || lineLoadVersion !== lineLoadVersionRef.current) return;
 
       const cost =
         item.averageCost != null && item.averageCost > 0
@@ -997,13 +1017,6 @@ export function useSalesPage() {
       const iceCode = normalizeOptionalCode(pricing.iceCode);
       const lineWarehouseId = item.participatesInInventory ? selectedWarehouseId : null;
 
-      // SALES-PRESENTATIONS-03: por defecto se vende en unidad base (comportamiento actual
-      // preservado) — salvo que el texto buscado haya coincidido con el barcode de una
-      // presentación específica (ItemPackagingLevel.Barcode), en cuyo caso esa presentación se
-      // autoselecciona (regla 2/5 de la tarea). IsSaleDefault deliberadamente NO se usa todavía
-      // (backend tampoco lo consume en esta fase — ver SalesLinePackagingResolver).
-      const defaultPresentation = resolveDefaultLinePresentation(item);
-      const { packagingLevelId, uomCode, conversionFactor } = defaultPresentation;
       // SALES-CUSTOMER-REPRICE-METADATA-06C2A: mismo mapeo Pricing → línea que usa el repricing
       // de cambio de cliente (useSalesCustomerRepricing) — única fuente de esta semántica.
       const pricingFields = mapResolvedPricingToLineFields(
@@ -1011,7 +1024,7 @@ export function useSalesPage() {
         pricing.basePrice,
         pricing.priceListName,
         pricing.discountDescription,
-        conversionFactor,
+        pricing.presentationUnitPrice,
         pricing.priceListId,
       );
       const { unitPrice } = pricingFields;
@@ -1075,7 +1088,7 @@ export function useSalesPage() {
       setLineKey((k) => k + 1);
       setProductSearchFocusKey((k) => k + 1); // reenfoca "buscar producto" tras agregar línea — flujo continuo POS
     },
-    [lineKey, selectedWarehouseId, warehouses, getValues, setValue],
+    [lineKey, selectedWarehouseId, warehouses, getValues, setValue, trackPrice],
   );
 
   const removeLine = useCallback(
@@ -1153,32 +1166,55 @@ export function useSalesPage() {
   );
 
   // SALES-PRESENTATIONS-03: cambio de presentación (unidad/caja/pack) de una línea ya agregada —
-  // recalcula uomCode/baseUomCode/conversionFactor y sugiere un nuevo Precio Facturado
-  // (precio base * factor, ver suggestedUnitPriceForPresentation) sin tocar PricingResolver ni
-  // crear una tabla de precios por presentación. quantityInBaseUom no se guarda aquí: se deriva
-  // en pantalla (lineQuantityInBaseUom) y la persiste el backend al guardar el draft.
+  // unidad y factor del catálogo y el Precio Facturado de la nueva presentación, que calcula el
+  // servidor con el precio resuelto (ADR-053 §21; el cliente no multiplica por el factor). La
+  // cantidad base también la calcula el servidor (cálculo de la factura) y la persiste al guardar.
   const onUpdateLinePresentation = useCallback(
-    (key: number, packagingLevelId: string) => {
-      const currentLines = getValues("lines");
-      const line = currentLines.find((l) => l._key === key);
-      if (!line) return;
-      // basePrice: el precio base resuelto UNA vez al agregar el producto (_pvp, nunca mutado
-      // por esta función) — nunca line.unitPrice, que ya puede estar escalado por una
-      // presentación anterior (evitaría doble multiplicación, regla 8).
-      const basePrice = line._pvp ?? line.unitPrice;
+    async (key: number, packagingLevelId: string) => {
+      const line = getValues("lines").find((l) => l._key === key);
+      if (!line?.itemId || pricePendingRef.current > 0) return;
+      const customerId = getValues("customerId");
+      const version = lineLoadVersionRef.current;
+      const snapshot = JSON.stringify(line);
+      let pricing;
+      trackPrice(1);
+      try {
+        pricing = await salesItemPricingService.get(
+          line.itemId,
+          getValues("customerId") || undefined,
+          packagingLevelId || null,
+        );
+      } catch (err: unknown) {
+        message.error(extractErrorText(err, "No se pudo obtener el precio del producto."));
+        return;
+      } finally {
+        trackPrice(-1);
+      }
+      if (getValues("customerId") !== customerId
+        || lineLoadVersionRef.current !== version
+        || JSON.stringify(getValues("lines").find((l) => l._key === key)) !== snapshot) return;
       const change = resolveLinePresentationChange(
         packagingLevelId,
         line._packagingLevels ?? [],
         line.baseUomCode ?? "UNIT",
-        basePrice,
+      );
+      const pricingFields = mapResolvedPricingToLineFields(
+        pricing.unitPrice ?? 0,
+        pricing.basePrice,
+        pricing.priceListName,
+        pricing.discountDescription,
+        pricing.presentationUnitPrice,
+        pricing.priceListId,
       );
       setValue(
         "lines",
-        currentLines.map((l) => (l._key === key ? { ...l, ...change } : l)),
+        getValues("lines").map((l) =>
+          l._key === key ? { ...l, ...change, ...pricingFields } : l,
+        ),
         { shouldValidate: true, shouldDirty: true },
       );
     },
-    [getValues, setValue],
+    [getValues, setValue, trackPrice],
   );
 
   // Existencias de cada línea en su bodega con la consulta oficial por ítem — único camino para
@@ -1211,7 +1247,7 @@ export function useSalesPage() {
                       _stockQty: match.available,
                       _stockWarehouse: match.warehouseName,
                       ...(reopening && {
-                        _stockControlEnabled: match.available <= 0 && !match.canSell,
+                        _stockControlEnabled: compareDecimal(match.available, 0) <= 0 && !match.canSell,
                       }),
                     }
                   : x,
@@ -1274,7 +1310,7 @@ export function useSalesPage() {
         paymentMethodId,
         isCashMethodId,
         cashReceivedValue,
-        summary.total,
+        summary.total ?? 0,
       ),
     [getValues, isCashMethodId, cashReceivedValue, summary.total],
   );
@@ -1395,6 +1431,8 @@ export function useSalesPage() {
 
   const handleCustomerChange = useCallback(
     (c: CustomerPickerRow | null) => {
+      if (pricePendingRef.current > 0) return;
+      trackPrice(1);
       const currentLines = getValues("lines");
       const decimals = getPrecisionPolicy().salesUnitPriceDecimals;
       void repricing.requestCustomerChange(
@@ -1402,6 +1440,7 @@ export function useSalesPage() {
         currentLines.map((l) => ({
           key: l._key,
           itemId: l.itemId,
+          packagingLevelId: l.packagingLevelId,
           description: l.description,
           unitPrice: l.unitPrice,
           conversionFactor: l.conversionFactor,
@@ -1413,9 +1452,9 @@ export function useSalesPage() {
         })),
         getValues("customerId") || undefined,
         decimals,
-      );
+      ).finally(() => trackPrice(-1));
     },
-    [getValues, repricing],
+    [getValues, repricing, trackPrice],
   );
 
   const confirmRepricing = useCallback(() => {
@@ -1525,22 +1564,7 @@ export function useSalesPage() {
       const payload = {
         customerId: data.customerId,
         issueDate: data.issueDate || todayIso(),
-        lines: data.lines.map((l) => ({
-          itemId: l.itemId,
-          warehouseId: l.warehouseId,
-          description: l.description,
-          quantity: l.quantity,
-          unitPrice: l.unitPrice,
-          vatCode: l.vatCode,
-          discountPct: l.discountPct ?? 0,
-          iceCode: l.iceCode,
-          notes: l.notes,
-          // SALES-PRESENTATIONS-03: Quantity/UnitPrice siguen siendo la cantidad/precio en la
-          // presentación vendida — el backend (SalesLinePackagingResolver) es la única autoridad
-          // que resuelve UomCode/ConversionFactor/QuantityInBaseUom a partir de este Id; el
-          // frontend nunca envía esos valores calculados como si fueran la fuente de verdad.
-          packagingLevelId: l.packagingLevelId ?? null,
-        })),
+        lines: data.lines.map(toSalesLineInput),
         dueDate: data.dueDate || null,
         notes: data.notes || null,
         paymentTermId: data.paymentTermId || null,
@@ -1612,8 +1636,8 @@ export function useSalesPage() {
   }, [issuePhase]);
 
   const confirmIssue = useCallback(async () => {
-    if (issueInFlightRef.current || issuePhase === "processing") return;
-    const currentLineIssues = collectSalesLineIssues(getValues("lines"), serverLineIssues);
+    if (pricePendingRef.current > 0 || issueInFlightRef.current || issuePhase === "processing") return;
+    const currentLineIssues = collectSalesLineIssues(getValues("lines"), serverLineIssues, calculatedSummary.lines);
     if (currentLineIssues.length) {
       setPendingLineFocus(currentLineIssues[0]);
       setIssuePhase("idle");
@@ -1747,6 +1771,7 @@ export function useSalesPage() {
     issuePhase,
     applyIssueValidationError,
     serverLineIssues,
+    calculatedSummary.lines,
     isElectronic,
     refreshSriConnectivity,
     editing,
@@ -2057,6 +2082,7 @@ export function useSalesPage() {
     setTab,
     listItems,
     listLoading,
+    listError,
     listSearch,
     setListSearch,
     saving,
@@ -2119,7 +2145,6 @@ export function useSalesPage() {
     selectedWarehouseId,
     setSelectedWarehouseId,
     vatRatesMap,
-    iceRatesMap,
     sriDocTypes,
     sriPaymentMethods,
     sriIdTypes,
@@ -2248,3 +2273,28 @@ export function useSalesPage() {
 }
 
 export type SalesPageContext = ReturnType<typeof useSalesPage>;
+
+/**
+ * Importes declarados de una factura en consulta (ADR-053 §20): cabecera, total sin impuestos y
+ * desglose de IVA tal como los publica el servidor (proyección del documento, la del comprobante);
+ * nunca se recomponen sumando líneas exactas en el cliente.
+ */
+function persistedSalesSummary(invoice: SalesInvoiceDto): SalesInvoiceSummary {
+  const vatGroups = invoice.taxSummary.filter((g) => g.taxCode === VAT_TAX_CODE);
+  return {
+    status: "persisted",
+    error: null,
+    subtotal: invoice.subtotal,
+    discount: invoice.totalDiscount,
+    netSubtotal: invoice.totalWithoutTaxes,
+    vat: invoice.totalVat,
+    ice: invoice.totalIce,
+    // IRBPNR: grupos «5» del resumen declarado (el comprobante), no una diferencia de totales.
+    irbpnr: amountOf(invoice.taxSummary, IRBPNR_TAX_CODE),
+    total: invoice.grandTotal,
+    taxBreakdown: [...vatGroups]
+      .sort((a, b) => a.rate - b.rate)
+      .map((g) => ({ label: formatVatLabel(g.rate), rate: g.rate, base: g.taxableBase, tax: g.taxAmount })),
+    lines: [],
+  };
+}

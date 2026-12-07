@@ -4,22 +4,26 @@ import { cleanup, render } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { SalesInvoiceDetailsSection } from "./SalesInvoiceDetailsSection";
 import type { SalesInvoiceDetailDto } from "../api/salesService";
-import * as salesCalc from "../utils/salesCalc";
+import type { SalesOrderCalculatedLineDto } from "../orders/api/salesOrderService";
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
 
-function renderLine(unitPrice: number, iceCode?: string, backendLine?: SalesInvoiceDetailDto) {
+function renderLine(
+  calculatedLine: SalesOrderCalculatedLineDto | null,
+  backendLine?: SalesInvoiceDetailDto,
+  readOnly = false,
+) {
   return render(
     <MemoryRouter>
       <SalesInvoiceDetailsSection
-        lines={[{ _key: 1, description: "Producto", quantity: 1, unitPrice,
-          discountPct: 0, vatCode: "15", iceCode }]}
+        lines={[{ _key: 1, description: "Producto", quantity: 1, unitPrice: 100,
+          discountPct: 0, vatCode: "15", iceCode: "ICE10" }]}
         backendLines={backendLine ? [backendLine] : undefined}
-        readOnly={false}
-        disabled={false}
+        readOnly={readOnly}
+        disabled={readOnly}
         onRemoveLine={vi.fn()}
         onUpdateLine={vi.fn()}
         onAddItemLine={vi.fn()}
@@ -28,43 +32,61 @@ function renderLine(unitPrice: number, iceCode?: string, backendLine?: SalesInvo
         selectedWarehouseId=""
         onWarehouseChange={vi.fn()}
         vatRates={{ "15": 15 }}
-        iceRates={{ ICE10: 10 }}
+        calculatedLines={[calculatedLine]}
       />
     </MemoryRouter>,
   );
 }
 
-function expectAmounts(container: HTMLElement, base: string, vat: string, total: string) {
-  const amounts = container.querySelectorAll(".sf-product__subtotal-value");
-  expect(Array.from(amounts, (el) => el.textContent)).toEqual([base, vat]);
-  expect(container.querySelector(".sf-product__total-amount")?.textContent).toBe(total);
+function amounts(container: HTMLElement) {
+  return {
+    subtotals: Array.from(
+      container.querySelectorAll(".sf-product__subtotal-value"),
+      (el) => el.textContent,
+    ),
+    total: container.querySelector(".sf-product__total-amount")?.textContent ?? "",
+  };
 }
 
-describe("SALES-LINE-ICE-PREVIEW-PARITY-04", () => {
-  it("passes ICE through section and grid to the real fiscal helper", () => {
-    // Call-through spy: the existing row has no separate ICE amount display.
-    const fiscal = vi.spyOn(salesCalc, "calcFiscalLine");
-    const { container } = renderLine(100, "ICE10");
-    expect(fiscal).toHaveBeenCalledWith(
-      expect.objectContaining({ unitPrice: 100, quantity: 1, iceCode: "ICE10" }),
-      { "15": 15 }, { ICE10: 10 },
-    );
-    expect(fiscal.mock.results[0].value).toMatchObject({
-      taxableBase: 100, ice: 10, vat: 16.5, total: 126.5,
+const serverLine: SalesOrderCalculatedLineDto = {
+  discountAmount: "0",
+  quantityInBaseUom: "1",
+  taxableBase: "100",
+  taxInclusiveTotal: "126.5",
+  taxes: [
+    { taxCode: "2", taxRateCode: "4", taxName: "IVA", rate: 15, taxableBase: "100", taxAmount: "16.5" },
+    { taxCode: "3", taxRateCode: "ICE10", taxName: "ICE", rate: 10, taxableBase: "100", taxAmount: "10" },
+  ],
+};
+
+describe("ADR-053 — importes de línea con ICE calculados por el servidor", () => {
+  it("muestra base, IVA y total de la línea tal como los calcula el servidor (ICE incluido)", () => {
+    const { container } = renderLine(serverLine);
+    expect(amounts(container)).toEqual({
+      subtotals: ["$100.00", "$16.50"],
+      total: "$126.50",
     });
-    expectAmounts(container, "$100.00", "$16.50", "$126.50");
   });
 
-  it("preserves fiscal rounding without ICE", () => {
-    const { container } = renderLine(0.3);
-    expectAmounts(container, "$0.30", "$0.05", "$0.35");
+  it("sin resultado vigente del servidor no muestra importes provisionales", () => {
+    const { container } = renderLine(null);
+    expect(amounts(container).total).not.toMatch(/[0-9]/);
+    expect(container.textContent).not.toContain("126.50");
   });
 
-  it("prioritizes backend values even when the local ICE preview differs", () => {
+  it("en edición no reutiliza el snapshot persistido: el reparto depende del documento completo", () => {
     const backendLine = {
-      taxableBase: 200, iceAmount: 20, vatAmount: 33, taxInclusiveTotal: 253,
+      taxableBase: "200", iceAmount: "20", vatAmount: "33", taxInclusiveTotal: "253",
     } as SalesInvoiceDetailDto;
-    const { container } = renderLine(100, "ICE10", backendLine);
-    expectAmounts(container, "$200.00", "$33.00", "$253.00");
+    const { container } = renderLine(serverLine, backendLine);
+    expect(amounts(container).total).toBe("$126.50");
+  });
+
+  it("en consulta muestra los importes persistidos, nunca un recálculo", () => {
+    const backendLine = {
+      taxableBase: "200", iceAmount: "20", vatAmount: "33", taxInclusiveTotal: "253",
+    } as SalesInvoiceDetailDto;
+    const { container } = renderLine(serverLine, backendLine, true);
+    expect(amounts(container)).toEqual({ subtotals: ["$200.00", "$33.00"], total: "$253.00" });
   });
 });

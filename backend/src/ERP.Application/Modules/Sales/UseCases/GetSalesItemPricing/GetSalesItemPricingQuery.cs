@@ -15,6 +15,15 @@ namespace ERP.Application.Modules.Sales.UseCases.GetSalesItemPricing;
 /// informa el cliente actual y deja que IPricingResolver resuelva Customer → CompanyDefault →
 /// PVP. Sin cliente (o cliente sin lista propia), el comportamiento es idéntico al de antes.
 /// </summary>
-public sealed record GetSalesItemPricingQuery(Guid ItemId, Guid? CustomerId = null)
+/// ADR-053 §21: <see cref="PackagingLevelId"/> (opcional) es la presentación de la línea; la respuesta
+/// incluye su precio (<see cref="SalesItemPricingDto.PresentationUnitPrice"/>), calculado aquí y nunca
+/// en el cliente.
+public sealed record GetSalesItemPricingQuery(
+    Guid ItemId,
+    Guid? CustomerId = null,
+    Guid? PackagingLevelId = null,
+    decimal? SourceUnitPrice = null,
+    Guid? SourcePackagingLevelId = null
+)
     : IRequest<Result<SalesItemPricingDto>>,
         ICompanyScopedRequest;

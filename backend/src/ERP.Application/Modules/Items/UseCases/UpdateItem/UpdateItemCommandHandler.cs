@@ -19,6 +19,7 @@ public sealed class UpdateItemCommandHandler : IRequestHandler<UpdateItemCommand
     private readonly IDatabaseExceptionTranslator _dbEx;
     private readonly ICurrentCompany _company;
     private readonly ICompanyClock _clock;
+    private readonly ISriTaxResolver _taxes;
 
     public UpdateItemCommandHandler(
         IItemRepository repository,
@@ -29,7 +30,8 @@ public sealed class UpdateItemCommandHandler : IRequestHandler<UpdateItemCommand
         ISriCatalogResolver sri,
         IDatabaseExceptionTranslator dbEx,
         ICurrentCompany company,
-        ICompanyClock clock
+        ICompanyClock clock,
+        ISriTaxResolver taxes
     )
     {
         _repository = repository;
@@ -41,6 +43,7 @@ public sealed class UpdateItemCommandHandler : IRequestHandler<UpdateItemCommand
         _dbEx = dbEx;
         _company = company;
         _clock = clock;
+        _taxes = taxes;
     }
 
     public async Task<Result<ItemDto>> Handle(
@@ -55,9 +58,15 @@ public sealed class UpdateItemCommandHandler : IRequestHandler<UpdateItemCommand
         var tenantId = _currentTenant.TenantId;
         var userId = _user.UserId;
 
-        var item = await _repository.GetByIdLightAsync(cmd.Id, tenantId, cancellationToken);
+        var item = await _repository.GetByIdWithSpecialTaxConfigurationsAsync(cmd.Id, tenantId, cancellationToken);
         if (item is null)
             return Result<ItemDto>.NotFound("Ítem no encontrado.");
+        // Una tarifa ya configurada que no cambia se conserva (histórica); las nuevas deben ser operables.
+        var (specialTaxes, specialTaxError) = await ItemSpecialTaxValidation.ResolveAsync(
+            _taxes, cmd.ExciseTaxCode, cmd.IrbpnrCode, cancellationToken,
+            item.SpecialTaxConfigurations.Where(c => c.IsActive)
+                .ToDictionary(c => c.SriTaxCategoryCode, c => c.TaxCatalogCode));
+        if (specialTaxError is not null) return Result<ItemDto>.ValidationFailure(specialTaxError);
 
         if (await _repository.ExistsBySkuAsync(cmd.SKU, tenantId, cmd.Id, cancellationToken))
             return Result<ItemDto>.Conflict(
@@ -82,10 +91,8 @@ public sealed class UpdateItemCommandHandler : IRequestHandler<UpdateItemCommand
             item.UpdateClassification(cmd.CategoryNodeId, cmd.BrandId, userId);
             item.UpdateDefaultUom(cmd.DefaultUomCode, userId);
 
-            item.UpdateTaxConfig(
-                ItemTaxConfig.Create(cmd.SaleVatCode, cmd.PurchaseVatCode, cmd.ExciseTaxCode),
-                userId
-            );
+            item.UpdateTaxConfig(ItemTaxConfig.Create(cmd.SaleVatCode, cmd.PurchaseVatCode), userId);
+            item.ReplaceSpecialTaxConfigurations(specialTaxes, userId);
 
             // IsFavorite: sin UI hoy — cmd.IsFavorite llega null y se preserva el valor
             // existente. Merge incremental, nunca reconstrucción destructiva del VO.

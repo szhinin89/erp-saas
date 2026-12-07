@@ -108,17 +108,24 @@ public sealed record ElectronicDocumentCounterpartyData(
     string? Email
 );
 
-/// <summary>Línea de detalle del comprobante con sus impuestos asociados.</summary>
+/// <summary>
+/// Línea de detalle del comprobante con sus impuestos asociados. ADR-053 etapa 5: todos los importes
+/// son los declarados y persistidos de la línea — <see cref="Discount"/> el descuento real y
+/// <see cref="PriceTotalWithoutTax"/> el precio total sin impuestos neto de descuento
+/// (precioTotalSinImpuesto); el generador XML no los recalcula.
+/// </summary>
 public sealed record ElectronicDocumentDetailLine(
     string Code,
     string Description,
     decimal Quantity,
     decimal UnitPrice,
     decimal Discount,
-    decimal Subtotal,
+    decimal PriceTotalWithoutTax,
     IReadOnlyList<ElectronicDocumentDetailTax> Taxes
 );
 
+/// <summary>Impuesto de una línea: <see cref="TaxableBase"/> es la base declarada de ese impuesto
+/// (IVA = base + ICE; IRBPNR específico = unidades; ICE = base comercial).</summary>
 public sealed record ElectronicDocumentDetailTax(
     string TaxCode,
     string TaxPercentageCode,
@@ -135,8 +142,9 @@ public sealed record ElectronicDocumentTaxSummary(
     decimal TaxAmount
 );
 
+/// <summary><see cref="TotalWithoutTaxes"/> = Σ precio total sin impuestos (totalSinImpuestos).</summary>
 public sealed record ElectronicDocumentTotals(
-    decimal Subtotal,
+    decimal TotalWithoutTaxes,
     decimal TotalDiscount,
     decimal TotalTax,
     decimal GrandTotal,

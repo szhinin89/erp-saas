@@ -1,3 +1,4 @@
+using ERP.Domain.Common;
 using ERP.Domain.Modules.Inventory.Entities;
 using ERP.Domain.Modules.Items.Entities;
 using ERP.Domain.Modules.Sales.Entities;
@@ -83,7 +84,7 @@ public sealed class SalesOrderLineConfiguration : IEntityTypeConfiguration<Sales
         builder
             .Property(x => x.QuantityInBaseUom)
             .HasColumnName("quantity_in_base_uom")
-            .HasColumnType("numeric(20,6)")
+            .HasColumnType(BaseUnitQuantity.ColumnType)
             .IsRequired();
         builder
             .Property(x => x.UnitPrice)
@@ -118,17 +119,17 @@ public sealed class SalesOrderLineConfiguration : IEntityTypeConfiguration<Sales
         builder
             .Property(x => x.DiscountAmount)
             .HasColumnName("discount_amount")
-            .HasColumnType("numeric(18,6)")
+            .HasColumnType(FiscalExactColumn.Type)
             .IsRequired();
         builder
             .Property(x => x.TaxableBase)
             .HasColumnName("taxable_base")
-            .HasColumnType("numeric(18,2)")
+            .HasColumnType(FiscalExactColumn.Type)
             .IsRequired();
         builder
             .Property(x => x.TaxInclusiveTotal)
             .HasColumnName("tax_inclusive_total")
-            .HasColumnType("numeric(18,2)")
+            .HasColumnType(FiscalExactColumn.Type)
             .IsRequired();
         builder.Ignore(x => x.Amounts);
 

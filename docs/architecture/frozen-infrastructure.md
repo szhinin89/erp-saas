@@ -136,19 +136,19 @@ Si una entidad obligatoria carece de configuración tributaria, el sistema la tr
 Todo cálculo tributario usa exclusivamente: (1) configuración tributaria del ítem, (2) catálogos oficiales SRI (vía `ISriTaxResolver` en backend, `sriLookupService.*Rates()` en frontend), (3) reglas del dominio (`SalesInvoiceDetail.ApplyTaxes()`). Nunca reglas locales del módulo.
 
 **Regla 5 — Catálogos**
-Todos los códigos tributarios provienen exclusivamente de los catálogos oficiales (`sri_vat_rates`, `sri_ice_rates`). Nunca listas hardcodeadas ni catálogos reconstruidos manualmente en ninguna capa.
+Todos los códigos tributarios provienen exclusivamente de los catálogos oficiales (`sri_vat_rates`, `sri_ice_rates`, `sri_irbpnr_rates`). Nunca listas hardcodeadas ni catálogos reconstruidos manualmente en ninguna capa.
 
 ### Estado actual — componentes alineados
 
 | Componente | Archivo | Estado |
 |---|---|---|
 | Fuente de verdad IVA | `item.TaxConfig.SaleVatCode` → `SalesLineInput.VatCode` | FROZEN |
-| Fuente de verdad ICE | `item.TaxConfig.ExciseTaxCode` → `SalesLineInput.IceCode` | FROZEN |
-| Cálculo IVA + ICE backend | `SalesTaxHelper.ResolveTaxesAsync()` vía `ISriTaxResolver` | FROZEN |
-| Cálculo IVA + ICE frontend | `salesCalc.ts` vía `vatRatesMap` + `iceRatesMap` de catálogo | FROZEN |
+| Fuente de verdad ICE e IRBPNR | `ItemSpecialTaxConfiguration` (una fila por impuesto; se configura desde Productos, el editor rápido y el alta desde Compras; [ADR-032](../decisions/ADR-032-tax-line-ssot-ice-irbpnr.md), [ADR-053 §18](../decisions/ADR-053-sales-fiscal-calculation-engine.md#18-etapa-7-productos-pricing-buscador-y-frontend-2026-12-01)) AND `CompanySpecialTaxResponsibility` en ventas | FROZEN |
+| Resolución IVA + ICE + IRBPNR de venta | `SalesItemSpecialTaxCodes` + `SalesLineTaxResolver` vía `ISriTaxResolver` | FROZEN |
+| Cálculo de importes | Backend únicamente (`SriTaxCalculator`, ADR-053); el frontend muestra el resultado del servidor | FROZEN |
 | Validación obligatoriedad | `FluentValidation VatCode.NotEmpty()` + Zod `.min(1)` | FROZEN |
 | Prohibición fallback tributario | `vatCode: saleVatCode ?? ''` — sin `'10'` ni `purchaseVatCode` | FROZEN |
-| Catálogos SRI | `GET /api/v1/catalog/sri-vat-rates`, `/sri-ice-rates` | FROZEN |
+| Catálogos SRI | `GET /api/v1/catalog/sri-vat-rates`, `/sri-ice-rates`, `/sri-irbpnr-rates` | FROZEN |
 
 ### Prohibido en todo el sistema
 
@@ -174,6 +174,12 @@ Todos los códigos tributarios provienen exclusivamente de los catálogos oficia
 - `CompanySpecialTaxResponsibility` **no es** un catálogo tributario por empresa: no tiene `TaxCatalogCode`, no tiene tarifa, no reemplaza ni duplica `SriIceRate`/`SriIrbpnrRate`. Es exclusivamente un booleano (`IsResponsibleOnSales`) por `(CompanyId, SriTaxCategoryCode)` que responde "¿esta empresa es sujeto pasivo de este impuesto especial al vender?" — una realidad fiscal real del SRI (fabricante/importador vs. revendedor), no un dato tributario del documento.
 - **No participa en Compras** — solo condiciona el cálculo en Ventas, siempre en conjunto (`AND`) con `ItemSpecialTaxConfiguration` del ítem, nunca como sustituto de la configuración del ítem ni como fallback de código/tarifa.
 - Detalle completo del diseño y las reglas de coherencia compra-venta: ADR-032 §3.4/§5.1.
+- **Administración (2026-12-04):** Datos de la empresa → Fiscal/Tributario → «Impuestos especiales en ventas»
+  (`GET/PUT /api/v1/companies/profile/special-tax-responsibilities`; ver `erp.companies.view`, modificar
+  `erp.companies.update`). Una fila por (empresa, impuesto), creada solo por una decisión explícita: ninguna empresa
+  es responsable por defecto. Cada cambio real queda en `ConfigurationChangeLog`
+  (`EntityType = CompanySpecialTaxResponsibility`, `FieldName = IsResponsibleOnSales:ICE|IRBPNR`) en la misma
+  transacción. Afecta solo a operaciones nuevas; los documentos emitidos conservan sus impuestos.
 
 ---
 
@@ -377,6 +383,8 @@ A partir de este cierre, cualquier cambio al núcleo de `ElectronicDocuments` de
 - **Extensión 2026-11-02 (SRI-TOGGLE-07 — mismo alcance):** la pausa total incluye descarga de XML y verificación de NC de proveedores y el ping de diagnóstico; todo consumidor llama al SRI dentro de un ámbito (lock consultivo compartido de sesión por empresa) que el cambio del interruptor espera: confirmado el apagado no inicia ninguna llamada nueva. Sin migraciones; XML/XAdES/SOAP/secuencias/estados sin cambios. Addendum en ADR-023.
 - **Extensión 2026-11-02 (SRI-TOGGLE-06 — mismo alcance):** pausa total: con la emisión deshabilitada tampoco hay reintentos, consultas de autorización (manuales ni automáticas), historial R12 ni ConsultaComprobante de anulaciones de retención; el job de reintentos y el polling de anulaciones filtran por el interruptor en todo estado, sin cierre por exhaución mientras esté pausada; al rehabilitar, los procesos automáticos solo retoman actividad posterior a la habilitación. Sin migraciones; XML/XAdES/SOAP/secuencias/estados sin cambios. Addendum en ADR-023.
 - **Extensión 2026-11-02 (SRI-TOGGLE-04 — mismo alcance):** la reanudación automática decide con el último intento o el instante persistido del origen (`UpdatedAt` de autorización/emisión), nunca con la creación del comprobante; lecturas y cambios del interruptor se serializan con un lock consultivo por empresa (exclusivo antes de fechar el registro auditado). Sin migraciones; XML/XAdES/SOAP/secuencias/estados sin cambios. Addendum en ADR-023.
+- **Extensión 2026-12-01 (ADR-053 etapa 5 — causa n.º 2, bug demostrado RC-06/07/13/14):** el modelo común declara importes persistidos: `ElectronicDocumentDetailLine.PriceTotalWithoutTax` (precioTotalSinImpuesto neto de descuento, antes cantidad × precio bruto) y `ElectronicDocumentTotals.TotalWithoutTaxes` (totalSinImpuestos = Σ precio total, antes el bruto). Los builders 01/04 solo formatean; la base declarada por impuesto (IVA = base + ICE, IRBPNR específico = unidades base, ICE = base) y el resumen tributario los produce el dominio (`SriTaxCalculator.DeclareDocument`, proyección declarada de las líneas exactas persistidas, ADR-053 §20) vía la proyección única de Ventas `SalesElectronicDocumentProjection`, que exige el cuadre exacto detalle ↔ resumen ↔ total del documento. Estados, pipeline, firma, SOAP, secuencias y XML ya emitidos sin cambios.
+- **Extensión 2026-12-01 (ADR-053 etapa 6A — causa n.º 2, bug demostrado):** el RIDE de NC muestra `TOTAL DESCUENTO` como la suma de los descuentos que declara su XML (antes 0.00 fijo) y las filas `SUBTOTAL/IVA {tarifa}%` de 01/04 presentan el `totalConImpuestos` declarado (antes re-sumaban el detalle). Versión del renderer `declared-totals-4`; golden tests sin cambios de salida; PDFs almacenados conservados.
 - **Extensión 2026-11-12 (API-DOC-V1 — decisión del propietario, excepción documental limitada):** `ElectronicDocumentsController`, `ElectronicInvoicingController`, `SriServiceHealthController` y `RideController` reciben solo comentarios XML, `[ProducesResponseType]` y `using` para la documentación Swagger/OpenAPI (20 operaciones). No es una de las cuatro causas ni las modifica; no cambia comportamiento del SRI, rutas, DTO, permisos ni contratos. Detalle: [ADR-023 § Addendum 2026-11-12](../decisions/ADR-023-electronic-documents-v1-closure.md) y [STATUS](../../STATUS.md).
 - **Extensión 2026-11-13 (SEC-SUSP-01 — decisión del propietario, excepción limitada por defecto demostrado):** el procesamiento automático respeta la empresa suspendida o deshabilitada (`IsActive=false` o `Suspended`; `PendingSetup` no). Se pausa solo la TRANSMISIÓN NUEVA al SRI (comprobantes que nunca salieron: Draft, Failed, DeadLetter desde ellos, y la retransmisión corregida): sin escrituras, intentos ni DeadLetter, con el mismo `ELECTRONIC_DOCUMENT_EMISSION_DISABLED`. Las consultas y la conciliación de envíos previos o inciertos continúan. Comprobación en el reclamo de envío (lectura del interruptor con la fila de la empresa `FOR SHARE`), en el inicio del pipeline y en la retransmisión corregida; candidatos del job de reintentos y de la transmisión inicial de retenciones filtrados en SQL; la entrega de `CommunicationOutbox` de empresas pausadas no se reclama (Pending/Processing intactos, sin `retry_count`). Outbox de eventos, expiración de sesiones, anulaciones de retención y recuperación de ventas (create-only) sin cambios. Estados, firma, SOAP, XML, secuencias, SRI-TOGGLE-02 a 07 y migraciones sin cambios. Contrato y decisiones en [ADR-048](../decisions/ADR-048-company-suspension-automatic-processes.md).
 

@@ -38,6 +38,7 @@ function renderLine(line: PurchaseLineFormValues, readiness?: PurchaseLineReadin
     iceRatesMap: { "3011": 10 },
     matchingKey: null,
     updateLine: vi.fn(),
+    applyLineOperation: vi.fn(),
     updateLineWarehouse: vi.fn(),
     duplicateLine: vi.fn(),
     removeLine: vi.fn(),
@@ -68,6 +69,13 @@ beforeEach(() => setPrecisionPolicyForTests(TEST_PRECISION_POLICY));
 afterEach(cleanup);
 
 describe("PurchaseLineCard — layout compacto", () => {
+  it("OV-OBS-10 shows server purchase cost with unit-cost presentation precision", () => {
+    renderLine({ ...xmlIceEditedLine, _historical: {
+      quantityInBaseUom: "10", purchaseUnitCost: 1.234567, landedUnitCost: 1.65, totalLineCost: 16.5,
+    } });
+    expect((screen.getByLabelText("Costo unitario de compra") as HTMLInputElement).value).toBe("1.234567");
+    expect(screen.getByText(/Registro original:/).textContent).toContain("1.650000");
+  });
   it("no repite cantidad/costo, margen ni código de proveedor fuera de la cabecera", () => {
     renderLine(xmlIceEditedLine, missingWarehouseReadiness);
     expect(document.body.textContent).not.toMatch(/Se registrarán/);
@@ -172,7 +180,8 @@ describe("PurchaseLineCard — etiqueta de incidencias", () => {
     for (const label of ["Falta bodega", "Cantidad o costo distintos al documento del proveedor", "Sin precio de venta"])
       expect(within(dialog).getAllByText(label)).toHaveLength(1);
     fireEvent.click(within(dialog).getByRole("button", { name: "Recalcular desde XML" }));
-    expect(ctx.updateLine).toHaveBeenCalledWith(xmlIceEditedLine._key, "quantity", 2);
+    // ADR-053 §21 — la acción la calcula el servidor (vista previa con operación).
+    expect(ctx.applyLineOperation).toHaveBeenCalledWith(xmlIceEditedLine._key, { kind: "ResetToSupplierOrigin" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(tag.getAttribute("aria-expanded")).toBe("false");
   });
@@ -215,7 +224,7 @@ describe("P0 - field validation on purchase lines", () => {
       vatCode: { type: "server", message: "Tax rejected" },
       warehouseId: { type: "server", message: "Warehouse rejected" },
     }] });
-    for (const label of ["Cantidad a registrar", "Costo unitario a registrar", "Bodega"]) {
+    for (const label of ["Cantidad a registrar", "Costo unitario de compra", "Bodega"]) {
       const control = screen.getByLabelText(label);
       expect(control.getAttribute("aria-invalid")).toBe("true");
       expect(document.getElementById(control.getAttribute("aria-describedby")!)?.textContent).toMatch(/rejected/);

@@ -11,12 +11,9 @@ import {
   ZhWarehouseSelector,
 } from "../../../../components/zh/inputs";
 import { useI18n } from "../../../../i18n/i18n";
-import { usePrecisionDecimals } from "../../../../hooks/usePrecisionPolicy";
-import { roundToDecimals } from "../../../../lib/sanitizers";
 import type { WarehouseDto } from "../../../inventory/facades/warehouseLookupFacade";
 import type { InvoiceItemSearchResultDto } from "../../api/invoiceItemSearchService";
 import { SalesItemSearchResultsGrid } from "../../components/SalesItemSearchResultsGrid";
-import { resolveLinePresentationChange } from "../../utils/salesCalc";
 import {
   salesOrderService,
   type SalesOrderCalculatedLineDto,
@@ -37,6 +34,7 @@ interface Props {
   onAddItem: (item: InvoiceItemSearchResultDto) => Promise<void>;
   /** Solo quien puede crear o editar pedidos busca ítems. */
   canSearch: boolean;
+  onChangePresentation: (index: number, packagingLevelId: string) => Promise<void>;
   disabled: boolean;
   /** Cálculo vigente del servidor, en el orden de las líneas; sin él no se muestran importes. */
   calculated: SalesOrderCalculatedLineDto[] | null;
@@ -84,6 +82,7 @@ export function SalesOrderLinesEditor(props: Props) {
               stock={stock(index)}
               warehouses={props.warehouses}
               disabled={props.disabled}
+              onChangePresentation={props.onChangePresentation}
               onRemove={() => remove(index)}
             />
           ))}
@@ -222,6 +221,7 @@ function LineRow({
   warehouses,
   disabled,
   onRemove,
+  onChangePresentation,
 }: {
   index: number;
   line: SalesOrderLineValues;
@@ -230,15 +230,14 @@ function LineRow({
   warehouses: WarehouseDto[];
   disabled: boolean;
   onRemove: () => void;
+  onChangePresentation: Props["onChangePresentation"];
 }) {
   const { t } = useI18n();
   const {
     register,
-    setValue,
     formState: { errors },
   } = useFormContext<SalesOrderFormValues>();
   const lineErrors = errors.lines?.[index];
-  const priceDecimals = usePrecisionDecimals("salesUnitPrice");
   // Observación bajo demanda; un texto existente queda siempre a la vista.
   const [notesRequested, setNotesRequested] = useState(false);
   const showNotes = notesRequested || !!line.notes || !!lineErrors?.notes;
@@ -253,19 +252,6 @@ function LineRow({
     line.baseUomLabel ?? line.baseUomCode,
   );
 
-  const changePresentation = (packagingLevelId: string) => {
-    const change = resolveLinePresentationChange(
-      packagingLevelId,
-      line.packagingLevels.map((p) => ({ ...p, barcode: null, isBaseUnit: false })),
-      line.baseUomCode,
-      line.baseUnitPrice ?? Number(line.unitPrice) / line.conversionFactor,
-    );
-    const options = { shouldDirty: true, shouldValidate: true };
-    setValue(`lines.${index}.packagingLevelId`, change.packagingLevelId, options);
-    setValue(`lines.${index}.uomCode`, change.uomCode, options);
-    setValue(`lines.${index}.conversionFactor`, change.conversionFactor, options);
-    setValue(`lines.${index}.unitPrice`, roundToDecimals(change.unitPrice, priceDecimals), options);
-  };
 
   return (
     <ZHLineCard className="so-line">
@@ -329,7 +315,7 @@ function LineRow({
               aria-label={controlName("sales.orders.lines.presentation")}
               value={line.packagingLevelId ?? ""}
               disabled={disabled}
-              onChange={(event) => changePresentation(event.target.value)}
+              onChange={(event) => void onChangePresentation(index, event.target.value)}
             >
               <option value="">{baseName}</option>
               {alternatives.map((p) => (
@@ -391,14 +377,14 @@ function LineRow({
           {calculated ? (
             <>
               <ZHMoneyValue
-                precision="money"
+                precision="exactAmount"
                 value={calculated.taxInclusiveTotal}
                 emphasis="strong"
               />
               {calculated.taxes.map((tax) => (
                 <span className="so-line__tax zh-text-muted" key={tax.taxCode}>
                   {salesOrderTaxLabel(tax, t)}{" "}
-                  <ZHMoneyValue precision="money" value={tax.taxAmount} emphasis="muted" />
+                  <ZHMoneyValue precision="exactAmount" value={tax.taxAmount} emphasis="muted" />
                 </span>
               ))}
             </>

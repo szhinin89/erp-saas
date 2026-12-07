@@ -113,7 +113,8 @@ public sealed class CompaniesApiSurfaceSnapshotTests : IAsyncLifetime
             .OrderBy(l => l, StringComparer.Ordinal)
             .ToList();
 
-        endpoints.Should().HaveCount(16);
+        // ADR-053 (2026-12-04): + GET/PUT profile/special-tax-responsibilities (companies.view / companies.update).
+        endpoints.Should().HaveCount(18);
         MatchSnapshot("companies-routes.txt", string.Join("\n", endpoints) + "\n");
     }
 

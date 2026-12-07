@@ -3,6 +3,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { SalesInvoiceDetailsSection } from "./SalesInvoiceDetailsSection";
+import { fakeServerLine } from "../test/fakeSalesCalculation";
 import type { SalesLineFormValues } from "../schemas/salesInvoiceSchema";
 
 // SALES-PRESENTATIONS-03 — selector de presentación (unidad/caja/pack) en la línea POS ya
@@ -36,7 +37,7 @@ function boxLine(overrides: Partial<SalesLineFormValues> = {}): SalesLineFormVal
     _sku: "15865",
     _name: "CLUB 850CC RB CAJA X12",
     _pvp: 1.5,
-    _stockQty: 20,
+    _stockQty: "20",
     _participatesInInventory: true,
     _packagingLevels: PACKAGING_LEVELS,
     ...overrides,
@@ -62,6 +63,7 @@ function renderSection(
         selectedWarehouseId=""
         onWarehouseChange={vi.fn()}
         vatRates={{ "10": 15 }}
+        calculatedLines={(lines).map(fakeServerLine)}
       />
     </MemoryRouter>,
   );
@@ -86,7 +88,8 @@ describe("SalesInvoiceDetailsSection — selector de presentación", () => {
 
   it("cantidad 1 en caja x12: muestra la equivalencia en unidad base", () => {
     renderSection([boxLine({ quantity: 1 })]);
-    expect(screen.getByText("Equivale a 12 UNIT")).not.toBeNull();
+    // ADR-053 §21 — la cantidad base la calcula el servidor (doble: fakeServerLine).
+    expect(document.body.textContent).toContain("Equivale a 12.0000 UNIT");
   });
 
   it("subtotal (Base sin IVA) usa el precio por caja, no el precio por unidad", () => {
@@ -107,6 +110,7 @@ describe("SalesInvoiceDetailsSection — selector de presentación", () => {
           selectedWarehouseId=""
           onWarehouseChange={vi.fn()}
           vatRates={{ "10": 15 }}
+          calculatedLines={([boxLine({ quantity: 1, unitPrice: 18 })]).map(fakeServerLine)}
         />
       </MemoryRouter>,
     );
@@ -116,7 +120,7 @@ describe("SalesInvoiceDetailsSection — selector de presentación", () => {
 
   it("stock insuficiente con presentación: mensaje explica la equivalencia en unidad base", () => {
     // Stock 10 unidades base, venta 1 caja x12 = 12 unidades base requeridas → bloquea.
-    renderSection([boxLine({ quantity: 1, _stockQty: 10 })]);
+    renderSection([boxLine({ quantity: 1, _stockQty: "10" })]);
     expect(
       screen.getByText(
         /Disponible: 10 .* Solicitado: 12 UNIT/,

@@ -155,6 +155,8 @@ public sealed class SupplierPayment
             throw new ArgumentException("La sucursal es obligatoria.", nameof(branchId));
         if (supplierId == Guid.Empty)
             throw new ArgumentException("El proveedor es obligatorio.", nameof(supplierId));
+        if (!DecimalScale.Fits(totalAmount, FiscalPrecision.TaxAmount))
+            throw new DomainRuleViolationException("El importe debe ser representable en la precisión monetaria.");
         if (totalAmount <= 0)
             throw new ArgumentException(
                 "El monto total del pago debe ser mayor a cero.",

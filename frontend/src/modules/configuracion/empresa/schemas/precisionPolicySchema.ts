@@ -41,6 +41,28 @@ export function assertPrecisionMetadata(metadata: PrecisionPolicyMetadata): void
       throw new Error(`Metadata de precisión incompleta: falta '${key}'.`);
     }
   }
+  if (!Array.isArray(metadata.combinedLimits)) {
+    throw new Error("Metadata de precisión incompleta: faltan los límites conjuntos.");
+  }
+  for (const limit of metadata.combinedLimits) {
+    for (const key of limit.keys) {
+      if (!isPrecisionValueKey(key)) {
+        throw new Error(`Metadata de precisión inválida: el límite '${limit.key}' usa la key desconocida '${key}'.`);
+      }
+    }
+  }
+}
+
+function isPrecisionValueKey(key: string): key is PrecisionValueKey {
+  return (PRECISION_VALUE_KEYS as readonly string[]).includes(key);
+}
+
+/** Suma vigente de los campos de un límite conjunto (ADR-053 §20). */
+export function combinedLimitSum(
+  limit: PrecisionPolicyMetadata["combinedLimits"][number],
+  values: Partial<Record<PrecisionValueKey, unknown>>,
+): number {
+  return limit.keys.filter(isPrecisionValueKey).reduce((sum, key) => sum + Number(values[key] ?? 0), 0);
 }
 
 export function buildPrecisionPolicySchema(
@@ -65,7 +87,7 @@ export function buildPrecisionPolicySchema(
       .max(max, t("settings.company.validation.max", { value: max }));
   };
 
-  return z.object({
+  const object = z.object({
     profileType: z.enum(["StandardCommercial", "HighPrecision", "Custom"]),
     salesUnitPriceDecimals: decimals("salesUnitPriceDecimals"),
     purchaseUnitPriceDecimals: decimals("purchaseUnitPriceDecimals"),
@@ -75,5 +97,15 @@ export function buildPrecisionPolicySchema(
     averageCostDecimals: decimals("averageCostDecimals"),
     conversionFactorDecimals: decimals("conversionFactorDecimals"),
     settlementToleranceAmount: amount("settlementToleranceAmount"),
+  });
+
+  // ADR-053 §20 — límites conjuntos publicados por el backend: la suma no puede superar su máximo.
+  return object.superRefine((values, ctx) => {
+    for (const limit of metadata.combinedLimits) {
+      const sum = combinedLimitSum(limit, values);
+      if (sum <= limit.max) continue;
+      const message = t("settings.company.precision.combinedLimit.error", { value: limit.max, sum });
+      for (const key of limit.keys) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [key], message });
+    }
   });
 }

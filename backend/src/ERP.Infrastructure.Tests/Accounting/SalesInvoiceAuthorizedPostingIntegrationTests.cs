@@ -414,7 +414,8 @@ public sealed partial class SalesInvoiceAuthorizedPostingIntegrationTests : IAsy
             vatCode: "10",
             uomCode: "UNIT"
         );
-        inv.ReplaceLines(new[] { line }, _createdBy);
+        line.ApplyTaxes(line.VatCode, 0m, null, line.IceCode, 0m, null);
+        inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, _createdBy);
 
         // Sin ApplyTaxes() (fuera del alcance de este test — lo hace AuthorizeSalesInvoiceHandler
         // vía ISriTaxResolver), TaxInclusiveTotal = TaxableBase = unitPrice * quantity = 100.
@@ -536,25 +537,16 @@ public sealed partial class SalesInvoiceAuthorizedPostingIntegrationTests : IAsy
         var inv = BuildAuthorizableInvoice(issueDate, invoiceNumber);
         var line = inv.Lines[0];
 
-        // TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.3) — mismo orden que Compras: ReplaceTaxes
-        // antes de ApplyTaxes.
-        line.ReplaceTaxes([
-            ERP.Domain.Modules.Sales.Entities.SalesInvoiceDetailTax.Create(
-                line.Id,
-                _tenantId,
-                "5",
-                "5001",
-                "IRBPNR",
-                0.10m,
-                ERP.Domain.Modules.SriCatalogs.Enums.SriTaxCalculationType.Specific,
-                line.TaxableBase,
-                0.30m,
-                ERP.Domain.Modules.Sales.Enums.SalesTaxSource.Calculated
-            ),
-        ]);
-        // IVA 15% + ICE 10% (Percentage) — Fase 3 completada: IceCode/IceRate/IceAmount ahora
-        // computados desde _taxes en Ventas también, nunca un escalar paralelo.
+        // ADR-053: la línea recibe la configuración del catálogo (IRBPNR específico, IVA 15% e ICE 10%
+        // porcentual) y el documento calcula los importes.
+        line.ApplyIrbpnr(
+            "5001",
+            "IRBPNR",
+            ERP.Domain.Modules.SriCatalogs.Enums.SriTaxCalculationType.Specific,
+            0.30m // 1 unidad base × 0.30 del catálogo
+        );
         line.ApplyTaxes("10", 15m, "IVA", "3072", 10m, "ICE bebidas");
+        inv.RecalculateFiscalAmounts(SalesTestFiscalScale.Maximum);
 
         // El pago de contado sembrado por BuildAuthorizableInvoice (100m) ya no cubre el nuevo
         // GrandTotal (100 + 16.5 IVA + 10 ICE + 0.30 IRBPNR) — se reemplaza por el monto correcto.
@@ -621,7 +613,8 @@ public sealed partial class SalesInvoiceAuthorizedPostingIntegrationTests : IAsy
     /// <summary>
     /// SALES-INVOICE-ROUNDING-SUBTOTAL-GRANDTOTAL-01 (Fase 6A) — reproduce contra PostgreSQL REAL
     /// (Testcontainers, no un stub) el caso exacto de la auditoría previa: dos líneas de
-    /// UnitPrice=1.995 (numeric 18,6), cada una redondeando su TaxableBase a 2.00 individualmente.
+    /// UnitPrice=1.995 (numeric 18,6). Con el criterio definitivo de ADR-053 §19 la base del documento es
+    /// r2(3.99) = 3.99 y el detalle la reparte 2.00 / 1.99 (antes cada línea redondeaba a 2.00).
     /// Antes del fix, AuthorizedSubtotal sumaba LineSubtotal crudo (1.995+1.995=3.99) mientras
     /// AuthorizedGrandTotal ya sumaba TaxInclusiveTotal redondeado por línea (2.00+2.00=4.00) — el
     /// asiento real quedaba con un residuo de sub-centavo, tragado en silencio por la tolerancia
@@ -679,7 +672,7 @@ public sealed partial class SalesInvoiceAuthorizedPostingIntegrationTests : IAsy
             uomCode: "UNIT"
         );
         line2.ApplyTaxes("0", 0m, "IVA 0%", null, 0m, null);
-        inv.ReplaceLines(new[] { line1, line2 }, _createdBy);
+        inv.ReplaceLines(new[] { line1, line2 }, SalesTestFiscalScale.Maximum, _createdBy);
 
         var payment = SalesInvoicePayment.Create(
             inv.Id,
@@ -687,7 +680,7 @@ public sealed partial class SalesInvoiceAuthorizedPostingIntegrationTests : IAsy
             Guid.NewGuid(),
             "01",
             "Efectivo",
-            4.00m
+            3.99m
         );
         inv.ReplacePayments(new[] { payment }, _createdBy);
 
@@ -705,8 +698,9 @@ public sealed partial class SalesInvoiceAuthorizedPostingIntegrationTests : IAsy
             .JournalEntries.Include(x => x.Lines)
             .FirstOrDefaultAsync(x => x.SourceEventId == inv.Id);
 
-        persisted.AuthorizedSubtotal.Should().Be(4.00m);
-        persisted.AuthorizedGrandTotal.Should().Be(4.00m);
+        // ADR-053 §19 (criterio definitivo): r2(1.995 + 1.995) = 3.99, como una línea de cantidad 2 (líneas 2.00 / 1.99).
+        persisted.AuthorizedSubtotal.Should().Be(3.99m);
+        persisted.AuthorizedGrandTotal.Should().Be(3.99m);
         (
             persisted.AuthorizedSubtotal!.Value
             - persisted.AuthorizedTotalDiscount!.Value

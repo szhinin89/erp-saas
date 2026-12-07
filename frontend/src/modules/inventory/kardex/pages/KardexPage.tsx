@@ -14,8 +14,9 @@ import { ZHIconButton } from "../../../../components/zh/ZHIconButton";
 import { ZHPickerResultItem } from "../../../../components/zh/ZHPickerResultItem";
 import { ZHDataTable, type ZHDataTableColumn } from "../../../../components/zh/ZHDataTable";
 import { formatDate } from "../../../../lib/formatters/dateFormatters";
-import { formatMoneyWithSymbol, formatMoney } from "../../../../lib/sanitizers";
-import { usePrecisionDecimals } from "../../../../hooks/usePrecisionPolicy";
+import { absDecimal, compareDecimal, formatMoneyWithSymbol } from "../../../../lib/sanitizers";
+import { usePrecisionDecimals, usePrecisionFormatter } from "../../../../hooks/usePrecisionPolicy";
+import { ZHNumberValue } from "../../../../components/zh/ZHNumberValue";
 import { useInventoryInvestigationPage } from "../hooks/useInventoryInvestigationPage";
 import type { InitialDocument } from "../hooks/useInventoryInvestigationPage";
 import type { StockMovementDto } from "../../stock/api/stockService";
@@ -124,7 +125,7 @@ export function KardexPage() {
   ]);
 
   // 04E: presentación con semántica declarada (hooks antes de cualquier return temprano).
-  const qty = usePrecisionDecimals("quantity");
+  const baseQuantity = usePrecisionFormatter("baseQuantity");
   const unitCost = usePrecisionDecimals("unitCost");
   const averageCost = usePrecisionDecimals("averageCost");
   const total = usePrecisionDecimals("money");
@@ -158,21 +159,37 @@ export function KardexPage() {
       header: "Entrada",
       align: "right",
       cellClassName: "zh-table-cell--num",
-      render: (m) => <span className="kdx-positive">{m.quantity > 0 ? formatMoney(m.quantity, qty) : "—"}</span>,
+      render: (m) => (
+        <span className="kdx-positive">
+          {compareDecimal(m.quantity, 0) > 0 ? <ZHNumberValue precision="baseQuantity" value={m.quantity} /> : "—"}
+        </span>
+      ),
     },
     {
       key: "salida",
       header: "Salida",
       align: "right",
       cellClassName: "zh-table-cell--num",
-      render: (m) => <span className="kdx-negative">{m.quantity < 0 ? formatMoney(-m.quantity, qty) : "—"}</span>,
+      render: (m) => (
+        <span className="kdx-negative">
+          {compareDecimal(m.quantity, 0) < 0 ? (
+            <ZHNumberValue precision="baseQuantity" value={absDecimal(m.quantity)} />
+          ) : (
+            "—"
+          )}
+        </span>
+      ),
     },
     {
       key: "saldo",
       header: "Saldo",
       align: "right",
       cellClassName: "zh-table-cell--num",
-      render: (m) => <span className="kdx-value-strong">{formatMoney(m.resultQuantity, qty)}</span>,
+      render: (m) => (
+        <span className="kdx-value-strong">
+          <ZHNumberValue precision="baseQuantity" value={m.resultQuantity} />
+        </span>
+      ),
     },
     {
       key: "unitCost",
@@ -418,7 +435,7 @@ export function KardexPage() {
               layout="horizontal"
               icon="inventory_2"
               label="Stock Actual"
-              value={`${formatMoney(ctx.summary.quantity, qty)} und.`}
+              value={`${baseQuantity(ctx.summary.quantity)} und.`}
             />
             <ReportKpiCard
               layout="horizontal"

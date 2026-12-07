@@ -10,7 +10,8 @@ import {
 } from "./__tests__/itemEditorModalFixture";
 
 vi.mock("../../../modules/items/api/itemService", () => ({
-  itemService: { create: vi.fn(), update: vi.fn(), getById: vi.fn(), getProfitability: vi.fn().mockResolvedValue(null) },
+  itemService: { create: vi.fn(), update: vi.fn(), getById: vi.fn(), getProfitability: vi.fn().mockResolvedValue(null),
+    quoteSalePrices: vi.fn().mockResolvedValue([{ unitPrice: 0, taxableBase: 0, vatAmount: 0, iceAmount: 0, irbpnrAmount: 0, totalTax: 0, total: 0, representable: true, appliedIceCode: null, appliedIrbpnrCode: null }]) },
 }));
 
 vi.mock("../../../modules/pricing/facades/priceListLookupFacade", () => ({

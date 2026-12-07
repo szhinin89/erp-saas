@@ -1,5 +1,6 @@
 using ERP.Application.Common;
 using ERP.Application.Items.DTOs;
+using ERP.Application.Modules.Companies;
 using ERP.Domain.Common;
 using ERP.Domain.MasterData.Interfaces;
 using ERP.Domain.Modules.Items.Entities;
@@ -36,6 +37,11 @@ public sealed class ReplaceItemPackagingLevelsCommandValidator
     public static readonly string PackagingWeightScaleMessage =
         $"El peso admite como máximo {ItemPrecision.PackagingWeight} decimales.";
 
+    // OV-OBS-03 — el nivel identifica la presentación dentro del ítem (uq_item_packaging_level).
+    public const string DuplicateLevelMessage = "No se puede repetir el nivel de una presentación.";
+    public const string LevelPositiveMessage = "El nivel de la presentación debe ser mayor que cero.";
+    public const string DuplicateUomQuantityMessage = "No se puede duplicar UOM y cantidad base en empaques.";
+
     public ReplaceItemPackagingLevelsCommandValidator()
     {
         RuleFor(x => x.Id).NotEmpty();
@@ -53,11 +59,16 @@ public sealed class ReplaceItemPackagingLevelsCommandValidator
                     .Distinct()
                     .Count() == lvls.Count
             )
-            .WithMessage("No se puede duplicar UOM y cantidad base en empaques.");
+            // Espejo de uq_item_packaging_uom_base_quantity: 12 y 12.000 son el mismo factor.
+            .WithMessage(DuplicateUomQuantityMessage);
+        RuleFor(x => x.Levels)
+            .Must(lvls => lvls is null || lvls.Select(l => l.Level).Distinct().Count() == lvls.Count)
+            .WithMessage(DuplicateLevelMessage);
         RuleForEach(x => x.Levels)
             .ChildRules(l =>
             {
                 l.RuleFor(x => x.Id).NotEqual(Guid.Empty).When(x => x.Id.HasValue);
+                l.RuleFor(x => x.Level).GreaterThan(0).WithMessage(LevelPositiveMessage);
                 l.RuleFor(x => x.Name).NotEmpty().MaximumLength(50);
                 l.RuleFor(x => x.UomCode).NotEmpty().MaximumLength(10);
                 l.RuleFor(x => x.BaseQuantity).GreaterThan(0);
@@ -85,6 +96,7 @@ public sealed class ReplaceItemPackagingLevelsCommandHandler
     private readonly ISriCatalogResolver _sri;
     private readonly IItemTypeRepository _itemTypeRepo;
     private readonly IBusinessPartnerRepository _businessPartnerRepo;
+    private readonly ICompanyPrecisionPolicyProvider _precision;
 
     public ReplaceItemPackagingLevelsCommandHandler(
         IItemRepository repository,
@@ -93,7 +105,8 @@ public sealed class ReplaceItemPackagingLevelsCommandHandler
         ICurrentUser user,
         ISriCatalogResolver sri,
         IItemTypeRepository itemTypeRepo,
-        IBusinessPartnerRepository businessPartnerRepo
+        IBusinessPartnerRepository businessPartnerRepo,
+        ICompanyPrecisionPolicyProvider precision
     )
     {
         _repository = repository;
@@ -103,6 +116,7 @@ public sealed class ReplaceItemPackagingLevelsCommandHandler
         _sri = sri;
         _itemTypeRepo = itemTypeRepo;
         _businessPartnerRepo = businessPartnerRepo;
+        _precision = precision;
     }
 
     public async Task<Result<ItemDetailDto>> Handle(
@@ -139,6 +153,23 @@ public sealed class ReplaceItemPackagingLevelsCommandHandler
             );
         }
 
+        // ADR-053 §21 — el factor se valida contra la política al configurarlo (nunca se redondea): una
+        // presentación nueva o con cantidad base modificada debe caber en conversionFactorDecimals. Un
+        // factor ya guardado conserva su valor; la conversión a unidades base es exacta con él.
+        var factorDecimals = (await _precision.GetEffectiveAsync(cancellationToken))
+            .ConversionFactorDecimals;
+        var storedFactors = item.PackagingLevels.ToDictionary(p => p.Id, p => p.BaseQuantity);
+        var factorOutOfScale = levels.FirstOrDefault(l =>
+            !(l.Id is { } id && storedFactors.TryGetValue(id, out var stored) && stored == l.BaseQuantity)
+            && !DecimalScale.Fits(l.BaseQuantity, factorDecimals)
+        );
+        if (factorOutOfScale is not null)
+        {
+            return Result<ItemDetailDto>.ValidationFailure(
+                $"La cantidad base de la presentación '{factorOutOfScale.Name}' admite hasta {factorDecimals} decimales."
+            );
+        }
+
         var currentPackagingIds = item.PackagingLevels.Select(p => p.Id).ToHashSet();
         var foreignId = levels.FirstOrDefault(l =>
             l.Id.HasValue && !currentPackagingIds.Contains(l.Id.Value)
@@ -147,6 +178,31 @@ public sealed class ReplaceItemPackagingLevelsCommandHandler
         {
             return Result<ItemDetailDto>.ValidationFailure(
                 "El nivel de empaque no pertenece al ítem."
+            );
+        }
+
+        // OV-OBS-03 — el nivel de una presentación existente es inmutable (el contrato no reordena
+        // presentaciones; el nivel solo ordena y es único por ítem). Una presentación nueva usa un nivel
+        // que ninguna presentación persistida del ítem ocupa. Se rechaza antes de cualquier escritura,
+        // nunca como error de persistencia.
+        var storedLevels = item.PackagingLevels.ToDictionary(p => p.Id, p => p.Level);
+        var relevelled = levels.FirstOrDefault(l =>
+            l.Id is { } existingId && storedLevels[existingId] != l.Level
+        );
+        if (relevelled is not null)
+        {
+            return Result<ItemDetailDto>.ValidationFailure(
+                $"No se puede cambiar el nivel de la presentación '{relevelled.Name}'."
+            );
+        }
+        var occupiedLevels = storedLevels.Values.ToHashSet();
+        var collidingNew = levels.FirstOrDefault(l =>
+            l.Id is null && occupiedLevels.Contains(l.Level)
+        );
+        if (collidingNew is not null)
+        {
+            return Result<ItemDetailDto>.ValidationFailure(
+                $"El nivel {collidingNew.Level} ya pertenece a otra presentación del ítem."
             );
         }
 

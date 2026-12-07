@@ -19,7 +19,8 @@ import {
 } from "./__tests__/itemEditorModalFixture";
 
 vi.mock("../../../modules/items/api/itemService", () => ({
-  itemService: { create: vi.fn(), update: vi.fn(), getById: vi.fn(), enableImage: vi.fn(), getProfitability: vi.fn().mockResolvedValue(null) },
+  itemService: { create: vi.fn(), update: vi.fn(), getById: vi.fn(), enableImage: vi.fn(), getProfitability: vi.fn().mockResolvedValue(null),
+    quoteSalePrices: vi.fn().mockResolvedValue([{ unitPrice: 0, taxableBase: 0, vatAmount: 0, iceAmount: 0, irbpnrAmount: 0, totalTax: 0, total: 0, representable: true, appliedIceCode: null, appliedIrbpnrCode: null }]) },
 }));
 
 // El escenario de recuperación de imágenes exige `items.edit` (ImagesSection); la política fail-closed
@@ -64,6 +65,10 @@ vi.mock("../../../modules/lib/apiEnvelope", () => ({
       return Promise.resolve([{ code: "EAN13", name: "EAN-13" }]);
     if (url.includes("sri-vat-rates"))
       return Promise.resolve([{ code: "2", name: "IVA 15%", percentage: 15 }]);
+    if (url.includes("sri-ice-rates"))
+      return Promise.resolve([{ code: "3031", name: "ICE alcohol", percentage: 75, unitValue: null, calculationType: "Percentage" }]);
+    if (url.includes("sri-irbpnr-rates"))
+      return Promise.resolve([{ code: "5001", name: "IRBPNR", percentage: null, unitValue: 0.02, calculationType: "Specific" }]);
     return Promise.resolve([]);
   }),
 }));
@@ -164,6 +169,26 @@ describe("ItemEditorModal — modo Actualizar (itemId presente)", () => {
         }),
       );
     });
+  });
+
+  // ADR-053 §18 — el editor rápido muestra y reenvía los impuestos especiales del ítem: guardar sin
+  // tocarlos nunca los borra (el Update reemplaza el conjunto completo de ICE/IRBPNR).
+  it("conserva ICE e IRBPNR del ítem al guardar sin tocarlos y envía los editados", async () => {
+    const taxed = { ...existingItem, taxConfig: { ...existingItem.taxConfig, exciseTaxCode: "3031", irbpnrCode: "5001" } };
+    vi.mocked(itemService.getById).mockResolvedValue(taxed as never);
+    vi.mocked(itemService.update).mockResolvedValue({ id: "item-1", sku: "SKU-1", shortName: "Aceite", baseSalePrice: 10 } as never);
+    renderModal({ itemId: "item-1" });
+
+    await waitFor(() => expect(document.querySelector<HTMLSelectElement>('[name="irbpnrCode"]')?.value).toBe("5001"));
+    expect(document.querySelector<HTMLSelectElement>('[name="exciseTaxCode"]')?.value).toBe("3031");
+    fireEvent.click(screen.getByRole("button", { name: "Actualizar ítem" }));
+    await waitFor(() => expect(itemService.update).toHaveBeenCalledWith(
+      expect.objectContaining({ exciseTaxCode: "3031", irbpnrCode: "5001" })));
+
+    fireEvent.change(document.querySelector('[name="irbpnrCode"]')!, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Actualizar ítem" }));
+    await waitFor(() => expect(vi.mocked(itemService.update).mock.lastCall?.[0]).toMatchObject(
+      { exciseTaxCode: "3031", irbpnrCode: null }));
   });
 
   it("no muestra los campos de código de barras (Update no gestiona códigos de barras)", async () => {

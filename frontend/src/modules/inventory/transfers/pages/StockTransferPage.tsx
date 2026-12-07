@@ -15,6 +15,8 @@ import { ZhTextInput } from "../../../../components/zh/inputs/ZhTextInput";
 import { Badge, EmptyState } from "../../../../components/PageShell";
 import { StockItemPicker } from "../../components/StockItemPicker";
 import { useStockTransferPage } from "../hooks/useStockTransferPage";
+import { compareDecimal, type DecimalText } from "../../../../lib/sanitizers";
+import { usePrecisionFormatter } from "../../../../hooks/usePrecisionPolicy";
 import "./StockTransferPage.css";
 
 function statusBadge(
@@ -29,13 +31,14 @@ function statusBadge(
 }
 
 function availabilityBadge(
-  available: number,
+  available: DecimalText,
+  availableText: string,
   quantity: number,
   t: (key: string, fallbackOrParams?: string | Record<string, string | number>) => string,
 ): { label: string; variant: "red" | "orange" | "green" } {
-  const label = t("inventory.transfers.labels.available", { count: available });
-  if (quantity > available) return { label, variant: "red" };
-  if (available <= 5) return { label, variant: "orange" };
+  const label = t("inventory.transfers.labels.available", { count: availableText });
+  if (compareDecimal(quantity, available) > 0) return { label, variant: "red" };
+  if (compareDecimal(available, 5) <= 0) return { label, variant: "orange" };
   return { label, variant: "green" };
 }
 
@@ -51,6 +54,7 @@ function availabilityBadge(
  */
 export function StockTransferPage() {
   const { t } = useI18n();
+  const baseQuantity = usePrecisionFormatter("baseQuantity");
   const ctx = useStockTransferPage();
 
   const badge = ctx.transfer ? statusBadge(ctx.transfer.status, t) : null;
@@ -211,7 +215,12 @@ export function StockTransferPage() {
                           {t("inventory.transfers.fields.availableAtSource", "En origen")}
                         </ZHFieldLabel>
                         <Badge
-                          {...availabilityBadge(line.availableAtSource, line.quantity, t)}
+                          {...availabilityBadge(
+                            line.availableAtSource,
+                            baseQuantity(line.availableAtSource),
+                            line.quantity,
+                            t,
+                          )}
                         />
                       </div>
                     )}

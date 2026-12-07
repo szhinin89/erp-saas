@@ -7,7 +7,7 @@ import { ZhDecimalInput } from "../../../components/zh/inputs/ZhDecimalInput";
 import { ZhSelect } from "../../../components/zh/inputs/ZhSelect";
 import { useI18n } from "../../../i18n/i18n";
 import { usePrecisionDecimals } from "../../../hooks/usePrecisionPolicy";
-import { formatMoney } from "../../../lib/sanitizers";
+import { compareDecimal, formatMoney } from "../../../lib/sanitizers";
 import type {
   PurchaseCostDistributionDto,
   PurchaseCostDistributionType,
@@ -57,7 +57,7 @@ export function DistributeCostModal({ open, error, busy, invoice, formLines, onC
     && !distributions.some((d) => d.sourceLineId === l.id && d.id !== draft?.id);
   const xmlSources = lines.filter(isXmlTransportSource);
   const mode: Mode = draft && draft.sourceLineId !== null ? "xml" : "external";
-  const eligibleTargets = lines.filter((l) => l.quantityInBaseUom > 0 && l.id !== draft?.sourceLineId && (mode === "xml"
+  const eligibleTargets = lines.filter((l) => compareDecimal(l.quantityInBaseUom, 0) > 0 && l.id !== draft?.sourceLineId && (mode === "xml"
     ? participatesInInventory(l.id) === true
     : !!l.itemId));
   const source = draft?.sourceLineId ? lineById.get(draft.sourceLineId) : undefined;

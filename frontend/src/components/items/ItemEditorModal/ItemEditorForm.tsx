@@ -10,18 +10,12 @@ import {
   ZHGrid,
 } from "../../zh/ZHForm";
 import { ZhSelect } from "../../zh/inputs";
-import { ZhDecimalInput } from "../../zh/inputs/ZhDecimalInput";
 import { Badge } from "../../PageShell";
 import { applyServerErrors } from "../../../modules/lib/validationErrors";
 import { formatApiRequestError } from "../../../modules/lib/apiError";
 import { normalizeOptionalCode } from "../../../lib/sanitizers";
 import { itemService } from "../../../modules/items/api/itemService";
-import type { SriVatRateLookup } from "../../../modules/items/catalog/api/catalogService";
 import { useItemCreationCatalogs } from "./useItemCreationCatalogs";
-import { usePrecisionDecimals } from "../../../hooks/usePrecisionPolicy";
-import { formatMoney, formatMoneyWithSymbol } from "../../../lib/sanitizers";
-import { calcMarginAmount, calcMarginPercent } from "../../../lib/margin";
-import { grossFromNet } from "../../../lib/salePrice";
 import type { ItemEditorFormValues } from "./itemEditorSchema";
 import type {
   CreateItemInitialData,
@@ -30,6 +24,7 @@ import type {
 } from "./types";
 import type { ItemDetailDto } from "../../../types/items";
 import { PurchaseInfoReadOnly } from "./ItemEditorPurchaseInfo";
+import { PriceAndProfitability } from "./ItemEditorPriceAndProfitability";
 
 type Props = {
   mode: ItemEditorMode;
@@ -71,6 +66,10 @@ export function ItemEditorForm({
     vatRatesState,
     vatRateOptions,
     vatRateByCode,
+    iceRatesState,
+    iceRateOptions,
+    irbpnrRatesState,
+    irbpnrRateOptions,
   } = useItemCreationCatalogs();
 
   // En modo Actualizar, el
@@ -79,15 +78,17 @@ export function ItemEditorForm({
   // de resolver — el <select> uncontrolled no puede reflejar (ni retener al enviar el formulario,
   // por ser uncontrolled) un valor cuya opción todavía no existe en el DOM. Sin este efecto, "Actualizar
   // Item" podía mostrarse con categoría/marca/UOM/IVA en blanco y, peor, guardar `null` sobre un
-  // Item que sí tenía esos datos. Se reaplica una sola vez por Item (ref por id) apenas los 5
-  // catálogos de los que depende están listos, sin pisar una edición ya hecha por el usuario.
+  // Item que sí tenía esos datos. Se reaplica una sola vez por Item (ref por id) apenas los
+  // catálogos de los que depende (incluidos ICE e IRBPNR) están listos, sin pisar una edición ya hecha por el usuario.
   const appliedExistingItemIdRef = useRef<string | null>(null);
   const updateCatalogsReady =
     itemTypesState.data != null &&
     brandsState.data != null &&
     categoriesState.data != null &&
     uomState.data != null &&
-    vatRatesState.data != null;
+    vatRatesState.data != null &&
+    iceRatesState.data != null &&
+    irbpnrRatesState.data != null;
   useEffect(() => {
     if (!isUpdate || !existingItem || !updateCatalogsReady) return;
     if (appliedExistingItemIdRef.current === existingItem.id) return;
@@ -99,6 +100,8 @@ export function ItemEditorForm({
       ["defaultUomCode", existingItem.defaultUomCode],
       ["saleVatCode", existingItem.taxConfig.saleVatCode ?? ""],
       ["purchaseVatCode", existingItem.taxConfig.purchaseVatCode ?? ""],
+      ["exciseTaxCode", existingItem.taxConfig.exciseTaxCode ?? ""],
+      ["irbpnrCode", existingItem.taxConfig.irbpnrCode ?? ""],
     ] as const) {
       if (!getFieldState(field).isDirty) setValue(field, value, { shouldValidate: false });
     }
@@ -117,7 +120,8 @@ export function ItemEditorForm({
           brandId: values.brandId || null,
           saleVatCode: normalizeOptionalCode(values.saleVatCode),
           purchaseVatCode: normalizeOptionalCode(values.purchaseVatCode),
-          exciseTaxCode: existingItem.taxConfig.exciseTaxCode,
+          exciseTaxCode: normalizeOptionalCode(values.exciseTaxCode),
+          irbpnrCode: normalizeOptionalCode(values.irbpnrCode),
           observations: values.observations || null,
           // BaseSalePrice es obligatorio en Update (SSOT, ADR-021) — si el usuario no activó
           // "Actualizar precio", se reenvía el valor actual del Item para no pisarlo con null.
@@ -169,6 +173,8 @@ export function ItemEditorForm({
         ],
         saleVatCode: normalizeOptionalCode(values.saleVatCode),
         purchaseVatCode: normalizeOptionalCode(values.purchaseVatCode),
+        exciseTaxCode: normalizeOptionalCode(values.exciseTaxCode),
+        irbpnrCode: normalizeOptionalCode(values.irbpnrCode),
         baseSalePrice: values.salePrice ?? null,
         observations: values.observations || null,
         supplierCodes:
@@ -401,6 +407,10 @@ export function ItemEditorForm({
         updatePrice={!!updatePrice}
         saleVatCode={saleVatCode ?? ""}
         vatRateOptions={vatRateOptions}
+        iceRateOptions={iceRateOptions}
+        irbpnrRateOptions={irbpnrRateOptions}
+        savedSpecialTaxes={existingItem
+          ? { iceCode: existingItem.taxConfig.exciseTaxCode, irbpnrCode: existingItem.taxConfig.irbpnrCode } : undefined}
         xmlVatPercent={
           purchaseContext?.vatCode
             ? vatRateByCode.get(purchaseContext.vatCode)?.percentage
@@ -429,205 +439,5 @@ export function ItemEditorForm({
         }}
       />
     </form>
-  );
-}
-
-/**
- * "Precio y Rentabilidad" — siempre al final, en ambos modos. Único bloque editable de precio/IVA,
- * con simulación de margen en tiempo real. Modular a propósito (props mínimas) para poder
- * reutilizarse el día que existan múltiples listas/mayorista/distribuidor sin reescribirlo. La
- * fórmula de margen es la misma que usa el resto del ERP — ver `lib/margin.ts`, nunca se
- * reimplementa acá. El IVA no altera el margen (el Pricing Engine nunca mezcla IVA con margen,
- * ver PriceListSimulationTable) — es un dato adicional de referencia, "Precio final" incluido.
- */
-function PriceAndProfitability({
-  purchaseContext,
-  salePrice,
-  updatePrice,
-  saleVatCode,
-  vatRateOptions,
-  xmlVatPercent,
-  register,
-  salePriceFieldError,
-  saleVatCodeFieldError,
-  purchaseVatCodeFieldError,
-  isUpdate,
-}: {
-  purchaseContext?: CreateItemInitialData["purchaseContext"];
-  salePrice: number | null;
-  updatePrice: boolean;
-  saleVatCode: string;
-  vatRateOptions: SriVatRateLookup[];
-  xmlVatPercent: number | undefined;
-  register: ReturnType<typeof useFormContext<ItemEditorFormValues>>["register"];
-  salePriceFieldError?: string;
-  saleVatCodeFieldError?: string;
-  purchaseVatCodeFieldError?: string;
-  isUpdate: boolean;
-}) {
-  const { t } = useI18n();
-  // Presentación semántica (06): IVA es porcentaje FISCAL; margen/descuento, porcentaje operativo.
-  const pp = {
-    purchaseUnitPriceDecimals: usePrecisionDecimals("purchaseUnitPrice"),
-    salesUnitPriceDecimals: usePrecisionDecimals("salesUnitPrice"),
-    percentageDecimals: usePrecisionDecimals("percentage"),
-    fiscalPercentageDecimals: usePrecisionDecimals("fiscalPercentage"),
-  };
-  const costFinal = purchaseContext
-    ? purchaseContext.unitCost * (1 - (purchaseContext.discountPct ?? 0) / 100)
-    : null;
-  const hasCost = costFinal != null;
-  const hasPrice = salePrice != null && salePrice > 0;
-  const salePriceValue = salePrice ?? 0;
-  const itemVatPercent = vatRateOptions.find(
-    (v) => v.code === saleVatCode,
-  )?.percentage;
-  const hasItemVat = itemVatPercent != null;
-  const priceFinal =
-    hasPrice && hasItemVat ? grossFromNet(salePriceValue, itemVatPercent) : null;
-  const marginAmount =
-    hasCost && hasPrice ? calcMarginAmount(costFinal, salePriceValue) : 0;
-  const marginPct =
-    hasCost && hasPrice ? calcMarginPercent(costFinal, salePriceValue) : 0;
-
-  return (
-    <ZHFormSection
-      title="Precio y Rentabilidad"
-      description={
-        isUpdate
-          ? "El precio y el IVA son editables — la simulación es solo una ayuda visual, no requiere guardarse."
-          : "El precio, el IVA de venta y el IVA de compra son obligatorios: el Item debe quedar listo para comprar y vender sin volver a configurarlo en el módulo de Items."
-      }
-    >
-      <ZHGrid cols={3}>
-        <ZHField label="IVA XML" readOnly density="compact">
-          <input
-            value={
-              xmlVatPercent != null
-                ? `${formatMoney(xmlVatPercent, pp.fiscalPercentageDecimals)}%`
-                : "—"
-            }
-            disabled
-          />
-        </ZHField>
-        <ZHField
-          label={t("items.tax.saleVatCode")}
-          required
-          fieldError={saleVatCodeFieldError}
-        >
-          <ZhSelect {...register("saleVatCode")}>
-            <option value="" disabled>Seleccione IVA</option>
-            {vatRateOptions.map((v) => (
-              <option key={v.code} value={v.code}>
-                {v.name} ({formatMoney(v.percentage, pp.fiscalPercentageDecimals)}%)
-              </option>
-            ))}
-          </ZhSelect>
-        </ZHField>
-        <ZHField
-          label={t("items.tax.purchaseVatCode")}
-          required
-          fieldError={purchaseVatCodeFieldError}
-        >
-          <ZhSelect {...register("purchaseVatCode")}>
-            <option value="" disabled>Seleccione IVA</option>
-            {vatRateOptions.map((v) => (
-              <option key={v.code} value={v.code}>
-                {v.name} ({formatMoney(v.percentage, pp.fiscalPercentageDecimals)}%)
-              </option>
-            ))}
-          </ZhSelect>
-        </ZHField>
-      </ZHGrid>
-
-      <ZHGrid cols={2}>
-        <ZHField
-          label="Precio sugerido"
-          required={!isUpdate}
-          fieldError={salePriceFieldError}
-        >
-          <ZhDecimalInput
-            precision="salesUnitPrice"
-            positiveOnly
-            placeholder="0.00"
-            {...register("salePrice", {
-              valueAsNumber: true,
-              setValueAs: (v) => (v === "" ? null : Number(v)),
-            })}
-          />
-        </ZHField>
-        {isUpdate && (
-          <ZHField label="Actualizar precio del Item">
-            <label className="zh-checkbox-label">
-              <input type="checkbox" {...register("updatePrice")} />
-              <span>Usar este precio como nuevo precio del Item</span>
-            </label>
-          </ZHField>
-        )}
-      </ZHGrid>
-
-      <div className="citm-margin-sim">
-        <ZHGrid cols={3}>
-          <div className="citm-margin-sim__item">
-            <span className="citm-margin-sim__label">Costo</span>
-            <span className="citm-margin-sim__value">
-              {hasCost
-                ? formatMoneyWithSymbol(costFinal, pp.purchaseUnitPriceDecimals)
-                : "—"}
-            </span>
-          </div>
-          <div className="citm-margin-sim__item">
-            <span className="citm-margin-sim__label">Precio</span>
-            <span className="citm-margin-sim__value">
-              {hasPrice
-                ? formatMoneyWithSymbol(salePriceValue, pp.salesUnitPriceDecimals)
-                : "—"}
-            </span>
-          </div>
-          <div className="citm-margin-sim__item">
-            <span className="citm-margin-sim__label">IVA</span>
-            <span className="citm-margin-sim__value">
-              {hasItemVat
-                ? `${formatMoney(itemVatPercent, pp.fiscalPercentageDecimals)}%`
-                : "—"}
-            </span>
-          </div>
-          <div className="citm-margin-sim__item">
-            <span className="citm-margin-sim__label">Precio final</span>
-            <span className="citm-margin-sim__value">
-              {priceFinal != null
-                ? formatMoneyWithSymbol(priceFinal, pp.salesUnitPriceDecimals)
-                : "—"}
-            </span>
-          </div>
-          <div className="citm-margin-sim__item">
-            <span className="citm-margin-sim__label">Ganancia</span>
-            <span
-              className={`citm-margin-sim__value ${hasCost && hasPrice && marginAmount < 0 ? "citm-margin-sim__value--neg" : ""}`}
-            >
-              {hasCost && hasPrice
-                ? formatMoneyWithSymbol(marginAmount, pp.salesUnitPriceDecimals)
-                : "—"}
-            </span>
-          </div>
-          <div className="citm-margin-sim__item">
-            <span className="citm-margin-sim__label">Margen</span>
-            <span
-              className={`citm-margin-sim__value citm-margin-sim__value--pct ${hasCost && hasPrice && marginPct < 0 ? "citm-margin-sim__value--neg" : ""}`}
-            >
-              {hasCost && hasPrice
-                ? `${formatMoney(marginPct, pp.percentageDecimals)}%`
-                : "—"}
-            </span>
-          </div>
-        </ZHGrid>
-      </div>
-      {isUpdate && !updatePrice && hasPrice && (
-        <ZHFormAlert
-          type="info"
-          message='El precio no se guardará: active "Actualizar precio del Item" para usarlo como nuevo precio.'
-        />
-      )}
-    </ZHFormSection>
   );
 }

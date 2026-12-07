@@ -422,6 +422,38 @@ public sealed class SalesReturnFlowFixture : IAsyncLifetime
     }
 
     /// <summary>
+    /// Usuario no administrador de la sucursal del fixture cuyo perfil concede solo
+    /// <paramref name="permissions"/> (autorización real por permiso, sin bypass de rol).
+    /// </summary>
+    public async Task<Guid> CreateUserWithPermissionsAsync(params string[] permissions)
+    {
+        using var scope = Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+
+        var profile = AccessProfile.Create(TenantId, CompanyId, $"Perfil-{Guid.NewGuid():N}"[..20], null, _adminId);
+        db.AccessProfiles.Add(profile);
+        await db.SaveChangesAsync();
+        foreach (var key in permissions)
+            db.AccessProfilePermissions.Add(AccessProfilePermission.Create(TenantId, profile.Id, key, true, _adminId));
+        var user = IdentityUser.Create(
+            $"restringido-{Guid.NewGuid():N}",
+            "Usuario",
+            "Restringido",
+            $"restringido-{Guid.NewGuid():N}@example.com",
+            "hash",
+            _adminId
+        );
+        db.IdentityUsers.Add(user);
+        await db.SaveChangesAsync();
+        var membership = CompanyUserMembership.Create(CompanyId, user.Id, "Cajero", profile.Id, _adminId);
+        db.CompanyUserMemberships.Add(membership);
+        await db.SaveChangesAsync();
+        db.CompanyUserBranches.Add(CompanyUserBranch.Create(TenantId, CompanyId, membership.Id, BranchId, _adminId));
+        await db.SaveChangesAsync();
+        return user.Id;
+    }
+
+    /// <summary>
     /// Crea una nueva caja registradora dedicada (mismo punto de emisión) — cada test que abre
     /// una sesión de caja necesita la suya propia, porque abrir una sesión ya activa en la misma
     /// caja registradora es rechazado ("Ya existe una caja abierta en esta caja registradora."),
@@ -1010,6 +1042,81 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
         )!.Data!;
         authorized.Status.Should().Be("Authorized");
         authorized.GrandTotal.Should().Be(23m);
+    }
+
+    [Fact]
+    public async Task Escenario9b_Devoluciones_sucesivas_liquidan_exactamente_la_factura_ADR_053()
+    {
+        // ADR-053 §15 — 1.5 × 0.67 + IVA 15 % (política estándar: precio a 2 decimales): base 1.01,
+        // IVA 0.15, total 1.16. Tres devoluciones de 0.5 u asignan el saldo pendiente (0.34 / 0.34 /
+        // 0.33 de base; r2(0.5 × 0.67) = 0.34 no liquidaría) y suman exactamente la factura.
+        var userId = await _f.CreateUserWithBranchAccessAsync();
+        _f.SetActiveContext(userId);
+        await OpenCashSessionAsync();
+
+        var createResponse = await _f.Client.PostAsJsonAsync(
+            "/api/v1/sales",
+            new
+            {
+                customerId = _f.CustomerId,
+                issueDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-1)).ToString("yyyy-MM-dd"),
+                paymentTermId = _f.CashPaymentTermId,
+                lines = new[]
+                {
+                    new
+                    {
+                        itemId = _f.ItemId,
+                        description = "Producto Devolución E2E",
+                        quantity = 1.5m,
+                        unitPrice = 0.67m,
+                        vatCode = _f.VatCode,
+                        warehouseId = _f.WarehouseId,
+                    },
+                },
+                payments = new[] { new { paymentMethodId = _f.PaymentMethodId, amount = 1.16m } },
+            }
+        );
+        createResponse
+            .StatusCode.Should()
+            .Be(HttpStatusCode.Created, await createResponse.Content.ReadAsStringAsync());
+        var invoice = (
+            await createResponse.Content.ReadFromJsonAsync<SrEnvelope<SrSalesInvoiceResponseDto>>(JsonOptions)
+        )!.Data!;
+        var authorizeInvoice = await _f.Client.PostAsync($"/api/v1/sales/{invoice.Id}/authorize", null);
+        authorizeInvoice
+            .StatusCode.Should()
+            .Be(HttpStatusCode.OK, await authorizeInvoice.Content.ReadAsStringAsync());
+        invoice.GrandTotal.Should().Be(1.16m);
+        var lineId = invoice.Lines.Single().Id;
+
+        var subtotals = new List<decimal>();
+        var totals = new List<decimal>();
+        for (var i = 0; i < 3; i++)
+        {
+            var draftResponse = await CreateDraftAsync(invoice.Id, "Devolución sucesiva", (lineId, 0.5m));
+            draftResponse
+                .StatusCode.Should()
+                .Be(HttpStatusCode.Created, await draftResponse.Content.ReadAsStringAsync());
+            var draft = (
+                await draftResponse.Content.ReadFromJsonAsync<SrEnvelope<SalesReturnResponseDto>>(JsonOptions)
+            )!.Data!;
+            var authorizeResponse = await AuthorizeReturnAsync(draft.Id, ("Cash", draft.GrandTotal));
+            authorizeResponse
+                .StatusCode.Should()
+                .Be(HttpStatusCode.OK, await authorizeResponse.Content.ReadAsStringAsync());
+            var authorized = (
+                await authorizeResponse.Content.ReadFromJsonAsync<SrEnvelope<SalesReturnResponseDto>>(JsonOptions)
+            )!.Data!;
+            subtotals.Add(authorized.Subtotal - authorized.TotalDiscount);
+            totals.Add(authorized.GrandTotal);
+        }
+
+        subtotals.Should().Equal(0.34m, 0.34m, 0.33m);
+        subtotals.Sum().Should().Be(1.01m);
+        totals.Sum().Should().Be(1.16m, "lo devuelto reproduce exactamente la factura");
+
+        var exceeding = await CreateDraftAsync(invoice.Id, "Sin saldo", (lineId, 0.001m));
+        exceeding.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
     }
 
     [Fact]

@@ -1,3 +1,5 @@
+using ERP.Application.Common;
+
 namespace ERP.Application.Modules.Sales.DTOs;
 
 /// <summary>
@@ -78,6 +80,10 @@ public sealed record SalesInvoiceDto(
     decimal TotalVat,
     decimal TotalTax,
     decimal GrandTotal,
+    // ADR-053 §20 — total sin impuestos y resumen tributario DECLARADOS (proyección del documento,
+    // los mismos del comprobante): el cliente nunca los recompone sumando líneas exactas.
+    decimal TotalWithoutTaxes,
+    IReadOnlyList<SalesInvoiceTaxSummaryDto> TaxSummary,
     IReadOnlyList<SalesInvoicePaymentDto> Payments,
     IReadOnlyList<SalesInvoiceDetailDto> Lines,
     IReadOnlyList<SalesPaymentScheduleDto> PaymentSchedule,
@@ -146,21 +152,22 @@ public sealed record SalesInvoiceDetailDto(
     string? SnapshotItemName,
     string UomCode,
     decimal ConversionFactor,
-    decimal QuantityInBaseUom,
+    ExactDecimal QuantityInBaseUom,
     decimal Quantity,
     decimal UnitPrice,
     decimal DiscountPct,
-    decimal DiscountAmount,
-    decimal TaxableBase,
+    // ADR-053 §20 — importes exactos de la línea (texto decimal, ExactDecimal).
+    ExactDecimal DiscountAmount,
+    ExactDecimal TaxableBase,
     string VatCode,
     decimal VatRate,
-    decimal VatAmount,
+    ExactDecimal VatAmount,
     string? SnapshotVatName,
     string? IceCode,
     decimal IceRate,
-    decimal IceAmount,
+    ExactDecimal IceAmount,
     string? SnapshotIceName,
-    decimal TaxInclusiveTotal,
+    ExactDecimal TaxInclusiveTotal,
     string? Notes,
     short SortOrder,
     Guid? PackagingLevelId,
@@ -267,7 +274,11 @@ public sealed record SalesItemPricingDto(
     string? DiscountDescription,
     // SALES-PRICING-UX-TRACEABILITY-07C: null = ninguna lista aplicó (PVP). Permite a la UI
     // distinguir PVP real del sentinel de nombre "Precio base" sin hardcodear ese texto.
-    Guid? PriceListId
+    Guid? PriceListId,
+    // ADR-053 §21 — presentación consultada (null = unidad base) y su precio unitario resuelto
+    // (UnitPrice × cantidad base de la presentación, a salesUnitPriceDecimals): el precio de la línea.
+    Guid? PackagingLevelId,
+    decimal PresentationUnitPrice
 );
 
 public sealed record SalesListDto(
@@ -319,7 +330,7 @@ public sealed record InvoiceItemMatch(
     string UomAbbrev,
     bool ParticipatesInInventory,
     string? WarehouseName,
-    decimal? AvailableStock,
+    ExactDecimal? AvailableStock,
     decimal? AverageCost,
     decimal? SalePriceWithoutTax,
     string? VatCode,
@@ -348,7 +359,7 @@ public sealed record InvoiceItemSearchResultDto(
     string UomAbbrev,
     bool ParticipatesInInventory,
     string? WarehouseName,
-    decimal? AvailableStock,
+    ExactDecimal? AvailableStock,
     decimal? AverageCost,
     decimal? SalePriceWithoutTax,
     decimal? FinalSalePrice,
@@ -364,4 +375,16 @@ public sealed record InvoiceItemSearchResultDto(
     decimal? DiscountedSalePriceWithoutTax,
     decimal? DiscountedFinalSalePrice,
     bool StockControlEnabled = true
+);
+
+/// <summary>
+/// ADR-053 §20 — impuesto declarado del documento por (código, codigoPorcentaje): base y valor del
+/// resumen tributario del comprobante (<c>SalesInvoice.FiscalDocument().TaxGroups</c>).
+/// </summary>
+public sealed record SalesInvoiceTaxSummaryDto(
+    string TaxCode,
+    string TaxRateCode,
+    decimal Rate,
+    decimal TaxableBase,
+    decimal TaxAmount
 );

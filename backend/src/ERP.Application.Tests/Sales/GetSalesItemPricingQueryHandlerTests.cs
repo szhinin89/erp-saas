@@ -1,3 +1,4 @@
+using ERP.Application.Tests.TestSupport;
 using ERP.Application.Common;
 using ERP.Application.Common.Services;
 using ERP.Application.Modules.Pricing.DTOs;
@@ -14,14 +15,8 @@ using Moq;
 namespace ERP.Application.Tests.Sales;
 
 /// <summary>
-/// SALES-ITEM-PRICING-EF-MULTIPLE-COLLECTION-WARNING-01: GetSalesItemPricingQueryHandler pasó de
-/// IItemRepository.GetByIdAsync (7 Includes de colección — disparaba el warning de EF Core
-/// "multiple collection navigation" en GET /api/v1/sales/items/{itemId}/pricing) a
-/// GetByIdWithSpecialTaxConfigurationsAsync (un solo Include: SpecialTaxConfigurations, la única
-/// colección que este handler realmente lee, para resolver ICE). Estos tests fijan el contrato:
-/// el handler llama al método liviano nuevo, nunca al pesado, y el pricing devuelto (precio, IVA,
-/// ICE, descuento máximo) es exactamente el mismo que antes del cambio — el fix es solo de
-/// performance en la query, no toca ningún cálculo.
+/// Pricing de venta: carga dedicada de impuestos y presentaciones mediante split query,
+/// precio oficial del resolver y conversion de presentacion compartida con el guardado.
 /// </summary>
 public sealed class GetSalesItemPricingQueryHandlerTests
 {
@@ -61,7 +56,8 @@ public sealed class GetSalesItemPricingQueryHandlerTests
                 TaxResolver.Object,
                 CompanyTaxRepo.Object,
                 CurrentTenant.Object,
-                CurrentCompany.Object
+                CurrentCompany.Object,
+                PrecisionPolicyTestDouble.Mock()
             );
     }
 
@@ -103,12 +99,12 @@ public sealed class GetSalesItemPricingQueryHandlerTests
         );
 
     [Fact]
-    public async Task Llama_GetByIdWithSpecialTaxConfigurationsAsync_nunca_GetByIdAsync()
+    public async Task Llama_GetByIdForSalesPricingAsync_nunca_GetByIdAsync()
     {
         var item = CreateItem();
         var f = new Fixture();
         f.ItemRepo.Setup(r =>
-                r.GetByIdWithSpecialTaxConfigurationsAsync(
+                r.GetByIdForSalesPricingAsync(
                     item.Id,
                     TenantId,
                     It.IsAny<CancellationToken>()
@@ -126,7 +122,7 @@ public sealed class GetSalesItemPricingQueryHandlerTests
         result.IsSuccess.Should().BeTrue(result.Error);
         f.ItemRepo.Verify(
             r =>
-                r.GetByIdWithSpecialTaxConfigurationsAsync(
+                r.GetByIdForSalesPricingAsync(
                     item.Id,
                     TenantId,
                     It.IsAny<CancellationToken>()
@@ -146,7 +142,7 @@ public sealed class GetSalesItemPricingQueryHandlerTests
         var f = new Fixture();
         var pricing = SamplePricing(item.Id);
         f.ItemRepo.Setup(r =>
-                r.GetByIdWithSpecialTaxConfigurationsAsync(
+                r.GetByIdForSalesPricingAsync(
                     item.Id,
                     TenantId,
                     It.IsAny<CancellationToken>()
@@ -196,7 +192,7 @@ public sealed class GetSalesItemPricingQueryHandlerTests
             )
             .ReturnsAsync(new[] { SriTaxCategoryCodes.Ice });
         f.ItemRepo.Setup(r =>
-                r.GetByIdWithSpecialTaxConfigurationsAsync(
+                r.GetByIdForSalesPricingAsync(
                     item.Id,
                     TenantId,
                     It.IsAny<CancellationToken>()
@@ -227,7 +223,7 @@ public sealed class GetSalesItemPricingQueryHandlerTests
         var customerId = Guid.NewGuid();
         var f = new Fixture();
         f.ItemRepo.Setup(r =>
-                r.GetByIdWithSpecialTaxConfigurationsAsync(
+                r.GetByIdForSalesPricingAsync(
                     item.Id,
                     TenantId,
                     It.IsAny<CancellationToken>()
@@ -262,7 +258,7 @@ public sealed class GetSalesItemPricingQueryHandlerTests
         var f = new Fixture();
         var missingId = Guid.NewGuid();
         f.ItemRepo.Setup(r =>
-                r.GetByIdWithSpecialTaxConfigurationsAsync(
+                r.GetByIdForSalesPricingAsync(
                     missingId,
                     TenantId,
                     It.IsAny<CancellationToken>()
@@ -283,7 +279,7 @@ public sealed class GetSalesItemPricingQueryHandlerTests
         var item = CreateItem(isForSale: false);
         var f = new Fixture();
         f.ItemRepo.Setup(r =>
-                r.GetByIdWithSpecialTaxConfigurationsAsync(
+                r.GetByIdForSalesPricingAsync(
                     item.Id,
                     TenantId,
                     It.IsAny<CancellationToken>()
@@ -300,4 +296,68 @@ public sealed class GetSalesItemPricingQueryHandlerTests
             Times.Never
         );
     }
+    [Fact]
+    public async Task Devuelve_el_precio_de_la_presentacion_pedida_calculado_por_el_servidor()
+    {
+        // ADR-053 §21 — 23.09 resuelto × caja de 12 = 277.08; sin presentación, el de la unidad base.
+        var item = CreateItem();
+        item.ReplacePackagingLevels(
+            [
+                ("UNIDAD", 1, 1m, "UNIT", null, null, true, true, true),
+                ("CAJA", 2, 12m, "CAJA", null, null, false, false, false),
+            ],
+            UserId
+        );
+        var box = item.PackagingLevels.Single(p => p.UomCode == "CAJA").Id;
+        var f = new Fixture();
+        f.ItemRepo.Setup(r => r.GetByIdForSalesPricingAsync(item.Id, TenantId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(item);
+        f.PricingResolver.Setup(p => p.ResolveAsync(It.IsAny<PricingContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<PricingResult>.Success(SamplePricing(item.Id)));
+
+        var withBox = await f.BuildHandler().Handle(new GetSalesItemPricingQuery(item.Id, null, box), CancellationToken.None);
+        var withoutBox = await f.BuildHandler().Handle(new GetSalesItemPricingQuery(item.Id), CancellationToken.None);
+
+        (withBox.Value!.UnitPrice, withBox.Value.PackagingLevelId, withBox.Value.PresentationUnitPrice)
+            .Should().Be((23.09m, (Guid?)box, 277.08m));
+        withoutBox.Value!.PresentationUnitPrice.Should().Be(23.09m);
+    }
+
+    [Fact]
+    public async Task Una_presentacion_ajena_al_item_se_rechaza()
+    {
+        var item = CreateItem();
+        var f = new Fixture();
+        f.ItemRepo.Setup(r => r.GetByIdForSalesPricingAsync(item.Id, TenantId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(item);
+        f.PricingResolver.Setup(p => p.ResolveAsync(It.IsAny<PricingContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<PricingResult>.Success(SamplePricing(item.Id)));
+
+        var result = await f.BuildHandler().Handle(
+            new GetSalesItemPricingQuery(item.Id, null, Guid.NewGuid()),
+            CancellationToken.None
+        );
+
+        result.IsSuccess.Should().BeFalse();
+    }
+    [Fact]
+    public async Task Convierte_precio_manual_guardado_sin_sustituirlo_por_catalogo()
+    {
+        var item = CreateItem();
+        item.ReplacePackagingLevels(
+            [("UNIDAD", 1, 1m, "UNIT", null, null, true, true, true),
+             ("CAJA", 2, 12m, "CAJA", null, null, false, false, false)], UserId);
+        var box = item.PackagingLevels.Single(p => p.UomCode == "CAJA").Id;
+        var f = new Fixture();
+        f.ItemRepo.Setup(r => r.GetByIdForSalesPricingAsync(item.Id, TenantId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(item);
+        f.PricingResolver.Setup(p => p.ResolveAsync(It.IsAny<PricingContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<PricingResult>.Success(SamplePricing(item.Id)));
+        var result = await f.BuildHandler().Handle(
+            new GetSalesItemPricingQuery(item.Id, null, null, 15m, box), CancellationToken.None);
+        result.IsSuccess.Should().BeTrue();
+        result.Value!.PresentationUnitPrice.Should().Be(1.25m);
+        result.Value.UnitPrice.Should().Be(23.09m);
+    }
+
 }

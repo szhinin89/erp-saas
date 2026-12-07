@@ -370,11 +370,12 @@ public sealed class Item : MasterEntity, ITenantScopedEntity, ICompanyScopedEnti
 
     // ── Impuestos especiales (ICE/IRBPNR) — TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.2) ────────────
     /// <summary>
-    /// Reemplaza el conjunto completo de configuraciones de impuestos especiales del ítem (mismo
-    /// patrón "Replace" que <see cref="ReplaceSubstitutes"/>). A lo sumo una fila activa por
-    /// <c>SriTaxCategoryCode</c> — un ítem no puede tener dos configuraciones simultáneas para el
-    /// mismo impuesto. No actualiza automáticamente desde una discrepancia XML de Compras (ADR-032
-    /// §4.3) — el llamador siempre es una acción explícita del usuario sobre el maestro de ítems.
+    /// Fija el conjunto completo de impuestos especiales del ítem: cada impuesto indicado queda activo
+    /// con su tarifa y los no indicados se desactivan (nunca se borran: una fila por impuesto y su
+    /// historial de auditoría). A lo sumo una configuración por <c>SriTaxCategoryCode</c>. No actualiza
+    /// automáticamente desde una discrepancia XML de Compras (ADR-032 §4.3) — el llamador siempre es
+    /// una acción explícita del usuario sobre el maestro de ítems. Las tarifas las valida el llamador
+    /// contra el catálogo SRI oficial.
     /// </summary>
     public void ReplaceSpecialTaxConfigurations(
         IEnumerable<(string SriTaxCategoryCode, string TaxCatalogCode)> configurations,
@@ -390,17 +391,27 @@ public sealed class Item : MasterEntity, ITenantScopedEntity, ICompanyScopedEnti
                 nameof(configurations)
             );
 
-        _specialTaxConfigurations.Clear();
+        foreach (var existing in _specialTaxConfigurations)
+            if (existing.IsActive && !list.Any(c => c.SriTaxCategoryCode.Trim() == existing.SriTaxCategoryCode))
+                existing.Disable(updatedBy);
         foreach (var c in list)
-            _specialTaxConfigurations.Add(
-                ItemSpecialTaxConfiguration.Create(
-                    Id,
-                    TenantId,
-                    c.SriTaxCategoryCode,
-                    c.TaxCatalogCode,
-                    updatedBy
-                )
+        {
+            var existing = _specialTaxConfigurations.FirstOrDefault(s =>
+                s.SriTaxCategoryCode == c.SriTaxCategoryCode.Trim()
             );
+            if (existing is not null)
+                existing.Configure(c.TaxCatalogCode, updatedBy);
+            else
+                _specialTaxConfigurations.Add(
+                    ItemSpecialTaxConfiguration.Create(
+                        Id,
+                        TenantId,
+                        c.SriTaxCategoryCode,
+                        c.TaxCatalogCode,
+                        updatedBy
+                    )
+                );
+        }
         SetUpdated(updatedBy);
     }
 

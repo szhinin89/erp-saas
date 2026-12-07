@@ -53,7 +53,11 @@ public sealed class GetReturnableLinesByInvoiceHandlerTests
                 )
             )
             .ToList();
-        inv.ReplaceLines(lines, UserId);
+        // Configuración tributaria explícita (IVA 0 % con el código de la línea): la misma que el
+        // cálculo anterior asumía en silencio; el documento la exige para calcular (ADR-053).
+        foreach (var l in lines)
+            l.ApplyTaxes(l.VatCode, 0m, null, l.IceCode, 0m, null);
+        inv.ReplaceLines(lines, SalesTestFiscalScale.Maximum, UserId);
 
         var total = lines.Sum(l => l.TaxInclusiveTotal);
         var payment = SalesInvoicePayment.Create(
@@ -102,13 +106,13 @@ public sealed class GetReturnableLinesByInvoiceHandlerTests
         var returnRepo = new Mock<ISalesReturnRepository>();
         returnRepo
             .Setup(r =>
-                r.GetReturnedQuantityByInvoiceDetailAsync(
+                r.GetReturnedBalanceByInvoiceDetailAsync(
                     TenantId,
                     lines[0].Id,
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync(0m);
+            .ReturnsAsync(ERP.Domain.Common.FiscalLineBalance.None);
 
         var handler = BuildHandler(invoice, returnRepo);
 
@@ -132,13 +136,13 @@ public sealed class GetReturnableLinesByInvoiceHandlerTests
         var returnRepo = new Mock<ISalesReturnRepository>();
         returnRepo
             .Setup(r =>
-                r.GetReturnedQuantityByInvoiceDetailAsync(
+                r.GetReturnedBalanceByInvoiceDetailAsync(
                     TenantId,
                     lines[0].Id,
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync(4m);
+            .ReturnsAsync(new ERP.Domain.Common.FiscalLineBalance(4m, 0m, 0m, []));
 
         var handler = BuildHandler(invoice, returnRepo);
 
@@ -272,18 +276,7 @@ public sealed class GetReturnableLinesByInvoiceHandlerTests
             UserId
         );
         salesReturn.AddLine(
-            SalesReturnDetail.Create(
-                salesReturn.Id,
-                TenantId,
-                originalLine.Id,
-                originalLine.Description,
-                quantity,
-                originalLine.UnitPrice,
-                0m,
-                originalLine.VatCode,
-                originalLine.VatRate,
-                originalLine.UomCode
-            ),
+            SalesTestReturnLines.Return(salesReturn.Id, TenantId, originalLine, quantity),
             UserId
         );
         return salesReturn;
@@ -332,14 +325,14 @@ public sealed class GetReturnableLinesByInvoiceHandlerTests
 
     /// <summary>
     /// Doble en memoria que replica exactamente el filtro real de
-    /// <c>SalesReturnRepository.GetReturnedQuantityByInvoiceDetailAsync</c> (Fase 3): suma
-    /// <c>Quantity</c> solo de líneas cuyo <c>SalesReturn</c> padre está <c>Authorized</c>.
+    /// <c>SalesReturnRepository.GetReturnedBalanceByInvoiceDetailAsync</c>: suma los importes solo
+    /// de líneas cuyo <c>SalesReturn</c> padre está <c>Authorized</c>.
     /// </summary>
     private sealed class InMemorySalesReturnRepository : ISalesReturnRepository
     {
         public List<SalesReturn> Returns { get; } = new();
 
-        public Task<decimal> GetReturnedQuantityByInvoiceDetailAsync(
+        public Task<ERP.Domain.Common.FiscalLineBalance> GetReturnedBalanceByInvoiceDetailAsync(
             Guid tenantId,
             Guid invoiceDetailId,
             CancellationToken ct = default
@@ -352,7 +345,10 @@ public sealed class GetReturnableLinesByInvoiceHandlerTests
                 )
                 .SelectMany(r => r.Lines)
                 .Where(l => l.OriginalInvoiceDetailId == invoiceDetailId)
-                .Sum(l => l.Quantity);
+                .Aggregate(
+                    ERP.Domain.Common.FiscalLineBalance.None,
+                    (total, l) => total.Plus(l.FiscalBalance)
+                );
             return Task.FromResult(sum);
         }
 

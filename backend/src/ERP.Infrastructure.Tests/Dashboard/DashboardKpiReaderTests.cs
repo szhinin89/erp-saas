@@ -258,7 +258,8 @@ public sealed class DashboardKpiReaderTests : IAsyncLifetime
             vatCode: "0",
             uomCode: "UNIT"
         );
-        inv.ReplaceLines(new[] { line }, _createdBy);
+        line.ApplyTaxes(line.VatCode, 0m, null, line.IceCode, 0m, null);
+        inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, _createdBy);
 
         var payment = SalesInvoicePayment.Create(
             inv.Id,
@@ -578,7 +579,23 @@ public sealed class DashboardKpiReaderTests : IAsyncLifetime
         paidPayable.AddInstallment(1, new DateOnly(2026, 9, 1), 300m);
         paidPayable.RegisterPayment(300m, _createdBy);
 
-        seed.AccountsPayables.AddRange(openPayable, paidPayable);
+        var cancelledPayable = AccountsPayable.CreateFromOrigin(
+            _tenantId,
+            company.Id,
+            branch.Id,
+            _supplierId,
+            AccountsPayableOriginType.PurchaseInvoice,
+            Guid.NewGuid(),
+            "01",
+            "001-001-000000003",
+            new DateOnly(2026, 8, 1),
+            new DateOnly(2026, 8, 1),
+            _createdBy
+        );
+        cancelledPayable.AddInstallment(1, new DateOnly(2026, 9, 1), 500m);
+        cancelledPayable.Cancel(_createdBy);
+
+        seed.AccountsPayables.AddRange(openPayable, paidPayable, cancelledPayable);
         await seed.SaveChangesAsync();
 
         await using var read = CreateContext(company.Id);

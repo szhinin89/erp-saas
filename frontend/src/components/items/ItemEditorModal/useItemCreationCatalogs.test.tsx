@@ -8,12 +8,13 @@ const mocks = vi.hoisted(() => ({
   uoms: vi.fn(),
   vatRates: vi.fn(),
   iceRates: vi.fn(),
+  irbpnrRates: vi.fn(),
   barcodeTypes: vi.fn(),
 }));
 
 vi.mock("../../../modules/items/catalog/api/catalogService", () => ({
   brandService: { list: mocks.brands },
-  sriLookupService: { uoms: mocks.uoms, vatRates: mocks.vatRates, iceRates: mocks.iceRates },
+  sriLookupService: { uoms: mocks.uoms, vatRates: mocks.vatRates, iceRates: mocks.iceRates, irbpnrRates: mocks.irbpnrRates },
   barcodeTypeService: { list: mocks.barcodeTypes },
 }));
 vi.mock("../../../modules/items/catalog/api/categoryNodeService", () => ({
@@ -54,6 +55,7 @@ describe("useItemCreationCatalogs", () => {
     mocks.uoms.mockResolvedValue([{ code: "UNI", name: "Unidad", abbrev: "u" }]);
     mocks.vatRates.mockResolvedValue([{ code: "4", name: "IVA 15%", percentage: 15 }]);
     mocks.iceRates.mockResolvedValue([{ code: "3011", name: "ICE", percentage: 10 }]);
+    mocks.irbpnrRates.mockResolvedValue([{ code: "5001", name: "IRBPNR", percentage: null, unitValue: 0.02, calculationType: "Specific" }]);
     mocks.barcodeTypes.mockResolvedValue([{ code: "EAN13", name: "EAN-13" }]);
   });
 
@@ -61,10 +63,11 @@ describe("useItemCreationCatalogs", () => {
     const { result } = renderHook(() => useItemCreationCatalogs());
     await waitFor(() => expect(result.current.ready).toBe(true));
     await waitFor(() => expect(result.current.iceRateOptions).toHaveLength(1));
+    await waitFor(() => expect(result.current.irbpnrRateOptions).toHaveLength(1));
 
     expect(mocks.brands).toHaveBeenCalledWith();
     expect(mocks.tree).toHaveBeenCalledWith();
-    for (const m of [mocks.brands, mocks.tree, mocks.uoms, mocks.vatRates, mocks.iceRates, mocks.barcodeTypes])
+    for (const m of [mocks.brands, mocks.tree, mocks.uoms, mocks.vatRates, mocks.iceRates, mocks.irbpnrRates, mocks.barcodeTypes])
       expect(m).toHaveBeenCalledTimes(1);
     expect(result.current.brandOptions).toEqual([{ id: "b1", name: "Marca" }]);
     expect(result.current.categoryOptions).toEqual([{ id: "s1", name: "Línea > Categoría > Sub" }]);

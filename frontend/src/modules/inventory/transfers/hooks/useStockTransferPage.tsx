@@ -12,6 +12,7 @@ import type { StockItemProfile } from "../../components/StockItemPicker";
 import { message } from "../../../../lib/messages";
 import { readApiErrorMessage, formatApiRequestError } from "../../../lib/apiError";
 import { useI18n } from "../../../../i18n/i18n";
+import { compareDecimal, type DecimalText } from "../../../../lib/sanitizers";
 
 /**
  * El backend valida stock insuficiente en el dominio (`CurrentStock.ApplyMovement`, compartido
@@ -46,7 +47,7 @@ export type TransferLine = {
   quantity: number;
   /** Disponible en la bodega origen al momento de agregar la línea — null si no se pudo
    * consultar (no bloquea: el backend sigue siendo la autoridad real al confirmar). */
-  availableAtSource: number | null;
+  availableAtSource: DecimalText | null;
 };
 
 /**
@@ -117,12 +118,12 @@ export function useStockTransferPage() {
         return;
       }
 
-      let availableAtSource: number | null = null;
+      let availableAtSource: DecimalText | null = null;
       if (sourceWarehouseId) {
         try {
           const options = await stockService.getWarehouseAvailability(product.id);
           availableAtSource =
-            options.find((o) => o.warehouseId === sourceWarehouseId)?.available ?? 0;
+            options.find((o) => o.warehouseId === sourceWarehouseId)?.available ?? "0";
         } catch {
           availableAtSource = null;
         }
@@ -135,7 +136,13 @@ export function useStockTransferPage() {
           productId: product.id,
           sku: product.sku,
           name: product.name,
-          quantity: availableAtSource !== null ? Math.min(1, availableAtSource) || 1 : 1,
+          // Una unidad, o lo disponible si es menos de una (nunca cero ni negativo).
+          quantity:
+            availableAtSource !== null &&
+            compareDecimal(availableAtSource, 0) > 0 &&
+            compareDecimal(availableAtSource, 1) < 0
+              ? Number(availableAtSource)
+              : 1,
           availableAtSource,
         },
       ]);
@@ -170,7 +177,7 @@ export function useStockTransferPage() {
           "inventory.transfers.messages.quantityGreaterThanZero",
           "La cantidad debe ser mayor a cero.",
         );
-      if (line.availableAtSource !== null && line.quantity > line.availableAtSource)
+      if (line.availableAtSource !== null && compareDecimal(line.quantity, line.availableAtSource) > 0)
         return t(
           "inventory.transfers.messages.insufficientStock",
           "No hay stock suficiente en la bodega origen.",

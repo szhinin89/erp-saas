@@ -8,7 +8,7 @@ public sealed class ItemTaxConfigTests
     [Fact]
     public void Create_con_todos_los_codigos_nulos_no_lanza()
     {
-        var act = () => ItemTaxConfig.Create(null, null, null);
+        var act = () => ItemTaxConfig.Create(null, null);
         act.Should()
             .NotThrow(
                 "un código nulo significa que el impuesto no aplica — ya no es un error de validación."
@@ -18,15 +18,18 @@ public sealed class ItemTaxConfigTests
     [Fact]
     public void Create_con_codigos_presentes_los_persiste_recortados()
     {
-        var config = ItemTaxConfig.Create(
-            saleVatCode: " 4 ",
-            purchaseVatCode: " 4 ",
-            exciseTaxCode: " 3072 "
-        );
+        var config = ItemTaxConfig.Create(saleVatCode: " 4 ", purchaseVatCode: " 4 ");
 
         config.SaleVatCode.Should().Be("4");
         config.PurchaseVatCode.Should().Be("4");
-        config.ExciseTaxCode.Should().Be("3072");
+    }
+
+    [Fact]
+    public void ItemTaxConfig_es_solo_IVA_sin_espejo_de_impuestos_especiales()
+    {
+        // ADR-053 §18 / ADR-032: ICE e IRBPNR viven solo en ItemSpecialTaxConfiguration.
+        typeof(ItemTaxConfig).GetProperties().Select(p => p.Name).Should()
+            .BeEquivalentTo(["SaleVatCode", "PurchaseVatCode"]);
     }
 
     [Theory]
@@ -35,7 +38,7 @@ public sealed class ItemTaxConfigTests
     [InlineData("   ")]
     public void Create_con_codigos_vacios_o_blancos_normaliza_a_null(string? blank)
     {
-        var config = ItemTaxConfig.Create(blank, blank, blank);
+        var config = ItemTaxConfig.Create(blank, blank);
 
         config
             .SaleVatCode.Should()
@@ -43,7 +46,6 @@ public sealed class ItemTaxConfigTests
                 "\"\"/\"   \" deben tratarse igual que NULL — nunca persistir string vacío como código real."
             );
         config.PurchaseVatCode.Should().BeNull();
-        config.ExciseTaxCode.Should().BeNull();
     }
 
     [Fact]

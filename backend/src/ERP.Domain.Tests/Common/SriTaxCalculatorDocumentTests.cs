@@ -142,9 +142,11 @@ public sealed class SriTaxCalculatorDocumentTests
             P6
         );
 
+        // ADR-053 §19: celda IVA 15 % (líneas 1 y 2) base r2(3.159223…) = 3.16, IVA r2(0.473883…) = 0.47. El reparto
+        // conjunto acerca cada total de línea a su exacto (3.5140 / 0.1191): 3.05 + 0.46 = 3.51 y 0.11 + 0.01 = 0.12.
         r.Lines.Select(l => (l.GrossAmount, l.DiscountAmount, l.TaxableBase, Tax(l, SriTaxCategoryCodes.Vat).Amount))
             .Should()
-            .Equal((3.06m, 0m, 3.06m, 0.46m), (0.11m, 0.01m, 0.10m, 0.01m), (3.03m, 0m, 3.03m, 0.15m));
+            .Equal((3.05m, 0m, 3.05m, 0.46m), (0.12m, 0.01m, 0.11m, 0.01m), (3.03m, 0m, 3.03m, 0.15m));
         Group(r, SriTaxCategoryCodes.Vat, "4").Amount.Should().Be(0.47m);
         Group(r, SriTaxCategoryCodes.Vat, "5").Amount.Should().Be(0.15m);
         (r.GrossAmount, r.TotalDiscount, r.Subtotal, r.Total).Should().Be((6.20m, 0.01m, 6.19m, 6.81m));
@@ -153,8 +155,8 @@ public sealed class SriTaxCalculatorDocumentTests
     [Theory]
     // 80 líneas de base exacta 0.10: IVA consolidado 1.20 (no 80 × 0.02 = 1.60)
     [InlineData(0.10, 8.00, 1.20, 9.20)]
-    // 80 líneas de 0.104999: bases declaradas 8.00, IVA sobre la base exacta 8.39992 = 1.26 (ADR-053 L3/L5)
-    [InlineData(0.104999, 8.00, 1.26, 9.26)]
+    // 80 líneas de 0.104999: base exacta 8.39992 → 8.40 (ya no 80 × 0.10 = 8.00); IVA r2(1.259988) = 1.26
+    [InlineData(0.104999, 8.40, 1.26, 9.66)]
     public void Consolidacion_de_80_lineas(decimal unitPrice, decimal subtotal, decimal vat, decimal total)
     {
         var r = SriTaxCalculator.CalculateDocument(
@@ -404,7 +406,6 @@ public sealed class SriTaxCalculatorDocumentTests
 
     [Theory]
     [InlineData(1.2345, 1.2345, 1.00, 0, "*cantidad admite hasta 3 decimales*")]
-    [InlineData(1, 1.2345, 1.00, 0, "*cantidad en unidad base admite hasta 3 decimales*")]
     [InlineData(1, 1, 2.43481, 0, "*precio unitario admite hasta 4 decimales*")]
     [InlineData(1, 1, 1.00, 10.555, "*descuento admite hasta 2 decimales*")]
     public void Valores_fuera_de_escala_se_rechazan_nunca_se_redondean(
@@ -422,6 +423,26 @@ public sealed class SriTaxCalculatorDocumentTests
             );
 
         act.Should().Throw<DomainRuleViolationException>().WithMessage(message);
+    }
+
+    [Fact]
+    public void La_cantidad_base_exacta_usa_la_escala_de_BaseUnitQuantity_no_la_de_la_cantidad()
+    {
+        // ADR-053 §21 — 1.5 × 0.333333 = 0.4999995: 7 decimales con cantidad de 3 decimales.
+        var scale = new FiscalOperationalScale(3, 4, 2);
+        SriTaxCalculator
+            .CalculateDocument([Line(1, 1.5m, 1.00m, 0m, quantityInBaseUom: 0.4999995m)], scale)
+            .Total.Should()
+            .Be(1.73m);
+
+        var act = () =>
+            SriTaxCalculator.CalculateDocument(
+                [Line(1, 1m, 1.00m, 0m, quantityInBaseUom: 0.12345678901234567m)],
+                scale
+            );
+        act.Should()
+            .Throw<DomainRuleViolationException>()
+            .WithMessage("*cantidad en unidad base admite hasta 16 decimales*");
     }
 
     [Theory]

@@ -1,6 +1,7 @@
 import { ZhDecimalInput } from "../../../components/zh/inputs/ZhDecimalInput";
 import { ZHDataTable, type ZHDataTableColumn } from "../../../components/zh/ZHDataTable";
 import { ZHMoneyValue } from "../../../components/zh/ZHMoneyValue";
+import { ZHNumberValue } from "../../../components/zh/ZHNumberValue";
 import type { ReturnableLineDto } from "../api/salesReturnService";
 
 interface Props {
@@ -52,7 +53,8 @@ export function ReturnableLinesEditor({
           {line.originalQuantity} {line.uomCode}
           {line.conversionFactor !== 1 && (
             <div className="sr-lines-table__equivalence">
-              = {line.originalQuantityInBaseUom} {line.baseUomCode}
+              = <ZHNumberValue precision="baseQuantity" value={line.originalQuantityInBaseUom} align="start" />{" "}
+              {line.baseUomCode}
             </div>
           )}
         </>
@@ -79,7 +81,8 @@ export function ReturnableLinesEditor({
           {line.remainingQuantity} {line.uomCode}
           {line.conversionFactor !== 1 && (
             <div className="sr-lines-table__equivalence">
-              = {line.remainingQuantityInBaseUom} {line.baseUomCode}
+              = <ZHNumberValue precision="baseQuantity" value={line.remainingQuantityInBaseUom} align="start" />{" "}
+              {line.baseUomCode}
             </div>
           )}
         </>

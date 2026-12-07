@@ -11,7 +11,7 @@ namespace ERP.Application.Modules.Inventory.Costing;
 /// </summary>
 public sealed record PendingInventoryCostDto(Guid ObligationId, Guid InvoiceId, string? InvoiceNumber,
     DateOnly? IssueDate, Guid InvoiceLineId, Guid ProductId, string? ItemSku, string? ItemName,
-    Guid WarehouseId, string? WarehouseName, decimal PendingQuantity, decimal? ProvisionalUnitCost, string Status);
+    Guid WarehouseId, string? WarehouseName, ExactDecimal PendingQuantity, decimal? ProvisionalUnitCost, string Status);
 public sealed record GetPendingInventoryCostsQuery : IRequest<Result<IReadOnlyList<PendingInventoryCostDto>>>, ICompanyScopedRequest;
 
 public sealed class GetPendingInventoryCostsHandler(IInventoryCostLedger ledger, ICurrentTenant tenant, ICurrentCompany company)

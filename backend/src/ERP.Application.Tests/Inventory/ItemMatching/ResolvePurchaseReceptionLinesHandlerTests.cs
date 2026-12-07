@@ -588,7 +588,7 @@ public sealed class ResolvePurchaseReceptionLinesHandlerTests
         f.Items.Verify(i => i.BarcodeExistsAsync(It.Is<string>(c => c.StartsWith("INT-")), TenantId, CompanyId, It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    // ── FASE 5 PURCHASE-UX — unidad de medida duplicada entre presentaciones ─────────────────
+    // ── OV-OBS-03 — unicidad por unidad + factor (antes: una presentación por unidad) ─────────
 
     /// <summary>Caso real DINADEC: código 8433, SIXPACK X6 con la misma UoM que la unidad base.</summary>
     private static ResolvePurchaseReceptionLinesCommand SixPackCommand(Fixture f, string presentationUom) =>
@@ -607,22 +607,15 @@ public sealed class ResolvePurchaseReceptionLinesHandlerTests
         );
 
     [Fact]
-    public async Task Presentation_with_same_uom_as_base_unit_is_rejected_before_transaction()
+    public async Task Presentation_with_same_uom_as_base_unit_and_another_factor_is_valid()
     {
+        // Unidad x1 y SIXPACK X6 comparten UoM con distinto factor: presentaciones distintas.
         var f = new Fixture();
 
-        var errors = await RejectedAsync(f, SixPackCommand(f, "19"));
+        var result = await f.Build().Handle(SixPackCommand(f, "19"), CancellationToken.None);
 
-        errors.Should().ContainSingle(e =>
-            e.NewItemKey == "n1"
-            && e.Message.Contains("SIXPACK X6")
-            && e.Message.Contains("misma unidad de medida que la unidad base")
-            && e.Message.Contains("Paquete o Caja")
-        );
-        f.UnitOfWork.Verify(
-            u => u.ExecuteInTransactionAsync(It.IsAny<Func<CancellationToken, Task>>(), It.IsAny<CancellationToken>()),
-            Times.Never
-        );
+        result.Value!.Errors.Should().BeEmpty();
+        result.Value.Applied.Should().BeTrue();
     }
 
     [Fact]
@@ -637,10 +630,10 @@ public sealed class ResolvePurchaseReceptionLinesHandlerTests
     }
 
     [Theory]
-    [InlineData("uq_item_packaging_uom", "misma unidad de medida", "Otro proceso")]
-    [InlineData("uq_items_tenant_company_sku", "Otro proceso", "misma unidad de medida")]
-    [InlineData("uq_item_variant_barcode_tenant_company_code", "Otro proceso", "misma unidad de medida")]
-    [InlineData("uq_item_supplier_codes_tenant_company_supplier_code", "Otro proceso", "misma unidad de medida")]
+    [InlineData("uq_item_packaging_uom_base_quantity", "misma unidad y la misma equivalencia", "Otro proceso")]
+    [InlineData("uq_items_tenant_company_sku", "Otro proceso", "misma equivalencia")]
+    [InlineData("uq_item_variant_barcode_tenant_company_code", "Otro proceso", "misma equivalencia")]
+    [InlineData("uq_item_supplier_codes_tenant_company_supplier_code", "Otro proceso", "misma equivalencia")]
     public async Task Unique_violation_message_depends_on_the_constraint(
         string constraint,
         string expected,

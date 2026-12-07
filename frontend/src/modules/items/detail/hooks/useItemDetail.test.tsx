@@ -47,6 +47,7 @@ const baseItem: ItemDetailDto = {
     purchaseVatName: null,
     exciseTaxCode: null,
     exciseTaxName: null,
+    irbpnrCode: null,
   },
   saleConfig: {
     isForSale: true,

@@ -14,9 +14,20 @@ vi.mock("../../../../access/usePermissionsUi", () => ({ usePermissionsUi: () => 
 vi.mock("../hooks/useInventoryInvestigationPage", () => ({ useInventoryInvestigationPage: () => state.current }));
 
 vi.mock("../../../../hooks/usePrecisionPolicy", async () => {
-  const { resolvePrecisionDecimals } = await import("../../../../lib/config/precisionPolicy.config");
+  const { resolvePrecisionDecimals, resolvePrecisionMinimumDecimals } = await import("../../../../lib/config/precisionPolicy.config");
+  const { formatSemanticDecimalDisplay } = await import("../../../../lib/sanitizers");
   const { TEST_PRECISION_POLICY } = await import("../../../../test/precisionPolicyFixture");
-  return { usePrecisionDecimals: (kind: Parameters<typeof resolvePrecisionDecimals>[1]) => resolvePrecisionDecimals(TEST_PRECISION_POLICY, kind) };
+  type Kind = Parameters<typeof resolvePrecisionDecimals>[1];
+  return {
+    usePrecisionDecimals: (kind: Kind) => resolvePrecisionDecimals(TEST_PRECISION_POLICY, kind),
+    usePrecisionMinimumDecimals: (kind: Kind) => resolvePrecisionMinimumDecimals(TEST_PRECISION_POLICY, kind),
+    usePrecisionFormatter: (kind: Kind) => (value: number | string) =>
+      formatSemanticDecimalDisplay(
+        value,
+        resolvePrecisionDecimals(TEST_PRECISION_POLICY, kind),
+        resolvePrecisionMinimumDecimals(TEST_PRECISION_POLICY, kind),
+      ),
+  };
 });
 // Real React markup + production CSS in Chromium; no API, credentials or database.
 const root = resolve(import.meta.dirname, "../../../../..");

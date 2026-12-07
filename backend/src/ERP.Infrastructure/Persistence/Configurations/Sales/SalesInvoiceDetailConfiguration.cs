@@ -1,3 +1,4 @@
+using ERP.Domain.Common;
 using ERP.Domain.Modules.Inventory.Entities;
 using ERP.Domain.Modules.Sales.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -51,7 +52,7 @@ public sealed class SalesInvoiceDetailConfiguration : IEntityTypeConfiguration<S
         builder
             .Property(x => x.QuantityInBaseUom)
             .HasColumnName("quantity_in_base_uom")
-            .HasColumnType("numeric(20,6)")
+            .HasColumnType(BaseUnitQuantity.ColumnType)
             .IsRequired();
 
         builder
@@ -72,7 +73,7 @@ public sealed class SalesInvoiceDetailConfiguration : IEntityTypeConfiguration<S
         builder
             .Property(x => x.DiscountAmount)
             .HasColumnName("discount_amount")
-            .HasColumnType("numeric(18,6)")
+            .HasColumnType(FiscalExactColumn.Type)
             .IsRequired();
 
         builder
@@ -88,7 +89,7 @@ public sealed class SalesInvoiceDetailConfiguration : IEntityTypeConfiguration<S
         builder
             .Property(x => x.VatAmount)
             .HasColumnName("vat_amount")
-            .HasColumnType("numeric(18,2)")
+            .HasColumnType(FiscalExactColumn.Type)
             .IsRequired();
         builder
             .Property(x => x.SnapshotVatName)

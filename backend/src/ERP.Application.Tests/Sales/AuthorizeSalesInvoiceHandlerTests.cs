@@ -155,7 +155,8 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
             vatCode: "10",
             uomCode: "UNIT"
         );
-        inv.ReplaceLines(new[] { line }, UserId);
+        line.ApplyTaxes(line.VatCode, 0m, null, line.IceCode, 0m, null);
+        inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
 
         var payment = SalesInvoicePayment.Create(
             inv.Id,
@@ -288,7 +289,8 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
         Mock<IEmissionPointRepository>? emissionPointRepoOverride = null,
         Mock<IEstablishmentRepository>? establishmentRepoOverride = null,
         Mock<IDocumentSequenceRepository>? sequenceRepoOverride = null,
-        Mock<ISalesInvoiceEmissionStrategyResolver>? strategyResolverOverride = null
+        Mock<ISalesInvoiceEmissionStrategyResolver>? strategyResolverOverride = null,
+        decimal settlementTolerance = PrecisionPolicyTestDouble.DefaultSettlementTolerance
     )
     {
         var preferences = new Mock<IOperationalPreferencesResolver>();
@@ -303,6 +305,18 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
         var tax = new Mock<ISriTaxResolver>();
         tax.Setup(t => t.GetVatRateWithNameAsync("10", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new TaxRateResult(15m, "IVA 15%"));
+        // ADR-053: la emisión resuelve la configuración vigente del catálogo para cada impuesto de
+        // la línea (IRBPNR específico 5001: 0.02 por unidad base).
+        tax.Setup(t => t.GetIrbpnrCatalogEntryAsync("5001", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                new SriTaxCatalogEntry(
+                    "5001",
+                    "IRBPNR",
+                    null,
+                    0.02m,
+                    ERP.Domain.Modules.SriCatalogs.Enums.SriTaxCalculationType.Specific
+                )
+            );
 
         var stockRepo = new Mock<IStockRepository>();
         stockRepo
@@ -459,7 +473,7 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
             branch.Object,
             user.Object,
             preferences.Object,
-            PrecisionPolicyTestDouble.Mock(),
+            PrecisionPolicyTestDouble.Mock(settlementTolerance),
             OperativeItemRepository()
         , OperativeWarehouseRepository());
 
@@ -492,6 +506,18 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
         var tax = new Mock<ISriTaxResolver>();
         tax.Setup(t => t.GetVatRateWithNameAsync("10", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new TaxRateResult(15m, "IVA 15%"));
+        // ADR-053: la emisión resuelve la configuración vigente del catálogo para cada impuesto de
+        // la línea (IRBPNR específico 5001: 0.02 por unidad base).
+        tax.Setup(t => t.GetIrbpnrCatalogEntryAsync("5001", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                new SriTaxCatalogEntry(
+                    "5001",
+                    "IRBPNR",
+                    null,
+                    0.02m,
+                    ERP.Domain.Modules.SriCatalogs.Enums.SriTaxCalculationType.Specific
+                )
+            );
 
         var stockRepo = new Mock<IStockRepository>();
         stockRepo
@@ -654,7 +680,8 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
             itemId: itemId,
             warehouseId: warehouseId
         );
-        inv.ReplaceLines(new[] { line }, UserId);
+        line.ApplyTaxes(line.VatCode, 0m, null, line.IceCode, 0m, null);
+        inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
 
         var payment = SalesInvoicePayment.Create(
             inv.Id,
@@ -710,7 +737,8 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
             conversionFactor: conversionFactor,
             baseUomCode: "UNIT"
         );
-        inv.ReplaceLines(new[] { line }, UserId);
+        line.ApplyTaxes(line.VatCode, 0m, null, line.IceCode, 0m, null);
+        inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
 
         var payment = SalesInvoicePayment.Create(
             inv.Id,
@@ -1123,6 +1151,49 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
         );
     }
 
+    /// <summary>
+    /// ADR-053 §20 — cuadre exacto con cualquier tolerancia configurada: la tolerancia de la empresa
+    /// es solo informativa; cobros + crédito deben igualar el total declarado y una diferencia nunca
+    /// autoriza, congela totales ni crea CxC.
+    /// </summary>
+    [Theory]
+    [InlineData("0.00", "-0.02")] [InlineData("0.00", "-0.01")] [InlineData("0.00", "0")] [InlineData("0.00", "0.01")] [InlineData("0.00", "0.02")]
+    [InlineData("0.01", "-0.02")] [InlineData("0.01", "-0.01")] [InlineData("0.01", "0")] [InlineData("0.01", "0.01")] [InlineData("0.01", "0.02")]
+    [InlineData("0.02", "-0.02")] [InlineData("0.02", "-0.01")] [InlineData("0.02", "0")] [InlineData("0.02", "0.01")] [InlineData("0.02", "0.02")]
+    public async Task Authorize_exige_cuadre_exacto_con_cualquier_tolerancia_configurada(string tolerance, string difference)
+    {
+        var today = new DateOnly(2026, 7, 13);
+        var inv = CreateDraftInvoice(issueDate: today, emissionType: EmissionType.Physical);
+        var paid = ExpectedGrandTotal(100m) + decimal.Parse(difference, System.Globalization.CultureInfo.InvariantCulture);
+        inv.ReplacePayments(
+            [SalesInvoicePayment.Create(inv.Id, TenantId, PaymentMethodId, "01", "Efectivo", paid)],
+            UserId
+        );
+        var (handler, _, receivableRepo) = BuildHandler(
+            inv,
+            today,
+            out _,
+            settlementTolerance: decimal.Parse(tolerance, System.Globalization.CultureInfo.InvariantCulture)
+        );
+
+        var act = () => handler.Handle(new AuthorizeSalesInvoiceCommand(inv.Id), CancellationToken.None);
+
+        if (difference == "0")
+        {
+            (await act()).IsSuccess.Should().BeTrue();
+            inv.Status.Should().Be(Domain.Modules.Sales.Enums.SalesInvoiceStatus.Authorized);
+            return;
+        }
+        await act.Should().ThrowAsync<ERP.Domain.Exceptions.DomainRuleViolationException>().WithMessage("*no coincide con el total*");
+        inv.Status.Should().Be(Domain.Modules.Sales.Enums.SalesInvoiceStatus.Draft);
+        inv.AuthorizedGrandTotal.Should().BeNull("una autorización rechazada no congela totales");
+        inv.Lines.Should().OnlyContain(l => !l.IsFrozen);
+        receivableRepo.Verify(
+            r => r.AddAsync(It.IsAny<Domain.Modules.Sales.Entities.SalesReceivable>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
     [Fact]
     public async Task Rejects_future_issue_date()
     {
@@ -1174,23 +1245,17 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
         var today = new DateOnly(2026, 7, 13);
         var inv = CreateDraftInvoice(issueDate: today, emissionType: EmissionType.Physical);
         var line = inv.Lines.Single();
-        line.ReplaceTaxes([
-            SalesInvoiceDetailTax.Create(
-                line.Id,
-                TenantId,
-                "5",
-                "5001",
-                "IRBPNR",
-                0.1m,
-                ERP.Domain.Modules.SriCatalogs.Enums.SriTaxCalculationType.Specific,
-                line.TaxableBase,
-                2m,
-                SalesTaxSource.Calculated
-            ),
-        ]);
+        line.ApplyIrbpnr(
+            "5001",
+            "IRBPNR",
+            ERP.Domain.Modules.SriCatalogs.Enums.SriTaxCalculationType.Specific,
+            0.02m
+        );
         var cash = inv.Payments.Single();
+        // La emisión resuelve el catálogo vigente (IVA 15 %, IRBPNR 0.02 por unidad) y recalcula el
+        // documento: total = ExpectedGrandTotal(100) + 1 × 0.02.
         inv.ReplacePayments(
-            [SalesInvoicePayment.Create(inv.Id, TenantId, cash.PaymentMethodId, cash.PaymentMethodCode, cash.PaymentMethodName, cash.Amount + 2m)],
+            [SalesInvoicePayment.Create(inv.Id, TenantId, cash.PaymentMethodId, cash.PaymentMethodCode, cash.PaymentMethodName, ExpectedGrandTotal(100m) + 0.02m)],
             UserId
         );
 
@@ -1215,6 +1280,7 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
 
         result.IsSuccess.Should().BeTrue(result.Error);
         inv.Status.Should().Be(Domain.Modules.Sales.Enums.SalesInvoiceStatus.Authorized);
+        line.IrbpnrAmount.Should().Be(0.02m);
     }
 
     [Fact]
@@ -2135,7 +2201,8 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
             vatCode: "10",
             uomCode: "UNIT"
         );
-        inv.ReplaceLines(new[] { line }, UserId);
+        line.ApplyTaxes(line.VatCode, 0m, null, line.IceCode, 0m, null);
+        inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
 
         return inv;
     }
@@ -3269,7 +3336,7 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
             .ReturnsAsync((Guid id, Guid tenantId, CancellationToken ct) =>
             {
                 var item = ERP.Domain.Modules.Items.Entities.Item.Create(tenantId, "OPERATIVE", "Product", "Product", Guid.NewGuid(), "UNIT",
-                    ERP.Domain.Modules.Items.ValueObjects.ItemTaxConfig.Create("10", "10", null),
+                    ERP.Domain.Modules.Items.ValueObjects.ItemTaxConfig.Create("10", "10"),
                     ERP.Domain.Modules.Items.ValueObjects.ItemSaleConfig.Create(),
                     ERP.Domain.Modules.Items.ValueObjects.ItemStockConfig.Create(stockControlEnabled: itemControl), UserId, companyId: itemCompany ?? CompanyId, nature: nature);
                 typeof(ERP.Domain.Modules.Items.Entities.Item).GetProperty("Id")!.SetValue(item, id);

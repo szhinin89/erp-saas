@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { SalesInvoiceDetailsSection } from "./SalesInvoiceDetailsSection";
 import type { SalesLineFormValues } from "../schemas/salesInvoiceSchema";
 import type { WarehouseDto } from "../../inventory/facades/warehouseLookupFacade";
+import { fakeServerLine } from "../test/fakeSalesCalculation";
 
 // SALES-RETAIL-READY-01-FIX06 — jerarquía visual de la línea ya agregada a la factura: producto,
 // cantidad, total línea (dato más fuerte del bloque derecho), stock/bodega, precio facturado,
@@ -35,7 +36,7 @@ function baseLine(overrides: Partial<SalesLineFormValues> = {}): SalesLineFormVa
     _name: "CLUB 850CC RB CAJA X12",
     _pvp: 26,
     _cost: 24.3041,
-    _stockQty: 5,
+    _stockQty: "5",
     _stockWarehouse: "Bodega Principal",
     _participatesInInventory: true,
     ...overrides,
@@ -81,6 +82,7 @@ function renderSection(
         selectedWarehouseId="wh-1"
         onWarehouseChange={vi.fn()}
         vatRates={{ "10": 15 }}
+        calculatedLines={(lines).map(fakeServerLine)}
       />
     </MemoryRouter>,
   );
@@ -131,7 +133,8 @@ describe("SalesInvoiceDetailsSection — ficha de línea de venta retail (FIX06)
       container.querySelectorAll(".sf-product__stock-label"),
     ).map((el) => el.textContent);
     expect(labels).toEqual([]);
-    expect(screen.getByText("5")).not.toBeNull();
+    // ADR-053 §21 — existencia exacta con la semántica baseQuantity.
+    expect(container.querySelector(".sf-product__stock-qty")?.textContent).toBe("5.0000 UDS");
   });
 
   it("muestra el enlace Ver stock global cuando el ítem controla inventario", () => {
@@ -147,11 +150,11 @@ describe("SalesInvoiceDetailsSection — ficha de línea de venta retail (FIX06)
   // ícono decorativo "assignment" que antes competía visualmente con la cantidad. Ningún dato se
   // perdió — solo se reordenó el markup existente.
   it("agrupa cantidad, unidad y badge de stock en un solo resumen, sin el ícono decorativo", () => {
-    const { container } = renderSection([baseLine({ _stockQty: 5 })]);
+    const { container } = renderSection([baseLine({ _stockQty: "5" })]);
     const summary = container.querySelector(".sf-product__stock-summary");
     expect(summary).not.toBeNull();
     expect(summary?.querySelector(".sf-product__stock-qty")?.textContent).toBe(
-      "5 UDS",
+      "5.0000 UDS",
     );
     expect(summary?.textContent).toContain("Stock bajo");
     expect(container.querySelector(".sf-product__stock-icon")).toBeNull();
@@ -250,6 +253,9 @@ describe("SalesInvoiceDetailsSection — ficha de línea de venta retail (FIX06)
           selectedWarehouseId="wh-1"
           onWarehouseChange={vi.fn()}
           vatRates={{ "10": 15, "0": 0 }}
+          calculatedLines={([
+            baseLine({ discountPct: 10, unitPrice: 100, quantity: 1, vatCode: "0" }),
+          ]).map(fakeServerLine)}
         />
       </MemoryRouter>,
     );
@@ -279,6 +285,9 @@ describe("SalesInvoiceDetailsSection — ficha de línea de venta retail (FIX06)
           selectedWarehouseId="wh-1"
           onWarehouseChange={vi.fn()}
           vatRates={{ "10": 15, "0": 0 }}
+          calculatedLines={([
+            baseLine({ unitPrice: 15, quantity: 2, discountPct: 0, vatCode: "0" }),
+          ]).map(fakeServerLine)}
         />
       </MemoryRouter>,
     );
@@ -307,6 +316,7 @@ describe("SalesInvoiceDetailsSection — ficha de línea de venta retail (FIX06)
           selectedWarehouseId="wh-1"
           onWarehouseChange={vi.fn()}
           vatRates={{ "10": 15 }}
+          calculatedLines={([baseLine({ quantity: 2, unitPrice: 26 })]).map(fakeServerLine)}
         />
       </MemoryRouter>,
     );
@@ -317,7 +327,7 @@ describe("SalesInvoiceDetailsSection — ficha de línea de venta retail (FIX06)
   });
 
   it("la advertencia de stock sigue funcionando cuando la cantidad supera el disponible", () => {
-    renderSection([baseLine({ quantity: 10, _stockQty: 5, _participatesInInventory: true })]);
+    renderSection([baseLine({ quantity: 10, _stockQty: "5", _participatesInInventory: true })]);
     expect(screen.getByText(/cantidad excede stock/i)).not.toBeNull();
     expect(screen.getByText(/Disponible:.*Solicitado:/i)).not.toBeNull();
   });

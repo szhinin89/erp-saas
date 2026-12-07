@@ -39,7 +39,12 @@ public sealed record AccountingPostingPayload(
     decimal? PendingBalance = null,
     IReadOnlyList<AccountingPostingDestination>? Destinations = null,
     IReadOnlyDictionary<string, Guid>? References = null,
-    decimal? RecognizedCostTarget = null
+    decimal? RecognizedCostTarget = null,
+    // ADR-054 — solo Purchases/PurchaseReturn: parte de TotalIce/TotalIrbpnr (importes fiscales
+    // completos) que ya sale del inventario dentro de HistoricalCostTotal. El hecho contabiliza como
+    // impuesto aparte únicamente la diferencia. Opcionales: un payload anterior se lee sin cambios.
+    decimal? CapitalizedIce = null,
+    decimal? CapitalizedIrbpnr = null
 )
 {
     public const int CurrentVersion = 2;

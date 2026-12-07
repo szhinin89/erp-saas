@@ -1,3 +1,4 @@
+using ERP.Domain.Common;
 using ERP.Domain.Modules.Sales.Entities;
 using ERP.Domain.Modules.Sales.Enums;
 
@@ -17,12 +18,11 @@ public interface ISalesReturnRepository
     );
 
     /// <summary>
-    /// Suma la cantidad ya devuelta contra una línea de factura, considerando exclusivamente
-    /// devoluciones en estado <c>Authorized</c> (excluye <c>Draft</c>/<c>Cancelled</c>) — usada
-    /// por Application para calcular el remanente devolvible antes de autorizar una nueva
-    /// devolución.
+    /// ADR-053 §15 — importes ya devueltos contra una línea de factura (cantidad, descuento, base e
+    /// impuestos por código y tarifa), sumando exclusivamente devoluciones <c>Authorized</c> (excluye
+    /// <c>Draft</c>/<c>Cancelled</c>). Saldo pendiente = importes de la línea original − este valor.
     /// </summary>
-    Task<decimal> GetReturnedQuantityByInvoiceDetailAsync(
+    Task<FiscalLineBalance> GetReturnedBalanceByInvoiceDetailAsync(
         Guid tenantId,
         Guid invoiceDetailId,
         CancellationToken ct = default

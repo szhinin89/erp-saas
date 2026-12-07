@@ -12,6 +12,8 @@ export function remainingToCollect(
   ctx: SalesPageContext,
   excludePaymentMethodId: string,
 ): number {
+  // Sin importes oficiales vigentes (ADR-053) no hay saldo que precargar.
+  if (ctx.summary.total === null) return 0;
   const factor = 10 ** getPrecisionPolicy().moneyDecimals;
   const othersTotal = ctx
     .paymentsForAdditionalMethod(excludePaymentMethodId)

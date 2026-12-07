@@ -11,7 +11,7 @@ namespace ERP.Domain.Common;
 /// </summary>
 /// <param name="LineNumber">Ordinal único dentro del documento; desempata el reparto determinista.</param>
 /// <param name="Quantity">Cantidad de la línea, en la escala <c>QuantityDecimals</c> de la política.</param>
-/// <param name="QuantityInBaseUom">Unidades base de la línea (regla existente de presentaciones); base de los impuestos específicos.</param>
+/// <param name="QuantityInBaseUom">Unidades base exactas de la línea (<see cref="BaseUnitQuantity"/>, cantidad × factor); base de los impuestos específicos.</param>
 /// <param name="UnitPrice">Precio unitario neto, en la escala <c>SalesUnitPriceDecimals</c> de la política.</param>
 /// <param name="DiscountPct">Descuento de línea (0..100), en la escala <c>PercentageDecimals</c> de la política.</param>
 /// <param name="Vat">IVA de la línea (obligatorio: los documentos no generan impuestos, los consumen del ítem).</param>

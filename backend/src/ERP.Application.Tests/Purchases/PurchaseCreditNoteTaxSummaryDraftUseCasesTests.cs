@@ -70,7 +70,7 @@ public sealed class PurchaseCreditNoteTaxSummaryDraftUseCasesTests
         );
         invoice.ReplaceLines(new[] { line }, UserId);
         line.ApplyTaxes(vatCode, vatRate, "IVA 15%", null, 0m, null);
-        invoice.Confirm(UserId);
+        invoice.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(invoice));
 
         var payable = AccountsPayable.CreateFromOrigin(
             TenantId,
@@ -302,7 +302,7 @@ public sealed class PurchaseCreditNoteTaxSummaryDraftUseCasesTests
             ),
         ]);
         line.ApplyTaxes(vatCode, vatRate, "IVA 15%", null, 0m, null);
-        invoice.Confirm(UserId);
+        invoice.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(invoice));
 
         var payable = AccountsPayable.CreateFromOrigin(
             TenantId,
@@ -465,7 +465,7 @@ public sealed class PurchaseCreditNoteTaxSummaryDraftUseCasesTests
             ),
         ]);
         line.ApplyTaxes("10", 15m, "IVA 15%", "3023", 10m, "ICE 10%");
-        invoice.Confirm(UserId);
+        invoice.Confirm(UserId, PurchaseConfirmationTestScope.AllLineItems(invoice));
 
         var payable = AccountsPayable.CreateFromOrigin(
             TenantId,

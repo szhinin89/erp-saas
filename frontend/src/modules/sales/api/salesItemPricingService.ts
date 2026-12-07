@@ -19,6 +19,10 @@ export interface SalesItemPricingDto {
   discountDescription: string | null;
   /** SALES-PRICING-UX-TRACEABILITY-07C: null = ninguna lista aplicó (PVP). */
   priceListId: string | null;
+  /** ADR-053 §21 — presentación consultada (null = unidad base). */
+  packagingLevelId: string | null;
+  /** ADR-053 §21 — precio unitario de la presentación, calculado por el servidor: el precio de la línea. */
+  presentationUnitPrice: number;
 }
 
 export const salesItemPricingService = {
@@ -26,8 +30,11 @@ export const salesItemPricingService = {
    * venta (o undefined si aún no hay uno) — Sales solo lo informa, nunca decide qué lista de
    * precios corresponde; eso lo resuelve IPricingResolver en el backend (Customer →
    * CompanyDefault → PVP). */
-  get: (itemId: string, customerId?: string) =>
+  get: (itemId: string, customerId?: string, packagingLevelId?: string | null) =>
     apiGet<SalesItemPricingDto>(`${BASE}/items/${itemId}/pricing`, {
-      params: customerId ? { customerId } : undefined,
+      params: {
+        ...(customerId ? { customerId } : {}),
+        ...(packagingLevelId ? { packagingLevelId } : {}),
+      },
     }),
 };

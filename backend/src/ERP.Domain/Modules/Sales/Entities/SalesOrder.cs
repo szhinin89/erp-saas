@@ -61,10 +61,10 @@ public sealed class SalesOrder : AuditableEntity, ITenantScopedEntity, ICompanyO
     private readonly List<SalesOrderLine> _lines = new();
     public IReadOnlyList<SalesOrderLine> Lines => _lines.OrderBy(l => l.SortOrder).ToList();
 
-    /// <summary>Total con impuestos (referencial); siempre derivado de las líneas.</summary>
-    public decimal TotalAmount => _lines.Sum(l => l.TaxInclusiveTotal);
+    /// <summary>Total con impuestos (referencial): total declarado de la proyección de sus líneas.</summary>
+    public decimal TotalAmount => Totals.TotalAmount;
 
-    /// <summary>Desglose de los valores registrados en las líneas.</summary>
+    /// <summary>Desglose declarado de las líneas exactas registradas (ADR-053 §20).</summary>
     public SalesOrderTotals Totals => SalesOrderTotals.From(Lines.Select(l => l.Amounts));
 
     private SalesOrder() { }

@@ -61,13 +61,13 @@ public sealed class ElectronicInvoicePipelineIntegrationTests
                     Quantity: 2m,
                     UnitPrice: 10m,
                     Discount: 0m,
-                    Subtotal: 20m,
+                    PriceTotalWithoutTax: 20m,
                     Taxes: [new ElectronicDocumentDetailTax("VAT", "2", 20m, 15m, 3m)]
                 ),
             ],
             TaxSummary: [new ElectronicDocumentTaxSummary("VAT", "2", 20m, 3m)],
             Totals: new ElectronicDocumentTotals(
-                Subtotal: 20m,
+                TotalWithoutTaxes: 20m,
                 TotalDiscount: 0m,
                 TotalTax: 3m,
                 GrandTotal: 23m,

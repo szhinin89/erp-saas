@@ -1,5 +1,6 @@
+import Decimal from "decimal.js";
 import { z } from "zod";
-import { formatMoney, roundToDecimals } from "../../../lib/sanitizers";
+import { formatMoney } from "../../../lib/sanitizers";
 
 // ── Draft (crear/editar) ────────────────────────────────────────────────
 // Espejo de CreateSalesReturnDraftValidator/UpdateSalesReturnDraftValidator
@@ -45,29 +46,25 @@ export const refundAllocationSchema = z.object({
 
 export type RefundAllocationFormValues = z.infer<typeof refundAllocationSchema>;
 
-// ACCOUNTING-10 — igualdad EXACTA a precisión monetaria, sin tolerancia: espejo de
-// SalesReturn.Authorize() (FiscalPrecision.TaxAmount = 2, MidpointRounding.AwayFromZero).
-const REFUND_SETTLEMENT_DECIMALS = 2;
-
-// ZH-DESIGN-SYSTEM-PRECISION-04G — `moneyDecimals` solo decide la REPRESENTACIÓN de los montos del
-// mensaje (caller: usePrecisionDecimals("money")); la comparación de la regla no depende de ella.
 export function buildAuthorizeSalesReturnSchema(grandTotal: number, moneyDecimals: number) {
   return z
     .object({
       refundAllocations: z
-        .array(refundAllocationSchema)
+        .array(refundAllocationSchema.extend({
+          amount: refundAllocationSchema.shape.amount.refine(
+            value => new Decimal(value).decimalPlaces() <= moneyDecimals,
+            "El importe debe ser representable en la precisión monetaria.",
+          ),
+        }))
         .min(1, "Debe indicar al menos una asignación de reembolso."),
     })
     .superRefine((data, ctx) => {
-      const sum = data.refundAllocations.reduce((acc, a) => acc + (a.amount || 0), 0);
-      if (
-        roundToDecimals(sum, REFUND_SETTLEMENT_DECIMALS) !==
-        roundToDecimals(grandTotal, REFUND_SETTLEMENT_DECIMALS)
-      ) {
+      const sum = data.refundAllocations.reduce((acc, a) => acc.plus(a.amount || 0), new Decimal(0));
+      if (!sum.equals(grandTotal)) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["refundAllocations"],
-          message: `El total de las asignaciones (${formatMoney(sum, moneyDecimals)}) no coincide con el total devuelto (${formatMoney(grandTotal, moneyDecimals)}).`,
+          message: `El total de las asignaciones (${formatMoney(sum.toNumber(), moneyDecimals)}) no coincide con el total devuelto (${formatMoney(grandTotal, moneyDecimals)}).`,
         });
       }
     });

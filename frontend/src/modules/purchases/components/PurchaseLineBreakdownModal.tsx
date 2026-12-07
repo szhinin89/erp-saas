@@ -111,8 +111,9 @@ export function PurchaseLineBreakdownModal({ source, lines, supplierId, warehous
   const patch = (index: number, update: Partial<Line>) => setValue("components", components.map((l, i) => {
     if (i !== index) return l;
     const next = { ...l, ...update };
+    // ADR-053 §21 — la cantidad base la deriva el servidor (cantidad × factor exacto).
     return { ...next, unitPrice: next.quantity > 0 ? roundToDecimals(next.xmlAllocation!.subtotal / next.quantity, policy.purchaseUnitPriceDecimals) : 0,
-      quantityInBaseUom: roundToDecimals(next.quantity * (next.conversionFactor ?? 1), policy.quantityDecimals) };
+      quantityInBaseUom: undefined };
   }), { shouldDirty: true, shouldValidate: true });
   /** Commit only after a real edit, same as the other line editors. The accessible name includes the product. */
   const decimal = (label: string, product: string, value: number, commit: (n: number) => void,
@@ -135,7 +136,7 @@ export function PurchaseLineBreakdownModal({ source, lines, supplierId, warehous
     return {
     _key: key, itemId, description, quantity, unitPrice: 0, discountPct: 0,
     vatCode: xml.vatCode, iceCode: xml.iceCode, context, ...presentation,
-    quantityInBaseUom: roundToDecimals(quantity * (presentation.conversionFactor ?? 1), policy.quantityDecimals),
+    quantityInBaseUom: undefined,
     warehouseId: context.participatesInInventory ? source.warehouseId : null,
     purchaseReceptionLineId: source.purchaseReceptionLineId, xmlSource: xml,
     xmlAllocation: emptyXmlAllocation(xml),

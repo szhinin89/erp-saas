@@ -177,6 +177,8 @@ function buildCtx(overrides: Partial<SalesPageContext> = {}): SalesPageContext {
       taxBreakdown: [],
     },
     grandTotal: 0,
+    totalWithoutTaxes: 0,
+    taxSummary: [],
     totalDiscount: 0,
     taxBreakdown: [],
     isElectronic: true,

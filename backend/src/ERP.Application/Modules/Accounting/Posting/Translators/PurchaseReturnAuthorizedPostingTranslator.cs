@@ -35,7 +35,9 @@ public sealed class PurchaseReturnAuthorizedPostingTranslator(
                 e.CostVarianceTotal,
                 e.HistoricalCostTotal,
                 e.PurchaseInvoiceId,
-                e.SupplierCreditId
+                e.SupplierCreditId,
+                e.CapitalizedIceTotal,
+                e.CapitalizedIrbpnrTotal
             ),
             ct
         );
@@ -66,7 +68,9 @@ public static class PurchaseReturnPosting
         decimal costVarianceTotal,
         decimal historicalCostTotal,
         Guid purchaseInvoiceId,
-        Guid? supplierCreditId
+        Guid? supplierCreditId,
+        decimal capitalizedIceTotal = 0m,
+        decimal capitalizedIrbpnrTotal = 0m
     )
     {
         var references = new Dictionary<string, Guid> { ["PurchaseInvoiceId"] = purchaseInvoiceId };
@@ -94,7 +98,9 @@ public static class PurchaseReturnPosting
                 CostVarianceDebitAmount: Math.Max(costVarianceTotal, 0m),
                 CostVarianceCreditAmount: Math.Max(-costVarianceTotal, 0m),
                 HistoricalCostTotal: historicalCostTotal,
-                References: references
+                References: references,
+                CapitalizedIce: capitalizedIceTotal,
+                CapitalizedIrbpnr: capitalizedIrbpnrTotal
             )
         );
     }

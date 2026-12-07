@@ -50,7 +50,7 @@ public sealed class SalesOrderTests
         new(code, rateCode, $"Impuesto {code}", rate, SriTaxCalculationType.Percentage, taxableBase, amount);
 
     private static SalesOrderLineAmounts Amounts(decimal taxableBase, decimal vat, decimal discount = 0m) =>
-        new(discount, taxableBase, taxableBase + vat, [Tax("2", taxableBase, vat)]);
+        new(discount, taxableBase, taxableBase + vat, [Tax("2", taxableBase, vat)], 3m);
 
     private static SalesOrderLineData Line(
         decimal quantity = 3m,
@@ -80,8 +80,7 @@ public sealed class SalesOrderTests
             null,
             null,
             null,
-            null,
-            QuantityDecimals: 4
+            null
         );
 
     private static SalesOrder NewOrder(params SalesOrderLineData[] lines) =>
@@ -116,12 +115,13 @@ public sealed class SalesOrderTests
             6m,
             54m,
             71.31m,
-            [Tax("3", 54m, 8m, "3023"), Tax("2", 54m, 9.3m), Tax("5", 54m, 0.01m, "5001")]
+            [Tax("3", 54m, 8m, "3023"), Tax("2", 54m, 9.3m), Tax("5", 54m, 0.01m, "5001")],
+            3m
         );
         var order = NewOrder(
             Line(amounts: withSpecial),
             Line(amounts: Amounts(10m, 1.5m)),
-            Line(amounts: new(0m, 5m, 5m, [Tax("2", 5m, 0m, "0", 0m)]))
+            Line(amounts: new(0m, 5m, 5m, [Tax("2", 5m, 0m, "0", 0m)], 3m))
         );
 
         order.Lines[0].Taxes.Select(t => t.TaxCode).Should().Equal("2", "3", "5");
@@ -146,7 +146,7 @@ public sealed class SalesOrderTests
     [Fact]
     public void Editar_sustituye_los_impuestos_de_la_linea_conservando_su_identidad()
     {
-        var order = NewOrder(Line(amounts: new(0m, 60m, 74m, [Tax("2", 60m, 9m), Tax("3", 60m, 5m)])));
+        var order = NewOrder(Line(amounts: new(0m, 60m, 74m, [Tax("2", 60m, 9m), Tax("3", 60m, 5m)], 3m)));
         var id = order.Lines[0].Id;
         var vatId = order.Lines[0].Taxes[0].Id;
         order.ClearDomainEvents();
@@ -168,9 +168,9 @@ public sealed class SalesOrderTests
         foreach (
             var amounts in new SalesOrderLineAmounts[]
             {
-                new(0m, 60m, 60m, []),
-                new(0m, 60m, 59m, [Tax("2", 60m, 9m)]),
-                new(0m, 60m, 78m, [Tax("2", 60m, 9m), Tax("2", 60m, 9m)]),
+                new(0m, 60m, 60m, [], 3m),
+                new(0m, 60m, 59m, [Tax("2", 60m, 9m)], 3m),
+                new(0m, 60m, 78m, [Tax("2", 60m, 9m), Tax("2", 60m, 9m)], 3m),
             }
         )
             FluentActions

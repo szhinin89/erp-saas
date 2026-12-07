@@ -68,6 +68,20 @@ public sealed class CompanyPrecisionPolicyConfiguration
                     )
                 );
                 t.HasCheckConstraint(
+                    "ck_company_precision_policy_sales_exact_capacity",
+                    PrecisionPolicyDefinitions.CombinedLimitCheckSql(
+                        PrecisionPolicyDefinitions.SalesExactCapacity,
+                        key =>
+                            key switch
+                            {
+                                PrecisionPolicyDefinitions.SalesUnitPriceDecimals => "sales_unit_price_decimals",
+                                PrecisionPolicyDefinitions.QuantityDecimals => "quantity_decimals",
+                                PrecisionPolicyDefinitions.PercentageDecimals => "percentage_decimals",
+                                _ => throw new InvalidOperationException($"Sin columna para '{key}'."),
+                            }
+                    )
+                );
+                t.HasCheckConstraint(
                     "ck_company_precision_policy_settlement_tolerance",
                     PrecisionPolicyDefinitions.CheckSql(
                         "settlement_tolerance_amount",

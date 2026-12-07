@@ -1,4 +1,5 @@
 import { apiGet, apiPost, apiPut } from "../../../lib/apiEnvelope";
+import type { DecimalText } from "../../../../lib/sanitizers";
 import type { InvoiceItemSearchResultDto } from "../../api/invoiceItemSearchService";
 import type { SalesItemPricingDto } from "../../api/salesItemPricingService";
 
@@ -68,13 +69,26 @@ export interface SalesOrderStockLineDto {
   status: "Available" | "NotTracked" | "Unavailable";
   quantity: number | null;
   uomCode: string | null;
-  baseQuantity: number | null;
+  baseQuantity: DecimalText | null;
   baseUomCode: string | null;
 }
 
 export type SalesOrderStatus = "Draft" | "Cancelled";
 
-/** Impuesto de una línea: «2» IVA, «3» ICE, «5» IRBPNR. Lo calcula el servidor. */
+/**
+ * Impuesto exacto de una línea («2» IVA, «3» ICE, «5» IRBPNR), calculado por el servidor: base e
+ * importe como texto decimal (`ExactDecimal`, ADR-053 §20).
+ */
+export interface SalesLineTaxDto {
+  taxCode: string;
+  taxRateCode: string;
+  taxName: string;
+  rate: number | null;
+  taxableBase: DecimalText;
+  taxAmount: DecimalText;
+}
+
+/** Impuesto declarado del documento por código y tarifa (totales monetarios). */
 export interface SalesOrderTaxDto {
   taxCode: string;
   taxRateCode: string;
@@ -94,10 +108,12 @@ export interface SalesOrderTotalsDto {
 }
 
 export interface SalesOrderCalculatedLineDto {
-  discountAmount: number;
-  taxableBase: number;
-  taxInclusiveTotal: number;
-  taxes: SalesOrderTaxDto[];
+  discountAmount: DecimalText;
+  taxableBase: DecimalText;
+  taxInclusiveTotal: DecimalText;
+  taxes: SalesLineTaxDto[];
+  /** ADR-053 §21 — unidades base exactas de la línea, calculadas por el servidor. */
+  quantityInBaseUom: DecimalText;
 }
 
 export interface SalesOrderCalculationDto {
@@ -124,13 +140,13 @@ export interface SalesOrderLineDto {
   baseUomCode: string;
   conversionFactor: number;
   quantity: number;
-  quantityInBaseUom: number;
+  quantityInBaseUom: DecimalText;
   unitPrice: number;
   discountPct: number;
-  discountAmount: number;
-  taxableBase: number;
-  taxInclusiveTotal: number;
-  taxes: SalesOrderTaxDto[];
+  discountAmount: DecimalText;
+  taxableBase: DecimalText;
+  taxInclusiveTotal: DecimalText;
+  taxes: SalesLineTaxDto[];
   vatCode: string;
   listPrice: number | null;
   priceListName: string | null;
@@ -310,8 +326,13 @@ export const salesOrderService = {
     return found.map((item) => ({ ...item, averageCost: null }));
   },
 
-  itemPricing: (itemId: string, customerId?: string) =>
+  /** ADR-053 §21 — `presentationUnitPrice` es el precio de la presentación indicada (servidor). */
+  itemPricing: (itemId: string, customerId?: string, packagingLevelId?: string | null, sourceUnitPrice?: number, sourcePackagingLevelId?: string | null) =>
     apiGet<SalesItemPricingDto>(`${BASE}/items/${itemId}/pricing`, {
-      params: customerId ? { customerId } : undefined,
+      params: {
+        ...(customerId ? { customerId } : {}),
+        ...(packagingLevelId ? { packagingLevelId } : {}),
+        ...(sourceUnitPrice != null ? { sourceUnitPrice, sourcePackagingLevelId: sourcePackagingLevelId ?? undefined } : {}),
+      },
     }),
 };

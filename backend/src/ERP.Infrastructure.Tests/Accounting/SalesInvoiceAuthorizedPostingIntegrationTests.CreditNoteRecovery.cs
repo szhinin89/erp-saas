@@ -27,11 +27,10 @@ public sealed partial class SalesInvoiceAuthorizedPostingIntegrationTests
         Guid returnId;
         await using (var seed = A9Context())
         {
-            var invoice = await seed.SalesInvoices.Include(i => i.Lines).SingleAsync(i => i.Id == invoiceId);
+            var invoice = await seed.SalesInvoices.Include(i => i.Lines).ThenInclude(l => l.Taxes).SingleAsync(i => i.Id == invoiceId);
             var salesReturn = SalesReturn.CreateDraft(_tenantId, _companyId, invoiceId,
                 _customerId, "DEV-RECOVERY-001", "Recovery regression", _createdBy);
-            salesReturn.AddLine(SalesReturnDetail.Create(salesReturn.Id, _tenantId,
-                invoice.Lines.Single().Id, "Servicio A9", 1m, 10m, 0m, "0", 0m, "UNIT"), _createdBy);
+            salesReturn.AddLine(SalesTestReturnLines.Return(salesReturn.Id, _tenantId, invoice.Lines.Single(), 1m), _createdBy);
             salesReturn.AddRefundAllocation(SalesReturnRefundAllocation.Create(salesReturn.Id,
                 _tenantId, SalesReturnRefundMethod.Cash, 10m), _createdBy);
             salesReturn.Authorize(_createdBy);

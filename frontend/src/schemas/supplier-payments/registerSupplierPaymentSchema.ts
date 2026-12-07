@@ -1,3 +1,4 @@
+import Decimal from "decimal.js";
 import { z } from "zod";
 import { formatMoney } from "../../lib/sanitizers";
 
@@ -34,8 +35,6 @@ export const supplierPaymentApplicationLineSchema = z.object({
     .positive("El monto debe ser mayor a cero."),
 });
 
-// ZH-DESIGN-SYSTEM-PRECISION-05 — `moneyDecimals` solo decide la REPRESENTACIÓN de las sumas del
-// mensaje (caller: usePrecisionDecimals("money")); la tolerancia de la regla no cambia.
 // ZH-SUPPLIER-PAYMENT-UNAPPLIED-ADVANCE-02C — `allowWithoutPayable` es un GETTER (no un valor): el
 // resolver se construye al montar, antes de que cargue la política de empresa; leerla en cada
 // validación evita capturar un valor viejo. Sin getter ⇒ false (fail-closed; el backend la aplica).
@@ -49,11 +48,21 @@ export function buildRegisterSupplierPaymentSchema(
       paymentDate: z.string().min(1, "La fecha es obligatoria."),
       receiptNumber: z.string().max(30, "Máximo 30 caracteres.").optional().nullable(),
       methodLines: z
-        .array(supplierPaymentMethodLineSchema)
+        .array(supplierPaymentMethodLineSchema.extend({
+          amount: supplierPaymentMethodLineSchema.shape.amount.refine(
+            value => new Decimal(value).decimalPlaces() <= moneyDecimals,
+            "El importe debe ser representable en la precisión monetaria.",
+          ),
+        }))
         .min(1, "Debe agregar al menos un medio de pago."),
       // 02C — cero cuotas solo si la empresa lo permite (payables.allow_supplier_payment_without_payable);
       // ver superRefine.
-      applicationLines: z.array(supplierPaymentApplicationLineSchema),
+      applicationLines: z.array(supplierPaymentApplicationLineSchema.extend({
+        amountApplied: supplierPaymentApplicationLineSchema.shape.amountApplied.refine(
+          value => new Decimal(value).decimalPlaces() <= moneyDecimals,
+          "El importe debe ser representable en la precisión monetaria.",
+        ),
+      })),
     })
     .superRefine((data, ctx) => {
       if (data.applicationLines.length === 0 && !(options.allowWithoutPayable?.() ?? false)) {

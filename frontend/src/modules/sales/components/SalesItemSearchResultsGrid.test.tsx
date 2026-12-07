@@ -25,7 +25,7 @@ function makeResult(
     uomAbbrev: "CAJA",
     participatesInInventory: true,
     warehouseName: "Matriz",
-    availableStock: 5,
+    availableStock: "5",
     averageCost: 18.5,
     salePriceWithoutTax: 24.3,
     finalSalePrice: 27.95,
@@ -171,7 +171,7 @@ describe("SalesItemSearchResultsGrid", () => {
   });
 
   it("stock bajo (≤5) sigue visible junto a la cantidad, sin mezclarse con el nombre", () => {
-    const { container } = renderGrid([makeResult({ availableStock: 2 })]);
+    const { container } = renderGrid([makeResult({ availableStock: "2" })]);
     expect(screen.getByText(/stock bajo/i)).not.toBeNull();
     const stockCell = container.querySelector(".sf-result__col-stock");
     expect(stockCell?.textContent).toMatch(/stock bajo/i);
@@ -179,7 +179,7 @@ describe("SalesItemSearchResultsGrid", () => {
   });
 
   it("sin stock (0) muestra el badge correspondiente y la cantidad real, nunca un guion", () => {
-    const { container } = renderGrid([makeResult({ availableStock: 0 })]);
+    const { container } = renderGrid([makeResult({ availableStock: "0" })]);
     expect(screen.getByText(/sin stock/i)).not.toBeNull();
     expect(container.querySelector(".sf-result__stock-qty")?.textContent).toBe(
       "0.0000 CAJA",

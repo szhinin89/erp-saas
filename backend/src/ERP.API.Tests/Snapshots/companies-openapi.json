@@ -1146,6 +1146,126 @@
           "erp.companies.update"
         ]
       }
+    },
+    "/api/v1/companies/profile/special-tax-responsibilities": {
+      "get": {
+        "description": "Una entrada por impuesto especial (ICE \u00223\u0022, IRBPNR \u00225\u0022). Sin configuraci\u00F3n expl\u00EDcita la empresa no\r\nes responsable: la venta no aplica ese impuesto aunque el producto lo tenga configurado (ADR-032).\n\n**Autorizaci\u00F3n:** requiere JWT Bearer; permiso: \u0060erp.companies.view\u0060.",
+        "operationId": "CompanyProfile_GetSpecialTaxResponsibilities",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfIReadOnlyListOfCompanySpecialTaxResponsibilityDto"
+                }
+              }
+            },
+            "description": "Responsabilidades de la empresa."
+          },
+          "401": {
+            "description": "No autenticado: token ausente, inv\u00E1lido o vencido (rechazo del middleware JWT, sin cuerpo) o rechazo del caso de uso con envelope \u0060code\u0060 \u0060UNAUTHORIZED\u0060."
+          },
+          "403": {
+            "description": "Autorizaci\u00F3n denegada: pol\u00EDtica del endpoint (rechazo del middleware de autorizaci\u00F3n, sin cuerpo) o alcance de empresa/sucursal (envelope \u0060code\u0060 \u0060COMPANY_SCOPE_FORBIDDEN\u0060/\u0060BRANCH_SCOPE_FORBIDDEN\u0060)."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            },
+            "description": "Error interno no controlado (ExceptionMiddleware). Envelope con \u0060code\u0060 \u0060INTERNAL_ERROR\u0060."
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Obtiene la responsabilidad de la empresa activa de aplicar ICE e IRBPNR en sus ventas.",
+        "tags": [
+          "Companies"
+        ],
+        "x-required-permissions": [
+          "erp.companies.view"
+        ]
+      },
+      "put": {
+        "description": "Cada cambio queda en el registro de cambios de configuraci\u00F3n. Afecta solo a las operaciones nuevas;\r\nlos documentos emitidos conservan sus impuestos. Devuelve las responsabilidades resultantes.\n\n**Autorizaci\u00F3n:** requiere JWT Bearer; permiso: \u0060erp.companies.update\u0060.",
+        "operationId": "CompanyProfile_UpdateSpecialTaxResponsibilities",
+        "requestBody": {
+          "content": {
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCompanySpecialTaxResponsibilitiesCommand"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCompanySpecialTaxResponsibilitiesCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCompanySpecialTaxResponsibilitiesCommand"
+              }
+            }
+          },
+          "description": "Impuestos especiales y su nueva responsabilidad."
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfIReadOnlyListOfCompanySpecialTaxResponsibilityDto"
+                }
+              }
+            },
+            "description": "Responsabilidades actualizadas."
+          },
+          "401": {
+            "description": "No autenticado: token ausente, inv\u00E1lido o vencido (rechazo del middleware JWT, sin cuerpo) o rechazo del caso de uso con envelope \u0060code\u0060 \u0060UNAUTHORIZED\u0060."
+          },
+          "403": {
+            "description": "Autorizaci\u00F3n denegada: pol\u00EDtica del endpoint (rechazo del middleware de autorizaci\u00F3n, sin cuerpo) o alcance de empresa/sucursal (envelope \u0060code\u0060 \u0060COMPANY_SCOPE_FORBIDDEN\u0060/\u0060BRANCH_SCOPE_FORBIDDEN\u0060)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            },
+            "description": "Impuesto no admitido o repetido."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            },
+            "description": "Error interno no controlado (ExceptionMiddleware). Envelope con \u0060code\u0060 \u0060INTERNAL_ERROR\u0060."
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Actualiza la responsabilidad de la empresa activa de aplicar ICE y/o IRBPNR en sus ventas.",
+        "tags": [
+          "Companies"
+        ],
+        "x-required-permissions": [
+          "erp.companies.update"
+        ]
+      }
     }
   },
   "documentTags": [

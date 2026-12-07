@@ -1,7 +1,8 @@
 using ERP.Application.Common;
 using ERP.Application.Modules.Companies;
 using ERP.Application.Modules.Sales.DTOs;
-using ERP.Domain.Modules.Purchases;
+using ERP.Application.Modules.Sales.Services;
+using ERP.Domain.Common;
 using ERP.Domain.Modules.Sales.Entities;
 using ERP.Domain.Modules.Sales.Enums;
 using ERP.Domain.Modules.Sales.Interfaces;
@@ -297,37 +298,48 @@ internal static class SalesReturnInvoiceEligibility
         invoice.Status == SalesInvoiceStatus.Authorized;
 }
 
-// ── Shared remaining-quantity validation ───────────────────────────────
+// ── Shared pending-balance validation ──────────────────────────────────
 
 /// <summary>
-/// Única fuente de verdad del cálculo de remanente devolvible (cantidad original de la línea de
-/// factura − cantidad ya devuelta en <c>SalesReturn</c> <c>Authorized</c>). Consumida tanto por el
-/// chequeo preventivo al crear/editar el <c>Draft</c> (<see cref="SalesReturnLineBuilder"/>) como
-/// por la revalidación autoritativa bajo lock en <c>AuthorizeSalesReturnHandler</c> — ambos
-/// chequeos son intencionales (UX temprana vs. consistencia real bajo concurrencia), pero el
-/// cálculo y el mensaje de error no deben duplicarse.
+/// Única fuente de verdad de "cuánto queda por devolver" de una línea de factura (ADR-053 §15): lo
+/// ya devuelto = devoluciones <c>Authorized</c> (vía
+/// <c>ISalesReturnRepository.GetReturnedBalanceByInvoiceDetailAsync</c>) + las líneas previas del
+/// mismo documento sobre esa línea original. Consumida por el chequeo preventivo al crear/editar el
+/// <c>Draft</c> (<see cref="SalesReturnLineBuilder"/>) y por la revalidación autoritativa bajo lock en
+/// <c>AuthorizeSalesReturnHandler</c>; el cálculo y el mensaje no se duplican.
 /// </summary>
-internal static class SalesReturnRemainingQuantityGuard
+internal static class SalesReturnPendingBalanceGuard
 {
-    public static async Task<string?> ValidateAsync(
+    public static async Task<(FiscalLineBalance AlreadyReturned, string? Error)> LoadAsync(
         ISalesReturnRepository returnRepo,
         Guid tenantId,
         SalesInvoiceDetail originalLine,
+        FiscalLineBalance sameDocument,
         decimal requestedQuantity,
         CancellationToken ct
     )
     {
-        var alreadyReturned = await returnRepo.GetReturnedQuantityByInvoiceDetailAsync(
-            tenantId,
-            originalLine.Id,
-            ct
-        );
-        var remaining = originalLine.Quantity - alreadyReturned;
+        var alreadyReturned = (
+            await returnRepo.GetReturnedBalanceByInvoiceDetailAsync(tenantId, originalLine.Id, ct)
+        ).Plus(sameDocument);
+        var remaining = originalLine.Quantity - alreadyReturned.Quantity;
         if (requestedQuantity > remaining)
-            return $"Línea '{originalLine.Description}': la cantidad solicitada ({requestedQuantity}) "
-                + $"excede el remanente devolvible ({remaining}).";
-        return null;
+            return (
+                alreadyReturned,
+                $"Línea '{originalLine.Description}': la cantidad solicitada ({requestedQuantity}) "
+                    + $"excede el remanente devolvible ({remaining})."
+            );
+        return (alreadyReturned, null);
     }
+
+    /// <summary>Importes ya asignados en este documento a la misma línea original.</summary>
+    public static FiscalLineBalance SameDocument(
+        IEnumerable<SalesReturnDetail> lines,
+        Guid originalInvoiceDetailId
+    ) =>
+        lines
+            .Where(l => l.OriginalInvoiceDetailId == originalInvoiceDetailId)
+            .Aggregate(FiscalLineBalance.None, (sum, l) => sum.Plus(l.FiscalBalance));
 }
 
 // ── Shared line-building helper ────────────────────────────────────────
@@ -336,11 +348,10 @@ file static class SalesReturnLineBuilder
 {
     /// <summary>
     /// Valida y construye las líneas de una devolución contra la factura origen: cada línea debe
-    /// pertenecer a esa factura y su cantidad no puede exceder el remanente devolvible (cantidad
-    /// original − cantidad ya devuelta en <c>SalesReturn</c> <c>Authorized</c>, calculado vía
-    /// <c>ISalesReturnRepository.GetReturnedQuantityByInvoiceDetailAsync</c>). El snapshot fiscal
-    /// (precio, descuento, VAT/ICE) se hereda tal cual de la línea de factura original — nunca se
-    /// resuelve de nuevo contra el ítem vigente.
+    /// pertenecer a esa factura y su cantidad no puede exceder el remanente devolvible
+    /// (<see cref="SalesReturnPendingBalanceGuard"/>). Snapshot e importes salen de la línea de
+    /// factura original y de su saldo pendiente (<see cref="SalesReturnDetail.Create"/>, ADR-053
+    /// §15) — nunca se resuelven de nuevo contra el ítem vigente.
     /// </summary>
     public static async Task<LinesBuildResult> BuildAsync(
         List<SalesReturnLineInput> inputs,
@@ -363,80 +374,38 @@ file static class SalesReturnLineBuilder
                         "La línea indicada no pertenece a la factura seleccionada."
                     )
                 );
+            if (
+                SalesLineCommercialRules.QuantityScaleError(
+                    originalLine.Description,
+                    input.Quantity,
+                    quantityDecimals
+                ) is { } scaleError
+            )
+                return new(null!, Result<SalesReturnDto>.ValidationFailure(scaleError));
 
-            var remainingError = await SalesReturnRemainingQuantityGuard.ValidateAsync(
+            var (alreadyReturned, error) = await SalesReturnPendingBalanceGuard.LoadAsync(
                 returnRepo,
                 tenantId,
                 originalLine,
+                SalesReturnPendingBalanceGuard.SameDocument(lines, originalLine.Id),
                 input.Quantity,
                 ct
             );
-            if (remainingError is not null)
-                return new(null!, Result<SalesReturnDto>.ValidationFailure(remainingError));
-
-            // TAX-LINE-SSOT-ICE-IRBPNR-01 (ADR-032 §3.3, Subfase 5D-3) — fracción de cantidad sobre
-            // la línea original, misma base que ya usa PurchaseReturn (5D-1). Nunca se consulta la
-            // configuración tributaria actual del ítem ni la última compra — todo sale del snapshot
-            // fiscal ya congelado en originalLine (SalesInvoiceDetail.Taxes).
-            var fraction = input.Quantity / originalLine.Quantity;
-            decimal? iceExactAmount = null;
-            if (
-                originalLine.IceCalculationType
-                == Domain.Modules.SriCatalogs.Enums.SriTaxCalculationType.Specific
-            )
-                iceExactAmount = Round2(fraction * originalLine.IceAmount);
+            if (error is not null)
+                return new(null!, Result<SalesReturnDto>.ValidationFailure(error));
 
             // SALES-PRESENTATIONS-02: la devolución mantiene SIEMPRE la misma presentación de la
-            // venta original (PackagingLevelId/ConversionFactor/BaseUomCode heredados tal cual) —
-            // no se expone forma de devolver en una presentación distinta a la vendida.
-            var line = SalesReturnDetail.Create(
-                returnId,
-                tenantId,
-                originalLine.Id,
-                originalLine.Description,
-                input.Quantity,
-                originalLine.UnitPrice,
-                originalLine.DiscountPct,
-                originalLine.VatCode,
-                originalLine.VatRate,
-                originalLine.UomCode,
-                originalLine.ItemId,
-                originalLine.WarehouseId,
-                originalLine.SnapshotSku,
-                originalLine.SnapshotItemName,
-                originalLine.IceCode,
-                originalLine.IceRate,
-                originalLine.PackagingLevelId,
-                originalLine.ConversionFactor,
-                originalLine.BaseUomCode,
-                originalLine.IceCalculationType,
-                iceExactAmount,
-                quantityDecimals
+            // venta original (heredada por SalesReturnDetail.Create).
+            lines.Add(
+                SalesReturnDetail.Create(
+                    returnId,
+                    tenantId,
+                    originalLine,
+                    invoice.DeclaredBalance(originalLine),
+                    alreadyReturned,
+                    input.Quantity
+                )
             );
-
-            // IRBPNR no tiene campo escalar legacy — vive únicamente en Taxes, prorrateado por la
-            // misma fracción de cantidad. Sin fila si la línea original no tenía IRBPNR (nunca se
-            // genera IRBPNR falso).
-            if (!string.IsNullOrWhiteSpace(originalLine.IrbpnrCode))
-            {
-                var irbpnrTax = originalLine.Taxes.First(t =>
-                    t.TaxCode == SriTaxCategoryCodes.Irbpnr
-                );
-                line.ReplaceTaxes([
-                    ERP.Domain.Modules.Sales.Entities.SalesReturnDetailTax.Create(
-                        line.Id,
-                        tenantId,
-                        SriTaxCategoryCodes.Irbpnr,
-                        irbpnrTax.TaxRateCode,
-                        irbpnrTax.TaxName,
-                        irbpnrTax.Rate,
-                        irbpnrTax.CalculationType,
-                        Round2(fraction * originalLine.IrbpnrAmount)
-                    ),
-                ]);
-            }
-
-            lines.Add(line);
         }
         return new(lines, null);
     }
@@ -445,7 +414,4 @@ file static class SalesReturnLineBuilder
         List<SalesReturnDetail> Lines,
         Result<SalesReturnDto>? Error
     );
-
-    private static decimal Round2(decimal value) =>
-        Math.Round(value, Domain.Common.FiscalPrecision.TaxAmount, MidpointRounding.AwayFromZero);
 }

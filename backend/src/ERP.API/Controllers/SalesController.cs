@@ -309,6 +309,26 @@ public sealed class SalesController : ControllerBase
         this.ToOkOrBadRequest(await _mediator.Send(new GetSalesRuntimeContextQuery(), ct));
 
     /// <summary>
+    /// Calcula importes e impuestos de las líneas de una factura en edición (ADR-053).
+    /// </summary>
+    /// <remarks>
+    /// Mismas reglas que el guardado del borrador y el motor fiscal del documento completo. No guarda
+    /// nada ni consume numeración. Es la fuente de la previsualización de Facturación.
+    /// </remarks>
+    /// <param name="query">Cliente (opcional) y líneas en el orden del documento.</param>
+    /// <param name="ct">Token de cancelación de la solicitud.</param>
+    /// <response code="200">Importes por línea y totales del documento.</response>
+    /// <response code="422">Alguna línea no puede calcularse (ítem, precio, descuento, impuestos o precisión).</response>
+    [HttpPost("calculate")]
+    [Authorize(Policy = $"perm:{SalesPermissions.View}")]
+    [ProducesResponseType(typeof(ApiResponse<SalesOrderCalculationDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> Calculate(
+        [FromBody] CalculateSalesInvoiceQuery query,
+        CancellationToken ct
+    ) => this.ToOkOrBadRequest(await _mediator.Send(query, ct), "OK");
+
+    /// <summary>
     /// Busca ítems vendibles para agregarlos como línea de una factura, con su precio resuelto.
     /// </summary>
     /// <remarks>
@@ -356,6 +376,7 @@ public sealed class SalesController : ControllerBase
     /// </summary>
     /// <param name="itemId">Id del ítem.</param>
     /// <param name="customerId">Cliente opcional para resolver su lista de precios; sin él se usa la lista por defecto de la empresa.</param>
+    /// <param name="packagingLevelId">Presentación de la línea (opcional; sin ella, unidad base): su precio llega en <c>presentationUnitPrice</c> (ADR-053 §21).</param>
     /// <response code="200">Precio, impuestos y descuento máximo del ítem.</response>
     /// <response code="404">El ítem no existe.</response>
     /// <response code="422">El ítem está inactivo o no está habilitado para venta, o no se pudo resolver su precio.</response>
@@ -367,10 +388,11 @@ public sealed class SalesController : ControllerBase
     public async Task<IActionResult> GetItemPricing(
         Guid itemId,
         [FromQuery] Guid? customerId,
+        [FromQuery] Guid? packagingLevelId,
         CancellationToken ct
     ) =>
         this.ToOkOrBadRequest(
-            await _mediator.Send(new GetSalesItemPricingQuery(itemId, customerId), ct)
+            await _mediator.Send(new GetSalesItemPricingQuery(itemId, customerId, packagingLevelId), ct)
         );
 
     /// <summary>

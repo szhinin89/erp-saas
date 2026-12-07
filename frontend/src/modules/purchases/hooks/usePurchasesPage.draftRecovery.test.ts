@@ -23,6 +23,9 @@ import { usePermissionsUi } from "../../../access/usePermissionsUi";
 
 vi.mock("../api/purchaseService", () => ({
   purchaseService: {
+    // ADR-053 §21 — doble de la vista previa de líneas del servidor.
+    previewLines: vi.fn(async (inputs: import("../api/purchaseService").PurchaseLinePreviewInput[]) =>
+      (await import("../test/fakePurchaseLinePreview")).fakePreviewLines(inputs)),
     list: vi.fn(),
     getById: vi.fn(),
     getByAccessKey: vi.fn(),
@@ -151,7 +154,7 @@ function xmlSource(overrides: Partial<PurchaseDraftLineDto> = {}): PurchaseDraft
     uomCode: "UNIT",
     baseUomCode: "UNIT",
     conversionFactor: 1,
-    quantityInBaseUom: 2,
+    quantityInBaseUom: "2",
     taxes: [{ taxCode: "2", taxRateCode: "4", tarifa: 15, taxableBase: 20, taxAmount: 3 }],
     additionalFields: [{ name: "Lote", value: "L-01", sortOrder: 1 }],
     ...overrides,
@@ -258,9 +261,9 @@ beforeEach(() => {
     participatesInInventory: false,
     packagingLevels: [],
     supplierCode: null,
-    currentStock: 0,
-    availableStock: 0,
-    reservedStock: 0,
+    currentStock: "0",
+    availableStock: "0",
+    reservedStock: "0",
     averageCost: 0,
     lastPurchaseCost: 0,
     pvp: 0,
@@ -498,7 +501,8 @@ describe("PURCHASE-DRAFT-RECOVERY D1 — match aprendido después de guardar", (
     expect(line.itemId).toBe("item-1");
     expect(line.packagingLevelId).toBe("pkg-caja");
     expect(line.conversionFactor).toBe(12);
-    expect(line.quantityInBaseUom).toBe(24);
+    // ADR-053 §21 — la cantidad base la deriva el servidor (vista previa), no el cliente.
+    expect(line.quantityInBaseUom).toBeUndefined();
     expect(result.current.pendingProductSources).toHaveLength(0);
     await waitFor(() => expect(result.current.hasUnsavedChanges).toBe(true));
   });
@@ -790,7 +794,7 @@ describe("FASE 5 PURCHASE-UX — presentación de origen XML persistida", () => 
     uomCode: "UNIT",
     baseUomCode: "UNIT",
     conversionFactor: 1,
-    quantityInBaseUom: 11,
+    quantityInBaseUom: "11",
     xmlOriginPackagingLevelId: "six-6",
     xmlOriginFactor: 6,
     xmlSource: xmlSource({
@@ -855,7 +859,7 @@ describe("FASE 5 PURCHASE-UX — presentación de origen XML persistida", () => 
     expect(line.packagingLevelId).toBe("unit-1");
     expect(line.quantity).toBe(11);
     expect(line.unitPrice).toBe(4);
-    expect(line.quantityInBaseUom).toBe(11);
+    expect(line.quantityInBaseUom).toBe("11");
     expect(purchaseService.update).not.toHaveBeenCalled();
   });
 });

@@ -1,3 +1,5 @@
+using ERP.Application.Common;
+
 namespace ERP.Application.Modules.Sales.DTOs;
 
 /// <summary>
@@ -22,7 +24,7 @@ public sealed record ReturnableLineDto(
     decimal IceRate,
     Guid? PackagingLevelId,
     decimal ConversionFactor,
-    decimal OriginalQuantityInBaseUom,
-    decimal RemainingQuantityInBaseUom,
+    ExactDecimal OriginalQuantityInBaseUom,
+    ExactDecimal RemainingQuantityInBaseUom,
     string BaseUomCode
 );

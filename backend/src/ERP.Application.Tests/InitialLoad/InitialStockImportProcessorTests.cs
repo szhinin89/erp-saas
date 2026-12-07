@@ -71,7 +71,7 @@ public sealed class InitialStockImportProcessorTests
     private static Item BuildItem(string sku, bool availableOnPos = true, bool tracksLot = false,
         bool tracksSeries = false, bool allowDecimalQty = false, ItemNature nature = ItemNature.Product) =>
         Item.Create(TenantId, sku, "Producto " + sku, "Descripción " + sku, Guid.NewGuid(), "19",
-            ItemTaxConfig.Create(null, null, null),
+            ItemTaxConfig.Create(null, null),
             ItemSaleConfig.Create(true, null, false, availableOnPos, false, false, false),
             ItemStockConfig.Create(true, tracksLot, tracksSeries, allowDecimalQty, false, null, null),
             Guid.NewGuid(), companyId: CompanyId, nature: nature);

@@ -6,9 +6,8 @@ namespace ERP.Application.Tests.TestSupport;
 
 /// <summary>
 /// COMPANY-PRECISION-POLICY-SSOT-01: doble de prueba compartido para
-/// <see cref="ICompanyPrecisionPolicyProvider"/>. El default de <see cref="SettlementToleranceAmount"/>
-/// (0.02m) preserva el comportamiento histórico de <c>SalesSettlementPolicy.Tolerance</c> para no
-/// alterar el resultado de tests de Authorize preexistentes que no son sobre precisión.
+/// <see cref="ICompanyPrecisionPolicyProvider"/>. La tolerancia de cuadre es solo un margen
+/// informativo de la pantalla (ADR-053 §20): ningún caso de uso la usa para autorizar.
 /// </summary>
 public static class PrecisionPolicyTestDouble
 {

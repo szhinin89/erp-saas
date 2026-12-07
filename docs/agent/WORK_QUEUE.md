@@ -25,13 +25,82 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
 
 ## B. Incidencias técnicas y deuda
 
-- SALES-PRICE-TAX-ROUNDING-CONSISTENCY-01 ([ADR-053](../decisions/ADR-053-sales-fiscal-calculation-engine.md),
-  arquitectura aprobada 2026-11-29; etapa 1 IMPLEMENTADA y aprobada, publicada en `2150c3596`; **CI #1261 FAILURE**
-  por `B-PREC-round-helper` (helper `RoundFiscal`), corregido localmente y pendiente de nuevo CI; abierto hasta
-  completar etapas y validación fiscal): etapas 2–9 (Facturación, Pedidos, Devoluciones, XML,
-  RIDE/Contabilidad, buscador/Pricing/frontend, validación fiscal oficial, documentación) **sin autorización**;
-  pendientes de decisión del propietario: liquidación de NC con precio derivado (§7), columnas de foto y datos
-  históricos (§8). Evidencia en [STATUS](../../STATUS.md).
+- SALES-PAYMENT-CONDITION-01 (pendiente obligatorio antes del cierre V1, registrado 2026-12-07; sin
+  implementación autorizada): revisar la restricción que impide facturar totalmente al contado a un
+  cliente con condición Crédito (en OV-07/07B/08 se usó Consumidor Final). Evidencia en [STATUS](../../STATUS.md).
+- SALES-RETURN-CONSUMER-FINAL-NC-01 (BUG, **bloqueante obligatorio antes de producción V1** por decisión
+  del propietario, registrado 2026-12-07; sin implementación autorizada). Alcance: (1) prevención
+  normativa antes de autorizar una devolución y (2) tratamiento de rechazos fiscales definitivos con
+  efectos internos ya aplicados. el SRI rechaza NC con receptor Consumidor Final (error 69; referencia del
+  propietario NAC-DGERCGC25-00000014, texto normativo por confirmar). El ERP no lo valida antes de
+  autorizar la devolución, aplica Kardex, reembolso, CxC y asientos antes del resultado del SRI y no
+  ofrece salida para una NC `Rejected` no corregible. Caso real: DEV-1cef7f35e2 (NC 001-001-000000003,
+  6.70) Authorized con efectos y NC rechazada; su regularización requiere decisión del propietario.
+  **Excepción fiscal NC-003 vigente:** el mayor incluye sus efectos internos (devoluciones 5.98, IVA 0.74,
+  ICE 0.20, IRBPNR 0.02, Caja −6.70, Inventario +4.07) que no respalda ningún comprobante autorizado; la
+  diferencia frente a la posición autorizada se mantiene hasta la regularización y no se ajusta por datos.
+  Definir también el proceso de devoluciones de ventas a Consumidor Final. Evidencia en [STATUS](../../STATUS.md).
+- RECEIVABLES-MULTI-COLLECTION-01 (mejora posterior, registrada 2026-12-07; sin implementación
+  autorizada): el backend admite cobros aplicados a varias facturas (`payment_application_lines`),
+  pero el formulario de cobro solo permite una factura por cobro. Incorporar una interfaz de cobro
+  conjunto reutilizando el motor financiero existente. La distribución automática entre cuotas
+  («Sin cuota específica») funciona y no es defecto. Evidencia OV-10 en [STATUS](../../STATUS.md).
+- Reembolso de devolución por defecto en efectivo (observación de UX, registrada 2026-12-07; sin
+  implementación autorizada): `AuthorizeSalesReturnModal` propone «Efectivo (Caja)» por el total también
+  en facturas con CxC pendiente; en OV-09 ambas NC se reembolsaron en efectivo en lugar de crédito a CxC.
+  Revisar el valor propuesto. Evidencia en [STATUS](../../STATUS.md).
+- Snapshot de costo de la línea de factura (revisión pendiente, registrado 2026-12-07; sin
+  implementación autorizada): `sales_invoice_details.total_cost_at_sale` difiere en centésimas de la
+  obligación de costo y del Kardex (Σ 46.334292 frente a 46.34); contabilidad, Kardex y devoluciones
+  usan la obligación. Revisar los consumidores del snapshot. Evidencia en [STATUS](../../STATUS.md).
+- ICE-CAPITALIZADO-TRAZABILIDAD (PENDING independiente, registrado 2026-12-07; sin implementación
+  autorizada): revisar la trazabilidad descriptiva y estructurada del ICE capitalizado en los
+  movimientos contables, desde documento/línea e impuesto origen hasta importe y movimiento
+  de Inventario. No equivale a un descuadre: OV-04 aprobado, Kardex = mayor 72.59. No reabre
+  Compras ni autoriza alterar fórmulas, datos históricos o asientos Posted. Relación con
+  [ADR-054](../decisions/ADR-054-purchase-non-recoverable-taxes-inventory-cost.md) y continuación
+  OV-05–12 en [STATUS](../../STATUS.md).
+
+- OV-OBS-11-CXC (revisión independiente obligatoria antes del cierre de V1; sin implementación
+  autorizada): `SalesReceivable.BalanceDue` conserva `OriginalAmount − PaidAmount` tras Cancel,
+  que vacía las cuotas. Revisar la semántica de saldo vigente y su exposición en listado/detalle
+  frente al contrato actual de [CxC](../architecture/receivables.md). Los consumidores operativos
+  revisados excluyen/rechazan anuladas; no implica deuda contable ni autoriza cambiar CxC en la
+  intervención de CxP/Compras. Estado en [STATUS](../../STATUS.md).
+
+- PURCHASES-SERVICE-LINES-POSTING-DEBT (DEBT, pendiente obligatorio para la conciliación integral de Compras V1
+  antes de producción; sin autorización de implementación): las líneas de servicio no distribuidas a productos se
+  contabilizan en Inventario (`CostSubtotal` de `InvoiceReceived` incluye todas las líneas) sin entrada de Kardex.
+  Requiere separar servicios capitalizables de gasto del período y su regla contable (cuentas `5.1.01.002` y
+  `5.1.01.003` existentes sin regla), con actualización de empresas ya inicializadas. Incluye la vista previa de una
+  línea origen de transporte XML distribuida (Service): muestra su costo de compra previo a la distribución
+  (`DistributedSourceAmount` no forma parte del contrato de la vista previa) mientras su costo congelado es 0; no afecta
+  al costo inventariable ni al Kardex. Origen:
+  [ADR-054](../decisions/ADR-054-purchase-non-recoverable-taxes-inventory-cost.md) §5.
+- ADR-054 (alcance operativo aprobado y publicado; OV-04 PASS, 2026-12-07): compras locales de mercaderías
+  por comercializadores, ICE/IRBPNR no recuperables capitalizados, IVA recuperable separado del costo; no
+  repetir ni reabrir Compras. **Requisitos obligatorios previos a producción V1, sin confirmación profesional
+  obtenida:** marco contable aplicable a cada empresa, tratamiento tributario del ICE para fabricantes e
+  importadores y base de retención de renta con ICE ([ADR-054 §3](../decisions/ADR-054-purchase-non-recoverable-taxes-inventory-cost.md)).
+  Supuestos especiales de §3 fuera del alcance aprobado. Evidencia en [STATUS](../../STATUS.md).
+- SALES-PRICE-TAX-ROUNDING-CONSISTENCY-01 ([ADR-053](../decisions/ADR-053-sales-fiscal-calculation-engine.md)):
+  **CIERRE TÉCNICO CONDICIONADO autorizado el 2026-12-07** (§23; D1–D5 decididas; código publicado en
+  `f18069277` y `892da328d`). No es autorización tributaria ni de producción. Se mantiene en la cola solo por
+  sus condiciones abiertas: (1) **confirmación tributaria definitiva de D3** (importes declarados, §20 (1)),
+  requisito obligatorio previo a producción V1; (2) **CI remoto de `892da328d` pendiente** (sin ejecución: la
+  rama de revisión no dispara `ci.yml`); (3) **D2 — ICE específico** excluido del alcance operativo, pendiente
+  funcional sujeto a autorización (base física por producto para cigarrillos y bebidas con azúcar); (4) riesgo
+  residual aceptado de D1 (80 líneas sin emisión electrónica). Limitaciones documentadas que se conservan:
+  retransmisión corregida de históricos rechazados y NC que liquide descuento histórico de 6 decimales.
+  Evidencia en [STATUS](../../STATUS.md).
+- RIDE-OBS-01 (observación RIDE, registrada 2026-12-07; sin implementación autorizada): identificación de
+  presentaciones comerciales, cajas y fracciones en el RIDE.
+- RIDE-OBS-02 (observación RIDE, registrada 2026-12-07; sin implementación autorizada): legibilidad y
+  verificación tributaria de formas y condiciones de pago en el RIDE.
+- RIDE-OBS-03 (observación RIDE, registrada 2026-12-07; sin implementación autorizada): mejoras visuales de
+  logo, espacios y presentación del RIDE.
+- RIDE-OBS-04 (observación RIDE, registrada 2026-12-07; sin implementación autorizada): tratamiento del
+  mensaje de formas de pago en el RIDE de notas de crédito.
 - Incidencia Redis #1171: intento 1 FAILURE, intento 2 SUCCESS sobre el mismo SHA, confirmados por API; causa pendiente de diagnóstico independiente. Detalle en [STATUS](../../STATUS.md).
 - Incidencias sin causa confirmada (PENDING de diagnóstico): `Test8_D` (`OriginFinalized`), intermitencia
   contractual OpenAPI y facturas 010–013 del 01/11 con error del SRI en Recepción de Pruebas. Registros en

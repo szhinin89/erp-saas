@@ -22,9 +22,16 @@ Código: `ERP.Domain/Modules/Purchases`, `ERP.Application/Modules/Purchases`, `E
   pertenencia de producto/bodega y trazabilidad de todas las líneas XML. Cambiar un producto ya
   vinculado en la compra no reescribe el aprendizaje del código del proveedor.
 - `OperationalCostBase` representa cantidad × precio menos descuento a precisión fiscal.
+  La fórmula vigente redondea esa base a 2 decimales; `CostsOf` suma costos asignados netos,
+  redondea el total a `FiscalPrecision.UnitCost` (6) y divide por la cantidad base exacta a
+  `UnitCostDecimals`. La vista previa reutiliza esas mismas funciones del dominio. Por ello,
+  sin costos adicionales, 25 × 2.1235 produce base 53.09 y costo unitario 2.1236; el criterio
+  de redondeo no fue modificado por ADR-053 §21.
   `TaxableBase` representa la base final conciliada. La confirmación conserva las clasificaciones
   y tarifas IVA/ICE/IRBPNR del XML y concilia cada grupo fiscal por separado. Los cambios operativos
   no recalculan ICE específico/mixto ni inventan bases físicas; sus importes siguen siendo fiscales.
+  Al recalcular y congelar costos, `CostsOf` recibe esa `TaxableBase` final (en recepción XML puede
+  diferir de la base operativa); el análisis del redondeo no altera la conciliación existente.
 - Los resúmenes de cabecera se verifican contra el detalle XML. Para impuestos porcentuales se
   verifica también base × tarifa con `FiscalPrecision.TaxAmount` y `AwayFromZero`. Un descuadre
   solo admite conciliación automática dentro del intervalo matemático de redondear los sumandos y
@@ -45,6 +52,10 @@ Código: `ERP.Domain/Modules/Purchases`, `ERP.Application/Modules/Purchases`, `E
 
 ### Bodega por línea y aplicación masiva
 
+Las operaciones de presentación, origen XML, cantidad y costo a registrar aplican únicamente la
+última respuesta de su línea, si las entradas siguen vigentes. Guardar y confirmar rechazan una
+operación pendiente; una respuesta atrasada no sobrescribe una edición posterior.
+
 La bodega pertenece a cada línea Product: una compra admite múltiples bodegas.
 El selector general aplica una bodega a las líneas actuales una sola vez mediante
 `applyGlobalWarehouse`, delegando en `updateLineWarehouse` para actualizar el contexto
@@ -55,7 +66,7 @@ su tratamiento sin inventario y sin exigencia de bodega.
 
 
 - Requiere un proveedor activo con configuración SRI y una condición de pago (cuotas ≥ 1). Desde una recepción solo una factura genera compra; la NC sigue su propio flujo.
-- Líneas: la bodega debe pertenecer a la sucursal de la compra; el Item debe ser de la empresa; la presentación debe pertenecer al Item y estar activa; el factor de conversión debe ser representable con `ConversionFactorDecimals`; los códigos IVA/ICE seleccionados manualmente deben estar activos en el catálogo SRI. Si el XML trae un impuesto que no está en el catálogo, se rechaza.
+- Líneas: la bodega debe pertenecer a la sucursal de la compra; el Item debe ser de la empresa; la presentación debe pertenecer al Item y estar activa; el factor de conversión es la cantidad base de la presentación, sin redondear, y la cantidad en unidad base es su producto exacto por la cantidad (ADR-053 §21); los códigos IVA/ICE seleccionados manualmente deben estar activos en el catálogo SRI. Si el XML trae un impuesto que no está en el catálogo, se rechaza.
 - El descuento exacto de una línea vinculada a recepción XML se compara contra el subtotal
   redondeado con `FiscalPrecision.TaxAmount` y `AwayFromZero`, no contra el producto de cantidad
   por precio sin redondear. El precio y descuento originales se conservan en el XML inmutable;
@@ -121,7 +132,7 @@ su tratamiento sin inventario y sin exigencia de bodega.
 - Guardar y confirmar exigen cuadre exacto de las asignaciones fiscales del grupo en subtotal bruto, descuento, base neta y total; además, por cada impuesto documental y código tributario, suma de bases e importes fiscales asignados igual al original, conservando tarifa y procedencia. Este cuadre documental del desglose no exige que cada producto, cantidad, presentación o precio operativo coincida con la línea XML. Se rechazan grupos incompletos, impuestos ajenos/duplicados, mezcla de promoción y componentes, y cruces de tenant/empresa/sucursal/proveedor/comprobante. Las cantidades operativas no se comparan con la cantidad comercial de la promoción.
 - Una línea que participa en una distribución de costos no puede desglosarse hasta editar o retirar la distribución.
 - Los componentes se guardan con la misma operación atómica del borrador y se reabren con sus asignaciones. Recalcular, distribuir costos o confirmar no recalcula sus impuestos; modificar el descuento global de un componente se bloquea y requiere reasignar explícitamente el grupo. Las líneas sin desglose aplican la regla única de edición operativa y conciliación fiscal de § 2.
-- La confirmación reutiliza los motores existentes: entrada por detalle Product, Kardex/promedio ponderado, una CxP y el hecho contable de la compra. Costo inventariable = base neta asignada + flete + otros costos; IVA, ICE e IRBPNR permanecen separados. Las devoluciones continúan referenciando el detalle operativo y prorrateando su snapshot asignado; no hay conciliación automática de NC promocionales.
+- La confirmación reutiliza los motores existentes: entrada por detalle Product, Kardex/promedio ponderado, una CxP y el hecho contable de la compra. Costo inventariable = base neta asignada + flete + otros costos + ICE e IRBPNR no recuperables de la línea si genera entrada de inventario ([ADR-054](../decisions/ADR-054-purchase-non-recoverable-taxes-inventory-cost.md)); el IVA (recuperable) permanece separado y los servicios no capitalizan impuestos. Las devoluciones continúan referenciando el detalle operativo y prorrateando su snapshot asignado; no hay conciliación automática de NC promocionales.
 - Precisión de las columnas nuevas: `xml_allocated_subtotal` es monto fiscal, `FiscalPrecision.TaxAmount`, `numeric(18,2)`; representa el subtotal documental asignado sin derivarlo de un precio redondeado. El descuento y las bases/importes tributarios reutilizan las columnas existentes y su precisión fiscal. Los identificadores de origen tributario tienen FK restrictiva e índice único por detalle + impuesto original. El modelo y la instalación se consolidan en la única baseline V1; no se aplican cambios a bases existentes en esta entrega.
 - Interfaz (mismo formulario de Compras, sin pantallas ni tablas paralelas): la acción «Desglosar» aparece solo en líneas XML cuyos impuestos traen su identificador de origen. El modal se titula «Desglosar productos · código XML» con un subtítulo breve, resume en una línea la descripción original, subtotal bruto, descuento, impuestos y total, y ubica el buscador de productos (resultados flotantes sobre el contenido, con SKU, nombre completo y presentación) sobre una tabla compacta: una fila por producto con presentación (o unidad base), cantidad, costo asignado (subtotal bruto) y acceso a sus impuestos. Descuento, bases e importes de cada impuesto original (IVA, ICE, IRBPNR) y flete/otros costos se asignan explícitamente en el detalle de la fila, abierto bajo demanda. Una única barra inferior muestra distribuido y pendiente/excedente, la conciliación por concepto (bajo demanda) y Cancelar/Aplicar; el motivo de bloqueo de «Aplicar» se consulta con el disclosure textual «Ver motivo», accesible por teclado y toque, sin depender de `title`. «Aplicar» exige al menos dos componentes, diferencia cero por concepto y por impuesto, y conservar flete y otros costos asignados del grupo.
 - Al aplicar, los componentes reemplazan la línea promocional en su misma posición como filas normales; sus totales e impuestos salen de la asignación, nunca de cantidad × precio. Producto, cantidad, precio y presentación operativos se pueden modificar mediante «Editar desglose» sobre el grupo completo; los campos de sus filas quedan protegidos frente a cambios aislados que rompan la asignación fiscal. Descuento, duplicación o eliminación de componentes se resuelven en ese mismo flujo existente. Esta protección del grupo no exige reproducir los valores operativos del XML. La bodega es operativa y sigue editable por fila. El formulario rechaza guardar un grupo descuadrado; borrador, recálculo, reapertura y confirmación usan el mismo payload.
@@ -136,12 +147,51 @@ El DS es la fuente unica de presentacion, apertura, accesibilidad, posicionamien
 
 ### Rentabilidad de línea
 
+- En Draft la fuente de cantidad y costo es la vista previa oficial vigente. En Confirmed y
+  Cancelled la presentación usa la cantidad base y los costos persistidos `LandedUnitCost` y
+  `TotalLineCost`, incluido el costo histórico cero, sin solicitar preview ni volver a capitalizar
+  impuestos con la regla actual. El margen conserva el PVP actual definido abajo. Equivalencias
+  usan el factor persistido y el costo total histórico; la frase informa el registro original.
+  Los avisos operativos de corregir costo/presentación y guardar no se aplican a esos históricos.
+  El rótulo completo «Costo unitario de compra» se distribuye dentro de su columna compacta con
+  el `ZHFieldLabel` y las reglas responsivas existentes.
+
+- El detalle `GET /purchases/{id}` distingue `PurchaseUnitCost` (costo de compra derivado por
+  el servidor) de `LandedUnitCost` y `TotalLineCost` (costo inventariable histórico persistido).
+  `PurchaseUnitCost` reutiliza `PurchaseInvoiceDetail.AcquisitionCosts(UnitCostDecimals)` sobre
+  componentes persistidos, sin consultar tarifas actuales ni mutar la línea. Su presentación usa
+  `unitCost`; Draft mantiene su preview e input existentes. En respuestas que no resuelven esa
+  precisión el campo es null: nunca se sustituye por `LandedUnitCost`.
+  **Precisión histórica:** el bloqueo de `CompanyPrecisionPolicy` impide el cambio oficial cuando
+  `IsLocked` o `HasRealOperationsAsync` detectan operaciones (compras Confirmed, Kardex, pagos o
+  asientos Posted, entre otras). No existe versión de precisión por documento y el bloqueo
+  persistido se establece al intentar cambiar la política; por sí solo no acredita la escala original
+  de todo histórico. Por ello el costo de compra se declara derivado a `UnitCostDecimals` efectivo,
+  no un valor unitario histórico congelado exacto. El margen sigue usando exclusivamente
+  `LandedUnitCost` persistido y PVP actual, independientemente de esa derivación.
+
 - Fórmula única `lib/margin.ts`: margen sobre PRECIO `(PVP − costo) / PVP` (misma que
   `ItemProfitabilityUseCases.CalcMargin` y el guard de confirmación); el recargo sobre costo
   (`calcMarkupPercent`) no se usa en Compras.
-- Bases homogéneas: costo = costo unitario a registrar en unidad base (neto de descuento, con
-  flete/gastos asignados, sin IVA ni ICE, como `LandedUnitCost`); PVP = `Item.BaseSalePrice` vía
-  `PricingResolver`, sin IVA y por unidad base. Nunca el precio por presentación.
+- Bases homogéneas: costo = costo inventariable en unidad base (neto de descuento, con flete/gastos
+  asignados y con el ICE/IRBPNR no recuperables de un ítem inventariable, sin IVA): el `LandedUnitCost` que
+  registrará la línea, calculado por el servidor (`InventoriableUnitCost` de la vista previa, ADR-054). El
+  campo editable de la línea es el «Costo unitario de compra» (`BaseUnitCost`, sin esos impuestos); PVP = `Item.BaseSalePrice` vía `PricingResolver`, sin IVA y por unidad base. Nunca el precio
+  por presentación.
+- Vista previa de línea (ADR-053 §21, `POST /api/v1/purchases/lines/preview`, `purchases.view`): el
+  formulario no convierte. El servidor aplica la acción de la línea (cambio de presentación, «Recalcular
+  desde XML», cantidad o costo a registrar), convierte con `BaseUnitQuantity`, calcula el costo con las
+  fórmulas de `PurchaseInvoiceDetail` (base de costo a centavos, como el registro) y decide la forma de
+  guardado (documento, presentación exacta o unidad base). El costo de compra y el inventariable (ADR-054)
+  salen de la misma función del dominio que el congelado (`PurchaseInvoiceDetail.InventoriableCostsOf`), con
+  la base y los impuestos que guardará la línea, resueltos por el servidor con las fuentes y validaciones del
+  guardado del borrador: línea del XML de Recepción (descuento declarado y base de su fila de IVA mientras
+  cantidad, precio y descuento no cambien; impuestos declarados validados contra el catálogo SRI), importes
+  asignados de un desglose XML, o ICE manual con su validación oficial (inexistente, inactivo, específico sin
+  XML o sin tarifa rechazan la línea con el mensaje del guardado). Una línea que no puede calcularse informa su
+  motivo sin afectar a las demás. La línea conserva la vista previa con la huella de su entrada: un
+  resultado de otro estado se ignora. Guardar y Confirmar calculan antes las líneas sin vista previa
+  vigente; el guardado envía la forma que decidió el servidor.
 - `marginState` del VM (`purchaseLinePresentation.ts`): `positive`/`zero`/`negative` a la escala
   visible del porcentaje; `noSalePrice` y `unavailable` muestran «Sin PVP»/«—», nunca un 0 % ficticio.
 - Avisos (slot comercial `readiness.warning`, mutuamente excluyentes, no bloqueantes, solo productos
@@ -298,6 +348,15 @@ de Confirmar no se incluye porque no cambió. Material Symbols no cargó: los ic
   proveedor en la línea XML. El rechazo conserva los datos, refresca el diagnóstico y evita repetir
   el mismo conflicto. No cambia validación, envío ni persistencia.
 - El diagnóstico asíncrono vigente también alimenta el pie y la habilitación de Resolver.
+- PVP de venta de los productos nuevos (ADR-053 §18): el PVP final ingresado en cada fila que crea producto se
+  cotiza en el servidor en una sola solicitud (`POST /api/v1/items/sale-price-quote`, con el IVA de venta y el ICE
+  de la fila, la configuración con la que se crea el producto); se envía como `BaseSalePrice` el precio sin impuestos cotizado y se muestra el PVP oficial y, si el
+  ingresado no es alcanzable con la precisión de precios, el aviso. El margen sugerido da el precio sin impuestos
+  (`lib/margin`) y el servidor el PVP final. Sin cotización vigente (calculando o error) no hay precio y Resolver
+  queda bloqueado. Un ICE del XML no operable en venta (`saleOperationalError` del catálogo, p. ej. específico por
+  cigarrillo) se conserva en la compra con su importe, no se configura como impuesto de venta del producto nuevo ni
+  entra en la cotización, y la fila lo indica. No se calcula ningún impuesto de venta en el cliente; los importes, impuestos y costos de la
+  factura de proveedor no cambian.
   Una fila seleccionada con códigos sin verificar o con conflictos no se cuenta como lista.
   Durante debounce/consulta se muestra «Verificando códigos» en su etiqueta compacta y se impide
   resolver el lote. Cambiar códigos invalida inmediatamente el diagnóstico anterior; solo una
@@ -380,6 +439,8 @@ sin bodega y no genera inventario; Product conserva la exigencia de bodega.
   - Tiene una NC o un crédito de devolución aplicados.
   - Existe cualquier salida de inventario posterior a la entrada original del mismo Item + Bodega, aunque esa salida se haya revertido (`CancellationSubsequentInventoryExit`). Las entradas posteriores solas no bloquean.
 - La comprobación y el reverso ocurren bajo los mismos advisory locks de inventario. Efectos: anula la retención emitida (si requiere anulación SRI, sigue el flujo de Retenciones), cancela la CxP, registra `PurchaseCancelled` por línea Product (`ParticipatesInInventory`, mismo criterio que Confirmar; un Service con bodega global no se revierte) con el importe exacto de su entrada original (`TotalCost`; identificación inequívoca o falla cerrada, ver [inventory.md](./inventory.md#4-valoración-promedio-ponderado)) y la fecha de la empresa y libera la recepción de origen.
+- El saldo pendiente vigente de la CxP anulada es cero, conservando sus cuotas e importes históricos
+  ([contrato de CxP](backend.md#cuentas-por-pagar--saldo-pendiente-vigente)).
 - Cancelar localmente una compra no anula ante el SRI la factura del proveedor. La política global de anulación SRI se resuelve por fecha de emisión desde `sri_annulment_policy_version`, con su fuente normativa (0 o varias versiones vigentes fallan cerrado). Solo se carga vía HasData + migraciones EF. La solicitud de anulación de la retención guarda el plazo ordinario como snapshot (`OrdinaryDeadline`).
 
 ## 6. Nota de crédito del proveedor — entrada única

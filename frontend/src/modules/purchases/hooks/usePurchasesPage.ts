@@ -6,9 +6,19 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type {
   PurchaseAccessKeyLookupDto,
   PurchaseInvoiceDto,
+  PurchaseLinePersistenceDto,
+  PurchaseLinePreviewOperation,
   PurchaseListItemDto,
   RetentionPreviewDto,
 } from "../api/purchaseService";
+import { useServerCalculation } from "../../../hooks/useServerCalculation";
+import {
+  applyPurchaseLinePreview,
+  currentLinePreview,
+  isPurchaseLinePreviewable,
+  purchaseLinePreviewFingerprint,
+  toPurchaseLinePreviewInput,
+} from "../utils/purchaseLinePreview";
 import { purchaseService } from "../api/purchaseService";
 import { summarizeCostDistributions, usePurchaseCostDistributions } from "./usePurchaseCostDistributions";
 import {
@@ -74,7 +84,6 @@ import {
 import { message } from "../../../lib/messages";
 import { useI18n } from "../../../i18n/i18n";
 import { usePrecisionPolicy } from "../../../hooks/usePrecisionPolicy";
-import { resolvePrecisionDecimals } from "../../../lib/config/precisionPolicy.config";
 import {
   todayIso,
   addDaysIso,
@@ -677,7 +686,8 @@ export function usePurchasesPage() {
         // Solo ICE porcentual es calculable/seleccionable en Compras; específico y mixto exigen
         // el importe declarado en el XML (backend PURCHASE_ICE_DATA_REQUIRED).
         const map: Record<string, number> = {};
-        for (const r of rates) if (r.calculationType === "Percentage") map[r.code] = r.percentage;
+        for (const r of rates)
+          if (r.calculationType === "Percentage" && r.percentage != null) map[r.code] = r.percentage;
         setIceRatesMap(map);
       })
       .catch(() => {});
@@ -847,12 +857,139 @@ export function usePurchasesPage() {
       setValue(
         "lines",
         currentLines.map((l) =>
-          l._key === key && (!l.xmlAllocation || ["context", "_contextLoading", "warehouseId"].includes(field)) ? { ...l, [field]: value } : l,
+          l._key === key && (!l.xmlAllocation || ["context", "_contextLoading", "warehouseId", "_preview", "_previewFor"].includes(field)) ? { ...l, [field]: value } : l,
         ),
       );
       if (revalidate) void trigger(fieldPath);
     },
     [getValues, setValue, getFieldState, trigger],
+  );
+
+  // ── Vista previa de líneas (ADR-053 §21) ─────────────────────────────
+  // Lo que se registrará (cantidad base exacta, costo unitario, forma de guardado) lo calcula el
+  // servidor: el cliente no convierte. La vista previa se guarda en la línea con la huella de su
+  // entrada y solo vale mientras la línea no cambie.
+  const previewableLines = useMemo(() => lines.filter(isPurchaseLinePreviewable), [lines]);
+  const linePreviewCalculation = useServerCalculation(
+    previewableLines.length > 0
+      ? previewableLines.map((l) => toPurchaseLinePreviewInput(l))
+      : null,
+    purchaseService.previewLines,
+    (err) =>
+      readApiErrorMessage(err) ??
+      formatApiRequestError(err, {
+        generic: t("purchases.lines.previewError", "No se pudo calcular la línea."),
+      }),
+  );
+  useEffect(() => {
+    if (linePreviewCalculation.status !== "ready") return;
+    const byKey = new Map(linePreviewCalculation.result.map((r) => [r.key, r]));
+    // Entrada exacta que produjo este resultado (la solicitud vigente de este render).
+    const requested = new Map(
+      previewableLines.map((l) => [String(l._key), purchaseLinePreviewFingerprint(l)]),
+    );
+    const current = getValues("lines");
+    let changed = false;
+    const next = current.map((l) => {
+      const result = byKey.get(String(l._key));
+      if (!result?.line) return l;
+      const fingerprint = purchaseLinePreviewFingerprint(l);
+      // Solo si el resultado corresponde a la entrada vigente de la línea (sin respuestas obsoletas).
+      if (requested.get(String(l._key)) !== fingerprint) return l;
+      if (l._previewFor === fingerprint && l._preview === result.line) return l;
+      changed = true;
+      return { ...l, _preview: result.line, _previewFor: fingerprint };
+    });
+    if (changed) setValue("lines", next);
+  }, [linePreviewCalculation, previewableLines, getValues, setValue]);
+  /**
+   * Guardar y Confirmar usan lo que calcula el servidor: las líneas con producto sin vista previa
+   * vigente (p. ej. recién editadas) se calculan en ese momento. Devuelve las líneas con su vista
+   * previa o el motivo por el que alguna no pudo calcularse.
+   */
+  const lineOperationPending = useRef(0);
+  const lineOperations = useRef(new Map<number, object>());
+  const ensureLinePreviews = useCallback(async (): Promise<
+    { lines: PurchaseLineFormValues[]; error: null } | { lines: null; error: string }
+  > => {
+    if (lineOperationPending.current > 0)
+      return { lines: null, error: t("purchases.lines.previewOperationPending") };
+    const current = getValues("lines");
+    const missing = current.filter((l) => isPurchaseLinePreviewable(l) && currentLinePreview(l) === null);
+    if (missing.length === 0) return { lines: current, error: null };
+    const requested = new Map(missing.map((l) => [String(l._key), purchaseLinePreviewFingerprint(l)]));
+    try {
+      const results = await purchaseService.previewLines(missing.map((l) => toPurchaseLinePreviewInput(l)));
+      const failed = results.find((r) => !r.line);
+      if (failed)
+        return {
+          lines: null,
+          error: failed.error ?? t("purchases.lines.previewError", "No se pudo calcular la línea."),
+        };
+      const byKey = new Map(results.map((r) => [r.key, r.line!]));
+      const next = getValues("lines").map((l) => {
+        const preview = byKey.get(String(l._key));
+        const fingerprint = purchaseLinePreviewFingerprint(l);
+        return preview && requested.get(String(l._key)) === fingerprint
+          ? { ...l, _preview: preview, _previewFor: fingerprint }
+          : l;
+      });
+      setValue("lines", next);
+      return next.some((l) => isPurchaseLinePreviewable(l) && currentLinePreview(l) === null)
+        ? { lines: null, error: t("purchases.lines.previewPending", "La línea cambió mientras se calculaba; intente nuevamente.") }
+        : { lines: next, error: null };
+    } catch (err) {
+      return {
+        lines: null,
+        error:
+          readApiErrorMessage(err) ??
+          formatApiRequestError(err, {
+            generic: t("purchases.lines.previewError", "No se pudo calcular la línea."),
+          }),
+      };
+    }
+  }, [getValues, setValue, t]);
+
+  /** Acción de la línea calculada por el servidor (presentación, origen, cantidad o costo a registrar). */
+  const applyLineOperation = useCallback(
+    async (key: number, operation: PurchaseLinePreviewOperation) => {
+      const line = getValues("lines").find((l) => l._key === key);
+      if (!line) return;
+      const request = {};
+      lineOperations.current.set(key, request);
+      const snapshot = purchaseLinePreviewFingerprint(line);
+      lineOperationPending.current++;
+      try {
+        const [result] = await purchaseService.previewLines([
+          toPurchaseLinePreviewInput(line, operation),
+        ]);
+        if (!result?.line) {
+          if (result?.error) message.warning(result.error);
+          return;
+        }
+        if (lineOperations.current.get(key) !== request
+          || !getValues("lines").some((l) => l._key === key && purchaseLinePreviewFingerprint(l) === snapshot)) return;
+        const preview = result.line;
+        setValue(
+          "lines",
+          getValues("lines").map((l) =>
+            l._key === key ? applyPurchaseLinePreview(l, preview) : l,
+          ),
+          { shouldDirty: true },
+        );
+      } catch (err) {
+        message.error(
+          readApiErrorMessage(err) ??
+            formatApiRequestError(err, {
+              generic: t("purchases.lines.previewError", "No se pudo calcular la línea."),
+            }),
+        );
+      } finally {
+        lineOperationPending.current--;
+        if (lineOperations.current.get(key) === request) lineOperations.current.delete(key);
+      }
+    },
+    [getValues, setValue, t],
   );
 
   // ── Bodega de línea (docs/architecture/purchases.md § Bodega por línea) ──
@@ -1350,6 +1487,14 @@ export function usePurchasesPage() {
           notes: l.notes,
           purchaseReceptionLineId: l.purchaseReceptionLineId ?? undefined,
           ...normalizePurchaseLinePresentation(l),
+          ...(inv.status === "Confirmed" || inv.status === "Cancelled" ? {
+            _historical: {
+              quantityInBaseUom: l.quantityInBaseUom,
+              landedUnitCost: l.landedUnitCost,
+              purchaseUnitCost: l.purchaseUnitCost ?? null,
+              totalLineCost: l.totalLineCost,
+            },
+          } : {}),
           ...restoreXmlAllocation(l),
           // Derivados de las distribuciones guardadas: solo lectura (costo con flete de la línea).
           freightAllocated: l.freightAllocated,
@@ -1675,6 +1820,11 @@ export function usePurchasesPage() {
       true,
     );
     if (inactiveSupplier) return;
+    const previewed = await ensureLinePreviews();
+    if (previewed.error !== null) {
+      showSaveError(previewed.error);
+      return;
+    }
     if (hasLineSaveBlockers) {
       showSaveError(lineReadinessBlockedTitle, lineReadinessBlockerDetails);
       return;
@@ -1705,9 +1855,14 @@ export function usePurchasesPage() {
     }
     setSaving(true);
     try {
-      const payload = buildPurchaseDraftPayload(data, draftExtras, {
-        purchaseUnitPriceDecimals: resolvePrecisionDecimals(precisionPolicy, "purchaseUnitPrice"),
-      });
+      // ADR-053 §21 — cada línea se guarda en la forma que calculó el servidor (documento,
+      // presentación exacta o unidad base).
+      const persistence = new Map<number, PurchaseLinePersistenceDto>();
+      for (const line of previewed.lines) {
+        const preview = currentLinePreview(line);
+        if (preview) persistence.set(line._key, preview.persistence);
+      }
+      const payload = buildPurchaseDraftPayload(data, draftExtras, persistence);
 
       let savedId: string;
       if (editing) {
@@ -1785,7 +1940,20 @@ export function usePurchasesPage() {
     }
     // PURCHASE-DRAFT-RECOVERY B1 — Guardar ya no exige líneas listas: Confirmar aplica su propia
     // regla (producto, conflicto, presentación, costo sospechoso, bodega, impuesto).
-    if (hasLineReadinessBlockers) {
+    // Las reglas de Confirmar (costo sospechoso, margen) evalúan lo que calcula el servidor.
+    const previewed = await ensureLinePreviews();
+    if (previewed.error !== null) {
+      showSaveError(previewed.error);
+      return;
+    }
+    const confirmBlockers = getPurchaseLineBlockingReasons(previewed.lines, {
+      precisionPolicy,
+      globalWarehouseId: formWatch.globalWarehouseId,
+      vatRates: vatRatesMap,
+      iceRates: iceRatesMap,
+      t,
+    });
+    if (confirmBlockers.length > 0) {
       showSaveError(confirmBlockedTitle, lineReadinessBlockerDetails);
       return;
     }
@@ -1841,7 +2009,11 @@ export function usePurchasesPage() {
     editing,
     hasUnsavedFormChanges,
     unsavedChangesMessage,
-    hasLineReadinessBlockers,
+    ensureLinePreviews,
+    precisionPolicy,
+    formWatch.globalWarehouseId,
+    vatRatesMap,
+    iceRatesMap,
     confirmBlockedTitle,
     lineReadinessBlockerDetails,
     scheduleBlocksConfirm,
@@ -2259,8 +2431,7 @@ export function usePurchasesPage() {
     applyBreakdown: (sourceId: string, components: PurchaseLineFormValues[]) => {
       if (fieldDisabled) return false;
       const current = getValues("lines");
-      const next = replaceBreakdownRows(current, sourceId, components, lineKey,
-        resolvePrecisionDecimals(precisionPolicy, "quantity"));
+      const next = replaceBreakdownRows(current, sourceId, components, lineKey);
       if (next === current) return false;
       setValue("lines", next, { shouldDirty: true, shouldValidate: true });
       setLineKey(lineKey + components.length);
@@ -2319,6 +2490,7 @@ export function usePurchasesPage() {
     lineReadinessBlockers,
     hasLineReadinessBlockers,
     hasLineSaveBlockers,
+    applyLineOperation,
     confirmBlockedTitle,
     scheduleBlocksConfirm,
     scheduleMismatchConfirmMessage,

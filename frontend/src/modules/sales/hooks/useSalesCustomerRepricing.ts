@@ -35,7 +35,7 @@ export interface RepricingLineInput {
   itemId: string | null | undefined;
   description: string;
   unitPrice: number;
-  conversionFactor?: number;
+  packagingLevelId?: string | null;
   // Metadata de pricing actualmente en la línea — se usa SOLO para decidir si hace falta
   // sincronizarla (evita reconstruir líneas idénticas cuando lista/BasePrice/descripción no
   // cambiaron realmente).
@@ -50,8 +50,8 @@ export interface RepricingLineInput {
  * SALES-CUSTOMER-REPRICE-METADATA-06C2A: campos de línea que produce resolver un precio del
  * Pricing Engine — MISMA semántica exacta que addLineWithItem usa para una línea agregada desde
  * cero (ver useSalesPage.ts): `_pvp`/`_basePrice` quedan SIN escalar por conversionFactor
- * (tal como el backend los resuelve, en unidad base), solo `unitPrice` (el precio facturado) se
- * escala. Única fuente de este mapeo — evita que Sales reimplemente "Pricing → línea" en más de
+ * (tal como el backend los resuelve, en unidad base); `unitPrice` (el precio facturado) es el precio
+ * de la presentación que calcula el servidor (ADR-053 §21). Única fuente de este mapeo — evita que Sales reimplemente "Pricing → línea" en más de
  * un lugar y que ambos caminos diverjan.
  */
 export interface ResolvedPricingLineFields {
@@ -70,11 +70,12 @@ export function mapResolvedPricingToLineFields(
   basePrice: number,
   priceListName: string,
   discountDescription: string | null,
-  conversionFactor: number,
+  // ADR-053 §21 — precio de la presentación de la línea, calculado por el servidor.
+  presentationUnitPrice: number,
   priceListId: string | null,
 ): ResolvedPricingLineFields {
   return {
-    unitPrice: resolvedUnitPrice * conversionFactor,
+    unitPrice: presentationUnitPrice,
     _pvp: resolvedUnitPrice,
     _basePrice: basePrice,
     _priceListName: priceListName,
@@ -154,22 +155,23 @@ export function buildRepricingPlan(
   previewItems: SalesRepricingPreviewItemDto[],
   decimals: number,
 ): RepricingPlan {
-  const byItem = new Map(previewItems.map((p) => [p.itemId, p]));
+  const previewKey = (itemId: string, packagingLevelId: string | null | undefined) =>
+    `${itemId}|${packagingLevelId ?? ""}`;
+  const byLine = new Map(previewItems.map((p) => [previewKey(p.itemId, p.packagingLevelId), p]));
   const priceChangedRows: RepricingRow[] = [];
   const metadataOnlyRows: MetadataSyncRow[] = [];
 
   for (const line of lines) {
     if (!line.itemId) continue;
-    const preview = byItem.get(line.itemId);
+    const preview = byLine.get(previewKey(line.itemId, line.packagingLevelId));
     if (!preview) continue; // ítem sin precio resolvible para alguno de los dos clientes — no hay nada que sincronizar
 
-    const conversionFactor = line.conversionFactor ?? 1;
     const fields = mapResolvedPricingToLineFields(
       preview.newResolvedPrice,
       preview.newBasePrice,
       preview.newPriceListName,
       preview.newDiscountDescription,
-      conversionFactor,
+      preview.newPresentationUnitPrice,
       preview.newPriceListId,
     );
     const newUnitPrice = roundTo(fields.unitPrice, decimals);
@@ -283,9 +285,11 @@ export function useSalesCustomerRepricing({
       inFlightRef.current = true;
       setLoading(true);
       try {
-        const itemIds = Array.from(new Set(linesWithItem.map((l) => l.itemId as string)));
         const preview = await salesRepricingPreviewService.preview({
-          itemIds,
+          lines: linesWithItem.map((l) => ({
+            itemId: l.itemId as string,
+            packagingLevelId: l.packagingLevelId ?? null,
+          })),
           oldCustomerId,
           newCustomerId: customer.id,
         });

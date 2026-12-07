@@ -96,7 +96,7 @@ public sealed class SalesInvoiceSubtotalGrandTotalRoundingTests
     {
         var inv = CreateDraft();
         var line = CreateLine(inv.Id, quantity: 1, unitPrice: 1.995m);
-        inv.ReplaceLines(new[] { line }, UserId);
+        inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
         inv.ReplacePayments(
             new[]
             {
@@ -128,7 +128,7 @@ public sealed class SalesInvoiceSubtotalGrandTotalRoundingTests
         var inv = CreateDraft();
         var line1 = CreateLine(inv.Id, quantity: 1, unitPrice: 1.995m);
         var line2 = CreateLine(inv.Id, quantity: 1, unitPrice: 1.995m);
-        inv.ReplaceLines(new[] { line1, line2 }, UserId);
+        inv.ReplaceLines(new[] { line1, line2 }, SalesTestFiscalScale.Maximum, UserId);
         inv.ReplacePayments(
             new[]
             {
@@ -146,10 +146,13 @@ public sealed class SalesInvoiceSubtotalGrandTotalRoundingTests
 
         inv.Authorize(UserId);
 
-        // Cada línea redondea individualmente 1.995 -> 2.00 (AwayFromZero), por lo que
-        // AuthorizedSubtotal debe ser 4.00 (no 3.99, que era el bug: LineSubtotal crudo).
-        inv.AuthorizedSubtotal.Should().Be(4.00m);
-        inv.AuthorizedGrandTotal.Should().Be(4.00m);
+        // ADR-053: cada línea conserva su base exacta 1.995; la base declarada del documento es
+        // r2(Σ exactos) = r2(3.99) = 3.99, igual que una línea de cantidad 2, y su detalle declarado es
+        // 2.00 / 1.99 (Σ = cabecera). El redondeo previo por línea (2.00 + 2.00 = 4.00) era el defecto.
+        inv.Lines.Select(l => l.TaxableBase).Should().Equal(1.995m, 1.995m);
+        inv.FiscalDocument().Lines.Select(l => l.TaxableBase).Should().Equal(2.00m, 1.99m);
+        inv.AuthorizedSubtotal.Should().Be(3.99m);
+        inv.AuthorizedGrandTotal.Should().Be(3.99m);
         AssertGrandTotalMatchesSubtotalMinusDiscountPlusTax(inv);
     }
 
@@ -159,7 +162,7 @@ public sealed class SalesInvoiceSubtotalGrandTotalRoundingTests
     {
         var inv = CreateDraft();
         var line = CreateLine(inv.Id, quantity: 3, unitPrice: 1.995m, vatCode: "0", vatRate: 0m);
-        inv.ReplaceLines(new[] { line }, UserId);
+        inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
         inv.ReplacePayments(
             new[]
             {
@@ -186,7 +189,7 @@ public sealed class SalesInvoiceSubtotalGrandTotalRoundingTests
     {
         var inv = CreateDraft();
         var line = CreateLine(inv.Id, quantity: 2, unitPrice: 1.995m, vatCode: "4", vatRate: 15m);
-        inv.ReplaceLines(new[] { line }, UserId);
+        inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
         inv.ReplacePayments(
             new[]
             {
@@ -220,7 +223,7 @@ public sealed class SalesInvoiceSubtotalGrandTotalRoundingTests
             vatRate: 15m,
             discountPct: 10m
         );
-        inv.ReplaceLines(new[] { line }, UserId);
+        inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
         inv.ReplacePayments(
             new[]
             {
@@ -267,7 +270,7 @@ public sealed class SalesInvoiceSubtotalGrandTotalRoundingTests
             discountSource: null,
             discountDescription: null
         );
-        inv.ReplaceLines(new[] { line }, UserId);
+        inv.ReplaceLines(new[] { line }, SalesTestFiscalScale.Maximum, UserId);
         inv.ReplacePayments(
             new[]
             {
@@ -293,14 +296,13 @@ public sealed class SalesInvoiceSubtotalGrandTotalRoundingTests
     // tocada aquí) sigue permitiendo Authorize; el evento propaga CashApplied real (Lote 1, sin
     // cambios) y los totales congelados siguen siendo consistentes entre sí tras este fix.
     [Fact]
-    public void Pago_3_99_contra_total_4_00_totales_congelados_siguen_consistentes()
+    public void Pago_3_99_contra_total_4_00_se_rechaza_y_no_congela_totales()
     {
         var inv = CreateDraft();
-        // Dos líneas de quantity=1, unitPrice=1.995 -> GrandTotal = 2.00 + 2.00 = 4.00
-        // (Quantity=2 en una sola línea daría 3.99 exacto, sin residuo — no reproduce el bug).
-        var line1 = CreateLine(inv.Id, quantity: 1, unitPrice: 1.995m);
-        var line2 = CreateLine(inv.Id, quantity: 1, unitPrice: 1.995m);
-        inv.ReplaceLines(new[] { line1, line2 }, UserId);
+        // Dos líneas de 2.00 → GrandTotal 4.00; se cobra 3.99: ADR-053 §20 exige cuadre exacto.
+        var line1 = CreateLine(inv.Id, quantity: 1, unitPrice: 2.00m);
+        var line2 = CreateLine(inv.Id, quantity: 1, unitPrice: 2.00m);
+        inv.ReplaceLines(new[] { line1, line2 }, SalesTestFiscalScale.Maximum, UserId);
         inv.ReplacePayments(
             new[]
             {
@@ -316,15 +318,10 @@ public sealed class SalesInvoiceSubtotalGrandTotalRoundingTests
             UserId
         );
 
-        // Authorize tolera hasta 0.01 de diferencia entre pagos y GrandTotal (regla de negocio
-        // propia de Authorize, ADR distinto de JournalEntry.EnsureBalanced — no se toca aquí).
-        inv.Authorize(UserId, cashApplied: 3.99m);
+        var act = () => inv.Authorize(UserId, cashApplied: 3.99m);
 
-        var evt = inv
-            .DomainEvents.OfType<ERP.Domain.Modules.Sales.Events.SalesInvoiceAuthorizedEvent>()
-            .Single();
-        evt.CashApplied.Should().Be(3.99m);
-        evt.GrandTotal.Should().Be(4.00m);
-        AssertGrandTotalMatchesSubtotalMinusDiscountPlusTax(inv);
+        act.Should().Throw<ERP.Domain.Exceptions.DomainRuleViolationException>();
+        inv.AuthorizedGrandTotal.Should().BeNull();
+        inv.DomainEvents.OfType<ERP.Domain.Modules.Sales.Events.SalesInvoiceAuthorizedEvent>().Should().BeEmpty();
     }
 }

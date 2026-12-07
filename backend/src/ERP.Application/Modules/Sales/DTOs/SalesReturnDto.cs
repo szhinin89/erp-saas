@@ -1,3 +1,5 @@
+using ERP.Application.Common;
+
 namespace ERP.Application.Modules.Sales.DTOs;
 
 public sealed record SalesReturnDto(
@@ -15,7 +17,9 @@ public sealed record SalesReturnDto(
     IReadOnlyList<SalesReturnDetailDto> Lines,
     IReadOnlyList<SalesReturnRefundAllocationDto> RefundAllocations,
     DateTime CreatedAt,
-    DateTime? UpdatedAt
+    DateTime? UpdatedAt,
+    // ADR-053 — IRBPNR declarado (congelado al autorizar), incluido en GrandTotal; 0 sin IRBPNR.
+    decimal TotalIrbpnr
 );
 
 public sealed record SalesReturnDetailDto(
@@ -44,7 +48,7 @@ public sealed record SalesReturnDetailDto(
     Guid? PackagingLevelId,
     string BaseUomCode,
     decimal ConversionFactor,
-    decimal QuantityInBaseUom
+    ExactDecimal QuantityInBaseUom
 );
 
 public sealed record SalesReturnRefundAllocationDto(Guid Id, string Method, decimal Amount);
@@ -57,5 +61,13 @@ public sealed record SalesReturnListDto(
     string Status,
     int LineCount,
     decimal GrandTotal,
-    DateTime CreatedAt
+    DateTime CreatedAt,
+    // ADR-053 — identificación comercial y fiscal del listado (ampliación aditiva aprobada):
+    // secuencial SRI de la NC (null en borrador), factura de origen y su cliente, y estado real del
+    // documento electrónico ("None" sin documento), resueltos en lote por página.
+    string? CreditNoteDocumentNumber,
+    string InvoiceNumber,
+    string CustomerName,
+    string CustomerTaxId,
+    string ElectronicStatus
 );

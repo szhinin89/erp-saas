@@ -223,7 +223,7 @@ public sealed class AuthorizePurchaseReturnSequenceConcurrencyTests : IAsyncLife
         );
         line.ApplyTaxes("10", 10m, "IVA", null, 0m, null);
         inv.ReplaceLines(new[] { line }, _userId);
-        inv.Confirm(_userId);
+        inv.Confirm(_userId, PurchaseConfirmationTestScope.AllLineItems(inv));
         db.PurchaseInvoices.Add(inv);
 
         var payable = AccountsPayable.CreateFromOrigin(

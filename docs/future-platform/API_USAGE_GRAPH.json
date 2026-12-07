@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-11-02T21:19:04.494Z",
+  "generatedAt": "2026-12-04T15:00:15.812Z",
   "summary": {
-    "total": 138,
-    "allowed": 138,
+    "total": 150,
+    "allowed": 150,
     "legacyViolations": 0,
     "allowlistViolations": 0
   },
@@ -15,12 +15,14 @@
     "/api/sales",
     "/api/purchases",
     "/api/admin/iam",
+    "/api/admin/access/sessions",
     "/api/admin/permissions",
     "/api/communications",
     "/api/companies",
     "/api/dashboard",
     "/api/electronic-invoicing",
     "/api/electronic-documents",
+    "/api/employees",
     "/api/cash",
     "/api/cash-funding-requests",
     "/api/cash-movement-reasons",
@@ -88,9 +90,18 @@
       "allowed": true
     },
     {
+      "endpoint": "/api/v1/admin/access/sessions/statistics",
+      "files": [
+        "frontend/src/modules/admin/api/userSessionAdminService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
       "endpoint": "/api/v1/admin/iam/memberships",
       "files": [
-        "frontend/src/modules/access/users/api/membershipService.ts"
+        "frontend/src/modules/access/users/api/membershipService.ts",
+        "frontend/src/modules/employees/pages/EmployeeDetailPage.test.tsx"
       ],
       "legacy": false,
       "allowed": true
@@ -138,7 +149,10 @@
     {
       "endpoint": "/api/v1/auth/complete-password-reset",
       "files": [
-        "frontend/src/modules/auth/api/authService.ts"
+        "frontend/src/modules/auth/api/authService.ts",
+        "frontend/src/modules/lib/api.test.ts",
+        "frontend/src/modules/lib/authRefreshPolicy.test.ts",
+        "frontend/src/modules/lib/authRefreshPolicy.ts"
       ],
       "legacy": false,
       "allowed": true
@@ -148,6 +162,7 @@
       "files": [
         "frontend/src/modules/auth/api/authPublicFlows.test.ts",
         "frontend/src/modules/auth/api/authService.ts",
+        "frontend/src/modules/lib/api.test.ts",
         "frontend/src/modules/lib/authRefreshPolicy.ts"
       ],
       "legacy": false,
@@ -156,7 +171,10 @@
     {
       "endpoint": "/api/v1/auth/global-login",
       "files": [
-        "frontend/src/modules/auth/api/authService.ts"
+        "frontend/src/modules/auth/api/authService.ts",
+        "frontend/src/modules/lib/api.test.ts",
+        "frontend/src/modules/lib/authRefreshPolicy.test.ts",
+        "frontend/src/modules/lib/authRefreshPolicy.ts"
       ],
       "legacy": false,
       "allowed": true
@@ -181,6 +199,7 @@
       "endpoint": "/api/v1/auth/login",
       "files": [
         "frontend/src/modules/auth/api/authService.ts",
+        "frontend/src/modules/lib/api.test.ts",
         "frontend/src/modules/lib/authRefreshPolicy.test.ts",
         "frontend/src/modules/lib/authRefreshPolicy.ts"
       ],
@@ -215,6 +234,7 @@
       "endpoint": "/api/v1/auth/refresh",
       "files": [
         "frontend/src/modules/auth/api/authService.ts",
+        "frontend/src/modules/lib/api.test.ts",
         "frontend/src/modules/lib/authRefreshPolicy.test.ts",
         "frontend/src/modules/lib/authRefreshPolicy.ts"
       ],
@@ -226,6 +246,7 @@
       "files": [
         "frontend/src/modules/auth/api/authPublicFlows.test.ts",
         "frontend/src/modules/auth/api/authService.ts",
+        "frontend/src/modules/lib/api.test.ts",
         "frontend/src/modules/lib/authRefreshPolicy.ts"
       ],
       "legacy": false,
@@ -497,6 +518,14 @@
       "allowed": true
     },
     {
+      "endpoint": "/api/v1/companies/profile/special-tax-responsibilities",
+      "files": [
+        "frontend/src/modules/configuracion/empresa/api/companyProfileService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
       "endpoint": "/api/v1/config/precision-policy",
       "files": [
         "frontend/src/lib/config/precisionPolicy.config.test.ts",
@@ -610,6 +639,61 @@
       "allowed": true
     },
     {
+      "endpoint": "/api/v1/employees",
+      "files": [
+        "frontend/src/modules/employees/api/employeeService.ts",
+        "frontend/src/modules/employees/components/EmployeeCreateModal.test.tsx",
+        "frontend/src/modules/employees/pages/EmployeesPage.test.tsx"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/employees/",
+      "files": [
+        "frontend/src/modules/employees/components/EmployeeCreateModal.test.tsx",
+        "frontend/src/modules/employees/pages/EmployeesPage.test.tsx"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/employees/emp-1",
+      "files": [
+        "frontend/src/modules/employees/pages/EmployeeDetailPage.test.tsx"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/employees/job-positions",
+      "files": [
+        "frontend/src/modules/employees/pages/EmployeeCatalogsPage.test.tsx",
+        "frontend/src/modules/employees/pages/EmployeeDetailPage.test.tsx",
+        "frontend/src/modules/employees/pages/EmployeesPage.test.tsx"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/employees/professions",
+      "files": [
+        "frontend/src/modules/employees/pages/EmployeeCatalogsPage.test.tsx",
+        "frontend/src/modules/employees/pages/EmployeeDetailPage.test.tsx"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/employees/specialties",
+      "files": [
+        "frontend/src/modules/employees/components/EmployeeCreateModal.test.tsx",
+        "frontend/src/modules/employees/pages/EmployeeDetailPage.test.tsx"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
       "endpoint": "/api/v1/expenses/categories",
       "files": [
         "frontend/src/modules/expenses/api/expenseCategoryService.ts"
@@ -663,6 +747,14 @@
       "endpoint": "/api/v1/finance/credit-terms",
       "files": [
         "frontend/src/modules/finance/api/creditTermService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/finance/customer-advances",
+      "files": [
+        "frontend/src/modules/finance/api/customerAdvanceService.ts"
       ],
       "legacy": false,
       "allowed": true
@@ -752,6 +844,7 @@
       "files": [
         "frontend/src/modules/items/api/itemService.tracksStock.test.ts",
         "frontend/src/modules/items/api/itemService.ts",
+        "frontend/src/modules/lib/api.test.ts",
         "frontend/src/modules/lib/authRefreshPolicy.test.ts"
       ],
       "legacy": false,
@@ -761,6 +854,30 @@
       "endpoint": "/api/v1/items/code-conflicts",
       "files": [
         "frontend/src/modules/items/api/itemCodeConflicts.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/items/item/images/image/disable",
+      "files": [
+        "frontend/src/modules/items/api/itemService.images.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/items/item/images/image/enable",
+      "files": [
+        "frontend/src/modules/items/api/itemService.images.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/items/sale-price-quote",
+      "files": [
+        "frontend/src/modules/items/api/itemService.ts"
       ],
       "legacy": false,
       "allowed": true
@@ -776,6 +893,7 @@
     {
       "endpoint": "/api/v1/master/business-partners",
       "files": [
+        "frontend/src/modules/employees/components/EmployeeCreateModal.test.tsx",
         "frontend/src/modules/lib/api.ts",
         "frontend/src/modules/masterData/api/businessPartnerService.ts"
       ],
@@ -947,6 +1065,14 @@
       "allowed": true
     },
     {
+      "endpoint": "/api/v1/sales/calculate",
+      "files": [
+        "frontend/src/modules/sales/hooks/useSalesPage.posHardening.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
       "endpoint": "/api/v1/sales/invoices/inv-1/returnable-lines",
       "files": [
         "frontend/src/modules/sales/api/salesReturnService.test.ts"
@@ -958,6 +1084,14 @@
       "endpoint": "/api/v1/sales/items/item-1/pricing",
       "files": [
         "frontend/src/modules/sales/api/salesItemPricingService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/sales/orders",
+      "files": [
+        "frontend/src/modules/sales/orders/api/salesOrderService.ts"
       ],
       "legacy": false,
       "allowed": true
@@ -1030,7 +1164,9 @@
     {
       "endpoint": "/api/v1/settings/branches",
       "files": [
-        "frontend/src/modules/branches/api/branchService.ts"
+        "frontend/src/modules/branches/api/branchService.ts",
+        "frontend/src/modules/employees/pages/EmployeeDetailPage.test.tsx",
+        "frontend/src/modules/employees/pages/EmployeesPage.test.tsx"
       ],
       "legacy": false,
       "allowed": true

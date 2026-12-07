@@ -16,9 +16,10 @@ Una sola política de precisión, leída siempre como `EffectivePrecisionPolicyD
 
 | Clase | Campos | Fuente | Configurable |
 |---|---|---|---|
-| Operativa por empresa | precio unitario de venta y de compra, cantidad, porcentaje operativo, costo unitario, costo promedio, factor de conversión, tolerancia de cuadre | `CompanyPrecisionPolicy` (tabla `company_precision_policy`); keys, rangos y perfiles solo en `PrecisionPolicyDefinitions` | Sí, por empresa, dentro de los rangos definidos |
+| Operativa por empresa | precio unitario de venta y de compra, cantidad, porcentaje operativo, costo unitario, costo promedio, factor de conversión, margen informativo de cuadre de cobros (nunca autoriza diferencias: ADR-053 §20) | `CompanyPrecisionPolicy` (tabla `company_precision_policy`); keys, rangos y perfiles solo en `PrecisionPolicyDefinitions` | Sí, por empresa, dentro de los rangos definidos |
 | Fija del sistema | dinero, impuestos, contabilidad (`numeric(18,2)`), porcentaje fiscal | `FiscalPrecision` | No (invariante fiscal) |
 | Contrato fijo de dominio | capacidad de bodega, % de cuota de crédito, peso de empaque | `WarehousePrecision`, `CreditTermsPrecision`, `ItemPrecision` | No |
+| Derivada (ADR-053 §21) | cantidad en unidad base (cantidad × factor) | `BaseUnitQuantity`: escala = máximo de cantidad + máximo de factor de `PrecisionPolicyDefinitions` (16), publicada como `BaseQuantityDecimals` | No |
 
 - Backend: `ICompanyPrecisionPolicyProvider.GetEffectiveAsync()` (empresa activa; fail-closed: sin
   contexto de empresa o sin política lanza excepción, nunca un default silencioso).
@@ -31,6 +32,17 @@ Una sola política de precisión, leída siempre como `EffectivePrecisionPolicyD
   de cada distribución es dinero (`purchase_cost_distributions.amount`, `numeric(18,2)`). No es un
   campo editable de empresa ni reemplaza `UnitCostDecimals` para el costo unitario. Decisión del
   propietario aprobada el 2026-10-25; frontend consume este campo sin otra escala independiente.
+- Conversión a unidades base (ADR-053 §21): `BaseUnitQuantity.FromPresentation(cantidad, factor)` es la única
+  fórmula; devuelve el producto exacto (nunca redondeado) y rechaza lo que excede su capacidad (más de 16
+  decimales o un valor ≥ 10¹²: dentro de ella `decimal` calcula sin pérdida). La inversa (presentaciones
+  completas, hacia abajo a `quantityDecimals`) es `BaseUnitQuantity.CompletePresentations`. El factor no se
+  redondea en ningún documento: `conversionFactorDecimals` se valida al configurar la presentación (nueva o con
+  cantidad base modificada); un factor ya guardado conserva su valor. El motor fiscal valida la cantidad base con
+  la escala de `BaseUnitQuantity`, no con `quantityDecimals`.
+- Los precios por presentación de Ventas/Pedidos los calcula
+  `SalesLineCommercialRules.PresentationUnitPrice` en Application, a `SalesUnitPriceDecimals`, y los publica
+  como `presentationUnitPrice`. Reutiliza el precio de `IPricingResolver` o el precio de origen explícito
+  de una línea de pedido; el cliente no convierte precios por factor.
 - Prohibido crear otra política, servicio, configuración o regla de precisión (también por módulo,
   p. ej. Accounting): todos los módulos consumen esta autoridad. Si no puede identificarse el campo
   aplicable o existe más de una implementación para el mismo dato, se clasifica DEBT/FALTA antes de
@@ -46,13 +58,32 @@ Una sola política de precisión, leída siempre como `EffectivePrecisionPolicyD
 - Redondeo funcional: `Math.Round(valor, política.<Campo>Decimals, MidpointRounding.AwayFromZero)`, sin
   helpers ni escalas literales paralelas. Cálculo, comparación con cero y validación de signo usan la
   misma precisión.
+- Resultados derivados de ventas (ADR-053 §20): la fórmula oficial se calcula en decimal exacto y la línea persiste
+  ese resultado, sin redondear. Capacidad fija `FiscalPrecision.ExactAmount` (20 decimales) con
+  `FiscalPrecision.ExactAmountDigits` (28 dígitos): un resultado que no cabe se rechaza, nunca se redondea. Los importes
+  monetarios (cabecera, XML, RIDE, pagos, CxC, asientos) son la proyección declarada de esas líneas exactas
+  (`SriTaxCalculator.DeclareDocument`) con `FiscalPrecision.TaxAmount`. La política exige precio de venta + cantidad +
+  porcentaje ≤ `PrecisionPolicyDefinitions.MaxSalesExactInputDecimals` (14) para que ninguna combinación admitida
+  exceda esa capacidad. Los detalles de línea de Facturación y Pedidos exponen los exactos;
+  `EffectivePrecisionPolicyDto.ExactAmountDecimals` publica la escala para la semántica de presentación `exactAmount`
+  ([frontend.md § Presentación numérica](frontend.md)).
 - Validación de escala: predicado único `DecimalScale.Fits(valor, dígitos)` (`ERP.Domain/Common`); los dígitos
   vienen de la fuente oficial del campo y un valor fuera de escala se rechaza, nunca se redondea. Cada consumidor
   conserva su propio rechazo (mensaje, excepción o resultado). Gate: `DecimalScalePredicateGuardrailTests` rechaza
   `Round(x, d) ==/!= x` fuera de la primitiva.
+  Los importes financieros definitivos de cobros (total y aplicaciones), pagos a proveedores (total, medios,
+  aplicaciones, distribuciones y anticipo resultante), asignaciones de reembolso de devoluciones y líneas de
+  asiento deben caber en `FiscalPrecision.TaxAmount` antes de aceptarse. Los ceros decimales adicionales no
+  cambian su representabilidad. Las igualdades financieras comparan los valores válidos exactos, sin redondear
+  componentes ni sumas para forzar el cuadre.
 - **Domain**: solo `decimal`/`int`/`long` — prohibido string monetario.
 - **Infrastructure**: `CultureInfo.InvariantCulture` obligatorio en todo parsing.
-- **API**: JSON numbers nativos — prohibido strings numéricos.
+- **API**: JSON numbers nativos — prohibido strings numéricos. Única excepción (ADR-053 §20/§21): los importes
+  exactos de línea de venta y toda cantidad en unidad base que entrega el servidor (líneas de Ventas, Pedidos,
+  Devoluciones, Compras y Ajustes; existencias, disponibilidad y Kardex; vistas previas de Compras y Ajustes)
+  viajan como `ERP.Application.Common.ExactDecimal`: texto decimal canónico (`"0.36522"`, punto decimal, sin
+  ceros de escala ni exponente; OpenAPI `string`/`decimal`) para que el cliente no los convierta a un número
+  binario. Los importes monetarios y las cantidades capturadas siguen siendo números.
 
 ### Frontend
 
@@ -70,10 +101,12 @@ la precisión funcional la decide la política. No confundir ambas.
 | Tipo | Escala técnica | Aplica a |
 |------|----------------|----------|
 | Montos/totales fiscales y contables | `numeric(18,2)` | Subtotales, impuestos, grand total, pagos, CxC, CxP, asientos |
-| Precios y costos unitarios configurables | `numeric(22,10)` | Precio unitario de compra/venta, costo unitario, `LandedUnitCost`, costo promedio, costos del Kardex/COGS, factor de conversión |
-| Factor y cantidad base de presentación | `numeric(18,10)` | Factor de presentación y cantidad base asociada |
-| Cantidades operativas | `numeric(20,6)` | Stock, cantidades de línea, movimientos, `QuantityInBaseUom` |
-| Valores derivados de escala fija | `numeric(18,6)` | `DiscountAmount`, `TotalLineCost`, costos totales, precios base y de lista |
+| Precios y costos unitarios configurables | `numeric(22,10)` | Precio unitario de compra/venta, costo unitario, `LandedUnitCost`, costo promedio, costos del Kardex/COGS, copia del factor de conversión en las líneas de documento |
+| Factor de presentación | `numeric(18,10)` | `BaseQuantity` de la presentación (fuente del factor de conversión; se valida contra `conversionFactorDecimals` al configurarla) |
+| Cantidades capturadas | `numeric(20,6)` | Cantidades de línea en la presentación del documento, cantidades de transferencia y de documentos sin presentación |
+| Cantidades en unidad base (ADR-053 §21) | `numeric(28,16)` (`BaseUnitQuantity.ColumnType`) | `QuantityInBaseUom` de factura, pedido, devolución de venta, compra y ajuste; existencias (cantidad y reservada); Kardex (cantidad, anterior y resultante); obligaciones y asignaciones de costo de venta; existencia antes y después del ajuste |
+| Importes exactos de línea de venta (ADR-053 §20) | `numeric(28,20)` | Descuento, base e impuestos de líneas de factura y pedido, y su total; total del pedido auditado (`FiscalPrecision.ExactAmount`) |
+| Valores derivados de escala fija | `numeric(18,6)` | `DiscountAmount` de compras y devoluciones, `TotalLineCost`, costos totales, precios base y de lista |
 | Porcentajes operativos | `numeric(9,6)` | Descuento %, descuento máximo % |
 | Porcentajes fiscales | `numeric(5,2)` | IVA, ICE, retención % |
 | Escalas fijas de contrato | `numeric(18,4)` / `numeric(16,6)` / `numeric(10,3)` | Capacidad de bodega, tipo de cambio, metas de despacho / stock mínimo y máximo / peso de empaque |
