@@ -27,8 +27,9 @@ public sealed class AccountsPayableInstallment : IMustHaveTenant
     public decimal CreditNoteAmount { get; private set; }
     public AccountsPayableStatus Status { get; private set; } = AccountsPayableStatus.Pending;
 
+    /// <summary>Saldo pendiente vigente; anular no altera los importes históricos.</summary>
     public decimal OutstandingAmount =>
-        Math.Round(
+        Status == AccountsPayableStatus.Cancelled ? 0m : Math.Round(
             Amount
                 - PaidAmount
                 - RetainedAmount

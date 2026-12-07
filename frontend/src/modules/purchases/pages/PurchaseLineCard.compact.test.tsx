@@ -69,6 +69,13 @@ beforeEach(() => setPrecisionPolicyForTests(TEST_PRECISION_POLICY));
 afterEach(cleanup);
 
 describe("PurchaseLineCard — layout compacto", () => {
+  it("OV-OBS-10 shows server purchase cost with unit-cost presentation precision", () => {
+    renderLine({ ...xmlIceEditedLine, _historical: {
+      quantityInBaseUom: "10", purchaseUnitCost: 1.234567, landedUnitCost: 1.65, totalLineCost: 16.5,
+    } });
+    expect((screen.getByLabelText("Costo unitario de compra") as HTMLInputElement).value).toBe("1.234567");
+    expect(screen.getByText(/Registro original:/).textContent).toContain("1.650000");
+  });
   it("no repite cantidad/costo, margen ni código de proveedor fuera de la cabecera", () => {
     renderLine(xmlIceEditedLine, missingWarehouseReadiness);
     expect(document.body.textContent).not.toMatch(/Se registrarán/);

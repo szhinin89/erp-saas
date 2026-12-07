@@ -1487,6 +1487,14 @@ export function usePurchasesPage() {
           notes: l.notes,
           purchaseReceptionLineId: l.purchaseReceptionLineId ?? undefined,
           ...normalizePurchaseLinePresentation(l),
+          ...(inv.status === "Confirmed" || inv.status === "Cancelled" ? {
+            _historical: {
+              quantityInBaseUom: l.quantityInBaseUom,
+              landedUnitCost: l.landedUnitCost,
+              purchaseUnitCost: l.purchaseUnitCost ?? null,
+              totalLineCost: l.totalLineCost,
+            },
+          } : {}),
           ...restoreXmlAllocation(l),
           // Derivados de las distribuciones guardadas: solo lectura (costo con flete de la línea).
           freightAllocated: l.freightAllocated,

@@ -32,6 +32,54 @@ public sealed class AccountsPayableTests
             UserId
         );
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void Cancelled_installments_have_zero_current_balance_and_preserve_history(int count)
+    {
+        var payable = CreatePayable();
+        for (var i = 1; i <= count; i++)
+            payable.AddInstallment(i, new DateOnly(2026, 9, 1).AddMonths(i), 100m);
+        payable.ApplyRetention(10m, UserId);
+        payable.ApplyReturnCredit(5m, UserId);
+        payable.ApplySupplierCredit(7m, UserId);
+        payable.ApplyCreditNote(3m, UserId);
+        var history = payable.Installments.Select(i => new {
+            i.Id, i.InstallmentNumber, i.DueDate, i.Amount, i.PaidAmount, i.RetainedAmount,
+            i.ReturnCreditAmount, i.SupplierCreditAmount, i.CreditNoteAmount
+        }).ToArray();
+        payable.OutstandingAmount.Should().Be(count * 100m - 25m);
+
+        payable.Cancel(UserId);
+
+        payable.OutstandingAmount.Should().Be(0m);
+        payable.TotalAmount.Should().Be(count * 100m);
+        payable.Installments.Should().OnlyContain(i => i.Status == AccountsPayableStatus.Cancelled && i.OutstandingAmount == 0m);
+        payable.Installments.Select(i => new {
+            i.Id, i.InstallmentNumber, i.DueDate, i.Amount, i.PaidAmount, i.RetainedAmount,
+            i.ReturnCreditAmount, i.SupplierCreditAmount, i.CreditNoteAmount
+        }).Should().Equal(history);
+        Action payment = () => payable.RegisterPayment(1m, UserId);
+        Action credit = () => payable.ApplySupplierCredit(1m, UserId);
+        payment.Should().Throw<DomainRuleViolationException>();
+        credit.Should().Throw<DomainRuleViolationException>();
+    }
+
+    [Fact]
+    public void Active_balance_keeps_payments_retentions_and_credits()
+    {
+        var payable = CreatePayable();
+        payable.AddInstallment(1, new DateOnly(2026, 9, 1), 100m);
+        payable.RegisterPayment(20m, UserId);
+        payable.ApplyRetention(10m, UserId);
+        payable.ApplyReturnCredit(5m, UserId);
+        payable.ApplySupplierCredit(7m, UserId);
+        payable.ApplyCreditNote(3m, UserId);
+        payable.OutstandingAmount.Should().Be(55m);
+        payable.Installments.Single().OutstandingAmount.Should().Be(55m);
+        payable.TotalAmount.Should().Be(100m);
+    }
+
     [Fact]
     public void Crear_CxP_valida_con_una_cuota_calcula_totales_correctamente()
     {

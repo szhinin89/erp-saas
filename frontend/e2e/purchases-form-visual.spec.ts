@@ -1,5 +1,6 @@
 import { test as base, expect, type Page } from "@playwright/test";
 import { createServer } from "vite";
+import type { PurchaseLinePreviewInput } from "../src/modules/purchases/api/purchaseService";
 
 // Nueva compra (rediseño visual): página REAL + CSS real + LayoutFrame real, API simulada.
 // Verifica sin overflow horizontal del documento ni de las líneas a 1440/1024/768/390 px y deja
@@ -25,9 +26,9 @@ const WAREHOUSES = [{ id: "wh-1", code: "B01", name: "Bodega principal", isActiv
 const line = (i: number, linked: boolean) => ({
   id: `l${i}`, itemId: linked ? "item-1" : null, description: linked ? "COLA-500 — Cola 500 ml" : "",
   snapshotSku: linked ? "COLA-500" : null, snapshotItemName: linked ? "Cola 500 ml" : null, snapshotSupplierCode: "13563",
-  packagingLevelId: null, uomCode: "UNIT", baseUomCode: "UNIT", conversionFactor: 1, quantityInBaseUom: 12 + i,
+  packagingLevelId: null, uomCode: "UNIT", baseUomCode: "UNIT", conversionFactor: 1, quantityInBaseUom: String(12 + i),
   quantity: 12 + i, unitPrice: 0.5, discountPct: 0, discountAmount: 0, freightAllocated: 0, otherCostsAllocated: 0,
-  totalLineCost: 6, landedUnitCost: 0.5, taxableBase: 6, vatCode: "4", vatRate: 15, vatAmount: 0.9, snapshotVatName: "IVA 15%",
+  totalLineCost: 6, landedUnitCost: 0.5, purchaseUnitCost: 0.5, taxableBase: 6, vatCode: "4", vatRate: 15, vatAmount: 0.9, snapshotVatName: "IVA 15%",
   iceCode: null, iceRate: 0, iceAmount: 0, snapshotIceName: null, irbpnrCode: null, irbpnrRate: null, irbpnrAmount: 0,
   snapshotIrbpnrName: null, taxes: [], taxInclusiveTotal: 6.9, snapshotItemPvp: 0.85, warehouseId: "wh-1",
   snapshotWarehouseCode: "B01", purchaseOrderDetailId: null, orderedQuantity: null, purchaseReceptionLineId: null,
@@ -52,7 +53,7 @@ const ITEM_CONTEXT = {
   maxDiscountPercent: 5, purchaseVatCode: "4", vatPercent: 15, exciseTaxCode: null, icePercent: 0, hasVat: true, hasIce: false,
   costMargin: 0.3, costMarginPercent: 35,
 };
-type Scenario = "new" | "draft" | "confirmed";
+type Scenario = "new" | "draft" | "confirmed" | "cancelled";
 const unhandled = new Set<string>();
 
 type Locale = "es" | "en";
@@ -61,9 +62,19 @@ async function open(page: Page, width: number, height: number, scenario: Scenari
   await page.setViewportSize({ width, height });
   const json = (body: unknown) => ({ contentType: "application/json", body: JSON.stringify({ data: body }) });
   await page.route("**/__purchases*", (route) => route.fulfill({ contentType: "text/html", body: SHELL }));
-  await page.route((u) => u.pathname.startsWith("/api/"), (route) => {
+  await page.route((u) => u.pathname.startsWith("/api/"), async (route) => {
     const url = route.request().url();
-    if (url.includes("/purchases/inv-1")) return route.fulfill(json(invoice(scenario === "confirmed" ? "Confirmed" : "Draft", lines)));
+    if (url.includes("/purchases/inv-1")) return route.fulfill(json(invoice(scenario === "confirmed" ? "Confirmed" : scenario === "cancelled" ? "Cancelled" : "Draft", lines)));
+    if (url.includes("/purchases/lines/preview"))
+      return route.fulfill(json(route.request().postDataJSON().lines.map((l: PurchaseLinePreviewInput) => ({ key: l.key, error: null, line: {
+        key: l.key, packagingLevelId: l.packagingLevelId, conversionFactor: 1,
+        quantity: String(l.quantity), unitPrice: String(l.unitPrice), quantityInBaseUom: String(l.quantity),
+        baseUnitPrice: null, baseUnitPriceDivisor: null, xmlOriginPackagingLevelId: null, xmlOriginFactor: null,
+        baseUnitCost: "0.5", inventoriableUnitCost: "0.5", presentationQuantity: String(l.quantity),
+        presentationQuantityIsExact: true, presentationUnitCost: "0.5", originBaseQuantity: null,
+        editedFromOrigin: false, persistence: { mode: "presentation", quantity: String(l.quantity),
+          unitPrice: String(l.unitPrice), packagingLevelId: l.packagingLevelId },
+      } }))));
     if (url.includes("/purchases/items/context")) return route.fulfill(json(ITEM_CONTEXT));
     if (url.includes("sri-doc-types")) return route.fulfill(json([{ code: "01", name: "Factura", shortName: "FAC", isElectronic: true }]));
     if (url.includes("sri-vat-rates")) return route.fulfill(json([{ code: "4", name: "IVA 15%", percentage: 15 }, { code: "0", name: "IVA 0%", percentage: 0 }]));
@@ -262,3 +273,35 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
 test("API sin mock registrada", () => {
   console.log("API sin mock:", [...unhandled].join(", "));
 });
+
+
+// OV-OBS-09/10: real components and responsive CSS, isolated API fixtures only.
+for (const width of [1440, 1024, 390]) {
+  for (const scenario of ["draft", "confirmed", "cancelled"] as const) {
+    test(`OV-OBS ${width} ${scenario}: full labels stay inside their columns`, async ({ page }) => {
+      let previews = 0;
+      page.on("request", request => { if (request.url().includes("/purchases/lines/preview")) previews++; });
+      await open(page, width, 900, scenario, 1);
+      const card = page.locator("#purchase-lines .pdl-line-card").first();
+      await expect(card).toBeVisible();
+      const cost = page.getByLabel("Costo unitario de compra", { exact: true }).first();
+      await expect(cost).toHaveValue(/0\.5/);
+      const labels = card.locator(".pdl-line__metric .zh-field-label");
+      await expect(labels.filter({ hasText: "Costo unitario de compra" })).toBeVisible();
+      const escaped = await labels.evaluateAll(elements => elements.filter(el => {
+        const box = el.getBoundingClientRect();
+        const column = el.parentElement!.getBoundingClientRect();
+        return box.left < column.left - 1 || box.right > column.right + 1
+          || el.scrollWidth > el.clientWidth + 1;
+      }).map(el => el.textContent));
+      expect(escaped).toEqual([]);
+      await expectNoOverflow(page);
+      if (scenario !== "draft") {
+        await expect(cost).toBeDisabled();
+        expect(previews).toBe(0);
+        await expect(card.getByText(/Registro original:/)).toBeVisible();
+      } else expect(previews).toBeGreaterThan(0);
+      await page.screenshot({ path: `test-results/ov-obs-${width}-${scenario}.png`, fullPage: true });
+    });
+  }
+}

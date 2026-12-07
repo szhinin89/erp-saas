@@ -501,6 +501,37 @@ public sealed class AccountsPayableSearchTests : IAsyncLifetime
             );
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public async Task Cancelled_payable_persists_history_and_queries_zero_current_balance(int count)
+    {
+        Guid id;
+        await using (var db = CreateContext(_companyId))
+        {
+            var payable = AccountsPayable.CreateFromOrigin(_tenantId, _companyId, _branchId,
+                _acmeSupplierId, AccountsPayableOriginType.PurchaseInvoice, Guid.NewGuid(), "01",
+                "001-001-000000099", new DateOnly(2026, 8, 1), new DateOnly(2026, 8, 1), _userId);
+            for (var i = 1; i <= count; i++)
+                payable.AddInstallment(i, new DateOnly(2026, 9, 1).AddMonths(i), 100m);
+            db.AccountsPayables.Add(payable);
+            await db.SaveChangesAsync();
+            id = payable.Id;
+            payable.Cancel(_userId);
+            await db.SaveChangesAsync();
+        }
+        await using var reader = CreateContext(_companyId);
+        var repo = new AccountsPayableRepository(reader);
+        var loaded = (await repo.GetByIdForCompanyAsync(_tenantId, _companyId, id))!;
+        loaded.OutstandingAmount.Should().Be(0m);
+        loaded.TotalAmount.Should().Be(count * 100m);
+        loaded.Installments.Should().HaveCount(count).And.OnlyContain(i =>
+            i.Amount == 100m && i.OutstandingAmount == 0m && i.Status == AccountsPayableStatus.Cancelled);
+        var (items, _) = await repo.SearchAsync(_tenantId, _companyId, null,
+            AccountsPayableStatus.Cancelled, _acmeSupplierId, null, null, null, 1, 100);
+        items.Single(i => i.Id == id).OutstandingAmount.Should().Be(0m);
+    }
+
     private sealed class FixedCurrentTenant(Guid tenantId) : ICurrentTenant
     {
         public Guid TenantId { get; } = tenantId;

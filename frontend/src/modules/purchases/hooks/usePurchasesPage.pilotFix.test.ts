@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook, waitFor, act } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { renderHook, waitFor, act, cleanup } from "@testing-library/react";
 import React from "react";
 import { AxiosError, AxiosHeaders } from "axios";
 import { I18nProvider } from "../../../i18n/i18n";
@@ -202,6 +202,8 @@ function buildInvoice(overrides: Partial<PurchaseInvoiceDto> = {}): PurchaseInvo
 function wrapper({ children }: { children: React.ReactNode }) {
   return React.createElement(I18nProvider, null, children);
 }
+
+afterEach(cleanup);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -652,4 +654,19 @@ it("ignora una operacion de linea que responde despues de una edicion manual", a
     await pending;
   });
   expect(result.current.lines[0].quantity).toBe(3);
+});
+
+
+describe("OV-OBS-10 historical loading", () => {
+  it.each(["Confirmed", "Cancelled"] as const)("%s loads frozen costs without server preview", async status => {
+    const invoice = buildInvoice();
+    const result = await setupLoaded({ status, lines: [{ ...invoice.lines[0],
+      quantityInBaseUom: "10", conversionFactor: 1, purchaseUnitCost: 1.5, landedUnitCost: 1.65, totalLineCost: 16.5,
+    }] });
+    await waitFor(() => expect(result.current.lines[0].context).toBeDefined());
+    expect(result.current.lines[0]._historical).toEqual({
+      quantityInBaseUom: "10", purchaseUnitCost: 1.5, landedUnitCost: 1.65, totalLineCost: 16.5,
+    });
+    expect(purchaseService.previewLines).not.toHaveBeenCalled();
+  });
 });

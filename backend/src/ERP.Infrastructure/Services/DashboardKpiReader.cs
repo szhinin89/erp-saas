@@ -160,7 +160,7 @@ public sealed class DashboardKpiReader : IDashboardKpiReader
             select new
             {
                 ap.Id,
-                Outstanding = inst.Amount
+                Outstanding = inst.Status == AccountsPayableStatus.Cancelled ? 0m : inst.Amount
                     - inst.PaidAmount
                     - inst.RetainedAmount
                     - inst.ReturnCreditAmount

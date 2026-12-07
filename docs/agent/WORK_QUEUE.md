@@ -25,6 +25,13 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
 
 ## B. Incidencias técnicas y deuda
 
+- OV-OBS-11-CXC (revisión independiente obligatoria antes del cierre de V1; sin implementación
+  autorizada): `SalesReceivable.BalanceDue` conserva `OriginalAmount − PaidAmount` tras Cancel,
+  que vacía las cuotas. Revisar la semántica de saldo vigente y su exposición en listado/detalle
+  frente al contrato actual de [CxC](../architecture/receivables.md). Los consumidores operativos
+  revisados excluyen/rechazan anuladas; no implica deuda contable ni autoriza cambiar CxC en la
+  intervención de CxP/Compras. Estado en [STATUS](../../STATUS.md).
+
 - PURCHASES-SERVICE-LINES-POSTING-DEBT (DEBT, pendiente obligatorio para la conciliación integral de Compras V1
   antes de producción; sin autorización de implementación): las líneas de servicio no distribuidas a productos se
   contabilizan en Inventario (`CostSubtotal` de `InvoiceReceived` incluye todas las líneas) sin entrada de Kardex.

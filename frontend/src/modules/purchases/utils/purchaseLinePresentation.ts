@@ -142,7 +142,7 @@ export interface PurchaseLinePresentationVM {
      * PURCHASE-LINE-HEADER-COST-BASE-MODE-01). Nunca se reversa a unitPrice: editar unitPrice se
      * hace siempre en unidad de presentación/factura, nunca desde este valor derivado. */
     baseUnitCostValue: DecimalText | null;
-    /** ADR-054 — costo inventariable definitivo (unidad base) calculado por el servidor. */
+    /** Costo inventariable en unidad base: preview del borrador o costo histórico congelado. */
     inventoriableUnitCost: string;
     inventoriableUnitCostValue: DecimalText | null;
   };
@@ -231,9 +231,10 @@ export function buildPurchaseLinePresentation(
       resolvePrecisionDecimals(policy, "baseQuantity"),
       resolvePrecisionMinimumDecimals(policy, "baseQuantity"),
     );
-  // Lo que se registrará lo calcula el servidor (vista previa vigente de esta misma línea); sin
-  // ella, nada derivado de la conversión se muestra ni se evalúa.
+  // Borradores: preview vigente del servidor. Históricos: snapshot persistido, incluso costo cero;
+  // nunca se vuelve a capitalizar con la política actual ni se sustituye por una preview tardía.
   const preview = currentLinePreview(line);
+  const historical = line._historical;
   const ctx = line.context;
   const hasItem = !!line.itemId;
   const isLoading = !!line._contextLoading;
@@ -269,11 +270,11 @@ export function buildPurchaseLinePresentation(
   const persistedFactor = line.conversionFactor && line.conversionFactor > 0
     ? line.conversionFactor
     : 1;
-  const conversionFactor = selectedPackaging?.baseQuantity ?? persistedFactor;
+  const conversionFactor = historical ? persistedFactor : selectedPackaging?.baseQuantity ?? persistedFactor;
   const baseUom = ctx?.baseUomCode || line.baseUomCode || UNKNOWN;
   const presentationUom =
     selectedPackaging?.uomCode || line.uomCode || ctx?.baseUomCode || UNKNOWN;
-  const quantityInBase = preview?.quantityInBaseUom ?? null;
+  const quantityInBase = historical?.quantityInBaseUom ?? preview?.quantityInBaseUom ?? null;
   const hasPresentation = !!line.packagingLevelId;
   // The DTO supplies UOM codes, not readable names. Never use them as labels.
   const presentationLabel = selectedPackaging?.name?.trim() ||
@@ -308,11 +309,15 @@ export function buildPurchaseLinePresentation(
   // unidad base): lo calcula el servidor con la fórmula de la línea de compra (LandedUnitCost).
   const freightAllocated = line.freightAllocated ?? 0;
   const otherCostsAllocated = line.otherCostsAllocated ?? 0;
-  const hasRegistration = preview !== null && compareDecimal(preview.quantityInBaseUom, 0) > 0;
+  const hasRegistration = quantityInBase !== null && compareDecimal(quantityInBase, 0) > 0;
+  const inventoriableCostValue = historical ? String(historical.landedUnitCost) : preview?.inventoriableUnitCost ?? null;
+  const purchaseCostValue = historical
+    ? historical.purchaseUnitCost != null ? String(historical.purchaseUnitCost) : null
+    : preview?.baseUnitCost ?? null;
   // ADR-054 — costo inventariable definitivo (unidad base, con ICE/IRBPNR no recuperables de un
   // ítem inventariable): lo que registra el Kardex. Rentabilidad, desviación, avisos y la frase de
   // registro lo usan; el campo editable conserva el costo de compra (baseUnitCost).
-  const inventoriableUnitCost = hasRegistration ? Number(preview.inventoriableUnitCost) : 0;
+  const inventoriableUnitCost = hasRegistration ? Number(inventoriableCostValue) : 0;
   // PURCHASE-PRESENTATION-MARGIN-AUDIT-01 — el margen siempre debe comparar valores en la misma
   // unidad: pvp es por unidad base, así que el costo comparado debe ser baseUnitCost (por unidad
   // base), nunca unitPrice (costo por unidad de presentación — p. ej. por SIXPACK). Comparar
@@ -342,7 +347,7 @@ export function buildPurchaseLinePresentation(
     hasContext && referenceCost > 0 && inventoriableUnitCost > 0
       ? Math.abs(inventoriableUnitCost - referenceCost) / referenceCost
       : 0;
-  const showDeviationAlert = hasContext && deviationRatio > 0.5;
+  const showDeviationAlert = !historical && hasContext && deviationRatio > 0.5;
   const deviationPercent = formatMoney(
     deviationRatio * 100,
     decimals.percentageDecimals,
@@ -366,14 +371,18 @@ export function buildPurchaseLinePresentation(
   // FASE 5 PURCHASE-UX — lo que se registrará es la cantidad/costo autoritativos en unidad base;
   // la presentación y el documento del proveedor son información derivada.
   const registeredBaseText = quantityInBase === null ? UNKNOWN : baseQuantityText(quantityInBase);
-  const baseUnitCostText = hasRegistration
-    ? formatMoneyWithSymbol(preview.baseUnitCost, decimals.unitCostDecimals)
+  const baseUnitCostText = hasRegistration && purchaseCostValue !== null
+    ? formatMoneyWithSymbol(purchaseCostValue!, decimals.unitCostDecimals)
     : UNKNOWN;
   const inventoriableUnitCostText = hasRegistration
-    ? formatMoneyWithSymbol(preview.inventoriableUnitCost, decimals.unitCostDecimals)
+    ? formatMoneyWithSymbol(inventoriableCostValue!, decimals.unitCostDecimals)
     : UNKNOWN;
-  const registrationSentence =
-    t?.("purchases.lines.registrationSentence", {
+  const registrationSentence = historical
+    ? (t?.("purchases.lines.historicalRegistrationSentence", {
+        qty: registeredBaseText, unit: baseUnitWord, cost: inventoriableUnitCostText,
+        total: formatMoneyWithSymbol(historical.totalLineCost, decimals.moneyDecimals),
+      }) ?? `Registro original: ${registeredBaseText} ${baseUnitWord} a ${inventoriableUnitCostText} c/u · costo total ${formatMoneyWithSymbol(historical.totalLineCost, decimals.moneyDecimals)}`)
+    : t?.("purchases.lines.registrationSentence", {
       qty: registeredBaseText,
       unit: baseUnitWord,
       cost: inventoriableUnitCostText,
@@ -398,16 +407,20 @@ export function buildPurchaseLinePresentation(
   // Manual o XML editada: la presentación se guarda solo si expresa EXACTO lo a registrar; si no,
   // la línea se guarda en unidad base y la equivalencia queda solo informativa (≈). Lo decide el
   // servidor (forma de guardado y exactitud de la cantidad en la presentación).
-  const savedInBaseUnit = preview?.persistence.mode === "base";
-  const presentationQuantityIsExact = preview?.presentationQuantityIsExact ?? false;
-  const presentationQuantityText = preview
+  const savedInBaseUnit = !historical && preview?.persistence.mode === "base";
+  const presentationQuantityIsExact = historical ? true : preview?.presentationQuantityIsExact ?? false;
+  const presentationQuantityText = historical
+    ? formatMoney(quantity, decimals.quantityDecimals)
+    : preview
     ? formatMoney(Number(preview.presentationQuantity), decimals.quantityDecimals)
     : UNKNOWN;
-  const presentationCostText = preview
+  const presentationCostText = historical && quantity > 0
+    ? formatMoneyWithSymbol(new Decimal(historical.totalLineCost).div(quantity).toString(), decimals.unitCostDecimals)
+    : preview
     ? formatMoneyWithSymbol(preview.presentationUnitCost, decimals.unitCostDecimals)
     : UNKNOWN;
   const presentationDetail =
-    hasItem && selectedPackaging && conversionFactor !== 1 && preview
+    hasItem && selectedPackaging && conversionFactor !== 1 && (historical || preview)
       ? (t?.(
           presentationQuantityIsExact && !savedInBaseUnit
             ? "purchases.lines.registrationPresentationDetail"
@@ -554,9 +567,9 @@ export function buildPurchaseLinePresentation(
       // ERP-PRECISION-FRONTEND-06B: baseUnitCost es un costo unitario derivado → unitCostDecimals
       // (ya no purchaseUnitPriceDecimals, que gobierna el precio de compra capturado).
       baseUnitCost: hasItem && hasRegistration ? baseUnitCostText : UNKNOWN,
-      baseUnitCostValue: hasRegistration ? preview.baseUnitCost : null,
+      baseUnitCostValue: hasRegistration ? purchaseCostValue : null,
       inventoriableUnitCost: hasItem && hasRegistration ? inventoriableUnitCostText : UNKNOWN,
-      inventoriableUnitCostValue: hasRegistration ? preview.inventoriableUnitCost : null,
+      inventoriableUnitCostValue: hasRegistration ? inventoriableCostValue : null,
     },
     registration: {
       show: hasItem,
@@ -699,6 +712,7 @@ export function buildSuspiciousPackagingCostWarning(
   t?: TFunction,
 ): { blocking: true; message: string } | null {
   const ctx = line.context;
+  if (line._historical) return null;
   if (!line.itemId || !ctx || ctx.participatesInInventory !== true) return null;
   const salePrice = ctx.pvp ?? 0;
   if (!(salePrice > 0)) return null;
@@ -738,6 +752,7 @@ export function buildMissingSalePriceForMarginWarning(
   t?: TFunction,
 ): { blocking: false; message: string } | null {
   const ctx = line.context;
+  if (line._historical) return null;
   if (!line.itemId || !ctx || ctx.participatesInInventory !== true) return null;
   const salePrice = ctx.pvp ?? 0;
   if (salePrice > 0) return null;
@@ -767,6 +782,7 @@ export function buildMarginRiskWarning(
   t?: TFunction,
 ): { blocking: false; kind: "negative" | "zero"; message: string } | null {
   const ctx = line.context;
+  if (line._historical) return null;
   if (!line.itemId || !ctx || ctx.participatesInInventory !== true) return null;
 
   const vm = buildPurchaseLinePresentation(line, policy, t);

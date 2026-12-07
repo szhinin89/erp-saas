@@ -40,7 +40,8 @@ public sealed class GetPurchaseByIdHandlerTests
                 Mock.Of<ERP.Domain.Modules.Purchases.PurchaseReception.Interfaces.IPurchaseReceptionDocumentRepository>(),
                 Mock.Of<ERP.Domain.Modules.Items.Interfaces.IItemRepository>(),
                 Tenant.Object,
-                Branch.Object
+                Branch.Object,
+                ERP.Application.Tests.TestSupport.PrecisionPolicyTestDouble.Mock()
             );
     }
 

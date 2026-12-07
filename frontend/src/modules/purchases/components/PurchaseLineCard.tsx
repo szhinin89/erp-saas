@@ -170,7 +170,7 @@ export function PurchaseLineCard({
   });
   // Franja operativa (no son estados de error): solo si hay equivalencia o nota de costo.
   const hasOperationalInfo =
-    vm.registration.show && (!!vm.registration.presentationDetail || !!vm.registration.costNote);
+    vm.registration.show && (!!l._historical || !!vm.registration.presentationDetail || !!vm.registration.costNote);
 
   return (
     // DS-LINE-CARD-UNIFY-02: wrapper externo unificado (ZHLineCard) en vez de la caja local
@@ -345,8 +345,8 @@ export function PurchaseLineCard({
                   aria-label={t("purchases.lines.unitCostToRegister", "Costo unitario de compra")}
                   aria-invalid={!!fieldMessage(costFields)} aria-describedby={fieldMessage(costFields) ? errorId("cost") : undefined}
                   density="compact"
-                  // Escala del precio de compra: es la que el backend persiste para el precio base.
-                  precision="purchaseUnitPrice"
+                  // El histórico muestra el costo derivado por el servidor; Draft conserva su input.
+                  precision={l._historical ? "unitCost" : "purchaseUnitPrice"}
                   positiveOnly
                   defaultValue={vm.inventory.baseUnitCostValue ?? ""}
                   onBlur={(e) => {
@@ -443,6 +443,7 @@ export function PurchaseLineCard({
           (ZH-DS-LINE-ISSUES-01). Cantidad/costo a registrar viven solo en la cabecera. */}
       {hasOperationalInfo && (
         <div className="pdl-line__status">
+          {l._historical && <ZHDataValue variant="muted">{vm.registration.sentence}</ZHDataValue>}
           {vm.registration.presentationDetail && (
             <ZHDataValue variant="muted">{vm.registration.presentationDetail}</ZHDataValue>
           )}

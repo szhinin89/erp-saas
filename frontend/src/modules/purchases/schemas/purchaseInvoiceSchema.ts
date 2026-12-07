@@ -69,6 +69,13 @@ export const createPurchaseLineSchema = (t: TFunction) => z.object({
   // mientras la línea no cambie (ver currentLinePreview).
   _preview: z.custom<PurchaseLinePreviewDto>().optional(),
   _previewFor: z.string().optional(),
+  // Solo lectura: snapshot del documento confirmado/anulado, nunca parte del payload.
+  _historical: z.object({
+    quantityInBaseUom: z.string(),
+    landedUnitCost: z.number(),
+    purchaseUnitCost: z.number().nullable(),
+    totalLineCost: z.number(),
+  }).optional(),
   _contextLoading: z.boolean().optional(),
   _readinessIssue: z.enum(["SUPPLIER_CODE_CONFLICT"]).optional(),
   // Detalle XML de solo lectura (Recepción Electrónica → Crear compra) — nunca se envía al API.

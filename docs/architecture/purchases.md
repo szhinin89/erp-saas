@@ -147,6 +147,29 @@ El DS es la fuente unica de presentacion, apertura, accesibilidad, posicionamien
 
 ### Rentabilidad de línea
 
+- En Draft la fuente de cantidad y costo es la vista previa oficial vigente. En Confirmed y
+  Cancelled la presentación usa la cantidad base y los costos persistidos `LandedUnitCost` y
+  `TotalLineCost`, incluido el costo histórico cero, sin solicitar preview ni volver a capitalizar
+  impuestos con la regla actual. El margen conserva el PVP actual definido abajo. Equivalencias
+  usan el factor persistido y el costo total histórico; la frase informa el registro original.
+  Los avisos operativos de corregir costo/presentación y guardar no se aplican a esos históricos.
+  El rótulo completo «Costo unitario de compra» se distribuye dentro de su columna compacta con
+  el `ZHFieldLabel` y las reglas responsivas existentes.
+
+- El detalle `GET /purchases/{id}` distingue `PurchaseUnitCost` (costo de compra derivado por
+  el servidor) de `LandedUnitCost` y `TotalLineCost` (costo inventariable histórico persistido).
+  `PurchaseUnitCost` reutiliza `PurchaseInvoiceDetail.AcquisitionCosts(UnitCostDecimals)` sobre
+  componentes persistidos, sin consultar tarifas actuales ni mutar la línea. Su presentación usa
+  `unitCost`; Draft mantiene su preview e input existentes. En respuestas que no resuelven esa
+  precisión el campo es null: nunca se sustituye por `LandedUnitCost`.
+  **Precisión histórica:** el bloqueo de `CompanyPrecisionPolicy` impide el cambio oficial cuando
+  `IsLocked` o `HasRealOperationsAsync` detectan operaciones (compras Confirmed, Kardex, pagos o
+  asientos Posted, entre otras). No existe versión de precisión por documento y el bloqueo
+  persistido se establece al intentar cambiar la política; por sí solo no acredita la escala original
+  de todo histórico. Por ello el costo de compra se declara derivado a `UnitCostDecimals` efectivo,
+  no un valor unitario histórico congelado exacto. El margen sigue usando exclusivamente
+  `LandedUnitCost` persistido y PVP actual, independientemente de esa derivación.
+
 - Fórmula única `lib/margin.ts`: margen sobre PRECIO `(PVP − costo) / PVP` (misma que
   `ItemProfitabilityUseCases.CalcMargin` y el guard de confirmación); el recargo sobre costo
   (`calcMarkupPercent`) no se usa en Compras.
@@ -416,6 +439,8 @@ sin bodega y no genera inventario; Product conserva la exigencia de bodega.
   - Tiene una NC o un crédito de devolución aplicados.
   - Existe cualquier salida de inventario posterior a la entrada original del mismo Item + Bodega, aunque esa salida se haya revertido (`CancellationSubsequentInventoryExit`). Las entradas posteriores solas no bloquean.
 - La comprobación y el reverso ocurren bajo los mismos advisory locks de inventario. Efectos: anula la retención emitida (si requiere anulación SRI, sigue el flujo de Retenciones), cancela la CxP, registra `PurchaseCancelled` por línea Product (`ParticipatesInInventory`, mismo criterio que Confirmar; un Service con bodega global no se revierte) con el importe exacto de su entrada original (`TotalCost`; identificación inequívoca o falla cerrada, ver [inventory.md](./inventory.md#4-valoración-promedio-ponderado)) y la fecha de la empresa y libera la recepción de origen.
+- El saldo pendiente vigente de la CxP anulada es cero, conservando sus cuotas e importes históricos
+  ([contrato de CxP](backend.md#cuentas-por-pagar--saldo-pendiente-vigente)).
 - Cancelar localmente una compra no anula ante el SRI la factura del proveedor. La política global de anulación SRI se resuelve por fecha de emisión desde `sri_annulment_policy_version`, con su fuente normativa (0 o varias versiones vigentes fallan cerrado). Solo se carga vía HasData + migraciones EF. La solicitud de anulación de la retención guarda el plazo ordinario como snapshot (`OrdinaryDeadline`).
 
 ## 6. Nota de crédito del proveedor — entrada única

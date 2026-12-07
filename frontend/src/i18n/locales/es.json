@@ -4215,6 +4215,7 @@
   "purchases.lines.issuesMore": "+{{count}}",
   "purchases.lines.issuesTitle": "Incidencias de la línea ({{count}})",
   "purchases.lines.noCommercialData": "Sin datos comerciales para esta línea.",
+  "purchases.lines.historicalRegistrationSentence": "Registro original: {{qty}} {{unit}} a {{cost}} c/u · costo total {{total}}",
   "purchases.lines.registrationSentence": "Se registrarán {{qty}} {{unit}} a {{cost}} c/u",
   "purchases.lines.costNoteDiscount": "Costo neto de descuento.",
   "purchases.lines.costNoteAllocated": "Incluye flete/gastos asignados.",

@@ -459,12 +459,15 @@ public sealed class AccountsPayableQueryUseCasesTests
 
     // ── Saldos derivados de Installments ─────────────────────────────────────
 
-    [Fact]
-    public async Task Verificar_que_los_saldos_del_listado_y_el_detalle_vienen_de_Installments()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Verificar_que_los_saldos_del_listado_y_el_detalle_vienen_de_Installments(bool cancelled)
     {
         var supplierId = Guid.NewGuid();
         var payable = BuildPayable(AccountsPayableOriginType.PurchaseInvoice, supplierId, 300m);
-        payable.RegisterPayment(120m, UserId);
+        if (cancelled) payable.Cancel(UserId);
+        else payable.RegisterPayment(120m, UserId);
 
         // El header (TotalAmount/PaidAmount/OutstandingAmount) no tiene columnas propias — son
         // getters calculados sumando Installments (ver AccountsPayable.cs). Este test lo prueba
@@ -518,7 +521,8 @@ public sealed class AccountsPayableQueryUseCasesTests
             .PaidAmount.Should()
             .Be(payable.Installments.Sum(i => i.PaidAmount));
         listResult.Value.Items[0].OutstandingAmount.Should().Be(expectedOutstanding);
-        listResult.Value.Items[0].OutstandingAmount.Should().Be(180m);
+        listResult.Value.Items[0].OutstandingAmount.Should().Be(cancelled ? 0m : 180m);
+        listResult.Value.Items[0].TotalAmount.Should().Be(300m);
 
         var detailHandler = new GetAccountsPayableByIdHandler(
             m.Repo.Object,

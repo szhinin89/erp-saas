@@ -47,7 +47,7 @@ export function toPurchaseLinePreviewInput(
 
 /** La línea se calcula en el servidor cuando tiene producto. */
 export function isPurchaseLinePreviewable(line: PurchaseLineFormValues): boolean {
-  return !!line.itemId;
+  return !!line.itemId && !line._historical;
 }
 
 /** Huella de la entrada de la línea: identifica para qué estado vale una vista previa. */
@@ -57,7 +57,7 @@ export function purchaseLinePreviewFingerprint(line: PurchaseLineFormValues): st
 
 /** Vista previa vigente de la línea (null mientras no exista o si la línea cambió desde entonces). */
 export function currentLinePreview(line: PurchaseLineFormValues): PurchaseLinePreviewDto | null {
-  return line._preview && line._previewFor === purchaseLinePreviewFingerprint(line)
+  return !line._historical && line._preview && line._previewFor === purchaseLinePreviewFingerprint(line)
     ? line._preview
     : null;
 }

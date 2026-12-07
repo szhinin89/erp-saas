@@ -4146,6 +4146,7 @@
   "purchases.lines.issuesMore": "+{{count}}",
   "purchases.lines.issuesTitle": "Line issues ({{count}})",
   "purchases.lines.noCommercialData": "No commercial data for this line.",
+  "purchases.lines.historicalRegistrationSentence": "Original record: {{qty}} {{unit}} at {{cost}} each · total cost {{total}}",
   "purchases.lines.registrationSentence": "{{qty}} {{unit}} will be recorded at {{cost}} each",
   "purchases.lines.costNoteDiscount": "Cost net of discount.",
   "purchases.lines.costNoteAllocated": "Includes allocated freight/costs.",

@@ -223,7 +223,14 @@ public sealed class PurchaseInvoiceDetail : IMustHaveTenant
 
     /// <summary>Costo de adquisición de la línea (sin impuestos no recuperables): base + asignados.</summary>
     private (decimal TotalLineCost, decimal LandedUnitCost) AcquisitionCosts() =>
-        CostsOf(TaxableBase, AllocatedCostAmount, QuantityInBaseUom, _unitCostDecimals);
+        AcquisitionCosts(_unitCostDecimals);
+
+    /// <summary>
+    /// Costo de compra derivado de los componentes persistidos, a la precisión de presentación
+    /// solicitada. No modifica el costo inventariable congelado ni recalcula impuestos.
+    /// </summary>
+    public (decimal TotalLineCost, decimal LandedUnitCost) AcquisitionCosts(int unitCostDecimals) =>
+        CostsOf(TaxableBase, AllocatedCostAmount, QuantityInBaseUom, unitCostDecimals);
 
     private decimal AllocatedCostAmount =>
         FreightAllocated + OtherCostsAllocated - DistributedSourceAmount;

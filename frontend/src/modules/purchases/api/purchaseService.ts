@@ -71,6 +71,8 @@ export interface PurchaseLineDto {
   otherCostsAllocated: number;
   totalLineCost: number;
   landedUnitCost: number;
+  /** Derivado por el servidor en GET detalle, a la precisión efectiva; no es un snapshot congelado. */
+  purchaseUnitCost?: number | null;
   taxableBase: number;
   // ── VAT ─────────────────────────────────────────────────────────
   vatCode: string;

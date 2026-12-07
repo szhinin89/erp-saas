@@ -1735,13 +1735,15 @@ public sealed class GetPurchaseByIdHandler
     private readonly IItemRepository _itemRepo;
     private readonly ICurrentTenant _t;
     private readonly ICurrentBranch _b;
+    private readonly ICompanyPrecisionPolicyProvider _precision;
 
     public GetPurchaseByIdHandler(
         IPurchaseInvoiceRepository repo,
         IPurchaseReceptionDocumentRepository receptionRepo,
         IItemRepository itemRepo,
         ICurrentTenant t,
-        ICurrentBranch b
+        ICurrentBranch b,
+        ICompanyPrecisionPolicyProvider precision
     )
     {
         _repo = repo;
@@ -1749,6 +1751,7 @@ public sealed class GetPurchaseByIdHandler
         _itemRepo = itemRepo;
         _t = t;
         _b = b;
+        _precision = precision;
     }
 
     public async Task<Result<PurchaseInvoiceDto>> Handle(
@@ -1761,7 +1764,9 @@ public sealed class GetPurchaseByIdHandler
             return Result<PurchaseInvoiceDto>.NotFound("Compra no encontrada.");
 
         var xmlSources = await LoadXmlSourcesAsync(inv, ct);
-        return Result<PurchaseInvoiceDto>.Success(PurchaseMapper.ToDto(inv, xmlSources));
+        var precision = await _precision.GetEffectiveAsync(ct);
+        return Result<PurchaseInvoiceDto>.Success(
+            PurchaseMapper.ToDto(inv, xmlSources, precision.UnitCostDecimals));
     }
 
     /// <summary>

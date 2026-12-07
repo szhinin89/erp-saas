@@ -1,5 +1,49 @@
 # Project Status
 
+## OV-OBS-10 — costo de compra diferenciado en DTO, revisión focal (2026-12-06)
+
+OV-OBS-09 y OV-OBS-11 aprobados por revisión independiente del propietario. OV-OBS-10:
+corregida la confusión entre costo de compra e inventariable en históricos capitalizados.
+`PurchaseUnitCost` en el detalle se deriva en servidor con la autoridad de adquisición existente,
+los componentes persistidos y `UnitCostDecimals` efectivo; no es un snapshot exacto del costo
+unitario original. El bloqueo de CompanyPrecisionPolicy no aporta una versión por documento;
+fundamento y semántica en [Compras](docs/architecture/purchases.md#rentabilidad-de-línea).
+`LandedUnitCost`/`TotalLineCost` y margen sobre costo inventariable histórico + PVP actual intactos.
+Frontend no calcula el costo de compra ni lo sustituye por el inventariable si falta el dato.
+Validación directamente afectada: Application 13/13 (DTO, lectura y recuperación de borrador),
+frontend focal 10/10 (VM, carga Confirmed/Cancelled y presentación del campo). No se repitieron
+las 261 validaciones anteriores. TypeScript, ESLint focal (sin errores, advertencia Fast Refresh
+preexistente), `architecture:check` (0 violaciones nuevas), guardrail PowerShell, check documental
+y `git diff --check`: PASS. **Gate reducido del propietario: PASS (2026-12-06).**
+OV-OBS-09, OV-OBS-10 y OV-OBS-11 aprobados para preparar staging, incluida esta ampliación del DTO
+y su documentación; informes generados y `CollectionSection.test.tsx` ajeno excluidos.
+Sin autorización de commit, push o merge; ADR-053 permanece abierto.
+Sin cambios de esquema, persistencia, datos, política de precisión o fórmulas de ADR-054;
+sin commit, push, merge, Dashboard ni cierre de ADR-053.
+
+## OV-OBS-09/10/11 — corrección focal aprobada por gate del propietario (2026-12-06)
+
+Base `0300f16175cb193adab0287a43fea9bc8e81ea25`. OV-OBS-11: pendiente vigente cero en cuotas
+anuladas, cabecera derivada y proyección SQL coherente; importes históricos y bloqueos conservados
+([SSOT CxP](docs/architecture/backend.md#cuentas-por-pagar--saldo-pendiente-vigente)). OV-OBS-10:
+Confirmed/Cancelled usan costos congelados y PVP actual, sin preview; Draft conserva el cálculo
+oficial. OV-OBS-09: rótulo completo distribuido dentro de la columna compacta existente
+([SSOT Compras](docs/architecture/purchases.md#rentabilidad-de-línea)). El promedio conservado con
+stock cero corresponde al diseño, sin corrección ([Inventario](docs/architecture/inventory.md#4-valoración-promedio-ponderado)).
+CxC no modificada; revisión independiente antes del cierre V1 en [WORK_QUEUE](docs/agent/WORK_QUEUE.md).
+
+Validación focal del agente: Domain 40/40; Application CxP/pagos 70/70 y anulación de compra 18/18;
+PostgreSQL 16 desechable 3/3 (persistencia/consulta con una y varias cuotas y exclusión en cartera);
+frontend 121/121; visual 9/9 (1440/1024/390 px × Draft/Confirmed/Cancelled, API simulada, sin
+overflow de rótulos y sin preview en históricos); TypeScript PASS; ESLint focal sin errores
+(advertencia preexistente de Fast Refresh); `architecture:check` PASS, 0 nuevas violaciones;
+guardrail PowerShell, check documental y `git diff --check` PASS. Capturas inspeccionadas: fuentes externas de iconos no disponibles en
+la fixture, sin afectar la comprobación de los rótulos. Sin migraciones, cambios en `erp_zh_dev`,
+CxC, asientos Posted ni fórmulas/ADR-054; sin compra 102, regeneración de Dashboard, commit,
+push o merge. **Gate del propietario: PASS (2026-12-06)**, incluidas las correcciones y la ampliación
+focal del DTO documentada arriba. Preparación de staging autorizada; commit, push y merge no
+autorizados. Sin cierre de ADR-053 ni de OV-04 por esta intervención.
+
 ## ADR-054 — OV-OBS-07/08: ICE/IRBPNR no recuperables en el costo inventariable, implementado sin commit (2026-12-06)
 
 **Defectos preexistentes** (no introducidos por ADR-053): la regla oficial `InvoiceReceived` carga Subtotal + ICE + IRBPNR
