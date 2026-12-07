@@ -73,8 +73,11 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
   intervención de CxP/Compras. Estado en [STATUS](../../STATUS.md).
 
 - PURCHASES-SERVICE-LINES-POSTING-DEBT (DEBT, pendiente obligatorio para la conciliación integral de Compras V1
-  antes de producción; sin autorización de implementación): las líneas de servicio no distribuidas a productos se
-  contabilizan en Inventario (`CostSubtotal` de `InvoiceReceived` incluye todas las líneas) sin entrada de Kardex.
+  antes de producción; ampliación contable sin autorización de implementación): relacionada con la prevención
+  `PURCHASES-INVENTORY-POSTING-GUARD-01`, con gate del propietario PASS y revisión final completada
+  el 2026-12-07; pendientes autorización de staging y commit, sin CLOSED (evidencia en [STATUS](../../STATUS.md)).
+  Alcance resuelto: prevención del descuadre, según [Compras §4](../architecture/purchases.md#4-confirmación).
+  La regla vigente sigue cargando todas las líneas a Inventario; la prevención rechaza el descuadre con Kardex.
   Requiere separar servicios capitalizables de gasto del período y su regla contable (cuentas `5.1.01.002` y
   `5.1.01.003` existentes sin regla), con actualización de empresas ya inicializadas. Incluye la vista previa de una
   línea origen de transporte XML distribuida (Service): muestra su costo de compra previo a la distribución

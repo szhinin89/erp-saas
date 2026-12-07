@@ -14,6 +14,7 @@ using ERP.Domain.Modules.Inventory.Interfaces;
 using ERP.Domain.Modules.Items.Interfaces;
 using ERP.Domain.Modules.Payables.Enums;
 using ERP.Domain.Modules.Purchases.Entities;
+using ERP.Domain.Modules.Purchases.Events;
 using ERP.Domain.Modules.Purchases.Interfaces;
 using FluentValidation;
 using MediatR;
@@ -314,6 +315,39 @@ public sealed class ConfirmPurchaseHandler
             operationalItems.ToDictionary(p => p.Key, p => p.Value.Nature)
         );
 
+        // PURCHASES-INVENTORY-POSTING-GUARD-01: preparar los mismos tramos que se enviarán al
+        // Kardex, antes de borrar cuotas o registrar cualquier efecto económico.
+        var entryAmounts = new Dictionary<Guid, decimal>();
+        var inventoriedCost = 0m;
+        var inventoriedAmount = 0m;
+        foreach (var line in inv.Lines.OrderBy(l => l.SortOrder))
+        {
+            if (line.ItemId is not { } itemId || !operationalItems[itemId].ParticipatesInInventory)
+                continue;
+            inventoriedCost += line.TotalLineCost;
+            var entryAmount = Math.Round(inventoriedCost, precision.AccountingDecimals,
+                MidpointRounding.AwayFromZero) - inventoriedAmount;
+            inventoriedAmount += entryAmount;
+            entryAmounts.Add(line.Id, entryAmount);
+        }
+        var confirmed = inv.DomainEvents.OfType<PurchaseInvoiceConfirmedEvent>().Single();
+        // Componentes del evento que la regla vigente InvoiceReceived carga a Inventario.
+        var inventoryPostingAmount = Math.Round(confirmed.CostSubtotal, precision.AccountingDecimals,
+            MidpointRounding.AwayFromZero) + confirmed.TotalIce + confirmed.TotalIrbpnr;
+        if (inventoryPostingAmount != inventoriedAmount)
+        {
+            var responsibleLines = inv.Lines.Where(l => !entryAmounts.ContainsKey(l.Id))
+                .Where(l => l.TotalLineCost != 0m || l.NonRecoverableTaxAmount != 0m)
+                .Select(l => $"Línea {l.SortOrder} '{l.Description}' ({l.Id}): costo {l.TotalLineCost}, "
+                    + $"ICE {l.IceAmount:F2}, IRBPNR {l.IrbpnrAmount:F2}");
+            return Result<PurchaseInvoiceDto>.ValidationFailure(
+                $"No se puede confirmar: Inventario contable {inventoryPostingAmount:F2} y entradas de Kardex "
+                + $"{inventoriedAmount:F2} difieren en {inventoryPostingAmount - inventoriedAmount:F2}. "
+                + string.Join("; ", responsibleLines)
+                + ". Revise las distribuciones de costos. La compra no admite importes sin entrada de inventario; "
+                + "el registro de una factura mixta con gasto del período no está soportado.");
+        }
+
         // ── STEP 2b: Generar calendario de pagos ────────────────────────
         // PURCHASE-DRAFT-RECOVERY F2 — prioridad: cronograma enviado > cronograma manual guardado
         // en el borrador (solo si sigue cuadrando con el total; nunca se ajusta en silencio) >
@@ -360,8 +394,6 @@ public sealed class ConfirmPurchaseHandler
         // acumulado de TotalLineCost en el orden persistido de las líneas: la suma de las entradas es
         // exactamente el costo inventariable contabilizado y el residuo de las asignaciones a 6
         // decimales queda en la línea donde el acumulado cruza el centavo.
-        var inventoriedCost = 0m;
-        var inventoriedAmount = 0m;
         foreach (var line in inv.Lines.OrderBy(l => l.SortOrder))
         {
             if (line.ItemId is null)
@@ -384,11 +416,6 @@ public sealed class ConfirmPurchaseHandler
                 );
             }
 
-            inventoriedCost += line.TotalLineCost;
-            var entryAmount = Math.Round(inventoriedCost, precision.AccountingDecimals,
-                MidpointRounding.AwayFromZero) - inventoriedAmount;
-            inventoriedAmount += entryAmount;
-
             await _stockRepo.AppendMovementAsync(
                 tid,
                 cid,
@@ -406,7 +433,7 @@ public sealed class ConfirmPurchaseHandler
                 cancellationToken: ct,
                 sourceDocLineId: line.Id,
                 // Nunca cantidad × LandedUnitCost: LandedUnitCost es solo el costo unitario.
-                totalCost: entryAmount
+                totalCost: entryAmounts[line.Id]
             );
         }
 

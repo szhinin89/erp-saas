@@ -399,8 +399,28 @@ En una sola transacción, todo o nada:
 
 Un rechazo o fallo antes del commit conserva el borrador y las cuotas manuales guardadas,
 incluidos sus identificadores, fechas, importes y notas, sin efectos parciales. La eliminación
-o sustitución de cuotas forma parte de esa misma transacción. Un Service vinculado se confirma
-sin bodega y no genera inventario; Product conserva la exigencia de bodega.
+o sustitución de cuotas forma parte de esa misma transacción. Un Service vinculado no exige
+bodega ni genera inventario; Product conserva la exigencia de bodega. Su confirmación está
+sujeta al cuadre contable con Kardex descrito a continuación.
+
+**Guard de Inventario (PURCHASES-INVENTORY-POSTING-GUARD-01):** después de congelar los costos
+en memoria y antes de sustituir cuotas o generar efectos económicos, se compara el importe
+de Inventario del evento `PurchaseInvoiceConfirmedEvent` (CostSubtotal en `AccountingDecimals`,
+más ICE e IRBPNR fiscales completos, componentes de la regla vigente `InvoiceReceived`) con la
+suma de las entradas preparadas para los ítems `ParticipatesInInventory`. Esas mismas entradas
+usan el redondeo acumulado del Kardex y se envían sin recalcularlas. Se exige igualdad exacta,
+sin tolerancia adicional. Un descuadre responde con la validación existente (`VALIDATION_ERROR`),
+los dos totales, la diferencia y las líneas responsables (orden, descripción, identidad, costo,
+ICE e IRBPNR), y revierte íntegramente el intento.
+
+El transporte XML cuya base se distribuye correctamente sigue permitido, incluido su IVA
+recuperable, que permanece separado de Inventario. Los servicios sin distribuir, las líneas
+manuales sin ítem, los costos externos destinados a servicios y los impuestos no recuperables
+de líneas sin entrada se rechazan cuando generan diferencia. Distribuir la base de un servicio
+no distribuye automáticamente su ICE/IRBPNR. Una factura mixta que requiere contabilizar gasto
+del período no está soportada por esta confirmación; no se divide ni se redistribuye de oficio.
+La ampliación contable y la vista previa del origen distribuido de
+`PURCHASES-SERVICE-LINES-POSTING-DEBT` siguen pendientes, fuera de esta prevención.
 
 - **Bloquean la confirmación:**
   - Estado distinto de Draft, o compra sin líneas.
@@ -411,6 +431,7 @@ sin bodega y no genera inventario; Product conserva la exigencia de bodega.
   - Product sin bodega, o Service con bodega.
   - Cantidad ≤ 0 o línea sin IVA.
   - Descuadre fiscal/financiero no justificable contra el XML autorizado o pérdida de trazabilidad (`PURCHASE_XML_RECONCILIATION_REQUIRED`).
+  - Importe previsto en Inventario distinto de las entradas preparadas de Kardex (guard anterior).
   - Margen contra el precio de venta resuelto < −50 % (presentación o costo sospechoso).
 - **Requisito por empresa:** con `purchases.allow_confirm_without_reception_xml` OFF, al menos una línea debe venir de recepción.
 - **Efectos:**

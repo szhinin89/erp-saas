@@ -51,7 +51,7 @@ public sealed partial class PurchaseRetentionConfirmIntegrationTests
     }
 
     [Fact]
-    public async Task Xml_service_without_global_warehouse_confirms_without_inventory()
+    public async Task Xml_service_without_global_warehouse_rejects_non_inventory_amount()
     {
         Guid invoiceId;
         Guid receptionId;
@@ -107,19 +107,18 @@ public sealed partial class PurchaseRetentionConfirmIntegrationTests
                 db, new FixedCurrentCompany(_companyId)), new PurchaseXmlDraftParser());
             var result = await ConfirmHandler(db, confirmationGuard: guard)
                 .Handle(new ConfirmPurchaseCommand(invoiceId), CancellationToken.None);
-            result.IsSuccess.Should().BeTrue(result.Error);
+            result.IsSuccess.Should().BeFalse();
+            result.Error.Should().Contain("Inventario contable").And.Contain("Servicio XML");
         }
 
         var snapshot = await ReadAsync(invoiceId);
-        snapshot.Status.Should().Be(PurchaseStatus.Confirmed);
-        snapshot.StockMovements.Should().Be(0);
-        snapshot.Payables.Should().ContainSingle().Which.Installments.Sum(i => i.Amount).Should().Be(115m);
+        ShouldBeUntouchedDraft(snapshot);
         await using var verify = CreateContext();
         var saved = await verify.PurchaseInvoices.AsNoTracking().Include(i => i.Lines)
             .SingleAsync(i => i.Id == invoiceId);
         saved.GlobalWarehouseId.Should().BeNull();
         saved.Lines.Should().ContainSingle().Which.WarehouseId.Should().BeNull();
-        saved.Lines.Single().IsFrozen.Should().BeTrue();
+        saved.Lines.Single().IsFrozen.Should().BeFalse();
         (await verify.PurchaseReceptionDocuments.AsNoTracking().SingleAsync(r => r.Id == receptionId))
             .XmlContent.Should().Contain("<descripcion>Servicio XML</descripcion>");
     }

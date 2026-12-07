@@ -16,7 +16,7 @@ namespace ERP.Infrastructure.Tests.Modules.Purchases;
 public sealed partial class PurchaseRetentionConfirmIntegrationTests
 {
     /// <summary>Producto 100 + IVA 15 y transporte XML (Service) 10 + IVA 1.50 = 126.50.</summary>
-    private async Task<(Guid InvoiceId, Guid ProductLineId, Guid TransportLineId)> SeedXmlTransportDraftAsync()
+    private async Task<(Guid InvoiceId, Guid ProductLineId, Guid TransportLineId)> SeedXmlTransportDraftAsync(bool withVat = true)
     {
         await using var db = CreateContext();
         var itemTypeId = (await db.Set<Item>().SingleAsync(i => i.Id == _itemId)).ItemTypeId;
@@ -32,13 +32,14 @@ public sealed partial class PurchaseRetentionConfirmIntegrationTests
         var invoice = PurchaseInvoice.CreateDraft(_tenantId, _companyId, _branchId, _supplierId,
             "Proveedor Retenido", "1791352688001", "01", $"001-001-{_invoiceSeq:000000000}", IssueDate,
             _userId, _paymentTermId, "Contado", 1, 0);
-        var productLine = PurchaseInvoiceDetail.Create(invoice.Id, _tenantId, "Producto", 1, 100, "4", "UNIT",
+        var vatCode = withVat ? "4" : "0";
+        var productLine = PurchaseInvoiceDetail.Create(invoice.Id, _tenantId, "Producto", 1, 100, vatCode, "UNIT",
             itemId: product.Id, warehouseId: _warehouseId, purchaseReceptionLineId: Guid.NewGuid(),
             packagingLevelId: product.PackagingLevels[0].Id);
-        var transportLine = PurchaseInvoiceDetail.Create(invoice.Id, _tenantId, "Transporte", 1, 10, "4", "UNIT",
+        var transportLine = PurchaseInvoiceDetail.Create(invoice.Id, _tenantId, "Transporte", 1, 10, vatCode, "UNIT",
             itemId: service.Id, purchaseReceptionLineId: Guid.NewGuid());
-        productLine.ApplyTaxes("4", 15m, "IVA 15%", null, 0m, null);
-        transportLine.ApplyTaxes("4", 15m, "IVA 15%", null, 0m, null);
+        productLine.ApplyTaxes(vatCode, withVat ? 15m : 0m, "IVA", null, 0m, null);
+        transportLine.ApplyTaxes(vatCode, withVat ? 15m : 0m, "IVA", null, 0m, null);
         invoice.ReplaceLines([productLine, transportLine], _userId);
         invoice.ReplaceCostDistribution(
             new PurchaseCostDistributionChange(Guid.NewGuid(), 0, PurchaseCostType.Freight, null,
@@ -48,6 +49,18 @@ public sealed partial class PurchaseRetentionConfirmIntegrationTests
         db.PurchaseInvoices.Add(invoice);
         await db.SaveChangesAsync();
         return (invoice.Id, productLine.Id, transportLine.Id);
+    }
+
+    [Fact]
+    public async Task Inventory_posting_guard_accepts_distributed_xml_transport_without_vat()
+    {
+        var (invoiceId, _, _) = await SeedXmlTransportDraftAsync(withVat: false);
+        await ConfirmIvaZeroAsync(invoiceId);
+        var (frozen, kardex, inventoryDebit) = await InventoryAmountsAsync(invoiceId);
+        frozen.Should().Be(110m);
+        kardex.Should().Be(110m);
+        inventoryDebit.Should().Be(110m);
+        (await ReadAsync(invoiceId)).Payables.Should().ContainSingle().Which.TotalAmount.Should().Be(110m);
     }
 
     [Fact]

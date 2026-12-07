@@ -1,5 +1,35 @@
 # Project Status
 
+## PURCHASES-INVENTORY-POSTING-GUARD-01 — gate del propietario PASS y revisión final completada; pendiente staging y commit (2026-12-07)
+
+Autorizado el 2026-12-07; base `main` / `d91d88eee`, limpia y coincidente con el SHA remoto al
+iniciar. **BUG REAL; IMPLEMENTADO; gate del propietario PASS y revisión final completada; no CLOSED.**
+Comportamiento y limitación de facturas mixtas: [Compras §4](docs/architecture/purchases.md#4-confirmación).
+Relación con `PURCHASES-SERVICE-LINES-POSTING-DEBT`: solo prevención del descuadre; la ampliación
+contable y la vista previa del origen distribuido siguen pendientes y sin autorización.
+
+- Reproducción previa: 3/3 casos nuevos esperaban rechazo, pero confirmaban (servicio 20.00,
+  línea manual sin ítem 20.00, servicio con costo externo 23.00; ninguna entrada de inventario).
+- Application: **49/49 PASS**, handler y traductor contable. PostgreSQL real efímero: 16 casos
+  distintos finalmente verificados; ejecución inicial focal **13 PASS / 3 FAIL** por fixtures,
+  repetición de atomicidad **5/5 PASS** tras corregir claves compuestas del snapshot y seguimiento
+  de filas fiscales nuevas (dos casos ya pasaban). Sin fallos pendientes ni pruebas omitidas.
+- `npm.cmd run architecture:check` **PASS** (199 pruebas; 0 infracciones nuevas), guardrails
+  PowerShell `-SkipFrontendChunk` **PASS**, check documental y `git diff --check` **PASS**.
+- **Gate ejecutado y confirmado por el propietario:** Application **49/49 PASS**, PostgreSQL real
+  **16/16 PASS**, guardrails **199/199 PASS**, Architecture gate **0 nuevas violaciones**,
+  guardrail PowerShell **PASS** y `git diff --check` **PASS**; 8 archivos modificados y 1 nuevo.
+- Revisión final autorizada y completada sobre ese diff: sin desviaciones del alcance. Comparación
+  exacta entre los componentes del evento contable y los mismos tramos acumulados enviados al Kardex;
+  rechazo anterior a efectos económicos, rollback y limpieza del tracker existentes, conservación
+  persistida del borrador/cuotas y ausencia de Kardex, CxP, asientos, obligaciones y retenciones.
+  Costos distribuidos, transporte con/sin IVA recuperable y residuos vigentes conservados.
+  No se repitieron pruebas aprobadas ni se modificó código funcional durante esta revisión.
+- Un handler, cinco archivos de pruebas y documentación de Compras/cola/estado. Sin cambios de
+  motor fiscal/contable, ADR-053/054, Gastos, esquema, datos existentes ni Dashboard.
+  Sin staging, commit, push ni merge. Pendiente autorización del propietario para staging y commit;
+  no se declara CLOSED ni se autoriza avanzar a otra tarea.
+
 ## SALES-RETURN-CONSUMER-FINAL-NC-01 — F1 gate del propietario aprobado; pendientes commit, push y CI (2026-12-07)
 
 Base `main` / `12bb2e002`, rama `fix/sales-return-consumer-final`. Implementación autorizada solo para

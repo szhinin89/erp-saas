@@ -39,6 +39,32 @@ public sealed class ConfirmPurchaseHandlerTests
     private static readonly Guid WhId = Guid.NewGuid();
     private static readonly Guid PtId = Guid.NewGuid();
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task Inventory_posting_guard_rejects_non_inventory_cost_before_effects(bool service, bool externalCost)
+    {
+        var inv = CreateDraftInvoice();
+        var item = CreateItem(false);
+        var line = PurchaseInvoiceDetail.Create(inv.Id, TenantId, "Servicio sin capitalizar", 1m, 20m,
+            "10", "UNIT", itemId: service ? item.Id : null);
+        inv.ReplaceLines([line], UserId);
+        if (externalCost)
+            inv.ReplaceCostDistribution(new PurchaseCostDistributionChange(Guid.NewGuid(), 0,
+                ERP.Domain.Modules.Purchases.Enums.PurchaseCostType.Freight, 3m, [line.Id], null),
+                new Dictionary<Guid, ItemNature> { [item.Id] = ItemNature.Service }, UserId);
+        var (handler, repo, stock, payables) = BuildHandler(inv, itemForMarginGuard: service ? item : null);
+
+        var result = await handler.Handle(new ConfirmPurchaseCommand(inv.Id), default);
+
+        result.IsSuccess.Should().BeFalse();
+        result.Error.Should().Contain(line.Description).And.Contain(externalCost ? "23" : "20");
+        stock.Invocations.Should().BeEmpty();
+        payables.Invocations.Should().BeEmpty();
+        repo.Verify(r => r.ClearScheduleTrackingAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     /// <summary>ADR-033, Fase 2 P1: condición de pago activa por defecto en estas pruebas (foco en
     /// costeo/stock/posting, no en el guard de IsActive — cubierto en su propio test).</summary>
     private static Mock<IPaymentTermRepository> ActivePaymentTermRepoMock()
@@ -1709,7 +1735,7 @@ public sealed class ConfirmPurchaseHandlerTests
     }
 
     [Fact]
-    public async Task Confirm_no_bloquea_item_no_inventariable_aunque_margen_sea_extremo()
+    public async Task Confirm_rechaza_costo_no_inventariable_sin_evaluar_su_margen()
     {
         var item = CreateItem(stockControlEnabled: false);
         var inv = CreateDraftInvoiceWithCustomLine(item.Id, quantity: 1m, unitPrice: 5.1090m);
@@ -1724,7 +1750,8 @@ public sealed class ConfirmPurchaseHandlerTests
             CancellationToken.None
         );
 
-        result.IsSuccess.Should().BeTrue($"Error: {result.Error}");
+        result.IsSuccess.Should().BeFalse();
+        result.Error.Should().Contain("Inventario contable").And.NotContain("sospechoso");
     }
 
     [Theory]
@@ -1737,7 +1764,7 @@ public sealed class ConfirmPurchaseHandlerTests
         var inv = CreateDraftInvoiceWithCustomLine(item.Id, quantity: 1m, unitPrice: 10m);
         var (handler, _, stock, _) = BuildHandler(inv, itemForMarginGuard: item);
         var result = await handler.Handle(new ConfirmPurchaseCommand(inv.Id), CancellationToken.None);
-        result.IsSuccess.Should().BeTrue(result.Error);
+        result.IsSuccess.Should().Be(nature == ItemNature.Product, result.Error);
         stock.Invocations.Count(i => i.Method.Name == "AppendMovementAsync").Should().Be(nature == ItemNature.Product ? 1 : 0);
     }
 
@@ -1774,7 +1801,7 @@ public sealed class ConfirmPurchaseHandlerTests
     }
 
     [Fact]
-    public async Task Confirm_no_bloquea_linea_sin_itemId()
+    public async Task Confirm_rechaza_importe_sin_itemId()
     {
         var inv = PurchaseInvoice.CreateDraft(
             TenantId,
@@ -1812,7 +1839,8 @@ public sealed class ConfirmPurchaseHandlerTests
             CancellationToken.None
         );
 
-        result.IsSuccess.Should().BeTrue($"Error: {result.Error}");
+        result.IsSuccess.Should().BeFalse();
+        result.Error.Should().Contain("Servicio de transporte").And.Contain($"{100m:F2}");
     }
 
     /// <summary>

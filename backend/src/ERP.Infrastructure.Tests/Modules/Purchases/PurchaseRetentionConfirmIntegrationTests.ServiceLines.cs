@@ -75,9 +75,9 @@ public sealed partial class PurchaseRetentionConfirmIntegrationTests
         );
     }
 
-    /// <summary>Producto 1 × 100 sin bodega de línea + Servicio 1 × 20, ambos con IVA 15 %, bodega global.</summary>
+    /// <summary>Producto sin bodega de línea + servicio, bodega global; costo de servicio cero salvo prueba de rechazo.</summary>
     private async Task<(Guid InvoiceId, Guid ProductLineId, Guid ServiceLineId)>
-        SeedProductAndServiceWithGlobalWarehouseAsync()
+        SeedProductAndServiceWithGlobalWarehouseAsync(decimal servicePrice = 0m)
     {
         await using var db = CreateContext();
         var physicalItem = await db.Set<Item>().SingleAsync(i => i.Id == _itemId);
@@ -93,7 +93,7 @@ public sealed partial class PurchaseRetentionConfirmIntegrationTests
             1m, 100m, "4", "UNIT", itemId: _itemId);
         product.ApplyTaxes("4", 15m, "IVA 15%", null, 0m, null);
         var serviceLine = PurchaseInvoiceDetail.Create(invoice.Id, _tenantId, "Servicio flete",
-            1m, 20m, "4", "UNIT", itemId: service.Id);
+            1m, servicePrice, "4", "UNIT", itemId: service.Id);
         serviceLine.ApplyTaxes("4", 15m, "IVA 15%", null, 0m, null);
         invoice.ReplaceLines([product, serviceLine], _userId);
         db.PurchaseInvoices.Add(invoice);
