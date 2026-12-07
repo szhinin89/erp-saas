@@ -192,7 +192,7 @@ public sealed class NegativeSaleCostA2Tests : IAsyncLifetime
         {
             ObligationId = obligation.Id, InvoiceId = invoice.Id, invoice.InvoiceNumber, IssueDate = (DateOnly?)invoice.IssueDate,
             InvoiceLineId = invoice.Lines.Single().Id, ProductId = item.Id, ItemSku = "PENDING-CTX", ItemName = "PENDING-CTX",
-            WarehouseId = _warehouse1, WarehouseName = "Warehouse 1", PendingQuantity = 3m, Status = "CostPending"
+            WarehouseId = _warehouse1, WarehouseName = "Warehouse 1", PendingQuantity = new ExactDecimal(3m), Status = "CostPending"
         });
         (await new GetPendingInventoryCostsHandler(new InventoryCostLedger(db), new CurrentTenant(_tenantId),
             new CurrentCompany(_companyB)).Handle(new(), CancellationToken.None)).Value.Should().BeEmpty();

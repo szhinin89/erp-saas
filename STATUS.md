@@ -1,5 +1,28 @@
 # Project Status
 
+## PR #16 — CI #1263 FAILURE: corrección focal de pruebas desalineadas, sin commit (2026-12-07)
+
+CI #1263 (`pull_request`, `758a02c23`): FAILURE, 11 pruebas en `infrastructure-02`, `infrastructure-03` y `api`.
+Causa: expectativas de prueba no actualizadas tras ADR-053; sin defecto de lógica ni de esquema. Sin cambios de
+motor fiscal, migraciones ni datos.
+
+- `NegativeSaleCostA2Tests.Accounting12B_…`: `PendingQuantity` es `ExactDecimal` (contrato de `cb9cb7a56`); la
+  expectativa usaba `decimal`.
+- `PrecisionCapacityAlignmentMigrationTests` (3): cantidades en unidad base `numeric(28,16)` (ADR-053 §21,
+  data-standards) en el mapa y en el round-trip (16 decimales); siembra del CHECK dentro de
+  `ck_company_precision_policy_sales_exact_capacity` (≤ 14), cada límite verificado por su constraint y caso
+  explícito 6+6+2 válido / 6+6+3 rechazado.
+- `CompaniesApiSurfaceSnapshotTests` (2): GET/PUT `profile/special-tax-responsibilities` (ADR-053, `69c8a8ef3`;
+  `companies.view`/`companies.update`) incorporados al conteo (18) y a los snapshots; diff limitado a esas dos rutas.
+- `OpenApiContractTests` (5): ejemplo de Kardex con `quantity`/`previousQuantity`/`resultQuantity` como texto
+  `ExactDecimal`; inventario + 2 operaciones de ADR-053 §21 (vistas previas de Compras y Ajustes: lote C 66, D1 44,
+  2B-5 235, total 571, documentadas 567, envelope 563); descripción XML de `sourceUnitPrice` y
+  `sourcePackagingLevelId` en `SalesOrders_GetItemPricing`.
+
+Validación local: Infrastructure `NegativeSaleCostA2Tests` + `PrecisionCapacityAlignmentMigrationTests` 27/27
+(PostgreSQL); API `CompaniesApiSurfaceSnapshotTests` 3/3, `OpenApiContractTests` 54/54 y los 5 casos fallidos 5/5.
+CI remoto: pendiente de nueva ejecución.
+
 ## ADR-053 — CIERRE TÉCNICO CONDICIONADO autorizado por el propietario (2026-12-07)
 
 **ADR-053: ACCEPTED — cierre técnico condicionado** ([§23](docs/decisions/ADR-053-sales-fiscal-calculation-engine.md#23-cierre-técnico-condicionado-2026-12-07)).

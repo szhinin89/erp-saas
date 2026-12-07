@@ -492,7 +492,7 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
         "ItemVariants",
     ];
 
-    /// <summary>API-DOC-V1 / Fase 2B-5, lote C: Business Partners e Inventario (65).</summary>
+    /// <summary>API-DOC-V1 / Fase 2B-5, lote C: Business Partners e Inventario (66; ADR-053 §21: + POST /inventory/stock/adjustments/lines/preview).</summary>
     private static readonly string[] Phase2B5LotC =
     [
         "BusinessPartners",
@@ -511,7 +511,7 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
         "InventoryAdjustmentReasons",
     ];
 
-    /// <summary>API-DOC-V1 / Fase 2B-5, lote D1: Compras (43).</summary>
+    /// <summary>API-DOC-V1 / Fase 2B-5, lote D1: Compras (44; ADR-053 §21: + POST /purchases/lines/preview).</summary>
     private static readonly string[] Phase2B5LotD1 =
     [
         "Purchases",
@@ -696,7 +696,7 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     }
 
     [Fact]
-    public void Las_233_operaciones_de_2B_5_estan_inventariadas()
+    public void Las_235_operaciones_de_2B_5_estan_inventariadas()
     {
         OperationsOf(Phase2B5LotD2).Should().HaveCount(20);
         OperationsOf(["ElectronicDocuments"]).Should().HaveCount(10);
@@ -705,12 +705,12 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
         OperationsOf(["Ride"]).Should().HaveCount(3);
         OperationsOf([.. Phase2B5LotA, .. Phase2B5LotB, .. Phase2B5LotC, .. Phase2B5LotD1, .. Phase2B5LotD2])
             .Should()
-            .HaveCount(233);
+            .HaveCount(235);
 
         OperationsOf(Phase2B5LotA).Should().HaveCount(25);
         OperationsOf(Phase2B5LotB).Should().HaveCount(80);
-        OperationsOf(Phase2B5LotC).Should().HaveCount(65);
-        OperationsOf(Phase2B5LotD1).Should().HaveCount(43);
+        OperationsOf(Phase2B5LotC).Should().HaveCount(66);
+        OperationsOf(Phase2B5LotD1).Should().HaveCount(44);
 
         var previous = OperationsOf(
                 [.. Phase2B1Controllers, .. Phase2B2Controllers, .. Phase2B3Controllers, .. Phase2B4Controllers]
@@ -727,11 +727,11 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     public void El_inventario_total_no_omite_ni_duplica_operaciones()
     {
         var all = Operations().ToList();
-        all.Should().HaveCount(569);
+        all.Should().HaveCount(571);
         all.Select(o => o.Op["operationId"]!.GetValue<string>()).Should().OnlyHaveUniqueItems();
         all.Select(o => $"{o.Method} {o.Path}").Should().OnlyHaveUniqueItems();
 
-        DocumentedOperations().Should().HaveCount(565);
+        DocumentedOperations().Should().HaveCount(567);
         OperationsOf(Phase2B8SalesOrders).Should().HaveCount(15);
         OperationsOf(Phase2B7CustomerAdvances).Should().HaveCount(11);
         OperationsOf(Phase2B6Employees).Should().HaveCount(18);

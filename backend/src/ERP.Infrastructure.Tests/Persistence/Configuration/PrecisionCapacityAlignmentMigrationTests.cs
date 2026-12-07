@@ -89,29 +89,28 @@ public sealed class PrecisionCapacityAlignmentMigrationTests : IAsyncLifetime
         Add("item_unit_conversions", 18, 10, "factor");
         Add("item_packaging_levels", 18, 10, "base_quantity");
 
-        // Cantidades → (20,6)
-        Add("current_stocks", 20, 6, "quantity", "reserved_quantity");
-        Add("stock_movements", 20, 6, "previous_quantity", "quantity", "result_quantity");
-        Add("stock_transfer_lines", 20, 6, "quantity");
+        // Cantidades en unidad base → (28,16): ADR-053 §21, data-standards «Cantidades en unidad base»
+        // (`BaseUnitQuantity.ColumnType`): existencias, Kardex, ajuste y QuantityInBaseUom de los documentos.
+        Add("current_stocks", 28, 16, "quantity", "reserved_quantity");
+        Add("stock_movements", 28, 16, "previous_quantity", "quantity", "result_quantity");
         Add(
             "stock_adjustment_lines",
-            20,
-            6,
-            "quantity",
+            28,
+            16,
             "quantity_in_base_uom",
             "current_stock_before",
             "current_stock_after"
         );
-        Add("sales_invoice_details", 20, 6, "quantity", "quantity_in_base_uom");
-        Add("sales_return_details", 20, 6, "quantity", "quantity_in_base_uom");
-        Add(
-            "purchase_invoice_details",
-            20,
-            6,
-            "quantity",
-            "quantity_in_base_uom",
-            "ordered_quantity"
-        );
+        Add("sales_invoice_details", 28, 16, "quantity_in_base_uom");
+        Add("sales_return_details", 28, 16, "quantity_in_base_uom");
+        Add("purchase_invoice_details", 28, 16, "quantity_in_base_uom");
+
+        // Cantidades del documento (unidad de la línea) → (20,6)
+        Add("stock_transfer_lines", 20, 6, "quantity");
+        Add("stock_adjustment_lines", 20, 6, "quantity");
+        Add("sales_invoice_details", 20, 6, "quantity");
+        Add("sales_return_details", 20, 6, "quantity");
+        Add("purchase_invoice_details", 20, 6, "quantity", "ordered_quantity");
         Add("purchase_reception_lines", 20, 6, "quantity");
         Add("purchase_credit_note_details", 20, 6, "quantity");
         Add("purchase_return_details", 20, 6, "quantity");
@@ -189,7 +188,7 @@ public sealed class PrecisionCapacityAlignmentMigrationTests : IAsyncLifetime
         await using var conn = await OpenAsync();
         await ExecAsync(conn, "SET session_replication_role = replica");
 
-        // stock_movements: costo/promedio a 10 decimales, cantidades a 6.
+        // stock_movements: costo/promedio a 10 decimales; cantidades en unidad base a 16 (ADR-053 §21).
         await InsertAsync(
             conn,
             "stock_movements",
@@ -197,23 +196,23 @@ public sealed class PrecisionCapacityAlignmentMigrationTests : IAsyncLifetime
             {
                 ["unit_cost"] = "1234567.1234567891",
                 ["running_average_cost"] = "0.0000000001",
-                ["previous_quantity"] = "1.123456",
-                ["quantity"] = "2.654321",
-                ["result_quantity"] = "3.777777",
+                ["previous_quantity"] = "1.1234567890123456",
+                ["quantity"] = "2.6543210987654321",
+                ["result_quantity"] = "3.7777778877777777",
             }
         );
-        // current_stocks: valor de stock a 10 decimales.
+        // current_stocks: valor de stock a 10 decimales; cantidades en unidad base a 16.
         await InsertAsync(
             conn,
             "current_stocks",
             new()
             {
                 ["total_stock_value"] = "9876543210.9876543219",
-                ["quantity"] = "0.000001",
-                ["reserved_quantity"] = "123456.654321",
+                ["quantity"] = "0.0000000000000001",
+                ["reserved_quantity"] = "123456.6543210987654321",
             }
         );
-        // purchase_invoice_details: precio compra, costo, factor, cantidad y descuento.
+        // purchase_invoice_details: precio compra, costo, factor, cantidad del documento (6) y descuento.
         await InsertAsync(
             conn,
             "purchase_invoice_details",
@@ -242,19 +241,25 @@ public sealed class PrecisionCapacityAlignmentMigrationTests : IAsyncLifetime
             .Be("0.0000000001");
         (await ScalarAsync(conn, "SELECT quantity::text FROM stock_movements"))
             .Should()
-            .Be("2.654321");
+            .Be("2.6543210987654321");
+        (await ScalarAsync(conn, "SELECT quantity::text FROM current_stocks"))
+            .Should()
+            .Be("0.0000000000000001");
         (await ScalarAsync(conn, "SELECT total_stock_value::text FROM current_stocks"))
             .Should()
             .Be("9876543210.9876543219");
         (await ScalarAsync(conn, "SELECT reserved_quantity::text FROM current_stocks"))
             .Should()
-            .Be("123456.654321");
+            .Be("123456.6543210987654321");
         (await ScalarAsync(conn, "SELECT unit_price::text FROM purchase_invoice_details"))
             .Should()
             .Be("0.1234567891");
         (await ScalarAsync(conn, "SELECT landed_unit_cost::text FROM purchase_invoice_details"))
             .Should()
             .Be("0.9876543219");
+        (await ScalarAsync(conn, "SELECT quantity::text FROM purchase_invoice_details"))
+            .Should()
+            .Be("5.123456");
         (await ScalarAsync(conn, "SELECT conversion_factor::text FROM purchase_invoice_details"))
             .Should()
             .Be("12.0000000001");
@@ -367,10 +372,12 @@ public sealed class PrecisionCapacityAlignmentMigrationTests : IAsyncLifetime
             new()
             {
                 ["profile_type"] = "'custom'",
-                ["sales_unit_price_decimals"] = "6",
+                // Base dentro de ck_company_precision_policy_sales_exact_capacity (precio venta + cantidad +
+                // porcentaje ≤ 14): cada límite individual se prueba sin que la suma lo oculte.
+                ["sales_unit_price_decimals"] = "2",
                 ["purchase_unit_price_decimals"] = "8",
-                ["quantity_decimals"] = "6",
-                ["percentage_decimals"] = "6",
+                ["quantity_decimals"] = "2",
+                ["percentage_decimals"] = "2",
                 ["unit_cost_decimals"] = "8",
                 ["average_cost_decimals"] = "8",
                 ["conversion_factor_decimals"] = "8",
@@ -378,24 +385,38 @@ public sealed class PrecisionCapacityAlignmentMigrationTests : IAsyncLifetime
             }
         );
 
-        // Ventas rechaza > 6; compra/costo/promedio/factor aceptan hasta 10 y rechazan 11.
-        var limits = new (string Col, int Ok, int Bad)[]
+        // Ventas rechaza > 6; compra/costo/promedio/factor aceptan hasta 10 y rechazan 11. Cada límite
+        // se prueba desde la base y se restaura, para no acumular decimales entre columnas.
+        var limits = new (string Col, int Base, int Ok, int Bad, string Constraint)[]
         {
-            ("sales_unit_price_decimals", 6, 7),
-            ("purchase_unit_price_decimals", 10, 11),
-            ("unit_cost_decimals", 10, 11),
-            ("average_cost_decimals", 10, 11),
-            ("conversion_factor_decimals", 10, 11),
-            ("quantity_decimals", 6, 7),
-            ("percentage_decimals", 6, 7),
+            ("sales_unit_price_decimals", 2, 6, 7, "ck_company_precision_policy_sales_unit_price"),
+            ("purchase_unit_price_decimals", 8, 10, 11, "ck_company_precision_policy_purchase_unit_price"),
+            ("unit_cost_decimals", 8, 10, 11, "ck_company_precision_policy_unit_cost"),
+            ("average_cost_decimals", 8, 10, 11, "ck_company_precision_policy_average_cost"),
+            ("conversion_factor_decimals", 8, 10, 11, "ck_company_precision_policy_conversion_factor"),
+            ("quantity_decimals", 2, 6, 7, "ck_company_precision_policy_quantity"),
+            ("percentage_decimals", 2, 6, 7, "ck_company_precision_policy_percentage"),
         };
-        foreach (var (col, ok, bad) in limits)
+        foreach (var (col, baseValue, ok, bad, constraint) in limits)
         {
             await ExecAsync(conn, $"UPDATE company_precision_policy SET {col} = {ok}");
             var act = async () =>
                 await ExecAsync(conn, $"UPDATE company_precision_policy SET {col} = {bad}");
-            await act.Should().ThrowAsync<PostgresException>($"{col} > {ok} debe violar el CHECK");
+            (await act.Should().ThrowAsync<PostgresException>($"{col} > {ok} debe violar el CHECK"))
+                .Which.ConstraintName.Should().Be(constraint);
+            await ExecAsync(conn, $"UPDATE company_precision_policy SET {col} = {baseValue}");
         }
+
+        // ADR-052/053 — capacidad exacta de Ventas: precio + cantidad + porcentaje ≤ 14 (6 + 6 + 2 = 14 rige;
+        // 6 + 6 + 3 = 15 viola ck_company_precision_policy_sales_exact_capacity aunque cada valor sea válido).
+        await ExecAsync(
+            conn,
+            "UPDATE company_precision_policy SET sales_unit_price_decimals = 6, quantity_decimals = 6, percentage_decimals = 2"
+        );
+        var overCapacity = async () =>
+            await ExecAsync(conn, "UPDATE company_precision_policy SET percentage_decimals = 3");
+        (await overCapacity.Should().ThrowAsync<PostgresException>())
+            .Which.ConstraintName.Should().Be("ck_company_precision_policy_sales_exact_capacity");
     }
 
     private sealed class FixedTenant : ICurrentTenant

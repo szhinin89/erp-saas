@@ -463,6 +463,8 @@ public sealed class SalesOrdersController : ControllerBase
     /// <param name="itemId">Id del ítem.</param>
     /// <param name="customerId">Cliente opcional para resolver su lista de precios.</param>
     /// <param name="packagingLevelId">Presentación de la línea (opcional; sin ella, unidad base): su precio llega en <c>presentationUnitPrice</c> (ADR-053 §21).</param>
+    /// <param name="sourceUnitPrice">Precio unitario de origen (opcional, no negativo) que se convierte a la presentación de la línea en lugar del precio resuelto por la lista; está expresado en <c>sourcePackagingLevelId</c>.</param>
+    /// <param name="sourcePackagingLevelId">Presentación en la que está expresado <c>sourceUnitPrice</c> (opcional; sin ella, unidad base). Solo se usa junto con <c>sourceUnitPrice</c>.</param>
     /// <param name="ct">Token de cancelación.</param>
     /// <response code="200">Precio, impuestos referenciales y descuento máximo del ítem.</response>
     /// <response code="404">El ítem no existe.</response>
