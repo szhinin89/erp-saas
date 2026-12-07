@@ -145,7 +145,8 @@ public sealed class SalesReturnDraftSpecialTaxTests
             Company(),
             Branch(),
             User(),
-            PrecisionPolicyTestDouble.Mock()
+            PrecisionPolicyTestDouble.Mock(),
+            Mock.Of<ERP.Domain.Modules.ElectronicDocuments.Interfaces.IElectronicDocumentRepository>()
         );
         var result = await handler.Handle(
             new CreateSalesReturnDraftCommand(
@@ -295,7 +296,8 @@ public sealed class SalesReturnDraftSpecialTaxTests
             Tenant(),
             Branch(),
             User(),
-            PrecisionPolicyTestDouble.Mock()
+            PrecisionPolicyTestDouble.Mock(),
+            Mock.Of<ERP.Domain.Modules.ElectronicDocuments.Interfaces.IElectronicDocumentRepository>()
         );
         var result = await handler.Handle(
             new UpdateSalesReturnDraftCommand(

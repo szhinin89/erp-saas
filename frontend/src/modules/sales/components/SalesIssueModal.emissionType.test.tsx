@@ -102,6 +102,15 @@ function renderModal(props: Partial<Parameters<typeof SalesIssueModal>[0]> = {})
 }
 
 describe("SalesIssueModal — confirmación con impuestos especiales (ADR-053)", () => {
+  it("advierte antes de emitir a Consumidor Final electrónico", () => {
+    renderModal({ phase: "confirm", isElectronic: true, isConsumerFinalCustomer: true, result: null });
+    expect(screen.getByText(/una vez transmitida al SRI/)).toBeTruthy();
+  });
+
+  it("no infiere Consumidor Final por el nombre del cliente", () => {
+    renderModal({ phase: "confirm", isElectronic: true, isConsumerFinalCustomer: false, result: null });
+    expect(screen.queryByText(/una vez transmitida al SRI/)).toBeNull();
+  });
   it("factura 010: muestra ICE 0.60 e IRBPNR 0.06 incluidos en el total 7.65", () => {
     renderModal({ phase: "confirm", subtotal: 6, discount: 0, vat: 0.99, ice: 0.6, irbpnr: 0.06, total: 7.65, result: null });
     expect(screen.getByText("ICE")).toBeTruthy();

@@ -324,7 +324,8 @@ public sealed class AuthorizeSalesReturnHandlerTests
             UserCtx(),
             Mock.Of<ILogger<AuthorizeSalesReturnHandler>>(),
             CompanyClockCtx(),
-            EmissionRequirementsTestDoubles.Satisfied()
+            EmissionRequirementsTestDoubles.Satisfied(),
+            Mock.Of<ERP.Domain.Modules.ElectronicDocuments.Interfaces.IElectronicDocumentRepository>()
         );
 
         return (handler, stockRepo, returnRepo);
@@ -713,7 +714,8 @@ public sealed class AuthorizeSalesReturnHandlerTests
             UserCtx(),
             Mock.Of<ILogger<AuthorizeSalesReturnHandler>>(),
             CompanyClockCtx(),
-            EmissionRequirementsTestDoubles.Satisfied()
+            EmissionRequirementsTestDoubles.Satisfied(),
+            Mock.Of<ERP.Domain.Modules.ElectronicDocuments.Interfaces.IElectronicDocumentRepository>()
         );
 
         var result = await handler.Handle(
@@ -1192,7 +1194,8 @@ public sealed class AuthorizeSalesReturnHandlerTests
                 new FixedCurrentUser(_createdBy),
                 Mock.Of<ILogger<AuthorizeSalesReturnHandler>>(),
                 CompanyClockCtx(),
-                EmissionRequirementsTestDoubles.Satisfied()
+                EmissionRequirementsTestDoubles.Satisfied(),
+                Mock.Of<ERP.Domain.Modules.ElectronicDocuments.Interfaces.IElectronicDocumentRepository>()
             );
 
         [Fact]

@@ -3,6 +3,9 @@ using ERP.Application.Modules.Companies;
 using ERP.Application.Modules.Sales.DTOs;
 using ERP.Application.Modules.Sales.Services;
 using ERP.Domain.Common;
+using ERP.Domain.MasterData.ValueObjects;
+using ERP.Domain.Modules.ElectronicDocuments.Enums;
+using ERP.Domain.Modules.ElectronicDocuments.Interfaces;
 using ERP.Domain.Modules.Sales.Entities;
 using ERP.Domain.Modules.Sales.Enums;
 using ERP.Domain.Modules.Sales.Interfaces;
@@ -110,6 +113,7 @@ public sealed class CreateSalesReturnDraftHandler
     private readonly ICurrentBranch _b;
     private readonly ICurrentUser _u;
     private readonly ICompanyPrecisionPolicyProvider _precision;
+    private readonly IElectronicDocumentRepository _electronicDocuments;
 
     public CreateSalesReturnDraftHandler(
         ISalesReturnRepository returnRepo,
@@ -118,10 +122,12 @@ public sealed class CreateSalesReturnDraftHandler
         ICurrentCompany c,
         ICurrentBranch b,
         ICurrentUser u,
-        ICompanyPrecisionPolicyProvider precision
+        ICompanyPrecisionPolicyProvider precision,
+        IElectronicDocumentRepository electronicDocuments
     )
     {
         _precision = precision;
+        _electronicDocuments = electronicDocuments;
         _returnRepo = returnRepo;
         _invoiceRepo = invoiceRepo;
         _t = t;
@@ -138,10 +144,8 @@ public sealed class CreateSalesReturnDraftHandler
         var invoice = await _invoiceRepo.GetByIdAsync(_t.TenantId, cmd.SalesInvoiceId, ct);
         if (invoice is null || invoice.BranchId != _b.BranchId)
             return Result<SalesReturnDto>.NotFound("Factura no encontrada.");
-        if (!SalesReturnInvoiceEligibility.IsReturnable(invoice))
-            return Result<SalesReturnDto>.ValidationFailure(
-                SalesReturnInvoiceEligibility.NotReturnableMessage
-            );
+        if (await SalesReturnInvoiceEligibility.GetErrorAsync(invoice, _electronicDocuments, ct) is { } error)
+            return Result<SalesReturnDto>.ValidationFailure(error);
 
         var returnNumber = $"DEV-{Guid.NewGuid():N}"[..14];
         var salesReturn = SalesReturn.CreateDraft(
@@ -184,6 +188,7 @@ public sealed class UpdateSalesReturnDraftHandler
     private readonly ICurrentBranch _b;
     private readonly ICurrentUser _u;
     private readonly ICompanyPrecisionPolicyProvider _precision;
+    private readonly IElectronicDocumentRepository _electronicDocuments;
 
     public UpdateSalesReturnDraftHandler(
         ISalesReturnRepository returnRepo,
@@ -191,10 +196,12 @@ public sealed class UpdateSalesReturnDraftHandler
         ICurrentTenant t,
         ICurrentBranch b,
         ICurrentUser u,
-        ICompanyPrecisionPolicyProvider precision
+        ICompanyPrecisionPolicyProvider precision,
+        IElectronicDocumentRepository electronicDocuments
     )
     {
         _precision = precision;
+        _electronicDocuments = electronicDocuments;
         _returnRepo = returnRepo;
         _invoiceRepo = invoiceRepo;
         _t = t;
@@ -214,6 +221,9 @@ public sealed class UpdateSalesReturnDraftHandler
         var invoice = await _invoiceRepo.GetByIdAsync(_t.TenantId, salesReturn.SalesInvoiceId, ct);
         if (invoice is null || invoice.BranchId != _b.BranchId)
             return Result<SalesReturnDto>.NotFound("Factura no encontrada.");
+
+        if (await SalesReturnInvoiceEligibility.GetErrorAsync(invoice, _electronicDocuments, ct) is { } error)
+            return Result<SalesReturnDto>.ValidationFailure(error);
 
         var linesResult = await SalesReturnLineBuilder.BuildAsync(
             cmd.Lines,
@@ -284,18 +294,46 @@ public sealed class CancelSalesReturnDraftHandler
 // ── Shared invoice eligibility ─────────────────────────────────────────
 
 /// <summary>
-/// Única fuente de verdad de "qué factura admite una devolución": solo una factura
-/// <see cref="SalesInvoiceStatus.Authorized"/> (ni <c>Draft</c> ni <c>Cancelled</c>). Se evalúa al
-/// crear el <c>Draft</c> (UX temprana) y de nuevo al autorizar, bajo el lock de la factura e
-/// inmediatamente antes de producir efectos (ZH-SALES-RETURN-INVOICE-STATE-CONCURRENCY-01): la
-/// factura pudo anularse entre ambos momentos.
+/// Elegibilidad única: preventiva en Create/Update y autoritativa bajo el lock transaccional
+/// de Authorize, antes de cualquier efecto económico.
 /// </summary>
 internal static class SalesReturnInvoiceEligibility
 {
     public const string NotReturnableMessage = "Solo se pueden devolver facturas autorizadas.";
 
-    public static bool IsReturnable(SalesInvoice invoice) =>
-        invoice.Status == SalesInvoiceStatus.Authorized;
+    public const string ConsumerFinalRestrictionMessage =
+        "No se pueden emitir notas de crédito sobre facturas a Consumidor Final emitidas desde el 01/01/2026 y transmitidas al SRI (NAC-DGERCGC25-00000014, reformada por NAC-DGERCGC25-00000017).";
+
+    public static async Task<string?> GetErrorAsync(
+        SalesInvoice invoice,
+        IElectronicDocumentRepository electronicDocuments,
+        CancellationToken ct
+    )
+    {
+        if (invoice.Status != SalesInvoiceStatus.Authorized)
+            return NotReturnableMessage;
+
+        // Snapshot original, nunca el maestro actual ni el nombre del receptor.
+        if (invoice.IssueDate < new DateOnly(2026, 1, 1)
+            || invoice.Customer.IdentificationType != TaxIdentification.SriConsumidorFinal
+            || !TaxIdentification.Create(invoice.Customer.IdentificationType, invoice.Customer.TaxId).IsConsumidorFinal())
+            return null;
+
+        var document = await electronicDocuments.GetBySourceAsync(invoice.TenantId, "Sales", invoice.Id, ct);
+        if (document is null)
+            return null;
+        await electronicDocuments.ReloadAsync(document, ct);
+
+        // Autoridad existente sobre certeza de ausencia de intento externo (ADR-036).
+        // Signed y DeadLetter ambiguos se protegen igual que los estados transmitidos.
+        var state = document.CurrentState == ElectronicDocumentState.DeadLetter
+            ? document.PreDeadLetterState
+            : document.CurrentState;
+        return state is not (ElectronicDocumentState.Discarded or ElectronicDocumentState.XmlGenerated)
+            && !document.CanBeDiscarded
+            ? ConsumerFinalRestrictionMessage
+            : null;
+    }
 }
 
 // ── Shared pending-balance validation ──────────────────────────────────

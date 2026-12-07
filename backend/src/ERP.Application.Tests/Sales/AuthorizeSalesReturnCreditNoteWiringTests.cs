@@ -250,7 +250,8 @@ public sealed class AuthorizeSalesReturnCreditNoteWiringTests
                     c.TodayAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>())
                     == Task.FromResult(new DateOnly(2026, 9, 17))
                 ),
-                EmissionRequirementsTestDoubles.Satisfied()
+                EmissionRequirementsTestDoubles.Satisfied(),
+                Mock.Of<ERP.Domain.Modules.ElectronicDocuments.Interfaces.IElectronicDocumentRepository>()
             );
         }
     }

@@ -1,5 +1,44 @@
 # Project Status
 
+## SALES-RETURN-CONSUMER-FINAL-NC-01 — F1 gate del propietario aprobado; pendientes commit, push y CI (2026-12-07)
+
+Base `main` / `12bb2e002`, rama `fix/sales-return-consumer-final`. Implementación autorizada solo para
+F1. **IMPLEMENTADO; gate del propietario aprobado; no CLOSED**, pendientes commit, push y CI.
+Gate confirmado por el propietario: Application **75/75 PASS (34,3 s)** y API PostgreSQL
+**2/2 PASS (40,7 s)**, cero fallos y cero omitidas. Clasificación focal: BUG REAL documentado por NC-003; KEEP de snapshot fiscal,
+autoridad electrónica, locks, permisos, scope multiempresa y cancelación de borradores.
+Comportamiento y fundamento normativo verificados en fuentes oficiales del SRI: [SSOT](docs/architecture/backend.md#revertir-una-venta-un-solo-camino-por-factura-zh-sales-cancel-authorized-return-rule-01).
+
+- Ampliada la autoridad existente `SalesReturnInvoiceEligibility`: consumida por Create, Update y
+  Authorize; este último revalida bajo el lock transaccional existente antes de cualquier efecto.
+  Mensajes distintos para estado interno no autorizado y restricción normativa.
+- Frontend: aviso de restricción en Devoluciones y advertencia antes de emitir a Consumidor Final
+  electrónico, mediante los componentes oficiales existentes.
+- Pruebas afectadas: Application **75/75** (50 existentes sin PostgreSQL, 2 existentes con PostgreSQL
+  real y 23 casos nuevos de estado electrónico, vigencia, snapshot y cancelación); API **2/2** HTTP
+  con PostgreSQL real: borrador preexistente rechazado, efectivo/crédito CxC, sin cambios en Kardex,
+  Caja, CxC, asientos, outbox, secuencial ni documento electrónico; cancelación permitida.
+  Frontend **18/18**, `tsc -b` PASS y eslint focal 0 errores (aviso histórico max-lines de SalesPage).
+- Guardrails: `npm.cmd run architecture:check` PASS (0 nuevas violaciones),
+  `check-architecture-guardrails.ps1 -SkipFrontendChunk` PASS; `git diff --check` PASS.
+  Docker requirió acceso fuera del sandbox al pipe local; solo bases efímeras de Testcontainers.
+  Se corrigió una colisión de clave del fixture y se repitió únicamente el caso fallido de crédito.
+- Archivos: dos use cases de devolución, cinco suites Application afectadas por la dependencia
+  electrónica, la suite HTTP de concurrencia, SalesIssueModal y su prueba, SalesPage,
+  SalesReturnFormPage, SSOT backend, STATUS y WORK_QUEUE.
+- Sin F2, regularización de NC-003, migraciones, datos históricos, precisión fiscal, Dashboard,
+  staging, commit ni push. NC-003 conserva su excepción fiscal; F2 sigue sin autorización.
+
+Comandos del gate aprobado por el propietario (evidencia; no se repiten):
+
+```powershell
+dotnet test backend/src/ERP.Application.Tests/ERP.Application.Tests.csproj --no-restore --filter "FullyQualifiedName~SalesReturnDraftHandlerTests|FullyQualifiedName~SalesReturnDraftSpecialTaxTests|FullyQualifiedName~AuthorizeSalesReturnHandlerTests|FullyQualifiedName~AuthorizeSalesReturnCreditNoteWiringTests|FullyQualifiedName~SalesReturnRefundHandlerTests"
+dotnet test backend/src/ERP.API.Tests/ERP.API.Tests.csproj --no-restore --filter "FullyQualifiedName~SalesReturnInvoiceStateConcurrencyTests.ConsumerFinal_"
+```
+
+El propietario confirmó PASS para ambos comandos; pendientes commit, push y CI
+([flujo obligatorio](docs/architecture/enforcement.md#flujo-obligatorio-del-agente-por-fase)).
+
 ## PR #16 — CI #1263 FAILURE: corrección focal de pruebas desalineadas, sin commit (2026-12-07)
 
 CI #1263 (`pull_request`, `758a02c23`): FAILURE, 11 pruebas en `infrastructure-02`, `infrastructure-03` y `api`.
