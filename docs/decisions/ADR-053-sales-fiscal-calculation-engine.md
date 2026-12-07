@@ -1,15 +1,11 @@
 # ADR-053 — Cálculo fiscal de documentos de venta: precisión interna, consolidación por código y tarifa, motor único
 
-Estado: **ACCEPTED / APROBADO (arquitectura)** — aprobación del propietario el **2026-11-29** del criterio Eh.
-**Validación fiscal pendiente:** el criterio queda condicionado a su comprobación con el flujo oficial del ERP en el
-ambiente de Pruebas del SRI (§11). Etapa 1 (motor de dominio) CLOSED. **Autorizada la etapa 2 reorganizada como
-una unidad secuencial 2A Facturación → 2B Pedidos → 2C validación conjunta** (§13, §14) y la etapa 4
-Devoluciones con su corrección estructural (§15: base de la línea devuelta persistida y regla única de asignación
-del saldo), la etapa 5 XML de Factura y Nota de Crédito (§16), la etapa 6 RIDE y Contabilidad (§17) y la etapa 7
-Productos, Pricing, buscador y frontend (§18). No autorizadas: las etapas 8 y 9, la liquidación con precio derivado
-(§7) y las columnas de foto y operaciones sobre datos históricos (§8). **Integración secuencial sin publicar:** las
-etapas 2 a 7 permanecen en el árbol de trabajo sin commit; ADR-053 sigue abierto. Estado de entrega:
-[STATUS](../../STATUS.md).
+Estado: **ACCEPTED — CIERRE TÉCNICO CONDICIONADO** (autorización del propietario del **2026-12-07**; arquitectura
+aprobada el 2026-11-29). Etapas 1–9 aprobadas técnicamente, con las excepciones documentadas; código publicado
+en `f18069277` (etapas 2–7) y `892da328d` (correcciones finales de presentación e historiales). Decisiones D1–D5 y condiciones en §23. **El cierre técnico no es autorización tributaria
+definitiva ni autorización de producción:** la autorización del SRI en el ambiente de Pruebas es evidencia técnica
+(§11); la confirmación tributaria de D3 y los supuestos de [ADR-054](ADR-054-purchase-non-recoverable-taxes-inventory-cost.md)
+§3 son requisitos obligatorios previos a producción V1. Estado de entrega: [STATUS](../../STATUS.md).
 
 Trabajo: SALES-PRICE-TAX-ROUNDING-CONSISTENCY-01. Precisión: [data-standards.md](../architecture/data-standards.md#estándar-de-precisión-numérica).
 Configuración tributaria: [frozen-infrastructure.md](../architecture/frozen-infrastructure.md) y [ADR-032](ADR-032-tax-line-ssot-ice-irbpnr.md).
@@ -691,3 +687,28 @@ los timestamps previos del árbol no se conservaron. Dashboard y `erp_zh_dev` si
 **20/20**, Application `FinancialMonetaryIntegrityTests` **3/3** e Infrastructure `H1_` **8/8** sobre PostgreSQL
 mediante Testcontainers; total **31/31**, 0 fallos y 0 omitidas. Commit local autorizado de H1, sin push ni merge.
 No CLOSED. No se resuelven pendientes fiscales de §20 ni se reabre la decisión de Compras de §21.
+
+## 23. Cierre técnico condicionado (2026-12-07)
+
+Autorizado expresamente por el propietario el 2026-12-07. Sustituye como estado vigente la cabecera anterior
+(«etapas 8–9 no autorizadas», «integración secuencial sin publicar»), superada por la publicación de las etapas 2–7
+en `f18069277` y de las correcciones finales de presentación e historial en `892da328d`; las secciones 1–22
+conservan su contenido histórico.
+
+| Decisión | Resolución del propietario | Efecto |
+|---|---|---|
+| D1 — extremo de 80 líneas (§10 L5, §11) | Se acepta la cobertura automatizada de la cota L5 | Riesgo residual aceptado: el caso extremo no se emitió electrónicamente (Facturación fusiona líneas idénticas) |
+| D2 — ICE específico (§5, §11) | Excluido del alcance operativo aprobado | Pendiente funcional: requiere la base física por producto; no operable en venta |
+| D3 — §20 (1), total declarado ≠ r2(total exacto) | Estrategia de importes declarados aprobada técnicamente | La confirmación tributaria es requisito previo a producción |
+| D4 — §7 y §8 | Se conservan precios originales, importes históricos y la regla de reparto de devoluciones vigentes | No se adoptan la liquidación con precio derivado ni las columnas de foto; sin operaciones sobre datos existentes |
+| D5 — etapas 8 y 9 | Aprobadas técnicamente con las excepciones documentadas | Validación fiscal en Pruebas y documentación final aceptadas como cierre técnico |
+
+**Niveles de autorización (no equivalentes):** (1) cierre técnico: este ADR; (2) autorización tributaria
+definitiva: pendiente de confirmación profesional (D3 y ADR-054 §3); (3) autorización de producción V1: pendiente de
+esas confirmaciones y de los bloqueantes de V1, entre ellos SALES-RETURN-CONSUMER-FINAL-NC-01 con la excepción fiscal
+de NC-003 (DEV-1cef7f35e2, Authorized en el ERP con efectos internos y NC rechazada por el SRI; se conserva sin
+regularizar hasta decisión del propietario).
+
+Se conservan las limitaciones L1–L7 (§10), las limitaciones de §20 y §21 y la retransmisión corregida de históricos
+rechazados como limitación documentada. Las observaciones del RIDE (RIDE-OBS-01 a 04) y el resto de pendientes viven
+en [WORK_QUEUE](../agent/WORK_QUEUE.md); la evidencia de cierre, en [STATUS](../../STATUS.md).

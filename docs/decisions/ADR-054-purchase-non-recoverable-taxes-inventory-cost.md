@@ -1,8 +1,12 @@
 # ADR-054 — Impuestos no recuperables de compra en el costo inventariable y base imponible del IVA
 
 Estado: **ACCEPTED / APROBADO** — decisión del propietario del **2026-12-06** (OV-OBS-07 y OV-OBS-08 de la validación
-operativa de [ADR-053](ADR-053-sales-fiscal-calculation-engine.md)); implementado sin commit. Estado de entrega:
-[STATUS](../../STATUS.md). Comportamiento vigente: [Compras §4](../architecture/purchases.md),
+operativa de [ADR-053](ADR-053-sales-fiscal-calculation-engine.md)); publicado en `0300f1617` y `f18069277`, validado
+operativamente (OV-04) y presentación de la base imponible del IVA corregida en `892da328d`. **Alcance operativo
+aprobado:** compras locales de mercaderías por comercializadores; capitalización del ICE y del IRBPNR efectivamente no
+recuperables; IVA recuperable separado del costo inventariable; base imponible del IVA conforme al tratamiento fiscal
+aplicable (§2). Fuera del alcance aprobado: los supuestos especiales de §3. Las confirmaciones profesionales de §3 son
+requisitos obligatorios previos a producción V1 y **no se han obtenido**. Estado de entrega: [STATUS](../../STATUS.md). Comportamiento vigente: [Compras §4](../architecture/purchases.md),
 [Inventario §4](../architecture/inventory.md) y [Contabilidad](../architecture/accounting.md).
 
 ## 1. Contexto (defectos preexistentes)
@@ -42,8 +46,10 @@ operativa de [ADR-053](ADR-053-sales-fiscal-calculation-engine.md)); implementad
 - **No soportado (limitaciones documentadas):** importaciones (ICE en aduana), insumos de fabricación, empresa que recupera
   IRBPNR como centro de acopio, IVA no recuperable (sustento 07) y proporcionalidad del crédito. La responsabilidad de
   ICE/IRBPNR en Ventas (`CompanySpecialTaxResponsibility`) **no** es criterio de recuperabilidad.
-- **Supuestos pendientes de confirmación normativa (contador):** tratamiento del ICE para fabricantes e importadores; marco
-  aplicable (NIC 2 o NIIF para PYMES 13.6); si la base de retención de renta debe incluir ICE.
+- **Supuestos pendientes de confirmación normativa (contador)** — requisitos obligatorios previos a producción V1, aún sin
+  confirmación profesional: marco contable aplicable a cada empresa (NIC 2 o NIIF para PYMES 13.6); tratamiento tributario
+  del ICE para fabricantes e importadores; si la base de retención del impuesto a la renta debe incluir ICE; y, junto a
+  ellos, la confirmación tributaria definitiva de la decisión D3 de ADR-053 (§23).
 
 ## 4. Mecanismo
 

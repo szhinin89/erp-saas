@@ -1,9 +1,44 @@
 # Project Status
 
-## ADR-053 — entrega final acumulada de correcciones pendientes, sin commit (2026-12-07)
+## ADR-053 — CIERRE TÉCNICO CONDICIONADO autorizado por el propietario (2026-12-07)
 
-**Gate del propietario 131/131 PASS y revisión visual aprobada; sin staging, commit, push ni merge.
-ADR-053 permanece abierto.** Base `f18069277` (rama `review/adr-053-fiscal-calculation`); diff único contra HEAD en
+**ADR-053: ACCEPTED — cierre técnico condicionado** ([§23](docs/decisions/ADR-053-sales-fiscal-calculation-engine.md#23-cierre-técnico-condicionado-2026-12-07)).
+No es autorización tributaria definitiva ni autorización de producción: la autorización del SRI en el
+ambiente de Pruebas es evidencia técnica. Actualización solo documental (ADR-053, ADR-054, STATUS,
+WORK_QUEUE); sin cambios de código, contratos, migraciones ni datos; NC-003 sin regularizar.
+
+**Decisiones del propietario:** D1 cobertura automatizada de 80 líneas aceptada con riesgo residual (caso
+extremo no emitido); D2 ICE específico excluido del alcance operativo (pendiente funcional); D3 estrategia de
+importes declarados aprobada técnicamente (confirmación tributaria previa a producción); D4 se conservan precios
+originales, importes históricos y reparto de devoluciones (§7, §8); D5 etapas 8 y 9 aprobadas técnicamente con
+las excepciones documentadas.
+
+| Evidencia de cierre | Resultado | Fuente |
+|---|---|---|
+| Motor de precisión: implementación y pruebas | E1–E5 PASS | «cobertura y continuación de OV-05 a OV-12» |
+| Validación operativa integral | OV-00–OV-12 aprobados | entradas OV fechadas 2026-12-06/07 |
+| Conciliación contable interna | PASS: Kardex = mayor, 38 asientos Posted cuadrados, 0 obligaciones Pending/Failed, mayor 133.89 = 133.89 | «validación fiscal complementaria final» |
+| Validación fiscal complementaria N1–N6 | Acreditada en Pruebas del SRI; limitaciones D1–D3 resueltas por decisión arriba | «Cobertura definitiva de criterios fiscales» |
+| Gate del propietario | 131/131 PASS | «entrega final acumulada» |
+| Presentación fiscal de resúmenes; historial de Ventas (HTTP 500) y listado de Devoluciones | Aprobados (técnica y visualmente) | «entrega final acumulada» |
+| Validación aritmética RIDE | 9/9 documentos (7 facturas y 2 NC), revisión del propietario | esta entrada |
+| Commit | `892da328d90c3bc9e98089800d63074e0b5ca35a`, publicado en `origin/review/adr-053-fiscal-calculation` | Git |
+| Guardrail oficial de staging | PASS | «entrega final acumulada» |
+| **CI remoto de `892da328d`** | **PENDIENTE — sin ejecución**: `ci.yml` solo se dispara en push a main/development/release/hotfix o en PR hacia esas ramas; la API de Actions no registra ejecuciones para ese SHA ni para la rama (consulta 2026-12-07). No se declara PASS | GitHub Actions |
+
+**Pendientes obligatorios antes de producción V1 (no bloquean el cierre técnico):** confirmación tributaria
+definitiva de D3; confirmaciones profesionales de [ADR-054 §3](docs/decisions/ADR-054-purchase-non-recoverable-taxes-inventory-cost.md#3-alcance-tributario-de-v1-y-limitaciones)
+(marco contable por empresa, ICE de fabricantes e importadores, base de retención de renta con ICE), no
+obtenidas; SALES-RETURN-CONSUMER-FINAL-NC-01 con la **excepción fiscal NC-003** (DEV-1cef7f35e2, NC
+001-001-000000003, 6.70: Authorized en el ERP con efectos internos y NC rechazada por el SRI; el mayor difiere
+de la posición respaldada por comprobantes autorizados en esos efectos hasta su regularización autorizada);
+CI remoto; y los demás pendientes de [WORK_QUEUE](docs/agent/WORK_QUEUE.md), incluidas las observaciones
+RIDE-OBS-01 a 04 y D2 (ICE específico).
+
+## ADR-053 — entrega final acumulada de correcciones pendientes (2026-12-07)
+
+**Gate del propietario 131/131 PASS y revisión visual aprobada; commit `892da328d` (guardrail oficial de
+staging PASS, 35 archivos, +1688/−87), publicado. Cierre técnico condicionado en la entrada superior.** Base `f18069277` (rama `review/adr-053-fiscal-calculation`); diff único contra HEAD en
 `C:\tmp\ADR-053-final-review.diff` (excluye `CollectionSection.test.tsx` y reportes generados
 `docs/ci/PLATFORM_GUARD_REPORT.md` y `docs/future-platform/API_USAGE_GRAPH.json`). Sin cambios de
 datos en `erp_zh_dev`, motor de precisión, fórmulas, importes históricos ni estados fiscales/contables.
@@ -19,9 +54,8 @@ datos en `erp_zh_dev`, motor de precisión, fórmulas, importes históricos ni e
 PowerShell PASS (SalesPage 764 ≤ 773, ADR-047); `git diff --check` PASS. Detalle por corrección
 en las secciones siguientes.
 
-**Pendientes vigentes (sin cambios por esta entrega):** cierre de ADR-053 — revisión visual de RIDE,
-decisiones D1–D5 y confirmación normativa de ADR-054 §3 (ver «Requisitos pendientes para cerrar
-ADR-053»). V1 — SALES-RETURN-CONSUMER-FINAL-NC-01 (bloqueante antes de producción), con la
+**Pendientes vigentes al momento de esta entrega** (D1–D5 y RIDE resueltos después por el cierre
+técnico condicionado; ADR-054 §3 se mantiene como requisito previo a producción). V1 — SALES-RETURN-CONSUMER-FINAL-NC-01 (bloqueante antes de producción), con la
 **excepción fiscal NC-003** (`DEV-1cef7f35e2`, NC 001-001-000000003, 6.70): Authorized en el ERP con
 efectos internos aplicados y NC rechazada por el SRI (error 69); no se regulariza sin decisión del
 propietario. Además SALES-PAYMENT-CONDITION-01, OV-OBS-11-CXC, RECEIVABLES-MULTI-COLLECTION-01,
@@ -175,6 +209,9 @@ C, A, FX-IVA5, B); importes por línea correctos; no afecta la autorización.
 Autorización en ambiente de pruebas: evidencia técnica, no aceptación tributaria definitiva.
 
 ### Requisitos pendientes para cerrar ADR-053
+
+> **Resueltos el 2026-12-07 por el cierre técnico condicionado** (entrada superior): RIDE 9/9, presentación
+> fiscal publicada en `892da328d`, D1–D5 decididas; el punto 4 pasa a requisito previo a producción V1.
 
 1. Revisión visual de RIDE: 005, 006, 007, 009, 010, NC-001, FX-2 y NC-004 (FX-1 se omite: misma
    estructura que FX-2; NC-FX no tiene RIDE autorizado).
