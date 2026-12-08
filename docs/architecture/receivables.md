@@ -17,11 +17,13 @@ La CxC pertenece a la empresa (`company_id`) y al tenant del documento de origen
 
 ## Saldo, cuotas y estado
 
-- `BalanceDue = OriginalAmount − PaidAmount`. El saldo es la señal de «pagada».
+- `BalanceDue` es el saldo vigente calculado en el dominio: `0m` si `Status == "cancelled"`;
+  en otro caso, `OriginalAmount − PaidAmount`. La anulación conserva íntegros `OriginalAmount`
+  y `PaidAmount` y elimina las cuotas; saldo cero en una anulada no significa «Pagada».
 - Cada cuota guarda `Amount`, `PaidAmount` y `OutstandingAmount`, con estado `pending` /
   `partial` / `paid` según lo cobrado. La suma del saldo de las cuotas acompaña al saldo de la CxC.
 - `SalesReceivable.Status` solo distingue el ciclo de vida (`pending` o `cancelled`); no pasa a
-  `paid`. El listado traduce los filtros «Pendientes»/«Pagadas» a saldo > 0 / saldo ≤ 0, y
+  `paid`. El listado excluye anuladas de «Pendientes»/«Pagadas» y filtra saldo > 0 / saldo ≤ 0, y
   «Anuladas» a `cancelled`.
 - Estado visible (`statusLabel`), en este orden: `Anulada` (cancelada) → `Pagada` (saldo 0) →
   `Vencida` (la primera cuota no saldada venció según la fecha de la empresa) → `Parcial` (hay

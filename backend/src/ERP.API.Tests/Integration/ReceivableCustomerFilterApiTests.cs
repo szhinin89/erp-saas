@@ -31,6 +31,57 @@ public sealed class ReceivableCustomerFilterApiTests
     private sealed record Page(int Total, List<Guid> Ids, List<Guid> Customers);
 
     [Fact]
+    public async Task Anulada_persistida_devuelve_saldo_cero_e_importes_historicos()
+    {
+        var client = await ClientAsync();
+        var customer = await _f.CreateCustomerAsync();
+        var id = await _f.CreateReceivableAsync(100m, customerId: customer, installments: 2);
+        var invoiceId = Guid.Empty;
+        await DbAsync(async db =>
+        {
+            var row = await db.SalesReceivables.Include(r => r.Installments)
+                .SingleAsync(r => r.Id == id);
+            invoiceId = row.InvoiceId!.Value;
+            row.Cancel(Guid.NewGuid());
+        });
+        // Otro DbContext: comprobar materializaci?n real, sin reutilizar la entidad cancelada.
+        await DbAsync(async db =>
+        {
+            db.Database.IsNpgsql().Should().BeTrue();
+            var row = await db.SalesReceivables.AsNoTracking().Include(r => r.Installments)
+                .SingleAsync(r => r.Id == id);
+            row.OriginalAmount.Should().Be(100m);
+            row.PaidAmount.Should().Be(0m);
+            row.Status.Should().Be("cancelled");
+            row.Installments.Should().BeEmpty();
+            row.BalanceDue.Should().Be(0m);
+        });
+
+        foreach (var url in new[]
+        {
+            $"{Url}?customerId={customer}&status=cancelled",
+            $"{Url}/by-invoice/{invoiceId}",
+        })
+        {
+            var response = await client.GetAsync(url);
+            var body = await response.Content.ReadAsStringAsync();
+            response.StatusCode.Should().Be(HttpStatusCode.OK, body);
+            using var json = JsonDocument.Parse(body);
+            var data = json.RootElement.GetProperty("data");
+            var dto = url.Contains("by-invoice") ? data : data.GetProperty("items")[0];
+            dto.GetProperty("id").GetGuid().Should().Be(id);
+            dto.GetProperty("originalAmount").GetDecimal().Should().Be(100m);
+            dto.GetProperty("paidAmount").GetDecimal().Should().Be(0m);
+            dto.GetProperty("balanceDue").GetDecimal().Should().Be(0m);
+            dto.GetProperty("status").GetString().Should().Be("cancelled");
+            dto.GetProperty("statusLabel").GetString().Should().Be("Anulada");
+            dto.GetProperty("installments").GetArrayLength().Should().Be(0);
+        }
+        (await ListAsync(client, $"?customerId={customer}&status=paid")).Ids.Should().BeEmpty();
+        (await ListAsync(client, $"?customerId={customer}&status=pending")).Ids.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Devuelve_solo_las_CxC_del_cliente_en_la_empresa_activa()
     {
         var client = await ClientAsync();

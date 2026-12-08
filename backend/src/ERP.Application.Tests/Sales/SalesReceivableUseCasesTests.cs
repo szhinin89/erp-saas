@@ -208,6 +208,11 @@ public sealed class SalesReceivableUseCasesTests
             new DateOnly(2026, 8, 17)
         );
 
+        dto.BalanceDue.Should().Be(0m);
+        dto.OriginalAmount.Should().Be(100m);
+        dto.PaidAmount.Should().Be(0m);
+        dto.Status.Should().Be("cancelled");
+        dto.Installments.Should().BeEmpty();
         dto.StatusLabel.Should().Be("Anulada");
     }
 

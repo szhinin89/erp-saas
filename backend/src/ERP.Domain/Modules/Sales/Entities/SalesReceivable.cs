@@ -36,7 +36,8 @@ public sealed class SalesReceivable
     public decimal PaidAmount { get; private set; }
     public string Status { get; private set; } = "pending";
 
-    public decimal BalanceDue => OriginalAmount - PaidAmount;
+    public decimal BalanceDue =>
+        Status == "cancelled" ? 0m : OriginalAmount - PaidAmount;
 
     private readonly List<SalesReceivableInstallment> _installments = new();
     public IReadOnlyList<SalesReceivableInstallment> Installments => _installments.AsReadOnly();

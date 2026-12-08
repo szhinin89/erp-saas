@@ -1,5 +1,82 @@
 # Project Status
 
+## OV-OBS-11-CXC — gate del propietario PASS; revisión final conforme (2026-12-08)
+
+BUG REAL de semántica del saldo, corrección expresamente autorizada. Contrato actualizado en
+[CxC — Saldo, cuotas y estado](docs/architecture/receivables.md#saldo-cuotas-y-estado).
+No CLOSED: gate PASS y revisión final completados; pendiente autorización de commit del propietario.
+
+- **Gate independiente confirmado por el propietario:** Domain **49/49 PASS**, Application
+  **9/9 PASS**, API con PostgreSQL real y HTTP **2/2 PASS**, arquitectura **199/199 PASS**;
+  total **259/259 PASS**, cero fallos y cero omitidas. Guardrails PowerShell y
+  `git diff --check` PASS. Diff validado en ese gate: **7 archivos, +156/−9 líneas**.
+- **Revisión final autorizada, conforme:** el único cambio funcional productivo es
+  `SalesReceivable.BalanceDue`; retorna cero para `cancelled` y conserva la resta original para
+  los demás estados. No asigna ni modifica `OriginalAmount` o `PaidAmount`; `Cancel` y sus
+  protecciones permanecen intactos. Sin cambios productivos en mapper, API, frontend ni filtros.
+  Las pruebas añadidas/reforzadas acreditan importes intactos, cuotas vacías, saldo cero y
+  etiqueta `Anulada` en mapper y HTTP listado/detalle tras persistencia PostgreSQL; la anulada
+  queda excluida de paid/pending. La cobertura existente conserva pendiente/parcial/pagada y
+  rechazos de cobro/crédito sobre anulada; la nueva prueba conserva el rechazo de anulación con
+  cobros sin mutar. No se retiraron ni debilitaron aserciones existentes. Sin desviaciones
+  funcionales ni incompatibilidades directas detectadas; un comentario nuevo de prueba contiene
+  `materializaci?n`, detalle tipográfico sin efecto funcional que se deja intacto en esta revisión.
+  En esta actuación solo se actualiza `STATUS.md`; sin repetir pruebas, build ni ampliar alcance.
+  Esta confirmación supera las menciones anteriores al gate y revisión pendientes, incluida la
+  entrada de WORK_QUEUE; resta exclusivamente la autorización de commit y el proceso del propietario.
+
+- Causa: `Cancel` conserva los importes históricos y elimina cuotas, pero la propiedad calculada
+  seguía restando `OriginalAmount - PaidAmount` aun con estado `cancelled`; Application exponía
+  ese valor sin alterarlo. Corrección mínima en la propiedad existente de `SalesReceivable`:
+  condición aprobada `Status == "cancelled" ? 0m : OriginalAmount - PaidAmount`.
+- Reproducción anterior al fix: test nuevo en `SalesReceivableTests`, **1 FAIL esperado**:
+  `Expected receivable.BalanceDue to be 0M, but found 100M`. Las aserciones previas comprobaron
+  original 100, cobrado 0, estado cancelled y cuotas vacías. Repetición diagnóstica confirmó lo mismo.
+- Dominio focal **49/49 PASS**, cero fallos y omitidas: clases existentes `SalesReceivableTests`
+  y `SalesReceivableInitialBalanceTests`. Incluye saldo pendiente/parcial/pagado, reversas,
+  crédito de devolución y rechazo de cobro/crédito sobre anulada; nueva protección comprobada
+  de anulación con cobros sin mutar estado, importes ni cuotas; carga inicial conservada.
+- Application focal **9/9 PASS**, cero fallos y omitidas, en `SalesReceivableUseCasesTests`:
+  mapper transmite saldo cero, original intacto y estado `cancelled` / `Anulada`; conserva
+  pendiente, parcial y pagada. Sin cambios productivos en Application ni frontend.
+- Integración focal **2/2 PASS**, cero fallos y omitidas, en `ReceivableCustomerFilterApiTests`:
+  PostgreSQL real Testcontainers, base efímera `erp_test`; cancelación persistida y lectura con
+  otro DbContext sin tracking, original 100, cobrado 0, saldo 0 y sin cuotas. HTTP real de listado
+  y detalle conserva importes y etiqueta `Anulada`; filtros pending/paid excluyen anuladas.
+  Se reutiliza además el caso existente de combinación de filtros. Total funcional: **60/60 PASS**.
+- Limitaciones de ejecución resueltas: compilación paralela inicial chocó con un DLL compartido
+  (CS2012); ejecución secuencial posterior compiló. Docker no accesible desde sandbox hizo fallar
+  el constructor del fixture en los dos casos, sin ejecutar sus cuerpos; repetición con permiso
+  ampliado al Docker local completó 2/2 PASS. No acceso a bases de negocio ni datos históricos.
+- Guardrails: `npm.cmd run architecture:check` **PASS**, 199/199 tests, cero nuevas infracciones;
+  score informativo preexistente 25/100. PowerShell `-SkipFrontendChunk` **PASS**.
+  Se usó `npm.cmd` y `powershell -ExecutionPolicy Bypass` por la política local de scripts.
+  Check documental focal **1/1 PASS**, referencias modificadas vigentes y `git diff --check` PASS.
+- Alcance: cuatro archivos de código/pruebas (entidad y las tres clases citadas), esta entrada,
+  SSOT y WORK_QUEUE. KEEP: contratos API, frontend, filtros, contabilidad, anticipos, anulaciones
+  de facturas, devoluciones, carga inicial y precisión. Sin incompatibilidad directa detectada;
+  no se repitieron suites de intervenciones cerradas ni se ampliaron pruebas a otros módulos.
+  Sin migraciones, cambios de esquema o datos existentes, CxP, Compras, Caja, Dashboard,
+  refactors, staging, commit, push ni merge.
+
+Comandos del gate aprobado por el propietario (evidencia; no repetir):
+
+```powershell
+dotnet test backend/src/ERP.Domain.Tests/ERP.Domain.Tests.csproj --no-restore --filter "FullyQualifiedName~SalesReceivableTests|FullyQualifiedName~SalesReceivableInitialBalanceTests"
+dotnet test backend/src/ERP.Application.Tests/ERP.Application.Tests.csproj --no-restore --filter "FullyQualifiedName~SalesReceivableUseCasesTests"
+dotnet test backend/src/ERP.API.Tests/ERP.API.Tests.csproj --no-restore --filter "FullyQualifiedName~ReceivableCustomerFilterApiTests.Anulada_persistida|FullyQualifiedName~ReceivableCustomerFilterApiTests.Se_combina_con_el_filtro_de_estado"
+Push-Location frontend
+npm.cmd run architecture:check
+Pop-Location
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/architecture/check-architecture-guardrails.ps1 -SkipFrontendChunk
+git diff --check
+git status --short
+git diff --stat
+```
+
+Gate independiente PASS confirmado y revisión final conforme. Se detiene aquí para autorización
+de commit; sin staging, commit, push ni merge. No CLOSED.
+
 ## Cierre documental autorizado — Compras, condición de pago y devoluciones F1; CI #1270 SUCCESS (2026-12-08)
 
 El propietario autoriza el cierre de los cuatro alcances siguientes y confirma su verificación

@@ -61,12 +61,10 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
   [ADR-054](../decisions/ADR-054-purchase-non-recoverable-taxes-inventory-cost.md) y continuación
   OV-05–12 en [STATUS](../../STATUS.md).
 
-- OV-OBS-11-CXC (revisión independiente obligatoria antes del cierre de V1; sin implementación
-  autorizada): `SalesReceivable.BalanceDue` conserva `OriginalAmount − PaidAmount` tras Cancel,
-  que vacía las cuotas. Revisar la semántica de saldo vigente y su exposición en listado/detalle
-  frente al contrato actual de [CxC](../architecture/receivables.md). Los consumidores operativos
-  revisados excluyen/rechazan anuladas; no implica deuda contable ni autoriza cambiar CxC en la
-  intervención de CxP/Compras. Estado en [STATUS](../../STATUS.md).
+- OV-OBS-11-CXC (BUG REAL; corrección autorizada 2026-12-08, implementada; pendiente gate
+  PASS/FAIL del propietario y revisión final posterior). Semántica corregida en el dominio;
+  contrato en [CxC](../architecture/receivables.md#saldo-cuotas-y-estado), reproducción y
+  resultados en [STATUS](../../STATUS.md). Sin staging, commit, push ni merge; no CLOSED.
 
 - PURCHASES-SERVICE-LINES-POSTING-DEBT (DEBT, pendiente obligatorio para la conciliación integral de Compras V1
   antes de producción; ampliación contable sin autorización de implementación): relacionada con la prevención

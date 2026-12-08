@@ -17,6 +17,38 @@ public sealed class SalesReceivableTests
         SalesReceivable.Create(TenantId, CompanyId, InvoiceId, CustomerId, originalAmount, UserId);
 
     [Fact]
+    public void Cancel_deja_saldo_cero_conserva_importes_y_elimina_cuotas()
+    {
+        var receivable = Create(100m);
+        receivable.GenerateInstallments(new DateOnly(2026, 8, 1), 30, 2);
+
+        receivable.Cancel(UserId);
+
+        receivable.Status.Should().Be("cancelled");
+        receivable.OriginalAmount.Should().Be(100m);
+        receivable.PaidAmount.Should().Be(0m);
+        receivable.Installments.Should().BeEmpty();
+        receivable.BalanceDue.Should().Be(0m);
+    }
+
+    [Fact]
+    public void Cancel_con_cobros_rechaza_sin_mutar()
+    {
+        var receivable = Create(100m);
+        receivable.GenerateInstallments(new DateOnly(2026, 8, 1), 30, 2);
+        receivable.RegisterCollection(40m, UserId);
+
+        var act = () => receivable.Cancel(UserId);
+
+        act.Should().Throw<DomainRuleViolationException>().WithMessage("*pagos registrados*");
+        receivable.Status.Should().Be("pending");
+        receivable.OriginalAmount.Should().Be(100m);
+        receivable.PaidAmount.Should().Be(40m);
+        receivable.BalanceDue.Should().Be(60m);
+        receivable.Installments.Should().HaveCount(2);
+    }
+
+    [Fact]
     public void RegisterCollection_parcial_incrementa_PaidAmount_sin_saldar()
     {
         var receivable = Create(100m);
