@@ -45,11 +45,6 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
   pero el formulario de cobro solo permite una factura por cobro. Incorporar una interfaz de cobro
   conjunto reutilizando el motor financiero existente. La distribución automática entre cuotas
   («Sin cuota específica») funciona y no es defecto. Evidencia OV-10 en [STATUS](../../STATUS.md).
-- SALES-COST-SNAPSHOT-CLARITY-01 (mejora informativa autorizada, 2026-12-08;
-  gate PASS y revisión final conforme, pendiente commit del propietario y CI): sustituye la revisión del snapshot registrada
-  el 2026-12-07; no se demostró defecto financiero. Denominación y semántica en la
-  [SSOT](../architecture/inventory.md#snapshot-comercial-de-costo-en-ventas).
-  Evidencia y gate en [STATUS](../../STATUS.md). No CLOSED.
 - ICE-CAPITALIZADO-TRAZABILIDAD (PENDING independiente, registrado 2026-12-07; sin implementación
   autorizada): revisar la trazabilidad descriptiva y estructurada del ICE capitalizado en los
   movimientos contables, desde documento/línea e impuesto origen hasta importe y movimiento

@@ -1,6 +1,18 @@
 # Project Status
 
-## SALES-COST-SNAPSHOT-CLARITY-01 — gate PASS y revisión final conforme; pendiente commit y CI (2026-12-08)
+## SALES-COST-SNAPSHOT-CLARITY-01 — CLOSED; publicado y validado por CI #1275 (2026-12-08)
+
+Cierre definitivo expresamente autorizado por el propietario. Commit publicado:
+[`d70a849b52c810eaa2c2b797629175c5493c150c`](https://github.com/szhinin89/erp-saas/commit/d70a849b52c810eaa2c2b797629175c5493c150c).
+Gate del propietario **213/213 PASS**, revisión independiente del diff publicado **CONFORME**
+y staged guardrails **PASS**. El propietario confirma la verificación directa en GitHub:
+**CI #1275 SUCCESS**, 21 jobs aprobados, cero fallidos y Azure omitido; no acredita despliegue Azure.
+Se retira la actuación de la cola activa. Este cierre supera las menciones anteriores a commit,
+CI o cierre pendientes de este alcance; no modifica otros pendientes.
+Actualización exclusiva de STATUS y WORK_QUEUE, sin repetir pruebas ni build ni realizar nuevas
+conciliaciones financieras o pruebas PostgreSQL locales. Controles limitados a `git diff --check`
+y guardrail documental. Sin staging, commit, push ni merge en esta actuación; pendiente únicamente
+el commit documental del propietario.
 
 Mejora de claridad informativa expresamente autorizada; no se ha demostrado defecto financiero.
 Supera la observación pendiente del snapshot registrada el 2026-12-07, sin reclasificarla como
@@ -15,7 +27,8 @@ Arquitectura: 199/199 pruebas PASS y runner completo PASS, cero infracciones nue
 score informativo 25/100 y advertencias existentes. Guardrail PowerShell y documental PASS.
 Lint PASS (0 errores, 37 advertencias fuera de los archivos modificados); `tsc -b` PASS.
 Sin suites financieras, PostgreSQL ni build completo: no existe necesidad técnica para este cambio
-de presentación y comentarios. Sin staging, commit, push ni merge. No CLOSED.
+de presentación y comentarios. La implementación se entregó sin staging, commit, push ni merge
+por el agente; el cierre y la publicación posteriores constan arriba.
 
 Gate del propietario **PASS** y revisión independiente conforme, confirmados por el propietario:
 pruebas focalizadas **14/14 PASS**, arquitectura **199/199 PASS**, total **213/213 PASS**.
@@ -24,7 +37,7 @@ Lint: **0 errores, 37 advertencias**. TypeScript, guardrails PowerShell, documen
 sin defectos ni ampliaciones de alcance. Backend modificado exclusivamente en comentarios
 técnicos. Sin build completo ni PostgreSQL, conforme al alcance autorizado.
 Esta actualización registra la confirmación sin repetir pruebas ni realizar cambios funcionales.
-Pendiente commit del propietario y CI; sin staging, commit, push ni merge. No CLOSED.
+La posterior publicación, CI y autorización de cierre constan arriba.
 
 Comandos del gate PASS del propietario desde la raíz (evidencia; no repetidos en este registro):
 
