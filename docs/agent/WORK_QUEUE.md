@@ -25,19 +25,13 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
 
 ## B. Incidencias técnicas y deuda
 
-- SALES-PAYMENT-CONDITION-01 (BUG REAL, autorizada el 2026-12-07; **gate del propietario PASS
-  476/476 y revisión final completada**; pendientes autorización de staging y commit; no CLOSED).
-  Se conserva la limitación de Pedidos con condición de crédito congelada. Alcance y excepción:
-  [SSOT](../architecture/backend.md#condiciones-de-pago-y-cronogramas).
-  Evidencia, lista exacta autorizada y exclusión de informes automáticos en [STATUS](../../STATUS.md).
 - SALES-RETURN-CONSUMER-FINAL-NC-01 (BUG, **bloqueante obligatorio antes de producción V1** por decisión
-  del propietario, registrado 2026-12-07; **F1 prevención autorizada e implementada, gate del propietario aprobado**:
-  Application 75/75 PASS (34,3 s), API PostgreSQL 2/2 PASS (40,7 s), cero fallos y cero omitidas;
-  pendientes commit, push y CI;
-  F2 recuperación sin autorización). Comportamiento vigente de F1: [SSOT](../architecture/backend.md#revertir-una-venta-un-solo-camino-por-factura-zh-sales-cancel-authorized-return-rule-01).
-  Alcance pendiente: (1) commit, push y CI de prevención
-  normativa antes de autorizar una devolución y (2) tratamiento de rechazos fiscales definitivos con
-  efectos internos ya aplicados. el SRI rechaza NC con receptor Consumidor Final (error 69; referencia del
+  del propietario, registrado 2026-12-07; **pendiente exclusivamente F2 de recuperación, sin implementación
+  ni autorización**). F1 de prevención está **CLOSED**, integrada con CI #1267 SUCCESS y cierre autorizado
+  el 2026-12-08; no tiene pendientes de commit, push ni CI. Comportamiento de F1:
+  [SSOT](../architecture/backend.md#revertir-una-venta-un-solo-camino-por-factura-zh-sales-cancel-authorized-return-rule-01).
+  Alcance pendiente: tratamiento de rechazos fiscales definitivos con efectos internos ya aplicados.
+  El SRI rechaza NC con receptor Consumidor Final (error 69; referencia del
   propietario NAC-DGERCGC25-00000014, reformada por NAC-DGERCGC25-00000017; ver SSOT). El defecto original
   permitía autorizar sin esta prevención; aplica Kardex, reembolso, CxC y asientos antes del resultado del SRI y no
   ofrece salida para una NC `Rejected` no corregible. Caso real: DEV-1cef7f35e2 (NC 001-001-000000003,
@@ -76,8 +70,9 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
 
 - PURCHASES-SERVICE-LINES-POSTING-DEBT (DEBT, pendiente obligatorio para la conciliación integral de Compras V1
   antes de producción; ampliación contable sin autorización de implementación): relacionada con la prevención
-  `PURCHASES-INVENTORY-POSTING-GUARD-01`, con gate del propietario PASS y revisión final completada
-  el 2026-12-07; pendientes autorización de staging y commit, sin CLOSED (evidencia en [STATUS](../../STATUS.md)).
+  `PURCHASES-INVENTORY-POSTING-GUARD-01`, **CLOSED exclusivamente como prevención** por autorización
+  del propietario el 2026-12-08, publicada y validada por CI #1270 SUCCESS
+  (evidencia en [STATUS](../../STATUS.md)); esta deuda contable no queda cerrada.
   Alcance resuelto: prevención del descuadre, según [Compras §4](../architecture/purchases.md#4-confirmación).
   La regla vigente sigue cargando todas las líneas a Inventario; la prevención rechaza el descuadre con Kardex.
   Requiere separar servicios capitalizables de gasto del período y su regla contable (cuentas `5.1.01.002` y
@@ -172,4 +167,8 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
   [sales-orders.md](../architecture/sales-orders.md). Reservas, preparación, entregas, facturación parcial,
   conciliación avanzada y regularización quedan en [ROADMAP](../ROADMAP.md) con el diseño de
   [ADR-049 §17](../decisions/ADR-049-sales-order-v1-architecture.md#17-alcance-simplificado-de-la-versión-actual-28112026).
+  Se conserva la limitación de facturas con condición de crédito congelada: no se normaliza a Contado
+  por pago inmediato completo; cualquier cambio requiere decisión específica del propietario.
+  El cierre de SALES-PAYMENT-CONDITION-01 y su CI-FIX con CI #1270 no amplía ese contrato
+  ([SSOT](../architecture/backend.md#condiciones-de-pago-y-cronogramas)).
 - Otras ampliaciones futuras: [ROADMAP](../ROADMAP.md#ampliaciones-trasladadas-desde-la-cola-v1).

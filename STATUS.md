@@ -1,13 +1,46 @@
 # Project Status
 
-## SALES-PAYMENT-CONDITION-01-CI-FIX — gate del propietario PASS y revisión final completada; pendiente autorización de staging y commit (2026-12-08)
+## Cierre documental autorizado — Compras, condición de pago y devoluciones F1; CI #1270 SUCCESS (2026-12-08)
+
+El propietario autoriza el cierre de los cuatro alcances siguientes y confirma su verificación
+directa en GitHub: **CI #1270 SUCCESS**, commit publicado
+[`196c10de5094636d84a061da9e370cd9744b9803`](https://github.com/szhinin89/erp-saas/commit/196c10de5094636d84a061da9e370cd9744b9803),
+**21 jobs aprobados, 0 fallidos y despliegue Azure omitido**. Valida el código acumulado,
+incluida la corrección de los dos fixtures que fallaron en CI #1269. No acredita un despliegue.
+
+| Alcance autorizado | Estado conciliado | Evidencia conservada |
+|---|---|---|
+| PURCHASES-INVENTORY-POSTING-GUARD-01 | **CLOSED**, solo prevención del descuadre | Gate del propietario, revisión final y código publicado integrado en el acumulado validado por CI #1270; deuda contable de servicios fuera de este cierre |
+| SALES-PAYMENT-CONDITION-01 | **CLOSED**, corrección de condición efectiva de venta directa | Gate 476/476 PASS, revisión final, publicación `a9cee8449d85991fad0e1d437ada7571b736a325` y validación acumulada CI #1270 |
+| SALES-PAYMENT-CONDITION-01-CI-FIX | **CLOSED**, exclusivamente los dos fixtures | Gate 22/22 PASS, revisión final y publicación `196c10de5094636d84a061da9e370cd9744b9803`; CI #1270 SUCCESS |
+| SALES-RETURN-CONSUMER-FINAL-NC-01 — F1 | **CLOSED exclusivamente F1**, prevención | Integrada anteriormente y validada por CI #1267 SUCCESS, confirmado por el propietario; F2 no implementada ni autorizada |
+
+Conciliación de CI: **#1268 cancelado**, sin acreditarlo como PASS; **#1269 FAILURE** por
+los dos mocks incompletos de `ISalesCreditRequirementPolicy` (Application e Infrastructure-07);
+**#1270 SUCCESS** valida el código acumulado tras el fix. El fallo de #1269 se conserva como
+evidencia histórica, no como fallo vigente del acumulado aprobado.
+
+Permanecen íntegros los límites y pendientes: F2 de devoluciones y la excepción fiscal NC-003
+sin regularización; condición de crédito congelada de facturas de Pedidos; deuda contable
+`PURCHASES-SERVICE-LINES-POSTING-DEBT`, incluida su vista previa pendiente; y los demás
+pendientes tributarios, operativos y de producción ya documentados. No se cierra ningún otro
+alcance ni se autoriza implementación adicional o producción.
+
+Las referencias previas a staging, commit, push o CI pendientes de estos cuatro alcances quedan
+superadas por esta conciliación; los registros fechados anteriores conservan la evidencia a su
+fecha. Este cierre solo modifica `STATUS.md` y `WORK_QUEUE.md`; sin pruebas funcionales, build,
+Dashboard, cambios de código, staging, commit, push ni merge. Pendientes exclusivamente staging
+y commit de esta actualización documental por el propietario.
+
+## SALES-PAYMENT-CONDITION-01-CI-FIX — CLOSED; publicado y validado por CI #1270 (2026-12-08)
 
 Corrección focal autorizada por el propietario. Base `main` /
 `a9cee8449d85991fad0e1d437ada7571b736a325`, commit publicado. Según la evidencia del
 propietario, [CI #1269](https://github.com/szhinin89/erp-saas/actions/runs/47959465549)
 terminó FAILURE: Application 3950 PASS / 1 FAIL e Infrastructure-07 417 PASS / 1 FAIL;
-los demás jobs de pruebas y arquitectura PASS. **IMPLEMENTADO; gate del propietario PASS
-y revisión final completada; no CLOSED.**
+los demás jobs de pruebas y arquitectura PASS. **CLOSED por autorización del propietario**:
+gate PASS, revisión final y publicación del fix en `196c10de5094636d84a061da9e370cd9744b9803`,
+validado con el acumulado por CI #1270 SUCCESS. Se conserva abajo la evidencia del fallo previo.
 
 - Causa: fixtures con `Mock.Of<ISalesCreditRequirementPolicy>()` sin configurar
   `GetCashFallbackAsync`; la liquidación completa recibía un resultado nulo del mock y
@@ -28,7 +61,7 @@ y revisión final completada; no CLOSED.**
 - Archivos de esta corrección: los dos archivos de pruebas anteriores y `STATUS.md`.
   Los informes automáticos `docs/ci/PLATFORM_GUARD_REPORT.md` y
   `docs/future-platform/API_USAGE_GRAPH.json` no se editan en esta corrección y quedan excluidos.
-  `git diff --check` PASS; estado final: solo estos tres archivos modificados, sin archivos nuevos.
+  `git diff --check` PASS; en el gate del fix había solo estos tres archivos modificados, sin archivos nuevos.
 - **Gate confirmado por el propietario:** Application **16/16 PASS**, Infrastructure con
   PostgreSQL real **6/6 PASS**, total **22/22 PASS**, cero fallos y cero omitidas;
   `git diff --check` PASS. Diff aprobado en ese gate: 3 archivos, **+60/−3** líneas.
@@ -38,11 +71,11 @@ y revisión final completada; no CLOSED.**
   tanto en Create como en Update. El diff solo añade/configura esos mocks y sustituye su
   inyección: todas las aserciones originales de seguridad, sucursal, bodega, persistencia y
   autorización permanecen sin modificaciones. Sin cambios de producción, fallbacks nuevos,
-  archivos adicionales ni desviaciones del alcance. En esta revisión solo se modifica
-  `STATUS.md`; no se ejecutan pruebas ni build.
-- La limitación de Pedidos con condición de crédito congelada permanece vigente. Sin
-  staging, commit, push ni merge. Detenerse para autorización específica de staging y commit.
-  No declarar CLOSED ni ampliar el alcance; CI remoto posterior aún no verificado.
+  archivos adicionales ni desviaciones del alcance. En aquella revisión final solo se modificó
+  `STATUS.md`; no se ejecutaron pruebas ni build.
+- La limitación de Pedidos con condición de crédito congelada permanece vigente. El código
+  del fix ya está publicado y su CI posterior aprobado; no quedan pendientes de publicación
+  ni validación remota de esta corrección. Este cierre documental no amplía su alcance.
 
 Comandos del gate aprobado por el propietario (evidencia; no repetir):
 
@@ -54,11 +87,12 @@ git status --short
 git diff --stat
 ```
 
-## SALES-PAYMENT-CONDITION-01 — gate del propietario PASS y revisión final completada; pendiente autorización de staging y commit (2026-12-07)
+## SALES-PAYMENT-CONDITION-01 — CLOSED; publicado y validado por CI #1270 (2026-12-08)
 
 Autorizado el 2026-12-07. Base `main` / `0fc58b63526046a83eaac5c23d3b1235fef802ad`,
-árbol limpio al iniciar. **BUG REAL; IMPLEMENTADO; gate del propietario PASS y revisión final
-completada; no CLOSED.**
+árbol limpio al iniciar. **BUG REAL; CLOSED por autorización del propietario**, tras el gate
+PASS, revisión final y publicación en `a9cee8449d85991fad0e1d437ada7571b736a325`.
+CI #1270 SUCCESS sobre `196c10de5094636d84a061da9e370cd9744b9803` valida el acumulado con el fix de fixtures.
 Contrato vigente y excepción de Pedidos:
 [SSOT Facturación](docs/architecture/backend.md#condiciones-de-pago-y-cronogramas).
 
@@ -111,14 +145,13 @@ Contrato vigente y excepción de Pedidos:
   catálogos y componentes oficiales; sin fórmula adicional, esquema, motor fiscal/contable,
   datos históricos, refactors ni funcionalidades ajenas. Se revisaron también los dos archivos
   nuevos y los ajustes de fixtures y la retirada de la excepción PR-7 obsoleta.
-- La revisión final solo modifica `STATUS.md` y `WORK_QUEUE.md`: sin cambios funcionales ni
-  repetición de pruebas aprobadas. La limitación de Pedidos a Crédito congelado permanece
-  explícitamente vigente. Sin staging, commit, push ni merge; detenerse para autorización
-  específica de staging y commit. No declarar CLOSED ni avanzar a otra tarea.
+- La revisión final previa solo modificó `STATUS.md` y `WORK_QUEUE.md`, sin cambios funcionales
+  ni repetición de pruebas aprobadas. Publicación y CI ya acreditados; se cierra exclusivamente
+  la corrección implementada. La limitación de Pedidos a Crédito congelado permanece vigente.
 
-Lista exacta autorizada de la intervención para el futuro commit (24 archivos; no autoriza
-staging ni commit). Nuevos: `SalesOrderInvoicingApiTests.PaymentCondition.cs` y
-`PaymentConditionSection.tsx`; los otros 22 ya existen.
+Inventario de los 24 archivos de la intervención ya publicada (evidencia de la entrega original).
+Fueron nuevos `SalesOrderInvoicingApiTests.PaymentCondition.cs` y `PaymentConditionSection.tsx`;
+los otros 22 ya existían. Esta lista no autoriza operaciones Git en el cierre documental.
 
 ```text
 FEATURES.md
@@ -147,9 +180,8 @@ frontend/src/modules/sales/pages/SalesPage.tsx
 tools/architecture/architecture-grandfather.json
 ```
 
-Excluidos expresamente del futuro commit: `docs/ci/PLATFORM_GUARD_REPORT.md` y
-`docs/future-platform/API_USAGE_GRAPH.json`. Sus diferencias actuales son únicamente las marcas
-de generación del gate; se conservan en el árbol fuera de la lista autorizada.
+Excluidos expresamente de la intervención y de este cierre: `docs/ci/PLATFORM_GUARD_REPORT.md`
+y `docs/future-platform/API_USAGE_GRAPH.json`; no forman parte de los archivos autorizados.
 
 Comandos PowerShell del gate aprobado por el propietario (evidencia; no repetir):
 
@@ -174,13 +206,15 @@ git status --short
 ```
 
 El build genera los informes habituales de Platform; no forman parte de este fix.
-Gate PASS confirmado; pendiente autorización específica de staging y commit.
+Gate PASS, publicación y validación acumulada CI #1270 confirmados; alcance CLOSED.
 
 
-## PURCHASES-INVENTORY-POSTING-GUARD-01 — gate del propietario PASS y revisión final completada; pendiente staging y commit (2026-12-07)
+## PURCHASES-INVENTORY-POSTING-GUARD-01 — CLOSED; prevención publicada y validada por CI #1270 (2026-12-08)
 
 Autorizado el 2026-12-07; base `main` / `d91d88eee`, limpia y coincidente con el SHA remoto al
-iniciar. **BUG REAL; IMPLEMENTADO; gate del propietario PASS y revisión final completada; no CLOSED.**
+iniciar. **BUG REAL; CLOSED por autorización del propietario**, con gate PASS, revisión final,
+código publicado y validación acumulada de CI #1270 SUCCESS sobre
+`196c10de5094636d84a061da9e370cd9744b9803`. El cierre solo abarca la prevención implementada.
 Comportamiento y limitación de facturas mixtas: [Compras §4](docs/architecture/purchases.md#4-confirmación).
 Relación con `PURCHASES-SERVICE-LINES-POSTING-DEBT`: solo prevención del descuadre; la ampliación
 contable y la vista previa del origen distribuido siguen pendientes y sin autorización.
@@ -204,13 +238,15 @@ contable y la vista previa del origen distribuido siguen pendientes y sin autori
   No se repitieron pruebas aprobadas ni se modificó código funcional durante esta revisión.
 - Un handler, cinco archivos de pruebas y documentación de Compras/cola/estado. Sin cambios de
   motor fiscal/contable, ADR-053/054, Gastos, esquema, datos existentes ni Dashboard.
-  Sin staging, commit, push ni merge. Pendiente autorización del propietario para staging y commit;
-  no se declara CLOSED ni se autoriza avanzar a otra tarea.
+  Publicación y CI acreditados; sin pendientes de commit o CI del guard. La ampliación contable
+  y la vista previa pendiente conservan su deuda separada, sin implementación autorizada.
 
-## SALES-RETURN-CONSUMER-FINAL-NC-01 — F1 gate del propietario aprobado; pendientes commit, push y CI (2026-12-07)
+## SALES-RETURN-CONSUMER-FINAL-NC-01 — F1 CLOSED e integrada con CI #1267 SUCCESS; F2 pendiente (2026-12-08)
 
 Base `main` / `12bb2e002`, rama `fix/sales-return-consumer-final`. Implementación autorizada solo para
-F1. **IMPLEMENTADO; gate del propietario aprobado; no CLOSED**, pendientes commit, push y CI.
+F1. **CLOSED exclusivamente F1 por autorización del propietario**: gate aprobado, integrada
+anteriormente y validada con CI #1267 SUCCESS, confirmado directamente por el propietario.
+F2 permanece sin implementación ni autorización; no se cierra la recuperación ni NC-003.
 Gate confirmado por el propietario: Application **75/75 PASS (34,3 s)** y API PostgreSQL
 **2/2 PASS (40,7 s)**, cero fallos y cero omitidas. Clasificación focal: BUG REAL documentado por NC-003; KEEP de snapshot fiscal,
 autoridad electrónica, locks, permisos, scope multiempresa y cancelación de borradores.
@@ -233,8 +269,9 @@ Comportamiento y fundamento normativo verificados en fuentes oficiales del SRI: 
 - Archivos: dos use cases de devolución, cinco suites Application afectadas por la dependencia
   electrónica, la suite HTTP de concurrencia, SalesIssueModal y su prueba, SalesPage,
   SalesReturnFormPage, SSOT backend, STATUS y WORK_QUEUE.
-- Sin F2, regularización de NC-003, migraciones, datos históricos, precisión fiscal, Dashboard,
-  staging, commit ni push. NC-003 conserva su excepción fiscal; F2 sigue sin autorización.
+- La implementación original no incluyó F2, regularización de NC-003, migraciones, datos
+  históricos, precisión fiscal ni Dashboard. F1 ya está integrada; NC-003 conserva su excepción
+  fiscal y F2 sigue sin implementación ni autorización.
 
 Comandos del gate aprobado por el propietario (evidencia; no se repiten):
 
@@ -243,7 +280,8 @@ dotnet test backend/src/ERP.Application.Tests/ERP.Application.Tests.csproj --no-
 dotnet test backend/src/ERP.API.Tests/ERP.API.Tests.csproj --no-restore --filter "FullyQualifiedName~SalesReturnInvoiceStateConcurrencyTests.ConsumerFinal_"
 ```
 
-El propietario confirmó PASS para ambos comandos; pendientes commit, push y CI
+El propietario confirmó PASS para ambos comandos e integración con CI #1267 SUCCESS;
+F1 CLOSED. Se conserva el alcance abierto de F2 y la excepción fiscal NC-003
 ([flujo obligatorio](docs/architecture/enforcement.md#flujo-obligatorio-del-agente-por-fase)).
 
 ## PR #16 — CI #1263 FAILURE: corrección focal de pruebas desalineadas, sin commit (2026-12-07)
