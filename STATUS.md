@@ -1,8 +1,33 @@
 # Project Status
 
-## SALES-RETURN-REFUND-DEFAULT-01 — gate del propietario PASS; revisión final conforme (2026-12-08)
+## Cierre documental autorizado — OV-OBS-11-CXC y SALES-RETURN-REFUND-DEFAULT-01 (2026-12-08)
 
-Mejora funcional de UX y prevención de errores operativos expresamente autorizada. No CLOSED.
+Ambos alcances **CLOSED** por autorización expresa del propietario, con gates PASS, revisiones
+finales conformes y commits publicados. El propietario confirma la verificación directa en GitHub
+de ambos CI; esta actuación documental registra su evidencia, sin repetir pruebas ni build.
+
+| Alcance | Commit publicado | Gate del propietario | CI confirmado |
+|---|---|---|---|
+| OV-OBS-11-CXC — **CLOSED** | [`c9d7e4f96fe56b4cb1dd583342199367538cf6e0`](https://github.com/szhinin89/erp-saas/commit/c9d7e4f96fe56b4cb1dd583342199367538cf6e0) | **259/259 PASS** | **#1272 SUCCESS** |
+| SALES-RETURN-REFUND-DEFAULT-01 — **CLOSED** | [`62fb19ac99d04d5a856af0bfbee1118fd216c9a4`](https://github.com/szhinin89/erp-saas/commit/62fb19ac99d04d5a856af0bfbee1118fd216c9a4) | **258/258 PASS** | **#1273 SUCCESS**, 21 jobs aprobados, cero fallidos, Azure omitido |
+
+Se retiran de WORK_QUEUE ambas actuaciones y la observación original del reembolso por defecto
+en efectivo, resuelta por SALES-RETURN-REFUND-DEFAULT-01. Este cierre supera las menciones previas
+a gate, revisión, commit o CI pendientes de estos dos alcances; los registros siguientes conservan
+la evidencia histórica a su fecha. No cierra ni modifica otros pendientes y no acredita despliegue Azure.
+
+Se conservan las limitaciones del reembolso: **sin prueba manual del ERP ni nueva prueba de carrera
+concurrente cobro-vs-crédito**; no se presentan como realizadas. La evidencia sigue siendo la lectura
+HTTP/PostgreSQL efímera, la interacción del modal en jsdom y la cobertura concurrente existente.
+
+Actualización exclusiva de `STATUS.md` y `docs/agent/WORK_QUEUE.md`; controles limitados a
+`git diff --check` y guardrail documental. Sin código funcional, SSOT, FEATURES, Dashboard,
+pruebas funcionales, build, staging, commit, push ni merge en esta actuación. Pendiente únicamente
+el commit de este cierre documental por el propietario.
+
+## SALES-RETURN-REFUND-DEFAULT-01 — CLOSED; publicado y validado por CI #1273 (2026-12-08)
+
+Mejora funcional de UX y prevención de errores operativos expresamente autorizada; cierre confirmado arriba.
 Contrato funcional único: [CxC — Propuesta de reembolso de venta](docs/architecture/receivables.md#propuesta-de-reembolso-de-venta).
 KEEP: backend financiero, locks, reglas CxC/Caja, impuestos, notas de crédito, contabilidad e inventario.
 
@@ -112,11 +137,11 @@ Get-Content frontend/src/modules/finance/facades/receivableLookupFacade.ts
 Gate del propietario PASS registrado y revisión final conforme. Detenido para autorización de commit;
 sin staging, commit, push ni merge. No CLOSED.
 
-## OV-OBS-11-CXC — gate del propietario PASS; revisión final conforme (2026-12-08)
+## OV-OBS-11-CXC — CLOSED; publicado y validado por CI #1272 (2026-12-08)
 
 BUG REAL de semántica del saldo, corrección expresamente autorizada. Contrato actualizado en
 [CxC — Saldo, cuotas y estado](docs/architecture/receivables.md#saldo-cuotas-y-estado).
-No CLOSED: gate PASS y revisión final completados; pendiente autorización de commit del propietario.
+Gate PASS, revisión final y publicación acreditados; cierre confirmado arriba.
 
 - **Gate independiente confirmado por el propietario:** Domain **49/49 PASS**, Application
   **9/9 PASS**, API con PostgreSQL real y HTTP **2/2 PASS**, arquitectura **199/199 PASS**;

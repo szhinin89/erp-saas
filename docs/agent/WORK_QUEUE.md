@@ -9,11 +9,6 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
 
 ## A. Aceptaciones y validaciones funcionales
 
-- SALES-RETURN-REFUND-DEFAULT-01 (autorizado 2026-12-08): propuesta inicial editable de reembolso
-  con saldo vigente de CxC. Implementado, pruebas focales PASS; pendiente gate PASS/FAIL
-  del propietario y posterior revisión final. Sin CLOSED, staging, commit, push ni merge.
-  Contrato en [CxC](../architecture/receivables.md#propuesta-de-reembolso-de-venta); evidencia en [STATUS](../../STATUS.md).
-
 - IAM-V1-F2 (IMPLEMENTADO, pendiente solo la aceptación del propietario; autorizado 2026-11-10; CI #1144
   SUCCESS valida su contenido; IAM-V1-F3 ya CLOSED con CI #1146 SUCCESS y aceptación del propietario
   2026-11-11, evidencia en [STATUS](../../STATUS.md); sin siguiente fase IAM autorizada): administración de Perfiles, Permisos y Usuarios, visibilidad
@@ -50,10 +45,6 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
   pero el formulario de cobro solo permite una factura por cobro. Incorporar una interfaz de cobro
   conjunto reutilizando el motor financiero existente. La distribución automática entre cuotas
   («Sin cuota específica») funciona y no es defecto. Evidencia OV-10 en [STATUS](../../STATUS.md).
-- Reembolso de devolución por defecto en efectivo (observación de UX, registrada 2026-12-07; sin
-  implementación autorizada): `AuthorizeSalesReturnModal` propone «Efectivo (Caja)» por el total también
-  en facturas con CxC pendiente; en OV-09 ambas NC se reembolsaron en efectivo en lugar de crédito a CxC.
-  Revisar el valor propuesto. Evidencia en [STATUS](../../STATUS.md).
 - Snapshot de costo de la línea de factura (revisión pendiente, registrado 2026-12-07; sin
   implementación autorizada): `sales_invoice_details.total_cost_at_sale` difiere en centésimas de la
   obligación de costo y del Kardex (Σ 46.334292 frente a 46.34); contabilidad, Kardex y devoluciones
@@ -65,11 +56,6 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
   Compras ni autoriza alterar fórmulas, datos históricos o asientos Posted. Relación con
   [ADR-054](../decisions/ADR-054-purchase-non-recoverable-taxes-inventory-cost.md) y continuación
   OV-05–12 en [STATUS](../../STATUS.md).
-
-- OV-OBS-11-CXC (BUG REAL; corrección autorizada 2026-12-08, implementada; pendiente gate
-  PASS/FAIL del propietario y revisión final posterior). Semántica corregida en el dominio;
-  contrato en [CxC](../architecture/receivables.md#saldo-cuotas-y-estado), reproducción y
-  resultados en [STATUS](../../STATUS.md). Sin staging, commit, push ni merge; no CLOSED.
 
 - PURCHASES-SERVICE-LINES-POSTING-DEBT (DEBT, pendiente obligatorio para la conciliación integral de Compras V1
   antes de producción; ampliación contable sin autorización de implementación): relacionada con la prevención
