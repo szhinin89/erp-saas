@@ -101,6 +101,28 @@ consulta ni en la anulación de cobros. Contrato: [customer-advances.md](./custo
 
 ## Devolución y anulación
 
+### Propuesta de reembolso de venta
+
+`AuthorizeSalesReturnModal` consulta en cada apertura `GET /api/v1/sales-receivables/by-invoice/{invoiceId}`
+mediante el service de Finance y su facade pública. Este endpoint exige `sales.view` y sucursal activa;
+responde 200 con el saldo vigente del ámbito tenant/empresa, o 404 `NOT_FOUND` si no existe CxC en ese
+ámbito. Otros errores y respuestas inválidas bloquean la autorización y ofrecen reintento.
+
+La propuesta inicial editable asigna crédito a CxC por el menor entre devolución y saldo pendiente,
+y efectivo por el remanente, omitiendo importes cero. Sin CxC o con CxC pagada propone efectivo;
+una CxC anulada se informa y bloquea, aunque su saldo sea cero. Muestra saldo, total y asignaciones.
+El operador puede modificar los importes y debe pulsar Autorizar: solo se envía su asignación confirmada.
+Los cálculos usan Decimal.js y la validación monetaria existente, sin redondear para forzar el cuadre.
+
+Durante la consulta no se puede editar ni autorizar. Cerrar, reabrir o cambiar de documento invalida
+la respuesta anterior. Actualizar el saldo después de obtener la propuesta conserva las asignaciones
+editadas. Un rechazo de autorización exige actualizar y volver a confirmar; nunca convierte crédito
+rechazado en efectivo. El backend conserva su revalidación bajo lock y rollback transaccional
+([contrato de concurrencia](./backend.md#saldos-compartidos-lock-pesimista-antes-de-decidir-zh-collections-receivable-concurrency-01)).
+
+Decisión del propietario SALES-RETURN-REFUND-DEFAULT-01: se permite esta propuesta inicial editable;
+se conserva la asignación explícita y se prohíbe ejecutar una distribución sin confirmación del operador.
+
 - Devolución de venta autorizada con crédito a CxC: reduce `OriginalAmount` (nunca lo cobrado) y
   reconstruye las cuotas sobre el saldo, con sus números y vencimientos.
 - Anular una factura cuya CxC tiene cobros o anticipos aplicados se rechaza. Caminos excluyentes y bloqueos:

@@ -30,6 +30,44 @@ public sealed class ReceivableCustomerFilterApiTests
 
     private sealed record Page(int Total, List<Guid> Ids, List<Guid> Customers);
 
+    [Theory]
+    [InlineData(0, 100)]
+    [InlineData(75, 25)]
+    [InlineData(100, 0)]
+    public async Task Consulta_por_factura_lee_el_saldo_persistido_actualizado(int paid, int balance)
+    {
+        var client = await ClientAsync();
+        var id = await _f.CreateReceivableAsync(100m);
+        var invoiceId = Guid.Empty;
+        await DbAsync(async db =>
+        {
+            db.Database.IsNpgsql().Should().BeTrue();
+            var row = await db.SalesReceivables.Include(r => r.Installments).SingleAsync(r => r.Id == id);
+            invoiceId = row.InvoiceId!.Value;
+            if (paid > 0) row.RegisterCollection(paid, Guid.NewGuid());
+        });
+        var response = await client.GetAsync($"{Url}/by-invoice/{invoiceId}");
+        var body = await response.Content.ReadAsStringAsync();
+        response.StatusCode.Should().Be(HttpStatusCode.OK, body);
+        using var json = JsonDocument.Parse(body);
+        var data = json.RootElement.GetProperty("data");
+        data.GetProperty("invoiceId").GetGuid().Should().Be(invoiceId);
+        data.GetProperty("originalAmount").GetDecimal().Should().Be(100m);
+        data.GetProperty("paidAmount").GetDecimal().Should().Be(paid);
+        data.GetProperty("balanceDue").GetDecimal().Should().Be(balance);
+        data.GetProperty("status").GetString().Should().Be("pending");
+    }
+
+    [Fact]
+    public async Task Consulta_por_factura_sin_CxC_devuelve_404_NOT_FOUND()
+    {
+        var client = await ClientAsync();
+        var response = await client.GetAsync($"{Url}/by-invoice/{Guid.NewGuid()}");
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        json.RootElement.GetProperty("code").GetString().Should().Be("NOT_FOUND");
+    }
+
     [Fact]
     public async Task Anulada_persistida_devuelve_saldo_cero_e_importes_historicos()
     {

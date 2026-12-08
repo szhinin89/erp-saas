@@ -1,3 +1,5 @@
+import Decimal from "decimal.js";
+import { receivableLookupFacade } from "../../finance/facades/receivableLookupFacade";
 import { useEffect, useRef, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -35,8 +37,8 @@ const METHOD_OPTIONS: { value: SalesReturnRefundMethod; label: string }[] = [
 ];
 
 /**
- * Captura la asignación explícita de reembolso (decisión de producto: sin
- * prorrateo automático) y llama exclusivamente
+ * Propone el reembolso con el saldo vigente; el operador edita y confirma
+ * explícitamente las asignaciones antes de llamar a
  * `POST /api/v1/sales/returns/{id}/authorize`. La validación real de
  * Σ Amount == GrandTotal la hace el dominio en el backend — este modal solo
  * anticipa el mismo chequeo para dar feedback inmediato (misma filosofía que
@@ -52,6 +54,16 @@ export function AuthorizeSalesReturnModal({
   const [saving, setSaving] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const submittingRef = useRef(false);
+  const [reload, setReload] = useState(0);
+  const [lookup, setLookup] = useState<{
+    key: string; status: "loading" | "ready" | "error"; balance?: number; detail?: string;
+  }>({ key: "", status: "loading" });
+  const proposalInitialized = useRef(false);
+  const returnId = salesReturn?.id;
+  const invoiceId = salesReturn?.salesInvoiceId;
+  const lookupKey = `${returnId}:${invoiceId}:${salesReturn?.grandTotal}`;
+  const ready = open && lookup.key === lookupKey && lookup.status === "ready";
+  const blocked = saving || !ready;
 
   const grandTotal = salesReturn?.grandTotal ?? 0;
   const {
@@ -64,7 +76,7 @@ export function AuthorizeSalesReturnModal({
     formState: { errors },
   } = useForm<AuthorizeSalesReturnFormValues>({
     resolver: zodResolver(buildAuthorizeSalesReturnSchema(grandTotal, moneyDecimals)),
-    defaultValues: { refundAllocations: [{ method: "Cash", amount: grandTotal }] },
+    defaultValues: { refundAllocations: [] },
   });
   const { fields, append, remove } = useFieldArray({
     control,
@@ -72,16 +84,45 @@ export function AuthorizeSalesReturnModal({
   });
 
   useEffect(() => {
-    if (!open || !salesReturn) return;
-    reset({
-      refundAllocations: [{ method: "Cash", amount: salesReturn.grandTotal }],
-    });
+    proposalInitialized.current = false;
+    reset({ refundAllocations: [] });
     setSubmitError("");
-  }, [open, salesReturn, reset]);
+  }, [open, returnId, invoiceId, grandTotal, reset]);
+
+  useEffect(() => {
+    if (!open || !invoiceId) return;
+    let active = true;
+    setLookup({ key: lookupKey, status: "loading" });
+    void receivableLookupFacade.byInvoice(invoiceId).then((receivable) => {
+      if (!active) return;
+      if (receivable?.status === "cancelled") {
+        setLookup({ key: lookupKey, status: "error", detail: "La CxC asociada está anulada. Revise la factura antes de autorizar." });
+        return;
+      }
+      const balance = receivable?.balanceDue ?? 0;
+      if (!proposalInitialized.current) {
+        const credit = Decimal.min(grandTotal, balance);
+        const cash = new Decimal(grandTotal).minus(credit);
+        reset({ refundAllocations: [
+          ...(credit.greaterThan(0) ? [{ method: "ReceivableCredit" as const, amount: credit.toNumber() }] : []),
+          ...(cash.greaterThan(0) ? [{ method: "Cash" as const, amount: cash.toNumber() }] : []),
+        ] });
+        proposalInitialized.current = true;
+      }
+      setLookup({ key: lookupKey, status: "ready", balance,
+        detail: receivable ? undefined : "La factura no tiene CxC asociada." });
+    }).catch((error: unknown) => {
+      if (!active) return;
+      setLookup({ key: lookupKey, status: "error", detail: formatApiRequestError(error, {
+        generic: "No se pudo consultar el saldo de la CxC. Reintente para continuar.",
+      }) });
+    });
+    return () => { active = false; };
+  }, [open, invoiceId, lookupKey, grandTotal, reset, reload]);
 
   const allocations = watch("refundAllocations");
-  const sum = (allocations ?? []).reduce((acc, a) => acc + (Number(a.amount) || 0), 0);
-  const remaining = grandTotal - sum;
+  const sum = (allocations ?? []).reduce((acc, a) => acc.plus(Number(a.amount) || 0), new Decimal(0)).toNumber();
+  const remaining = new Decimal(grandTotal).minus(sum).toNumber();
 
   const handleClose = () => {
     if (saving) return;
@@ -90,7 +131,7 @@ export function AuthorizeSalesReturnModal({
   };
 
   const onValid = handleSubmit(async (values) => {
-    if (submittingRef.current || !salesReturn) return;
+    if (submittingRef.current || !salesReturn || !ready) return;
     submittingRef.current = true;
     setSubmitError("");
     setSaving(true);
@@ -102,6 +143,7 @@ export function AuthorizeSalesReturnModal({
       onAuthorized(updated);
       onClose();
     } catch (err: unknown) {
+      setLookup({ key: lookupKey, status: "error", detail: "Actualice el saldo y revise las asignaciones antes de volver a confirmar. Se conservan los importes ingresados." });
       const applied = applyServerErrors(err, setError, (msg) => setSubmitError(msg));
       if (!applied) {
         const fromApi = readApiErrorMessage(err);
@@ -127,8 +169,29 @@ export function AuthorizeSalesReturnModal({
       size="md"
       title="Autorizar devolución"
       subtitle={`${salesReturn.returnNumber} — Total a reembolsar: ${formatMoney(grandTotal, moneyDecimals)}`}
+      footer={
+        <ZHFormActions
+          onCancel={handleClose}
+          onSave={() => { void onValid(); }}
+          hideDraft
+          disableSave={blocked}
+          labels={{ cancel: "Cancelar", save: saving ? "Autorizando..." : "Autorizar" }}
+        />
+      }
     >
       <div>
+        {!ready ? (
+          <ZHPageNotice variant={lookup.status === "error" ? "error" : "info"}
+            message={lookup.status === "error" ? "No se puede autorizar" : "Consultando saldo de CxC..."}
+            detail={lookup.key === lookupKey ? lookup.detail : undefined} />
+        ) : (
+          <ZHPageNotice variant="info" message={`Saldo pendiente CxC: ${formatMoney(lookup.balance ?? 0, moneyDecimals)}`}
+            detail={`${lookup.detail ?? ""} Distribución sugerida editable. Revise los importes y pulse Autorizar para confirmar.`.trim()} />
+        )}
+        <ZHBtn type="button" variant="secondary" disabled={saving || (lookup.status === "loading" && lookup.key === lookupKey)}
+          onClick={() => setReload((value) => value + 1)}>
+          {lookup.status === "error" ? "Reintentar consulta" : "Actualizar saldo"}
+        </ZHBtn>
         {fields.map((field, idx) => (
           <div key={field.id} className="sr-refund-row">
             <ZHField
@@ -138,7 +201,7 @@ export function AuthorizeSalesReturnModal({
             >
               <ZhSelect
                 className="zh-input"
-                disabled={saving}
+                disabled={blocked}
                 {...register(`refundAllocations.${idx}.method` as const)}
               >
                 {METHOD_OPTIONS.map((o) => (
@@ -156,7 +219,7 @@ export function AuthorizeSalesReturnModal({
               <ZhDecimalInput
                 precision="money"
                 positiveOnly
-                disabled={saving}
+                disabled={blocked}
                 {...register(`refundAllocations.${idx}.amount` as const, {
                   valueAsNumber: true,
                 })}
@@ -166,7 +229,7 @@ export function AuthorizeSalesReturnModal({
               type="button"
               variant="ghost"
               size="sm"
-              disabled={saving || fields.length <= 1}
+              disabled={blocked || fields.length <= 1}
               onClick={() => remove(idx)}
               title="Quitar asignación"
             >
@@ -179,7 +242,7 @@ export function AuthorizeSalesReturnModal({
           type="button"
           variant="secondary"
           size="sm"
-          disabled={saving}
+          disabled={blocked}
           onClick={() => append({ method: "Cash", amount: 0 })}
         >
           + Agregar asignación
@@ -217,18 +280,6 @@ export function AuthorizeSalesReturnModal({
           <ZHPageNotice variant="error" message="Error" detail={submitError} />
         ) : null}
 
-        <ZHFormActions
-          onCancel={handleClose}
-          onSave={() => {
-            void onValid();
-          }}
-          hideDraft
-          disableSave={saving}
-          labels={{
-            cancel: "Cancelar",
-            save: saving ? "Autorizando..." : "Autorizar",
-          }}
-        />
       </div>
     </ZHModal>
   );

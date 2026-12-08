@@ -1,3 +1,5 @@
+import axios from "axios";
+import { readApiErrorCode } from "../../lib/apiError";
 import { apiGet } from "../../lib/apiEnvelope";
 
 // ── DTOs (espejo exacto de SalesReceivableDto / SalesReceivableInstallmentDto — backend) ──
@@ -56,6 +58,22 @@ const BASE = "/api/v1/sales-receivables";
 
 /** P0-03 — consulta de CxC pendientes para seleccionar qué cobrar (ver FinancePaymentsController para el registro del cobro). */
 export const receivableService = {
+  // Este endpoint devuelve NOT_FOUND exclusivamente cuando no hay CxC en el ámbito activo.
+  byInvoice: async (invoiceId: string): Promise<SalesReceivableDto | null> => {
+    try {
+      const data = await apiGet<SalesReceivableDto>(`${BASE}/by-invoice/${invoiceId}`);
+      if (!data || data.invoiceId !== invoiceId || !data.id ||
+          !["pending", "cancelled"].includes(data.status) ||
+          typeof data.balanceDue !== "number" || !Number.isFinite(data.balanceDue) || data.balanceDue < 0) {
+        throw new Error("La consulta de CxC devolvió una respuesta inválida.");
+      }
+      return data;
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 404 &&
+          readApiErrorCode(error) === "NOT_FOUND") return null;
+      throw error;
+    }
+  },
   list: (status?: string, pageNumber = 1, pageSize = 25, customerId?: string) => {
     const params = new URLSearchParams();
     if (status) params.set("status", status);

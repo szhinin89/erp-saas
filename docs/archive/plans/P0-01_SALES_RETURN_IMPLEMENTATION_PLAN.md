@@ -13,7 +13,7 @@
 ## 0. Decisiones de producto aprobadas (entrada de este plan, no se re-discuten)
 
 1. La activación de Nota de Crédito (`manifest.json`) sigue el proceso ADR formal — tratada como **gate externo**, no como una fase de código de este plan.
-2. **Sin prorrateo automático** entre formas de pago. La devolución debe registrar **explícitamente** cómo se reembolsa (efectivo / crédito contra CxC), elegido por el operador al autorizar. Esto **completa** (no contradice) el diseño aprobado, que dejaba esto como decisión de negocio pendiente en su §14.
+2. **Asignación explícita confirmada por el operador** entre efectivo y crédito contra CxC. Actualización autorizada SALES-RETURN-REFUND-DEFAULT-01 (2026-12-08): se permite una propuesta inicial editable basada en el saldo vigente; nunca una ejecución automática sin confirmación. Contrato actual único: [CxC — Propuesta de reembolso de venta](../../architecture/receivables.md#propuesta-de-reembolso-de-venta). Las referencias posteriores de este plan archivado a «sin prorrateo automático» o «sin cálculo automático» conservan la decisión original de ejecución explícita y no impiden esta propuesta editable.
 3. RIDE de Nota de Crédito **incluido en el MVP** (no es fast-follow).
 4. **Sin workflow de aprobación** — cualquier usuario con el permission key correspondiente autoriza directamente.
 

@@ -9,6 +9,11 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
 
 ## A. Aceptaciones y validaciones funcionales
 
+- SALES-RETURN-REFUND-DEFAULT-01 (autorizado 2026-12-08): propuesta inicial editable de reembolso
+  con saldo vigente de CxC. Implementado, pruebas focales PASS; pendiente gate PASS/FAIL
+  del propietario y posterior revisión final. Sin CLOSED, staging, commit, push ni merge.
+  Contrato en [CxC](../architecture/receivables.md#propuesta-de-reembolso-de-venta); evidencia en [STATUS](../../STATUS.md).
+
 - IAM-V1-F2 (IMPLEMENTADO, pendiente solo la aceptación del propietario; autorizado 2026-11-10; CI #1144
   SUCCESS valida su contenido; IAM-V1-F3 ya CLOSED con CI #1146 SUCCESS y aceptación del propietario
   2026-11-11, evidencia en [STATUS](../../STATUS.md); sin siguiente fase IAM autorizada): administración de Perfiles, Permisos y Usuarios, visibilidad

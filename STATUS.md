@@ -1,5 +1,117 @@
 # Project Status
 
+## SALES-RETURN-REFUND-DEFAULT-01 — gate del propietario PASS; revisión final conforme (2026-12-08)
+
+Mejora funcional de UX y prevención de errores operativos expresamente autorizada. No CLOSED.
+Contrato funcional único: [CxC — Propuesta de reembolso de venta](docs/architecture/receivables.md#propuesta-de-reembolso-de-venta).
+KEEP: backend financiero, locks, reglas CxC/Caja, impuestos, notas de crédito, contabilidad e inventario.
+
+- **Gate independiente confirmado por el propietario:** API con HTTP/PostgreSQL **4/4 PASS**,
+  Application **2/2 PASS**, frontend **53/53 PASS**, arquitectura **199/199 PASS**;
+  total **258/258 PASS**, cero fallos y cero omitidas. Lint: 0 errores y 37 advertencias.
+  TypeScript, build, guardrails PowerShell, documentación y `git diff --check`: PASS.
+  Esta confirmación supera las menciones anteriores al gate pendiente, incluidas FEATURES y WORK_QUEUE.
+- **Revisión final autorizada, conforme:** verificados los siete puntos del propietario contra el diff,
+  los dos archivos nuevos y los contratos vigentes; sin defectos ni incompatibilidades directas detectadas.
+  Cada apertura ejecuta la lectura por factura; el service solo admite ausencia ante 404 `NOT_FOUND`,
+  valida identidad, estado y saldo finito no negativo, y propaga otros errores. `ready` exige modal abierto,
+  clave del documento actual y consulta resuelta; carga/error/anulada bloquean la autorización.
+  El cleanup invalida las respuestas al cerrar, reabrir o cambiar documento; `proposalInitialized`
+  impide que actualizar el saldo sobrescriba las asignaciones ya editadas. Decimal.js calcula mínimo,
+  remanente y suma sin redondeos nuevos; el schema existente valida escala y suma exacta. Se requiere
+  pulsar Autorizar y se envían exclusivamente los valores confirmados; tras rechazo se conserva la edición
+  y se exige actualizar, sin conversión automática. Ventas consume la nueva facade pública de Finance,
+  que delega al service existente sin duplicar HTTP ni DTOs. Backend productivo intacto: transacción,
+  locks con recarga, validación de saldo vigente y rollback conservados. Solo cambia un test backend.
+  No se repitieron pruebas ni build, ni se modificó código funcional durante esta revisión.
+- **Exclusiones del futuro commit:** `docs/ci/PLATFORM_GUARD_REPORT.md` y
+  `docs/future-platform/API_USAGE_GRAPH.json`, regenerados por el gate, restaurados al contenido de HEAD;
+  quedan sin diff. Sin staging, commit, push ni merge. Pendiente exclusivamente autorización de commit
+  y posterior proceso del propietario; no CLOSED.
+
+- **Reproducción inicial:** modal y sus 5/5 pruebas existentes PASS antes del cambio; `useEffect`
+  reiniciaba siempre a una fila Cash por el total, sin consulta del saldo. Esa propuesta era también
+  la esperada por las pruebas existentes. Mejora independiente autorizada, sin reabrir P0-01.
+- **Implementación:** se extiende el service existente de Finance con `byInvoice`, expuesto mediante
+  facade pública; el modal consulta cada apertura, bloquea carga/error/anulada, ofrece reintento y
+  descarta lecturas obsoletas. Propuesta editable con Decimal.js, sin ceros; confirmación explícita.
+  Una actualización conserva las asignaciones editadas; tras rechazo exige consultar y confirmar
+  nuevamente, sin convertir crédito en efectivo. Acciones en el footer oficial de ZHModal.
+- **Consulta real acreditada:** `ReceivableCustomerFilterApiTests.Consulta_por_factura*`, HTTP y
+  PostgreSQL real del fixture Testcontainers existente, **4/4 PASS**, cero omitidas: original 100,
+  cobrado 0/75/100 → saldo 100/25/0; ausencia → 404 `NOT_FOUND`. Se verifica el contrato del
+  controller, handler y `ToOkOrNotFound`; permisos/red/servidor/404 inválido nunca equivalen a cero.
+  Primer intento: cuatro fallos de inicialización del fixture por Docker inaccesible en sandbox,
+  sin ejecutar cuerpos; repetición con acceso ampliado al Docker local 4/4 PASS. Sin bases de negocio.
+- **Frontend focal:** **53/53 PASS**, cuatro archivos: pruebas existentes del modal ampliadas,
+  formulario `SalesReturnFormPage.creditNote`, schema existente y contrato del service. Casos de
+  contado sin CxC, crédito sin cobros, parcial/pagada, menor/igual/mayor al saldo, sin filas cero,
+  error/carga/reintento, cierre/reapertura de igual factura, cambio de factura abierta y respuestas
+  tardías, anulada, edición y confirmación exacta, rechazo sin conversión y conservación tras actualizar;
+  precisión 0.30 = 0.10 + 0.20 y validaciones de suma/escala del schema existente.
+- **Protección backend:** **2/2 PASS** en rechazos existentes `SalesReturnRefundHandlerTests`
+  (`BalanceDue_insuficiente_falla`, `BalanceDue_cero_rechaza_credito`). Revisión focal confirma
+  transacción de Authorize, `GetByInvoiceIdForUpdateAsync` → `GetByIdsForUpdateAsync`, `FOR UPDATE`
+  con tenant/empresa y recarga antes de `ApplyReturnCredit`, rechazo antes de mutar y rollback.
+  Cobertura concurrente vigente: `ReceivableCollectionConcurrencyTests` (competencia por saldo),
+  `SalesCancelCollectionConcurrencyTests` (devolución/crédito contra anulación) y
+  `SalesReturnRefundHandlerTests` (insuficiencia y rollback). No se repiten esas suites acreditadas;
+  no se añade una carrera nueva cobro-vs-crédito ni se declara haberla ejecutado en esta intervención.
+  No se demuestra carencia de protección financiera ni se amplía el backend productivo.
+- **Guardrails:** arquitectura **199/199 PASS**, runner completo PASS con cero infracciones nuevas;
+  score informativo 25/100. PowerShell `-SkipFrontendChunk` PASS; lint PASS (0 errores, 37 warnings
+  en otros archivos), `tsc -b` PASS y build PASS. Build conserva advertencias de chunk >500 kB e
+  import estático/dinámico de logout; sin incompatibilidad directa detectada. Los reportes generados
+  por build se devuelven a su contenido original para no incluir cambios ajenos.
+- **Límite de evidencia:** no se realizó una sesión manual en el ERP abierto ni se usaron datos
+  históricos. La evidencia real del saldo es HTTP/PostgreSQL efímero; interacción del modal en jsdom.
+  Gate independiente PASS y revisión final conforme; pendiente autorización de commit del propietario.
+  Sin staging, commit, push, merge, esquema, migraciones, datos históricos ni Dashboard.
+
+Inventario exacto de los **11 archivos autorizados** (nueve modificados y dos nuevos):
+
+| Archivo | Cambio |
+|---|---|
+| `FEATURES.md` | Referencia a la propuesta editable |
+| `STATUS.md` | Evidencia, gate del propietario y revisión final |
+| `docs/agent/WORK_QUEUE.md` | Actuación independiente; estado vigente en esta entrada |
+| `docs/architecture/receivables.md` | SSOT de la propuesta y sus bloqueos |
+| `docs/archive/plans/P0-01_SALES_RETURN_IMPLEMENTATION_PLAN.md` | Decisión previa actualizada con autorización expresa |
+| `backend/src/ERP.API.Tests/Integration/ReceivableCustomerFilterApiTests.cs` | Cuatro casos HTTP/PostgreSQL de lectura real |
+| `frontend/src/modules/finance/api/receivableService.ts` | Lectura y validación del contrato existente |
+| `frontend/src/modules/finance/api/receivableService.test.ts` | **Nuevo**, pruebas del contrato de consulta |
+| `frontend/src/modules/finance/facades/receivableLookupFacade.ts` | **Nuevo**, contrato público de Finance para Ventas |
+| `frontend/src/modules/sales/components/AuthorizeSalesReturnModal.tsx` | Propuesta editable, consulta y bloqueos |
+| `frontend/src/modules/sales/components/AuthorizeSalesReturnModal.test.tsx` | Cobertura focal ampliada del modal |
+
+Diff revisable con `git diff` y los dos archivos nuevos visibles con `Get-Content`
+(Git no incluye archivos sin seguimiento en `git diff`).
+
+Comandos del gate PASS del propietario (evidencia; no repetir en esta revisión), desde la raíz:
+
+```powershell
+dotnet test backend/src/ERP.API.Tests/ERP.API.Tests.csproj --no-restore --filter "FullyQualifiedName~ReceivableCustomerFilterApiTests.Consulta_por_factura"
+dotnet test backend/src/ERP.Application.Tests/ERP.Application.Tests.csproj --no-restore --filter "FullyQualifiedName~SalesReturnRefundHandlerTests.BalanceDue_insuficiente_falla|FullyQualifiedName~SalesReturnRefundHandlerTests.BalanceDue_cero_rechaza_credito"
+Push-Location frontend
+npm.cmd run test:unit -- src/modules/sales/components/AuthorizeSalesReturnModal.test.tsx src/modules/sales/pages/SalesReturnFormPage.creditNote.test.tsx src/modules/sales/schemas/salesReturnSchema.test.ts src/modules/finance/api/receivableService.test.ts
+npm.cmd run lint
+npx.cmd tsc -b
+npm.cmd run build
+npm.cmd run architecture:check
+Pop-Location
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/architecture/check-architecture-guardrails.ps1 -SkipFrontendChunk
+node tools/architecture/run-all.mjs --only documentation
+git diff --check
+git status --short
+git diff --stat
+git diff
+Get-Content frontend/src/modules/finance/api/receivableService.test.ts
+Get-Content frontend/src/modules/finance/facades/receivableLookupFacade.ts
+```
+
+Gate del propietario PASS registrado y revisión final conforme. Detenido para autorización de commit;
+sin staging, commit, push ni merge. No CLOSED.
+
 ## OV-OBS-11-CXC — gate del propietario PASS; revisión final conforme (2026-12-08)
 
 BUG REAL de semántica del saldo, corrección expresamente autorizada. Contrato actualizado en
