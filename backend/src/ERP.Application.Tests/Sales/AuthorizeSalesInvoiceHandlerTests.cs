@@ -1920,7 +1920,7 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
     // ── ADR-033, Fase 4: CxC nace del cronograma persistido del documento ─────────────────
 
     [Fact]
-    public async Task Contado_GeneraCronogramaPeroNoGeneraCxC()
+    public async Task Contado_EliminaCronogramaPendienteYNoGeneraCxC()
     {
         var today = new DateOnly(2026, 7, 13);
         var inv = CreateDraftInvoice(
@@ -1937,7 +1937,8 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
         );
 
         result.IsSuccess.Should().BeTrue(result.Error);
-        inv.PaymentSchedules.Should().ContainSingle();
+        inv.PaymentSchedules.Should().BeEmpty();
+        inv.DueDate.Should().BeNull();
         receivableRepo.Verify(
             r => r.AddAsync(It.IsAny<SalesReceivable>(), It.IsAny<CancellationToken>()),
             Times.Never,

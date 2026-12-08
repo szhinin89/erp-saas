@@ -237,3 +237,37 @@ describe("PaymentMethodsSection — visibilidad electrónica / física", () => {
     expect(screen.getByText(/SRI 01/)).toBeTruthy();
   });
 });
+
+describe("SALES-PAYMENT-CONDITION-01", () => {
+  it("full immediate payment previews cash without requiring Credit", () => {
+    render(<PaymentMethodsSection ctx={buildCtx({ isCreditTerm: true })} />);
+    expect(screen.getByText(/Condici.n efectiva: Contado/)).toBeTruthy();
+    expect(screen.queryByText(/Si deja saldo pendiente/)).toBeNull();
+  });
+  it("partial payment keeps the credit option and explains the alternatives", () => {
+    render(<PaymentMethodsSection ctx={buildCtx({ isCreditTerm: true,
+      payments: [{ _key: 1, paymentMethodId: CASH.id, amount: 4 }] })} />);
+    expect(screen.queryByText(/Condici.n efectiva: Contado/)).toBeNull();
+    expect(screen.getByText(/Si deja saldo pendiente/)).toBeTruthy();
+  });
+  it("an order retains its locked credit terms even when paid immediately", () => {
+    render(<PaymentMethodsSection commercialLocked ctx={buildCtx({ isCreditTerm: true })} />);
+    expect(screen.queryByText(/Condici.n efectiva: Contado/)).toBeNull();
+    expect(screen.getByText(/proviene del pedido/)).toBeTruthy();
+    expect(screen.queryByRole("combobox")).toBeNull();
+  });
+  it("a reopened paid draft can select credit terms without editing the customer", () => {
+    const setValue = vi.fn();
+    render(<PaymentMethodsSection ctx={buildCtx({ setValue,
+      paymentTermsList: [{ id: "credit-30", name: "Credit 30", isActive: true }],
+    })} />);
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "credit-30" } });
+    expect(setValue).toHaveBeenCalledWith("paymentTermId", "credit-30", { shouldDirty: true });
+  });
+  it("Consumer Final cannot select credit terms", () => {
+    render(<PaymentMethodsSection ctx={buildCtx({ isConsumerFinalCustomer: true,
+      paymentTermsList: [{ id: "credit-30", name: "Credit 30", isActive: true }],
+    })} />);
+    expect(screen.queryByRole("combobox")).toBeNull();
+  });
+});

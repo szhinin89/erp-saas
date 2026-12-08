@@ -9,8 +9,7 @@ namespace ERP.Application.Modules.Sales.Services;
 /// <summary>
 /// SALES-SETTLEMENT-CREDIT-01 — colaborador de <c>CreateSalesDraftHandler</c>/
 /// <c>UpdateSalesDraftHandler</c> para el caso en que NO hay PaymentTermId explícito ni default
-/// de cliente resuelto (<c>IPaymentTermDefaultResolver.ResolveForSaleAsync</c> ya se intentó y
-/// falló, o el saldo está cubierto y no hace falta intentarlo). Dos responsabilidades separadas:
+/// de cliente resuelto, y para la condición efectiva de ventas directas saldadas.
 ///
 /// 1) <see cref="ResolveCompanyOrManualAsync"/>: cuando queda saldo pendiente, decide si existe
 ///    una regla de crédito válida — orden b) fecha de vencimiento manual, c) cronograma manual,
@@ -22,9 +21,9 @@ namespace ERP.Application.Modules.Sales.Services;
 ///
 /// 2) <see cref="GetCashFallbackAsync"/>: PaymentTerm "Contado" sembrado por el sistema
 ///    (<see cref="PaymentTermCodes.Cash"/>) — único fallback permitido para el snapshot de la
-///    factura cuando el saldo pendiente es cero (o queda cubierto por dueDate/schedule manual, que
-///    no aportan un PaymentTerm concreto) y no hay condición de pago explícita ni default
-///    resuelto. Nunca "primer PaymentTerm activo del catálogo" (ADR-033).
+///    factura cuando el saldo pendiente es cero; también respalda el snapshot descriptivo de
+///    crédito manual sin PaymentTerm concreto. Nunca el primer registro del catálogo (ADR-033).
+/// 3) <see cref="IsPaymentTermLockedAsync"/> preserva el contrato comercial de Pedidos.
 /// </summary>
 public interface ISalesCreditRequirementPolicy
 {
@@ -33,6 +32,8 @@ public interface ISalesCreditRequirementPolicy
         bool hasManualSchedule,
         CancellationToken ct = default
     );
+
+    Task<bool> IsPaymentTermLockedAsync(Guid invoiceId, CancellationToken ct = default);
 
     Task<Result<PaymentTerm>> GetCashFallbackAsync(CancellationToken ct = default);
 }
@@ -47,6 +48,7 @@ public sealed class SalesCreditRequirementPolicy : ISalesCreditRequirementPolicy
     public const string MissingCreditRuleMessage =
         "Debe definir una fecha de vencimiento, cuotas o una condición de pago para el saldo pendiente.";
 
+    private readonly ISalesOrderInvoiceLinkRepository _orderLinks;
     private readonly IPaymentTermRepository _paymentTerms;
     private readonly IInvoiceDefaultsResolver _invoiceDefaults;
     private readonly ICurrentTenant _tenant;
@@ -58,9 +60,11 @@ public sealed class SalesCreditRequirementPolicy : ISalesCreditRequirementPolicy
         IInvoiceDefaultsResolver invoiceDefaults,
         ICurrentTenant tenant,
         ICurrentCompany company,
-        ICurrentBranch branch
+        ICurrentBranch branch,
+        ISalesOrderInvoiceLinkRepository orderLinks
     )
     {
+        _orderLinks = orderLinks;
         _paymentTerms = paymentTerms;
         _invoiceDefaults = invoiceDefaults;
         _tenant = tenant;
@@ -100,6 +104,9 @@ public sealed class SalesCreditRequirementPolicy : ISalesCreditRequirementPolicy
 
         return Result<PaymentTerm?>.ValidationFailure(MissingCreditRuleMessage);
     }
+
+    public async Task<bool> IsPaymentTermLockedAsync(Guid invoiceId, CancellationToken ct = default) =>
+        await _orderLinks.GetByInvoiceAsync(_tenant.TenantId, invoiceId, ct) is not null;
 
     public async Task<Result<PaymentTerm>> GetCashFallbackAsync(CancellationToken ct = default)
     {

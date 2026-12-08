@@ -24,7 +24,7 @@ namespace ERP.API.Tests.Integration;
 /// y el pipeline HTTP completo.
 /// </summary>
 [Trait("Category", "PostgreSql")]
-public sealed class SalesOrderInvoicingApiTests : IClassFixture<SalesReturnFlowFixture>
+public sealed partial class SalesOrderInvoicingApiTests : IClassFixture<SalesReturnFlowFixture>
 {
     private const string Orders = "/api/v1/sales/orders";
     private const string Invoices = "/api/v1/sales";

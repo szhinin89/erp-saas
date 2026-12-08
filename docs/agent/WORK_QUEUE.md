@@ -25,9 +25,11 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
 
 ## B. Incidencias técnicas y deuda
 
-- SALES-PAYMENT-CONDITION-01 (pendiente obligatorio antes del cierre V1, registrado 2026-12-07; sin
-  implementación autorizada): revisar la restricción que impide facturar totalmente al contado a un
-  cliente con condición Crédito (en OV-07/07B/08 se usó Consumidor Final). Evidencia en [STATUS](../../STATUS.md).
+- SALES-PAYMENT-CONDITION-01 (BUG REAL, autorizada el 2026-12-07; **gate del propietario PASS
+  476/476 y revisión final completada**; pendientes autorización de staging y commit; no CLOSED).
+  Se conserva la limitación de Pedidos con condición de crédito congelada. Alcance y excepción:
+  [SSOT](../architecture/backend.md#condiciones-de-pago-y-cronogramas).
+  Evidencia, lista exacta autorizada y exclusión de informes automáticos en [STATUS](../../STATUS.md).
 - SALES-RETURN-CONSUMER-FINAL-NC-01 (BUG, **bloqueante obligatorio antes de producción V1** por decisión
   del propietario, registrado 2026-12-07; **F1 prevención autorizada e implementada, gate del propietario aprobado**:
   Application 75/75 PASS (34,3 s), API PostgreSQL 2/2 PASS (40,7 s), cero fallos y cero omitidas;

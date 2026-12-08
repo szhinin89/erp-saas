@@ -363,7 +363,7 @@ export function SalesPage() {
             </div>
 
             {/* Formas de Cobro → Efectivo recibido → Resultado (flujo B) */}
-            <PaymentMethodsSection ctx={ctx} />
+            <PaymentMethodsSection ctx={ctx} commercialLocked={order.locked} />
 
             {/* Errors */}
             {ctx.errors.lines && (

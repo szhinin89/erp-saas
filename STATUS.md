@@ -1,5 +1,128 @@
 # Project Status
 
+## SALES-PAYMENT-CONDITION-01 — gate del propietario PASS y revisión final completada; pendiente autorización de staging y commit (2026-12-07)
+
+Autorizado el 2026-12-07. Base `main` / `0fc58b63526046a83eaac5c23d3b1235fef802ad`,
+árbol limpio al iniciar. **BUG REAL; IMPLEMENTADO; gate del propietario PASS y revisión final
+completada; no CLOSED.**
+Contrato vigente y excepción de Pedidos:
+[SSOT Facturación](docs/architecture/backend.md#condiciones-de-pago-y-cronogramas).
+
+- Reproducción antes del fix: **2/2 FAIL esperados**, cliente Crédito 30 con pago completo,
+  condición habitual o explícita; conservaba 30 días en vez de Contado. La autorización
+  rechazaba correctamente ese snapshot inconsistente: su protección se conserva.
+- Causa: Create daba prioridad al plazo explícito/default sobre la liquidación completa;
+  Update limpiaba cuotas, pero conservaba el plazo de crédito; el aviso UI lo exigía siempre.
+- Reutilizados `SalesSettlementPolicy`, `SalesPaymentModality`, `PaymentTermSnapshot`,
+  `ISalesCreditRequirementPolicy`, resolver oficial de Contado y catálogos activos. Sin nueva
+  fórmula ni cambios de precisión. KEEP: guards de Pedidos/Consumidor Final, destinos de cobro,
+  motor fiscal/contable e históricos autorizados. Sin migraciones ni cambios de datos existentes.
+- UI: composición local de `ZHField`, `ZhSelect` y `ZHPageNotice`, como el formulario de
+  Pedidos; sin CSS, componente genérico ni sistema visual paralelos. El selector de plazo permite
+  volver a crédito y el aviso refleja el pago completo. Textos es/en. Se retira la excepción
+  PR-7 obsoleta de PaymentMethodsSection, ahora por debajo de 500 líneas, como exige el guard.
+- Application: **218/218 PASS**, incluye Consumidor Final, consistencia crédito/CxC, edición,
+  validez explícita, snapshot congelado, impuestos, XML, parser/composición RIDE y tirilla.
+- PostgreSQL real Testcontainers: persistencia/rollback **3 casos distintos PASS** (el existente
+  1/1; los 2 nuevos 2/2 tras corregir una aserción que contaba la apertura de caja ajena a la
+  factura). API: **8 casos distintos PASS**; ejecución final 5 PASS / 3 FAIL de preparación
+  del fixture (sin líneas cargadas, el cronograma debía recibir el total ya calculado), y
+  repetición de solo esos tres casos **3/3 PASS**. La autorización elimina las cuotas antiguas
+  persistidas también con efectivo/transferencia/combinados. CxC, caja física, asientos y
+  reintentos comprobados; ningún fallo u omitida pendiente.
+  Docker requirió acceso fuera del sandbox; solo bases efímeras, sin acceder a erp_zh_dev.
+- Frontend: **48/48 PASS** en tres archivos; repetición focal final **22/22 PASS**;
+  `tsc -b` y build PASS; lint PASS (0 errores, 37 avisos existentes).
+  `architecture:check` PASS (199/199; 0 nuevas infracciones), guardrail PowerShell PASS.
+  Runner completo repetido sobre el código final: 0 nuevas infracciones; check documental
+  y `git diff --check` PASS.
+- Limitación deliberada: las facturas de Pedidos a Crédito conservan la incompatibilidad con
+  pago inmediato completo; admitirlo requiere decisión del propietario sobre ADR-049. Borradores
+  antiguos con plazo de crédito inconsistente requieren guardarse antes de autorizar (la UI lo
+  hace). Sin nueva emisión externa SRI ni inspección visual del RIDE en esta intervención.
+- **Gate ejecutado y confirmado por el propietario:** Application **218/218 PASS**,
+  Infrastructure PostgreSQL **3/3 PASS**, API PostgreSQL **8/8 PASS**, frontend **48/48 PASS**
+  y guardrails **199/199 PASS**: **476/476 PASS**, cero fallos y cero omitidas. TypeScript,
+  build, lint, guardrail PowerShell, documentación y `git diff --check` PASS;
+  cero nuevas infracciones de arquitectura. Esta evidencia sustituye el gate pendiente.
+- **Revisión final autorizada y completada:** sin desviaciones del alcance en el diff revisado.
+  (1) La venta directa totalmente cubierta usa el Contado activo oficial; el explícito inválido
+  sigue rechazándose. (2) Cronograma y CxC usan exclusivamente el saldo pendiente; se limpian
+  cuotas y vencimiento de borradores saldados. (3) No hay escrituras de configuración comercial
+  del cliente en producción; la prueba HTTP verifica su conservación. (4) Se mantienen destinos
+  reales de cobro y efectivo físico separado, importes declarados, posting y consumidores XML/RIDE;
+  estos últimos conservan sus pagos, códigos y contrato vigente, sin nueva emisión externa.
+  (5) `SalesPaymentModality`, política fiscal de Consumidor Final y guards de Pedidos permanecen
+  intactos; el snapshot comercial vinculado no se normaliza. (6) Se reutilizan políticas,
+  catálogos y componentes oficiales; sin fórmula adicional, esquema, motor fiscal/contable,
+  datos históricos, refactors ni funcionalidades ajenas. Se revisaron también los dos archivos
+  nuevos y los ajustes de fixtures y la retirada de la excepción PR-7 obsoleta.
+- La revisión final solo modifica `STATUS.md` y `WORK_QUEUE.md`: sin cambios funcionales ni
+  repetición de pruebas aprobadas. La limitación de Pedidos a Crédito congelado permanece
+  explícitamente vigente. Sin staging, commit, push ni merge; detenerse para autorización
+  específica de staging y commit. No declarar CLOSED ni avanzar a otra tarea.
+
+Lista exacta autorizada de la intervención para el futuro commit (24 archivos; no autoriza
+staging ni commit). Nuevos: `SalesOrderInvoicingApiTests.PaymentCondition.cs` y
+`PaymentConditionSection.tsx`; los otros 22 ya existen.
+
+```text
+FEATURES.md
+STATUS.md
+backend/src/ERP.API.Tests/Integration/SalesOrderInvoicingApiTests.cs
+backend/src/ERP.API.Tests/Integration/SalesOrderInvoicingApiTests.PaymentCondition.cs
+backend/src/ERP.API.Tests/Integration/SalesReturnEndToEndTests.cs
+backend/src/ERP.Application.Tests/Sales/AuthorizeSalesInvoiceHandlerTests.cs
+backend/src/ERP.Application.Tests/Sales/CreateSalesDraftHandlerTests.cs
+backend/src/ERP.Application.Tests/Sales/SalesCreditRequirementPolicyTests.cs
+backend/src/ERP.Application.Tests/Sales/UpdateSalesDraftScheduleTests.cs
+backend/src/ERP.Application/Modules/Sales/Services/SalesCreditRequirementPolicy.cs
+backend/src/ERP.Application/Modules/Sales/UseCases/AuthorizeSalesUseCases.cs
+backend/src/ERP.Application/Modules/Sales/UseCases/SalesDraftUseCases.cs
+backend/src/ERP.Domain/MasterData/Constants/PaymentTermCodes.cs
+backend/src/ERP.Domain/Modules/Sales/Entities/SalesInvoice.cs
+backend/src/ERP.Infrastructure.Tests/Persistence/Sales/UpdateSalesDraftAtomicityPostgreSqlTests.cs
+docs/agent/WORK_QUEUE.md
+docs/architecture/backend.md
+frontend/src/i18n/locales/en.json
+frontend/src/i18n/locales/es.json
+frontend/src/modules/sales/components/PaymentConditionSection.tsx
+frontend/src/modules/sales/components/PaymentMethodsSection.collection.test.tsx
+frontend/src/modules/sales/components/PaymentMethodsSection.tsx
+frontend/src/modules/sales/pages/SalesPage.tsx
+tools/architecture/architecture-grandfather.json
+```
+
+Excluidos expresamente del futuro commit: `docs/ci/PLATFORM_GUARD_REPORT.md` y
+`docs/future-platform/API_USAGE_GRAPH.json`. Sus diferencias actuales son únicamente las marcas
+de generación del gate; se conservan en el árbol fuera de la lista autorizada.
+
+Comandos PowerShell del gate aprobado por el propietario (evidencia; no repetir):
+
+```powershell
+Set-Location C:\ProyectCursor\erp-saas
+$appFilter = 'FullyQualifiedName~CreateSalesDraftHandlerTests|FullyQualifiedName~UpdateSalesDraftScheduleTests|FullyQualifiedName~SalesCreditRequirementPolicyTests|FullyQualifiedName~AuthorizeSalesInvoiceHandlerTests|FullyQualifiedName~SalesOrderInvoiceGuard|FullyQualifiedName~SalesFiscalXmlDeclarationTests|FullyQualifiedName~InvoiceRideXmlParserTests|FullyQualifiedName~DefaultInvoiceRideTemplateTests|FullyQualifiedName~GetSalesReceiptPrintPayloadHandlerTests'
+dotnet test backend/src/ERP.Application.Tests/ERP.Application.Tests.csproj --no-restore --filter $appFilter
+dotnet test backend/src/ERP.Infrastructure.Tests/ERP.Infrastructure.Tests.csproj --no-restore --filter 'FullyQualifiedName~UpdateSalesDraftAtomicityPostgreSqlTests'
+$apiFilter = 'FullyQualifiedName~PaymentCondition01|FullyQualifiedName~SalesOrderInvoicingApiTests.Los_datos_comerciales_quedan_protegidos_y_el_cobro_se_completa|FullyQualifiedName~SalesOrderInvoicingApiTests.Un_borrador_liberado_no_se_autoriza'
+dotnet test backend/src/ERP.API.Tests/ERP.API.Tests.csproj --no-restore --filter $apiFilter
+Push-Location frontend
+npx.cmd vitest run src/modules/sales/components/PaymentMethodsSection.collection.test.tsx src/modules/sales/hooks/useSalesPage.posHardening.test.ts src/modules/sales/pages/SalesPage.orderOrigin.test.tsx
+npm.cmd run lint
+npx.cmd tsc -b
+npm.cmd run build
+npm.cmd run architecture:check
+Pop-Location
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/architecture/check-architecture-guardrails.ps1 -SkipFrontendChunk
+node tools/architecture/run-all.mjs --only documentation
+git diff --check
+git status --short
+```
+
+El build genera los informes habituales de Platform; no forman parte de este fix.
+Gate PASS confirmado; pendiente autorización específica de staging y commit.
+
+
 ## PURCHASES-INVENTORY-POSTING-GUARD-01 — gate del propietario PASS y revisión final completada; pendiente staging y commit (2026-12-07)
 
 Autorizado el 2026-12-07; base `main` / `d91d88eee`, limpia y coincidente con el SHA remoto al

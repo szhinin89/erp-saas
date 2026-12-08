@@ -1,4 +1,9 @@
 {
+  "sales.paymentCondition.selection": "Terms for the outstanding balance",
+  "sales.paymentCondition.select": "Select payment terms",
+  "sales.paymentCondition.cash": "Effective payment terms: immediate payment. No outstanding balance or receivable.",
+  "sales.paymentCondition.credit": "For an outstanding balance, add the Credit method; you may also pay in full using immediate methods.",
+  "sales.paymentCondition.order": "Credit terms are locked by the sales order. Add the Credit method to authorize.",
   "purchases.lines.previewOperationPending": "Wait for the line calculation to finish before saving or confirming.",
   "purchases.pendingProducts.checkingCodes": "Checking codes",
   "purchases.pendingProducts.codeConflicts": "Duplicate codes",

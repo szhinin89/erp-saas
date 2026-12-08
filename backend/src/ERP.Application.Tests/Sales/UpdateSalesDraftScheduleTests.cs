@@ -583,6 +583,78 @@ public sealed class UpdateSalesDraftScheduleTests
     // CreateSalesDraftHandlerTests (sección SALES-SETTLEMENT-CREDIT-01).
 
     [Fact]
+    public async Task PaymentCondition01_MismoIdNoReescribeSnapshotCongelado()
+    {
+        var f = new Fixture();
+        f.SetupPaymentMethods();
+        var inv = f.ExistingInvoicePaidInFull();
+        f.DefaultPt.Update("Changed catalogue metadata", 1, 30, UserId);
+        f.CreditPolicy.Setup(p => p.IsPaymentTermLockedAsync(inv.Id, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        f.Repo.Setup(r => r.GetByIdAsync(TenantId, inv.Id, It.IsAny<CancellationToken>())).ReturnsAsync(inv);
+        var result = await f.BuildHandler().Handle(Fixture.BaseCommand(inv, paymentTermId: inv.PaymentTerm.Id,
+            payments: [new(f.CashMethodId, 115m)]), CancellationToken.None);
+        result.IsSuccess.Should().BeTrue(result.Error);
+        inv.CreditTermDays.Should().Be(0);
+        inv.PaymentTerm.Name.Should().NotBe(f.DefaultPt.Name);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PaymentCondition01_ParcialACompleta_ConservaContratoDePedido(bool locked)
+    {
+        var f = new Fixture();
+        f.SetupPaymentMethods();
+        var inv = f.ExistingInvoice();
+        var credit = PaymentTerm.Create(TenantId, "D30", "Credit 30", 1, 30, UserId);
+        inv.UpdatePaymentTerm(PaymentTermSnapshot.Create(credit.Id, credit.Name, 1, 30));
+        f.CreditPolicy.Setup(p => p.IsPaymentTermLockedAsync(inv.Id, It.IsAny<CancellationToken>())).ReturnsAsync(locked);
+        f.Repo.Setup(r => r.GetByIdAsync(TenantId, inv.Id, It.IsAny<CancellationToken>())).ReturnsAsync(inv);
+        var result = await f.BuildHandler().Handle(Fixture.BaseCommand(inv,
+            payments: [new(f.CashMethodId, 115m)], dueDate: inv.IssueDate.AddDays(30)), CancellationToken.None);
+        result.IsSuccess.Should().BeTrue(result.Error);
+        inv.CreditTermDays.Should().Be(locked ? 30 : 0);
+        inv.PaymentSchedules.Should().BeEmpty();
+        if (!locked) inv.DueDate.Should().BeNull();
+        inv.GrandTotal.Should().Be(115m);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PaymentCondition01_CompletaAParcial_RecuperaOSeleccionaCredito(bool explicitTerm)
+    {
+        var f = new Fixture();
+        f.SetupPaymentMethods();
+        var inv = f.ExistingInvoicePaidInFull();
+        var credit = PaymentTerm.Create(TenantId, "D30", "Credit 30", 1, 30, UserId);
+        f.PtResolver.Setup(r => r.ResolveForSaleAsync(CustomerId, It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<PaymentTerm>.Success(credit));
+        f.Repo.Setup(r => r.GetByIdAsync(TenantId, inv.Id, It.IsAny<CancellationToken>())).ReturnsAsync(inv);
+        var result = await f.BuildHandler().Handle(Fixture.BaseCommand(inv,
+            paymentTermId: explicitTerm ? credit.Id : null,
+            payments: [new(f.CashMethodId, 40m), new(f.CreditMethodId, 75m)]), CancellationToken.None);
+        result.IsSuccess.Should().BeTrue(result.Error);
+        inv.PaymentTerm.Id.Should().Be(credit.Id);
+        inv.PaymentSchedules.Should().ContainSingle().Which.Amount.Should().Be(75m);
+        inv.PaymentSchedules.Single().DueDate.Should().Be(inv.IssueDate.AddDays(30));
+        inv.GrandTotal.Should().Be(115m);
+    }
+
+    [Fact]
+    public async Task PaymentCondition01_MismoIdExplicitoInactivo_ConservaRechazo()
+    {
+        var f = new Fixture();
+        var inv = f.ExistingInvoice();
+        f.Repo.Setup(r => r.GetByIdAsync(TenantId, inv.Id, It.IsAny<CancellationToken>())).ReturnsAsync(inv);
+        f.PtResolver.Setup(r => r.ResolveForSaleAsync(CustomerId, inv.PaymentTerm.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<PaymentTerm>.ValidationFailure("Inactive term"));
+        var result = await f.BuildHandler().Handle(Fixture.BaseCommand(inv, paymentTermId: inv.PaymentTerm.Id), CancellationToken.None);
+        result.IsSuccess.Should().BeFalse();
+        result.Error.Should().Be("Inactive term");
+    }
+
+    [Fact]
     public async Task ContadoCompleto_SinPagosPendientes_NoExigeReglaDeCredito()
     {
         var f = new Fixture();

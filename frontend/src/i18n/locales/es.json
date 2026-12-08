@@ -1,4 +1,9 @@
 {
+  "sales.paymentCondition.selection": "Condición para el saldo pendiente",
+  "sales.paymentCondition.select": "Seleccione una condición",
+  "sales.paymentCondition.cash": "Condición efectiva: Contado. Sin saldo pendiente ni cuenta por cobrar.",
+  "sales.paymentCondition.credit": "Si deja saldo pendiente, registre el método Crédito; también puede pagar todo con medios inmediatos.",
+  "sales.paymentCondition.order": "La condición de crédito proviene del pedido y permanece bloqueada. Registre el método Crédito para autorizar.",
   "purchases.lines.previewOperationPending": "Espere a que termine el cálculo de la línea antes de guardar o confirmar.",
   "purchases.pendingProducts.checkingCodes": "Verificando códigos",
   "purchases.pendingProducts.codeConflicts": "Códigos duplicados",

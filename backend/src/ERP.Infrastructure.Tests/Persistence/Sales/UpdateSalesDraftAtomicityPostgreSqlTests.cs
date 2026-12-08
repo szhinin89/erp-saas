@@ -339,18 +339,10 @@ public sealed class UpdateSalesDraftAtomicityPostgreSqlTests : IAsyncLifetime
             .Setup(p => p.ResolveAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(DefaultPreferences());
 
-        var creditPolicy = new Mock<ISalesCreditRequirementPolicy>();
-        creditPolicy
-            .Setup(p =>
-                p.ResolveCompanyOrManualAsync(
-                    It.IsAny<DateOnly?>(),
-                    It.IsAny<bool>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            // No se alcanza en este escenario (PendingBalance != 0 y existen cuotas manuales);
-            // se configura igualmente por determinismo.
-            .ReturnsAsync(Result<PaymentTerm?>.Failure("No aplica."));
+        var creditPolicy = new SalesCreditRequirementPolicy(new PaymentTermRepository(db),
+            Mock.Of<IInvoiceDefaultsResolver>(), new FixedCurrentTenant(_tenantId),
+            new FixedCurrentCompany(_companyId), new FixedCurrentBranch(_branchId),
+            new SalesOrderInvoiceLinkRepository(db, new FixedCurrentCompany(_companyId)));
 
         // Contactos/direcciones del cliente: resolver devuelve (null, null) con colecciones
         // vacías — CustomerSnapshot.Create lo admite (patrón ya usado en UpdateSalesDraftScheduleTests).
@@ -408,7 +400,7 @@ public sealed class UpdateSalesDraftAtomicityPostgreSqlTests : IAsyncLifetime
             new FixedCurrentBranch(_branchId),
             new FixedCurrentUser(_createdBy),
             preferences.Object,
-            creditPolicy.Object,
+            creditPolicy,
             Mock.Of<ERP.Domain.Modules.Finance.Interfaces.ICompanyBankAccountRepository>(),
             CreatePrecisionPolicy()
         );
@@ -542,6 +534,53 @@ public sealed class UpdateSalesDraftAtomicityPostgreSqlTests : IAsyncLifetime
             schedules.Count,
             schedules
         );
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PaymentCondition01_FullSettlement_PersistsCashOrRollsBack(bool inactiveCash)
+    {
+        Guid id;
+        Guid cashTermId;
+        await using (var seed = CreateContext())
+        {
+            var inv = await seed.SalesInvoices.Include(i => i.PaymentSchedules).SingleAsync();
+            id = inv.Id;
+            var cash = PaymentTerm.Create(_tenantId, ERP.Domain.MasterData.Constants.PaymentTermCodes.Cash,
+                "Immediate", 1, 0, _createdBy);
+            cashTermId = cash.Id;
+            if (inactiveCash) cash.Disable(_createdBy);
+            seed.PaymentTerms.Add(cash);
+            var credit = PaymentTerm.Create(_tenantId, "D30", "Credit 30", 1, 30, _createdBy);
+            seed.PaymentTerms.Add(credit);
+            inv.UpdatePaymentTerm(PaymentTermSnapshot.Create(credit.Id, credit.Name, 1, 30));
+            await seed.SaveChangesAsync();
+        }
+        var (handler, db) = BuildRealHandler();
+        await using (db)
+        {
+            var result = await handler.Handle(new UpdateSalesDraftCommand(id, _customerId,
+                new DateOnly(2026, 7, 25), [new(null, "Paid line", 2m, 100m, "4")],
+                DueDate: new DateOnly(2026, 8, 24), Payments: [new(_paymentMethodId, 230m)]), CancellationToken.None);
+            result.IsSuccess.Should().Be(!inactiveCash, result.Error);
+        }
+        await using var verify = CreateContext();
+        var saved = (await new SalesInvoiceRepository(verify, new FixedCurrentCompany(_companyId))
+            .GetByIdAsync(_tenantId, id))!;
+        saved.GrandTotal.Should().Be(230m);
+        saved.CreditTermDays.Should().Be(inactiveCash ? 30 : 0);
+        saved.PaymentSchedules.Should().HaveCount(inactiveCash ? 2 : 0);
+        saved.Payments.Sum(p => p.Amount).Should().Be(inactiveCash ? 30m : 230m);
+        saved.Lines.Should().HaveCount(inactiveCash ? 2 : 1);
+        if (!inactiveCash)
+        {
+            saved.PaymentTerm.Id.Should().Be(cashTermId);
+            saved.DueDate.Should().BeNull();
+        }
+        (await verify.SalesReceivables.CountAsync()).Should().Be(0);
+        (await verify.CashMovements.CountAsync(m => m.ReferenceId == id)).Should().Be(0);
+        (await verify.JournalEntries.CountAsync()).Should().Be(0);
     }
 
     [Fact]

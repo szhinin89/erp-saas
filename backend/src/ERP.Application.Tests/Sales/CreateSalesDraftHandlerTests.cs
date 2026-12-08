@@ -377,8 +377,10 @@ public sealed class CreateSalesDraftHandlerTests
         captured.IsPaymentScheduleManual.Should().BeTrue();
     }
 
-    [Fact]
-    public async Task ADR033_rechaza_PaymentTermId_explicito_inactivo()
+    [Theory]
+    [InlineData("La condición de pago se encuentra inactiva.")]
+    [InlineData("La condición de pago no existe.")]
+    public async Task ADR033_rechaza_PaymentTermId_explicito_invalido_aun_con_pago_completo(string error)
     {
         var f = new Fixture();
         f.CashSession.Setup(c => c.HasOpenSession).Returns(true);
@@ -389,21 +391,22 @@ public sealed class CreateSalesDraftHandlerTests
                 r.ResolveForSaleAsync(CustomerId, It.IsAny<Guid?>(), It.IsAny<CancellationToken>())
             )
             .ReturnsAsync(
-                Result<PaymentTerm>.ValidationFailure("La condición de pago se encuentra inactiva.")
+                Result<PaymentTerm>.ValidationFailure(error)
             );
 
         var command = new CreateSalesDraftCommand(
             CustomerId,
             DateOnly.FromDateTime(DateTime.UtcNow),
             new List<SalesLineInput> { new(null, "Producto Test", 1, 100m, "10") },
-            PaymentTermId: Guid.NewGuid()
+            PaymentTermId: Guid.NewGuid(),
+            Payments: [new(Guid.NewGuid(), 115m)]
         );
 
         var handler = f.BuildHandler();
         var result = await handler.Handle(command, CancellationToken.None);
 
         result.IsSuccess.Should().BeFalse();
-        result.Error.Should().Contain("inactiva");
+        result.Error.Should().Be(error);
         f.Repo.Verify(
             r => r.AddAsync(It.IsAny<SalesInvoice>(), It.IsAny<CancellationToken>()),
             Times.Never
@@ -1240,6 +1243,48 @@ public sealed class CreateSalesDraftHandlerTests
 
     private PaymentMethod CreditMethod(Guid id) =>
         PaymentMethod.Create(TenantId, "CREDITO", "Crédito", false, true, 2, UserId);
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 0)]
+    [InlineData(false, 1)]
+    [InlineData(true, 1)]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    public async Task PaymentCondition01_ClienteCredito_PagoCompleto_ResuelveContado(bool explicitTerm, int method)
+    {
+        var f = new Fixture();
+        f.CashSession.Setup(c => c.HasOpenSession).Returns(true);
+        f.CashSession.Setup(c => c.CashSessionId).Returns(Guid.NewGuid());
+        f.CashSession.Setup(c => c.EmissionPointId).Returns(Guid.NewGuid());
+        var credit = PaymentTerm.Create(TenantId, "30D", "Credit 30 days", 1, 30, UserId);
+        f.PtResolver.Setup(r => r.ResolveForSaleAsync(CustomerId, It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<PaymentTerm>.Success(credit));
+        var cash = CashMethod(Guid.NewGuid());
+        f.PmRepo.Setup(r => r.GetByIdAsync(TenantId, cash.Id, It.IsAny<CancellationToken>())).ReturnsAsync(cash);
+        var bank = ActiveBankAccount();
+        f.BankAccountRepo.Setup(r => r.GetByIdAsync(TenantId, bank.Id, It.IsAny<CancellationToken>())).ReturnsAsync(bank);
+        var transfer = TransferPaymentMethod();
+        f.PmRepo.Setup(r => r.GetByIdAsync(TenantId, transfer.Id, It.IsAny<CancellationToken>())).ReturnsAsync(transfer);
+        var payments = method == 0 ? new List<SalesPaymentInput> { new(cash.Id, 115m) }
+            : new List<SalesPaymentInput> { new(transfer.Id, method == 1 ? 115m : 75m,
+                Reference: "TRX", TransferDetail: new(bank.Id, "TRX", new DateOnly(2026, 12, 7))) };
+        if (method == 2) payments.Add(new(cash.Id, 40m));
+        SalesInvoice? saved = null;
+        f.Repo.Setup(r => r.AddAsync(It.IsAny<SalesInvoice>(), It.IsAny<CancellationToken>()))
+            .Callback<SalesInvoice, CancellationToken>((inv, _) => saved = inv).Returns(Task.CompletedTask);
+        var result = await f.BuildHandler().Handle(new CreateSalesDraftCommand(
+            CustomerId, new DateOnly(2026, 12, 7), [new(null, "Producto", 1m, 100m, "10")],
+            DueDate: new DateOnly(2027, 1, 6), PaymentTermId: explicitTerm ? credit.Id : null,
+            Payments: payments), CancellationToken.None);
+        result.IsSuccess.Should().BeTrue(result.Error);
+        saved!.CreditTermDays.Should().Be(0);
+        saved.PaymentTerm.Installments.Should().Be(1);
+        saved.PaymentSchedules.Should().BeEmpty();
+        saved.DueDate.Should().BeNull();
+        saved.GrandTotal.Should().Be(115m);
+        credit.TotalDays.Should().Be(30);
+    }
 
     [Fact]
     public async Task A_Contado_completo_en_efectivo_no_exige_condicion_de_pago_ni_genera_cronograma()

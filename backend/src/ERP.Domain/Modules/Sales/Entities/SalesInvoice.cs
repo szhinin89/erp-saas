@@ -381,6 +381,13 @@ public sealed class SalesInvoice : AuditableEntity, ITenantScopedEntity, ICompan
         PaymentTerm = paymentTerm ?? throw new ArgumentNullException(nameof(paymentTerm));
     }
 
+    /// <summary>A fully settled draft has no outstanding debt due date.</summary>
+    public void ClearPaymentDueDate()
+    {
+        EnsureDraft();
+        DueDate = null;
+    }
+
     // ── SRI Payment Method sync (SALES-INVOICE-FINAL-SEMANTIC-INTEGRITY-01, Fase 6C) ─
     /// <summary>
     /// Sincroniza <see cref="SriPaymentMethodCode"/> de cabecera con el código real del único

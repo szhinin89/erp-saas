@@ -573,6 +573,13 @@ public sealed class AuthorizeSalesInvoiceHandler
         // ~214-222, base de SalesSettlementPolicy) al evento de dominio, para que Caja registre
         // el dinero real cobrado y nunca AuthorizedGrandTotal/GrandTotal.
         // ADR-053 §20: Authorize exige el cuadre exacto cobros + crédito = total declarado.
+        // SALES-PAYMENT-CONDITION-01: a settled draft cannot freeze outstanding installments.
+        // Clear tracked children here; the existing authorization save persists this atomically.
+        if (settlement.IsFullyCovered)
+        {
+            inv.ClearPaymentSchedule();
+            inv.ClearPaymentDueDate();
+        }
         inv.Authorize(
             uid,
             cashApplied,

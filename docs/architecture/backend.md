@@ -990,6 +990,32 @@ La colección de cuotas pertenece al documento y se conserva al generar CxC/CxP;
 un cambio de catálogo/default no recalcula documentos confirmados. Sales conserva su
 `SalesPaymentSchedule`; Compras y Gastos sus colecciones propias, sin entidad compartida.
 CreditTerm no es el SSOT de esos cronogramas ni se fusiona con PaymentTerm.
+**Condición efectiva de Facturación (SALES-PAYMENT-CONDITION-01).** En ventas directas,
+la condición habitual del cliente propone el plazo, sin obligar a comprar a crédito.
+Al crear o editar el borrador, `SalesSettlementPolicy` determina el saldo excluyendo el
+método Crédito de los pagos reales. Si está totalmente cubierto, se congela el snapshot
+Contado resuelto por `ISalesCreditRequirementPolicy.GetCashFallbackAsync` (código oficial,
+activo), sin cuotas ni vencimiento pendiente. Una condición explícita inexistente o inactiva
+se rechaza incluso si el pago es completo y aunque su ID coincida con el snapshot anterior.
+Con saldo, el plazo de crédito y las cuotas se conservan por ese saldo; al volver de pago
+completo a parcial se puede seleccionar una condición activa, o recuperar el default de
+crédito del cliente si no se envió condición explícita. La ficha del cliente no se modifica.
+La UI conserva esa selección durante la edición y muestra Contado efectivo cuando todos los
+pagos son inmediatos y cuadran; la autoridad del snapshot permanece en backend.
+
+Autorizar conserva `SalesPaymentModality` y el rechazo de combinaciones inconsistentes:
+Crédito como medio nunca se trata como dinero recibido ni se autoriza sin CxC legítima.
+Un borrador previo con snapshot inconsistente debe guardarse antes de autorizar; la UI lo
+hace en el flujo de emisión. Consumidor Final mantiene sus restricciones. CxC y cuotas:
+[receivables.md](receivables.md); destinos reales del cobro y contabilización:
+[accounting.md §10](accounting.md#10-integración-y-matriz-de-atomicidad).
+
+**Excepción protegida de Pedidos:** una factura vinculada no normaliza automáticamente su
+condición comercial congelada; conserva los guards y rechazos de
+[sales-orders.md §7](sales-orders.md#7-protección-comercial). Pagar totalmente con medios
+inmediatos una factura de pedido con condición Crédito sigue siendo incompatible: admitirlo
+requiere una decisión específica del propietario sobre ese contrato, fuera de esta corrección.
+
 Rationale: [ADR-033](../decisions/ADR-033-payment-term-ssot-and-document-schedules.md).
 
 

@@ -1,9 +1,9 @@
+import { PaymentConditionSection } from "./PaymentConditionSection";
 import { useRef } from "react";
 import { ZHIconButton } from "../../../components/zh/ZHIconButton";
 import { ZHBtn } from "../../../components/zh/ZHForm";
 import { ZHToggleTile } from "../../../components/zh/ZHToggleTile";
 import { ZHMoneyValue } from "../../../components/zh/ZHMoneyValue";
-import { ZHPageNotice } from "../../../components/zh/ZHPageNotice";
 import { ZHFieldHelp } from "../../../components/zh/help";
 import { HELP_KEYS } from "../../../help";
 import { ZhDecimalInput } from "../../../components/zh/inputs";
@@ -19,6 +19,7 @@ import { remainingToCollect } from "./paymentRemaining";
 
 export interface PaymentMethodsSectionProps {
   ctx: SalesPageContext;
+  commercialLocked?: boolean;
 }
 
 /**
@@ -148,7 +149,7 @@ function CollectionResultCard({
 //   como un segundo campo de dinero idéntico.
 // - Multipago: cada forma de cobro conserva su monto "Aplicado" explícito; Efectivo además pide
 //   "Efectivo recibido" para el vuelto.
-export function PaymentMethodsSection({ ctx }: PaymentMethodsSectionProps) {
+export function PaymentMethodsSection({ ctx, commercialLocked = false }: PaymentMethodsSectionProps) {
   // Presentación de textos compuestos: semántica declarada (04E). Los `factor` de redondeo siguen
   // leyendo la escala de money de la policy (cálculo).
   const moneyDecimals = usePrecisionDecimals("money");
@@ -224,17 +225,7 @@ export function PaymentMethodsSection({ ctx }: PaymentMethodsSectionProps) {
         </div>
       ) : (
         <>
-          {ctx.isCreditTerm &&
-            !ctx.payments.some((p) =>
-              ctx.paymentMethods.find(
-                (pm) => pm.id === p.paymentMethodId && pm.isCreditAllowed,
-              ),
-            ) && (
-              <ZHPageNotice
-                variant="info"
-                message="Esta venta es a crédito. Seleccione el método de pago Crédito para continuar."
-              />
-            )}
+          <PaymentConditionSection ctx={ctx} commercialLocked={commercialLocked} />
           <div className="sales-payment-grid">
             {ctx.paymentMethods.map((pm) => {
               const entries = ctx.payments.filter(

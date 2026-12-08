@@ -61,7 +61,8 @@ public sealed class SalesCreditRequirementPolicyTests
                 InvoiceDefaults.Object,
                 Tenant.Object,
                 Company.Object,
-                Branch.Object
+                Branch.Object,
+                Mock.Of<ISalesOrderInvoiceLinkRepository>()
             );
     }
 

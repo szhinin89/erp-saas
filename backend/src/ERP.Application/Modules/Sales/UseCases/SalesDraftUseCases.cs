@@ -423,7 +423,14 @@ public sealed class CreateSalesDraftHandler
         );
 
         Domain.MasterData.Entities.PaymentTerm pt;
-        if (explicitPt is not null)
+        if (settlement.IsFullyCovered)
+        {
+            var cashResult = await _creditPolicy.GetCashFallbackAsync(ct);
+            if (!cashResult.IsSuccess)
+                return Result<SalesInvoiceDto>.ValidationFailure(cashResult.Error!);
+            pt = cashResult.Value!;
+        }
+        else if (explicitPt is not null)
         {
             pt = explicitPt;
         }
@@ -439,15 +446,6 @@ public sealed class CreateSalesDraftHandler
             if (customerDefaultResult.IsSuccess)
             {
                 pt = customerDefaultResult.Value!;
-            }
-            else if (settlement.IsFullyCovered)
-            {
-                // Saldo cubierto: no se exige condición de pago — cae al Contado sembrado por el
-                // sistema (nunca "primer PaymentTerm activo del catálogo").
-                var cashFallback = await _creditPolicy.GetCashFallbackAsync(ct);
-                if (!cashFallback.IsSuccess)
-                    return Result<SalesInvoiceDto>.ValidationFailure(cashFallback.Error!);
-                pt = cashFallback.Value!;
             }
             else
             {
@@ -544,7 +542,7 @@ public sealed class CreateSalesDraftHandler
             docTypeCode: docTypeCode,
             emissionPointId: emissionPointId,
             emissionType: emissionType,
-            dueDate: cmd.DueDate,
+            dueDate: settlement.IsFullyCovered ? null : cmd.DueDate,
             notes: cmd.Notes,
             sriPaymentMethodCode: cmd.SriPaymentMethodCode,
             id: invoiceId
@@ -774,7 +772,7 @@ public sealed class UpdateSalesDraftHandler
         // el GrandTotal vigente).
         var paymentTermChanged = false;
 
-        if (cmd.PaymentTermId.HasValue && cmd.PaymentTermId.Value != inv.PaymentTerm.Id)
+        if (cmd.PaymentTermId.HasValue)
         {
             var ptResult = await _ptResolver.ResolveForSaleAsync(
                 cmd.CustomerId,
@@ -784,15 +782,18 @@ public sealed class UpdateSalesDraftHandler
             if (!ptResult.IsSuccess)
                 return Result<SalesInvoiceDto>.ValidationFailure(ptResult.Error!);
             var pt = ptResult.Value!;
-            inv.UpdatePaymentTerm(
-                PaymentTermSnapshot.Create(
-                    pt.Id,
-                    pt.Name,
-                    pt.Installments,
-                    pt.DaysBetweenInstallments
-                )
-            );
-            paymentTermChanged = true;
+            paymentTermChanged = pt.Id != inv.PaymentTerm.Id;
+            if (paymentTermChanged)
+            {
+                inv.UpdatePaymentTerm(
+                    PaymentTermSnapshot.Create(
+                        pt.Id,
+                        pt.Name,
+                        pt.Installments,
+                        pt.DaysBetweenInstallments
+                    )
+                );
+            }
         }
         else if (cmd.CustomerId != inv.CustomerId)
         {
@@ -923,6 +924,33 @@ public sealed class UpdateSalesDraftHandler
             inv.GrandTotal,
             cashApplied
         );
+
+        // SALES-PAYMENT-CONDITION-01: preserve the frozen commercial agreement from orders.
+        var termLocked = await _creditPolicy.IsPaymentTermLockedAsync(inv.Id, ct);
+        if (settlement.IsFullyCovered && !termLocked)
+        {
+            var cashResult = await _creditPolicy.GetCashFallbackAsync(ct);
+            if (!cashResult.IsSuccess)
+                return Result<SalesInvoiceDto>.ValidationFailure(cashResult.Error!);
+            var cash = cashResult.Value!;
+            inv.UpdatePaymentTerm(PaymentTermSnapshot.Create(
+                cash.Id, cash.Name, cash.Installments, cash.DaysBetweenInstallments));
+            inv.ClearPaymentDueDate();
+        }
+        else if (!termLocked && !settlement.IsFullyCovered
+            && !cmd.PaymentTermId.HasValue && inv.CreditTermDays == 0
+            && inv.PaymentTerm.Installments == 1 && inv.PaymentSchedules.Count == 0)
+        {
+            var customerTerm = await _ptResolver.ResolveForSaleAsync(cmd.CustomerId, null, ct);
+            if (customerTerm.IsSuccess && (customerTerm.Value!.TotalDays > 0
+                || customerTerm.Value.Installments > 1))
+            {
+                var term = customerTerm.Value!;
+                inv.UpdatePaymentTerm(PaymentTermSnapshot.Create(
+                    term.Id, term.Name, term.Installments, term.DaysBetweenInstallments));
+                paymentTermChanged = true;
+            }
+        }
 
         // ADR-033 / SALES-SETTLEMENT-CREDIT-01 — reglas de regeneración/bloqueo del
         // cronograma, ahora dimensionado por el saldo pendiente, no por el total.

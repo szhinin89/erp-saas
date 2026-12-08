@@ -228,7 +228,7 @@ public sealed class SalesReturnFlowFixture : IAsyncLifetime
 
         var cashPaymentTerm = PaymentTerm.Create(
             TenantId,
-            "CONT",
+            ERP.Domain.MasterData.Constants.PaymentTermCodes.Cash,
             "Contado",
             installments: 1,
             daysBetweenInstallments: 0,
