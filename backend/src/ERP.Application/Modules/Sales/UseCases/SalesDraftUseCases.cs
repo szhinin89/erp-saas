@@ -1497,6 +1497,7 @@ file static class SalesLineBuilder
                 }
             }
 
+            // Referencia comercial capturada en Draft, no costo operativo definitivo de la venta.
             // Costo: solo lectura de IAverageCostService (Kardex) — 0 significa "sin stock
             // registrado" (ver contrato de ObtenerCostoPromedioAsync), tratado igual que "sin
             // dato" para no persistir un costo cero engañoso.

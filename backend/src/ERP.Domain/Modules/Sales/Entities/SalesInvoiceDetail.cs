@@ -48,11 +48,13 @@ public sealed class SalesInvoiceDetail : IMustHaveTenant
     /// bodega luego cambie de nombre o se desactive).</summary>
     public string? WarehouseName { get; private set; }
 
-    /// <summary>Costo unitario promedio (Kardex) vigente al momento de vender — solo lectura de
-    /// <c>IAverageCostService</c>, nunca escribe/recalcula el costeo promedio.</summary>
+    /// <summary>Costo unitario comercial de referencia capturado en Draft desde
+    /// <c>IAverageCostService</c>; no recalcula el promedio ni representa necesariamente el costo
+    /// definitivo reconocido por Inventario y Contabilidad (StockMovement.TotalCost y obligaciones).</summary>
     public decimal? UnitCostAtSale { get; private set; }
 
-    /// <summary>Costo total de la línea (UnitCostAtSale × QuantityInBaseUom) al momento de vender.</summary>
+    /// <summary>Total comercial de referencia capturado en Draft (UnitCostAtSale × QuantityInBaseUom),
+    /// con su escala vigente; no sustituye la valoración operativa reconocida.</summary>
     public decimal? TotalCostAtSale { get; private set; }
 
     /// <summary>Precio base/lista (PVP) resuelto por <c>IPricingResolver</c> ANTES de CUALQUIER

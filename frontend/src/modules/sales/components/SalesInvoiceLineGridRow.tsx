@@ -449,11 +449,11 @@ export function SalesInvoiceLineGridRow({
             </div>
             {renderIssues("stock")}
             {readOnly && unitCostAtSale != null && (
-              // Costo al vender (SALES-HISTORICAL-PRICING-SNAPSHOT-01) — texto secundario, sin
-              // rediseñar el bloque de stock existente (el ticket pide no tocar el layout visual).
+              // Referencia comercial capturada en Draft; no es el costo operativo definitivo.
+              // Conserva el snapshot histórico y su ubicación (SALES-HISTORICAL-PRICING-SNAPSHOT-01).
               <div className="sf-product__stock-location">
                 <ZHFieldLabel size="sm" className="sf-product__stock-label">
-                  Costo al vender
+                  {t("sales.cost.referenceUnitCost")}
                 </ZHFieldLabel>
                 <ZHMoneyValue
                   value={unitCostAtSale}

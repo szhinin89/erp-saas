@@ -1,5 +1,48 @@
 # Project Status
 
+## SALES-COST-SNAPSHOT-CLARITY-01 — gate PASS y revisión final conforme; pendiente commit y CI (2026-12-08)
+
+Mejora de claridad informativa expresamente autorizada; no se ha demostrado defecto financiero.
+Supera la observación pendiente del snapshot registrada el 2026-12-07, sin reclasificarla como
+descuadre. Semántica vigente: [SSOT Inventario](docs/architecture/inventory.md#snapshot-comercial-de-costo-en-ventas).
+Cambio focal de etiqueta es/en, prueba existente ampliada y comentarios técnicos de Ventas.
+KEEP: propiedades, contratos API, persistencia, escalas, política de precisión, promedios,
+Kardex, obligaciones, Contabilidad y devoluciones. Sin Dashboard ni otros módulos.
+
+Validación del agente: 14/14 pruebas focalizadas PASS (tres archivos); comprobación de traducción
+con proveedor real es/en, conservación del snapshot y cambio de precisión visual 6 → 4.
+Arquitectura: 199/199 pruebas PASS y runner completo PASS, cero infracciones nuevas;
+score informativo 25/100 y advertencias existentes. Guardrail PowerShell y documental PASS.
+Lint PASS (0 errores, 37 advertencias fuera de los archivos modificados); `tsc -b` PASS.
+Sin suites financieras, PostgreSQL ni build completo: no existe necesidad técnica para este cambio
+de presentación y comentarios. Sin staging, commit, push ni merge. No CLOSED.
+
+Gate del propietario **PASS** y revisión independiente conforme, confirmados por el propietario:
+pruebas focalizadas **14/14 PASS**, arquitectura **199/199 PASS**, total **213/213 PASS**.
+Lint: **0 errores, 37 advertencias**. TypeScript, guardrails PowerShell, documentación y
+`git diff --check`: **PASS**. Diff completo de los nueve archivos revisado por ChatGPT,
+sin defectos ni ampliaciones de alcance. Backend modificado exclusivamente en comentarios
+técnicos. Sin build completo ni PostgreSQL, conforme al alcance autorizado.
+Esta actualización registra la confirmación sin repetir pruebas ni realizar cambios funcionales.
+Pendiente commit del propietario y CI; sin staging, commit, push ni merge. No CLOSED.
+
+Comandos del gate PASS del propietario desde la raíz (evidencia; no repetidos en este registro):
+
+```powershell
+Push-Location frontend
+npm.cmd run test:unit -- src/modules/sales/components/SalesUnitCostAtSalePrecision.test.tsx src/modules/sales/components/SalesInvoiceLinesGrid.parity.test.tsx src/modules/sales/utils/salesInvoiceHydration.test.tsx
+npm.cmd run lint
+npx.cmd tsc -b
+npm.cmd run architecture:check
+Pop-Location
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/architecture/check-architecture-guardrails.ps1 -SkipFrontendChunk
+node tools/architecture/run-all.mjs --only documentation
+git diff --check
+git status --short
+git diff --stat
+git diff
+```
+
 ## Cierre documental autorizado — OV-OBS-11-CXC y SALES-RETURN-REFUND-DEFAULT-01 (2026-12-08)
 
 Ambos alcances **CLOSED** por autorización expresa del propietario, con gates PASS, revisiones

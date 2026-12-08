@@ -37,6 +37,18 @@ Código: `ERP.Domain/Modules/Inventory`, `ERP.Application/Modules/Inventory`, `E
 - Las reversas (anulación de ajuste, anulación de compra, reingreso por anulación de devolución de compra) y la entrada de una transferencia conservan el importe del movimiento original. La anulación de compra usa la entrada original de cada línea: con `SourceDocLineId` se valida contra su detalle; una entrada histórica sin él solo se acepta si producto, bodega, cantidad base y costo unitario la identifican con una única línea. Faltante, sobrante o ambigüedad ⇒ falla cerrada con rollback. Las comparaciones de reversa íntegra se hacen en `AccountingDecimals`, compatibles con movimientos históricos de más decimales.
 - Sin base de costo conocida, el costo queda null (no cero) y la venta registra `SaleCostObligation`. Nunca se deriva costo desde el precio de venta. Una venta que cruza a negativo valora el tramo en stock con el valor restante y el tramo sin stock con el costo provisional redondeado. Una entrada con costo real cubre obligaciones pendientes en orden de secuencia (`SaleCostAllocation`); cada tramo cubierto toma su parte del importe de la entrada y el Kardex se ajusta con el mismo delta de costo que se reconoce en Contabilidad. Las obligaciones pendientes se consultan en `GET /api/v1/inventory/stock/costs/pending`.
 
+### Snapshot comercial de costo en Ventas
+
+`SalesInvoiceDetail.UnitCostAtSale` y `TotalCostAtSale` representan el costo comercial de
+referencia capturado al preparar o actualizar el borrador por `SalesDraftUseCases`; se conservan
+al autorizar y no representan necesariamente el costo efectivo definitivo de la venta.
+La fila de factura en lectura muestra «Costo unitario de referencia» (inglés: «Reference unit cost»)
+mediante i18n y `ZHMoneyValue` con precisión `unitCost`, conservando el valor histórico.
+`StockMovement.TotalCost` y las obligaciones de valoración constituyen la fuente operativa del
+costo reconocido por Inventario y Contabilidad. Los valores pueden diferir por precisión, momento
+de captura y regularización del costo; 46.334292 frente a 46.34 no demuestra por sí solo un descuadre.
+El snapshot comercial no sustituye la valoración operativa de Kardex, Contabilidad y devoluciones.
+
 ## 5. Disponibilidad y stock negativo
 
 - Se exige disponibilidad (`SaleStockPolicy`) solo si el Item es Product, `inventory.stock_control_enabled` de la empresa está ON, el `StockControlEnabled` del Item está ON y `AllowSellWithoutStock` está OFF. Con cualquier control OFF el Product sigue registrando movimientos.
