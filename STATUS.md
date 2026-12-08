@@ -1,5 +1,59 @@
 # Project Status
 
+## SALES-PAYMENT-CONDITION-01-CI-FIX — gate del propietario PASS y revisión final completada; pendiente autorización de staging y commit (2026-12-08)
+
+Corrección focal autorizada por el propietario. Base `main` /
+`a9cee8449d85991fad0e1d437ada7571b736a325`, commit publicado. Según la evidencia del
+propietario, [CI #1269](https://github.com/szhinin89/erp-saas/actions/runs/47959465549)
+terminó FAILURE: Application 3950 PASS / 1 FAIL e Infrastructure-07 417 PASS / 1 FAIL;
+los demás jobs de pruebas y arquitectura PASS. **IMPLEMENTADO; gate del propietario PASS
+y revisión final completada; no CLOSED.**
+
+- Causa: fixtures con `Mock.Of<ISalesCreditRequirementPolicy>()` sin configurar
+  `GetCashFallbackAsync`; la liquidación completa recibía un resultado nulo del mock y
+  producía `NullReferenceException` en Create (`SalesDraftUseCases.cs:429`) y Update
+  (`SalesDraftUseCases.cs:933`). El resolver real devuelve un `Result` explícito.
+- `SalesDiscountAndDraftBranchScopeTests.cs`: el fixture de Update configura el mock para
+  devolver `Result<PaymentTerm>.Success` con Contado activo, código canónico y los datos del
+  snapshot existente. Se conserva el resto del fixture y todas las aserciones originales.
+- `SalesWarehouseScopeA6Tests.cs`: helper de mock con `Result<PaymentTerm>.Success(Term)`,
+  reutilizado tanto por Create como por Update; `Term` es la condición Contado ya persistida
+  del fixture. Sin cambios en aserciones de seguridad, sucursales, bodegas, persistencia
+  o autorización. Clasificación: BUG REAL en fixtures; KEEP del código funcional.
+- Validación exclusiva autorizada: Application **16 PASS / 0 FAIL / 0 omitidas**;
+  Infrastructure **6 PASS / 0 FAIL / 0 omitidas**, con PostgreSQL real mediante Testcontainers
+  existente y acceso al Docker local fuera del sandbox. Total focal **22/22 PASS**.
+  Sin fallos adicionales; sin repetir las 476 pruebas aprobadas ni ejecutar build completo,
+  frontend, cambios de arquitectura/CI, esquema o datos existentes.
+- Archivos de esta corrección: los dos archivos de pruebas anteriores y `STATUS.md`.
+  Los informes automáticos `docs/ci/PLATFORM_GUARD_REPORT.md` y
+  `docs/future-platform/API_USAGE_GRAPH.json` no se editan en esta corrección y quedan excluidos.
+  `git diff --check` PASS; estado final: solo estos tres archivos modificados, sin archivos nuevos.
+- **Gate confirmado por el propietario:** Application **16/16 PASS**, Infrastructure con
+  PostgreSQL real **6/6 PASS**, total **22/22 PASS**, cero fallos y cero omitidas;
+  `git diff --check` PASS. Diff aprobado en ese gate: 3 archivos, **+60/−3** líneas.
+- **Revisión final autorizada y completada:** ambos mocks devuelven un `Result` exitoso
+  y no nulo con condición Contado activa, una cuota y cero días. Application reutiliza los
+  datos del snapshot y el código canónico; Infrastructure devuelve el mismo `Term` persistido
+  tanto en Create como en Update. El diff solo añade/configura esos mocks y sustituye su
+  inyección: todas las aserciones originales de seguridad, sucursal, bodega, persistencia y
+  autorización permanecen sin modificaciones. Sin cambios de producción, fallbacks nuevos,
+  archivos adicionales ni desviaciones del alcance. En esta revisión solo se modifica
+  `STATUS.md`; no se ejecutan pruebas ni build.
+- La limitación de Pedidos con condición de crédito congelada permanece vigente. Sin
+  staging, commit, push ni merge. Detenerse para autorización específica de staging y commit.
+  No declarar CLOSED ni ampliar el alcance; CI remoto posterior aún no verificado.
+
+Comandos del gate aprobado por el propietario (evidencia; no repetir):
+
+```powershell
+dotnet test backend/src/ERP.Application.Tests/ERP.Application.Tests.csproj --no-restore --filter "FullyQualifiedName~SalesDiscountAndDraftBranchScopeTests"
+dotnet test backend/src/ERP.Infrastructure.Tests/ERP.Infrastructure.Tests.csproj --no-restore --filter "FullyQualifiedName~SalesWarehouseScopeA6Tests"
+git diff --check
+git status --short
+git diff --stat
+```
+
 ## SALES-PAYMENT-CONDITION-01 — gate del propietario PASS y revisión final completada; pendiente autorización de staging y commit (2026-12-07)
 
 Autorizado el 2026-12-07. Base `main` / `0fc58b63526046a83eaac5c23d3b1235fef802ad`,

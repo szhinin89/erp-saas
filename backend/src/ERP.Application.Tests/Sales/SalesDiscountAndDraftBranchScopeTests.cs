@@ -256,6 +256,12 @@ public sealed class SalesDiscountAndDraftBranchScopeTests
                 (Func<CancellationToken, Task> operation, CancellationToken ct) => operation(ct)
             );
 
+        var creditPolicy = new Mock<ERP.Application.Modules.Sales.Services.ISalesCreditRequirementPolicy>();
+        creditPolicy.Setup(p => p.GetCashFallbackAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<PaymentTerm>.Success(PaymentTerm.Create(
+                TenantId, ERP.Domain.MasterData.Constants.PaymentTermCodes.Cash,
+                inv.PaymentTerm.Name, inv.PaymentTerm.Installments, inv.PaymentTerm.DaysBetween, UserId)));
+
         var handler = new UpdateSalesDraftHandler(
             unitOfWork.Object,
             repo.Object,
@@ -277,7 +283,7 @@ public sealed class SalesDiscountAndDraftBranchScopeTests
             Mock.Of<ICurrentBranch>(b => b.BranchId == activeBranchId),
             Mock.Of<ICurrentUser>(u => u.UserId == UserId),
             preferences.Object,
-            Mock.Of<ERP.Application.Modules.Sales.Services.ISalesCreditRequirementPolicy>(),
+            creditPolicy.Object,
             Mock.Of<ERP.Domain.Modules.Finance.Interfaces.ICompanyBankAccountRepository>(),
             precision ?? PrecisionPolicyTestDouble.Mock()
         );

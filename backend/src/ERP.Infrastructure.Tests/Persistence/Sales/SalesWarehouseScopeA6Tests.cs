@@ -255,6 +255,14 @@ public sealed class SalesWarehouseA6Fixture : IAsyncLifetime
         });
     }
 
+    private Mock<ISalesCreditRequirementPolicy> CreditPolicy()
+    {
+        var policy = new Mock<ISalesCreditRequirementPolicy>();
+        policy.Setup(p => p.GetCashFallbackAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<PaymentTerm>.Success(Term));
+        return policy;
+    }
+
     private Mock<IPaymentTermDefaultResolver> Terms()
     {
         var repo = new Mock<IPaymentTermDefaultResolver>();
@@ -308,13 +316,13 @@ public sealed class SalesWarehouseA6Fixture : IAsyncLifetime
         new EmissionPointRepository(db), Tax().Object, Pricing().Object, Lists().Object, Responsibilities().Object,
         new WarehouseRepository(db, Company), Mock.Of<IAverageCostService>(), Tenant, Company, Branch, User,
         Mock.Of<ICurrentCashSession>(s => s.HasOpenSession == true && s.CashSessionId == _sessionId && s.EmissionPointId == EmissionId),
-        Preferences(), Mock.Of<ISalesCreditRequirementPolicy>(), Mock.Of<ICompanyBankAccountRepository>(), StandardPrecisionPolicyProvider.Instance);
+        Preferences(), CreditPolicy().Object, Mock.Of<ICompanyBankAccountRepository>(), StandardPrecisionPolicyProvider.Instance);
 
     public UpdateSalesDraftHandler Update(ErpDbContext db) => new(
         new UnitOfWork(db), new SalesInvoiceRepository(db, Company), new BusinessPartnerRepository(db), new BusinessPartnerRoleRepository(db),
         Contacts().Object, Locations().Object, Terms().Object, new PaymentMethodRepository(db), new ItemRepository(db), Tax().Object,
         Pricing().Object, Lists().Object, Responsibilities().Object, new WarehouseRepository(db, Company), Mock.Of<IAverageCostService>(),
-        Tenant, Company, Branch, User, Preferences(), Mock.Of<ISalesCreditRequirementPolicy>(), Mock.Of<ICompanyBankAccountRepository>(),
+        Tenant, Company, Branch, User, Preferences(), CreditPolicy().Object, Mock.Of<ICompanyBankAccountRepository>(),
         StandardPrecisionPolicyProvider.Instance);
 
     public SearchItemsForInvoiceHandler Search(ErpDbContext db) => new(
