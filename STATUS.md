@@ -19,7 +19,7 @@ Este cierre solo modifica documentación, sin ejecutar pruebas, guardrails, stag
 
 # Project Status
 
-## PURCHASES-DISTRIBUTED-TRANSPORT-PREVIEW-01 — IMPLEMENTADO; pendiente gate del propietario (2026-12-08)
+## PURCHASES-DISTRIBUTED-TRANSPORT-PREVIEW-01 — CLOSED técnico (2026-12-09)
 
 Corrección de presentación expresamente autorizada del BUG REAL reproducido: el transporte
 XML distribuido mostraba en Draft una rentabilidad calculada con el costo previo al reparto
@@ -34,21 +34,14 @@ KEEP: campo editable, precio original, impuestos, totales, históricos, dominio,
 supera únicamente las menciones anteriores a falta de autorización de la presentación del margen,
 sin resolver la diferencia de cálculo del preview backend ni ampliar la regla contable.
 
-Validación focal del agente: **32/32 PASS** en dos archivos frontend (tarjeta 25/25 e históricos
-7/7), incluidas seis regresiones nuevas: origen, destino Product, retiro sin remontar, Service
-ordinario con costo externo e históricos Confirmed/Cancelled. `git diff --check` PASS.
-Por el alcance expreso solo se ejecutaron estas pruebas frontend; sin PostgreSQL, suites completas,
-build general ni gates generales de arquitectura. Sin cambios backend, staging, commit ni push;
-gate del propietario pendiente, no CLOSED. No acredita validación visual manual en navegador.
-
-Gate focal del propietario desde la raíz:
-
-```powershell
-Push-Location frontend
-npm.cmd run test:unit -- src/modules/purchases/pages/PurchaseLineCard.compact.test.tsx src/modules/purchases/utils/purchaseLinePresentation.historical.test.ts
-Pop-Location
-git diff --check
-```
+Cierre documental expresamente autorizado por el propietario. Commit:
+`e94e205c24f5be0d8c94d7a880efb8457cb527ad`.
+Evidencia comunicada por el propietario: gate focal **32/32 PASS**, guardrail documental
+y staged guardrails **PASS**, y revisión independiente **conforme**.
+**CI #1280 SUCCESS**: 6 jobs aprobados, 0 fallidos, Backend y Publish omitidos.
+Esta evidencia supera el gate del propietario y el cierre pendientes registrados anteriormente.
+**Validación visual manual no acreditada**; el CLOSED es exclusivamente técnico y no acredita publish.
+Este cierre actualiza exclusivamente STATUS.md, sin ejecutar pruebas, staging, commit ni push.
 
 ## SALES-COST-SNAPSHOT-CLARITY-01 — CLOSED; publicado y validado por CI #1275 (2026-12-08)
 
