@@ -705,10 +705,17 @@ conservan su contenido histórico.
 
 **Niveles de autorización (no equivalentes):** (1) cierre técnico: este ADR; (2) autorización tributaria
 definitiva: pendiente de confirmación profesional (D3 y ADR-054 §3); (3) autorización de producción V1: pendiente de
-esas confirmaciones y de los bloqueantes de V1, entre ellos SALES-RETURN-CONSUMER-FINAL-NC-01 con la excepción fiscal
-de NC-003 (DEV-1cef7f35e2, Authorized en el ERP con efectos internos y NC rechazada por el SRI; se conserva sin
-regularizar hasta decisión del propietario).
+esas confirmaciones y de los requisitos previos de V1. Para SALES-RETURN-CONSUMER-FINAL-NC-01, la decisión posterior
+del propietario del 2026-12-09 mantiene F1 CLOSED y difiere la implementación general F2 por ausencia de necesidad
+operativa demostrada: no implementada ni resuelta, sin autorización de desarrollo. Sigue siendo obligatorio antes
+de producción definir el procedimiento de regularización de devoluciones con rechazo fiscal definitivo. La excepción
+fiscal NC-003 (DEV-1cef7f35e2, Authorized en el ERP con efectos internos y NC rechazada por el SRI) se preserva íntegra,
+sin regularización ejecutada. La consulta del propietario en pruebas no descarta rechazos futuros ni acredita
+conformidad tributaria. Esta conciliación de referencias vigentes no modifica las decisiones históricas de este ADR.
 
 Se conservan las limitaciones L1–L7 (§10), las limitaciones de §20 y §21 y la retransmisión corregida de históricos
-rechazados como limitación documentada. Las observaciones del RIDE (RIDE-OBS-01 a 04) y el resto de pendientes viven
-en [WORK_QUEUE](../agent/WORK_QUEUE.md); la evidencia de cierre, en [STATUS](../../STATUS.md).
+rechazados como limitación documentada. RIDE-V1-RECONCILIATION-01 (RIDE-OBS-01 a 04) está CLOSED técnico y funcional
+por decisión del propietario del 2026-12-09; COR-02 tributario sigue siendo requisito obligatorio previo al GO de
+producción. Solo las condiciones abiertas permanecen en [WORK_QUEUE](../agent/WORK_QUEUE.md); decisiones y evidencia
+de cierre en [STATUS](../../STATUS.md#cierre-documental-conjunto-2026-12-09).
+Producción ERP V1 permanece NO-GO.

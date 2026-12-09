@@ -1,5 +1,25 @@
 # RIDE-V1-RECONCILIATION-01 — evidencia de implementación
 
+## Cierre del alcance aprobado
+
+2026-12-09. **CLOSED técnico y funcional**, por orden expresa del propietario.
+Implementación: `73888a57296a7a8842ae919a6b6bfe99160433cb`.
+Correcciones: inventario CI `0b7a7247dfd02d6053474621fe86c3aaa3238634`, aserciones visuales
+`5636dee4539a9ba17fac76db5fe0dde8cb69e7b6`, DI `641df8f1532d566f9a3fad62c1c6f09eb74b1163`.
+Evidencia confirmada en la orden: **CI #1287 SUCCESS**, [run 48389927664](https://github.com/szhinin89/erp-saas/actions/runs/48389927664),
+verificado directamente por ChatGPT en GitHub; **21 jobs aprobados, cero fallidos, Azure omitido**.
+Gate previo del propietario **29/29 PASS**; correcciones posteriores **4/4 y 2/2 PASS**;
+staged guardrails **PASS**. Aprobación visual del propietario acreditada; identidad vigente
+`commercial-layout-5`; retenciones e históricos protegidos.
+
+La implementación se retira de la cola activa. **COR-02 tributario permanece como requisito
+obligatorio previo al GO de producción**; XSD y autorización de conservación no acreditan
+conformidad tributaria. **Producción ERP V1 permanece NO-GO**.
+Este cierre supera las menciones anteriores a revisión, aprobación visual, commit, CI y cierre
+pendientes. Los apartados siguientes son registros históricos, no tareas activas ni instrucciones
+para repetir pruebas. En esta actuación solo se concilia documentación, sin staging, commit, push,
+merge, despliegue ni nuevas pruebas funcionales.
+
 ## Gate final — READY FOR COMMIT
 
 2026-12-09. Revisión independiente aprobada. Gate final del propietario: **29/29 PASS**, 0 fallos,

@@ -25,21 +25,6 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
 
 ## B. Incidencias técnicas y deuda
 
-- SALES-RETURN-CONSUMER-FINAL-NC-01 (BUG, **bloqueante obligatorio antes de producción V1** por decisión
-  del propietario, registrado 2026-12-07; **pendiente exclusivamente F2 de recuperación, sin implementación
-  ni autorización**). F1 de prevención está **CLOSED**, integrada con CI #1267 SUCCESS y cierre autorizado
-  el 2026-12-08; no tiene pendientes de commit, push ni CI. Comportamiento de F1:
-  [SSOT](../architecture/backend.md#revertir-una-venta-un-solo-camino-por-factura-zh-sales-cancel-authorized-return-rule-01).
-  Alcance pendiente: tratamiento de rechazos fiscales definitivos con efectos internos ya aplicados.
-  El SRI rechaza NC con receptor Consumidor Final (error 69; referencia del
-  propietario NAC-DGERCGC25-00000014, reformada por NAC-DGERCGC25-00000017; ver SSOT). El defecto original
-  permitía autorizar sin esta prevención; aplica Kardex, reembolso, CxC y asientos antes del resultado del SRI y no
-  ofrece salida para una NC `Rejected` no corregible. Caso real: DEV-1cef7f35e2 (NC 001-001-000000003,
-  6.70) Authorized con efectos y NC rechazada; su regularización requiere decisión del propietario.
-  **Excepción fiscal NC-003 vigente:** el mayor incluye sus efectos internos (devoluciones 5.98, IVA 0.74,
-  ICE 0.20, IRBPNR 0.02, Caja −6.70, Inventario +4.07) que no respalda ningún comprobante autorizado; la
-  diferencia frente a la posición autorizada se mantiene hasta la regularización y no se ajusta por datos.
-  Definir también el proceso de devoluciones de ventas a Consumidor Final. Evidencia en [STATUS](../../STATUS.md).
 - RECEIVABLES-MULTI-COLLECTION-01 (mejora posterior, registrada 2026-12-07; sin implementación
   autorizada): el backend admite cobros aplicados a varias facturas (`payment_application_lines`),
   pero el formulario de cobro solo permite una factura por cobro. Incorporar una interfaz de cobro
@@ -70,19 +55,6 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
   residual aceptado de D1 (80 líneas sin emisión electrónica). Limitaciones documentadas que se conservan:
   retransmisión corregida de históricos rechazados y NC que liquide descuento histórico de 6 decimales.
   Evidencia en [STATUS](../../STATUS.md).
-- RIDE-V1-RECONCILIATION-01 / RIDE-OBS-01..04 (**READY FOR COMMIT**;
-  autorización expresa del propietario, 2026-12-09): implementación conjunta y protección histórica
-  disponibles sin commit. Revisión independiente aprobada; gate del propietario 29/29 PASS.
-  Pendiente: autorización final de commit.
-  COR-01 representa plazo cero original; COR-02 conserva pagos previos sin plazos inventados
-  cuando falta asignación inequívoca. **RIDE-OBS-03: aprobado visualmente** (factura/NC con
-  logo mayor, encabezado sin logo compacto y bloque adicional vacío omitido); Code128/QR
-  verificados desde los PDFs a 300/600 dpi (8/8 PASS). Plantilla consolidada y golden
-  `commercial-layout-5` regenerados (6/6 PASS); golden históricos intactos; retenciones sin cambios.
-  [Gate visual COR-03](../evidence/RIDE-V1-RECONCILIATION-01.md#cor-03--gate-visual-del-propietario).
-  Sin cambios financieros. [Informe y evidencia](../evidence/RIDE-V1-RECONCILIATION-01.md);
-  [estado](../../STATUS.md#ride-v1-reconciliation-01--ready-for-commit-2026-12-09).
-
 - Incidencia Redis #1171: intento 1 FAILURE, intento 2 SUCCESS sobre el mismo SHA, confirmados por API; causa pendiente de diagnóstico independiente. Detalle en [STATUS](../../STATUS.md).
 - Incidencias sin causa confirmada (PENDING de diagnóstico): `Test8_D` (`OriginFinalized`), intermitencia
   contractual OpenAPI y facturas 010–013 del 01/11 con error del SRI en Recepción de Pruebas. Registros en
@@ -112,7 +84,16 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
 
 ## C. Requisitos previos a producción (Producción NO-GO)
 
-- RIDE-V1-RECONCILIATION-01 / COR-02 (**PENDING tributario**): resolver antes del GO de producción
+- SALES-RETURN-CONSUMER-FINAL-NC-01 (**PENDING obligatorio previo a producción**): definir un
+  procedimiento de regularización de devoluciones con rechazo fiscal definitivo. Decisión del
+  propietario del 2026-12-09: F1 permanece CLOSED; implementación general F2 diferida (§D).
+  Se preserva íntegra la excepción fiscal NC-003 (DEV-1cef7f35e2, NC 001-001-000000003,
+  6.70 USD, SRI 1 de pruebas), con sus efectos internos; no hay regularización ejecutada.
+  La consulta de solo lectura del propietario en `erp_zh_dev` identificó una única devolución
+  Authorized con documento Rejected; no descarta rechazos futuros ni acredita conformidad tributaria.
+  Decisión y efectos históricos en [STATUS](../../STATUS.md#cierre-documental-conjunto-2026-12-09).
+
+- RIDE-V1-RECONCILIATION-01 / COR-02 (**PENDING tributario**, implementación CLOSED técnico y funcional): resolver antes del GO de producción
   la exigencia de plazo/unidadTiempo en los pagos conservados sin plazo por compatibilidad cuando
   no existe asignación inequívoca. La autorización del propietario permite preservar la operación
   previa; no acredita conformidad tributaria. La validación XSD es insuficiente. Contrato y alcance:
@@ -144,6 +125,12 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
   [Riesgos](../../STATUS.md#riesgos-y-limitaciones-vigentes).
 
 ## D. Ampliaciones futuras no autorizadas
+
+- SALES-RETURN-CONSUMER-FINAL-NC-01 — implementación general F2 (**DIFERIDA**, decisión del
+  propietario del 2026-12-09): ausencia de necesidad operativa demostrada; no implementada ni
+  resuelta, sin autorización de desarrollo. F1 de prevención permanece CLOSED. Se conserva en §C
+  la definición obligatoria del procedimiento de regularización antes de producción y la excepción
+  fiscal histórica NC-003 sin regularizar. [Decisión](../../STATUS.md#cierre-documental-conjunto-2026-12-09).
 
 - PURCHASES-SERVICE-LINES-POSTING-DEBT (**FUTURE**, reclasificada por decisión aprobada
   PURCHASES-EXPENSES-SCOPE-V1-01, 2026-12-09): ampliación contable para facturas mixtas con gastos no

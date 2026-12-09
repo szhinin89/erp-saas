@@ -1,3 +1,38 @@
+## Cierre documental conjunto (2026-12-09)
+
+**RIDE-V1-RECONCILIATION-01: CLOSED técnico y funcional** del alcance aprobado, por orden
+expresa del propietario. Implementación `73888a57296a7a8842ae919a6b6bfe99160433cb`;
+correcciones de inventario CI `0b7a7247dfd02d6053474621fe86c3aaa3238634`, aserciones visuales
+`5636dee4539a9ba17fac76db5fe0dde8cb69e7b6` y DI `641df8f1532d566f9a3fad62c1c6f09eb74b1163`.
+**CI #1287 SUCCESS**, [run 48389927664](https://github.com/szhinin89/erp-saas/actions/runs/48389927664),
+verificado directamente por ChatGPT en GitHub según la evidencia confirmada en la orden:
+21 jobs aprobados, cero fallidos y despliegue Azure omitido. Gate previo del propietario
+**29/29 PASS**, correcciones focalizadas posteriores **4/4 y 2/2 PASS**, staged guardrails **PASS**
+y aprobación visual del propietario acreditada. Identidad `commercial-layout-5`; retenciones e
+históricos protegidos. Se retira la implementación de la cola activa; **COR-02 tributario sigue
+siendo requisito obligatorio previo al GO de producción**. [Evidencia](docs/evidence/RIDE-V1-RECONCILIATION-01.md#cierre-del-alcance-aprobado).
+
+**SALES-RETURN-CONSUMER-FINAL-NC-01:** F1 de prevención permanece **CLOSED**. Por decisión del
+propietario del 2026-12-09, la implementación general de **F2 queda DIFERIDA**, por ausencia de
+necesidad operativa demostrada, sin autorización de desarrollo; no está implementada ni resuelta.
+Permanece **pendiente obligatorio previo a producción** definir un procedimiento de regularización
+de devoluciones con rechazo fiscal definitivo.
+
+Evidencia aportada: consulta PostgreSQL de solo lectura ejecutada por el propietario sobre
+`erp_zh_dev`: una única devolución internamente `Authorized` con documento electrónico `Rejected`,
+`DEV-1cef7f35e2`, NC `001-001-000000003`, **6.70 USD**, fecha **2026-12-07**, ambiente SRI **1 (pruebas)**,
+error **69**: no se puede emitir nota de crédito para Consumidor Final. La causa original cuenta con
+prevención F1 implementada. La consulta no demuestra ausencia de posibles rechazos futuros ni acredita
+conformidad tributaria. Se preserva íntegra la **excepción fiscal histórica NC-003**, incluidos sus efectos
+internos (devoluciones 5.98, IVA 0.74, ICE 0.20, IRBPNR 0.02, Caja −6.70, Inventario +4.07);
+**no se ha ejecutado regularización** ni se ajustan datos.
+
+Esta decisión posterior prevalece sobre las menciones anteriores a RIDE pendiente de commit, CI,
+gate o cierre y a F2 como implementación obligatoria antes de producción, incluidas las referencias
+fechadas de las SSOT y ADR-053. Los registros siguientes conservan su evidencia histórica y no se
+reabren. Condiciones abiertas en [WORK_QUEUE](docs/agent/WORK_QUEUE.md#c-requisitos-previos-a-producción-producción-no-go).
+Este cierre es exclusivamente documental. **Producción ERP V1 permanece NO-GO**.
+
 ## RIDE-V1-RECONCILIATION-01 — READY FOR COMMIT (2026-12-09)
 
 Revisión independiente **aprobada**. Gate final del propietario: **29/29 PASS**, 0 fallos,
