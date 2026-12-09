@@ -309,6 +309,7 @@
         "ERP.Infrastructure.Tests.Ride.AccessKeyBarcodeRenderingTests",
         "ERP.Infrastructure.Tests.Ride.QuestPdfRideRendererRetentionTests",
         "ERP.Infrastructure.Tests.Ride.QuestPdfRideRendererTests",
+        "ERP.Infrastructure.Tests.Ride.RideReconciliationTests",
         "ERP.Infrastructure.Tests.Ride.RideRenderingSectionsTests",
         "ERP.Infrastructure.Tests.Security.BcryptPasswordHasherTests",
         "ERP.Infrastructure.Tests.Seeding.AccountingBootstrapStepTests",
