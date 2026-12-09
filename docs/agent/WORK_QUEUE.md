@@ -7,6 +7,24 @@ declara de forma expresa y para ese alcance ([vocabulario](../architecture/enfor
 pendientes de implementación; lo cerrado o aceptado no regresa salvo la
 [regla de no reapertura](../architecture/enforcement.md#no-reapertura-de-funcionalidades-cerradas-o-aceptadas).
 
+## Marco vigente — ERP-V1-FUNCTIONAL-CLOSURE (2026-12-09)
+
+Por decisión expresa del propietario, la etapa de desarrollo funcional V1 está terminada
+y el alcance funcional queda congelado: **matriz ERP V1 75/75 capacidades aprobadas (100%)**
+y **núcleo operativo 43/43 capacidades aprobadas (100%)**. **Empleados, Anticipos a clientes
+y Pedidos de venta: CLOSED en su alcance actual**. Registro de cierre en
+[STATUS](../../STATUS.md#erp-v1-functional-closure--cierre-de-desarrollo-funcional-v1-2026-12-09).
+
+No iniciar nuevas auditorías generales, refactorizaciones ni ampliaciones. Las mejoras
+y la deuda técnica no bloqueante de esta cola quedan pospuestas con su trazabilidad;
+sus menciones históricas a diagnósticos o revisiones no autorizan iniciarlos. Solo se
+admiten nuevas correcciones ante defectos bloqueantes demostrados.
+
+Se conservan las aceptaciones residuales de §A y los requisitos obligatorios tributarios,
+contables, de seguridad y despliegue de §B y §C. La siguiente etapa será la **preparación
+para la primera salida a producción**. **Producción permanece NO-GO** hasta satisfacer
+todos sus requisitos obligatorios; el cierre funcional no acredita su cumplimiento.
+
 ## A. Aceptaciones y validaciones funcionales
 
 - IAM-V1-F2 (IMPLEMENTADO, pendiente solo la aceptación del propietario; autorizado 2026-11-10; CI #1144

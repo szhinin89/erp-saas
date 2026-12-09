@@ -1,3 +1,21 @@
+## ERP-V1-FUNCTIONAL-CLOSURE — Cierre de desarrollo funcional V1 (2026-12-09)
+
+Decisión expresa del propietario: **etapa de desarrollo funcional V1 terminada y alcance
+funcional congelado**. Matriz funcional ERP V1: **75/75 capacidades aprobadas (100%)**;
+núcleo operativo: **43/43 capacidades aprobadas (100%)**. **Empleados, Anticipos a clientes
+y Pedidos de venta están CLOSED en su alcance actual**.
+
+No iniciar nuevas auditorías generales, refactorizaciones ni ampliaciones. Las mejoras y
+la deuda técnica no bloqueante quedan pospuestas, conservando su trazabilidad en la
+[cola de trabajo](docs/agent/WORK_QUEUE.md). Solo se admiten nuevas correcciones ante
+defectos bloqueantes demostrados. Se conservan las aceptaciones residuales y todos los
+requisitos obligatorios tributarios, contables, de seguridad y despliegue; este cierre
+no los declara satisfechos ni reabre alcances cerrados.
+
+La siguiente etapa será la **preparación para la primera salida a producción**.
+**Producción permanece NO-GO** hasta satisfacer sus requisitos obligatorios, registrados
+en la [cola de trabajo §C](docs/agent/WORK_QUEUE.md#c-requisitos-previos-a-producción-producción-no-go).
+
 ## ACCOUNTING-POSTING-RULE-LOCK-01 - CLOSED (2026-12-09)
 
 Cierre documental conjunto autorizado por el propietario: commit
