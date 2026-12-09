@@ -1,3 +1,46 @@
+## ACCOUNTING-CROSS-MODULE-ACCOUNT-LOCK-01 - implementación local (2026-12-09)
+
+Autorizada sobre `main@23ed31c1dc3894b9136e03a7b164fd0f26b12dea` (CI #1288 SUCCESS
+aportado por el propietario). Nueve handlers de las seis familias externas protegidos;
+contrato en [Accounting](docs/architecture/accounting.md#core-y-configuración-contable).
+No CLOSED; gate PASS/FAIL del propietario pendiente. Sin staging, commit, push, merge ni despliegue.
+ACCOUNTING-CHART-INTEGRITY-01 permanece cerrado. **Producción ERP V1 permanece NO-GO**.
+
+Evidencia local: aplicación **84/84 PASS**, HTTP/DI/permisos **31/31 PASS**, arquitectura
+**199/199 PASS**, runner sin infracciones nuevas y guardrail PowerShell PASS.
+PostgreSQL real **41/41 PASS**, sin omitidas: las nueve rutas validan cuenta activa/postable,
+aislamiento tenant/empresa y propietarios inactivos; **36 carreras** (nueve rutas, desactivación o
+retirada de AllowsPosting, ambos órdenes), rollback ambiente de las nueve rutas, alta de links,
+vinculación/desvinculación opcional de caja y ausencia de cambios pendientes tras rechazo.
+Regresión de indicadores fiscales de Gastos incluida. Guardrail documental y `git diff --check` PASS.
+Clases de prueba existentes ampliadas, sin clases nuevas que incorporar al inventario CI.
+Constructores y consumidores directos actualizados; IUnitOfWork e IAccountRepository registrados scoped.
+
+Revisión focal previa: los nueve handlers no abrían transacciones ni tomaban locks; no se
+identificaron consumidores productivos que los invoquen reteniendo otro lock. La implementación
+participa en una transacción ambiente sin anidarla ni finalizarla. No cambia motor, asientos,
+cálculos, Inventario operativo, frontend, contratos API, esquema ni migraciones.
+
+Brechas adicionales informadas sin ampliar alcance: Create/Update/EnablePostingRuleHandler valida
+cuentas sin lock del plan. Resultado anual: código fijo, protegido por la integridad existente.
+AccountingBootstrapStep opera en el alta atómica de una empresa nueva. El backfill de caja es
+un comando explícito y el de gastos corre al arrancar fuera de Production; preceden el inicio
+de su host, pero no excluyen otra instancia ya operativa. Sin cambios a seeds ni evidencia de
+carrera de backfills ejecutada sobre datos reales.
+
+Gate focal del propietario desde la raíz (Docker requerido):
+
+```powershell
+dotnet test backend/src/ERP.Application.Tests/ERP.Application.Tests.csproj --filter "FullyQualifiedName~ExpenseCategoryUseCasesTests|FullyQualifiedName~CompanyBankAccountUseCasesTests|FullyQualifiedName~CreateCashRegisterBranchOwnershipTests|FullyQualifiedName~CashMovementReasonUseCasesTests|FullyQualifiedName~AccountUseCasesTests|FullyQualifiedName~InventoryAdjustmentReasonTests"
+dotnet test backend/src/ERP.Infrastructure.Tests/ERP.Infrastructure.Tests.csproj --filter "FullyQualifiedName~AccountChartIntegrityPostgreSqlTests|FullyQualifiedName~ExpenseCategoryTaxFlagsPreservationTests"
+dotnet test backend/src/ERP.API.Tests/ERP.API.Tests.csproj --filter "FullyQualifiedName~CashRegisterDefaultsEndToEndTests|FullyQualifiedName~InventoryAdjustmentReasonCompanyIsolationHttpTests|FullyQualifiedName~ExpenseCategoryAccountVisibilityHttpTests|FullyQualifiedName~PaymentMethodsControllerAuthorizationTests"
+Push-Location frontend
+npm.cmd run architecture:check
+Pop-Location
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/architecture/check-architecture-guardrails.ps1 -SkipFrontendChunk
+git diff --check
+```
+
 ## Cierre documental conjunto (2026-12-09)
 
 **RIDE-V1-RECONCILIATION-01: CLOSED técnico y funcional** del alcance aprobado, por orden

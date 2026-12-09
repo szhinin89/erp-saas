@@ -449,6 +449,8 @@ public sealed class SetPaymentMethodAccountHandler
 {
     private readonly IPaymentMethodRepository _repo;
     private readonly IPaymentMethodAccountRepository _accountLinkRepo;
+    private readonly IAccountRepository _accounts;
+    private readonly IUnitOfWork _uow;
     private readonly ICurrentTenant _t;
     private readonly ICurrentCompany _c;
     private readonly ICurrentUser _u;
@@ -456,6 +458,8 @@ public sealed class SetPaymentMethodAccountHandler
     public SetPaymentMethodAccountHandler(
         IPaymentMethodRepository repo,
         IPaymentMethodAccountRepository accountLinkRepo,
+        IAccountRepository accounts,
+        IUnitOfWork uow,
         ICurrentTenant t,
         ICurrentCompany c,
         ICurrentUser u
@@ -463,12 +467,49 @@ public sealed class SetPaymentMethodAccountHandler
     {
         _repo = repo;
         _accountLinkRepo = accountLinkRepo;
+        _accounts = accounts;
+        _uow = uow;
         _t = t;
         _c = c;
         _u = u;
     }
 
     public async Task<Result<PaymentMethodDto>> Handle(
+        SetPaymentMethodAccountCommand cmd,
+        CancellationToken ct
+    )
+    {
+        var ownsTransaction = !_uow.HasActiveTransaction;
+        if (ownsTransaction)
+            await _uow.BeginTransactionAsync(ct);
+        try
+        {
+            await _accounts.AcquireChartLockAsync(_c.CompanyId, ct);
+            var result = await HandleLockedAsync(cmd, ct);
+            if (ownsTransaction)
+            {
+                if (result.IsSuccess)
+                    await _uow.CommitAsync(ct);
+                else
+                {
+                    await _uow.RollbackAsync(CancellationToken.None);
+                    _uow.ClearChangeTracker();
+                }
+            }
+            return result;
+        }
+        catch
+        {
+            if (ownsTransaction)
+            {
+                await _uow.RollbackAsync(CancellationToken.None);
+                _uow.ClearChangeTracker();
+            }
+            throw;
+        }
+    }
+
+    private async Task<Result<PaymentMethodDto>> HandleLockedAsync(
         SetPaymentMethodAccountCommand cmd,
         CancellationToken ct
     )
@@ -485,6 +526,14 @@ public sealed class SetPaymentMethodAccountHandler
                 "Solo se puede configurar una cuenta contable para métodos de pago tipo Tarjeta o "
                     + "Cheque. Efectivo resuelve su cuenta desde la caja registradora, Transferencia "
                     + "desde la cuenta bancaria elegida y Crédito desde la regla de Cuentas por Cobrar."
+            );
+
+        var account = await _accounts.GetByIdForValidationAsync(
+            _t.TenantId, _c.CompanyId, cmd.AccountingAccountId, ct);
+        if (account is not { IsActive: true, AllowsPosting: true })
+            return Result<PaymentMethodDto>.ValidationFailure(
+                "La cuenta contable seleccionada no existe, no pertenece a esta empresa, está "
+                    + "inactiva o no admite movimientos."
             );
 
         var existing = await _accountLinkRepo.GetAsync(_t.TenantId, _c.CompanyId, pm.Id, ct);

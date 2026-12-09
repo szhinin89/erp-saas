@@ -1,3 +1,18 @@
+using ERP.Application.Modules.Caja.UseCases;
+using ERP.Application.Modules.Expenses.UseCases.Categories;
+using ERP.Application.Modules.Finance.UseCases;
+using ERP.Application.Modules.Sales.UseCases;
+using ERP.Application.Modules.Inventory.AdjustmentReasons.UseCases.SetInventoryAdjustmentReasonAccount;
+using ERP.Domain.Modules.Expenses.Enums;
+using ERP.Domain.Modules.Sales.Enums;
+using ERP.Infrastructure.MasterData.Repositories;
+using ERP.Infrastructure.Persistence.Repositories;
+using ERP.Infrastructure.Persistence.Repositories.Caja;
+using ERP.Infrastructure.Persistence.Repositories.Expenses;
+using ERP.Infrastructure.Persistence.Repositories.Finance;
+using ERP.Infrastructure.Persistence.Repositories.Inventory;
+using ERP.Infrastructure.Persistence.Repositories.Sales;
+using ERP.Infrastructure.Services;
 using ERP.Application.Common;
 using ERP.Application.Modules.Accounting.UseCases.Accounts;
 using ERP.Domain.Branches.Entities;
@@ -271,6 +286,271 @@ public sealed class AccountChartIntegrityPostgreSqlTests : IAsyncLifetime
         var storedParent = chart.Single(a => a.Id == parent.Id);
         (storedParent.AllowsPosting && chart.Any(a => a.ParentAccountId == parent.Id))
             .Should().BeFalse("una cuenta con subcuentas no admite movimiento (I1)");
+    }
+
+    public static TheoryData<string> AssignmentHandlers => new()
+    {
+        "PaymentMethod", "CreateCashRegister", "UpdateCashRegister", "CashMovementReason",
+        "CreateExpenseCategory", "UpdateExpenseCategory", "CreateBankAccount", "UpdateBankAccount",
+        "InventoryAdjustmentReason"
+    };
+
+    [Theory]
+    [MemberData(nameof(AssignmentHandlers))]
+    public async Task Asignaciones_validan_cuenta_y_scope_sin_persistir_rechazos(string operation)
+    {
+        var (tenantId, companyId) = await NewCompanyAsync();
+        var old = await AssignmentAccountAsync(tenantId, companyId, "6.1");
+        var target = await AssignmentAccountAsync(tenantId, companyId, "6");
+        var owners = await AssignmentOwnersAsync(tenantId, companyId, old.Id, inactive: true);
+        var otherCompany = await NewCompanyInTenantAsync(tenantId);
+        var foreignCompany = await AssignmentAccountAsync(tenantId, otherCompany, "6");
+        var (otherTenant, otherTenantCompany) = await NewCompanyAsync();
+        var foreignTenant = await AssignmentAccountAsync(otherTenant, otherTenantCompany, "6");
+
+        // Preload the account just like the PaymentMethod validator, then change it in another context.
+        await using var db = CreateContext(tenantId, companyId);
+        await new AccountRepository(db).GetByIdAsync(tenantId, companyId, target.Id);
+        foreach (var state in new[] { "inactive", "nonposting", "company", "tenant" })
+        {
+            await using (var edit = CreateContext(tenantId, companyId))
+            {
+                var account = await edit.Accounts.SingleAsync(a => a.Id == target.Id);
+                if (!account.IsActive) account.Activate(_userId);
+                account.SetAllowsPosting(state != "nonposting", _userId);
+                if (state == "inactive") account.Disable(_userId);
+                await edit.SaveChangesAsync();
+            }
+            var id = state == "company" ? foreignCompany.Id : state == "tenant" ? foreignTenant.Id : target.Id;
+            (await AssignAsync(operation, db, tenantId, companyId, owners, id)).Should().BeFalse(state);
+            (await ReadReferencesAsync(tenantId, companyId, id)).Should().NotContain(r => r.Family == Family(operation));
+            (await ReadReferencesAsync(tenantId, companyId, old.Id)).Should().Contain(r => r.Family == Family(operation));
+            db.Database.CurrentTransaction.Should().BeNull();
+        }
+        await using (var edit = CreateContext(tenantId, companyId))
+        {
+            var account = await edit.Accounts.SingleAsync(a => a.Id == target.Id);
+            if (!account.IsActive) account.Activate(_userId);
+            account.SetAllowsPosting(true, _userId);
+            await edit.SaveChangesAsync();
+        }
+        (await AssignAsync(operation, db, tenantId, companyId, owners, target.Id)).Should().BeTrue();
+        (await ReadReferencesAsync(tenantId, companyId, target.Id)).Should().Contain(r => r.Family == Family(operation));
+    }
+
+    [Theory]
+    [MemberData(nameof(AssignmentHandlers))]
+    public async Task Asignacion_y_restriccion_de_cuenta_se_serializan_en_ambos_ordenes(string operation)
+    {
+        foreach (var disable in new[] { true, false })
+        foreach (var assignmentFirst in new[] { true, false })
+        {
+            var (tenantId, companyId) = await NewCompanyAsync();
+            var old = await AssignmentAccountAsync(tenantId, companyId, "6.1");
+            var target = await AssignmentAccountAsync(tenantId, companyId, "6");
+            var owners = await AssignmentOwnersAsync(tenantId, companyId, old.Id, inactive: true);
+            await using var firstDb = CreateContext(tenantId, companyId);
+            await using var firstTx = await firstDb.Database.BeginTransactionAsync();
+            await new AccountRepository(firstDb).AcquireChartLockAsync(companyId);
+            await using var secondDb = CreateContext(tenantId, companyId);
+
+            if (assignmentFirst)
+            {
+                // The handler participates in the existing transaction and must not release its lock.
+                (await AssignAsync(operation, firstDb, tenantId, companyId, owners, target.Id)).Should().BeTrue();
+                firstDb.Database.CurrentTransaction.Should().NotBeNull();
+                var waiting = RestrictAccountAsync(secondDb, tenantId, companyId, target.Id, disable);
+                await Task.Delay(BlockedProbe);
+                waiting.IsCompleted.Should().BeFalse("the assignment holds the lock until its ambient commit");
+                await firstTx.CommitAsync();
+                (await waiting.WaitAsync(TimeSpan.FromSeconds(10))).Should().BeFalse("the committed reference blocks the restriction");
+            }
+            else
+            {
+                // Queue the actual chart handler before the assigning handler under a third-party lock.
+                await using var chartDb = CreateContext(tenantId, companyId);
+                var restriction = RestrictAccountAsync(chartDb, tenantId, companyId, target.Id, disable);
+                await Task.Delay(BlockedProbe);
+                restriction.IsCompleted.Should().BeFalse();
+                var assignment = AssignAsync(operation, secondDb, tenantId, companyId, owners, target.Id);
+                await Task.Delay(BlockedProbe);
+                assignment.IsCompleted.Should().BeFalse("no owner or account read may bypass the chart lock");
+                await firstTx.CommitAsync();
+                (await restriction.WaitAsync(TimeSpan.FromSeconds(10))).Should().BeTrue();
+                (await assignment.WaitAsync(TimeSpan.FromSeconds(10))).Should().BeFalse();
+            }
+            await using var verify = CreateContext(tenantId, companyId);
+            var stored = await verify.Accounts.SingleAsync(a => a.Id == target.Id);
+            var references = await new AccountUsageReader(verify).GetConfigurationReferencesAsync(tenantId, companyId, target.Id, CancellationToken.None);
+            (references.Count > 0 && (!stored.IsActive || !stored.AllowsPosting)).Should().BeFalse();
+            references.Any(r => r.Family == Family(operation)).Should().Be(assignmentFirst);
+        }
+    }
+
+    [Fact]
+    public async Task Rollback_ambiente_revierte_las_nueve_asignaciones()
+    {
+        var (tenant, company) = await NewCompanyAsync();
+        var old = await AssignmentAccountAsync(tenant, company, "6.1");
+        var target = await AssignmentAccountAsync(tenant, company, "6");
+        var owners = await AssignmentOwnersAsync(tenant, company, old.Id, inactive: false);
+        foreach (var data in AssignmentHandlers)
+        {
+            await using var db = CreateContext(tenant, company);
+            await using var tx = await db.Database.BeginTransactionAsync();
+            (await AssignAsync(data, db, tenant, company, owners, target.Id)).Should().BeTrue();
+            await tx.RollbackAsync();
+            (await ReadReferencesAsync(tenant, company, target.Id)).Should().BeEmpty();
+        }
+    }
+
+    [Fact]
+    public async Task Conserva_desvinculacion_opcional_altas_de_links_y_rechazo_sin_cambios_pendientes()
+    {
+        var (tenantId, companyId) = await NewCompanyAsync();
+        var old = await AssignmentAccountAsync(tenantId, companyId, "6.1");
+        var target = await AssignmentAccountAsync(tenantId, companyId, "6");
+        var owner = await AssignmentOwnersAsync(tenantId, companyId, old.Id, inactive: false);
+        var tenant = new FixedCurrentTenant(tenantId);
+        var company = new FixedCurrentCompany(companyId);
+        var user = new FixedCurrentUser(_userId);
+        await using var db = CreateContext(tenantId, companyId);
+        var accounts = new AccountRepository(db);
+        var registers = new CashRegisterRepository(db, company);
+        var uow = new UnitOfWork(db);
+        var ct = CancellationToken.None;
+        (await new CreateCashRegisterHandler(registers, new EmissionPointRepository(db), new BranchRepository(db),
+            new WarehouseRepository(db, company), new BusinessPartnerRepository(db), accounts, uow, tenant, company, user)
+            .Handle(new(owner.Branch, "OPTIONAL", "Sin cuenta"), ct)).IsSuccess.Should().BeTrue();
+        (await new UpdateCashRegisterHandler(registers, new EmissionPointRepository(db), new WarehouseRepository(db, company),
+            new BusinessPartnerRepository(db), accounts, new CashRegisterUsageGuard(new CashSessionRepository(db, company)), uow, tenant, company, user)
+            .Handle(new(owner.Register, "Caja", null, null, AccountingAccountId: null), ct)).IsSuccess.Should().BeTrue();
+        await using (var verify = CreateContext(tenantId, companyId))
+            (await verify.CashRegisters.SingleAsync(x => x.Id == owner.Register)).AccountingAccountId.Should().BeNull();
+
+        db.PaymentMethodAccounts.RemoveRange(await db.PaymentMethodAccounts.ToListAsync());
+        db.InventoryAdjustmentReasonAccounts.RemoveRange(await db.InventoryAdjustmentReasonAccounts.ToListAsync());
+        await db.SaveChangesAsync();
+        (await AssignAsync("PaymentMethod", db, tenantId, companyId, owner, target.Id)).Should().BeTrue();
+        (await AssignAsync("InventoryAdjustmentReason", db, tenantId, companyId, owner, target.Id)).Should().BeTrue();
+
+        var rejected = await new UpdateExpenseCategoryNodeHandler(new ExpenseCategoryRepository(db, company), accounts,
+            uow, tenant, company, user).Handle(new(owner.Subcategory, "OLD", "", target.Id), ct);
+        rejected.IsSuccess.Should().BeFalse();
+        await db.SaveChangesAsync(); // A rejected command cannot leak the reassignment into a later save.
+        await using (var verify = CreateContext(tenantId, companyId))
+            (await verify.ExpenseCategoryNodes.SingleAsync(x => x.Id == owner.Subcategory)).AccountingAccountId.Should().Be(old.Id);
+    }
+
+    private async Task<bool> RestrictAccountAsync(ErpDbContext db, Guid tenant, Guid company, Guid account, bool disable)
+    {
+        if (!disable)
+            return (await UpdateHandler(db, tenant, company).Handle(
+                new UpdateAccountCommand(account, "Cuenta", null, false), CancellationToken.None)).IsSuccess;
+        var handler = new DisableAccountHandler(new AccountRepository(db), new AccountUsageReader(db), new UnitOfWork(db),
+            new FixedCurrentTenant(tenant), new FixedCurrentCompany(company), new FixedCurrentUser(_userId));
+        return (await handler.Handle(new DisableAccountCommand(account), CancellationToken.None)).IsSuccess;
+    }
+
+    private static AccountReferenceFamily Family(string operation) => operation switch
+    {
+        "PaymentMethod" => AccountReferenceFamily.PaymentMethod,
+        "CreateCashRegister" or "UpdateCashRegister" => AccountReferenceFamily.CashRegister,
+        "CashMovementReason" => AccountReferenceFamily.CashMovementReason,
+        "CreateExpenseCategory" or "UpdateExpenseCategory" => AccountReferenceFamily.ExpenseCategory,
+        "CreateBankAccount" or "UpdateBankAccount" => AccountReferenceFamily.CompanyBankAccount,
+        _ => AccountReferenceFamily.InventoryAdjustmentReason
+    };
+
+    private sealed record AssignmentOwners(Guid Method, Guid Register, Guid Branch, Guid CashReason,
+        Guid Category, Guid Subcategory, Guid Bank, Guid BankAccount, Guid InventoryReason);
+
+    private async Task<Account> AssignmentAccountAsync(Guid tenant, Guid company, string code)
+    {
+        await using var db = CreateContext(tenant, company);
+        var account = Account.Create(tenant, company, AccountCode.Create(code), "Cuenta", null,
+            AccountType.Expense, AccountNature.Debit, true, _userId);
+        db.Accounts.Add(account);
+        await db.SaveChangesAsync();
+        return account;
+    }
+
+    private async Task<AssignmentOwners> AssignmentOwnersAsync(Guid tenant, Guid company, Guid account, bool inactive)
+    {
+        await using var db = CreateContext(tenant, company);
+        var method = PaymentMethod.Create(tenant, "CARD", "Tarjeta", true, false, 1, _userId, PaymentMethodDetailType.Card);
+        var branch = NewBranch(tenant, company);
+        var register = CashRegister.Create(tenant, company, branch.Id, "OLD", "Caja", _userId);
+        register.SetAccountingAccount(account, _userId);
+        var cashReason = CashMovementReason.Create(tenant, company, "REASON", "Motivo", CashMovementType.ManualExpense, 1, _userId);
+        cashReason.SetAccountingAccount(account, _userId);
+        var type = ExpenseCategoryNode.CreateType(tenant, company, "TYPE", "Tipo", _userId);
+        var category = ExpenseCategoryNode.CreateCategory(tenant, company, type, "CAT", "Categoria", _userId);
+        var subcategory = ExpenseCategoryNode.CreateSubcategory(tenant, company, category, "OLD", "Subcategoria", account, _userId);
+        var bank = Bank.Create(tenant, "BANK", "Banco", "Banco", _userId);
+        var bankAccount = CompanyBankAccount.Create(tenant, company, bank.Id, BankAccountType.Checking, "123", "Banco", account, _userId);
+        var inventoryReason = InventoryAdjustmentReason.Create(tenant, company, "REASON", "Motivo", "Egreso", false, 1, _userId);
+        if (inactive)
+        {
+            method.Disable(_userId);
+            register.Disable(_userId);
+            cashReason.Disable(_userId);
+            subcategory.SetActive(false, _userId);
+            bankAccount.Disable(_userId);
+            inventoryReason.Disable(_userId);
+        }
+        db.AddRange(method, branch, register, cashReason, type, category, subcategory, bank, bankAccount, inventoryReason);
+        db.PaymentMethodAccounts.Add(PaymentMethodAccount.Create(tenant, company, method.Id, account, _userId));
+        db.InventoryAdjustmentReasonAccounts.Add(InventoryAdjustmentReasonAccount.Create(tenant, company, inventoryReason.Id, account, _userId));
+        await db.SaveChangesAsync();
+        return new(method.Id, register.Id, branch.Id, cashReason.Id, category.Id, subcategory.Id, bank.Id, bankAccount.Id, inventoryReason.Id);
+    }
+
+    private async Task<bool> AssignAsync(string operation, ErpDbContext db, Guid tenantId, Guid companyId,
+        AssignmentOwners owner, Guid accountId)
+    {
+        var tenant = new FixedCurrentTenant(tenantId);
+        var company = new FixedCurrentCompany(companyId);
+        var user = new FixedCurrentUser(_userId);
+        var accounts = new AccountRepository(db);
+        var uow = new UnitOfWork(db);
+        var registers = new CashRegisterRepository(db, company);
+        var expenses = new ExpenseCategoryRepository(db, company);
+        var banks = new CompanyBankAccountRepository(db, company);
+        var ct = CancellationToken.None;
+        switch (operation)
+        {
+            case "PaymentMethod":
+                return (await new SetPaymentMethodAccountHandler(new PaymentMethodRepository(db), new PaymentMethodAccountRepository(db),
+                    accounts, uow, tenant, company, user).Handle(new(owner.Method, accountId), ct)).IsSuccess;
+            case "CreateCashRegister":
+                return (await new CreateCashRegisterHandler(registers, new EmissionPointRepository(db), new BranchRepository(db),
+                    new WarehouseRepository(db, company), new BusinessPartnerRepository(db), accounts, uow, tenant, company, user)
+                    .Handle(new(owner.Branch, "NEW", "Nueva", AccountingAccountId: accountId), ct)).IsSuccess;
+            case "UpdateCashRegister":
+                return (await new UpdateCashRegisterHandler(registers, new EmissionPointRepository(db), new WarehouseRepository(db, company),
+                    new BusinessPartnerRepository(db), accounts, new CashRegisterUsageGuard(new CashSessionRepository(db, company)), uow, tenant, company, user)
+                    .Handle(new(owner.Register, "Caja", null, null, AccountingAccountId: accountId), ct)).IsSuccess;
+            case "CashMovementReason":
+                return (await new SetCashMovementReasonAccountHandler(new CashMovementReasonRepository(db), accounts, uow, tenant, company, user)
+                    .Handle(new(owner.CashReason, accountId), ct)).IsSuccess;
+            case "CreateExpenseCategory":
+                return (await new CreateExpenseCategoryNodeHandler(expenses, accounts, uow, tenant, company, user)
+                    .Handle(new("NEW", "Nueva", ExpenseCategoryNodeLevel.Subcategory, owner.Category, accountId), ct)).IsSuccess;
+            case "UpdateExpenseCategory":
+                return (await new UpdateExpenseCategoryNodeHandler(expenses, accounts, uow, tenant, company, user)
+                    .Handle(new(owner.Subcategory, "OLD", "Subcategoria", accountId), ct)).IsSuccess;
+            case "CreateBankAccount":
+                return (await new CreateCompanyBankAccountHandler(banks, new BankRepository(db), accounts, uow, tenant, company, user)
+                    .Handle(new(owner.Bank, BankAccountType.Checking, "456", "Nuevo", accountId), ct)).IsSuccess;
+            case "UpdateBankAccount":
+                return (await new UpdateCompanyBankAccountHandler(banks, accounts, uow, tenant, company, user)
+                    .Handle(new(owner.BankAccount, "Banco", accountId), ct)).IsSuccess;
+            default:
+                return (await new SetInventoryAdjustmentReasonAccountHandler(new InventoryAdjustmentReasonRepository(db),
+                    new InventoryAdjustmentReasonAccountRepository(db), accounts, uow, tenant, company, user)
+                    .Handle(new(owner.InventoryReason, accountId), ct)).IsSuccess;
+        }
     }
 
     // ── Apoyo ───────────────────────────────────────────────────────────

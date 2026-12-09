@@ -31,12 +31,48 @@ public sealed class SetInventoryAdjustmentReasonAccountHandler(
     IInventoryAdjustmentReasonRepository reasons,
     IInventoryAdjustmentReasonAccountRepository links,
     IAccountRepository accounts,
+    IUnitOfWork uow,
     ICurrentTenant tenant,
     ICurrentCompany company,
     ICurrentUser user
 ) : IRequestHandler<SetInventoryAdjustmentReasonAccountCommand, Result<InventoryAdjustmentReasonDto>>
 {
     public async Task<Result<InventoryAdjustmentReasonDto>> Handle(
+        SetInventoryAdjustmentReasonAccountCommand cmd,
+        CancellationToken ct
+    )
+    {
+        var ownsTransaction = !uow.HasActiveTransaction;
+        if (ownsTransaction)
+            await uow.BeginTransactionAsync(ct);
+        try
+        {
+            await accounts.AcquireChartLockAsync(company.CompanyId, ct);
+            var result = await HandleLockedAsync(cmd, ct);
+            if (ownsTransaction)
+            {
+                if (result.IsSuccess)
+                    await uow.CommitAsync(ct);
+                else
+                {
+                    await uow.RollbackAsync(CancellationToken.None);
+                    uow.ClearChangeTracker();
+                }
+            }
+            return result;
+        }
+        catch
+        {
+            if (ownsTransaction)
+            {
+                await uow.RollbackAsync(CancellationToken.None);
+                uow.ClearChangeTracker();
+            }
+            throw;
+        }
+    }
+
+    private async Task<Result<InventoryAdjustmentReasonDto>> HandleLockedAsync(
         SetInventoryAdjustmentReasonAccountCommand cmd,
         CancellationToken ct
     )
@@ -48,7 +84,7 @@ public sealed class SetInventoryAdjustmentReasonAccountHandler(
         if (reason is null)
             return Result<InventoryAdjustmentReasonDto>.NotFound("Motivo no encontrado.");
 
-        var account = await accounts.GetByIdAsync(tenantId, companyId, cmd.AccountingAccountId, ct);
+        var account = await accounts.GetByIdForValidationAsync(tenantId, companyId, cmd.AccountingAccountId, ct);
         if (account is not { IsActive: true, AllowsPosting: true })
             return Result<InventoryAdjustmentReasonDto>.ValidationFailure(
                 "La cuenta contable seleccionada no existe, no pertenece a esta empresa, está inactiva o no admite movimientos."

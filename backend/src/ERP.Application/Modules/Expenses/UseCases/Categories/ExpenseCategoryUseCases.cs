@@ -239,6 +239,7 @@ public sealed class CreateExpenseCategoryNodeHandler
 {
     private readonly IExpenseCategoryRepository _repo;
     private readonly IAccountRepository _accounts;
+    private readonly IUnitOfWork _uow;
     private readonly ICurrentTenant _t;
     private readonly ICurrentCompany _c;
     private readonly ICurrentUser _u;
@@ -246,6 +247,7 @@ public sealed class CreateExpenseCategoryNodeHandler
     public CreateExpenseCategoryNodeHandler(
         IExpenseCategoryRepository repo,
         IAccountRepository accounts,
+        IUnitOfWork uow,
         ICurrentTenant t,
         ICurrentCompany c,
         ICurrentUser u
@@ -253,12 +255,48 @@ public sealed class CreateExpenseCategoryNodeHandler
     {
         _repo = repo;
         _accounts = accounts;
+        _uow = uow;
         _t = t;
         _c = c;
         _u = u;
     }
 
     public async Task<Result<ExpenseCategoryNodeDto>> Handle(
+        CreateExpenseCategoryNodeCommand cmd,
+        CancellationToken ct
+    )
+    {
+        var ownsTransaction = !_uow.HasActiveTransaction;
+        if (ownsTransaction)
+            await _uow.BeginTransactionAsync(ct);
+        try
+        {
+            await _accounts.AcquireChartLockAsync(_c.CompanyId, ct);
+            var result = await HandleLockedAsync(cmd, ct);
+            if (ownsTransaction)
+            {
+                if (result.IsSuccess)
+                    await _uow.CommitAsync(ct);
+                else
+                {
+                    await _uow.RollbackAsync(CancellationToken.None);
+                    _uow.ClearChangeTracker();
+                }
+            }
+            return result;
+        }
+        catch
+        {
+            if (ownsTransaction)
+            {
+                await _uow.RollbackAsync(CancellationToken.None);
+                _uow.ClearChangeTracker();
+            }
+            throw;
+        }
+    }
+
+    private async Task<Result<ExpenseCategoryNodeDto>> HandleLockedAsync(
         CreateExpenseCategoryNodeCommand cmd,
         CancellationToken ct
     )
@@ -372,7 +410,7 @@ public sealed class CreateExpenseCategoryNodeHandler
             return null;
         }
 
-        var account = await _accounts.GetByIdAsync(_t.TenantId, _c.CompanyId, accountId.Value, ct);
+        var account = await _accounts.GetByIdForValidationAsync(_t.TenantId, _c.CompanyId, accountId.Value, ct);
         return ExpenseCategoryRules.ValidateExpenseAccount(account);
     }
 
@@ -420,6 +458,7 @@ public sealed class UpdateExpenseCategoryNodeHandler
 {
     private readonly IExpenseCategoryRepository _repo;
     private readonly IAccountRepository _accounts;
+    private readonly IUnitOfWork _uow;
     private readonly ICurrentTenant _t;
     private readonly ICurrentCompany _c;
     private readonly ICurrentUser _u;
@@ -427,6 +466,7 @@ public sealed class UpdateExpenseCategoryNodeHandler
     public UpdateExpenseCategoryNodeHandler(
         IExpenseCategoryRepository repo,
         IAccountRepository accounts,
+        IUnitOfWork uow,
         ICurrentTenant t,
         ICurrentCompany c,
         ICurrentUser u
@@ -434,12 +474,48 @@ public sealed class UpdateExpenseCategoryNodeHandler
     {
         _repo = repo;
         _accounts = accounts;
+        _uow = uow;
         _t = t;
         _c = c;
         _u = u;
     }
 
     public async Task<Result<ExpenseCategoryNodeDto>> Handle(
+        UpdateExpenseCategoryNodeCommand cmd,
+        CancellationToken ct
+    )
+    {
+        var ownsTransaction = !_uow.HasActiveTransaction;
+        if (ownsTransaction)
+            await _uow.BeginTransactionAsync(ct);
+        try
+        {
+            await _accounts.AcquireChartLockAsync(_c.CompanyId, ct);
+            var result = await HandleLockedAsync(cmd, ct);
+            if (ownsTransaction)
+            {
+                if (result.IsSuccess)
+                    await _uow.CommitAsync(ct);
+                else
+                {
+                    await _uow.RollbackAsync(CancellationToken.None);
+                    _uow.ClearChangeTracker();
+                }
+            }
+            return result;
+        }
+        catch
+        {
+            if (ownsTransaction)
+            {
+                await _uow.RollbackAsync(CancellationToken.None);
+                _uow.ClearChangeTracker();
+            }
+            throw;
+        }
+    }
+
+    private async Task<Result<ExpenseCategoryNodeDto>> HandleLockedAsync(
         UpdateExpenseCategoryNodeCommand cmd,
         CancellationToken ct
     )
@@ -478,7 +554,7 @@ public sealed class UpdateExpenseCategoryNodeHandler
                     "La subcategoria requiere cuenta contable."
                 );
 
-            var account = await _accounts.GetByIdAsync(tid, cid, cmd.AccountingAccountId.Value, ct);
+            var account = await _accounts.GetByIdForValidationAsync(tid, cid, cmd.AccountingAccountId.Value, ct);
             var accountValidation = ExpenseCategoryRules.ValidateExpenseAccount(account);
             if (accountValidation is not null)
                 return accountValidation;

@@ -108,10 +108,25 @@ Integridad del Plan de Cuentas (validada por el servidor al crear, editar, activ
   nace activa) bajo un padre inactivo o con algún ancestro inactivo (409). El estado del padre no
   cambia automáticamente.
 
-Las cuatro operaciones se serializan por Company con un lock transaccional exclusivo
-(`pg_advisory_xact_lock`) que se adquiere antes de leer cuentas y referencias. Las configuraciones
-de otros módulos no toman ese lock: una asignación concurrente con la desactivación de su cuenta
-no queda impedida por esta regla (limitación registrada en STATUS).
+Las cuatro operaciones y las asignaciones de cuenta de las seis familias externas se serializan
+por Company con el mismo lock transaccional exclusivo (`pg_advisory_xact_lock`). Los nueve
+handlers de asignación (formas de pago, alta/edición de cajas, motivos de caja, alta/edición de
+categorías de gasto, alta/edición de cuentas bancarias y motivos de ajuste) abren o reutilizan la
+transacción ambiente y adquieren el lock antes de leer la configuración y la cuenta. La cuenta se
+consulta sin tracking para no reutilizar el estado anterior al lock que pudo cargar un validator;
+se conservan las validaciones propias de cada familia, incluidas pertenencia, IsActive y
+AllowsPosting. La protección también cubre propietarios inactivos, conserva las vinculaciones
+opcionales y desvinculaciones permitidas, y retiene el lock hasta el commit o rollback de la
+transacción propietaria. Si el handler abre la transacción, rechazos y excepciones hacen rollback
+y limpian su tracking; una transacción ambiente queda a cargo del caller.
+
+Límite pendiente fuera de estos nueve handlers: crear, editar y reactivar PostingRule valida las
+cuentas pero no adquiere el lock del plan. La cuenta de Resultado del ejercicio se identifica
+por el código fijo `3.1.03.001`, sin ruta de reasignación, y su referencia ya bloquea la baja o
+retirada de movimiento. El bootstrap de empresa nueva es atómico con su alta; los backfills de
+caja (comando explícito) y gastos (arranque fuera de Production) no comparten este lock ni aseguran
+exclusión frente a otra instancia operativa. No se han modificado seeds ni backfills en esta
+intervención. Estado y evidencia en [STATUS](../../STATUS.md).
 
 `PostingRule` es configuración por Company y tipo de hecho, con líneas de cuenta,
 naturaleza y componente monetario. Solo existen reglas para los hechos del catálogo único

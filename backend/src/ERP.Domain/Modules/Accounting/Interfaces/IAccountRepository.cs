@@ -11,6 +11,14 @@ public interface IAccountRepository
         CancellationToken ct = default
     );
 
+    /// <summary>Lectura autoritativa sin tracking para validar configuración bajo el lock del plan.</summary>
+    Task<Account?> GetByIdForValidationAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid id,
+        CancellationToken ct = default
+    );
+
     /// <summary>
     /// P0-02 Fase 8 — bloqueo real <c>SELECT ... FOR SHARE</c> sobre la fila (§6.4quater paso 5),
     /// adquirido dentro de la transacción ambiente ya abierta por <c>RegisterSupplierCreditRefundUseCases</c>.

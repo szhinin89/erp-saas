@@ -109,12 +109,13 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
   con CI #1128 SUCCESS): antes de habilitar producción, comprobar en solo lectura que ningún perfil operativo con
   `purchases.view` pierda acciones de recepción y conciliación por no tener `purchases.create`/`purchases.update`.
   Detalle en [STATUS](../../STATUS.md).
-- ACCOUNTING-CROSS-MODULE-ACCOUNT-LOCK-01 (PENDING; limitación de ACCOUNTING-CHART-INTEGRITY-01,
-  CLOSED con CI #1127 SUCCESS, no reabierto): las configuraciones de otros módulos no toman el lock
-  del Plan de cuentas; una asignación de cuenta concurrente con su desactivación o con quitarle
-  movimiento puede confirmarse (`PostingAccountGuard` solo rechaza al contabilizar). Incluye la
-  reasignación con propietario inactivo en las seis familias. Revisar antes de producción; detalle
-  en [STATUS](../../STATUS.md).
+- ACCOUNTING-CROSS-MODULE-ACCOUNT-LOCK-01 (**IMPLEMENTACIÓN LOCAL VALIDADA; PENDING gate del
+  propietario**, autorizada el 2026-12-09): nueve handlers de las seis familias protegidos con la
+  transacción y lock oficial del plan, incluidas reasignaciones con propietario inactivo. No CLOSED;
+  ACCOUNTING-CHART-INTEGRITY-01 permanece cerrado, sin reapertura. Brechas adicionales fuera del
+  alcance implementado: escrituras/activación de PostingRule sin lock y backfills sin exclusión
+  frente a otra instancia operativa. No se modifican seeds. Evidencia y resultados en [STATUS](../../STATUS.md).
+  Producción permanece NO-GO.
 - Redis de autorización, SEC-06 (PENDING): verificar que el Redis productivo cumple el contrato antes de desplegar;
   si no lo cumple, la API no arranca. [Riesgos](../../STATUS.md#riesgos-y-limitaciones-vigentes).
 - Despliegue Coolify y worker (PENDING): inspección, respaldo y autorización de la transición, collector del worker y

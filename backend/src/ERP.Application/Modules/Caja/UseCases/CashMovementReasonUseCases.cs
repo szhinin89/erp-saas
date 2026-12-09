@@ -287,6 +287,7 @@ public sealed class ToggleCashMovementReasonHandler
 public sealed class SetCashMovementReasonAccountHandler(
     ICashMovementReasonRepository repo,
     IAccountRepository accounts,
+    IUnitOfWork uow,
     ICurrentTenant tenant,
     ICurrentCompany company,
     ICurrentUser user
@@ -297,11 +298,46 @@ public sealed class SetCashMovementReasonAccountHandler(
         CancellationToken ct
     )
     {
+        var ownsTransaction = !uow.HasActiveTransaction;
+        if (ownsTransaction)
+            await uow.BeginTransactionAsync(ct);
+        try
+        {
+            await accounts.AcquireChartLockAsync(company.CompanyId, ct);
+            var result = await HandleLockedAsync(cmd, ct);
+            if (ownsTransaction)
+            {
+                if (result.IsSuccess)
+                    await uow.CommitAsync(ct);
+                else
+                {
+                    await uow.RollbackAsync(CancellationToken.None);
+                    uow.ClearChangeTracker();
+                }
+            }
+            return result;
+        }
+        catch
+        {
+            if (ownsTransaction)
+            {
+                await uow.RollbackAsync(CancellationToken.None);
+                uow.ClearChangeTracker();
+            }
+            throw;
+        }
+    }
+
+    private async Task<Result<CashMovementReasonDto>> HandleLockedAsync(
+        SetCashMovementReasonAccountCommand cmd,
+        CancellationToken ct
+    )
+    {
         var reason = await repo.GetByIdAsync(tenant.TenantId, company.CompanyId, cmd.Id, ct);
         if (reason is null)
             return Result<CashMovementReasonDto>.NotFound("Motivo no encontrado.");
 
-        var account = await accounts.GetByIdAsync(tenant.TenantId, company.CompanyId, cmd.AccountingAccountId, ct);
+        var account = await accounts.GetByIdForValidationAsync(tenant.TenantId, company.CompanyId, cmd.AccountingAccountId, ct);
         if (account is not { IsActive: true, AllowsPosting: true })
             return Result<CashMovementReasonDto>.ValidationFailure(
                 "La cuenta contable seleccionada no existe, no pertenece a esta empresa, está inactiva o no admite movimientos."

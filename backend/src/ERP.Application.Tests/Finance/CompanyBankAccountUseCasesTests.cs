@@ -95,7 +95,7 @@ public sealed class CompanyBankAccountUseCasesTests
             .ReturnsAsync(ActiveBank());
         accounts
             .Setup(a =>
-                a.GetByIdAsync(
+                a.GetByIdForValidationAsync(
                     TenantId,
                     CompanyId,
                     AccountingAccountId,
@@ -120,6 +120,7 @@ public sealed class CompanyBankAccountUseCasesTests
             repo.Object,
             banks.Object,
             accounts.Object,
+            Mock.Of<IUnitOfWork>(),
             Tenant().Object,
             Company().Object,
             User().Object
@@ -158,6 +159,7 @@ public sealed class CompanyBankAccountUseCasesTests
             repo.Object,
             banks.Object,
             accounts.Object,
+            Mock.Of<IUnitOfWork>(),
             Tenant().Object,
             Company().Object,
             User().Object
@@ -193,6 +195,7 @@ public sealed class CompanyBankAccountUseCasesTests
             repo.Object,
             banks.Object,
             accounts.Object,
+            Mock.Of<IUnitOfWork>(),
             Tenant().Object,
             Company().Object,
             User().Object
@@ -221,7 +224,7 @@ public sealed class CompanyBankAccountUseCasesTests
             .ReturnsAsync(ActiveBank());
         accounts
             .Setup(a =>
-                a.GetByIdAsync(
+                a.GetByIdForValidationAsync(
                     TenantId,
                     CompanyId,
                     AccountingAccountId,
@@ -234,6 +237,7 @@ public sealed class CompanyBankAccountUseCasesTests
             repo.Object,
             banks.Object,
             accounts.Object,
+            Mock.Of<IUnitOfWork>(),
             Tenant().Object,
             Company().Object,
             User().Object
@@ -262,7 +266,7 @@ public sealed class CompanyBankAccountUseCasesTests
             .ReturnsAsync(ActiveBank());
         accounts
             .Setup(a =>
-                a.GetByIdAsync(
+                a.GetByIdForValidationAsync(
                     TenantId,
                     CompanyId,
                     AccountingAccountId,
@@ -287,6 +291,7 @@ public sealed class CompanyBankAccountUseCasesTests
             repo.Object,
             banks.Object,
             accounts.Object,
+            Mock.Of<IUnitOfWork>(),
             Tenant().Object,
             Company().Object,
             User().Object
@@ -321,7 +326,7 @@ public sealed class CompanyBankAccountUseCasesTests
         var newAccountingAccountId = Guid.NewGuid();
         accounts
             .Setup(a =>
-                a.GetByIdAsync(
+                a.GetByIdForValidationAsync(
                     TenantId,
                     CompanyId,
                     newAccountingAccountId,
@@ -333,6 +338,7 @@ public sealed class CompanyBankAccountUseCasesTests
         var handler = new UpdateCompanyBankAccountHandler(
             repo.Object,
             accounts.Object,
+            Mock.Of<IUnitOfWork>(),
             Tenant().Object,
             Company().Object,
             User().Object
@@ -363,6 +369,7 @@ public sealed class CompanyBankAccountUseCasesTests
         var handler = new UpdateCompanyBankAccountHandler(
             repo.Object,
             accounts.Object,
+            Mock.Of<IUnitOfWork>(),
             Tenant().Object,
             Company().Object,
             User().Object

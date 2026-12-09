@@ -136,6 +136,7 @@ public sealed class CreateCashRegisterBranchOwnershipTests
                 WarehouseRepo.Object,
                 CustomerRepo.Object,
                 AccountRepo.Object,
+                Mock.Of<IUnitOfWork>(),
                 Tenant.Object,
                 Company.Object,
                 User.Object

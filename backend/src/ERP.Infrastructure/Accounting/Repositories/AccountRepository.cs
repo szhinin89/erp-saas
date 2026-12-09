@@ -25,6 +25,13 @@ public sealed class AccountRepository : IAccountRepository
         CancellationToken ct = default
     ) => Scoped(tenantId, companyId).FirstOrDefaultAsync(x => x.Id == id, ct);
 
+    public Task<Account?> GetByIdForValidationAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid id,
+        CancellationToken ct = default
+    ) => Scoped(tenantId, companyId).AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct);
+
     public async Task<Account?> GetByIdForShareAsync(
         Guid tenantId,
         Guid companyId,

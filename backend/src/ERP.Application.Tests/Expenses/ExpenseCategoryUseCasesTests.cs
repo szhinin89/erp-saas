@@ -126,7 +126,7 @@ public sealed class ExpenseCategoryUseCasesTests
         {
             accounts
                 .Setup(a =>
-                    a.GetByIdAsync(TenantId, CompanyId, AccountId, It.IsAny<CancellationToken>())
+                    a.GetByIdForValidationAsync(TenantId, CompanyId, AccountId, It.IsAny<CancellationToken>())
                 )
                 .ReturnsAsync(account);
         }
@@ -141,6 +141,7 @@ public sealed class ExpenseCategoryUseCasesTests
         new(
             repo,
             accounts ?? AccountRepo().Object,
+            Mock.Of<IUnitOfWork>(),
             Tenant().Object,
             Company().Object,
             User().Object
@@ -309,7 +310,7 @@ public sealed class ExpenseCategoryUseCasesTests
         result.Value!.Level.Should().Be(ExpenseCategoryNodeLevel.Subcategory);
         result.Value.AccountingAccountId.Should().Be(AccountId);
         accounts.Verify(
-            a => a.GetByIdAsync(TenantId, CompanyId, AccountId, It.IsAny<CancellationToken>()),
+            a => a.GetByIdForValidationAsync(TenantId, CompanyId, AccountId, It.IsAny<CancellationToken>()),
             Times.Once
         );
         repo.Verify(r => r.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);

@@ -50,6 +50,7 @@ public sealed class ExpenseCategoryTaxFlagsPreservationTests : IClassFixture<Acc
     private static UpdateExpenseCategoryNodeHandler Handler(ManualBook b, ErpDbContext db) =>
         new(new ExpenseCategoryRepository(db, Mock.Of<ICurrentCompany>(c => c.CompanyId == b.CompanyId)),
             new AccountRepository(db),
+            new UnitOfWork(db),
             Mock.Of<ICurrentTenant>(t => t.TenantId == b.TenantId),
             Mock.Of<ICurrentCompany>(c => c.CompanyId == b.CompanyId),
             Mock.Of<ICurrentUser>(u => u.UserId == b.UserId));

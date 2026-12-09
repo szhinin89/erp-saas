@@ -70,6 +70,7 @@ public sealed class CreateCashRegisterHandler
     private readonly IWarehouseRepository _warehouseRepo;
     private readonly IBusinessPartnerRepository _customerRepo;
     private readonly IAccountRepository _accountRepo;
+    private readonly IUnitOfWork _uow;
     private readonly ICurrentTenant _t;
     private readonly ICurrentCompany _c;
     private readonly ICurrentUser _u;
@@ -81,6 +82,7 @@ public sealed class CreateCashRegisterHandler
         IWarehouseRepository warehouseRepo,
         IBusinessPartnerRepository customerRepo,
         IAccountRepository accountRepo,
+        IUnitOfWork uow,
         ICurrentTenant t,
         ICurrentCompany c,
         ICurrentUser u
@@ -92,12 +94,48 @@ public sealed class CreateCashRegisterHandler
         _warehouseRepo = warehouseRepo;
         _customerRepo = customerRepo;
         _accountRepo = accountRepo;
+        _uow = uow;
         _t = t;
         _c = c;
         _u = u;
     }
 
     public async Task<Result<CashRegisterDto>> Handle(
+        CreateCashRegisterCommand cmd,
+        CancellationToken ct
+    )
+    {
+        var ownsTransaction = !_uow.HasActiveTransaction;
+        if (ownsTransaction)
+            await _uow.BeginTransactionAsync(ct);
+        try
+        {
+            await _accountRepo.AcquireChartLockAsync(_c.CompanyId, ct);
+            var result = await HandleLockedAsync(cmd, ct);
+            if (ownsTransaction)
+            {
+                if (result.IsSuccess)
+                    await _uow.CommitAsync(ct);
+                else
+                {
+                    await _uow.RollbackAsync(CancellationToken.None);
+                    _uow.ClearChangeTracker();
+                }
+            }
+            return result;
+        }
+        catch
+        {
+            if (ownsTransaction)
+            {
+                await _uow.RollbackAsync(CancellationToken.None);
+                _uow.ClearChangeTracker();
+            }
+            throw;
+        }
+    }
+
+    private async Task<Result<CashRegisterDto>> HandleLockedAsync(
         CreateCashRegisterCommand cmd,
         CancellationToken ct
     )
@@ -161,7 +199,7 @@ public sealed class CreateCashRegisterHandler
 
         if (cmd.AccountingAccountId.HasValue)
         {
-            var account = await _accountRepo.GetByIdAsync(
+            var account = await _accountRepo.GetByIdForValidationAsync(
                 tid,
                 _c.CompanyId,
                 cmd.AccountingAccountId.Value,

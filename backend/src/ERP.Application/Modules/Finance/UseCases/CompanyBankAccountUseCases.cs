@@ -106,6 +106,7 @@ public sealed class CreateCompanyBankAccountHandler
     private readonly ICompanyBankAccountRepository _repo;
     private readonly IBankRepository _banks;
     private readonly IAccountRepository _accounts;
+    private readonly IUnitOfWork _uow;
     private readonly ICurrentTenant _t;
     private readonly ICurrentCompany _c;
     private readonly ICurrentUser _u;
@@ -114,6 +115,7 @@ public sealed class CreateCompanyBankAccountHandler
         ICompanyBankAccountRepository repo,
         IBankRepository banks,
         IAccountRepository accounts,
+        IUnitOfWork uow,
         ICurrentTenant t,
         ICurrentCompany c,
         ICurrentUser u
@@ -122,12 +124,48 @@ public sealed class CreateCompanyBankAccountHandler
         _repo = repo;
         _banks = banks;
         _accounts = accounts;
+        _uow = uow;
         _t = t;
         _c = c;
         _u = u;
     }
 
     public async Task<Result<CompanyBankAccountDto>> Handle(
+        CreateCompanyBankAccountCommand cmd,
+        CancellationToken ct
+    )
+    {
+        var ownsTransaction = !_uow.HasActiveTransaction;
+        if (ownsTransaction)
+            await _uow.BeginTransactionAsync(ct);
+        try
+        {
+            await _accounts.AcquireChartLockAsync(_c.CompanyId, ct);
+            var result = await HandleLockedAsync(cmd, ct);
+            if (ownsTransaction)
+            {
+                if (result.IsSuccess)
+                    await _uow.CommitAsync(ct);
+                else
+                {
+                    await _uow.RollbackAsync(CancellationToken.None);
+                    _uow.ClearChangeTracker();
+                }
+            }
+            return result;
+        }
+        catch
+        {
+            if (ownsTransaction)
+            {
+                await _uow.RollbackAsync(CancellationToken.None);
+                _uow.ClearChangeTracker();
+            }
+            throw;
+        }
+    }
+
+    private async Task<Result<CompanyBankAccountDto>> HandleLockedAsync(
         CreateCompanyBankAccountCommand cmd,
         CancellationToken ct
     )
@@ -143,7 +181,7 @@ public sealed class CreateCompanyBankAccountHandler
                 "El banco indicado está inactivo."
             );
 
-        var account = await _accounts.GetByIdAsync(tid, cid, cmd.AccountingAccountId, ct);
+        var account = await _accounts.GetByIdForValidationAsync(tid, cid, cmd.AccountingAccountId, ct);
         if (account is null)
             return Result<CompanyBankAccountDto>.NotFound(
                 "La cuenta contable indicada no existe o no pertenece a esta empresa."
@@ -197,6 +235,7 @@ public sealed class UpdateCompanyBankAccountHandler
 {
     private readonly ICompanyBankAccountRepository _repo;
     private readonly IAccountRepository _accounts;
+    private readonly IUnitOfWork _uow;
     private readonly ICurrentTenant _t;
     private readonly ICurrentCompany _c;
     private readonly ICurrentUser _u;
@@ -204,6 +243,7 @@ public sealed class UpdateCompanyBankAccountHandler
     public UpdateCompanyBankAccountHandler(
         ICompanyBankAccountRepository repo,
         IAccountRepository accounts,
+        IUnitOfWork uow,
         ICurrentTenant t,
         ICurrentCompany c,
         ICurrentUser u
@@ -211,12 +251,48 @@ public sealed class UpdateCompanyBankAccountHandler
     {
         _repo = repo;
         _accounts = accounts;
+        _uow = uow;
         _t = t;
         _c = c;
         _u = u;
     }
 
     public async Task<Result<CompanyBankAccountDto>> Handle(
+        UpdateCompanyBankAccountCommand cmd,
+        CancellationToken ct
+    )
+    {
+        var ownsTransaction = !_uow.HasActiveTransaction;
+        if (ownsTransaction)
+            await _uow.BeginTransactionAsync(ct);
+        try
+        {
+            await _accounts.AcquireChartLockAsync(_c.CompanyId, ct);
+            var result = await HandleLockedAsync(cmd, ct);
+            if (ownsTransaction)
+            {
+                if (result.IsSuccess)
+                    await _uow.CommitAsync(ct);
+                else
+                {
+                    await _uow.RollbackAsync(CancellationToken.None);
+                    _uow.ClearChangeTracker();
+                }
+            }
+            return result;
+        }
+        catch
+        {
+            if (ownsTransaction)
+            {
+                await _uow.RollbackAsync(CancellationToken.None);
+                _uow.ClearChangeTracker();
+            }
+            throw;
+        }
+    }
+
+    private async Task<Result<CompanyBankAccountDto>> HandleLockedAsync(
         UpdateCompanyBankAccountCommand cmd,
         CancellationToken ct
     )
@@ -228,7 +304,7 @@ public sealed class UpdateCompanyBankAccountHandler
         if (entity is null)
             return Result<CompanyBankAccountDto>.NotFound("Cuenta bancaria no encontrada.");
 
-        var account = await _accounts.GetByIdAsync(tid, cid, cmd.AccountingAccountId, ct);
+        var account = await _accounts.GetByIdForValidationAsync(tid, cid, cmd.AccountingAccountId, ct);
         if (account is null)
             return Result<CompanyBankAccountDto>.NotFound(
                 "La cuenta contable indicada no existe o no pertenece a esta empresa."
