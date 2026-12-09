@@ -15,6 +15,7 @@ using ERP.Infrastructure.Persistence.Repositories.Sales;
 using ERP.Infrastructure.Services;
 using ERP.Application.Common;
 using ERP.Application.Modules.Accounting.UseCases.Accounts;
+using ERP.Application.Modules.Accounting.UseCases.PostingRules;
 using ERP.Domain.Branches.Entities;
 using ERP.Domain.MasterData.Entities;
 using ERP.Domain.Modules.Accounting.Entities;
@@ -440,6 +441,206 @@ public sealed class AccountChartIntegrityPostgreSqlTests : IAsyncLifetime
         await db.SaveChangesAsync(); // A rejected command cannot leak the reassignment into a later save.
         await using (var verify = CreateContext(tenantId, companyId))
             (await verify.ExpenseCategoryNodes.SingleAsync(x => x.Id == owner.Subcategory)).AccountingAccountId.Should().Be(old.Id);
+    }
+
+    // ── Reglas de contabilización (ACCOUNTING-POSTING-RULE-LOCK-01) ─────
+
+    public static TheoryData<string> RuleOperations => new() { "CreateRule", "UpdateRule", "EnableRule" };
+
+    [Theory]
+    [MemberData(nameof(RuleOperations))]
+    public async Task Regla_y_restriccion_de_cuenta_se_serializan_en_ambos_ordenes(string operation)
+    {
+        foreach (var disable in new[] { true, false })
+        foreach (var ruleFirst in new[] { true, false })
+        {
+            var (tenantId, companyId) = await NewCompanyAsync();
+            var old = await AssignmentAccountAsync(tenantId, companyId, "6.1");
+            var target = await AssignmentAccountAsync(tenantId, companyId, "6");
+            var revenue = await AssignmentAccountAsync(tenantId, companyId, "4");
+            var ruleId = await RuleOwnerAsync(tenantId, companyId, operation, old.Id, target.Id, revenue.Id);
+            await using var firstDb = CreateContext(tenantId, companyId);
+            await using var firstTx = await firstDb.Database.BeginTransactionAsync();
+            await new AccountRepository(firstDb).AcquireChartLockAsync(companyId);
+            await using var secondDb = CreateContext(tenantId, companyId);
+
+            if (ruleFirst)
+            {
+                // El handler participa en la transacción ambiente y no libera el lock antes de su commit.
+                (await RuleAsync(operation, firstDb, tenantId, companyId, ruleId, target.Id, revenue.Id)).Should().BeTrue();
+                firstDb.Database.CurrentTransaction.Should().NotBeNull();
+                var waiting = RestrictAccountAsync(secondDb, tenantId, companyId, target.Id, disable);
+                await Task.Delay(BlockedProbe);
+                waiting.IsCompleted.Should().BeFalse("la regla retiene el lock hasta el commit ambiente");
+                await firstTx.CommitAsync();
+                (await waiting.WaitAsync(TimeSpan.FromSeconds(10))).Should().BeFalse("la regla activa confirmada bloquea la restricción");
+            }
+            else
+            {
+                await using var chartDb = CreateContext(tenantId, companyId);
+                var restriction = RestrictAccountAsync(chartDb, tenantId, companyId, target.Id, disable);
+                await Task.Delay(BlockedProbe);
+                restriction.IsCompleted.Should().BeFalse();
+                var rule = RuleAsync(operation, secondDb, tenantId, companyId, ruleId, target.Id, revenue.Id);
+                await Task.Delay(BlockedProbe);
+                rule.IsCompleted.Should().BeFalse("ninguna lectura de la regla o de cuentas evita el lock del plan");
+                await firstTx.CommitAsync();
+                (await restriction.WaitAsync(TimeSpan.FromSeconds(10))).Should().BeTrue();
+                (await rule.WaitAsync(TimeSpan.FromSeconds(10))).Should().BeFalse("la cuenta ya no es válida al revalidar bajo el lock");
+            }
+            await using var verify = CreateContext(tenantId, companyId);
+            var stored = await verify.Accounts.SingleAsync(a => a.Id == target.Id);
+            var references = await new AccountUsageReader(verify).GetConfigurationReferencesAsync(tenantId, companyId, target.Id, CancellationToken.None);
+            (references.Count > 0 && (!stored.IsActive || !stored.AllowsPosting)).Should().BeFalse();
+            references.Any(r => r.Family == AccountReferenceFamily.PostingRule).Should().Be(ruleFirst);
+        }
+    }
+
+    [Fact]
+    public async Task Desactivar_regla_espera_el_lock_y_reactivarla_revalida_la_cuenta()
+    {
+        var (tenantId, companyId) = await NewCompanyAsync();
+        var target = await AssignmentAccountAsync(tenantId, companyId, "6");
+        var revenue = await AssignmentAccountAsync(tenantId, companyId, "4");
+        var ruleId = await RuleOwnerAsync(tenantId, companyId, "UpdateRule", target.Id, target.Id, revenue.Id);
+
+        await using (var holder = CreateContext(tenantId, companyId))
+        await using (var holderTx = await holder.Database.BeginTransactionAsync())
+        {
+            await new AccountRepository(holder).AcquireChartLockAsync(companyId);
+            await using var db = CreateContext(tenantId, companyId);
+            var disabling = RuleAsync("DisableRule", db, tenantId, companyId, ruleId, target.Id, revenue.Id);
+            await Task.Delay(BlockedProbe);
+            disabling.IsCompleted.Should().BeFalse("desactivar la regla también espera el lock del plan");
+            await holderTx.CommitAsync();
+            (await disabling.WaitAsync(TimeSpan.FromSeconds(10))).Should().BeTrue();
+        }
+
+        // La regla inactiva no bloquea el Plan de Cuentas…
+        await using (var chart = CreateContext(tenantId, companyId))
+            (await RestrictAccountAsync(chart, tenantId, companyId, target.Id, disable: true)).Should().BeTrue();
+
+        // …y se revalida al reactivarla: la cuenta inactiva lo impide sin persistir cambios.
+        await using (var db = CreateContext(tenantId, companyId))
+        {
+            (await RuleAsync("EnableRule", db, tenantId, companyId, ruleId, target.Id, revenue.Id)).Should().BeFalse();
+            db.Database.CurrentTransaction.Should().BeNull();
+        }
+        await using var verify = CreateContext(tenantId, companyId);
+        (await verify.PostingRules.SingleAsync(r => r.Id == ruleId)).IsActive.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Rollback_ambiente_revierte_crear_editar_y_activar_reglas()
+    {
+        foreach (var operation in new[] { "CreateRule", "UpdateRule", "EnableRule" })
+        {
+            var (tenantId, companyId) = await NewCompanyAsync();
+            var old = await AssignmentAccountAsync(tenantId, companyId, "6.1");
+            var target = await AssignmentAccountAsync(tenantId, companyId, "6");
+            var revenue = await AssignmentAccountAsync(tenantId, companyId, "4");
+            var ruleId = await RuleOwnerAsync(tenantId, companyId, operation, old.Id, target.Id, revenue.Id);
+            await using var db = CreateContext(tenantId, companyId);
+            await using var tx = await db.Database.BeginTransactionAsync();
+            (await RuleAsync(operation, db, tenantId, companyId, ruleId, target.Id, revenue.Id)).Should().BeTrue(operation);
+            await tx.RollbackAsync();
+            (await ReadReferencesAsync(tenantId, companyId, target.Id)).Should().BeEmpty(operation);
+        }
+    }
+
+    [Fact]
+    public async Task Editar_regla_reemplaza_lineas_conserva_identidad_y_rollback_preserva_original()
+    {
+        var (tenantId, companyId) = await NewCompanyAsync();
+        var old = await AssignmentAccountAsync(tenantId, companyId, "6.1");
+        var target = await AssignmentAccountAsync(tenantId, companyId, "6");
+        var revenue = await AssignmentAccountAsync(tenantId, companyId, "4");
+        var ruleId = await RuleOwnerAsync(tenantId, companyId, "UpdateRule", old.Id, target.Id, revenue.Id);
+        var original = await StoredLinesAsync(tenantId, companyId, ruleId);
+
+        // Rollback ambiente: la configuración original queda intacta (mismas filas, mismas cuentas).
+        await using (var db = CreateContext(tenantId, companyId))
+        await using (var tx = await db.Database.BeginTransactionAsync())
+        {
+            (await RuleAsync("UpdateRule", db, tenantId, companyId, ruleId, target.Id, revenue.Id)).Should().BeTrue();
+            await tx.RollbackAsync();
+        }
+        (await StoredLinesAsync(tenantId, companyId, ruleId)).Should().Equal(original);
+
+        // Edición confirmada (transacción propia del handler).
+        await using (var db = CreateContext(tenantId, companyId))
+            (await RuleAsync("UpdateRule", db, tenantId, companyId, ruleId, target.Id, revenue.Id)).Should().BeTrue();
+
+        await using var verify = CreateContext(tenantId, companyId);
+        var rules = await verify.PostingRules.Where(r => r.SourceModule == "Sales" && r.FactType == "InvoiceIssued").ToListAsync();
+        rules.Should().ContainSingle().Which.Id.Should().Be(ruleId, "la identidad de la regla no cambia");
+        rules[0].IsActive.Should().BeTrue();
+        var stored = await StoredLinesAsync(tenantId, companyId, ruleId);
+        stored.Select(l => (l.AccountId, l.Nature, l.AmountKind)).Should().Equal(
+            (target.Id, AccountNature.Debit, PostingAmountKind.PendingBalance),
+            (revenue.Id, AccountNature.Credit, PostingAmountKind.Subtotal));
+        stored.Select(l => l.Id).Should().NotIntersectWith(original.Select(l => l.Id), "las líneas nuevas se insertan");
+        (await verify.PostingRuleLines.CountAsync(l => original.Select(o => o.Id).Contains(l.Id)))
+            .Should().Be(0, "las líneas anteriores se eliminan");
+        var accounts = await verify.Accounts.Where(a => stored.Select(l => l.AccountId).Contains(a.Id)).ToListAsync();
+        accounts.Should().HaveCount(2).And.OnlyContain(a => a.IsActive && a.AllowsPosting && a.CompanyId == companyId,
+            "no quedan referencias contables inválidas");
+        (await ReadReferencesAsync(tenantId, companyId, old.Id)).Should().BeEmpty();
+    }
+
+    private async Task<List<(Guid Id, Guid AccountId, AccountNature Nature, PostingAmountKind AmountKind)>> StoredLinesAsync(
+        Guid tenantId, Guid companyId, Guid ruleId)
+    {
+        await using var db = CreateContext(tenantId, companyId);
+        return (await db.PostingRuleLines.Where(l => l.PostingRuleId == ruleId).OrderBy(l => l.SortOrder).ToListAsync())
+            .Select(l => (l.Id, l.AccountId, l.Nature, l.AmountKind)).ToList();
+    }
+
+    /// <summary>
+    /// Prepara la regla Sales/InvoiceIssued según la operación: ninguna (crear), activa con la cuenta
+    /// anterior (editar) o inactiva ya apuntando a la cuenta objetivo (activar).
+    /// </summary>
+    private async Task<Guid> RuleOwnerAsync(Guid tenant, Guid company, string operation, Guid old, Guid target, Guid revenue)
+    {
+        if (operation == "CreateRule")
+            return Guid.Empty;
+        await using var db = CreateContext(tenant, company);
+        var rule = PostingRule.Create(tenant, company, "Sales", "InvoiceIssued", _userId);
+        rule.AddLine(operation == "EnableRule" ? target : old, AccountNature.Debit, PostingAmountKind.PendingBalance);
+        rule.AddLine(revenue, AccountNature.Credit, PostingAmountKind.Subtotal);
+        if (operation == "EnableRule")
+            rule.Disable(_userId);
+        db.PostingRules.Add(rule);
+        await db.SaveChangesAsync();
+        return rule.Id;
+    }
+
+    private async Task<bool> RuleAsync(string operation, ErpDbContext db, Guid tenantId, Guid companyId,
+        Guid ruleId, Guid accountId, Guid revenueId)
+    {
+        var repo = new PostingRuleRepository(db);
+        var accounts = new AccountRepository(db);
+        var uow = new UnitOfWork(db);
+        var tenant = new FixedCurrentTenant(tenantId);
+        var company = new FixedCurrentCompany(companyId);
+        var user = new FixedCurrentUser(_userId);
+        var ct = CancellationToken.None;
+        PostingRuleLineInput[] lines =
+        [
+            new(accountId, AccountNature.Debit, PostingAmountKind.PendingBalance),
+            new(revenueId, AccountNature.Credit, PostingAmountKind.Subtotal),
+        ];
+        return operation switch
+        {
+            "CreateRule" => (await new CreatePostingRuleHandler(repo, accounts, uow, tenant, company, user,
+                new PostgresDatabaseExceptionTranslator()).Handle(new("Sales", "InvoiceIssued", lines), ct)).IsSuccess,
+            "UpdateRule" => (await new UpdatePostingRuleHandler(repo, accounts, uow, tenant, company, user)
+                .Handle(new(ruleId, lines), ct)).IsSuccess,
+            "EnableRule" => (await new EnablePostingRuleHandler(repo, accounts, uow, tenant, company, user)
+                .Handle(new(ruleId), ct)).IsSuccess,
+            _ => (await new DisablePostingRuleHandler(repo, accounts, uow, tenant, company, user)
+                .Handle(new(ruleId), ct)).IsSuccess,
+        };
     }
 
     private async Task<bool> RestrictAccountAsync(ErpDbContext db, Guid tenant, Guid company, Guid account, bool disable)

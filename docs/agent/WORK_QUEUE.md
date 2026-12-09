@@ -113,9 +113,14 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
   propietario**, autorizada el 2026-12-09): nueve handlers de las seis familias protegidos con la
   transacción y lock oficial del plan, incluidas reasignaciones con propietario inactivo. No CLOSED;
   ACCOUNTING-CHART-INTEGRITY-01 permanece cerrado, sin reapertura. Brechas adicionales fuera del
-  alcance implementado: escrituras/activación de PostingRule sin lock y backfills sin exclusión
-  frente a otra instancia operativa. No se modifican seeds. Evidencia y resultados en [STATUS](../../STATUS.md).
+  alcance implementado: backfills sin exclusión frente a otra instancia operativa (riesgo pendiente
+  de validación previa al despliegue). No se modifican seeds. Evidencia y resultados en [STATUS](../../STATUS.md).
   Producción permanece NO-GO.
+- ACCOUNTING-POSTING-RULE-LOCK-01 (**IMPLEMENTACIÓN LOCAL VALIDADA; PENDING gate del
+  propietario**, autorizada el 2026-12-09): Create/Update/Enable/DisablePostingRuleHandler toman la
+  transacción y el lock oficial del plan. Incluye la corrección autorizada de
+  `PostingRuleLineConfiguration` (`ValueGeneratedNever`), que hacía fallar toda edición de regla en
+  PostgreSQL; sin migración. No CLOSED. Detalle en [STATUS](../../STATUS.md).
 - Redis de autorización, SEC-06 (PENDING): verificar que el Redis productivo cumple el contrato antes de desplegar;
   si no lo cumple, la API no arranca. [Riesgos](../../STATUS.md#riesgos-y-limitaciones-vigentes).
 - Despliegue Coolify y worker (PENDING): inspección, respaldo y autorización de la transición, collector del worker y

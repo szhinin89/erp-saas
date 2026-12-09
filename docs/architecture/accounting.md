@@ -120,8 +120,11 @@ opcionales y desvinculaciones permitidas, y retiene el lock hasta el commit o ro
 transacción propietaria. Si el handler abre la transacción, rechazos y excepciones hacen rollback
 y limpian su tracking; una transacción ambiente queda a cargo del caller.
 
-Límite pendiente fuera de estos nueve handlers: crear, editar y reactivar PostingRule valida las
-cuentas pero no adquiere el lock del plan. La cuenta de Resultado del ejercicio se identifica
+Crear, editar, activar y desactivar PostingRule aplican el mismo patrón: transacción propia o
+ambiente, lock del plan antes de leer la regla y las cuentas, cuentas consultadas sin tracking y
+la validación centralizada existente (forma del hecho, pertenencia, IsActive, AllowsPosting). Las
+reglas inactivas no bloquean el Plan de cuentas; su activación revalida sus cuentas bajo el lock.
+La cuenta de Resultado del ejercicio se identifica
 por el código fijo `3.1.03.001`, sin ruta de reasignación, y su referencia ya bloquea la baja o
 retirada de movimiento. El bootstrap de empresa nueva es atómico con su alta; los backfills de
 caja (comando explícito) y gastos (arranque fuera de Production) no comparten este lock ni aseguran

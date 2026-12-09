@@ -11,7 +11,7 @@ public sealed class PostingRuleLineConfiguration : IEntityTypeConfiguration<Post
         builder.ToTable("posting_rule_lines");
 
         builder.HasKey(x => x.Id);
-        builder.Property(x => x.Id).HasColumnName("id").IsRequired();
+        builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever().IsRequired();
         builder.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
         builder.Property(x => x.PostingRuleId).HasColumnName("posting_rule_id").IsRequired();
 

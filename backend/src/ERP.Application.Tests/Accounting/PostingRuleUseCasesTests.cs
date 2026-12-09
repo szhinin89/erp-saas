@@ -38,6 +38,7 @@ public sealed class PostingRuleUseCasesTests
     {
         public Mock<IPostingRuleRepository> PostingRules { get; } = new();
         public Mock<IAccountRepository> Accounts { get; } = new();
+        public Mock<IUnitOfWork> Uow { get; } = new();
         public Mock<ICurrentTenant> Tenant { get; } = new();
         public Mock<ICurrentCompany> Company { get; } = new();
         public Mock<ICurrentUser> User { get; } = new();
@@ -74,7 +75,7 @@ public sealed class PostingRuleUseCasesTests
         {
             Accounts
                 .Setup(r =>
-                    r.GetByIdAsync(TenantId, CompanyId, account.Id, It.IsAny<CancellationToken>())
+                    r.GetByIdForValidationAsync(TenantId, CompanyId, account.Id, It.IsAny<CancellationToken>())
                 )
                 .ReturnsAsync(account);
             _registeredAccounts.Add(account);
@@ -84,6 +85,7 @@ public sealed class PostingRuleUseCasesTests
             new(
                 PostingRules.Object,
                 Accounts.Object,
+                Uow.Object,
                 Tenant.Object,
                 Company.Object,
                 User.Object,
@@ -91,7 +93,7 @@ public sealed class PostingRuleUseCasesTests
             );
 
         public UpdatePostingRuleHandler BuildUpdateHandler() =>
-            new(PostingRules.Object, Accounts.Object, Tenant.Object, Company.Object, User.Object);
+            new(PostingRules.Object, Accounts.Object, Uow.Object, Tenant.Object, Company.Object, User.Object);
     }
 
     // ── Create ──────────────────────────────────────────────────────────────
@@ -381,6 +383,66 @@ public sealed class PostingRuleUseCasesTests
         var unsupported = await m.BuildCreateHandler()
             .Handle(new CreatePostingRuleCommand("Sales", "FreeText", [L(cash, AccountNature.Debit, PostingAmountKind.CashApplied), L(revenue, AccountNature.Credit, PostingAmountKind.Subtotal)]), CancellationToken.None);
         unsupported.IsSuccess.Should().BeFalse("solo claves del catálogo");
+    }
+
+    // ── Lock del plan (ACCOUNTING-POSTING-RULE-LOCK-01) ──────────────────────
+
+    [Fact]
+    public async Task Create_adquiere_el_lock_antes_de_leer_y_revierte_si_rechaza()
+    {
+        var m = new Mocks();
+        var calls = new List<string>();
+        m.Uow.Setup(u => u.BeginTransactionAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => calls.Add("begin")).Returns(Task.CompletedTask);
+        m.Accounts.Setup(a => a.AcquireChartLockAsync(CompanyId, It.IsAny<CancellationToken>()))
+            .Callback(() => calls.Add("lock")).Returns(Task.CompletedTask);
+        m.PostingRules.Setup(r => r.FindByKeyAsync(TenantId, CompanyId, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback(() => calls.Add("read")).ReturnsAsync((PostingRule?)null);
+
+        var result = await m.BuildCreateHandler().Handle(
+            new CreatePostingRuleCommand("Sales", "InvoiceIssued", []),
+            CancellationToken.None
+        );
+
+        result.IsSuccess.Should().BeFalse();
+        calls.Should().Equal("begin", "lock", "read");
+        m.Uow.Verify(u => u.RollbackAsync(It.IsAny<CancellationToken>()), Times.Once);
+        m.Uow.Verify(u => u.ClearChangeTracker(), Times.Once);
+        m.Uow.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Update_respeta_la_transaccion_ambiente_sin_confirmarla()
+    {
+        var debit = PostableAccount("1.1.03.001");
+        var credit = PostableAccount("4.1.01.001");
+        var rule = PostingRule.Create(TenantId, CompanyId, "Sales", "InvoiceIssued", CreatedBy);
+        rule.AddLine(debit.Id, AccountNature.Debit, PostingAmountKind.PendingBalance);
+        rule.AddLine(credit.Id, AccountNature.Credit, PostingAmountKind.Subtotal);
+        var m = new Mocks();
+        m.Uow.Setup(u => u.HasActiveTransaction).Returns(true);
+        m.PostingRules.Setup(r => r.GetByIdAsync(TenantId, CompanyId, rule.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(rule);
+        m.RegisterAccount(debit);
+        m.RegisterAccount(credit);
+
+        var result = await m.BuildUpdateHandler().Handle(
+            new UpdatePostingRuleCommand(
+                rule.Id,
+                [
+                    new(debit.Id, AccountNature.Debit, PostingAmountKind.PendingBalance),
+                    new(credit.Id, AccountNature.Credit, PostingAmountKind.Subtotal),
+                ]
+            ),
+            CancellationToken.None
+        );
+
+        result.IsSuccess.Should().BeTrue(result.Error);
+        m.Accounts.Verify(a => a.AcquireChartLockAsync(CompanyId, It.IsAny<CancellationToken>()), Times.Once);
+        m.Accounts.Verify(a => a.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+        m.Uow.Verify(u => u.BeginTransactionAsync(It.IsAny<CancellationToken>()), Times.Never);
+        m.Uow.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+        m.Uow.Verify(u => u.RollbackAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
     // ── Get (ACCOUNTING-POSTING-RULES-UI-12) ──────────────────────────────────

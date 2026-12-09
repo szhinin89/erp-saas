@@ -1,3 +1,35 @@
+## ACCOUNTING-POSTING-RULE-LOCK-01 - implementación local validada (2026-12-09)
+
+Autorizada sobre `main@31afd5fb4280c9d87fe1d16241b51056dc1c6790`. Create/Update/Enable/
+DisablePostingRuleHandler reutilizan el patrón de ACCOUNTING-CROSS-MODULE-ACCOUNT-LOCK-01:
+transacción propia o ambiente, `AcquireChartLockAsync` antes de leer, `GetByIdForValidationAsync`
+en la validación centralizada, rollback y limpieza del tracker si el handler abrió la transacción.
+Mensajes, conflictos, unicidad, permisos y contratos sin cambios; reglas inactivas siguen sin
+bloquear el plan y se revalidan al activarlas. No CLOSED. Sin staging, commit, push, merge ni
+despliegue. **Producción ERP V1 permanece NO-GO**.
+
+Evidencia local: aplicación **69/69 PASS** (PostingRuleUseCasesTests, AccountUseCasesTests,
+PostingAccountGuard), HTTP/DI **5/5 PASS** (InternalCapabilitiesHttpTests), arquitectura
+**173/173 PASS**, runner 0 infracciones nuevas, guardrail PowerShell PASS, `git diff --check` PASS.
+Defecto previo detectado en PostgreSQL real y corregido con ampliación puntual autorizada:
+`PostingRule.ReplaceLines` crea líneas con `Id = Guid.NewGuid()` y `PostingRuleLineConfiguration`
+no declaraba `ValueGeneratedNever()`; EF emitía UPDATE en lugar de INSERT (0 filas,
+`DbUpdateConcurrencyException`) y la edición de reglas fallaba. Se declara `ValueGeneratedNever()`
+solo en ese mapping. `dotnet ef migrations has-pending-model-changes`: sin cambios de modelo; sin
+migración ni cambio físico de esquema.
+
+PostgreSQL real (AccountChartIntegrityPostgreSqlTests + CustomerAdvancePostingPostgreSqlTests)
+**57/57 PASS**, sin omitidas (antes de la corrección 54/56; las 2 fallidas pasan tras ella):
+crear, editar y activar reglas frente a desactivación y retirada de AllowsPosting en ambos órdenes,
+desactivación bajo el lock, reactivación rechazada con cuenta inactiva, rollback ambiente, y
+edición verificada con contexto nuevo (líneas nuevas insertadas, anteriores eliminadas, identidad
+de la regla intacta, rollback que conserva la configuración original, sin referencias inválidas).
+Las suites aplicación, HTTP/DI y arquitectura no se repitieron tras la ampliación (sin dependencia nueva).
+
+Riesgo pendiente de validación previa al despliegue: los backfills de caja y gastos no comparten el
+lock del plan ni aseguran exclusión frente a otra instancia operativa. Sin cambios a seeds ni backfills.
+Clases de prueba existentes ampliadas; sin clases nuevas para el inventario CI.
+
 ## ACCOUNTING-CROSS-MODULE-ACCOUNT-LOCK-01 - implementación local (2026-12-09)
 
 Autorizada sobre `main@23ed31c1dc3894b9136e03a7b164fd0f26b12dea` (CI #1288 SUCCESS

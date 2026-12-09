@@ -113,6 +113,7 @@ public sealed class CreatePostingRuleHandler
 {
     private readonly IPostingRuleRepository _repo;
     private readonly IAccountRepository _accountRepo;
+    private readonly IUnitOfWork _uow;
     private readonly ICurrentTenant _t;
     private readonly ICurrentCompany _c;
     private readonly ICurrentUser _u;
@@ -121,6 +122,7 @@ public sealed class CreatePostingRuleHandler
     public CreatePostingRuleHandler(
         IPostingRuleRepository repo,
         IAccountRepository accountRepo,
+        IUnitOfWork uow,
         ICurrentTenant t,
         ICurrentCompany c,
         ICurrentUser u,
@@ -129,13 +131,17 @@ public sealed class CreatePostingRuleHandler
     {
         _repo = repo;
         _accountRepo = accountRepo;
+        _uow = uow;
         _t = t;
         _c = c;
         _u = u;
         _dbEx = dbEx;
     }
 
-    public async Task<Result<PostingRuleDto>> Handle(
+    public Task<Result<PostingRuleDto>> Handle(CreatePostingRuleCommand cmd, CancellationToken ct) =>
+        PostingRuleChartLock.RunAsync(_uow, _accountRepo, _c.CompanyId, () => HandleLockedAsync(cmd, ct), ct);
+
+    private async Task<Result<PostingRuleDto>> HandleLockedAsync(
         CreatePostingRuleCommand cmd,
         CancellationToken ct
     )
@@ -212,6 +218,7 @@ public sealed class UpdatePostingRuleHandler
 {
     private readonly IPostingRuleRepository _repo;
     private readonly IAccountRepository _accountRepo;
+    private readonly IUnitOfWork _uow;
     private readonly ICurrentTenant _t;
     private readonly ICurrentCompany _c;
     private readonly ICurrentUser _u;
@@ -219,6 +226,7 @@ public sealed class UpdatePostingRuleHandler
     public UpdatePostingRuleHandler(
         IPostingRuleRepository repo,
         IAccountRepository accountRepo,
+        IUnitOfWork uow,
         ICurrentTenant t,
         ICurrentCompany c,
         ICurrentUser u
@@ -226,12 +234,16 @@ public sealed class UpdatePostingRuleHandler
     {
         _repo = repo;
         _accountRepo = accountRepo;
+        _uow = uow;
         _t = t;
         _c = c;
         _u = u;
     }
 
-    public async Task<Result<PostingRuleDto>> Handle(
+    public Task<Result<PostingRuleDto>> Handle(UpdatePostingRuleCommand cmd, CancellationToken ct) =>
+        PostingRuleChartLock.RunAsync(_uow, _accountRepo, _c.CompanyId, () => HandleLockedAsync(cmd, ct), ct);
+
+    private async Task<Result<PostingRuleDto>> HandleLockedAsync(
         UpdatePostingRuleCommand cmd,
         CancellationToken ct
     )
@@ -295,7 +307,7 @@ file static class PostingRuleLinesValidation
 
         foreach (var accountId in lines.Select(l => l.AccountId).Distinct())
         {
-            var account = await accountRepo.GetByIdAsync(tenantId, companyId, accountId, ct);
+            var account = await accountRepo.GetByIdForValidationAsync(tenantId, companyId, accountId, ct);
             if (account is null)
                 return $"La cuenta '{accountId}' no existe en esta empresa.";
             if (!account.IsActive)
@@ -307,11 +319,60 @@ file static class PostingRuleLinesValidation
     }
 }
 
+/// <summary>
+/// ACCOUNTING-POSTING-RULE-LOCK-01 — Create/Update/Enable/Disable se serializan con el Plan de
+/// Cuentas de la Company mediante el mismo lock de <see cref="IAccountRepository.AcquireChartLockAsync"/>
+/// que usan las operaciones del plan y las asignaciones cross-module: se adquiere antes de cualquier
+/// lectura y se mantiene hasta commit/rollback. Respeta la transacción ambiente (no la confirma ni la
+/// revierte); si la abre él, revierte y limpia el tracker ante rechazo o excepción.
+/// </summary>
+file static class PostingRuleChartLock
+{
+    public static async Task<Result<PostingRuleDto>> RunAsync(
+        IUnitOfWork uow,
+        IAccountRepository accountRepo,
+        Guid companyId,
+        Func<Task<Result<PostingRuleDto>>> handle,
+        CancellationToken ct
+    )
+    {
+        var ownsTransaction = !uow.HasActiveTransaction;
+        if (ownsTransaction)
+            await uow.BeginTransactionAsync(ct);
+        try
+        {
+            await accountRepo.AcquireChartLockAsync(companyId, ct);
+            var result = await handle();
+            if (ownsTransaction)
+            {
+                if (result.IsSuccess)
+                    await uow.CommitAsync(ct);
+                else
+                {
+                    await uow.RollbackAsync(CancellationToken.None);
+                    uow.ClearChangeTracker();
+                }
+            }
+            return result;
+        }
+        catch
+        {
+            if (ownsTransaction)
+            {
+                await uow.RollbackAsync(CancellationToken.None);
+                uow.ClearChangeTracker();
+            }
+            throw;
+        }
+    }
+}
+
 public sealed class EnablePostingRuleHandler
     : IRequestHandler<EnablePostingRuleCommand, Result<PostingRuleDto>>
 {
     private readonly IPostingRuleRepository _repo;
     private readonly IAccountRepository _accountRepo;
+    private readonly IUnitOfWork _uow;
     private readonly ICurrentTenant _t;
     private readonly ICurrentCompany _c;
     private readonly ICurrentUser _u;
@@ -319,6 +380,7 @@ public sealed class EnablePostingRuleHandler
     public EnablePostingRuleHandler(
         IPostingRuleRepository repo,
         IAccountRepository accountRepo,
+        IUnitOfWork uow,
         ICurrentTenant t,
         ICurrentCompany c,
         ICurrentUser u
@@ -326,12 +388,16 @@ public sealed class EnablePostingRuleHandler
     {
         _repo = repo;
         _accountRepo = accountRepo;
+        _uow = uow;
         _t = t;
         _c = c;
         _u = u;
     }
 
-    public async Task<Result<PostingRuleDto>> Handle(
+    public Task<Result<PostingRuleDto>> Handle(EnablePostingRuleCommand cmd, CancellationToken ct) =>
+        PostingRuleChartLock.RunAsync(_uow, _accountRepo, _c.CompanyId, () => HandleLockedAsync(cmd, ct), ct);
+
+    private async Task<Result<PostingRuleDto>> HandleLockedAsync(
         EnablePostingRuleCommand cmd,
         CancellationToken ct
     )
@@ -377,6 +443,7 @@ public sealed class DisablePostingRuleHandler
 {
     private readonly IPostingRuleRepository _repo;
     private readonly IAccountRepository _accountRepo;
+    private readonly IUnitOfWork _uow;
     private readonly ICurrentTenant _t;
     private readonly ICurrentCompany _c;
     private readonly ICurrentUser _u;
@@ -384,6 +451,7 @@ public sealed class DisablePostingRuleHandler
     public DisablePostingRuleHandler(
         IPostingRuleRepository repo,
         IAccountRepository accountRepo,
+        IUnitOfWork uow,
         ICurrentTenant t,
         ICurrentCompany c,
         ICurrentUser u
@@ -391,12 +459,16 @@ public sealed class DisablePostingRuleHandler
     {
         _repo = repo;
         _accountRepo = accountRepo;
+        _uow = uow;
         _t = t;
         _c = c;
         _u = u;
     }
 
-    public async Task<Result<PostingRuleDto>> Handle(
+    public Task<Result<PostingRuleDto>> Handle(DisablePostingRuleCommand cmd, CancellationToken ct) =>
+        PostingRuleChartLock.RunAsync(_uow, _accountRepo, _c.CompanyId, () => HandleLockedAsync(cmd, ct), ct);
+
+    private async Task<Result<PostingRuleDto>> HandleLockedAsync(
         DisablePostingRuleCommand cmd,
         CancellationToken ct
     )
