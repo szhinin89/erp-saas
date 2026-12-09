@@ -1,17 +1,21 @@
-## ICE-CAPITALIZADO-TRAZABILIDAD-01 — implementado, gate pendiente (2026-12-08)
+## ICE-CAPITALIZADO-TRAZABILIDAD-01 — CLOSED técnico (2026-12-08)
 
-Decisión expresa del propietario: único campo nullable `AmountKind`, baseline GREENFIELD consolidada
-y excepción SQL puntual sobre la BD actual, ejecutable solo por el propietario; sin backfill.
-KEEP: cuentas, reglas, importes, orden/cardinalidad, precisión, partida doble, valoración,
-conciliación, idempotencia, reproceso, aislamiento e historia. Motor genérico y contratos aditivos.
-Focales del agente: dominio 35/35, Application 31/31, detalle frontend 19/19 PASS.
-PostgreSQL intentado: 2/2 fallan antes de iniciar por Docker no accesible/configurado;
-no acredita persistencia ni equivalencia. Guardrails y gate real del propietario pendientes.
-[Entrega, SQL y comandos](docs/evidence/ICE-CAPITALIZADO-TRAZABILIDAD-01.md).
-Ajuste puntual autorizado: prueba SQL autocontenida con todas sus verificaciones; SQL local temporal
-exclusivo del propietario, conservado y excluido del futuro commit. Sin pruebas, build ni guardrails
-en este ajuste; código funcional y baseline/Designer/snapshot intactos.
-Sin staging, commit, push ni CLOSED. Detenido para PASS/FAIL del propietario.
+Cierre documental expresamente autorizado por el propietario. Implementación:
+`7e8ac00b86987e31f29b0ae1bc025af1e9f5b9ce`; corrección UTF-8:
+`c2459cfa0612a0f0a0ad423ec5ea16cc56b2a33d`.
+Evidencia comunicada por el propietario: gate local **299/299 PASS**, revalidación PostgreSQL
+**1/1 PASS**, staged guardrails **PASS** y revisión independiente **conforme**.
+CI #1277 falló exclusivamente por DOC-anchor, corregido; **CI #1278 SUCCESS**:
+20 jobs aprobados, cero fallidos y publish omitido.
+`erp_zh_dev` actualizada mediante SQL autorizado: `amount_kind integer NULL` sin default,
+110 líneas históricas conservadas, cero reclasificadas e historial de migraciones intacto.
+Baseline inicial consolidada validada; SQL temporal exclusivo del propietario, excluido del commit;
+prueba SQL autocontenida. Los bloqueos y gates técnicos pendientes anteriores quedan conciliados
+por esta evidencia. KEEP: cuentas, reglas, importes, orden/cardinalidad, precisión, partida doble,
+valoración, conciliación, idempotencia, reproceso, aislamiento e historia.
+**Validación visual manual no acreditada**; el CLOSED es exclusivamente técnico y no acredita publish.
+[Detalle de evidencia](docs/evidence/ICE-CAPITALIZADO-TRAZABILIDAD-01.md).
+Este cierre solo modifica documentación, sin ejecutar pruebas, guardrails, staging, commit ni push.
 
 # Project Status
 

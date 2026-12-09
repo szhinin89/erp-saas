@@ -196,12 +196,14 @@ Detalle columnas: `ErpDbContextModelSnapshot.cs` o `\d table` en psql.
 Autorizado por el propietario: `journal_entry_lines.amount_kind integer NULL` se incorpora a la única
 baseline `20261101012214_InitialProductionBaseline`, Designer, snapshot y configuración EF.
 Una instalación nueva lo crea automáticamente, conservando todos los objetos raw SQL.
-Para la BD actual exclusivamente, el propietario dispone del SQL temporal local
-`scripts/sql/ICE-CAPITALIZADO-TRAZABILIDAD-01.sql`, excluido del futuro commit mediante `.gitignore`.
-No es un recurso versionado ni una dependencia de las pruebas: la prueba de equivalencia incorpora
-el mismo SQL y conserva sus verificaciones de estructura, datos e historial. El archivo local permanece
-disponible para uso exclusivo del propietario. Su ejecución utiliza una
-transacción con lock, verificación de baseline y tipo/nullabilidad/default, sin backfill, sin alterar datos
-ni `__EFMigrationsHistory`. El agente no lo ejecuta sobre esa BD. No crea upgrade-path general ni
-migraciones incrementales. Las filas anteriores quedan null. Gate PostgreSQL real pendiente; comandos
-y evidencia en [entrega focal](evidence/ICE-CAPITALIZADO-TRAZABILIDAD-01.md).
+El propietario confirma la actualización de `erp_zh_dev` mediante el SQL puntual autorizado:
+`amount_kind integer` nullable, sin default; 110 líneas históricas conservadas, cero reclasificadas
+e historial de migraciones intacto. Baseline inicial consolidada validada y revalidación PostgreSQL
+1/1 PASS. CLOSED técnico autorizado; evidencia completa en
+[entrega focal](evidence/ICE-CAPITALIZADO-TRAZABILIDAD-01.md).
+El archivo temporal local `scripts/sql/ICE-CAPITALIZADO-TRAZABILIDAD-01.sql` permanece disponible
+exclusivamente para el propietario y excluido del commit mediante `.gitignore`. No es un recurso
+versionado ni dependencia de las pruebas: la prueba incorpora SQL equivalente y conserva las
+verificaciones de estructura, datos e historial. La excepción no crea un upgrade-path general ni
+migraciones incrementales. Las instalaciones nuevas crean el campo desde la baseline sin SQL adicional.
+La validación visual manual no está acreditada.

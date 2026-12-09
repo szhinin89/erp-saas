@@ -1,6 +1,20 @@
-# ICE-CAPITALIZADO-TRAZABILIDAD-01 — entrega para gate
+# ICE-CAPITALIZADO-TRAZABILIDAD-01 — CLOSED técnico
 
-Autorización expresa 2026-12-08; implementado, pendiente PASS/FAIL del propietario. Sin CLOSED.
+Cierre documental autorizado por el propietario el 2026-12-08, con la siguiente evidencia comunicada:
+
+- Implementación: `7e8ac00b86987e31f29b0ae1bc025af1e9f5b9ce`.
+- Corrección UTF-8: `c2459cfa0612a0f0a0ad423ec5ea16cc56b2a33d`.
+- Gate local: 299/299 PASS; revalidación PostgreSQL: 1/1 PASS.
+- Staged guardrails PASS y revisión independiente conforme.
+- CI #1277 falló exclusivamente por DOC-anchor; corregido.
+- CI #1278 SUCCESS: 20 jobs aprobados, cero fallidos, publish omitido.
+- `erp_zh_dev` actualizada mediante SQL autorizado: `amount_kind integer` nullable sin default,
+  110 líneas históricas conservadas, cero reclasificadas e historial de migraciones intacto.
+- Baseline inicial consolidada validada. SQL temporal exclusivo del propietario, excluido del commit.
+
+Los gates técnicos pendientes anteriores quedan satisfechos por esta evidencia del propietario.
+**Validación visual manual no acreditada**. El CLOSED es técnico; no acredita publish ni validación visual.
+Este cierre solo actualiza documentación; no ejecuta pruebas, guardrails, staging, commit ni push.
 
 Limitación reproducida por inspección: `JournalFactory` resolvía `PostingRuleLine.AmountKind`,
 pero llamaba `AddLine` sin guardarlo; la entidad, tabla y proyecciones carecían del campo.
@@ -14,10 +28,11 @@ Ejecución del agente: dominio 35/35, Application (`JournalFactoryTests` y
 Dos focales PostgreSQL fallaron al construir Testcontainers por Docker no accesible/configurado;
 se repitió únicamente uno con logger normal para obtener la causa. No hubo conexión a la BD del propietario.
 Después se añadió el caso de aislamiento y se amplió la comparación estructural del test SQL;
-su ejecución queda pendiente junto al resto de PostgreSQL. No se ejecutaron build independiente,
+su validación técnica posterior queda acreditada por el gate del propietario indicado arriba.
+En aquella ejecución del agente no se ejecutaron build independiente,
 lint, suites completas ni guardrails generales.
 
-## Gate manual del propietario
+## Comandos del gate entregado al propietario (referencia histórica)
 
 Desde `C:\ProyectCursor\erp-saas`, con Docker disponible (PostgreSQL 16 desechable por Testcontainers):
 
@@ -40,7 +55,7 @@ extensiones, simula la ausencia del campo **solo en su contenedor**, aplica el S
 estructura, hash de las filas originales e historial de migraciones. Ignora el orden físico de columnas:
 `ADD COLUMN` coloca la nueva al final. No compara con la BD real del propietario ni acredita su contenido.
 
-El gate visual debe confirmar en detalle, Diario y Mayor el componente traducido, ausencia de
+La validación visual manual no está acreditada. Los criterios visuales entregados eran confirmar en detalle, Diario y Mayor el componente traducido, ausencia de
 componentes inventados en manuales/históricos, leyendas propias conservadas y navegación existente
 al origen. Contrastar compra con ICE, sin ICE e IRBPNR, venta y reverso con su original; verificar
 el tratamiento de costo congelado y Kardex en la compra antes de denominarlo capitalizado.
@@ -51,11 +66,11 @@ SQL transaccional temporal, exclusivo del propietario, disponible localmente en
 `scripts/sql/ICE-CAPITALIZADO-TRAZABILIDAD-01.sql`. Se conserva físicamente y queda excluido
 del futuro commit mediante `.gitignore`; no es un recurso versionado ni una dependencia de la prueba.
 La prueba incorpora el SQL equivalente y conserva todas sus verificaciones.
-No ejecutado sobre la BD del propietario. El propietario debe revisar el destino de su conexión
-habitual antes de ejecutarlo; el script comprueba la baseline y no modifica su historial.
+Ejecutado por el propietario sobre `erp_zh_dev`, con el resultado registrado en el cierre.
+El agente no ejecutó el SQL sobre esa BD. El script comprueba la baseline y no modifica su historial.
 No requiere SQL para instalaciones nuevas.
 
-Con la conexión habitual ya seleccionada por el propietario mediante las variables estándar de libpq:
+Comandos entregados para uso exclusivo del propietario (referencia histórica, no una instrucción de repetir la actualización):
 
 ```powershell
 psql -X -v ON_ERROR_STOP=1 -c 'SELECT current_database(), current_user, inet_server_addr(), inet_server_port();'
@@ -79,7 +94,7 @@ WHERE table_schema='public' AND table_name='journal_entry_lines' AND column_name
 El SQL es repetible si la columna ya cumple el contrato; no borra clasificaciones nuevas existentes.
 Ante error de baseline, contrato o timeout hace rollback (psql termina por ON_ERROR_STOP).
 La excepción puntual no crea una migración incremental ni un mecanismo general de actualización.
-Los guardrails sobre staging quedan exclusivamente para el propietario cuando decida hacer staging:
+Los staged guardrails fueron comunicados PASS por el propietario; comando de referencia:
 `powershell -ExecutionPolicy Bypass -File tools/architecture/check-staged-guardrails.ps1`.
 
 ## Archivos afectados
@@ -93,8 +108,9 @@ Los guardrails sobre staging quedan exclusivamente para el propietario cuando de
 - Documentación: STATUS, WORK_QUEUE, SSOT Accounting/Compras, DATABASE y esta entrega.
 - Artefacto local temporal, fuera del futuro commit: `scripts/sql/ICE-CAPITALIZADO-TRAZABILIDAD-01.sql`.
 
-Esperar PASS/FAIL del propietario; sin staging, commit, push, merge ni apertura de otra tarea.
+CLOSED técnico autorizado por el propietario. Retirada la entrada de WORK_QUEUE, sin abrir otra tarea.
 
 Ajuste puntual autorizado: SQL incorporado en la prueba, sin dependencia del archivo local.
 Código funcional, baseline, Designer y ModelSnapshot intactos en este ajuste.
-No se ejecutaron pruebas, build ni guardrails. Gate pendiente del propietario.
+En aquel ajuste no se ejecutaron pruebas, build ni guardrails. El gate posterior del propietario
+queda acreditado en el cierre técnico registrado arriba.
