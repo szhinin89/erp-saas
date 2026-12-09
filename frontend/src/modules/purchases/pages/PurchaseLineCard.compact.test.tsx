@@ -20,6 +20,7 @@ import {
   xmlIrbpnrLine,
 } from "./purchaseLineCard.fixture";
 import { promo } from "../utils/purchaseXmlBreakdown.fixture";
+import { withFakePreview } from "../test/fakePurchaseLinePreview";
 
 // PURCHASE-LINE-COMPACT-01 — cada dato en una sola ubicación visual, cada aviso una sola vez y
 // el detalle detrás del disclosure "Detalle" (ZH-DS-DISCLOSURE-01).
@@ -27,8 +28,9 @@ import { promo } from "../utils/purchaseXmlBreakdown.fixture";
 type Ctx = Parameters<typeof PurchaseLineCard>[0]["ctx"];
 
 function renderLine(line: PurchaseLineFormValues, readiness?: PurchaseLineReadiness, errors?: Ctx["errors"],
-  costDistributionLineIds = new Set<string>()) {
+  costDistributionLineIds = new Set<string>(), editing?: Ctx["editing"]) {
   const ctx = {
+    editing,
     fieldDisabled: false,
     errors,
     formWatch: { globalWarehouseId: "wh-1" },
@@ -50,15 +52,16 @@ function renderLine(line: PurchaseLineFormValues, readiness?: PurchaseLineReadin
     lines: [line],
     costDistributionLineIds,
   } as unknown as Ctx;
-  const utils = render(
+  const card = () => (
     <MemoryRouter>
       <I18nProvider>
         <PurchaseLineCard line={line} idx={line._key - 1} ctx={ctx} />
       </I18nProvider>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
+  const utils = render(card());
   fireEvent.click(screen.getByRole("button", { name: "Detalle" }));
-  return { ...utils, ctx };
+  return { ...utils, ctx, rerenderLine: () => utils.rerender(card()) };
 }
 
 const detailToggle = () => screen.getByRole("button", { name: "Detalle" });
@@ -67,6 +70,75 @@ const issuesTag = (container: HTMLElement) =>
 
 beforeEach(() => setPrecisionPolicyForTests(TEST_PRECISION_POLICY));
 afterEach(cleanup);
+
+describe("PurchaseLineCard — transporte XML distribuido", () => {
+  const source = () => withFakePreview({
+    ...manualLineWithoutCommercialData, _key: 1, lineId: "transport", quantity: 1, unitPrice: 10,
+    purchaseReceptionLineId: "xml-transport", xmlQuantity: 1, xmlUnitPrice: 10,
+    context: { ...xmlIceEditedLine.context!, participatesInInventory: false, pvp: 20 },
+  });
+  const invoice = (status = "Draft", sourceLineId: string | null = "transport") => ({
+    status, costDistributions: [{
+      id: "distribution", revision: 1, costType: "Freight", amount: 10, sourceLineId,
+      allocations: [{ lineId: "product", amount: 10 }],
+    }],
+  }) as Ctx["editing"];
+  const renderDistributed = (line = source(), editing = invoice()) =>
+    renderLine(line, undefined, undefined, new Set(["transport", "product"]), editing);
+
+  it("identifica el origen canónico y conserva editable, precio, impuestos y totales", () => {
+    const line = source();
+    const before = JSON.stringify(line);
+    const { ctx } = renderDistributed(line);
+    expect(screen.getByText("Costo distribuido a productos")).toBeTruthy();
+    expect(screen.queryByText("Margen")).toBeNull();
+    expect(screen.queryByText("50.00%")).toBeNull();
+    const input = screen.getByLabelText("Costo unitario de compra") as HTMLInputElement;
+    expect(Number(input.value)).toBe(10);
+    expect(input.disabled).toBe(false);
+    fireEvent.blur(input, { target: { value: "7" } });
+    expect(ctx.applyLineOperation).toHaveBeenCalledWith(1, { kind: "RegisteredUnitCost", value: 7 });
+    expect(JSON.stringify(line)).toBe(before);
+  });
+
+  it("conserva la rentabilidad del destino Product", () => {
+    renderDistributed(withFakePreview({
+      ...source(), lineId: "product", description: "Producto", unitPrice: 100, freightAllocated: 10,
+      context: { ...xmlIceEditedLine.context!, participatesInInventory: true, pvp: 200 },
+    }));
+    expect(screen.queryByText("Costo distribuido a productos")).toBeNull();
+    expect(screen.getByText("Margen")).toBeTruthy();
+    expect(screen.getByText("45.00%")).toBeTruthy();
+  });
+
+  it("restablece el margen al retirar la distribución sin remontar la tarjeta", () => {
+    const { ctx, rerenderLine } = renderDistributed();
+    expect(screen.getByText("Costo distribuido a productos")).toBeTruthy();
+    ctx.editing = { ...ctx.editing!, costDistributions: [] };
+    ctx.costDistributionLineIds = new Set();
+    rerenderLine();
+    expect(screen.queryByText("Costo distribuido a productos")).toBeNull();
+    expect(screen.getByText("50.00%")).toBeTruthy();
+  });
+
+  it("conserva un Service ordinario aunque sea destino de un costo externo", () => {
+    const external = invoice("Draft", null)!;
+    external.costDistributions![0].allocations = [{ lineId: "transport", amount: 10 }];
+    renderDistributed(source(), external);
+    expect(screen.queryByText("Costo distribuido a productos")).toBeNull();
+    expect(screen.getByText("50.00%")).toBeTruthy();
+  });
+
+  it.each(["Confirmed", "Cancelled"])("conserva el costo y margen históricos en %s", status => {
+    renderDistributed({ ...source(), _historical: {
+      quantityInBaseUom: "1", purchaseUnitCost: 0, landedUnitCost: 0, totalLineCost: 0,
+    } }, invoice(status));
+    expect(screen.queryByText("Costo distribuido a productos")).toBeNull();
+    expect(screen.getByText("100.00%")).toBeTruthy();
+    expect(Number((screen.getByLabelText("Costo unitario de compra") as HTMLInputElement).value)).toBe(0);
+    expect(screen.getByText(/Registro original:/).textContent).toContain("0.00");
+  });
+});
 
 describe("PurchaseLineCard — layout compacto", () => {
   it("OV-OBS-10 shows server purchase cost with unit-cost presentation precision", () => {

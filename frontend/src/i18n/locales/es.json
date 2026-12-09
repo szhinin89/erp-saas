@@ -4206,6 +4206,7 @@
   "purchases.lines.quantity": "Cantidad",
   "purchases.lines.marginShort": "Margen",
   "purchases.lines.marginNoSalePrice": "Sin PVP",
+  "purchases.lines.costDistributedToProducts": "Costo distribuido a productos",
   "purchases.lines.netTotal": "Total neto",
   "purchases.lines.quantityToRegister": "Cantidad a registrar",
   "purchases.lines.unitCostToRegister": "Costo unitario de compra",

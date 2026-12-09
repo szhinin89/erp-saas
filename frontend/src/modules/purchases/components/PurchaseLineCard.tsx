@@ -91,6 +91,8 @@ export function PurchaseLineCard({
   // Origen o destino de una distribución de costos: no se elimina ni se desglosa (todo su grupo XML).
   const inCostDistribution = (line: PurchaseLineDraft) => !!line.lineId && ctx.costDistributionLineIds.has(line.lineId);
   const distributionLocked = inCostDistribution(l);
+  const isDistributedTransportSource = ctx.editing?.status === "Draft" && !l._historical && !!l.lineId
+    && !!ctx.editing.costDistributions?.some(distribution => distribution.sourceLineId === l.lineId);
   const breakdownLocked = ctx.lines.some(x => x.purchaseReceptionLineId === l.purchaseReceptionLineId && inCostDistribution(x));
   const distributionLockReason = t("purchases.distributeCost.lineLocked",
     "La línea participa en una distribución de costos. Edite o retire la distribución antes de eliminarla o desglosarla.");
@@ -426,14 +428,18 @@ export function PurchaseLineCard({
               </div>
             </div>
             <div className="pdl-line__metric">
-              <ZHFieldLabel size="sm">
+              {!isDistributedTransportSource && <ZHFieldLabel size="sm">
                 {t("purchases.lines.marginShort", "Margen")}
-              </ZHFieldLabel>
-              <Badge
+              </ZHFieldLabel>}
+              {isDistributedTransportSource ? (
+                <ZHDataValue variant="muted">
+                  {t("purchases.lines.costDistributedToProducts", "Costo distribuido a productos")}
+                </ZHDataValue>
+              ) : <Badge
                 variant={MARGIN_BADGE_VARIANT[vm.commercial.profitability.marginState]}
                 size="md"
                 label={marginBadgeLabel(vm.commercial.profitability, t)}
-              />
+              />}
             </div>
         </div>
       </div>

@@ -147,6 +147,12 @@ El DS es la fuente unica de presentacion, apertura, accesibilidad, posicionamien
 
 ### Rentabilidad de línea
 
+- En Draft, la línea cuyo `lineId` coincide con `sourceLineId` de una distribución canónica
+  existente muestra «Costo distribuido a productos» en lugar del margen. No se deduce por la
+  descripción ni por ser Service. Al retirar la distribución reaparece el margen ordinario;
+  los destinos conservan su rentabilidad. El campo editable y la vista previa backend mantienen
+  su semántica de costo de compra; esta presentación no cambia precios, impuestos ni totales.
+  Confirmed y Cancelled conservan su presentación histórica.
 - En Draft la fuente de cantidad y costo es la vista previa oficial vigente. En Confirmed y
   Cancelled la presentación usa la cantidad base y los costos persistidos `LandedUnitCost` y
   `TotalLineCost`, incluido el costo histórico cero, sin solicitar preview ni volver a capitalizar
@@ -419,8 +425,10 @@ manuales sin ítem, los costos externos destinados a servicios y los impuestos n
 de líneas sin entrada se rechazan cuando generan diferencia. Distribuir la base de un servicio
 no distribuye automáticamente su ICE/IRBPNR. Una factura mixta que requiere contabilizar gasto
 del período no está soportada por esta confirmación; no se divide ni se redistribuye de oficio.
-La ampliación contable y la vista previa del origen distribuido de
-`PURCHASES-SERVICE-LINES-POSTING-DEBT` siguen pendientes, fuera de esta prevención.
+La ampliación contable y la diferencia de la vista previa backend del origen distribuido de
+`PURCHASES-SERVICE-LINES-POSTING-DEBT` siguen pendientes, fuera de esta prevención. La
+presentación de su rentabilidad en Draft se trata en [Rentabilidad de línea](#rentabilidad-de-línea);
+no cambia el contrato ni el cálculo de esa vista previa y no cierra la deuda.
 
 - **Bloquean la confirmación:**
   - Estado distinto de Draft, o compra sin líneas.

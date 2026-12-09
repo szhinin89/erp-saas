@@ -4137,6 +4137,7 @@
   "purchases.lines.quantity": "Quantity",
   "purchases.lines.marginShort": "Margin",
   "purchases.lines.marginNoSalePrice": "No sale price",
+  "purchases.lines.costDistributedToProducts": "Cost distributed to products",
   "purchases.lines.netTotal": "Net total",
   "purchases.lines.quantityToRegister": "Quantity to record",
   "purchases.lines.unitCostToRegister": "Purchase unit cost",
