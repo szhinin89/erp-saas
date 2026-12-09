@@ -150,6 +150,10 @@ public sealed class RideDependencyInjectionTests
             IRideContentHasher,
             ERP.Application.Modules.Ride.Services.RideContentHasher
         >();
+        services.AddScoped<
+            ERP.Domain.Modules.SriCatalogs.Interfaces.ISriCatalogLookupRepository,
+            ERP.Infrastructure.Persistence.Repositories.SriCatalogs.SriCatalogLookupRepository
+        >();
         services.AddScoped<ERP.Application.Modules.Ride.Services.RidePipeline>();
         services.AddScoped<
             IRideDocumentService,
