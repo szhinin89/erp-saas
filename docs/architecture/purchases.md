@@ -564,8 +564,8 @@ Domain/Application (filtro Items/Inventory/Purchases, 2026-10-19): 354/354 y 551
 
 ### Trazabilidad del componente contable
 
-Las nuevas l?neas fijas del asiento conservan su componente nullable seg?n
-[Contabilidad](accounting.md#componente-monetario-por-l?nea-ice-capitalizado-trazabilidad-01).
+Las nuevas líneas fijas del asiento conservan su componente nullable según
+[Contabilidad](accounting.md#componente-monetario-por-línea-ice-capitalizado-trazabilidad-01).
 El tratamiento capitalizado se verifica contra `NonRecoverableTaxesCapitalized`, el detalle/impuesto
-original y su Kardex; `TaxIce` aislado no acredita capitalizaci?n. No cambia valoraci?n, reglas,
-conciliaci?n ni documentos hist?ricos; no se reconstruyen clasificaciones ausentes.
+original y su Kardex; `TaxIce` aislado no acredita capitalización. No cambia valoración, reglas,
+conciliación ni documentos históricos; no se reconstruyen clasificaciones ausentes.

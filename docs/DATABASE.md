@@ -191,17 +191,17 @@ Ver [`docs/archive/SAAS-COMMERCIAL.md`](./archive/SAAS-COMMERCIAL.md): `commerci
 
 Detalle columnas: `ErpDbContextModelSnapshot.cs` o `\d table` en psql.
 
-## Excepci?n puntual ICE-CAPITALIZADO-TRAZABILIDAD-01 (2026-12-08)
+## Excepción puntual ICE-CAPITALIZADO-TRAZABILIDAD-01 (2026-12-08)
 
-Autorizado por el propietario: `journal_entry_lines.amount_kind integer NULL` se incorpora a la ?nica
-baseline `20261101012214_InitialProductionBaseline`, Designer, snapshot y configuraci?n EF.
-Una instalaci?n nueva lo crea autom?ticamente, conservando todos los objetos raw SQL.
+Autorizado por el propietario: `journal_entry_lines.amount_kind integer NULL` se incorpora a la única
+baseline `20261101012214_InitialProductionBaseline`, Designer, snapshot y configuración EF.
+Una instalación nueva lo crea automáticamente, conservando todos los objetos raw SQL.
 Para la BD actual exclusivamente, el propietario dispone del SQL temporal local
 `scripts/sql/ICE-CAPITALIZADO-TRAZABILIDAD-01.sql`, excluido del futuro commit mediante `.gitignore`.
 No es un recurso versionado ni una dependencia de las pruebas: la prueba de equivalencia incorpora
 el mismo SQL y conserva sus verificaciones de estructura, datos e historial. El archivo local permanece
-disponible para uso exclusivo del propietario. Su ejecucion utiliza una
-transacci?n con lock, verificaci?n de baseline y tipo/nullabilidad/default, sin backfill, sin alterar datos
+disponible para uso exclusivo del propietario. Su ejecución utiliza una
+transacción con lock, verificación de baseline y tipo/nullabilidad/default, sin backfill, sin alterar datos
 ni `__EFMigrationsHistory`. El agente no lo ejecuta sobre esa BD. No crea upgrade-path general ni
 migraciones incrementales. Las filas anteriores quedan null. Gate PostgreSQL real pendiente; comandos
 y evidencia en [entrega focal](evidence/ICE-CAPITALIZADO-TRAZABILIDAD-01.md).

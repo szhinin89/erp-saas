@@ -46,7 +46,7 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
   conjunto reutilizando el motor financiero existente. La distribución automática entre cuotas
   («Sin cuota específica») funciona y no es defecto. Evidencia OV-10 en [STATUS](../../STATUS.md).
 - ICE-CAPITALIZADO-TRAZABILIDAD-01 (IMPLEMENTADO, gate PASS/FAIL del propietario pendiente;
-  autorizaci?n expresa 2026-12-08): componente nullable por l?nea, contratos de lectura y baseline
+  autorización expresa 2026-12-08): componente nullable por línea, contratos de lectura y baseline
   consolidada. SQL temporal local exclusivo del propietario, conservado y excluido del futuro commit;
   prueba SQL autocontenida, verificaciones intactas. Ajuste sin pruebas/build/guardrails.
   SQL no ejecutado sobre BD del propietario; sin backfill.
