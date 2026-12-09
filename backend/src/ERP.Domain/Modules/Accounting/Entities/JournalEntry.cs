@@ -136,7 +136,7 @@ public sealed class JournalEntry : AuditableEntity, ITenantScopedEntity, ICompan
     /// no de una línea individual (verificar tras agregar una sola línea siempre fallaría). Ver
     /// <see cref="EnsureBalanced"/> para el invariante de agregado.
     /// </summary>
-    public void AddLine(Guid accountId, string? description, decimal debit, decimal credit)
+    public void AddLine(Guid accountId, string? description, decimal debit, decimal credit, PostingAmountKind? amountKind = null)
     {
         EnsureDraft();
         var line = JournalEntryLine.Create(
@@ -146,7 +146,8 @@ public sealed class JournalEntry : AuditableEntity, ITenantScopedEntity, ICompan
             description,
             debit,
             credit,
-            (short)_lines.Count
+            (short)_lines.Count,
+            amountKind
         );
         _lines.Add(line);
     }
@@ -347,7 +348,7 @@ public sealed class JournalEntry : AuditableEntity, ITenantScopedEntity, ICompan
             Truncate($"Reverso del asiento N° {EntryNumber} — {reason.Trim()}", DescriptionMaxLength), reversedBy);
         foreach (var line in _lines.OrderBy(l => l.SortOrder))
             reversal._lines.Add(JournalEntryLine.Create(reversal.Id, TenantId, line.AccountId,
-                line.Description, line.Credit, line.Debit, line.SortOrder));
+                line.Description, line.Credit, line.Debit, line.SortOrder, line.AmountKind));
         reversal.Post(reversedBy, reverseEntryNumber);
         reversal.OriginalJournalEntryId = Id;
         reversal.ReverseReason = reason.Trim();

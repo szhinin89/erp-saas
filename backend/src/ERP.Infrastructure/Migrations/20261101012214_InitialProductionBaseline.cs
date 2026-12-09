@@ -3068,6 +3068,7 @@ namespace ERP.Infrastructure.Migrations
                     journal_entry_id = table.Column<Guid>(type: "uuid", nullable: false),
                     account_id = table.Column<Guid>(type: "uuid", nullable: false),
                     description = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    amount_kind = table.Column<int>(type: "integer", nullable: true),
                     debit = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
                     credit = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
                     sort_order = table.Column<short>(type: "smallint", nullable: false)

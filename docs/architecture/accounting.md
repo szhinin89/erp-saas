@@ -9,6 +9,24 @@ documentos de avance solo resumen estado.
 
 El sistema está en preproducción. No existe compatibilidad con políticas contables anteriores.
 
+## Componente monetario por l?nea (ICE-CAPITALIZADO-TRAZABILIDAD-01)
+
+`JournalEntryLine.AmountKind` es `PostingAmountKind?`, persistido en `amount_kind integer NULL`.
+Cada l?nea autom?tica fija conserva el componente real de `PostingRuleLine`; el motor sigue gen?rico.
+Las l?neas manuales, hist?ricas y asignaciones din?micas sin clasificaci?n expl?cita quedan null.
+El reverso copia el componente original, sin reinterpretarlo. No hay backfill ni inferencia por cuenta,
+importe o texto. Detalle, Libro Diario y Libro Mayor exponen `amountKind` nullable como nombre del enum;
+el Mayor incluye adem?s `sourceEventType`. La UI usa las etiquetas i18n existentes y conserva las
+leyendas de negocio. No cambia el contenido persistido de las descripciones.
+
+`TaxIce` solo acredita el componente ICE: no significa por s? mismo ?capitalizado?. La comprobaci?n
+exige el hecho original `Purchases/InvoiceReceived` (en reversos, seguir `OriginalJournalEntryId`)
+y el tratamiento verificable de la compra: factura ? detalles/impuestos ?
+`NonRecoverableTaxesCapitalized` del costo congelado ? movimiento Kardex de origen. Se reutilizan
+esas referencias existentes y la navegaci?n del asiento al documento. Ventas y reversos conservan
+su identidad; no se clasifican por usar la misma cuenta. Los hist?ricos null no permiten reconstruir
+componentes. La deuda de servicios de Compras permanece independiente.
+
 ## Estado real de implementación
 
 | Clasificación | Implementado |

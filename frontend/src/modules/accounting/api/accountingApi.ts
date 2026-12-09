@@ -59,6 +59,7 @@ export interface JournalEntryListItemDto {
 }
 
 export interface JournalEntryLineDto {
+  amountKind?: string | null;
   id: string;
   accountId: string;
   accountCode: string;
@@ -172,6 +173,7 @@ export interface PostingRuleLinePayload {
 // ── DTOs (espejo exacto de GeneralJournal/GeneralLedger/TrialBalance en ERP.Application — ACCOUNTING-REPORTS-09) ──
 
 export interface GeneralJournalLineDto {
+  amountKind?: string | null;
   journalEntryId: string;
   entryNumber: number | null;
   entryDate: string;
@@ -212,6 +214,8 @@ export interface GetGeneralJournalReportResponse {
 }
 
 export interface GeneralLedgerMovementDto {
+  sourceEventType?: string | null;
+  amountKind?: string | null;
   journalEntryId: string;
   entryNumber: number | null;
   entryDate: string;

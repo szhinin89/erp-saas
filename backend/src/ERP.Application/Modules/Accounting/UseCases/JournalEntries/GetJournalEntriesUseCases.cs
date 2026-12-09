@@ -378,7 +378,8 @@ file static class Map
                     l.Debit,
                     l.Credit,
                     l.SortOrder,
-                    displayDescription
+                    displayDescription,
+                    l.AmountKind?.ToString()
                 );
             })
             .ToList();

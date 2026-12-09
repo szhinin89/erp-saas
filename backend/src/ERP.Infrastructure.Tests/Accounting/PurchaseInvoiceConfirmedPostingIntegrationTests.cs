@@ -701,6 +701,10 @@ public sealed class PurchaseInvoiceConfirmedPostingIntegrationTests : IAsyncLife
         entry.Should().NotBeNull();
         entry!.Status.Should().Be(ERP.Domain.Modules.Accounting.Enums.JournalEntryStatus.Posted);
         entry.Lines.Should().HaveCount(5, "Subtotal + TaxVat + TaxIce + TaxIrbpnr + GrandTotal");
+        entry.SourceModule.Should().Be("Purchases");
+        entry.SourceEventType.Should().Be("InvoiceReceived");
+        entry.Lines.Single(l => l.AmountKind == PostingAmountKind.TaxIce).Debit.Should().Be(10m);
+        entry.Lines.Single(l => l.AmountKind == PostingAmountKind.TaxIrbpnr).Debit.Should().Be(0.30m);
         var totalDebit = entry.Lines.Sum(l => l.Debit);
         var totalCredit = entry.Lines.Sum(l => l.Credit);
         totalDebit

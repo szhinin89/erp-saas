@@ -3658,6 +3658,10 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("account_id");
 
+                    b.Property<int?>("AmountKind")
+                        .HasColumnType("integer")
+                        .HasColumnName("amount_kind");
+
                     b.Property<decimal>("Credit")
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("credit");

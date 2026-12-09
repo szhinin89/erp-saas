@@ -1,3 +1,18 @@
+## ICE-CAPITALIZADO-TRAZABILIDAD-01 ? implementado, gate pendiente (2026-12-08)
+
+Decisi?n expresa del propietario: ?nico campo nullable `AmountKind`, baseline GREENFIELD consolidada
+y excepci?n SQL puntual sobre la BD actual, ejecutable solo por el propietario; sin backfill.
+KEEP: cuentas, reglas, importes, orden/cardinalidad, precisi?n, partida doble, valoraci?n,
+conciliaci?n, idempotencia, reproceso, aislamiento e historia. Motor gen?rico y contratos aditivos.
+Focales del agente: dominio 35/35, Application 31/31, detalle frontend 19/19 PASS.
+PostgreSQL intentado: 2/2 fallan antes de iniciar por Docker no accesible/configurado;
+no acredita persistencia ni equivalencia. Guardrails y gate real del propietario pendientes.
+[Entrega, SQL y comandos](docs/evidence/ICE-CAPITALIZADO-TRAZABILIDAD-01.md).
+Ajuste puntual autorizado: prueba SQL autocontenida con todas sus verificaciones; SQL local temporal
+exclusivo del propietario, conservado y excluido del futuro commit. Sin pruebas, build ni guardrails
+en este ajuste; codigo funcional y baseline/Designer/snapshot intactos.
+Sin staging, commit, push ni CLOSED. Detenido para PASS/FAIL del propietario.
+
 # Project Status
 
 ## SALES-COST-SNAPSHOT-CLARITY-01 — CLOSED; publicado y validado por CI #1275 (2026-12-08)

@@ -45,13 +45,13 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
   pero el formulario de cobro solo permite una factura por cobro. Incorporar una interfaz de cobro
   conjunto reutilizando el motor financiero existente. La distribución automática entre cuotas
   («Sin cuota específica») funciona y no es defecto. Evidencia OV-10 en [STATUS](../../STATUS.md).
-- ICE-CAPITALIZADO-TRAZABILIDAD (PENDING independiente, registrado 2026-12-07; sin implementación
-  autorizada): revisar la trazabilidad descriptiva y estructurada del ICE capitalizado en los
-  movimientos contables, desde documento/línea e impuesto origen hasta importe y movimiento
-  de Inventario. No equivale a un descuadre: OV-04 aprobado, Kardex = mayor 72.59. No reabre
-  Compras ni autoriza alterar fórmulas, datos históricos o asientos Posted. Relación con
-  [ADR-054](../decisions/ADR-054-purchase-non-recoverable-taxes-inventory-cost.md) y continuación
-  OV-05–12 en [STATUS](../../STATUS.md).
+- ICE-CAPITALIZADO-TRAZABILIDAD-01 (IMPLEMENTADO, gate PASS/FAIL del propietario pendiente;
+  autorizaci?n expresa 2026-12-08): componente nullable por l?nea, contratos de lectura y baseline
+  consolidada. SQL temporal local exclusivo del propietario, conservado y excluido del futuro commit;
+  prueba SQL autocontenida, verificaciones intactas. Ajuste sin pruebas/build/guardrails.
+  SQL no ejecutado sobre BD del propietario; sin backfill.
+  Dominio 35, Application 31 y frontend 19 PASS; PostgreSQL bloqueado por Docker, guardrails pendientes.
+  [Entrega y comandos](../evidence/ICE-CAPITALIZADO-TRAZABILIDAD-01.md). Sin CLOSED.
 
 - PURCHASES-SERVICE-LINES-POSTING-DEBT (DEBT, pendiente obligatorio para la conciliación integral de Compras V1
   antes de producción; ampliación contable sin autorización de implementación): relacionada con la prevención

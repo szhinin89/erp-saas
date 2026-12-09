@@ -18,6 +18,7 @@ import { useI18n } from "../../../../i18n/i18n";
 import {
   accountNatureLabel,
   accountTypeLabel,
+  amountKindLabel,
   friendlyDescription,
   sourceModuleLabel,
 } from "../../labels/accountingLabels";
@@ -254,7 +255,7 @@ export function GeneralLedgerReportTab() {
                         <span className="zh-text-muted">{sourceModuleLabel(t, m.sourceModule)}</span>
                       )}
                       </div>
-                      <div className="zh-text-muted">{friendlyDescription(t, m.description)}</div>
+                      <div className="zh-text-muted">{friendlyDescription(t, m.description)}{m.amountKind && <> ? {amountKindLabel(t, m.amountKind)}</>}</div>
                     </td>
                     <td className="zh-table-cell--num">
                       <ZHMoneyValue precision="accounting" value={m.debit > 0 ? m.debit : null} />

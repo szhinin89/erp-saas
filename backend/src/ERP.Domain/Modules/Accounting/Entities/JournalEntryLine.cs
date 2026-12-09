@@ -1,3 +1,4 @@
+using ERP.Domain.Modules.Accounting.Enums;
 using ERP.Domain.Common;
 using ERP.Domain.Exceptions;
 
@@ -17,6 +18,7 @@ public sealed class JournalEntryLine : IMustHaveTenant
     public Guid JournalEntryId { get; private set; }
     public Guid AccountId { get; private set; }
     public string? Description { get; private set; }
+    public PostingAmountKind? AmountKind { get; private set; }
     public decimal Debit { get; private set; }
     public decimal Credit { get; private set; }
     public short SortOrder { get; private set; }
@@ -36,7 +38,8 @@ public sealed class JournalEntryLine : IMustHaveTenant
         string? description,
         decimal debit,
         decimal credit,
-        short sortOrder
+        short sortOrder,
+        PostingAmountKind? amountKind = null
     )
     {
         EnsureValues(accountId, debit, credit);
@@ -50,6 +53,7 @@ public sealed class JournalEntryLine : IMustHaveTenant
             Debit = debit,
             Credit = credit,
             SortOrder = sortOrder,
+            AmountKind = amountKind,
         };
     }
 

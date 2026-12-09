@@ -15,7 +15,7 @@ import { HELP_KEYS } from "../../../../help";
 import { useCompanyScopedAsync } from "../../../../hooks/useCompanyScopedAsync";
 import { formatDate, firstDayOfMonthIso, todayIso } from "../../../../lib/formatters/dateFormatters";
 import { useI18n } from "../../../../i18n/i18n";
-import { journalExtraDescription, journalOperation } from "../../labels/accountingLabels";
+import { amountKindLabel, journalExtraDescription, journalOperation } from "../../labels/accountingLabels";
 import { accountingApi, type GeneralJournalLineDto } from "../../api/accountingApi";
 
 const PAGE_SIZE = 50;
@@ -234,7 +234,7 @@ export function GeneralJournalReportTab() {
                         {g.lines.map((line, index) => (
                           <tr key={`${g.key}-${index}`}>
                             <td><span className="zh-code-value zh-code-value--document">{line.accountCode}</span></td>
-                            <td>{line.accountName}</td>
+                            <td>{line.accountName}{line.amountKind && <div className="zh-text-muted">{amountKindLabel(t, line.amountKind)}</div>}</td>
                             <td className="zh-table-cell--num">
                               <ZHMoneyValue precision="accounting" value={line.debit > 0 ? line.debit : null} />
                             </td>

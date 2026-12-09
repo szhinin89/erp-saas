@@ -98,6 +98,18 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+it("shows the localized component and preserves business descriptions", async () => {
+  mocks.getJournalEntryById.mockResolvedValue({
+    ...BASE_ENTRY,
+    lines: BASE_ENTRY.lines.map((l, index) => ({ ...l, amountKind: index === 0 ? "TaxIce" : null })),
+  });
+  show();
+  const rows = within(await screen.findByRole("table")).getAllByRole("row");
+  expect(within(rows[1]!).getByText("ICE")).toBeTruthy();
+  expect(within(rows[2]!).getByText("serv nube")).toBeTruthy();
+  expect(within(rows[2]!).queryByText("ICE")).toBeNull();
+});
+
 it("shows displayDescription for the automatic line and falls back to description when absent", async () => {
   mocks.getJournalEntryById.mockResolvedValue(BASE_ENTRY);
   show();

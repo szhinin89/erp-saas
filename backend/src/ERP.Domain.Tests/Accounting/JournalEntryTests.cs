@@ -29,6 +29,20 @@ public sealed class JournalEntryTests
         );
 
     [Fact]
+    public void AmountKind_is_optional_and_reversal_copies_each_original_component()
+    {
+        var entry = CreateEntry();
+        entry.AddLine(DebitAccountId, "ICE", 10m, 0m, PostingAmountKind.TaxIce);
+        entry.AddLine(CreditAccountId, "Manual", 0m, 10m);
+        entry.Post(CreatedBy, 1);
+        var reversal = entry.Reverse(CreatedBy, 2, "Prueba", entry.EntryDate, AccountingPeriodId, 2026);
+        entry.Lines.Select(l => l.AmountKind).Should().Equal(PostingAmountKind.TaxIce, null);
+        reversal.Lines.Select(l => l.AmountKind).Should().Equal(entry.Lines.Select(l => l.AmountKind));
+        reversal.Lines.Select(l => l.Credit).Should().Equal(entry.Lines.Select(l => l.Debit));
+        reversal.Lines.Select(l => l.Description).Should().Equal(entry.Lines.Select(l => l.Description));
+    }
+
+    [Fact]
     public void Create_sin_lineas_expone_Lines_vacio()
     {
         var entry = CreateEntry();

@@ -42,7 +42,7 @@ internal sealed class JournalFactory
             var debit = line.Nature == AccountNature.Debit ? amount : 0m;
             var credit = line.Nature == AccountNature.Credit ? amount : 0m;
             var accountId = PostingLineAccountResolver.ResolveAccountId(fact, line);
-            entry.AddLine(accountId, description, debit, credit);
+            entry.AddLine(accountId, description, debit, credit, line.AmountKind);
         }
 
         // EXPENSES-POSTING-ALLOCATIONS-06 — líneas dinámicas por cuenta, además (nunca en lugar)

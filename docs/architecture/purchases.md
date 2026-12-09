@@ -561,3 +561,11 @@ Domain/Application (filtro Items/Inventory/Purchases, 2026-10-19): 354/354 y 551
   el snapshot XML se conserva. El SKU sigue siendo el ingresado por el usuario.
 - El EAN real se añade después mediante el alta de barcode existente de Ítems, sobre el mismo
   Item/variante. Se conservan Interno, Id, relaciones, presentaciones e historial.
+
+### Trazabilidad del componente contable
+
+Las nuevas l?neas fijas del asiento conservan su componente nullable seg?n
+[Contabilidad](accounting.md#componente-monetario-por-l?nea-ice-capitalizado-trazabilidad-01).
+El tratamiento capitalizado se verifica contra `NonRecoverableTaxesCapitalized`, el detalle/impuesto
+original y su Kardex; `TaxIce` aislado no acredita capitalizaci?n. No cambia valoraci?n, reglas,
+conciliaci?n ni documentos hist?ricos; no se reconstruyen clasificaciones ausentes.

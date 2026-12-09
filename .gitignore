@@ -20,3 +20,6 @@ backend/src/.vs/
 
 # Reporte local regenerado por npm run architecture:check/report
 tools/architecture/architecture-report.json
+
+# Temporary owner-only database update; keep local, exclude from commits
+/scripts/sql/ICE-CAPITALIZADO-TRAZABILIDAD-01.sql

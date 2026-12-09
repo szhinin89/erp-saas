@@ -15,6 +15,7 @@ import { formatApiRequestError } from "../../lib/apiError";
 import { useI18n } from "../../../i18n/i18n";
 import {
   factTypeDescription,
+  amountKindLabel,
   friendlyDescription,
   journalExtraDescription,
   journalOperation,
@@ -240,7 +241,7 @@ export function JournalEntryDetailPage() {
                   <td>
                     <span className="zh-code-value zh-code-value--document">{l.accountCode}</span> — {l.accountName}
                   </td>
-                  <td>{l.displayDescription ?? friendlyDescription(t, l.description)}</td>
+                  <td>{l.displayDescription ?? friendlyDescription(t, l.description)}{l.amountKind && <div className="zh-text-muted">{amountKindLabel(t, l.amountKind)}</div>}</td>
                   <td className="zh-table-cell--num">
                     <ZHMoneyValue precision="accounting" value={l.debit > 0 ? l.debit : null} />
                   </td>

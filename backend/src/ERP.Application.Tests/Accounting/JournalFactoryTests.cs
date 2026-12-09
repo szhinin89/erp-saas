@@ -255,7 +255,8 @@ public sealed class JournalFactoryTests
         var result = await m.BuildEngine().PostAsync(Fact());
 
         result.IsSuccess.Should().BeTrue();
-        m.Captured!.Lines.Should()
+        m.Captured!.Lines.Should().OnlyContain(l => l.AmountKind == kind);
+        m.Captured.Lines.Should()
             .Contain(l => l.AccountId == accountId && l.Debit == expectedAmount);
     }
 

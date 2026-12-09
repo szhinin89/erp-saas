@@ -191,7 +191,8 @@ public sealed record JournalEntryLineDto(
     decimal Debit,
     decimal Credit,
     short SortOrder,
-    string? DisplayDescription = null
+    string? DisplayDescription = null,
+    string? AmountKind = null
 );
 
 /// <summary>
@@ -256,7 +257,8 @@ public sealed record GeneralJournalLineDto(
     string AccountCode,
     string AccountName,
     decimal Debit,
-    decimal Credit
+    decimal Credit,
+    string? AmountKind = null
 );
 
 public sealed record GetGeneralJournalReportResponse(
@@ -280,7 +282,9 @@ public sealed record GeneralLedgerMovementDto(
     string? SourceDocumentNumber,
     decimal Debit,
     decimal Credit,
-    decimal RunningBalance
+    decimal RunningBalance,
+    string? AmountKind = null,
+    string? SourceEventType = null
 );
 
 /// <summary>Libro Mayor — una cuenta con su saldo inicial/movimiento/saldo final y el detalle de movimientos del período.</summary>

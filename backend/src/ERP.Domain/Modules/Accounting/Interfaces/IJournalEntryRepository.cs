@@ -31,7 +31,8 @@ public sealed record JournalEntryLineReportRow(
     Guid SourceEventId,
     Guid LineId,
     decimal Debit,
-    decimal Credit
+    decimal Credit,
+    PostingAmountKind? AmountKind = null
 );
 
 public interface IJournalEntryRepository

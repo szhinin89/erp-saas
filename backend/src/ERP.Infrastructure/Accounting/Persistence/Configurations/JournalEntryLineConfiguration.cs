@@ -29,6 +29,8 @@ public sealed class JournalEntryLineConfiguration : IEntityTypeConfiguration<Jou
             .HasColumnType("numeric(18,2)")
             .IsRequired();
 
+        builder.Property(x => x.AmountKind).HasColumnName("amount_kind").HasColumnType("integer");
+
         builder.Property(x => x.SortOrder).HasColumnName("sort_order").IsRequired();
 
         // FK real a Account (a diferencia de PostingRuleLine.AccountId, que es configuración

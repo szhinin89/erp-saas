@@ -67,6 +67,127 @@ public sealed class JournalEntryLinePersistenceTests : IAsyncLifetime
         stored.EnsureBalanced();
     }
 
+    [Fact]
+    public async Task AmountKind_is_nullable_persisted_and_queryable_on_fresh_baseline()
+    {
+        var entry = BuildBalancedEntry();
+        entry.AddLine(_debitAccountId, "ICE", 1m, 0m, PostingAmountKind.TaxIce);
+        entry.AddLine(_creditAccountId, "Manual", 0m, 1m);
+        await using (var db = CreateContext())
+        {
+            db.JournalEntries.Add(entry);
+            await db.SaveChangesAsync();
+        }
+        await using var verify = CreateContext();
+        var classified = await verify.JournalEntryLines
+            .Where(l => l.JournalEntryId == entry.Id && l.AmountKind == PostingAmountKind.TaxIce).SingleAsync();
+        classified.Debit.Should().Be(1m);
+        (await verify.JournalEntryLines.CountAsync(l => l.JournalEntryId == entry.Id && l.AmountKind == null))
+            .Should().Be(3); // two original unclassified lines plus manual credit
+    }
+
+    [Fact]
+    public async Task Owner_sql_matches_fresh_baseline_column_and_preserves_history_and_data()
+    {
+        await using var db = CreateContext();
+        var entry = BuildBalancedEntry();
+        db.JournalEntries.Add(entry);
+        await db.SaveChangesAsync();
+        var connection = db.Database.GetDbConnection();
+        await connection.OpenAsync();
+        async Task<string> Scalar(string sql)
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = sql;
+            return (await command.ExecuteScalarAsync())!.ToString()!;
+        }
+        const string column = "SELECT data_type || ':' || is_nullable || ':' || coalesce(column_default, '') FROM information_schema.columns WHERE table_schema='public' AND table_name='journal_entry_lines' AND column_name='amount_kind'";
+        const string history = "SELECT md5(string_agg(\"MigrationId\" || ':' || \"ProductVersion\", ',' ORDER BY \"MigrationId\")) FROM \"__EFMigrationsHistory\"";
+        // Canonical catalog signature ignores physical column order (ADD COLUMN appends).
+        const string schema = """
+            SELECT md5(string_agg(definition, E'\n' ORDER BY definition)) FROM (
+              SELECT 'column:' || table_schema || '.' || table_name || '.' || column_name || ':' ||
+                udt_name || ':' || is_nullable || ':' || coalesce(column_default, '') || ':' ||
+                coalesce(numeric_precision::text, '') || ':' || coalesce(numeric_scale::text, '') || ':' ||
+                coalesce(character_maximum_length::text, '') AS definition
+              FROM information_schema.columns WHERE table_schema='public'
+              UNION ALL SELECT 'constraint:' || conrelid::regclass::text || ':' || conname || ':' || pg_get_constraintdef(oid)
+              FROM pg_constraint WHERE connamespace='public'::regnamespace
+              UNION ALL SELECT 'index:' || indexdef FROM pg_indexes WHERE schemaname='public'
+              UNION ALL SELECT 'routine:' || pg_get_functiondef(oid) FROM pg_proc WHERE pronamespace='public'::regnamespace AND prokind IN ('f', 'p')
+              UNION ALL SELECT 'trigger:' || pg_get_triggerdef(oid) FROM pg_trigger WHERE NOT tgisinternal AND tgrelid IN (SELECT oid FROM pg_class WHERE relnamespace='public'::regnamespace)
+              UNION ALL SELECT 'extension:' || extname || ':' || extversion FROM pg_extension
+            ) definitions
+            """;
+        var baselineSchema = await Scalar(schema);
+        var baselineColumn = await Scalar(column);
+        var historyBefore = await Scalar(history);
+        var rowsBefore = await Scalar("SELECT md5(string_agg(row_to_json(t)::text, ',' ORDER BY id)) FROM (SELECT id, tenant_id, journal_entry_id, account_id, description, debit, credit, sort_order FROM journal_entry_lines) t");
+        // Disposable Testcontainer only: emulate the owner's pre-change baseline.
+        await db.Database.ExecuteSqlRawAsync("ALTER TABLE journal_entry_lines DROP COLUMN amount_kind");
+        // Self-contained equivalent of the temporary owner-only SQL; no local file dependency.
+        const string sql = """
+            -- Excepcion puntual autorizada: ejecutar SOLO por el propietario en su BD actual.
+            -- No modifica datos, clasificaciones historicas ni __EFMigrationsHistory.
+            BEGIN;
+            SET LOCAL lock_timeout = '10s';
+            SET LOCAL statement_timeout = '60s';
+            LOCK TABLE public.journal_entry_lines IN ACCESS EXCLUSIVE MODE;
+            DO $$
+            BEGIN
+                IF NOT EXISTS (SELECT 1 FROM public."__EFMigrationsHistory"
+                    WHERE "MigrationId" = '20261101012214_InitialProductionBaseline') THEN
+                    RAISE EXCEPTION 'Baseline oficial ausente; operacion cancelada';
+                END IF;
+            END $$;
+            ALTER TABLE public.journal_entry_lines ADD COLUMN IF NOT EXISTS amount_kind integer NULL;
+            DO $$
+            BEGIN
+                IF NOT EXISTS (
+                    SELECT 1 FROM information_schema.columns
+                    WHERE table_schema = 'public' AND table_name = 'journal_entry_lines'
+                      AND column_name = 'amount_kind' AND data_type = 'integer'
+                      AND is_nullable = 'YES' AND column_default IS NULL
+                      AND is_generated = 'NEVER' AND is_identity = 'NO'
+                ) THEN
+                    RAISE EXCEPTION 'amount_kind no cumple integer NULL sin default';
+                END IF;
+            END $$;
+            SELECT current_database(), current_user;
+            SELECT column_name, data_type, is_nullable, column_default
+            FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = 'journal_entry_lines' AND column_name = 'amount_kind';
+            SELECT count(*) AS total_lines, count(amount_kind) AS classified_lines FROM public.journal_entry_lines;
+            SELECT "MigrationId", "ProductVersion" FROM public."__EFMigrationsHistory" ORDER BY "MigrationId";
+            COMMIT;
+            """;
+        await db.Database.ExecuteSqlRawAsync(sql);
+        (await Scalar(column)).Should().Be(baselineColumn).And.Be("integer:YES:");
+        (await Scalar(schema)).Should().Be(baselineSchema);
+        (await Scalar(history)).Should().Be(historyBefore);
+        (await Scalar("SELECT md5(string_agg(row_to_json(t)::text, ',' ORDER BY id)) FROM (SELECT id, tenant_id, journal_entry_id, account_id, description, debit, credit, sort_order FROM journal_entry_lines) t")).Should().Be(rowsBefore);
+        (await Scalar("SELECT count(amount_kind) FROM journal_entry_lines")).Should().Be("0");
+    }
+
+    [Fact]
+    public async Task AmountKind_ledger_projection_preserves_tenant_and_company_scope()
+    {
+        var entry = BuildBalancedEntry();
+        entry.AddLine(_debitAccountId, "ICE", 1m, 0m, PostingAmountKind.TaxIce);
+        entry.AddLine(_creditAccountId, null, 0m, 1m);
+        entry.Post(_createdBy, 1);
+        await using var db = CreateContext();
+        db.JournalEntries.Add(entry);
+        await db.SaveChangesAsync();
+        var repo = new ERP.Infrastructure.Accounting.Repositories.JournalEntryRepository(db);
+        var from = new DateOnly(2026, 7, 1);
+        var to = new DateOnly(2026, 7, 31);
+        var own = await repo.GetPostedLinesByAccountAsync(_tenantId, _companyId, _debitAccountId, from, to);
+        own.Single(l => l.AmountKind == PostingAmountKind.TaxIce).Debit.Should().Be(1m);
+        (await repo.GetPostedLinesByAccountAsync(_tenantId, Guid.NewGuid(), _debitAccountId, from, to)).Should().BeEmpty();
+        (await repo.GetPostedLinesByAccountAsync(Guid.NewGuid(), _companyId, _debitAccountId, from, to)).Should().BeEmpty();
+    }
+
     public async Task InitializeAsync()
     {
         await _postgres.StartAsync();

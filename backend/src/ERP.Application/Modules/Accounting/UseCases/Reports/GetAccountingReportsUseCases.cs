@@ -174,7 +174,8 @@ public sealed class GetGeneralJournalReportHandler
                         account?.Code.Value ?? "—",
                         account?.Name ?? "(cuenta no encontrada)",
                         line.Debit,
-                        line.Credit
+                        line.Credit,
+                        line.AmountKind?.ToString()
                     )
                 );
             }
@@ -341,7 +342,9 @@ public sealed class GetGeneralLedgerReportHandler
                         source?.SourceDocumentNumber,
                         row.Debit,
                         row.Credit,
-                        runningBalance
+                        runningBalance,
+                        row.AmountKind?.ToString(),
+                        row.SourceEventType
                     )
                 );
             }

@@ -385,7 +385,8 @@ public sealed class JournalEntryRepository : IJournalEntryRepository
                 x.entry.SourceEventId,
                 x.line.Id,
                 x.line.Debit,
-                x.line.Credit
+                x.line.Credit,
+                x.line.AmountKind
             ))
             .ToListAsync(ct);
 }
