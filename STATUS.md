@@ -1,3 +1,27 @@
+## PURCHASES-EXPENSES-SCOPE-V1-01 — Conciliación documental (2026-12-09)
+
+Decisión arquitectónica aprobada por el propietario; conciliación documental preparada, **pendiente de
+revisión independiente y gate del propietario**. Esta actuación no se declara CLOSED.
+Alcance funcional: [Compras §1](docs/architecture/purchases.md#1-alcance-y-estados).
+Trazabilidad: [ADR-054 §6](docs/decisions/ADR-054-purchase-non-recoverable-taxes-inventory-cost.md#6-decisión-posterior--purchases-expenses-scope-v1-01-2026-12-09), sin alterar retrospectivamente la decisión original.
+
+| Pendiente o entrega | Clasificación vigente |
+|---|---|
+| PURCHASES-INVENTORY-POSTING-GUARD-01 | **CLOSED**, exclusivamente prevención del descuadre Inventario/Kardex; protección existente |
+| PURCHASES-SERVICE-LINES-POSTING-DEBT — ampliación contable para facturas mixtas con gastos no capitalizables y adquisición de servicios para reventa | **FUTURE**, fuera del alcance operativo V1, no implementada ni autorizada |
+| Diferencia semántica del preview backend del transporte distribuido | **DEBT independiente**, pendiente y no resuelta |
+| PURCHASES-DISTRIBUTED-TRANSPORT-PREVIEW-01 — presentación del margen en Draft | **CLOSED técnico**, sin resolver el preview backend |
+
+Esta clasificación posterior supera las menciones anteriores a la ampliación contable como deuda obligatoria
+antes de producción y a su agrupación con el preview backend; los registros fechados conservan su evidencia.
+La cola separa la ampliación FUTURE de la DEBT vigente. Se mantienen íntegros todos los requisitos profesionales,
+tributarios y contables obligatorios previos a producción de ADR-053 y ADR-054, incluida la confirmación tributaria
+definitiva de D3 y los supuestos de ADR-054 §3. **Producción NO-GO**; no se acredita confirmación profesional.
+
+Cambios exclusivamente en ADR-054, WORK_QUEUE, SSOT Compras, FEATURES y STATUS; sin cambios de código, contratos API,
+formularios, reglas contables, seeds, base de datos, migraciones ni validaciones. Sin pruebas funcionales,
+PostgreSQL, build, suites generales, staging, commit ni push. Controles documentales y resultado en la entrega.
+
 ## ICE-CAPITALIZADO-TRAZABILIDAD-01 — CLOSED técnico (2026-12-08)
 
 Cierre documental expresamente autorizado por el propietario. Implementación:

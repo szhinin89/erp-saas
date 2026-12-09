@@ -6,6 +6,13 @@ Código: `ERP.Domain/Modules/Purchases`, `ERP.Application/Modules/Purchases`, `E
 
 ## 1. Alcance y estados
 
+Compras gestiona adquisiciones de inventario y costos directamente atribuibles a su adquisición.
+[Gastos](./expenses.md#1-alcance-y-scope) gestiona gastos independientes del período mediante sus propias
+subcategorías y cuentas contables. Se mantienen ambos formularios, responsabilidades y límites modulares,
+con los motores transversales existentes de recepción XML, Contabilidad, CxP y Retenciones y la distribución
+de costos capitalizables. Esta separación es una política funcional del ERP, no una obligación tributaria general.
+Decisión posterior aprobada: [ADR-054 §6](../decisions/ADR-054-purchase-non-recoverable-taxes-inventory-cost.md#6-decisión-posterior--purchases-expenses-scope-v1-01-2026-12-09).
+
 - La compra (`PurchaseInvoice`) pertenece a Tenant + Company + Branch; se opera desde la sucursal activa y los Items deben ser de la empresa.
 - `PurchaseStatus` persistido: Draft=1, Confirmed=2, Cancelled=3, Discarded=4. Activos = Draft/Confirmed; históricos = Cancelled/Discarded. Solo Draft se edita.
 - Unicidad entre compras activas: clave de acceso SRI por Tenant (`uq_purchase_invoices_tenant_access_key`) y número por Tenant + Company + proveedor (`uq_purchase_invoices_tenant_company_supplier_number`). Una misma clave de acceso no puede registrarse como compra y como gasto.
@@ -425,10 +432,13 @@ manuales sin ítem, los costos externos destinados a servicios y los impuestos n
 de líneas sin entrada se rechazan cuando generan diferencia. Distribuir la base de un servicio
 no distribuye automáticamente su ICE/IRBPNR. Una factura mixta que requiere contabilizar gasto
 del período no está soportada por esta confirmación; no se divide ni se redistribuye de oficio.
-La ampliación contable y la diferencia de la vista previa backend del origen distribuido de
-`PURCHASES-SERVICE-LINES-POSTING-DEBT` siguen pendientes, fuera de esta prevención. La
-presentación de su rentabilidad en Draft se trata en [Rentabilidad de línea](#rentabilidad-de-línea);
-no cambia el contrato ni el cálculo de esa vista previa y no cierra la deuda.
+La ampliación contable de `PURCHASES-SERVICE-LINES-POSTING-DEBT` es **FUTURE**, fuera del alcance
+operativo V1 ([§8](#8-pendiente-no-operativo)). La diferencia semántica de la vista previa backend del
+origen distribuido permanece como **DEBT independiente**: muestra el costo de compra previo al reparto
+mientras el costo congelado del origen es 0 (`DistributedSourceAmount` no forma parte del contrato de
+la vista previa); no afecta al costo inventariable ni al Kardex. La presentación de su rentabilidad en
+Draft, **CLOSED técnico**, se describe en [Rentabilidad de línea](#rentabilidad-de-línea); no modifica
+el contrato ni el cálculo del preview backend y no resuelve esa DEBT.
 
 - **Bloquean la confirmación:**
   - Estado distinto de Draft, o compra sin líneas.
@@ -492,7 +502,7 @@ no cambia el contrato ni el cálculo de esa vista previa y no cierra la deuda.
 ## 8. Pendiente (no operativo)
 
 - Órdenes de compra: existe la columna `PurchaseOrderId`, pero no hay agregado, flujo ni endpoint.
-- Product + Service y las distribuciones de costos externos y transporte XML ya están implementados dentro de los alcances de [§ 2](#2-borrador) y [§ 4](#4-confirmación). La etiqueta histórica «compras mixtas y costos capitalizables — FUTURE» no excluye esos flujos vigentes. Solo las ampliaciones no implementadas ni autorizadas permanecen FUTURE; esta referencia no define ampliaciones adicionales ni obligaciones V1.
+- Product + Service y las distribuciones de costos externos y transporte XML ya están implementados dentro de los alcances de [§ 2](#2-borrador) y [§ 4](#4-confirmación). La etiqueta histórica «compras mixtas y costos capitalizables — FUTURE» no excluye esos flujos vigentes. El soporte de facturas mixtas con gastos no capitalizables y la adquisición de servicios para reventa son **FUTURE**, fuera del alcance operativo V1, no implementados ni autorizados. No constituyen una ampliación obligatoria previa a producción V1; se mantienen las validaciones de §4 y la exclusividad Compra↔Gasto del comprobante fiscal.
 - No existe calendario oficial de días hábiles: el plazo SRI ordinario es informativo y se verifica en SRI en Línea. No existe ventana interna de anulación por empresa.
 
 ## 9. Evidencia

@@ -73,3 +73,31 @@ requisitos obligatorios previos a producción V1 y **no se han obtenido**. Estad
   ([WORK_QUEUE](../agent/WORK_QUEUE.md)). Incluye la vista previa de una línea origen de transporte XML distribuida
   (Service): muestra su costo de compra previo a la distribución (`DistributedSourceAmount` no forma parte del contrato
   de la vista previa) mientras su costo congelado es 0; no afecta al costo inventariable ni al Kardex.
+
+## 6. Decisión posterior — PURCHASES-EXPENSES-SCOPE-V1-01 (2026-12-09)
+
+Decisión arquitectónica aprobada por el propietario. Las secciones 1–5 se conservan íntegramente como registro
+histórico; esta sección posterior prevalece sobre la clasificación de pendientes de §5. Alcance vigente:
+[Compras §1](../architecture/purchases.md#1-alcance-y-estados) y [Gastos](../architecture/expenses.md#1-alcance-y-scope).
+Estados de entrega: [STATUS](../../STATUS.md).
+
+Se mantienen ambos formularios y sus límites modulares: Compras gestiona adquisiciones de inventario y costos
+directamente atribuibles a su adquisición; Gastos gestiona gastos independientes del período, mediante sus propias
+subcategorías y cuentas contables. Esta separación es una política funcional del ERP, no una obligación tributaria
+general. Se conservan recepción XML, Contabilidad, CxP y Retenciones como motores transversales, la exclusividad
+del comprobante fiscal entre Compras y Gastos y la distribución existente de costos capitalizables.
+
+Conciliación de `PURCHASES-SERVICE-LINES-POSTING-DEBT`:
+
+| Alcance | Clasificación vigente |
+|---|---|
+| Prevención del descuadre Inventario/Kardex (`PURCHASES-INVENTORY-POSTING-GUARD-01`) | **CLOSED**: protección existente; no se reabre |
+| Ampliación contable para facturas mixtas con gastos no capitalizables y adquisición de servicios para reventa | **FUTURE**: fuera del alcance operativo V1, no implementada ni autorizada; deja de ser ampliación obligatoria previa a producción V1 |
+| Diferencia semántica del preview backend del transporte distribuido | **DEBT independiente**, no resuelta: muestra el costo de compra previo al reparto mientras el costo congelado del origen es 0; `DistributedSourceAmount` no forma parte de su contrato. No afecta al costo inventariable ni al Kardex |
+| Presentación del margen en Draft (`PURCHASES-DISTRIBUTED-TRANSPORT-PREVIEW-01`) | **CLOSED técnico**: no resuelve la diferencia semántica del preview backend |
+
+Esta decisión no cambia código, contratos, reglas contables ni validaciones; tampoco declara operativas las
+ampliaciones FUTURE ni permite dividir un comprobante entre Compras y Gastos. Permanecen íntegros y obligatorios
+los requisitos profesionales, tributarios y contables previos a producción de §3 y de
+[ADR-053 §23](ADR-053-sales-fiscal-calculation-engine.md#23-cierre-técnico-condicionado-2026-12-07), incluida la
+confirmación tributaria definitiva de D3. No se acredita confirmación profesional ni GO de producción.
