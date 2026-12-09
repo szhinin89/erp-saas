@@ -23,7 +23,7 @@ namespace ERP.Application.Tests.Sales;
 /// un archivo de tests dedicado para este proveedor — mismo patrón de fixture que
 /// SalesReturnCreditNoteDataProviderTests.
 /// </summary>
-public sealed class SalesInvoiceElectronicDocumentDataProviderTests
+public sealed partial class SalesInvoiceElectronicDocumentDataProviderTests
 {
     private static readonly Guid TenantId = Guid.NewGuid();
     private static readonly Guid CompanyId = Guid.NewGuid();
@@ -202,6 +202,8 @@ public sealed class SalesInvoiceElectronicDocumentDataProviderTests
         var detail = result.Value!.Details.Should().ContainSingle().Subject;
         // Quantity=1 (1 caja vendida), nunca 12 (QuantityInBaseUom) — el XML/RIDE fiscal debe
         // reflejar lo que el cliente compró, no la conversión interna de inventario.
+        detail.AdditionalDetails.Should().ContainSingle().Which.Value.Should().Be("CAJA × 12 UNIT");
+        detail.Description.Should().Be("Caja x12");
         detail.Quantity.Should().Be(1m);
         detail.UnitPrice.Should().Be(18m);
         // Subtotal = Quantity * UnitPrice = 1 * 18 = 18 — nunca 216 (si se multiplicara además
@@ -802,7 +804,7 @@ public sealed class SalesInvoiceElectronicDocumentDataProviderTests
     [Fact]
     public async Task GetDataAsync_sin_mapeo_propio_cae_al_default_de_empresa()
     {
-        // CREDITO sin SriPaymentMethodCode configurado (parámetro omitido = null).
+        // Crédito sin mapeo propio ni cronograma: conserva el fallback y la emisión anteriores.
         var credito = PaymentMethod.Create(TenantId, "CREDITO", "Crédito", false, true, 5, UserId);
         var invoice = BuildAuthorizedInvoiceWithPayments(
             "001-001-000000073",

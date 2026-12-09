@@ -16,6 +16,9 @@ public static class PaymentsSection
 {
     public static void Compose(IContainer container, InvoiceRideDocumentLayout layout)
     {
+        if (!layout.PaymentsApplicable)
+            return;
+
         if (layout.Payments.Count == 0)
         {
             container.RideBox().Padding(6).Text("Sin formas de pago registradas.").FontSize(8);
@@ -24,58 +27,64 @@ public static class PaymentsSection
 
         var hasCreditTerms = layout.Payments.Any(p => p.Term.HasValue || p.TimeUnit is not null);
 
-        container.Table(table =>
+        container.CommercialBox().Padding(12).Column(section =>
         {
-            table.ColumnsDefinition(columns =>
+            section.Item().PaddingBottom(7).Text("FORMAS Y PLAZOS DE PAGO").Bold().FontSize(9);
+            section.Item().Table(table =>
             {
-                columns.RelativeColumn(3);
-                columns.RelativeColumn(2);
-                if (hasCreditTerms)
+                table.ColumnsDefinition(columns =>
                 {
-                    columns.RelativeColumn(1);
-                    columns.RelativeColumn(2);
-                }
-            });
+                    columns.RelativeColumn(5);
+                    columns.RelativeColumn(1.5f);
+                    if (hasCreditTerms)
+                    {
+                        columns.RelativeColumn(1);
+                        columns.RelativeColumn(1.5f);
+                    }
+                });
 
-            table.Header(header =>
-            {
-                header.Cell().Element(HeaderCell).Text("Forma de pago");
-                header.Cell().Element(HeaderCell).Text("Valor");
-                if (hasCreditTerms)
+                table.Header(header =>
                 {
-                    header.Cell().Element(HeaderCell).Text("Plazo");
-                    header.Cell().Element(HeaderCell).Text("Unidad");
-                }
-            });
+                    header.Cell().Element(HeaderCell).Text("Forma de pago");
+                    header.Cell().Element(HeaderCell).Text("Valor");
+                    if (hasCreditTerms)
+                    {
+                        header.Cell().Element(HeaderCell).Text("Plazo");
+                        header.Cell().Element(HeaderCell).Text("Unidad");
+                    }
+                });
 
-            foreach (var payment in layout.Payments)
-            {
-                table.Cell().Element(BodyCell).Text(payment.PaymentMethodCode);
-                table
-                    .Cell()
-                    .Element(BodyCell)
-                    .AlignRight()
-                    .Text(payment.Amount.ToString("F2", CultureInfo.InvariantCulture));
-                if (hasCreditTerms)
+                foreach (var payment in layout.Payments)
                 {
+                    var label = layout.PaymentMethodNames.TryGetValue(payment.PaymentMethodCode, out var name)
+                        ? $"{payment.PaymentMethodCode} — {name}"
+                        : payment.PaymentMethodCode;
+                    table.Cell().Element(BodyCell).Text(label);
                     table
                         .Cell()
                         .Element(BodyCell)
                         .AlignRight()
-                        .Text(payment.Term?.ToString(CultureInfo.InvariantCulture) ?? "-");
-                    table.Cell().Element(BodyCell).Text(payment.TimeUnit ?? "-");
+                        .Text(payment.Amount.ToString("F2", CultureInfo.InvariantCulture));
+                    if (hasCreditTerms)
+                    {
+                        table
+                            .Cell()
+                            .Element(BodyCell)
+                            .AlignRight()
+                            .Text(payment.Term?.ToString(CultureInfo.InvariantCulture) ?? "-");
+                        table.Cell().Element(BodyCell).Text(payment.TimeUnit ?? "-");
+                    }
                 }
-            }
+            });
         });
     }
 
     private static IContainer HeaderCell(IContainer container) =>
         container
-            .Background(Colors.Grey.Lighten3)
-            .RideBox()
-            .Padding(3)
+            .BorderTop(0.6f).BorderColor("#CBD3DA")
+            .PaddingVertical(5).PaddingHorizontal(2)
             .DefaultTextStyle(x => x.Bold().FontSize(8));
 
     private static IContainer BodyCell(IContainer container) =>
-        container.RideBox().Padding(3).DefaultTextStyle(x => x.FontSize(8));
+        container.BorderBottom(0.5f).BorderColor("#CBD3DA").PaddingVertical(5).PaddingHorizontal(2).DefaultTextStyle(x => x.FontSize(8));
 }

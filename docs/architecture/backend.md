@@ -1021,6 +1021,75 @@ Rationale: [ADR-033](../decisions/ADR-033-payment-term-ssot-and-document-schedul
 
 ## RIDE
 
+**COR-03, plantilla visual consolidada (2026-12-09).** Factura/NC tienen la composición
+aprobada visualmente por el propietario, basada en el PDF visual aportado por el propietario: emisor integrado con logo,
+bloque tributario contiguo, cliente en dos columnas, detalle con separadores horizontales,
+información adicional/pagos a la izquierda y resumen diferenciado a la derecha. Mantiene todos
+los estilos validados favorablemente por el propietario. El logo proporcional tiene un área
+vertical mayor; sin logo, el bloque del emisor se ajusta a su contenido y el bloque tributario
+reduce su padding vertical. En factura/NC, información adicional vacía se omite sin espacio reservado.
+Mantiene todos
+los valores y filas fiscales existentes; solo reordena su presentación. El QR permanece en el
+pie y el Code128 conserva sus bytes y proporción. Retenciones mantiene su composición.
+La referencia es visual, no fuente de datos ni instrucciones operativas; sus valores ilustrativos
+no se incorporan al renderer. Identidad visual vigente: `commercial-layout-5` (introducida por
+esta intervención, nunca publicada antes de COR-03 y sin PDFs almacenados con ella). Su baseline
+`GoldenFiles/commercial-layout-5` reproduce la plantilla aprobada; los golden de la raíz de
+`GoldenFiles/` (identidad `declared-totals-4`) se conservan intactos como histórico. Pendiente el
+gate final del propietario; sin CLOSED. [Evidencia](../evidence/RIDE-V1-RECONCILIATION-01.md#cor-03--gate-visual-del-propietario).
+
+**Representación comercial (RIDE-V1-RECONCILIATION-01).** La proyección compartida de Ventas
+transporta por línea un `detAdicional` «Presentación»: código de unidad persistido y, cuando
+corresponde, factor exacto y código base persistidos. No consulta el ítem actual ni expone
+PackagingLevelId. No hay snapshot de nombre de unidad: se conservan los códigos reales, sin
+traducirlos mediante un diccionario nuevo. Factura y NC preservan descripción y valores fiscales;
+la devolución usa su snapshot heredado. Los builders limitan los detalles a 3, con nombre y valor
+de 1–300 caracteres, antes de impuestos según los XSD 1.1.0. `unidadMedida` se omite para evitar
+duplicar la misma información. Los parsers conservan los detalles adicionales presentes; en XML
+históricos ausentes no reconstruyen presentaciones.
+
+Los pagos electrónicos mantienen la resolución SRI por método y fallback existente. Sin crédito
+no se agregan plazos. Con cuotas persistidas y asignación inequívoca,
+`SalesElectronicPaymentProjection` conserva pagos inmediatos y sustituye únicamente los marcadores
+de crédito por sus cuotas, con días desde emisión hasta vencimiento original. El plazo cero es válido
+(COR-01, XSD `minInclusive=0` y cronograma de Ventas); `RidePaymentInfo` rechaza solo plazos negativos.
+No se alteran fechas, importes ni documentos financieros y no se transforma cero en un día.
+
+COR-02, compatibilidad expresamente autorizada por el propietario: sin cronograma, con métodos
+no encontrados, códigos de crédito distintos o cronograma no utilizable inequívocamente
+(descuadre, escala no representable o numeración duplicada), se conserva exactamente la salida
+anterior: una fila por pago original, código SRI ya resuelto e importe persistido, sin plazo ni unidad
+de tiempo inventados. No se consulta cartera ni se reconstruye desde condiciones actuales, ni se
+distribuyen importes entre métodos. Cuando todos los métodos de crédito resuelven el mismo código
+y el cronograma cuadra exactamente con el saldo, sí se publican las cuotas originales.
+La igualdad exacta de pagos contra el total y el rechazo de vencimientos anteriores a emisión
+se mantienen: son invariantes del dominio, no barreras adicionales para documentos válidos.
+La limitación tributaria de la salida anterior sin plazos queda pendiente de resolución antes del GO
+de producción; su conformidad XSD no demuestra conformidad tributaria. La compatibilidad no
+relaja las validaciones preexistentes de mapeo SRI ni altera autorizaciones comerciales.
+
+El pipeline resuelve denominaciones de pago del catálogo oficial existente y las pasa al modelo
+neutro fuera del renderer; un código histórico no encontrado conserva su código, sin heurísticas.
+La sección de pagos es aplicable a factura incluso vacía, y no aplicable a NC: se omite junto con
+su espacio. El logo proporcional se integra con el emisor y se omite sin placeholder cuando falta.
+El detalle amplía descripción, presenta atributos debajo y elimina columnas vacías no modeladas
+(detalle separado y subsidios); la columna auxiliar solo se omite si todas las líneas carecen
+de ese código. Los parsers conservan `codigoAuxiliar` de factura y `codigoAdicional` de NC
+históricos. Mantiene código principal, cantidad y valores declarados.
+Las filas se mantienen completas y la tabla repite encabezados; información adicional vacía no
+reserva bloque en factura/NC. Las secciones propias de retención no cambian.
+
+**Identidad física.** Renderer `commercial-layout-5`, especificación `1.1.0`. La metadata mantiene
+la versión de plantilla de precisión/autorización. Para almacenamiento, RidePipeline pasa a la
+misma estrategia de nombres `fingerprint-2-{SHA256}` de CompanyId, hash del XML, plantilla,
+branding, renderer y especificación. Tenant, tipo y documento siguen segmentando la ruta.
+La versión anterior y la nueva nunca comparten archivo; metadata y rutas anteriores se conservan.
+SourceXmlHash permanece exclusivamente el hash del XML autorizado original. No hay migraciones,
+regeneraciones masivas ni borrado. Regenerar el mismo fingerprint conserva el comportamiento
+existente del storage. La versión neutral de branding continúa siendo `unversioned`; el cambio
+de logo por sí solo conserva el límite de invalidación preexistente y requiere regeneración explícita.
+
+
 RIDE es lectura/presentación del XML fiscal, sin emitir ni alterar ElectronicDocuments.
 Parsers por tipo producen un modelo neutro; plantilla, branding, renderer y storage
 son contratos separados. QuestPDF es implementación Infrastructure, no contrato de Application.
@@ -1029,8 +1098,8 @@ La caché considera XML, plantilla, branding, renderer y versión de especificac
 Factura, nota de crédito y retención reutilizan `AccessKeyBarcodeSection`: título,
 Code128 proporcional con márgenes laterales y clave completa de 49 dígitos centrados.
 El adaptador pide un PNG de 680×120 px al generador existente, con módulos enteros;
-QuestPDF conserva su proporción y los bytes originales. La revisión de renderer
-`credit-note-layout-3` invalida los PDFs anteriores del pipeline al consultarlos.
+QuestPDF conserva su proporción y los bytes originales. La revisión de renderer y la identidad física descritas arriba invalidan la caché anterior
+sin sobrescribir sus archivos al consultar o regenerar el documento.
 El título del layout Factura/NC corresponde al código fiscal (`01`/`04`). El bloque
 del comprador muestra el código de tipo, número y fecha del comprobante modificado
 y el motivo cuando el modelo los contiene: `CreditNoteRideXmlParser` los obtiene de

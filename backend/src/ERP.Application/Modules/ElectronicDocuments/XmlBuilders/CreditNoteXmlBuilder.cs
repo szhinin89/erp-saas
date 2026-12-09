@@ -128,6 +128,7 @@ public sealed class CreditNoteXmlBuilder : IElectronicDocumentXmlBuilder
 
         foreach (var line in data.Details)
         {
+            ElectronicDocumentLineAdditionalDetails.Validate(line.AdditionalDetails, errors);
             if (string.IsNullOrWhiteSpace(line.Description))
                 errors.Add("Existe una línea de detalle sin descripción.");
         }
@@ -271,6 +272,7 @@ public sealed class CreditNoteXmlBuilder : IElectronicDocumentXmlBuilder
             new XElement("precioUnitario", FormatQuantity(line.UnitPrice)),
             new XElement("descuento", FormatMoney(line.Discount)),
             new XElement("precioTotalSinImpuesto", FormatMoney(line.PriceTotalWithoutTax)),
+            ElectronicDocumentLineAdditionalDetails.Build(line.AdditionalDetails),
             new XElement("impuestos", line.Taxes.Select(BuildImpuestoDetalle))
         );
 

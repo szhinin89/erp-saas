@@ -9,14 +9,17 @@ namespace ERP.Infrastructure.Ride.Rendering.Sections;
 /// Campos adicionales del comprobante, en caja con borde — formato oficial del SRI
 /// (<c>Nombre : Valor</c>, nunca texto corrido). Consume únicamente <c>AdditionalInfo</c> del layout.
 ///
-/// La caja siempre se dibuja, incluso sin campos — antes se omitía por completo cuando
-/// <c>AdditionalInfo</c> estaba vacío, dejando un hueco sin borde junto a la caja de Totales
-/// (Fase 14: corregido tras comparar contra un comprobante real sin información adicional).
+/// Factura/NC omiten la caja vacía. Retención conserva su presentación anterior.
 /// </summary>
 public static class AdditionalInfoSection
 {
-    public static void Compose(IContainer container, InvoiceRideDocumentLayout layout) =>
-        Compose(container, layout.AdditionalInfo);
+    public static void Compose(IContainer container, InvoiceRideDocumentLayout layout)
+    {
+        if (layout.AdditionalInfo.Count == 0)
+            return;
+
+        Compose(container, layout.AdditionalInfo, commercial: true);
+    }
 
     /// <summary>RETENTIONS-RIDE-PDF-RENDERER-03D — mismo render, para el Comprobante de Retención
     /// (<see cref="RetentionRideDocumentLayout"/> también expone <c>AdditionalInfo</c>, misma
@@ -26,18 +29,19 @@ public static class AdditionalInfoSection
 
     private static void Compose(
         IContainer container,
-        IReadOnlyList<ERP.Domain.Modules.Ride.ValueObjects.RideAdditionalInfo> additionalInfo
+        IReadOnlyList<ERP.Domain.Modules.Ride.ValueObjects.RideAdditionalInfo> additionalInfo,
+        bool commercial = false
     )
     {
         container
-            .RideBox()
+            .Element(c => commercial ? c.CommercialBox() : c.RideBox())
             .Column(column =>
             {
                 column
                     .Item()
-                    .Background(Colors.Grey.Lighten3)
-                    .Padding(4)
-                    .Text("Información Adicional")
+                    .Element(c => commercial ? c : c.Background(Colors.Grey.Lighten3))
+                    .Padding(commercial ? 12 : 4)
+                    .Text(commercial ? "INFORMACIÓN ADICIONAL" : "Información Adicional")
                     .Bold()
                     .FontSize(9);
 
@@ -46,7 +50,9 @@ public static class AdditionalInfoSection
 
                 column
                     .Item()
-                    .Padding(6)
+                    .Element(c => commercial
+                        ? c.PaddingHorizontal(12).PaddingBottom(12)
+                        : c.Padding(6))
                     .Column(inner =>
                     {
                         inner.Spacing(2);

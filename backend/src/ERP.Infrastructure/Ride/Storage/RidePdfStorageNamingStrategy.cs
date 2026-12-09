@@ -4,7 +4,8 @@ using ERP.Domain.Modules.Ride.Enums;
 namespace ERP.Infrastructure.Ride.Storage;
 
 /// <summary>
-/// Convención: <c>ride/{tenantId:N}/{documentType}/{electronicDocumentId:N}/{templateVersion}.pdf</c>
+/// Convención: <c>ride/{tenantId:N}/{documentType}/{electronicDocumentId:N}/{version}.pdf</c>.
+/// RidePipeline pasa el fingerprint físico completo; otros consumidores conservan su versión.
 /// (ADR-025 §15). Pura, sin I/O — a diferencia del resto del walking skeleton de la Fase 4, se
 /// implementa completa desde ahora porque no requiere generación real de PDF para ser correcta,
 /// mismo criterio que <c>ElectronicDocumentStorageNamingStrategy</c>.

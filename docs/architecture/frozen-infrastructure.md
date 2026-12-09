@@ -414,3 +414,22 @@ Infraestructura transversal del ERP. Reemplaza el patrón anterior de escribir a
 Componentes congelados, reglas 1-3, prohibiciones, `AuditActor` como snapshot histórico y deuda técnica conocida: ver [audit-infrastructure.md](./audit-infrastructure.md) (cuerpo normativo único — no duplicado aquí).
 
 Background processing orchestration is governed by [ADR-043](../decisions/ADR-043-background-processing-ssot.md), replacing the former recurring jobs infrastructure. Fiscal pipeline and retry business policy remain FROZEN.
+
+## RIDE-V1-RECONCILIATION-01
+
+Excepción expresa del propietario (2026-12-09), acotada a los contratos de datos/proyecciones,
+detalles adicionales de línea de builders 01/04 y plazos existentes de pagos 01, más la
+presentación/versionado/identidad física del RIDE autorizados. Addenda en
+[ADR-023](../decisions/ADR-023-electronic-documents-v1-closure.md) y
+[ADR-025](../decisions/ADR-025-ride-design-freeze.md). Contrato único en
+[Backend — RIDE](backend.md#ride); validación y compatibilidad en
+[evidencia](../evidence/RIDE-V1-RECONCILIATION-01.md). Sin modificar motor fiscal, firma,
+SOAP, secuencias, estados, recuperación, retransmisiones, XSD, XML autorizados ni migraciones.
+La excepción no reabre los módulos financieros ni declara CLOSED las observaciones.
+
+COR-01/COR-02, corrección limitada expresamente autorizada: guard de plazo RIDE no negativo para
+representar cero admitido por Ventas/XSD; eliminación de nuevos bloqueos de enriquecimiento
+sin cambiar las validaciones financieras/comerciales originales. Conservación de la salida previa
+sin plazos ficticios cuando no existe asignación inequívoca, con pendiente tributario antes de
+producción. Diseño visual, almacenamiento y golden anteriores conservados. Detalle en los mismos
+contrato y evidencia; sin cambio de XSD ni de reglas financieras, ni declaración CLOSED.

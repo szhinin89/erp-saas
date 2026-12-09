@@ -1,3 +1,50 @@
+## RIDE-V1-RECONCILIATION-01 — READY FOR COMMIT (2026-12-09)
+
+Revisión independiente **aprobada**. Gate final del propietario: **29/29 PASS**, 0 fallos,
+0 omitidas. Staging preparado con los 57 archivos revisados (44 modificados, 13 nuevos) sobre
+`main@263bcc49e`; sin commit, push, merge ni despliegue hasta la autorización final.
+COR-02 tributario sigue siendo requisito previo al GO de producción.
+
+Consolidación previa (2026-12-09):
+
+Factura y NC de COR-03 **aprobadas visualmente** por el propietario, incluidos los tres ajustes
+finales (logo mayor, encabezado sin logo compacto, información adicional vacía omitida).
+Plantilla consolidada sin cambios estéticos adicionales ni de código productivo. Golden
+`GoldenFiles/commercial-layout-5` (6) regenerados desde el render aprobado: **6/6 PASS** en dos
+ejecuciones (render determinista); golden históricos `declared-totals-4` intactos frente a HEAD.
+Variantes comerciales (presentaciones, contado, crédito en cuotas, mixto, descripciones largas,
+sin logo, logo vertical, NC parcial y 70 líneas en 7 páginas): **7/7 PASS** e inspección visual.
+Retenciones: `RenderRetentionAsync` y secciones `Retention*` idénticos a HEAD.
+No se repitieron las 53 pruebas focales ni las 8 lecturas Code128/QR (código no modificado desde
+su ejecución). COR-02 tributario sigue siendo requisito previo al GO de producción.
+Identidad vigente `commercial-layout-5`.
+
+La revisión visual anterior no fue aceptada. Candidato QuestPDF recompuesto según las dos
+páginas de `RIDE_referencia_visual_aprobada.pdf`: factura y NC completas, con comparativas
+anterior/propuesta inicial/resultado preliminar usando el mismo XML y branding en cada caso.
+PDFs locales: `output/pdf/ride-cor03/resultado/` y comparativa en su directorio padre.
+Validación focal del render: **53/53 PASS**; valores decimales anteriores/resultantes iguales.
+Estos resultados, por sí solos, no satisfacían RIDE-OBS-03; la aprobación visual llegó después.
+COR-01/COR-02, XML, proyecciones, cálculos y cronogramas intactos en esta intervención.
+Sin cambio de fingerprint, staging, commit, push, merge ni despliegue. Los PDFs se generan directamente para revisión, fuera de la
+caché y almacenamiento histórico. No CLOSED. [Evidencia y gate](docs/evidence/RIDE-V1-RECONCILIATION-01.md#cor-03--gate-visual-del-propietario).
+
+## RIDE-V1-RECONCILIATION-01 — implementación pendiente de revisión independiente (2026-12-09)
+
+Intervención expresamente autorizada sobre RIDE-OBS-01..04 y protección de PDFs históricos,
+base `main@263bcc49e14aa1f83feccc62c8ce1e78f8a12cb2`. Cambios sin staging, commit ni push.
+Estado: **CORRECTED / PENDING INDEPENDENT REVIEW**, sin CLOSED ni GO de producción.
+COR-01 admite plazo cero original y rechaza negativos. COR-02 elimina las barreras nuevas
+de enriquecimiento; por autorización expresa del propietario conserva la salida previa
+cuando no existe asignación inequívoca, sin inventar plazos ni modificar efectos financieros.
+Contrato vigente y límites en [Backend — RIDE](docs/architecture/backend.md#ride);
+excepción limitada en [infraestructura FROZEN](docs/architecture/frozen-infrastructure.md#ride-v1-reconciliation-01).
+Pruebas, evidencia visual, comandos del gate del propietario y limitaciones:
+[informe de entrega](docs/evidence/RIDE-V1-RECONCILIATION-01.md).
+Pendientes: revisión independiente y gate final PASS/FAIL del propietario (visual aprobada);
+la limitación tributaria de pagos sin plazo conservados por compatibilidad debe resolverse
+antes del GO de producción; XSD no acredita conformidad tributaria. Evidencia local anterior preservada.
+
 ## PURCHASES-EXPENSES-SCOPE-V1-01 — CLOSED documental (2026-12-09)
 
 Conciliación arquitectónica y documental **CLOSED** por autorización expresa del propietario.

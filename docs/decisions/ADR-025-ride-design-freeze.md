@@ -22,3 +22,21 @@ Resolución jerárquica avanzada y otros diseños pendientes requieren fase prop
 [Backend — RIDE](../architecture/backend.md#ride), IFileStorage y lectura interna de
 ElectronicDocuments. Orquestación de adjuntos: [Communications](../communications/COMMUNICATIONS-ARCHITECTURE.md).
 Capacidades y gates: [FEATURES](../../FEATURES.md), [STATUS](../../STATUS.md).
+
+## Addendum 2026-12-09 — RIDE-V1-RECONCILIATION-01
+
+Autorización expresa del propietario para una extensión limitada de información comercial y
+tributaria existente y presentación RIDE. Se reutilizan proyección, builders, parsers, QuestPDF,
+catálogo oficial y almacenamiento actuales; se descartan conversión/reconstrucción de maestros,
+otro generador, almacenamiento paralelo y cambios fiscales/financieros. La identidad física debe
+distinguir el fingerprint completo para evitar que una revisión visual sobrescriba PDFs anteriores.
+Contrato vigente y límites exclusivamente en [Backend — RIDE](../architecture/backend.md#ride).
+Excepción: [infraestructura FROZEN](../architecture/frozen-infrastructure.md#ride-v1-reconciliation-01).
+Compatibilidad, pruebas y evidencia en [informe](../evidence/RIDE-V1-RECONCILIATION-01.md).
+Implementación pendiente de revisión independiente y aprobación; no constituye cierre ni producción.
+
+Corrección de revisión independiente COR-01/COR-02, autorizada expresamente por el propietario:
+plazo cero original representable y conservación de códigos/importes previos si no puede asignarse
+un plazo sin inventar datos. Es exclusivamente compatibilidad operativa; la limitación tributaria
+debe resolverse antes del GO de producción y no se acredita con XSD. Sin rediseño, cambio de
+cronogramas/finanzas ni XSD. Contrato y evidencia en los enlaces anteriores; sin CLOSED.

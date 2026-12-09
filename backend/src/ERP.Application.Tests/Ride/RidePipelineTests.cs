@@ -74,8 +74,12 @@ public sealed class RidePipelineTests
                 Repository.Object,
                 CurrentUser.Object,
                 PrecisionPolicies.Object,
-                Companies.Object
-            );
+                Companies.Object,
+            Moq.Mock.Of<ERP.Domain.Modules.SriCatalogs.Interfaces.ISriCatalogLookupRepository>(r =>
+                r.GetActivePaymentMethodsAsync(It.IsAny<CancellationToken>()) ==
+                    Task.FromResult<IReadOnlyList<ERP.Domain.Modules.SriCatalogs.Entities.SriPaymentMethod>>(
+                        Array.Empty<ERP.Domain.Modules.SriCatalogs.Entities.SriPaymentMethod>()))
+        );
 
         public void SetupAvailableSource(
             RideDocumentType documentType = RideDocumentType.Invoice,
@@ -571,7 +575,7 @@ public sealed class RidePipelineTests
                     documentType.ToString(),
                     It.Is<string>(v => v.StartsWith(version + "-a1-")),
                     "unversioned",
-                    "declared-totals-4",
+                    "commercial-layout-5",
                     RidePipeline.RideSpecificationVersion,
                     It.IsAny<CancellationToken>()
                 ),

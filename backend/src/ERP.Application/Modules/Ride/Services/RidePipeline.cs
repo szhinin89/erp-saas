@@ -12,6 +12,7 @@ using ERP.Domain.Modules.Company.Interfaces;
 using ERP.Domain.Modules.Ride.Entities;
 using ERP.Domain.Modules.Ride.Enums;
 using ERP.Domain.Modules.Ride.Interfaces;
+using ERP.Domain.Modules.SriCatalogs.Interfaces;
 
 namespace ERP.Application.Modules.Ride.Services;
 
@@ -28,10 +29,10 @@ namespace ERP.Application.Modules.Ride.Services;
 public sealed class RidePipeline
 {
     /// <summary>Versión de la forma de <see cref="ERP.Domain.Modules.Ride.ValueObjects.RideModel"/> — se incrementa si ese VO cambia.</summary>
-    public const string RideSpecificationVersion = "1.0.0";
+    public const string RideSpecificationVersion = "1.1.0";
 
     private const string NeutralBrandingVersion = "unversioned";
-    private const string CurrentRendererVersion = "declared-totals-4";
+    private const string CurrentRendererVersion = "commercial-layout-5";
 
     /// <summary>
     /// Versión de plantilla = escalas de precisión + huella de la metadata de autorización
@@ -52,6 +53,12 @@ public sealed class RidePipeline
         return $"{precision.TemplateVersion}-a1-{authorizationFingerprint.Value[..24]}";
     }
 
+    /// <summary>Identidad física completa, separada de la versión de plantilla de metadata.</summary>
+    public static string BuildStorageVersion(Guid companyId, string sourceXmlHash, string templateVersion,
+        string brandingVersion, string rendererVersion, string specificationVersion, IRideContentHasher hasher) =>
+        "fingerprint-2-" + hasher.Compute(string.Join("|", companyId.ToString("N"), sourceXmlHash,
+            templateVersion, brandingVersion, rendererVersion, specificationVersion)).Value;
+
     private readonly IRideSourceXmlProvider _sourceXmlProvider;
     private readonly IRideXmlParserResolver _parserResolver;
     private readonly IRideTemplateResolver _templateResolver;
@@ -64,6 +71,7 @@ public sealed class RidePipeline
     private readonly ICurrentUser _currentUser;
     private readonly ICompanyPrecisionPolicyRepository _precisionPolicies;
     private readonly ICompanyRepository _companies;
+    private readonly ISriCatalogLookupRepository _catalogs;
 
     public RidePipeline(
         IRideSourceXmlProvider sourceXmlProvider,
@@ -77,7 +85,8 @@ public sealed class RidePipeline
         IRidePdfDocumentRepository repository,
         ICurrentUser currentUser,
         ICompanyPrecisionPolicyRepository precisionPolicies,
-        ICompanyRepository companies
+        ICompanyRepository companies,
+        ISriCatalogLookupRepository catalogs
     )
     {
         _sourceXmlProvider = sourceXmlProvider;
@@ -92,6 +101,7 @@ public sealed class RidePipeline
         _currentUser = currentUser;
         _precisionPolicies = precisionPolicies;
         _companies = companies;
+        _catalogs = catalogs;
     }
 
     public async Task<Result<RideGenerationResultDto>> ExecuteAsync(
@@ -256,6 +266,11 @@ public sealed class RidePipeline
                 );
 
             var model = parseResult.Value!.WithAuthorizationDate(authorizationDate);
+            if (model.Payments.Count > 0)
+            {
+                var methods = await _catalogs.GetActivePaymentMethodsAsync(ct);
+                model = model.WithPaymentMethodNames(methods.ToDictionary(m => m.Code, m => m.Name));
+            }
             var layout = template.Compose(model, brandingResult.Value!, precision);
             var pdfBytes = await _renderer.RenderAsync(layout, ct);
 
@@ -263,7 +278,7 @@ public sealed class RidePipeline
                 tenantId,
                 documentType,
                 electronicDocumentId,
-                templateVersion,
+                BuildStorageVersion(companyId, sourceXmlHash.Value, templateVersion, NeutralBrandingVersion, CurrentRendererVersion, RideSpecificationVersion, _contentHasher),
                 pdfBytes,
                 ct
             );

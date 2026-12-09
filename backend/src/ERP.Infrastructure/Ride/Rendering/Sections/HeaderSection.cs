@@ -8,11 +8,8 @@ using QuestPDF.Infrastructure;
 namespace ERP.Infrastructure.Ride.Rendering.Sections;
 
 /// <summary>
-/// Encabezado del RIDE — clonado del formato de referencia (Fase 14): tres cajas con borde
-/// independientes, no una sola caja dividida por una línea. Columna izquierda: caja superior del
-/// logo (o el placeholder "NO TIENE LOGO" cuando el emisor no tiene logo configurado — mismo
-/// patrón visual que la referencia, es texto de interfaz, no un dato de negocio) y, debajo, una
-/// caja propia con la identificación del emisor (razón social, nombre comercial, dirección,
+/// Encabezado del RIDE: logo proporcional integrado con la identificación del emisor, sin
+/// placeholder ni reserva de espacio cuando está ausente (razón social, nombre comercial, dirección,
 /// obligación contable, régimen). Columna derecha: una única caja alta con los datos del
 /// comprobante (tipo, número, autorización, ambiente, emisión, clave de acceso, código de barras
 /// Code128). Consume únicamente <c>Issuer</c>/<c>Header</c> del layout y los bytes de
@@ -34,86 +31,71 @@ public static class HeaderSection
 
         container.Row(row =>
         {
-            row.RelativeItem(6)
-                .Column(left =>
+            row.RelativeItem(1.1f)
+                .Element(c => logoBytes is null ? c.AlignTop() : c)
+                .CommercialBox("#EEF1F4")
+                .Padding(12)
+                .Column(info =>
                 {
-                    left.Spacing(4);
+                    info.Spacing(5);
+                    if (logoBytes is not null)
+                        info.Item().Height(78).PaddingBottom(8).AlignLeft()
+                            .Image(logoBytes).FitArea();
 
-                    left.Item()
-                        .RideBox()
-                        .Height(40)
-                        .Padding(4)
-                        .AlignMiddle()
-                        .Element(logo =>
-                        {
-                            if (logoBytes is not null)
-                                logo.AlignLeft().Image(logoBytes).FitArea();
-                            else
-                                logo.AlignLeft()
-                                    .Text("NO TIENE LOGO")
-                                    .Bold()
-                                    .FontColor(Colors.Red.Medium)
-                                    .FontSize(14);
-                        });
-
-                    left.Item()
-                        .RideBox()
-                        .Padding(8)
-                        .Column(info =>
-                        {
-                            info.Spacing(2);
-
-                            info.Item().Text(issuer.LegalName).Bold().FontSize(11);
-                            if (issuer.TradeName is not null)
-                                info.Item().Text(issuer.TradeName).FontSize(8);
-                            if (issuer.Address is not null)
-                                info.Item().Text($"Dirección Matriz: {issuer.Address}").FontSize(8);
-                            info.Item()
-                                .Text($"Dirección Sucursal: {header.EstablishmentAddress}")
-                                .FontSize(8);
-                            // Orden del RIDE de la ficha 2.34 (Anexo 21, Ejemplo 2).
-                            if (issuer.SpecialTaxpayerNumber is not null)
-                                info.Item()
-                                    .Text($"Contribuyente Especial Nro.: {issuer.SpecialTaxpayerNumber}")
-                                    .FontSize(8);
-                            if (issuer.IsAccountingRequired.HasValue)
-                                info.Item()
-                                    .Text(
-                                        $"Obligado a Llevar Contabilidad: {(issuer.IsAccountingRequired.Value ? "SI" : "NO")}"
-                                    )
-                                    .FontSize(8);
-                            if (issuer.RetentionAgentResolution is not null)
-                                info.Item()
-                                    .Text(
-                                        $"Agente de Retención Resolución No. {issuer.RetentionAgentResolution}"
-                                    )
-                                    .FontSize(8);
-                            if (issuer.TaxRegime is not null)
-                                info.Item().PaddingTop(4).Text(issuer.TaxRegime).FontSize(8);
-                        });
+                    info.Item().Element(c => logoBytes is null ? c
+                            : c.BorderTop(0.6f).BorderColor("#CBD3DA").PaddingTop(8))
+                        .Text(issuer.LegalName).Bold().FontSize(11);
+                    if (issuer.TradeName is not null)
+                        info.Item().Text(issuer.TradeName).FontSize(8);
+                    if (issuer.Address is not null)
+                        info.Item().Text($"Dirección Matriz: {issuer.Address}").FontSize(8);
+                    info.Item()
+                        .Text($"Dirección Sucursal: {header.EstablishmentAddress}")
+                        .FontSize(8);
+                    // Orden del RIDE de la ficha 2.34 (Anexo 21, Ejemplo 2).
+                    if (issuer.SpecialTaxpayerNumber is not null)
+                        info.Item()
+                            .Text($"Contribuyente Especial Nro.: {issuer.SpecialTaxpayerNumber}")
+                            .FontSize(8);
+                    if (issuer.IsAccountingRequired.HasValue)
+                        info.Item()
+                            .Text(
+                                $"Obligado a Llevar Contabilidad: {(issuer.IsAccountingRequired.Value ? "SI" : "NO")}"
+                            )
+                            .FontSize(8);
+                    if (issuer.RetentionAgentResolution is not null)
+                        info.Item()
+                            .Text(
+                                $"Agente de Retención Resolución No. {issuer.RetentionAgentResolution}"
+                            )
+                            .FontSize(8);
+                    if (issuer.TaxRegime is not null)
+                        info.Item().PaddingTop(1).Text(issuer.TaxRegime).FontSize(8);
                 });
 
-            row.RelativeItem(5)
-                .RideBox()
-                .Padding(8)
+            row.ConstantItem(8);
+            row.RelativeItem(1)
+                .CommercialBox()
+                .PaddingHorizontal(12)
+                .PaddingVertical(logoBytes is null ? 6 : 12)
                 .Column(right =>
                 {
-                    right.Spacing(2);
+                    right.Spacing(1);
 
-                    right.Item().Text($"R.U.C.: {issuer.IdentificationNumber}").Bold().FontSize(10);
-                    right.Item().PaddingTop(4).Text(layout.DocumentTitle).Bold().FontSize(13);
+                    right.Item().Text($"R.U.C.: {issuer.IdentificationNumber}").Bold().FontSize(9);
+                    right.Item().PaddingTop(1).Text(layout.DocumentTitle).Bold().FontSize(18);
                     right
                         .Item()
-                        .PaddingTop(4)
+                        .PaddingTop(1)
                         .Text(
                             $"No. {header.Establishment}-{header.EmissionPoint}-{header.Sequential}"
                         )
-                        .FontSize(8);
-                    right.Item().PaddingTop(4).Text("NÚMERO DE AUTORIZACIÓN").Bold().FontSize(8);
+                        .Bold().FontSize(11);
+                    right.Item().PaddingTop(1).Text("NÚMERO DE AUTORIZACIÓN").Bold().FontSize(8);
                     right.Item().Text(header.AuthorizationNumber).FontSize(7);
                     right
                         .Item()
-                        .PaddingTop(4)
+                        .PaddingTop(1)
                         .Text(text =>
                         {
                             text.DefaultTextStyle(x => x.FontSize(8));
@@ -152,7 +134,7 @@ public static class HeaderSection
                             );
                         });
                     right.Item().Element(c =>
-                        AccessKeyBarcodeSection.Compose(c, header.AccessKey, barcodeImageBytes));
+                        AccessKeyBarcodeSection.Compose(c, header.AccessKey, barcodeImageBytes, compact: true));
                 });
         });
     }

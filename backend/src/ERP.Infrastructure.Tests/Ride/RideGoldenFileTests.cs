@@ -62,7 +62,7 @@ public sealed class RideGoldenFileTests
                 "GoldenFiles"
             );
             if (Directory.Exists(candidate))
-                return candidate;
+                return Path.Combine(candidate, "commercial-layout-5");
             dir = dir.Parent;
         }
 

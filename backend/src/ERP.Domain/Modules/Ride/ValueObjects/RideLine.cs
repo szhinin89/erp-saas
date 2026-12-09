@@ -4,7 +4,9 @@ namespace ERP.Domain.Modules.Ride.ValueObjects;
 public sealed record RideLine
 {
     public string Code { get; }
+    public string? AuxiliaryCode { get; private init; }
     public string Description { get; }
+    public IReadOnlyList<RideAdditionalInfo> AdditionalDetails { get; private init; } = [];
     public decimal Quantity { get; }
     public decimal UnitPrice { get; }
     public decimal Discount { get; }
@@ -37,7 +39,9 @@ public sealed record RideLine
         decimal unitPrice,
         decimal discount,
         decimal subtotal,
-        IReadOnlyList<RideTaxSummary> taxes
+        IReadOnlyList<RideTaxSummary> taxes,
+        IReadOnlyList<RideAdditionalInfo>? additionalDetails = null,
+        string? auxiliaryCode = null
     )
     {
         if (string.IsNullOrWhiteSpace(code))
@@ -71,6 +75,10 @@ public sealed record RideLine
             discount,
             subtotal,
             taxes
-        );
+        )
+        {
+            AdditionalDetails = additionalDetails ?? [],
+            AuxiliaryCode = string.IsNullOrWhiteSpace(auxiliaryCode) ? null : auxiliaryCode,
+        };
     }
 }

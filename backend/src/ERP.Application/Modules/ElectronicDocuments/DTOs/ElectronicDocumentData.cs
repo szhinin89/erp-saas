@@ -121,7 +121,8 @@ public sealed record ElectronicDocumentDetailLine(
     decimal UnitPrice,
     decimal Discount,
     decimal PriceTotalWithoutTax,
-    IReadOnlyList<ElectronicDocumentDetailTax> Taxes
+    IReadOnlyList<ElectronicDocumentDetailTax> Taxes,
+    IReadOnlyList<ElectronicDocumentAdditionalField>? AdditionalDetails = null
 );
 
 /// <summary>Impuesto de una línea: <see cref="TaxableBase"/> es la base declarada de ese impuesto

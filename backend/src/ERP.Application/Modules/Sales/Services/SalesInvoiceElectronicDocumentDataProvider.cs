@@ -91,6 +91,7 @@ public sealed class SalesInvoiceElectronicDocumentDataProvider : IElectronicDocu
         // header invoice.SriPaymentMethodCode (default de empresa) es solo el fallback cuando la
         // forma de cobro usada no tiene mapeo propio. Nunca se fuerza el mismo código a todas las
         // líneas como antes: eso emitía un XML con formaPago inconsistente con el cobro real.
+        var paymentMethodsById = new Dictionary<Guid, PaymentMethod>();
         var resolvedPaymentSriCodes = new Dictionary<Guid, string>();
         if (invoice.Payments.Count > 0)
         {
@@ -99,7 +100,7 @@ public sealed class SalesInvoiceElectronicDocumentDataProvider : IElectronicDocu
                 onlyActive: false,
                 ct
             );
-            var paymentMethodsById = paymentMethods.ToDictionary(pm => pm.Id);
+            paymentMethodsById = paymentMethods.ToDictionary(pm => pm.Id);
 
             foreach (var payment in invoice.Payments)
             {
@@ -187,7 +188,10 @@ public sealed class SalesInvoiceElectronicDocumentDataProvider : IElectronicDocu
                         line.Description,
                         line.Quantity,
                         line.UnitPrice,
-                        invoice.FiscalLineNumber(line)
+                        invoice.FiscalLineNumber(line),
+                        line.UomCode,
+                        line.BaseUomCode,
+                        line.ConversionFactor
                     ))
                     .ToList(),
                 declared,
@@ -201,6 +205,10 @@ public sealed class SalesInvoiceElectronicDocumentDataProvider : IElectronicDocu
         {
             return Result<ElectronicDocumentData>.FromDomainRule(ex);
         }
+
+        var paymentProjection = SalesElectronicPaymentProjection.Project(invoice, paymentMethodsById, resolvedPaymentSriCodes);
+        if (!paymentProjection.IsSuccess)
+            return Result<ElectronicDocumentData>.ValidationFailure(paymentProjection.Error!);
 
         var data = new ElectronicDocumentData(
             Emission: new ElectronicDocumentEmissionContext(
@@ -228,14 +236,7 @@ public sealed class SalesInvoiceElectronicDocumentDataProvider : IElectronicDocu
             Details: projection.Details,
             TaxSummary: projection.TaxSummary,
             Totals: projection.Totals,
-            Payments: invoice
-                .Payments.Select(p => new ElectronicDocumentPayment(
-                    PaymentMethodCode: resolvedPaymentSriCodes[p.Id],
-                    Amount: p.Amount,
-                    Term: null,
-                    TimeUnit: null
-                ))
-                .ToList(),
+            Payments: paymentProjection.Value!,
             AdditionalInfo: string.IsNullOrWhiteSpace(invoice.Notes)
                 ? []
                 : [new ElectronicDocumentAdditionalField("Observación", invoice.Notes)]

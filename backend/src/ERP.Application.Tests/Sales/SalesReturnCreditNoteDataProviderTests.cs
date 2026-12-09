@@ -425,6 +425,7 @@ public sealed class SalesReturnCreditNoteDataProviderTests
 
         result.IsSuccess.Should().BeTrue(result.Error);
         var detail = result.Value!.Details.Should().ContainSingle().Subject;
+        detail.AdditionalDetails.Should().ContainSingle().Which.Value.Should().Be("CAJA × 12 UNIT");
         detail.Quantity.Should().Be(1m); // Quantity visible (1 caja) — nunca 12 (unidad base)
         detail.UnitPrice.Should().Be(18m);
         detail.PriceTotalWithoutTax.Should().Be(18m); // Quantity(1) * UnitPrice(18) — nunca 216 (1*12*18)

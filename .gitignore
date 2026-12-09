@@ -23,3 +23,6 @@ tools/architecture/architecture-report.json
 
 # Temporary owner-only database update; keep local, exclude from commits
 /scripts/sql/ICE-CAPITALIZADO-TRAZABILIDAD-01.sql
+
+# Evidencia local RIDE conservada para revisión; nunca incluir en el commit.
+/output/pdf/ride-reconciliation/

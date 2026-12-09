@@ -223,6 +223,8 @@ public sealed class RideRenderingSectionsTests
         var act = () => RenderInIsolation(c => AdditionalInfoSection.Compose(c, layout));
 
         act.Should().NotThrow();
+        RenderedText(c => AdditionalInfoSection.Compose(c, layout))
+            .Should().NotContain("INFORMACIÓN ADICIONAL");
     }
 
     [Fact]

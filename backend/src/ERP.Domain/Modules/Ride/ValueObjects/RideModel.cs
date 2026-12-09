@@ -15,6 +15,11 @@ public sealed record RideModel
     public IReadOnlyList<RideTaxSummary> TaxSummary { get; }
     public IReadOnlyList<RidePaymentInfo> Payments { get; }
     public IReadOnlyList<RideAdditionalInfo> AdditionalInfo { get; }
+    public IReadOnlyDictionary<string, string> PaymentMethodNames { get; private init; } =
+        new Dictionary<string, string>();
+
+    public RideModel WithPaymentMethodNames(IReadOnlyDictionary<string, string> names) =>
+        this with { PaymentMethodNames = names };
 
     /// <summary>Compone metadata de autorización sin mutar el resultado del parser XML.</summary>
     public RideModel WithAuthorizationDate(DateTime? authorizationDate) =>

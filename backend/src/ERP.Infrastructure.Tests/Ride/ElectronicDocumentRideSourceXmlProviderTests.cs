@@ -430,7 +430,12 @@ public sealed class ElectronicDocumentRideSourceXmlProviderTests : IAsyncLifetim
                 new ERP.Infrastructure.Ride.Storage.RidePdfStorageNamingStrategy()),
             repository, user,
             new ERP.Infrastructure.Persistence.Repositories.CompanyConfig.CompanyPrecisionPolicyRepository(db),
-            new ERP.Infrastructure.Persistence.Repositories.CompanyRepository(db));
+            new ERP.Infrastructure.Persistence.Repositories.CompanyRepository(db),
+            Moq.Mock.Of<ERP.Domain.Modules.SriCatalogs.Interfaces.ISriCatalogLookupRepository>(r =>
+                r.GetActivePaymentMethodsAsync(It.IsAny<CancellationToken>()) ==
+                    Task.FromResult<IReadOnlyList<ERP.Domain.Modules.SriCatalogs.Entities.SriPaymentMethod>>(
+                        Array.Empty<ERP.Domain.Modules.SriCatalogs.Entities.SriPaymentMethod>()))
+        );
         var background = new RideBackgroundDocumentService(new RideDocumentService(pipeline), tenant, company);
         var provider = new ERP.Application.Modules.Ride.Communications.RidePdfCommunicationAttachmentProvider(
             background, files, Microsoft.Extensions.Logging.Abstractions.NullLogger<

@@ -23,38 +23,34 @@ public static class BuyerSection
         var header = layout.Header;
 
         container
-            .RideBox()
-            .Padding(8)
+            .CommercialBox()
+            .Padding(12)
             .Column(column =>
             {
-                column.Spacing(2);
-                column
-                    .Item()
-                    .Text($"Razón Social / Nombres y Apellidos: {receiver.LegalName}")
-                    .FontSize(9);
-                column.Item().Text($"Identificación: {receiver.IdentificationNumber}").FontSize(9);
-
-                column
-                    .Item()
-                    .Row(row =>
+                column.Spacing(5);
+                column.Item().Row(row =>
                     {
-                        row.RelativeItem(2)
-                            .Text($"Fecha: {header.IssueDate:dd/MM/yyyy}")
-                            .FontSize(9);
-                        row.RelativeItem(2).Text("Placa / Matrícula: ").FontSize(9);
-                        row.RelativeItem(1).Text("Guía: ").FontSize(9);
+                        row.RelativeItem(3).Column(client =>
+                        {
+                            client.Spacing(3);
+                            client.Item().Text("CLIENTE").Bold().FontSize(8);
+                            client.Item().Text(receiver.LegalName).Bold().FontSize(10);
+                            client.Item().Text($"Identificación: {receiver.IdentificationNumber}").FontSize(8);
+                        });
+                        row.RelativeItem(2).Column(details =>
+                        {
+                            details.Spacing(4);
+                            details.Item().Text($"Fecha de emisión: {header.IssueDate:dd/MM/yyyy}").Bold().FontSize(8);
+                            details.Item().Text($"Dirección: {receiver.Address ?? string.Empty}").FontSize(8);
+                        });
                     });
-
-                column.Item().Text($"Dirección: {receiver.Address ?? string.Empty}").FontSize(9);
                 if (header.ModifiedDocument is { } modified)
                 {
-                    column.Item().PaddingTop(4)
-                        .Text($"Tipo de comprobante modificado: {modified.DocumentTypeCode}").FontSize(9);
-                    column.Item().Text($"Número de comprobante modificado: {modified.Number}").FontSize(9);
-                    column.Item().Text($"Fecha de emisión del comprobante modificado: {modified.IssueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}").FontSize(9);
+                    column.Item().BorderTop(0.6f).BorderColor("#CBD3DA").PaddingTop(6)
+                        .Text($"Comprobante modificado: {modified.DocumentTypeCode}  /  {modified.Number}  |  Fecha de emisión: {modified.IssueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}").FontSize(8);
                 }
                 if (header.Reason is not null)
-                    column.Item().Text($"Motivo de modificación: {header.Reason}").FontSize(9);
+                    column.Item().Text($"Motivo de modificación: {header.Reason}").FontSize(8);
             });
     }
 }

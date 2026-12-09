@@ -106,11 +106,13 @@ public static class TaxSummarySection
             .Sum(t => t.TaxAmount);
 
         container
-            .RideBox()
-            .Padding(8)
+            .ShowEntire()
+            .CommercialBox("#EEF1F4")
+            .Padding(12)
             .Column(column =>
             {
-                column.Spacing(2);
+                column.Spacing(1);
+                column.Item().PaddingBottom(4).Text("RESUMEN DE IMPORTES").Bold().FontSize(9);
 
                 foreach (var (rate, baseAmount, _) in vatByRate)
                     TotalRow(
@@ -136,13 +138,13 @@ public static class TaxSummarySection
 
                 TotalRow(column, "IRBPNR", irbpnrTotal, bold: false);
                 TotalRow(column, "PROPINA", header.Tip, bold: false);
-                TotalRow(column, "VALOR TOTAL", header.GrandTotal, bold: true);
 
                 // Siempre 0.00: RideModel no modela subsidios (combustibles) — ningún dato real
                 // existe para calcular esto distinto de cero, mismo criterio que IRBPNR/ICE cuando
                 // no aplican. No es un valor inventado: es la ausencia real de esa característica.
                 TotalRow(column, "VALOR TOTAL SIN SUBSIDIO", 0m, bold: false);
                 TotalRow(column, "AHORRO POR SUBSIDIO", 0m, bold: false);
+                TotalRow(column, $"TOTAL {header.CurrencyCode}", header.GrandTotal, bold: true);
             });
     }
 
@@ -150,21 +152,22 @@ public static class TaxSummarySection
     {
         column
             .Item()
+            .Element(c => bold ? c.BorderTop(0.6f).BorderColor("#CBD3DA").PaddingTop(8).PaddingBottom(4) : c)
             .Row(r =>
             {
                 if (bold)
                 {
-                    r.RelativeItem().Text(label).Bold().FontSize(9);
-                    r.ConstantItem(70)
+                    r.RelativeItem().Text(label).Bold().FontSize(11);
+                    r.ConstantItem(50)
                         .AlignRight()
                         .Text(amount.ToString("F2", CultureInfo.InvariantCulture))
                         .Bold()
-                        .FontSize(9);
+                        .FontSize(15);
                 }
                 else
                 {
-                    r.RelativeItem().Text(label).FontSize(8);
-                    r.ConstantItem(70)
+                    r.RelativeItem().Text(label).FontSize(7.5f);
+                    r.ConstantItem(50)
                         .AlignRight()
                         .Text(amount.ToString("F2", CultureInfo.InvariantCulture))
                         .FontSize(8);

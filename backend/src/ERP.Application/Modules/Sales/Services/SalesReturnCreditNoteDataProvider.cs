@@ -162,7 +162,10 @@ public sealed class SalesReturnCreditNoteDataProvider : IElectronicDocumentDataP
                         line.Description,
                         line.Quantity,
                         line.UnitPrice,
-                        salesReturn.FiscalLineNumber(line)
+                        salesReturn.FiscalLineNumber(line),
+                        line.UomCode,
+                        line.BaseUomCode,
+                        line.ConversionFactor
                     ))
                     .ToList(),
                 declared,

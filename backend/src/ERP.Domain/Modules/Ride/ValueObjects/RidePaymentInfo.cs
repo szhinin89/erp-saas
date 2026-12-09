@@ -30,9 +30,9 @@ public sealed record RidePaymentInfo
             );
         if (amount < 0)
             throw new ArgumentException("El monto pagado no puede ser negativo.", nameof(amount));
-        if (term is <= 0)
+        if (term is < 0)
             throw new ArgumentException(
-                "El plazo debe ser mayor a cero cuando se especifica.",
+                "El plazo no puede ser negativo cuando se especifica.",
                 nameof(term)
             );
 

@@ -11,10 +11,7 @@ namespace ERP.Infrastructure.Ride.Rendering.Sections;
 /// Tabla de líneas de detalle, con bordes por celda y encabezado destacado — formato oficial
 /// del SRI. Consume únicamente <c>Lines</c> del layout — nunca recalcula subtotales.
 ///
-/// "Cód. Auxiliar", "Detalle Adicional", "Subsidio" y "Precio sin Subsidio" son columnas
-/// estructurales del formato oficial que <c>RideLine</c> no modela (el XML de factura estándar
-/// no las trae) — se muestran siempre vacías, replicando la apariencia oficial sin inventar
-/// ningún valor.
+/// Los datos adicionales del XML se presentan debajo de la descripción.
 /// </summary>
 public static class LinesSection
 {
@@ -26,18 +23,17 @@ public static class LinesSection
             return;
         }
 
-        container.Table(table =>
+        var hasAuxiliaryCode = layout.Lines.Any(l => l.AuxiliaryCode is not null);
+        container.CommercialBox().Table(table =>
         {
             table.ColumnsDefinition(columns =>
             {
                 columns.RelativeColumn(1.3f); // Cód. Principal
-                columns.RelativeColumn(1.3f); // Cód. Auxiliar
-                columns.RelativeColumn(0.8f); // Cantidad
-                columns.RelativeColumn(3f); // Descripción
-                columns.RelativeColumn(1.5f); // Detalle Adicional
+                if (hasAuxiliaryCode)
+                    columns.RelativeColumn(1.3f);
+                columns.RelativeColumn(4.5f); // Descripción
+                columns.RelativeColumn(1f); // Cantidad
                 columns.RelativeColumn(1.2f); // Precio Unitario
-                columns.RelativeColumn(1f); // Subsidio
-                columns.RelativeColumn(1.2f); // Precio sin Subsidio
                 columns.RelativeColumn(1f); // Descuento
                 columns.RelativeColumn(1.2f); // Precio Total
             });
@@ -45,21 +41,27 @@ public static class LinesSection
             table.Header(header =>
             {
                 header.Cell().Element(HeaderCell).Text("Cod. Principal");
-                header.Cell().Element(HeaderCell).Text("Cod. Auxiliar");
-                header.Cell().Element(HeaderCell).Text("Cantidad");
+                if (hasAuxiliaryCode)
+                    header.Cell().Element(HeaderCell).Text("Cod. Auxiliar");
                 header.Cell().Element(HeaderCell).Text("Descripción");
-                header.Cell().Element(HeaderCell).Text("Detalle Adicional");
-                header.Cell().Element(HeaderCell).Text("Precio Unitario");
-                header.Cell().Element(HeaderCell).Text("Subsidio");
-                header.Cell().Element(HeaderCell).Text("Precio sin Subsidio");
-                header.Cell().Element(HeaderCell).Text("Descuento");
-                header.Cell().Element(HeaderCell).Text("Precio Total");
+                header.Cell().Element(HeaderCell).AlignRight().Text("Cant.");
+                header.Cell().Element(HeaderCell).AlignRight().Text("P. unit.");
+                header.Cell().Element(HeaderCell).AlignRight().Text("Desc.");
+                header.Cell().Element(HeaderCell).AlignRight().Text("Importe");
             });
 
             foreach (var line in layout.Lines)
             {
                 table.Cell().Element(BodyCell).Text(line.Code);
-                table.Cell().Element(BodyCell).Text(string.Empty);
+                if (hasAuxiliaryCode)
+                    table.Cell().Element(BodyCell).Text(line.AuxiliaryCode ?? string.Empty);
+                table.Cell().Element(BodyCell).Column(description =>
+                {
+                    description.Item().Text(line.Description).SemiBold().FontSize(8);
+                    foreach (var detail in line.AdditionalDetails)
+                        description.Item().PaddingTop(2).Text($"{detail.Name}: {detail.Value}")
+                            .FontSize(7).FontColor(Colors.Grey.Darken2);
+                });
                 table
                     .Cell()
                     .Element(BodyCell)
@@ -70,8 +72,6 @@ public static class LinesSection
                             CultureInfo.InvariantCulture
                         )
                     );
-                table.Cell().Element(BodyCell).Text(line.Description);
-                table.Cell().Element(BodyCell).Text(string.Empty);
                 table
                     .Cell()
                     .Element(BodyCell)
@@ -82,8 +82,6 @@ public static class LinesSection
                             CultureInfo.InvariantCulture
                         )
                     );
-                table.Cell().Element(BodyCell).Text(string.Empty);
-                table.Cell().Element(BodyCell).Text(string.Empty);
                 table
                     .Cell()
                     .Element(BodyCell)
@@ -103,18 +101,18 @@ public static class LinesSection
                             $"F{FiscalPrecision.TaxAmount}",
                             CultureInfo.InvariantCulture
                         )
-                    );
+                    ).SemiBold();
             }
         });
     }
 
     private static IContainer HeaderCell(IContainer container) =>
         container
-            .Background(Colors.Grey.Lighten3)
-            .RideBox()
-            .Padding(2)
-            .DefaultTextStyle(x => x.Bold().FontSize(6.5f));
+            .Background("#EEF1F4")
+            .BorderBottom(0.6f).BorderColor("#CBD3DA")
+            .PaddingVertical(8).PaddingHorizontal(9)
+            .DefaultTextStyle(x => x.Bold().FontSize(8));
 
     private static IContainer BodyCell(IContainer container) =>
-        container.RideBox().Padding(2).DefaultTextStyle(x => x.FontSize(7));
+        container.ShowEntire().BorderBottom(0.5f).BorderColor("#CBD3DA").PaddingVertical(5).PaddingHorizontal(9).DefaultTextStyle(x => x.FontSize(8));
 }

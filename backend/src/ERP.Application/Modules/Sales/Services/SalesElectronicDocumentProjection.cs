@@ -40,7 +40,10 @@ internal static class SalesElectronicDocumentProjection
         string Description,
         decimal Quantity,
         decimal UnitPrice,
-        int LineNumber
+        int LineNumber,
+        string? UomCode = null,
+        string? BaseUomCode = null,
+        decimal? ConversionFactor = null
     );
 
     private sealed record DeclaredLine(DocumentLine Line, FiscalLineResult Declared);
@@ -112,8 +115,22 @@ internal static class SalesElectronicDocumentProjection
                     t.Rate,
                     t.Amount
                 ))
-                .ToList()
+                .ToList(),
+            AdditionalDetails: Presentation(line.Line)
         );
+
+    // Solo snapshots del documento: ni consulta al ítem ni conversión de cantidades/precios.
+    private static IReadOnlyList<ElectronicDocumentAdditionalField> Presentation(DocumentLine line)
+    {
+        if (string.IsNullOrWhiteSpace(line.UomCode) || string.IsNullOrWhiteSpace(line.BaseUomCode)
+            || line.ConversionFactor is not > 0)
+            return [];
+
+        var label = line.UomCode == line.BaseUomCode && line.ConversionFactor == 1m
+            ? line.UomCode
+            : $"{line.UomCode} × {line.ConversionFactor.Value.ToString("0.############################", System.Globalization.CultureInfo.InvariantCulture)} {line.BaseUomCode}";
+        return [new("Presentación", label)];
+    }
 
     private static string Label(string taxCode) =>
         TaxLabelByCode.TryGetValue(taxCode, out var label) ? label : taxCode;

@@ -5,8 +5,8 @@ namespace ERP.Application.Modules.Ride.Storage;
 /// <summary>
 /// Convención de ruta del PDF en <c>IFileStorage</c> (ADR-025 §15) — mismo estilo de
 /// segmentación que <c>ElectronicDocumentStorageNamingStrategy</c> (tenant primero). La versión
-/// de plantilla forma parte de la ruta para que huellas distintas de un mismo documento nunca
-/// se pisen entre sí.
+/// recibida identifica el archivo. RidePipeline entrega su fingerprint físico completo; el
+/// parámetro conserva el nombre histórico templateVersion para los consumidores existentes.
 /// </summary>
 public interface IRidePdfStorageNamingStrategy
 {

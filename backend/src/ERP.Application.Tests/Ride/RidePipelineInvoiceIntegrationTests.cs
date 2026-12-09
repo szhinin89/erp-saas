@@ -221,7 +221,11 @@ public sealed class RidePipelineInvoiceIntegrationTests
             Mock.Of<ICompanyRepository>(r =>
                 r.GetByIdForTenantAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>())
                 == Task.FromResult<RideCompany?>(new RideCompany { Timezone = "America/Guayaquil" })
-            )
+            ),
+            Moq.Mock.Of<ERP.Domain.Modules.SriCatalogs.Interfaces.ISriCatalogLookupRepository>(r =>
+                r.GetActivePaymentMethodsAsync(It.IsAny<CancellationToken>()) ==
+                    Task.FromResult<IReadOnlyList<ERP.Domain.Modules.SriCatalogs.Entities.SriPaymentMethod>>(
+                        Array.Empty<ERP.Domain.Modules.SriCatalogs.Entities.SriPaymentMethod>()))
         );
 
         var result = await pipeline.ExecuteAsync(

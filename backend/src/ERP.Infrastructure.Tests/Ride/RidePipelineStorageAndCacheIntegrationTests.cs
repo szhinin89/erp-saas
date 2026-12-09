@@ -240,8 +240,31 @@ public sealed class RidePipelineStorageAndCacheIntegrationTests : IAsyncLifetime
                 Mock.Of<ICompanyRepository>(r =>
                     r.GetByIdForTenantAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>())
                     == Task.FromResult<RideCompany?>(new RideCompany { Timezone = "America/Guayaquil" })
-                )
-            );
+                ),
+            Moq.Mock.Of<ERP.Domain.Modules.SriCatalogs.Interfaces.ISriCatalogLookupRepository>(r =>
+                r.GetActivePaymentMethodsAsync(It.IsAny<CancellationToken>()) ==
+                    Task.FromResult<IReadOnlyList<ERP.Domain.Modules.SriCatalogs.Entities.SriPaymentMethod>>(
+                        Array.Empty<ERP.Domain.Modules.SriCatalogs.Entities.SriPaymentMethod>()))
+        );
+
+        // Renderer anterior: misma fuente autorizada y plantilla, archivo y metadata históricos.
+        var hasher = new RideContentHasher();
+        var xmlHash = hasher.Compute(xml);
+        var legacyTemplate = RidePipeline.BuildTemplateVersion(new RideLinePrecision(4, 2), null,
+            CompanyTimeZone.Resolve("America/Guayaquil"), hasher);
+        byte[] legacyBytes = [37, 80, 68, 70, 45, 111, 108, 100];
+        var legacyPath = await storageService.StoreAsync(_tenantId, RideDocumentType.Invoice,
+            electronicDocumentId, legacyTemplate, legacyBytes);
+        var legacy = ERP.Domain.Modules.Ride.Entities.RidePdfDocument.Create(_tenantId, _companyId,
+            electronicDocumentId, RideDocumentType.Invoice, xmlHash, "Invoice", legacyTemplate,
+            "unversioned", "declared-totals-4", "1.0.0", currentUser.Object.UserId);
+        legacy.MarkGenerated(legacyPath.Value!, DateTime.UtcNow, currentUser.Object.UserId);
+        await using (var seedDb = NewDbContext())
+        {
+            var repository = new RidePdfDocumentRepository(seedDb, new PostgresDatabaseExceptionTranslator());
+            await repository.AddAsync(legacy);
+            await repository.SaveChangesAsync();
+        }
 
         Result<RideGenerationResultDto> firstResult;
         await using (var db1 = NewDbContext())
@@ -286,7 +309,14 @@ public sealed class RidePipelineStorageAndCacheIntegrationTests : IAsyncLifetime
                 x.TenantId == _tenantId && x.ElectronicDocumentId == electronicDocumentId
             )
             .ToListAsync();
-        rows.Should().ContainSingle();
+        rows.Should().HaveCount(2);
+        var historic = rows.Single(r => r.RendererVersion == "declared-totals-4");
+        historic.StoragePath.Should().Be(legacyPath.Value);
+        historic.SourceXmlHash.Should().Be(xmlHash);
+        rows.Single(r => r.RendererVersion == "commercial-layout-5").SourceXmlHash.Should().Be(xmlHash);
+        firstResult.Value.StoragePath.Should().NotBe(legacyPath.Value);
+        (await File.ReadAllBytesAsync(Path.Combine(_fileStorageBasePath, legacyPath.Value!)))
+            .Should().Equal(legacyBytes);
     }
 
     /// <summary>
@@ -399,8 +429,12 @@ public sealed class RidePipelineStorageAndCacheIntegrationTests : IAsyncLifetime
                 Mock.Of<ICompanyRepository>(r =>
                     r.GetByIdForTenantAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>())
                     == Task.FromResult<RideCompany?>(new RideCompany { Timezone = "America/Guayaquil" })
-                )
-            );
+                ),
+            Moq.Mock.Of<ERP.Domain.Modules.SriCatalogs.Interfaces.ISriCatalogLookupRepository>(r =>
+                r.GetActivePaymentMethodsAsync(It.IsAny<CancellationToken>()) ==
+                    Task.FromResult<IReadOnlyList<ERP.Domain.Modules.SriCatalogs.Entities.SriPaymentMethod>>(
+                        Array.Empty<ERP.Domain.Modules.SriCatalogs.Entities.SriPaymentMethod>()))
+        );
 
         Result<RideGenerationResultDto> firstResult;
         await using (var db1 = NewDbContext())
@@ -525,8 +559,12 @@ public sealed class RidePipelineStorageAndCacheIntegrationTests : IAsyncLifetime
                 Mock.Of<ICompanyRepository>(r =>
                     r.GetByIdForTenantAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>())
                     == Task.FromResult<RideCompany?>(new RideCompany { Timezone = "America/Guayaquil" })
-                )
-            );
+                ),
+            Moq.Mock.Of<ERP.Domain.Modules.SriCatalogs.Interfaces.ISriCatalogLookupRepository>(r =>
+                r.GetActivePaymentMethodsAsync(It.IsAny<CancellationToken>()) ==
+                    Task.FromResult<IReadOnlyList<ERP.Domain.Modules.SriCatalogs.Entities.SriPaymentMethod>>(
+                        Array.Empty<ERP.Domain.Modules.SriCatalogs.Entities.SriPaymentMethod>()))
+        );
 
         Result<RideGenerationResultDto> firstResult;
         await using (var db1 = NewDbContext())
@@ -601,12 +639,11 @@ public sealed class RidePipelineStorageAndCacheIntegrationTests : IAsyncLifetime
             electronicDocumentId,
             // Standard commercial policy (quantity 4, sales unit price 2) used by this fixture;
             // sin fecha de autorización en la metadata y zona America/Guayaquil de la empresa.
-            RidePipeline.BuildTemplateVersion(
-                new RideLinePrecision(4, 2),
-                authorizationDateUtc: null,
-                CompanyTimeZone.Resolve("America/Guayaquil"),
-                new RideContentHasher()
-            )
+            RidePipeline.BuildStorageVersion(_companyId, new RideContentHasher().Compute(xml).Value,
+                RidePipeline.BuildTemplateVersion(
+                    new RideLinePrecision(4, 2), null,
+                    CompanyTimeZone.Resolve("America/Guayaquil"), new RideContentHasher()),
+                "unversioned", "commercial-layout-5", RidePipeline.RideSpecificationVersion, new RideContentHasher())
         );
         var forbiddenFullPath = Path.GetFullPath(Path.Combine(_fileStorageBasePath, relativePath));
         Directory.CreateDirectory(forbiddenFullPath);
@@ -686,7 +723,11 @@ public sealed class RidePipelineStorageAndCacheIntegrationTests : IAsyncLifetime
             Mock.Of<ICompanyRepository>(r =>
                 r.GetByIdForTenantAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>())
                 == Task.FromResult<RideCompany?>(new RideCompany { Timezone = "America/Guayaquil" })
-            )
+            ),
+            Moq.Mock.Of<ERP.Domain.Modules.SriCatalogs.Interfaces.ISriCatalogLookupRepository>(r =>
+                r.GetActivePaymentMethodsAsync(It.IsAny<CancellationToken>()) ==
+                    Task.FromResult<IReadOnlyList<ERP.Domain.Modules.SriCatalogs.Entities.SriPaymentMethod>>(
+                        Array.Empty<ERP.Domain.Modules.SriCatalogs.Entities.SriPaymentMethod>()))
         );
 
         var act = () =>

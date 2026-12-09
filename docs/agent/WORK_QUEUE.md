@@ -70,14 +70,19 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
   residual aceptado de D1 (80 líneas sin emisión electrónica). Limitaciones documentadas que se conservan:
   retransmisión corregida de históricos rechazados y NC que liquide descuento histórico de 6 decimales.
   Evidencia en [STATUS](../../STATUS.md).
-- RIDE-OBS-01 (observación RIDE, registrada 2026-12-07; sin implementación autorizada): identificación de
-  presentaciones comerciales, cajas y fracciones en el RIDE.
-- RIDE-OBS-02 (observación RIDE, registrada 2026-12-07; sin implementación autorizada): legibilidad y
-  verificación tributaria de formas y condiciones de pago en el RIDE.
-- RIDE-OBS-03 (observación RIDE, registrada 2026-12-07; sin implementación autorizada): mejoras visuales de
-  logo, espacios y presentación del RIDE.
-- RIDE-OBS-04 (observación RIDE, registrada 2026-12-07; sin implementación autorizada): tratamiento del
-  mensaje de formas de pago en el RIDE de notas de crédito.
+- RIDE-V1-RECONCILIATION-01 / RIDE-OBS-01..04 (**READY FOR COMMIT**;
+  autorización expresa del propietario, 2026-12-09): implementación conjunta y protección histórica
+  disponibles sin commit. Revisión independiente aprobada; gate del propietario 29/29 PASS.
+  Pendiente: autorización final de commit.
+  COR-01 representa plazo cero original; COR-02 conserva pagos previos sin plazos inventados
+  cuando falta asignación inequívoca. **RIDE-OBS-03: aprobado visualmente** (factura/NC con
+  logo mayor, encabezado sin logo compacto y bloque adicional vacío omitido); Code128/QR
+  verificados desde los PDFs a 300/600 dpi (8/8 PASS). Plantilla consolidada y golden
+  `commercial-layout-5` regenerados (6/6 PASS); golden históricos intactos; retenciones sin cambios.
+  [Gate visual COR-03](../evidence/RIDE-V1-RECONCILIATION-01.md#cor-03--gate-visual-del-propietario).
+  Sin cambios financieros. [Informe y evidencia](../evidence/RIDE-V1-RECONCILIATION-01.md);
+  [estado](../../STATUS.md#ride-v1-reconciliation-01--ready-for-commit-2026-12-09).
+
 - Incidencia Redis #1171: intento 1 FAILURE, intento 2 SUCCESS sobre el mismo SHA, confirmados por API; causa pendiente de diagnóstico independiente. Detalle en [STATUS](../../STATUS.md).
 - Incidencias sin causa confirmada (PENDING de diagnóstico): `Test8_D` (`OriginFinalized`), intermitencia
   contractual OpenAPI y facturas 010–013 del 01/11 con error del SRI en Recepción de Pruebas. Registros en
@@ -106,6 +111,12 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
   `E2ESeedService` sin perfiles iniciales. Detalle en [STATUS](../../STATUS.md).
 
 ## C. Requisitos previos a producción (Producción NO-GO)
+
+- RIDE-V1-RECONCILIATION-01 / COR-02 (**PENDING tributario**): resolver antes del GO de producción
+  la exigencia de plazo/unidadTiempo en los pagos conservados sin plazo por compatibilidad cuando
+  no existe asignación inequívoca. La autorización del propietario permite preservar la operación
+  previa; no acredita conformidad tributaria. La validación XSD es insuficiente. Contrato y alcance:
+  [Backend — RIDE](../architecture/backend.md#ride); [evidencia](../evidence/RIDE-V1-RECONCILIATION-01.md#corrección-cor-01-y-cor-02).
 
 - SEC-A01 (requisitos de despliegue; implementación CLOSED; SEC-A01-INFRA-01 deja el código de
   `X-Forwarded-Proto` y las variables Compose preparados y probados, sin desplegar): antes de

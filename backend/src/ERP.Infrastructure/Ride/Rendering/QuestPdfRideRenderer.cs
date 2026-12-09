@@ -19,13 +19,10 @@ namespace ERP.Infrastructure.Ride.Rendering;
 /// bytes del logo de marca vía <see cref="IFileStorage"/> (interfaz ya existente, sin
 /// modificarla) — nunca implementadas aquí.
 ///
-/// Composición de página clonada del PDF de referencia (Fase 14): encabezado en tres cajas
-/// (logo, datos del emisor, datos del comprobante), comprador en caja propia, detalle en tabla
-/// con bordes, y una fila final con información adicional + formas de pago apiladas a la
-/// izquierda junto a la caja de Totales a la derecha (sin caja de Impuestos separada — no existe
-/// en la referencia), QR + clave de acceso en caja, y el texto legal
-/// "Representación impresa del comprobante electrónico" en el pie — mismo <c>RideModel</c>,
-/// mismo pipeline, solo cambia la presentación.
+/// COR-03, candidato pendiente de aprobación visual: composición de la referencia aprobada,
+/// emisor y logo integrados a la izquierda, bloque tributario a la derecha, cliente en dos
+/// columnas, detalle con separadores horizontales y resumen diferenciado junto a información
+/// adicional/pagos. Conserva campos fiscales, Code128 y QR; no calcula datos de negocio.
 ///
 /// Soporta dos formas de layout: <see cref="InvoiceRideDocumentLayout"/> (Factura/Nota de
 /// Crédito, Fase 6) y <see cref="RetentionRideDocumentLayout"/> (Comprobante de Retención,
@@ -81,8 +78,8 @@ public sealed class QuestPdfRideRenderer : IRideRenderer
             container.Page(page =>
             {
                 page.Size(PageSizes.A4);
-                page.Margin(20);
-                page.DefaultTextStyle(style => style.FontSize(8));
+                page.Margin(28);
+                page.DefaultTextStyle(style => style.FontSize(8).FontColor("#243444"));
 
                 page.Header()
                     .Element(c =>
@@ -90,49 +87,51 @@ public sealed class QuestPdfRideRenderer : IRideRenderer
                     );
 
                 page.Content()
-                    .PaddingVertical(6)
+                    .PaddingVertical(10)
                     .Column(column =>
                     {
-                        column.Spacing(6);
+                        column.Spacing(9);
                         column.Item().Element(c => BuyerSection.Compose(c, invoiceLayout));
+                        column.Item().PaddingTop(2).Text("DETALLE DE PRODUCTOS").Bold().FontSize(10);
                         column.Item().Element(c => LinesSection.Compose(c, invoiceLayout));
                         column
                             .Item()
                             .Row(row =>
                             {
-                                row.RelativeItem(3)
+                                row.RelativeItem(1.45f)
                                     .Column(left =>
                                     {
-                                        left.Spacing(6);
-                                        left.Item()
-                                            .Element(c =>
-                                                AdditionalInfoSection.Compose(c, invoiceLayout)
-                                            );
-                                        left.Item()
-                                            .Element(c =>
-                                                PaymentsSection.Compose(c, invoiceLayout)
-                                            );
+                                        left.Spacing(10);
+                                        if (invoiceLayout.AdditionalInfo.Count > 0)
+                                            left.Item()
+                                                .Element(c => AdditionalInfoSection.Compose(c, invoiceLayout));
+                                        if (invoiceLayout.PaymentsApplicable)
+                                            left.Item()
+                                                .Element(c => PaymentsSection.Compose(c, invoiceLayout));
                                     });
-                                row.ConstantItem(8);
-                                row.RelativeItem(2)
+                                row.ConstantItem(12);
+                                row.RelativeItem(1)
                                     .Element(c => TaxSummarySection.Compose(c, invoiceLayout));
                             });
                     });
 
-                page.Footer()
-                    .Column(footer =>
+                page.Footer().BorderTop(0.6f).BorderColor("#CBD3DA").PaddingTop(6).Row(footer =>
+                {
+                    footer.ConstantItem(34).Height(34).Image(qrImageBytes).FitArea();
+                    footer.RelativeItem().PaddingLeft(8).Column(text =>
                     {
-                        footer
-                            .Item()
-                            .Element(c => QrFooterSection.Compose(c, invoiceLayout, qrImageBytes));
-                        footer
-                            .Item()
-                            .PaddingTop(4)
-                            .AlignCenter()
-                            .Text("Representación impresa del comprobante electrónico.")
-                            .FontSize(7);
-                        footer.Item().AlignCenter().Text("www.sri.gob.ec").FontSize(7);
+                        text.Item().Text("Representación impresa del comprobante electrónico.").FontSize(7);
+                        text.Item().Text("www.sri.gob.ec").FontSize(7);
+                        if (invoiceLayout.Branding.FooterText is { } brandingFooter)
+                            text.Item().Text(brandingFooter).FontSize(7);
                     });
+                    footer.ConstantItem(40).AlignRight().Text(text =>
+                    {
+                        text.CurrentPageNumber();
+                        text.Span(" / ");
+                        text.TotalPages();
+                    });
+                });
             });
         });
 

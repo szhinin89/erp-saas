@@ -132,7 +132,13 @@ public sealed class InvoiceRideXmlParser : IRideXmlParser
             unitPrice: ParseDecimal(RequireText(detalle, "precioUnitario")),
             discount: ParseDecimal(RequireText(detalle, "descuento")),
             subtotal: ParseDecimal(RequireText(detalle, "precioTotalSinImpuesto")),
-            taxes: taxes
+            taxes: taxes,
+            additionalDetails: detalle.Element("detallesAdicionales")?.Elements("detAdicional")
+                .Select(d => RideAdditionalInfo.Create(
+                    d.Attribute("nombre")?.Value ?? throw new FormatException("Detalle adicional sin nombre."),
+                    d.Attribute("valor")?.Value ?? throw new FormatException("Detalle adicional sin valor.")))
+                .ToList(),
+            auxiliaryCode: OptionalText(detalle, "codigoAuxiliar")
         );
     }
 

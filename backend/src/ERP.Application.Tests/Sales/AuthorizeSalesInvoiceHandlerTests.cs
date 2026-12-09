@@ -3135,7 +3135,8 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
     ) BuildHandlerWithEmissionPoint(
         SalesInvoice inv,
         DateOnly today,
-        ERP.Domain.Modules.Company.Entities.EmissionPoint ep
+        ERP.Domain.Modules.Company.Entities.EmissionPoint ep,
+        Mock<IPaymentMethodRepository>? paymentMethods = null
     )
     {
         var epRepo = new Mock<IEmissionPointRepository>();
@@ -3212,12 +3213,43 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
             today,
             out _,
             CreateIdentifiedCustomerBp(),
+            paymentMethodRepoOverride: paymentMethods,
             emissionPointRepoOverride: epRepo,
             establishmentRepoOverride: estRepo,
             sequenceRepoOverride: seqRepo,
             strategyResolverOverride: resolver
         );
         return (handler, resolvedTypes);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task COR02_distinct_credit_codes_are_authorizable_with_or_without_original_schedule(bool withSchedule)
+    {
+        var today = new DateOnly(2026, 7, 13);
+        var ep = NewEmissionPoint(EmissionType.Electronic);
+        var invoice = CreateDraftInvoice(today, EmissionType.Electronic, unitPrice: 100m,
+            installments: 2, daysBetween: 15, emissionPointId: ep.Id);
+        var first = PaymentMethod.Create(TenantId, "CREDITO-A", "Crédito A", false, true, 1, UserId, sriPaymentMethodCode: "19");
+        var second = PaymentMethod.Create(TenantId, "CREDITO-B", "Crédito B", false, true, 2, UserId, sriPaymentMethodCode: "20");
+        var total = ExpectedGrandTotal(100m);
+        invoice.Lines.Single().ApplyTaxes("10", 15m, "IVA 15%", null, 0m, null);
+        invoice.RecalculateFiscalAmounts(SalesTestFiscalScale.Maximum);
+        invoice.ReplacePayments([
+            SalesInvoicePayment.Create(invoice.Id, TenantId, first.Id, first.Code, first.Name, 40m),
+            SalesInvoicePayment.Create(invoice.Id, TenantId, second.Id, second.Code, second.Name, total - 40m)], UserId);
+        if (withSchedule)
+            invoice.ReplacePaymentSchedule([(1, today.AddDays(15), 50m, null), (2, today.AddDays(30), total - 50m, null)]);
+        var methods = new Mock<IPaymentMethodRepository>();
+        methods.Setup(r => r.GetByIdAsync(TenantId, first.Id, It.IsAny<CancellationToken>())).ReturnsAsync(first);
+        methods.Setup(r => r.GetByIdAsync(TenantId, second.Id, It.IsAny<CancellationToken>())).ReturnsAsync(second);
+        var (handler, _) = BuildHandlerWithEmissionPoint(invoice, today, ep, methods);
+        var result = await handler.Handle(new AuthorizeSalesInvoiceCommand(invoice.Id), CancellationToken.None);
+        result.IsSuccess.Should().BeTrue(result.Error);
+        invoice.Status.Should().Be(ERP.Domain.Modules.Sales.Enums.SalesInvoiceStatus.Authorized);
+        invoice.InvoiceNumber.Should().Be("001-001-000000001");
+        invoice.PaymentSchedules.Count.Should().Be(withSchedule ? 2 : 0);
     }
 
     private static ERP.Domain.Modules.Company.Entities.EmissionPoint NewEmissionPoint(

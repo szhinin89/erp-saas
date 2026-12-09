@@ -144,6 +144,7 @@ public sealed class InvoiceXmlBuilder : IElectronicDocumentXmlBuilder
 
         foreach (var line in data.Details)
         {
+            ElectronicDocumentLineAdditionalDetails.Validate(line.AdditionalDetails, errors);
             if (string.IsNullOrWhiteSpace(line.Code))
                 errors.Add($"La línea '{line.Description}' no tiene código de producto.");
             if (string.IsNullOrWhiteSpace(line.Description))
@@ -309,6 +310,7 @@ public sealed class InvoiceXmlBuilder : IElectronicDocumentXmlBuilder
             new XElement("precioUnitario", FormatQuantity(line.UnitPrice)),
             new XElement("descuento", FormatMoney(line.Discount)),
             new XElement("precioTotalSinImpuesto", FormatMoney(line.PriceTotalWithoutTax)),
+            ElectronicDocumentLineAdditionalDetails.Build(line.AdditionalDetails),
             new XElement("impuestos", line.Taxes.Select(BuildImpuestoDetalle))
         );
 

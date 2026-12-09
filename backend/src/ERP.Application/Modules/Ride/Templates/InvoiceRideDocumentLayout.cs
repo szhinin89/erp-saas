@@ -24,6 +24,8 @@ public sealed class InvoiceRideDocumentLayout : IRideDocumentLayout
     public IReadOnlyList<RideLine> Lines { get; }
     public IReadOnlyList<RideTaxSummary> TaxSummary { get; }
     public IReadOnlyList<RidePaymentInfo> Payments { get; }
+    public bool PaymentsApplicable => Header.DocumentTypeCode == "01";
+    public IReadOnlyDictionary<string, string> PaymentMethodNames { get; }
     public IReadOnlyList<RideAdditionalInfo> AdditionalInfo { get; }
     public RideBranding Branding { get; }
     public string QrPlaceholder { get; }
@@ -41,6 +43,7 @@ public sealed class InvoiceRideDocumentLayout : IRideDocumentLayout
         Lines = model.Lines;
         TaxSummary = model.TaxSummary;
         Payments = model.Payments;
+        PaymentMethodNames = model.PaymentMethodNames;
         AdditionalInfo = model.AdditionalInfo;
         Branding = branding;
         QrPlaceholder = model.Header.AccessKey.Value;
