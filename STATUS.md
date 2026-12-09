@@ -1,12 +1,17 @@
-## ACCOUNTING-POSTING-RULE-LOCK-01 - implementación local validada (2026-12-09)
+## ACCOUNTING-POSTING-RULE-LOCK-01 - CLOSED (2026-12-09)
+
+Cierre documental conjunto autorizado por el propietario: commit
+`b21ff672efbee490a254f5072d0b86255db847cb`, **CI #1290 SUCCESS**, gate propietario
+**126/126 PASS**. CI #1288, #1289 y #1290 verificados en GitHub por el propietario.
+Se conserva debajo la evidencia previa; el cierre prevalece sobre su estado local.
 
 Autorizada sobre `main@31afd5fb4280c9d87fe1d16241b51056dc1c6790`. Create/Update/Enable/
 DisablePostingRuleHandler reutilizan el patrón de ACCOUNTING-CROSS-MODULE-ACCOUNT-LOCK-01:
 transacción propia o ambiente, `AcquireChartLockAsync` antes de leer, `GetByIdForValidationAsync`
 en la validación centralizada, rollback y limpieza del tracker si el handler abrió la transacción.
 Mensajes, conflictos, unicidad, permisos y contratos sin cambios; reglas inactivas siguen sin
-bloquear el plan y se revalidan al activarlas. No CLOSED. Sin staging, commit, push, merge ni
-despliegue. **Producción ERP V1 permanece NO-GO**.
+bloquear el plan y se revalidan al activarlas. El registro inicial fue local, sin staging, commit,
+push, merge ni despliegue; publicación y cierre posteriores constan arriba. Sin despliegue. **Producción ERP V1 permanece NO-GO**.
 
 Evidencia local: aplicación **69/69 PASS** (PostingRuleUseCasesTests, AccountUseCasesTests,
 PostingAccountGuard), HTTP/DI **5/5 PASS** (InternalCapabilitiesHttpTests), arquitectura
@@ -30,12 +35,19 @@ Riesgo pendiente de validación previa al despliegue: los backfills de caja y ga
 lock del plan ni aseguran exclusión frente a otra instancia operativa. Sin cambios a seeds ni backfills.
 Clases de prueba existentes ampliadas; sin clases nuevas para el inventario CI.
 
-## ACCOUNTING-CROSS-MODULE-ACCOUNT-LOCK-01 - implementación local (2026-12-09)
+## ACCOUNTING-CROSS-MODULE-ACCOUNT-LOCK-01 - CLOSED (2026-12-09)
+
+Cierre documental conjunto autorizado por el propietario: commit
+`31afd5fb4280c9d87fe1d16241b51056dc1c6790`, **CI #1289 SUCCESS**, gate propietario
+**156/156 PASS**. Se conserva debajo la evidencia local y el gate, ya satisfecho;
+no corresponde repetir pruebas funcionales. Backfills: pendiente independiente previo al despliegue
+en la [cola de trabajo](docs/agent/WORK_QUEUE.md).
 
 Autorizada sobre `main@23ed31c1dc3894b9136e03a7b164fd0f26b12dea` (CI #1288 SUCCESS
 aportado por el propietario). Nueve handlers de las seis familias externas protegidos;
 contrato en [Accounting](docs/architecture/accounting.md#core-y-configuración-contable).
-No CLOSED; gate PASS/FAIL del propietario pendiente. Sin staging, commit, push, merge ni despliegue.
+El registro inicial quedó pendiente del gate del propietario y sin staging, commit, push, merge
+ni despliegue; gate y publicación posteriores acreditados en el cierre de arriba. Sin despliegue.
 ACCOUNTING-CHART-INTEGRITY-01 permanece cerrado. **Producción ERP V1 permanece NO-GO**.
 
 Evidencia local: aplicación **84/84 PASS**, HTTP/DI/permisos **31/31 PASS**, arquitectura
@@ -53,14 +65,15 @@ identificaron consumidores productivos que los invoquen reteniendo otro lock. La
 participa en una transacción ambiente sin anidarla ni finalizarla. No cambia motor, asientos,
 cálculos, Inventario operativo, frontend, contratos API, esquema ni migraciones.
 
-Brechas adicionales informadas sin ampliar alcance: Create/Update/EnablePostingRuleHandler valida
-cuentas sin lock del plan. Resultado anual: código fijo, protegido por la integridad existente.
+Brecha adicional informada originalmente: Create/Update/EnablePostingRuleHandler validaba
+cuentas sin lock del plan; resuelta posteriormente por ACCOUNTING-POSTING-RULE-LOCK-01, CLOSED
+con CI #1290 SUCCESS y gate propietario 126/126 PASS. Resultado anual: código fijo, protegido por la integridad existente.
 AccountingBootstrapStep opera en el alta atómica de una empresa nueva. El backfill de caja es
 un comando explícito y el de gastos corre al arrancar fuera de Production; preceden el inicio
 de su host, pero no excluyen otra instancia ya operativa. Sin cambios a seeds ni evidencia de
 carrera de backfills ejecutada sobre datos reales.
 
-Gate focal del propietario desde la raíz (Docker requerido):
+Gate focal histórico del propietario, ya satisfecho (comandos conservados como evidencia, no pendientes de ejecutar; Docker requerido):
 
 ```powershell
 dotnet test backend/src/ERP.Application.Tests/ERP.Application.Tests.csproj --filter "FullyQualifiedName~ExpenseCategoryUseCasesTests|FullyQualifiedName~CompanyBankAccountUseCasesTests|FullyQualifiedName~CreateCashRegisterBranchOwnershipTests|FullyQualifiedName~CashMovementReasonUseCasesTests|FullyQualifiedName~AccountUseCasesTests|FullyQualifiedName~InventoryAdjustmentReasonTests"
@@ -4369,7 +4382,8 @@ confirmadas en la conciliación quedan resueltos dentro de esta entrega. Se cons
 residuales siguientes y los pendientes independientes: persistencia de
 intentos XML (PURCHASES-RECEPTION-XML-ATTEMPT-01), rol Proveedor en compras manuales
 (PURCHASES-MANUAL-SUPPLIER-ROLE-ACTIVE-01), validación ampliada de ProductPicker, concurrencia contable
-entre módulos (ACCOUNTING-CROSS-MODULE-ACCOUNT-LOCK-01), CI selectivo
+entre módulos (ACCOUNTING-CROSS-MODULE-ACCOUNT-LOCK-01, posteriormente CLOSED el 2026-12-09
+con CI #1289 SUCCESS y gate propietario 156/156 PASS), CI selectivo
 (CI-SELECTIVE-ARCHITECTURE-01) y Dashboard DH-001 ([cola de trabajo](docs/agent/WORK_QUEUE.md)).
 
 - **PURCHASES-RECEPTION-RECEIVER-RUC-01 (H1):** `PurchaseReceptionReceiverRule` (reutiliza `RucValidator`
@@ -4566,9 +4580,9 @@ de confidencialidad (búsqueda de `5432` en el JSON completo, incluido `correlat
 la corrección de esa prueba quedó publicada en el commit de CI #1127, sin cambios productivos.
 Se conservan los riesgos residuales y el diagnóstico previo al despliegue descritos aquí.
 
-Limitación registrada (ACCOUNTING-CROSS-MODULE-ACCOUNT-LOCK-01, PENDING en la
-[cola de trabajo](docs/agent/WORK_QUEUE.md); no reabre esta entrega): las configuraciones de otros módulos no
-toman el lock del Plan de cuentas; una asignación de cuenta concurrente con su desactivación o con
+Limitación histórica (ACCOUNTING-CROSS-MODULE-ACCOUNT-LOCK-01, posteriormente CLOSED el
+2026-12-09 con CI #1289 SUCCESS y gate propietario 156/156 PASS; no reabre esta entrega):
+las configuraciones de otros módulos no tomaban el lock del Plan de cuentas; una asignación de cuenta concurrente con su desactivación o con
 quitarle movimiento puede confirmarse. `PostingAccountGuard` rechaza después la contabilización
 contra esa cuenta, pero no impide ni corrige la configuración inconsistente.
 
@@ -4696,16 +4710,18 @@ documental y `git diff --check` PASS. Revisión visual del propietario: APROBADA
 Registrado sin abrir trabajo: avisos informativos del modal al cambiar la clase de una cuenta, que
 no bloquean ni sustituyen validaciones del servidor; el riesgo de integridad se resolvió después en
 [ACCOUNTING-CHART-INTEGRITY-01](#accounting-chart-integrity-01--integridad-del-plan-de-cuentas--closed-2026-11-08)
-(CLOSED, CI #1127 SUCCESS); su limitación de concurrencia entre módulos sigue PENDING como
-ACCOUNTING-CROSS-MODULE-ACCOUNT-LOCK-01 en la [cola de trabajo](docs/agent/WORK_QUEUE.md). DEBT: sin
+(CLOSED, CI #1127 SUCCESS); su limitación de concurrencia entre módulos se resolvió posteriormente mediante
+ACCOUNTING-CROSS-MODULE-ACCOUNT-LOCK-01 (CLOSED el 2026-12-09, CI #1289 SUCCESS,
+gate propietario 156/156 PASS). DEBT: sin
 `role="treegrid"` ni navegación por flechas (requeriría ampliar `ZHDataTable`).
 
 Cierre (2026-11-08): commit `bd816be40` publicado en `main`; CI #1121 SUCCESS en el primer intento
 con perfil completo: Frontend, Backend, Architecture guardrails, Identity guardrails y `CI gate`
 PASS; Publish omitido (SKIPPED). Evidencia local conservada: Vitest focal 55/55 PASS, incluidas
 12/12 visuales en Chromium real; revisión visual aprobada por el propietario.
-ACCOUNTING-CHART-INTEGRITY-01 quedó CLOSED después (CI #1127 SUCCESS); pendiente independiente:
-ACCOUNTING-CROSS-MODULE-ACCOUNT-LOCK-01.
+ACCOUNTING-CHART-INTEGRITY-01 quedó CLOSED después (CI #1127 SUCCESS); pendiente independiente entonces:
+ACCOUNTING-CROSS-MODULE-ACCOUNT-LOCK-01, posteriormente CLOSED el 2026-12-09 con CI #1289
+SUCCESS y gate propietario 156/156 PASS. Los backfills conservan su pendiente independiente previo al despliegue.
 
 ## EXPENSE-CATEGORIES-UX-01 — Catálogo de gastos UX/UI — CLOSED (2026-11-08)
 

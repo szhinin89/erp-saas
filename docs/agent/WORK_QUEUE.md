@@ -109,18 +109,17 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
   con CI #1128 SUCCESS): antes de habilitar producción, comprobar en solo lectura que ningún perfil operativo con
   `purchases.view` pierda acciones de recepción y conciliación por no tener `purchases.create`/`purchases.update`.
   Detalle en [STATUS](../../STATUS.md).
-- ACCOUNTING-CROSS-MODULE-ACCOUNT-LOCK-01 (**IMPLEMENTACIÓN LOCAL VALIDADA; PENDING gate del
-  propietario**, autorizada el 2026-12-09): nueve handlers de las seis familias protegidos con la
-  transacción y lock oficial del plan, incluidas reasignaciones con propietario inactivo. No CLOSED;
-  ACCOUNTING-CHART-INTEGRITY-01 permanece cerrado, sin reapertura. Brechas adicionales fuera del
-  alcance implementado: backfills sin exclusión frente a otra instancia operativa (riesgo pendiente
-  de validación previa al despliegue). No se modifican seeds. Evidencia y resultados en [STATUS](../../STATUS.md).
-  Producción permanece NO-GO.
-- ACCOUNTING-POSTING-RULE-LOCK-01 (**IMPLEMENTACIÓN LOCAL VALIDADA; PENDING gate del
-  propietario**, autorizada el 2026-12-09): Create/Update/Enable/DisablePostingRuleHandler toman la
-  transacción y el lock oficial del plan. Incluye la corrección autorizada de
-  `PostingRuleLineConfiguration` (`ValueGeneratedNever`), que hacía fallar toda edición de regla en
-  PostgreSQL; sin migración. No CLOSED. Detalle en [STATUS](../../STATUS.md).
+- Backfills contables de caja y gastos (**PENDING independiente, obligatorio antes del despliegue**):
+  validar la exclusión frente a otra instancia operativa; no comparten el lock del plan. Sin cambios
+  a seeds ni backfills y sin validación de esa concurrencia sobre datos reales acreditada.
+  ACCOUNTING-CROSS-MODULE-ACCOUNT-LOCK-01 queda **CLOSED** por autorización del propietario
+  del 2026-12-09: commit `31afd5fb4280c9d87fe1d16241b51056dc1c6790`, CI #1289 SUCCESS,
+  gate propietario 156/156 PASS. ACCOUNTING-POSTING-RULE-LOCK-01 queda **CLOSED** por la misma
+  autorización: commit `b21ff672efbee490a254f5072d0b86255db847cb`, CI #1290 SUCCESS,
+  gate propietario 126/126 PASS. Ambas salen de las actuaciones abiertas; se conserva esta
+  referencia para trazar el pendiente residual. CI #1288, #1289 y #1290 verificados en GitHub
+  por el propietario. ACCOUNTING-CHART-INTEGRITY-01 permanece cerrado, sin reapertura.
+  Evidencia en [STATUS](../../STATUS.md). **Producción ERP V1 permanece NO-GO**.
 - Redis de autorización, SEC-06 (PENDING): verificar que el Redis productivo cumple el contrato antes de desplegar;
   si no lo cumple, la API no arranca. [Riesgos](../../STATUS.md#riesgos-y-limitaciones-vigentes).
 - Despliegue Coolify y worker (PENDING): inspección, respaldo y autorización de la transición, collector del worker y
