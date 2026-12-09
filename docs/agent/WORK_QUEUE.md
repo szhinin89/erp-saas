@@ -45,11 +45,14 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
   pero el formulario de cobro solo permite una factura por cobro. Incorporar una interfaz de cobro
   conjunto reutilizando el motor financiero existente. La distribución automática entre cuotas
   («Sin cuota específica») funciona y no es defecto. Evidencia OV-10 en [STATUS](../../STATUS.md).
-- Preview backend del transporte distribuido (**DEBT independiente**, sin autorización de implementación;
+- Preview backend del transporte distribuido (**DEBT independiente no bloqueante para V1**, no corregida,
+  sin autorización de implementación;
   separado de `PURCHASES-SERVICE-LINES-POSTING-DEBT` por PURCHASES-EXPENSES-SCOPE-V1-01): una línea origen de
   transporte XML distribuida (Service) muestra su costo de compra previo al reparto mientras su costo congelado
   es 0; `DistributedSourceAmount` no forma parte del contrato de la vista previa. No afecta al costo inventariable
-  ni al Kardex. No resuelto por la presentación del margen en Draft, **CLOSED técnico**. Clasificación y evidencia:
+  ni al Kardex. No resuelto por la presentación del margen en Draft, **CLOSED técnico**. La revisión independiente
+  estática no demuestra afectación operativa adicional en los flujos soportados; no acredita nuevas pruebas
+  ni validación visual. Clasificación y fundamento de la revisión:
   [STATUS](../../STATUS.md); decisión posterior: [ADR-054 §6](../decisions/ADR-054-purchase-non-recoverable-taxes-inventory-cost.md#6-decisión-posterior--purchases-expenses-scope-v1-01-2026-12-09).
 - ADR-054 (alcance operativo aprobado y publicado; OV-04 PASS, 2026-12-07): compras locales de mercaderías
   por comercializadores, ICE/IRBPNR no recuperables capitalizados, IVA recuperable separado del costo; no
@@ -135,7 +138,7 @@ pendientes de implementación; lo cerrado o aceptado no regresa salvo la
   PURCHASES-EXPENSES-SCOPE-V1-01, 2026-12-09): ampliación contable para facturas mixtas con gastos no
   capitalizables y adquisición de servicios para reventa, fuera del alcance operativo V1, no implementada
   ni autorizada. Deja de ser ampliación obligatoria previa a producción V1. La prevención del descuadre
-  Inventario/Kardex está **CLOSED** y no se reabre; el preview backend queda como DEBT independiente en §B.
+  Inventario/Kardex está **CLOSED** y no se reabre; el preview backend queda como DEBT independiente no bloqueante para V1 en §B.
   Decisión posterior: [ADR-054 §6](../decisions/ADR-054-purchase-non-recoverable-taxes-inventory-cost.md#6-decisión-posterior--purchases-expenses-scope-v1-01-2026-12-09).
   Se conservan íntegros los requisitos profesionales, tributarios y contables de ADR-053 y ADR-054.
 - SPA-V1.1-DOC (**PLANIFICACIÓN DOCUMENTAL COMPLETA / ARQUITECTURA APROBADA / CI #1227 SUCCESS**): 13 áreas funcionales y 19 pantallas especificadas; [ADR-051](../decisions/ADR-051-spa-v1.1-architecture.md) ACCEPTED / APROBADO, SPA-SEL-01..12 y DP-01..03 aprobadas por el propietario el 2026-11-19, publicadas en `8e04e3a6d` y verificadas con [CI #1227 SUCCESS](https://github.com/szhinin89/erp-saas/actions/runs/44629184698). [Contrato central](../decisions/SPA-V1.1-CONTRACT-SPEC-01.md), [registro de aprobación §25](../decisions/SPA-V1.1-APPROVED-DECISIONS-01.md#25-aprobación-arquitectónica-de-adr-051-spa-sel-0112-y-dp-0103) y [plan F0–F8 documentado](../decisions/SPA-V1.1-IMPLEMENTATION-PLAN-01.md). La dependencia de Empleados cuenta con Empleados V1 CLOSED (2026-11-26) e `IEmployeeDirectory` (EMP-E6b) entregado, sin integración con SPA ni condiciones declaradas satisfechas. Pendientes reales: COND-01..13 según corresponda (parte arquitectónica de COND-13 aprobada, autorizaciones por fase pendientes); autorizaciones especiales de componentes protegidos y validaciones técnicas, jurídicas y fiscales aplicables. O-14 y O-24/V-01 siguen abiertos en su alcance; O-13 conserva aspectos parciales. La planificación general y la aprobación de ADR-051 están completadas; no se reabren decisiones aprobadas. **SPA no implementado; F0–F8 sin autorización de implementación**, tampoco preparación de solo lectura. El CI no acredita API real ni cierre funcional. Estado y conciliación CI #1202–#1227 SUCCESS, con #1201 FAILURE histórico e incidencia abierta, en [STATUS](../../STATUS.md).

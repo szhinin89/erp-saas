@@ -434,11 +434,16 @@ no distribuye automáticamente su ICE/IRBPNR. Una factura mixta que requiere con
 del período no está soportada por esta confirmación; no se divide ni se redistribuye de oficio.
 La ampliación contable de `PURCHASES-SERVICE-LINES-POSTING-DEBT` es **FUTURE**, fuera del alcance
 operativo V1 ([§8](#8-pendiente-no-operativo)). La diferencia semántica de la vista previa backend del
-origen distribuido permanece como **DEBT independiente**: muestra el costo de compra previo al reparto
+origen distribuido permanece como **DEBT independiente no bloqueante para V1**, no corregida: muestra el costo de compra previo al reparto
 mientras el costo congelado del origen es 0 (`DistributedSourceAmount` no forma parte del contrato de
 la vista previa); no afecta al costo inventariable ni al Kardex. La presentación de su rentabilidad en
 Draft, **CLOSED técnico**, se describe en [Rentabilidad de línea](#rentabilidad-de-línea); no modifica
 el contrato ni el cálculo del preview backend y no resuelve esa DEBT.
+La clasificación residual se basa en revisión independiente estática: el contexto oficial excluye Service de
+las consultas de stock y costos de referencia, devuelve `AverageCost` y `LastPurchaseCost` en cero, el aviso de
+desviación exige referencia positiva y los controles de rentabilidad bloqueantes y comerciales excluyen servicios.
+No se ha demostrado afectación operativa adicional en los flujos soportados; no se acredita nueva ejecución de
+pruebas ni validación visual. Fundamento y cierre documental en [STATUS](../../STATUS.md#purchases-expenses-scope-v1-01--closed-documental-2026-12-09).
 
 - **Bloquean la confirmación:**
   - Estado distinto de Draft, o compra sin líneas.

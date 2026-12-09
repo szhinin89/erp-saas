@@ -1,7 +1,9 @@
-## PURCHASES-EXPENSES-SCOPE-V1-01 — Conciliación documental (2026-12-09)
+## PURCHASES-EXPENSES-SCOPE-V1-01 — CLOSED documental (2026-12-09)
 
-Decisión arquitectónica aprobada por el propietario; conciliación documental preparada, **pendiente de
-revisión independiente y gate del propietario**. Esta actuación no se declara CLOSED.
+Conciliación arquitectónica y documental **CLOSED** por autorización expresa del propietario.
+Commit `57fbd169918f4591e2de3341444adfdf7fdb294d`; **CI #1282 SUCCESS**, gate documental y
+staged guardrails **PASS**, según evidencia comunicada por el propietario. Revisión independiente
+aportada por el propietario; quedan superadas las menciones anteriores a revisión, gate y cierre pendientes.
 Alcance funcional: [Compras §1](docs/architecture/purchases.md#1-alcance-y-estados).
 Trazabilidad: [ADR-054 §6](docs/decisions/ADR-054-purchase-non-recoverable-taxes-inventory-cost.md#6-decisión-posterior--purchases-expenses-scope-v1-01-2026-12-09), sin alterar retrospectivamente la decisión original.
 
@@ -9,7 +11,7 @@ Trazabilidad: [ADR-054 §6](docs/decisions/ADR-054-purchase-non-recoverable-taxe
 |---|---|
 | PURCHASES-INVENTORY-POSTING-GUARD-01 | **CLOSED**, exclusivamente prevención del descuadre Inventario/Kardex; protección existente |
 | PURCHASES-SERVICE-LINES-POSTING-DEBT — ampliación contable para facturas mixtas con gastos no capitalizables y adquisición de servicios para reventa | **FUTURE**, fuera del alcance operativo V1, no implementada ni autorizada |
-| Diferencia semántica del preview backend del transporte distribuido | **DEBT independiente**, pendiente y no resuelta |
+| Diferencia semántica del preview backend del transporte distribuido | **DEBT independiente no bloqueante para V1**, pendiente y no resuelta |
 | PURCHASES-DISTRIBUTED-TRANSPORT-PREVIEW-01 — presentación del margen en Draft | **CLOSED técnico**, sin resolver el preview backend |
 
 Esta clasificación posterior supera las menciones anteriores a la ampliación contable como deuda obligatoria
@@ -18,9 +20,17 @@ La cola separa la ampliación FUTURE de la DEBT vigente. Se mantienen íntegros 
 tributarios y contables obligatorios previos a producción de ADR-053 y ADR-054, incluida la confirmación tributaria
 definitiva de D3 y los supuestos de ADR-054 §3. **Producción NO-GO**; no se acredita confirmación profesional.
 
-Cambios exclusivamente en ADR-054, WORK_QUEUE, SSOT Compras, FEATURES y STATUS; sin cambios de código, contratos API,
-formularios, reglas contables, seeds, base de datos, migraciones ni validaciones. Sin pruebas funcionales,
-PostgreSQL, build, suites generales, staging, commit ni push. Controles documentales y resultado en la entrega.
+Fundamento de la clasificación residual, según revisión independiente estática:
+`GetPurchaseItemContextQueryHandler.cs:71–84` excluye servicios de las consultas de stock y costos de referencia;
+el contexto oficial devuelve `AverageCost` y `LastPurchaseCost` en cero para Service. El aviso de desviación
+requiere referencia positiva, y los controles de rentabilidad bloqueantes y comerciales excluyen servicios.
+No se ha demostrado afectación operativa adicional en los flujos soportados. La diferencia semántica permanece
+sin corregir; esta clasificación no acredita nueva ejecución de pruebas ni validación visual.
+
+La conciliación publicada comprendió ADR-054, WORK_QUEUE, SSOT Compras, FEATURES y STATUS. Este registro de cierre
+y clasificación residual modifica exclusivamente STATUS, WORK_QUEUE, ADR-054 y SSOT Compras; sin cambios de código,
+contratos API, formularios, reglas contables, seeds, base de datos, migraciones ni validaciones. Sin pruebas,
+PostgreSQL, build, staging, commit ni push en esta actuación; no acredita GO de producción.
 
 ## ICE-CAPITALIZADO-TRAZABILIDAD-01 — CLOSED técnico (2026-12-08)
 

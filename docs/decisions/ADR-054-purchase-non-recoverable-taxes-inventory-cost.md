@@ -93,7 +93,7 @@ Conciliación de `PURCHASES-SERVICE-LINES-POSTING-DEBT`:
 |---|---|
 | Prevención del descuadre Inventario/Kardex (`PURCHASES-INVENTORY-POSTING-GUARD-01`) | **CLOSED**: protección existente; no se reabre |
 | Ampliación contable para facturas mixtas con gastos no capitalizables y adquisición de servicios para reventa | **FUTURE**: fuera del alcance operativo V1, no implementada ni autorizada; deja de ser ampliación obligatoria previa a producción V1 |
-| Diferencia semántica del preview backend del transporte distribuido | **DEBT independiente**, no resuelta: muestra el costo de compra previo al reparto mientras el costo congelado del origen es 0; `DistributedSourceAmount` no forma parte de su contrato. No afecta al costo inventariable ni al Kardex |
+| Diferencia semántica del preview backend del transporte distribuido | **DEBT independiente no bloqueante para V1**, no resuelta: muestra el costo de compra previo al reparto mientras el costo congelado del origen es 0; `DistributedSourceAmount` no forma parte de su contrato. No afecta al costo inventariable ni al Kardex |
 | Presentación del margen en Draft (`PURCHASES-DISTRIBUTED-TRANSPORT-PREVIEW-01`) | **CLOSED técnico**: no resuelve la diferencia semántica del preview backend |
 
 Esta decisión no cambia código, contratos, reglas contables ni validaciones; tampoco declara operativas las
@@ -101,3 +101,11 @@ ampliaciones FUTURE ni permite dividir un comprobante entre Compras y Gastos. Pe
 los requisitos profesionales, tributarios y contables previos a producción de §3 y de
 [ADR-053 §23](ADR-053-sales-fiscal-calculation-engine.md#23-cierre-técnico-condicionado-2026-12-07), incluida la
 confirmación tributaria definitiva de D3. No se acredita confirmación profesional ni GO de producción.
+
+Clasificación residual posterior autorizada por el propietario (2026-12-09): la DEBT del preview backend
+no bloquea V1, sin declararla corregida. La revisión independiente estática no demuestra afectación operativa
+adicional en los flujos soportados: el contexto oficial excluye servicios de las consultas de stock y costos de
+referencia, devuelve `AverageCost` y `LastPurchaseCost` en cero para Service; el aviso de desviación exige
+referencia positiva y los controles de rentabilidad bloqueantes y comerciales excluyen servicios. No acredita
+nuevas pruebas ni validación visual. Fundamento y cierre de la conciliación documental en
+[STATUS](../../STATUS.md#purchases-expenses-scope-v1-01--closed-documental-2026-12-09).
