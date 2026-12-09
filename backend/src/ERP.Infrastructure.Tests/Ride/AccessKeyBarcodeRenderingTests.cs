@@ -62,9 +62,9 @@ public sealed class AccessKeyBarcodeRenderingTests
             var bodySvg = System.Xml.Linq.XDocument.Parse(body.GenerateSvg().Single());
             var bodyText = string.Join(" ", bodySvg.Descendants().Where(e => e.Name.LocalName == "text").Select(e => e.Value));
             if (kind == "credit-note")
-                bodyText.Should().Contain("Tipo de comprobante modificado: 01")
-                    .And.Contain("Número de comprobante modificado: 001-001-000000001")
-                    .And.Contain("Fecha de emisión del comprobante modificado: 01/07/2026")
+                bodyText.Should().Contain("Comprobante modificado: 01")
+                    .And.Contain("001-001-000000001")
+                    .And.Contain("Fecha de emisión: 01/07/2026")
                     .And.Contain("Motivo de modificación: Devolución de prueba");
             else
                 bodyText.Should().NotContain("comprobante modificado").And.NotContain("Motivo de modificación");

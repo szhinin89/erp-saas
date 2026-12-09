@@ -118,7 +118,12 @@ public sealed class RideReconciliationTests
             parsed.Value!.Lines.First().AuxiliaryCode.Should().Be("AUX-HISTORICO");
             var layout = new InvoiceRideDocumentLayout(parsed.Value, RideBranding.Empty(), new(6, 6));
             var svg = string.Join("", Document.Create(c => c.Page(p => p.Content().Element(x => LinesSection.Compose(x, layout)))).GenerateSvg());
-            svg.Should().Contain("AUX-HISTORICO");
+            var text = string.Concat(XDocument.Parse(svg).Descendants()
+                .Where(e => e.Name.LocalName == "text")
+                .Select(e => e.Value));
+            var normalizedText = System.Text.RegularExpressions.Regex.Replace(text, @"\s+", string.Empty);
+            normalizedText.Should().Contain("Cod.Auxiliar");
+            normalizedText.Should().Contain("AUX-HISTORICO");
         }
     }
 
