@@ -8,6 +8,13 @@ Canónico React 19 + TypeScript + Vite. Baseline arquitectónica: [`docs/FRONTEN
 
 ### Cabecera y navegación controlada (ZH-APP-NAVIGATION-UX-01)
 
+La cabecera tenant presenta empresa y sucursal en dos líneas, logo autenticado o
+iniciales y `RuntimeModeBadge` junto al contexto. Menú e Inicio se separan de la
+identidad. A la derecha conserva `CompanySwitcher` condicional, idioma ES/EN
+(opciones con nombres completos) y avatar con rol dinámico, texto de sesión y
+flecha. Nombre, correo y logout permanecen en el menú. No muestra acciones futuras
+deshabilitadas ni puntos decorativos. En móvil permite varias filas sin desbordar.
+
 El frame `tenant` ocupa `100dvh` (`100vh` como respaldo). Banner y cabecera
 permanecen fuera de `.shell-content-frame__scroll`, único scroll vertical de la
 página; no se fijan títulos ni pestañas internos. `shell-sticky-context` mantiene
@@ -50,7 +57,6 @@ AppLayout
         ├── ZHAppTenantHeader
         │       ├── ZHHeaderCompanyIdentity  (identidad suscriptor + CompanySwitcher)
         │       ├── ZHAppLauncher            (navegación principal: panel Módulos/Favoritos)
-        │       ├── ZHHeaderActionButton×2   (search/notifications, "próximamente")
         │       ├── LanguageSwitcher
         │       └── ZHHeaderUserMenu
         │
@@ -61,7 +67,7 @@ AppLayout
 
 - **`AppLayout`** (`components/AppLayout.tsx`): obtiene el menú de sesión (`useAppLayoutNavigation`), resuelve logout y monta `LayoutFrame`.
 - **`LayoutFrame`** (`components/layout/LayoutFrame.tsx`): frame de contenido compartido — padding, max-width y scroll (`--shell-content-*`). No contiene navegación.
-- **`ZHAppTenantHeader`** (`components/zh/ZHAppTenantHeader.tsx`): cabecera fija, orquesta los subcomponentes de `components/zh/header/`: identidad de empresa, App Launcher, selector de idioma (`LanguageSwitcher`), acciones globales y menú de usuario.
+- **`ZHAppTenantHeader`** (`components/zh/ZHAppTenantHeader.tsx`): cabecera fija, orquesta los subcomponentes de `components/zh/header/`: identidad de empresa, App Launcher, selector de idioma (`LanguageSwitcher`), selector condicional de empresa y menú de usuario.
 - **`ZHAppLauncher`** (`components/zh/header/ZHAppLauncher.tsx`): reemplaza la barra horizontal de módulos; botón "apps" que abre un panel con tabs **Módulos** (todos los grupos de `useAppLayoutNavigation` + `nav/navConfig.ts`) y **Favoritos** (`localStorage` `zh-favorites`), reutilizando `MainMenuList`/`navSubtreeMatchesPath`/`NavIcon` de `components/AppLayoutMainMenu.tsx`.
 - **Páginas de módulo** (`modules/{dominio}/pages/**`): **no** montan `LayoutFrame` ni navegación; solo renderizan contenido dentro del `<Outlet />`.
 

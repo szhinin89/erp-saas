@@ -2,15 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { TranslateFn } from "../../../nav/navConfig";
 
-/** Avatar + menú de sesión del usuario autenticado (popover con nombre, username/email y logout). El rol ya se muestra en el badge del header — no se repite aquí. */
+/** Avatar, rol y menu de sesion del usuario autenticado. */
 export function ZHHeaderUserMenu(props: {
+  role: string;
   fullName: string;
   username: string;
   email: string | null;
   onLogout?: () => void;
   t: TranslateFn;
 }) {
-  const { fullName, username, email, onLogout, t } = props;
+  const { role, fullName, username, email, onLogout, t } = props;
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLButtonElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
@@ -70,7 +71,11 @@ export function ZHHeaderUserMenu(props: {
         <span className="zh-app-tenantAvatar" aria-hidden="true">
           {(fullName?.[0] ?? username?.[0] ?? "U").toUpperCase()}
         </span>
-        <span className="zh-app-tenantAvatarStatus" aria-hidden="true" />
+        <span className="zh-app-userMenuSummary">
+          <span className="zh-app-userMenuRole" title={role}>{role}</span>
+          <span className="zh-app-userMenuSession">{t("app.header.session")}</span>
+        </span>
+        <span aria-hidden="true">&#8964;</span>
       </button>
       {open && menuPos
         ? createPortal(

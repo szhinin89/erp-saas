@@ -9,7 +9,6 @@ import type { MainMenuGroup } from "../useAppLayoutNavigation";
 import type { NavItem } from "../../nav/navConfig";
 import { ZHHeaderCompanyIdentity } from "./header/ZHHeaderCompanyIdentity";
 import { ZHAppLauncher } from "./header/ZHAppLauncher";
-import { ZHHeaderActionButton } from "./header/ZHHeaderActionButton";
 import { ZHHeaderUserMenu } from "./header/ZHHeaderUserMenu";
 import "./ZHAppTenantHeader.css";
 
@@ -83,37 +82,20 @@ export function ZHAppTenantHeader(props: {
           <ZHHeaderCompanyIdentity
             name={tenantName || user.fullName || "ZH"}
             branchName={branchName}
-            role={user.role}
             logoSrc={logoSrc}
           />
         </div>
-
-        {/* Espacio reservado para futuras capacidades (breadcrumbs, buscador global, contexto del módulo). */}
-        <div className="zh-app-header__center" aria-hidden="true" />
 
         <div
           className="zh-app-header__actions"
           aria-label={t("app.header.actions")}
         >
-          <ZHHeaderActionButton
-            icon="search"
-            label={t("app.header.search.comingSoon")}
-            comingSoon
-          />
-          <ZHHeaderActionButton
-            icon="notifications"
-            label={t("app.header.notifications.comingSoon")}
-            comingSoon
-            dot
-          />
           {rightExtra ? (
-            <>
-              <span className="zh-app-header__divider" aria-hidden="true" />
-              <div className="zh-app-tenantRightExtra">{rightExtra}</div>
-            </>
+            <div className="zh-app-tenantRightExtra">{rightExtra}</div>
           ) : null}
           <span className="zh-app-header__divider" aria-hidden="true" />
           <ZHHeaderUserMenu
+            role={user.role}
             fullName={user.fullName}
             username={user.username}
             email={user.email}

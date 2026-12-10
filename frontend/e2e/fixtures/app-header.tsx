@@ -1,0 +1,15 @@
+import { createRoot } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
+import { I18nProvider } from "../../src/i18n/i18n";
+import { ZHAppTenantHeader } from "../../src/components/zh/ZHAppTenantHeader";
+import { CompanySwitcher } from "../../src/components/CompanySwitcher";
+import { LanguageSwitcher } from "../../src/components/LanguageSwitcher";
+import { useAuthStore } from "../../src/store/authStore";
+import { useSessionStore } from "../../src/store/sessionStore";
+import { useActiveBranchStore } from "../../src/store/activeBranchStore";
+import "../../src/index.css";
+const long = new URLSearchParams(location.search).has("long");
+useAuthStore.setState({ user: { userId: "fixture", tenantId: "fixture", companyId: "one", role: "Admin", fullName: "Ana Perez", username: "ana", email: "ana@example.test" }, isAuthenticated: true, hasHydrated: true });
+useSessionStore.setState({ tenant: { id: "one", displayName: long ? "Comercializadora Internacional de Productos y Servicios ZH Technologies S.A." : "ZH TECH", logo: null, timezone: "America/Guayaquil" } });
+useActiveBranchStore.setState({ branch: { id: "main", name: long ? "Sucursal principal del centro de distribucion nacional Guayaquil" : "Sucursal principal", isMainBranch: true } });
+createRoot(document.getElementById("root")!).render(<I18nProvider><MemoryRouter><ZHAppTenantHeader navigation={{ mainMenuGroups: [], sessionMenuResolved: true, isFavorite: () => false, toggleFavorite: () => {} }} rightExtra={<><CompanySwitcher /><LanguageSwitcher /></>} onLogout={() => { document.body.dataset.loggedOut = "true"; }} /></MemoryRouter></I18nProvider>);

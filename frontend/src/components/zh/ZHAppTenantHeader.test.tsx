@@ -71,9 +71,12 @@ describe("ZHAppTenantHeader", () => {
   it("muestra empresa activa, sucursal activa y rol", () => {
     renderHeader();
 
-    expect(screen.getByText("Comercial Andrade S.A. / Matriz")).toBeTruthy();
-    expect(screen.getByText("Admin")).toBeTruthy();
-    expect(screen.getByTitle(/Empresa: Comercial Andrade S\.A\./)).toBeTruthy();
+    expect(screen.getByText("Matriz")).toBeTruthy();
+    expect(screen.getAllByText("Admin")).toHaveLength(1);
+    expect(screen.getByText("Sesi\u00f3n")).toBeTruthy();
+    expect(screen.getByText("Comercial Andrade S.A.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /pr\u00f3ximamente/i })).toBeNull();
+    expect(document.querySelector(".zh-app-tenantAvatarStatus, .zh-app-header__actionDot")).toBeNull();
   });
 
   it("muestra fallback cuando hay empresa pero no hay sucursal activa", () => {
@@ -82,7 +85,7 @@ describe("ZHAppTenantHeader", () => {
     renderHeader();
 
     expect(
-      screen.getByText("Comercial Andrade S.A. / Seleccionar sucursal"),
+      screen.getByText("Seleccionar sucursal"),
     ).toBeTruthy();
     expect(screen.getByText("Admin")).toBeTruthy();
   });
@@ -90,15 +93,15 @@ describe("ZHAppTenantHeader", () => {
   it("deja de mostrar la sucursal anterior cuando se limpia activeBranchStore", () => {
     renderHeader();
 
-    expect(screen.getByText("Comercial Andrade S.A. / Matriz")).toBeTruthy();
+    expect(screen.getByText("Matriz")).toBeTruthy();
 
     act(() => {
       useActiveBranchStore.getState().clear();
     });
 
-    expect(screen.queryByText("Comercial Andrade S.A. / Matriz")).toBeNull();
+    expect(screen.queryByText("Matriz")).toBeNull();
     expect(
-      screen.getByText("Comercial Andrade S.A. / Seleccionar sucursal"),
+      screen.getByText("Seleccionar sucursal"),
     ).toBeTruthy();
   });
 });

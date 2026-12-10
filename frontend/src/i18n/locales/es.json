@@ -947,6 +947,7 @@
   "app.layout.menuMissingRoute": "Este ítem no tiene ruta en el menú (revísalo en administración > navegación).",
   "app.header.actions": "Acciones",
   "app.header.userMenu": "Menú de usuario",
+  "app.header.session": "Sesión",
   "app.header.sessionMenu": "Opciones de sesión",
   "app.header.appLauncher": "Menú",
   "app.header.appLauncher.searchPlaceholder": "Buscar módulos…",

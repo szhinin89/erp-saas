@@ -104,14 +104,14 @@ export function LanguageSwitcher() {
         ref={triggerRef}
         type="button"
         className="lang-switcher__trigger"
-        aria-label={t("app.languageSwitcher.aria")}
+        aria-label={`${t("app.languageSwitcher.aria")}: ${currentLabel}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => {
           setOpen((s) => !s);
         }}
       >
-        <span className="lang-switcher__triggerText">{currentLabel}</span>
+        <span className="lang-switcher__triggerText">{locale.toUpperCase()}</span>
         <span className="lang-switcher__chevron" aria-hidden>
           ▾
         </span>
@@ -122,7 +122,7 @@ export function LanguageSwitcher() {
               ref={menuRef}
               className="lang-switcher__popover"
               role="listbox"
-              aria-label={t("app.languageSwitcher.aria")}
+              aria-label={`${t("app.languageSwitcher.aria")}: ${currentLabel}`}
             >
               {options.map((o) => (
                 <button

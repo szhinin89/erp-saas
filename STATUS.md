@@ -1,3 +1,28 @@
+## ZH-APP-HEADER-UX-01 — Refinamiento visual de cabecera (2026-12-10)
+
+**PASS y ACEPTADO por el propietario (2026-12-10).** Diseño aprobado; cierre
+documental registrado. Staging autorizado exclusivamente para esta tarea; commit
+manual pendiente. No publicado ni declarado CLOSED técnico antes de ese commit.
+Refinamiento exclusivamente visual tenant; V1 permanece congelado.
+Contrato actualizado en [Frontend](docs/architecture/frontend.md#application-shell-obligatorio).
+KEEP: contexto dinamico, logo autenticado/fallback, RuntimeModeBadge, navegacion,
+proteccion de cambios pendientes y cambio condicional de empresa. Retiradas acciones
+futuras e indicadores decorativos sin consumidores. Sin cambios en AdminCore,
+LayoutFrame, AppLayout, formularios, backend o datos.
+
+Validacion del agente: 3/3 pruebas unitarias focales; 6/6 escenarios Chromium
+(1440/390/320 px, nombres normales y largos con selector multiempresa; Menu,
+Inicio, ES/EN, usuario y logout mediante callback de fixture). Sin desbordamiento
+horizontal; escritorio 60 px mas borde. Fixture local con API interceptada, sin
+sesion real ni cambio real de empresa. Lint PASS (0 errores, 37 advertencias),
+TypeScript/build PASS, architecture:check PASS y guardrails PowerShell PASS.
+Evidencias oficiales seleccionadas: [escritorio](docs/evidence/ZH-APP-HEADER-UX-01/header-1440.png),
+[móvil](docs/evidence/ZH-APP-HEADER-UX-01/header-390.png) y
+[nombres largos/multiempresa a 320 px](docs/evidence/ZH-APP-HEADER-UX-01/header-320-long-multi.png).
+Revisión final limitada al alcance autorizado; `ZHHeaderActionButton` eliminado
+sin consumidores restantes. Sin nuevas modificaciones de código ni repetición
+de pruebas aprobadas durante el cierre. Sin commit, push ni despliegue.
+
 ## ZH-APP-NAVIGATION-UX-01 — Corrección de navegación (2026-12-10)
 
 Gate visual final del propietario: **PASS — ambas mejoras ACEPTADAS (2026-12-10)**:

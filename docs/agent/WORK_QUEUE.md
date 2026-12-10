@@ -27,6 +27,12 @@ todos sus requisitos obligatorios; el cierre funcional no acredita su cumplimien
 
 ## A. Aceptaciones y validaciones funcionales
 
+ZH-APP-HEADER-UX-01: **PASS y aceptación visual del propietario (2026-12-10)**.
+Retirada de las actuaciones funcionales abiertas. Cierre documental registrado y
+staging autorizado; commit manual pendiente, sin push. Evidencia y checks en
+[STATUS](../../STATUS.md#zh-app-header-ux-01--refinamiento-visual-de-cabecera-2026-12-10).
+V1 permanece congelado.
+
 ZH-APP-NAVIGATION-UX-01: **PASS y aceptación final del propietario (2026-12-10)**
 para ambas mejoras; retirada de las actuaciones funcionales abiertas. Cierre y
 responsabilidad del commit manual en

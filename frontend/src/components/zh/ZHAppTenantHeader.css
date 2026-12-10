@@ -20,21 +20,17 @@
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  padding: 10px 18px;
+  min-height: calc(var(--space-12) + var(--space-3));
+  padding: var(--space-2) var(--space-4);
 }
 
-/* ── 1b. Header zones (left = navegación + contexto, center = reservado, right = acciones) ── */
+/* ── 1b. Header zones (left = navegación + contexto, right = acciones) ── */
 .zh-app-header__left {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
   flex: 0 1 auto;
-}
-
-.zh-app-header__center {
-  flex: 1 1 auto;
-  min-width: 0;
 }
 
 /* ── 2. Company identity ─────────────────────────────────── */
@@ -79,7 +75,8 @@
 }
 
 .zh-app-header__name {
-  font-size: 15px;
+  font-size: var(--text-body-md-size);
+  line-height: var(--text-label-md-height);
   font-weight: 700;
   letter-spacing: 0.01em;
   color: var(--color-on-primary);
@@ -87,8 +84,17 @@
   overflow: hidden;
   text-overflow: ellipsis;
   text-transform: uppercase;
-  max-width: min(44vw, 520px);
+  max-width: min(36vw, 520px);
 }
+.zh-app-header__branch {
+  line-height: var(--text-label-md-height);
+  font-size: var(--text-label-sm-size);
+  color: var(--color-on-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .zh-app-header__context {
   font-size: 12px;
   color: color-mix(in srgb, var(--color-on-primary) 65%, transparent);
@@ -98,8 +104,8 @@
   min-width: 0;
 }
 
-/* Improve contrast of RuntimeModeBadge (.badge--blue) on the primary-colored header */
-.zh-app-header__context .badge--blue {
+/* Improve contrast of RuntimeModeBadge (.badge--info) on the primary-colored header */
+.zh-app-header__context .badge--info {
   background: var(--color-glass-surface-15);
   color: var(--color-on-primary);
   border: 0.5px solid var(--color-glass-surface-20);
@@ -132,6 +138,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  padding-right: var(--space-3);
+  border-right: 1px solid var(--color-glass-border-25);
 }
 
 .zh-app-header__home {
@@ -139,6 +147,11 @@
   padding: 0;
   flex-shrink: 0;
   text-decoration: none;
+}
+
+.zh-app-header__launcherTrigger.zh-app-header__home {
+  padding: 0;
+  background: none;
 }
 
 .zh-app-header__home.is-active {
@@ -300,51 +313,6 @@
   margin-left: auto;
 }
 
-.zh-app-header__actionBtn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: none;
-  background: none;
-  color: color-mix(in srgb, var(--color-on-primary) 85%, transparent);
-  cursor: pointer;
-  transition:
-    background var(--transition),
-    color var(--transition);
-}
-.zh-app-header__actionBtn:hover:not(:disabled) {
-  background: var(--color-glass-surface-12);
-  color: var(--color-on-primary);
-}
-.zh-app-header__actionBtn.is-active {
-  background: var(--color-glass-surface-18);
-  color: var(--color-on-primary);
-}
-.zh-app-header__actionBtn:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-.zh-app-header__actionBtn .material-symbols-outlined {
-  font-size: 20px;
-}
-
-.zh-app-header__actionBtn {
-  position: relative;
-}
-.zh-app-header__actionDot {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--color-error);
-  border: 1.5px solid var(--color-primary);
-}
-
 .zh-app-header__divider {
   width: 1px;
   height: 22px;
@@ -368,9 +336,12 @@
   background: none;
   border: none;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   padding: 0;
-  border-radius: 50%;
-  position: relative;
+  color: var(--color-on-primary);
+  border-radius: var(--radius-sm);
 }
 
 .zh-app-tenantAvatar {
@@ -385,17 +356,6 @@
   font-size: 14px;
   font-weight: 700;
   color: var(--color-on-primary);
-}
-
-.zh-app-tenantAvatarStatus {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--color-success);
-  border: 1.5px solid var(--color-primary);
 }
 
 .zh-app-userMenuPopover {
@@ -420,10 +380,21 @@
   color: var(--color-text-primary);
 }
 
-.zh-app-userMenuRole {
+.zh-app-userMenuSummary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  color: var(--color-on-primary);
+  line-height: var(--text-label-md-height);
   font-size: var(--text-label-sm-size);
-  color: var(--color-text-secondary);
-  margin-top: 2px;
+}
+.zh-app-userMenuRole {
+  font-weight: var(--text-label-md-weight);
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .zh-app-userMenuEmail {
@@ -458,7 +429,7 @@
   gap: 4px;
   height: 34px;
   padding: 0 var(--space-3);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   border: none;
   background: var(--color-glass-surface-10);
   color: var(--color-on-primary);
@@ -510,7 +481,6 @@
 
 /* ── 8. Focus visibility ──────────────────────────────────── */
 .zh-app-header__launcherTrigger:focus-visible,
-.zh-app-header__actionBtn:focus-visible,
 .lang-switcher__trigger:focus-visible,
 .zh-app-tenantAvatarBtn:focus-visible {
   outline: 2px solid var(--color-on-primary);
@@ -534,15 +504,13 @@
 @media (max-width: 768px) {
   .zh-app-header__bar {
     flex-wrap: wrap;
-    padding: 10px 14px;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
   }
   .zh-app-header__left {
     order: 0;
     flex-basis: 100%;
     min-width: 0;
-  }
-  .zh-app-header__center {
-    display: none;
   }
   .zh-app-header__actions {
     order: 1;
@@ -556,7 +524,7 @@
     padding: 0;
   }
   .zh-app-header__name {
-    max-width: calc(100vw - 92px);
+    max-width: 100%;
   }
   .zh-app-tenantRightExtra .company-switcher-label {
     display: none;
@@ -590,4 +558,20 @@
   .zh-launcher__itemLink {
     min-height: 38px;
   }
+}
+
+.zh-app-tenantRightExtra { min-width: 0; flex-wrap: wrap; }
+.zh-app-tenantRightExtra .company-switcher { min-width: 0; }
+.zh-app-tenantRightExtra .company-switcher-select { max-width: min(24vw, 260px); }
+@media (max-width: 1024px) {
+  .zh-app-header__identity { flex-wrap: wrap; }
+  .zh-app-header__context { margin-left: auto; }
+}
+@media (max-width: 768px) {
+  .zh-app-header__identity { flex: 1; }
+  .zh-app-header__identityText { flex: 1; }
+  .zh-app-header__context { margin-left: 0; }
+  .zh-app-header__actions { width: 100%; flex-wrap: wrap; }
+  .zh-app-tenantRightExtra { flex: 1; }
+  .zh-app-tenantRightExtra .company-switcher-select { max-width: min(48vw, 260px); }
 }

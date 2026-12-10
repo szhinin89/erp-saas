@@ -6,21 +6,16 @@ function initials(name: string) {
   return init || "ZH";
 }
 
-/** Identidad operativa activa: logo/iniciales, empresa, sucursal y rol. */
+/** Identidad operativa activa: logo/iniciales, empresa, sucursal y modo. */
 export function ZHHeaderCompanyIdentity(props: {
   name: string;
   branchName?: string | null;
-  role: string;
   logoSrc?: string | null;
 }) {
-  const { name, branchName, role, logoSrc } = props;
-  const operationalContext = branchName ? `${name} / ${branchName}` : name;
-  const title = branchName
-    ? `Empresa: ${name}\nSucursal: ${branchName}\nRol: ${role}`
-    : `Empresa: ${name}\nRol: ${role}`;
+  const { name, branchName, logoSrc } = props;
 
   return (
-    <div className="zh-app-header__identity" title={title}>
+    <div className="zh-app-header__identity" title={branchName ? `${name} / ${branchName}` : name}>
       <div className="zh-app-header__logo" aria-hidden="true">
         {logoSrc ? (
           <img className="zh-app-header__logoImg" src={logoSrc} alt="" />
@@ -29,12 +24,10 @@ export function ZHHeaderCompanyIdentity(props: {
         )}
       </div>
       <div className="zh-app-header__identityText">
-        <div className="zh-app-header__name">{operationalContext}</div>
-        <div className="zh-app-header__context">
-          <span className="zh-tenant-badge">{role}</span>
-          <RuntimeModeBadge />
-        </div>
+        <div className="zh-app-header__name">{name}</div>
+        {branchName ? <div className="zh-app-header__branch">{branchName}</div> : null}
       </div>
+      <div className="zh-app-header__context"><RuntimeModeBadge /></div>
     </div>
   );
 }
