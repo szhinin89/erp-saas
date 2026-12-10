@@ -1114,10 +1114,6 @@ public static class DependencyInjection
 
         // ── Finance BC ───────────────────────────────────────────────────────
         services.AddScoped<
-            ERP.Domain.Modules.Finance.Interfaces.ICreditTermRepository,
-            ERP.Infrastructure.Persistence.Repositories.Finance.CreditTermRepository
-        >();
-        services.AddScoped<
             ERP.Domain.Modules.Finance.Interfaces.IPaymentRepository,
             ERP.Infrastructure.Persistence.Repositories.Finance.PaymentRepository
         >();

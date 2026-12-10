@@ -16,7 +16,6 @@ perm:employees.view | Empleados | 🧑‍💼 | /employees | parent= | sort=25 |
 perm:erp.companies.view | Empresa activa | 🏢 | /settings/company | parent= | sort=28 | menu=False
 perm:expenses.catalog.view | Categorías de gastos | ReceiptText | /expenses/categories | parent= | sort=47 | menu=False
 perm:expenses.documents.view | Documentos de gastos | ReceiptText | /expenses/documents | parent=perm:expenses.catalog.view | sort=50 | menu=False
-perm:finance.view | Condiciones de Crédito | 📋 | /finance/credit-terms | parent= | sort=55 | menu=True
 perm:initialload.batches.view | Carga inicial | upload_file | /initial-load | parent= | sort=95 | menu=True
 perm:inventory.adjustment-reasons.view | Motivos de ajuste | list_alt | /inventory/adjustment-reasons | parent= | sort=24 | menu=True
 perm:inventory.adjustments.view | Ajustes de inventario | tune | /inventory/adjustments | parent= | sort=23 | menu=True

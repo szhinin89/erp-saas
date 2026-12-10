@@ -314,7 +314,7 @@ public sealed class SalesOrderInvoicingHandlerTests
             .ReturnsAsync(
                 new EffectivePrecisionPolicyDto(
                     "Standard", 4, 4, 2, 2, 6, 6, 6, 0.01m,
-                    false, null, null, 2, 2, 2, 2, 2, 2, 2));
+                    false, null, null, 2, 2, 2, 2, 2, 2));
         return precision.Object;
     }
 

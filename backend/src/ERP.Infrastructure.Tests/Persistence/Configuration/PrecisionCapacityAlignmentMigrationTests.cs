@@ -135,7 +135,6 @@ public sealed class PrecisionCapacityAlignmentMigrationTests : IAsyncLifetime
 
         // Explícitamente NO tocados.
         Add("stock_movements", 18, 2, "running_stock_value");
-        Add("credit_installments", 5, 2, "percentage");
         Add("warehouses", 18, 4, "capacity", "daily_dispatch_goal");
         Add("item_packaging_levels", 10, 3, "weight");
         return data;

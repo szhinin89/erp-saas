@@ -12,8 +12,8 @@ cambie documentos históricos, o que el cliente invente una condición por orden
 ## Responsabilidad y límites
 
 Defaults independientes para Cliente y Proveedor. No hay cronograma compartido entre
-módulos ni tercer catálogo. CreditTerm queda fuera de esta capacidad; no se introduce
-riesgo crediticio ni anticipos complejos. No se mantienen diagnósticos antiguos de
+módulos ni tercer catálogo. No se introduce riesgo crediticio ni anticipos complejos.
+No se mantienen diagnósticos antiguos de
 SupplierRoleConfig o simulador desconectado como estado actual.
 
 ## SSOT y dependencias

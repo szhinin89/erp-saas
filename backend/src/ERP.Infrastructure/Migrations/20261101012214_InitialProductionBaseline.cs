@@ -390,29 +390,6 @@ namespace ERP.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "credit_terms",
-                columns: table => new
-                {
-                    id = table.Column<Guid>(type: "uuid", nullable: false),
-                    company_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    code = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
-                    name = table.Column<string>(type: "character varying(120)", maxLength: 120, nullable: false),
-                    mode = table.Column<int>(type: "integer", nullable: false),
-                    total_days = table.Column<int>(type: "integer", nullable: false),
-                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    created_by = table.Column<Guid>(type: "uuid", nullable: false),
-                    updated_by = table.Column<Guid>(type: "uuid", nullable: true),
-                    is_active = table.Column<bool>(type: "boolean", nullable: false),
-                    is_system_seeded = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_credit_terms", x => x.id);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "current_stocks",
                 columns: table => new
                 {
@@ -2243,27 +2220,6 @@ namespace ERP.Infrastructure.Migrations
                         name: "FK_communication_outbox_attachments_communication_outbox_commu~",
                         column: x => x.communication_outbox_id,
                         principalTable: "communication_outbox",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Cascade);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "credit_installments",
-                columns: table => new
-                {
-                    id = table.Column<Guid>(type: "uuid", nullable: false),
-                    credit_term_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    installment_number = table.Column<int>(type: "integer", nullable: false),
-                    days_offset = table.Column<int>(type: "integer", nullable: false),
-                    percentage = table.Column<decimal>(type: "numeric(5,2)", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_credit_installments", x => x.id);
-                    table.ForeignKey(
-                        name: "FK_credit_installments_credit_terms_credit_term_id",
-                        column: x => x.credit_term_id,
-                        principalTable: "credit_terms",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                 });
@@ -8397,23 +8353,6 @@ namespace ERP.Infrastructure.Migrations
                 columns: new[] { "tenant_id", "company_id", "scope", "scope_id" });
 
             migrationBuilder.CreateIndex(
-                name: "uq_credit_installments_term_number",
-                table: "credit_installments",
-                columns: new[] { "credit_term_id", "installment_number" },
-                unique: true);
-
-            migrationBuilder.CreateIndex(
-                name: "ix_credit_terms_tenant_company",
-                table: "credit_terms",
-                columns: new[] { "tenant_id", "company_id" });
-
-            migrationBuilder.CreateIndex(
-                name: "uq_credit_terms_tenant_company_code",
-                table: "credit_terms",
-                columns: new[] { "tenant_id", "company_id", "code" },
-                unique: true);
-
-            migrationBuilder.CreateIndex(
                 name: "ix_current_stocks_tenant_company",
                 table: "current_stocks",
                 columns: new[] { "tenant_id", "company_id" });
@@ -12596,9 +12535,6 @@ namespace ERP.Infrastructure.Migrations
                 name: "configuration_change_log");
 
             migrationBuilder.DropTable(
-                name: "credit_installments");
-
-            migrationBuilder.DropTable(
                 name: "current_stocks");
 
             migrationBuilder.DropTable(
@@ -12961,9 +12897,6 @@ namespace ERP.Infrastructure.Migrations
 
             migrationBuilder.DropTable(
                 name: "company_user_memberships");
-
-            migrationBuilder.DropTable(
-                name: "credit_terms");
 
             migrationBuilder.DropTable(
                 name: "doc_type",

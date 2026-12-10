@@ -18,7 +18,7 @@ Una sola política de precisión, leída siempre como `EffectivePrecisionPolicyD
 |---|---|---|---|
 | Operativa por empresa | precio unitario de venta y de compra, cantidad, porcentaje operativo, costo unitario, costo promedio, factor de conversión, margen informativo de cuadre de cobros (nunca autoriza diferencias: ADR-053 §20) | `CompanyPrecisionPolicy` (tabla `company_precision_policy`); keys, rangos y perfiles solo en `PrecisionPolicyDefinitions` | Sí, por empresa, dentro de los rangos definidos |
 | Fija del sistema | dinero, impuestos, contabilidad (`numeric(18,2)`), porcentaje fiscal | `FiscalPrecision` | No (invariante fiscal) |
-| Contrato fijo de dominio | capacidad de bodega, % de cuota de crédito, peso de empaque | `WarehousePrecision`, `CreditTermsPrecision`, `ItemPrecision` | No |
+| Contrato fijo de dominio | capacidad de bodega, peso de empaque | `WarehousePrecision`, `ItemPrecision` | No |
 | Derivada (ADR-053 §21) | cantidad en unidad base (cantidad × factor) | `BaseUnitQuantity`: escala = máximo de cantidad + máximo de factor de `PrecisionPolicyDefinitions` (16), publicada como `BaseQuantityDecimals` | No |
 
 - Backend: `ICompanyPrecisionPolicyProvider.GetEffectiveAsync()` (empresa activa; fail-closed: sin

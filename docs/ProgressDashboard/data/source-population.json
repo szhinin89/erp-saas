@@ -1,12 +1,75 @@
 ﻿{
     "Method":  "git-tracked-v1",
-    "Commit":  "2150c35960b389740a2c689270da4b105e640302",
+    "Commit":  "e12fa595bc8459c43a3edf3a9613951bb5bc06b2",
     "TreeDirty":  true,
     "TreeModified":  [
-                         "backend\\src\\ERP.Domain\\Common\\SriTaxCalculator.cs",
+                         "backend\\src\\ERP.API.Tests\\Snapshots\\app-features.txt",
+                         "backend\\src\\ERP.API.Tests\\Support\\StandardPrecisionPolicyProvider.cs",
+                         "backend\\src\\ERP.API.Tests\\Swagger\\OpenApiContractTests.cs",
+                         "backend\\src\\ERP.API\\Controllers\\CreditTermsController.cs",
+                         "backend\\src\\ERP.Application.Tests\\Accounting\\AccountingContinuity05Tests.cs",
+                         "backend\\src\\ERP.Application.Tests\\Companies\\CompanyPrecisionPolicyUseCasesTests.cs",
+                         "backend\\src\\ERP.Application.Tests\\Finance\\CreditTermInstallmentPercentageScaleTests.cs",
+                         "backend\\src\\ERP.Application.Tests\\InitialLoad\\InitialStockImportProcessorTests.cs",
+                         "backend\\src\\ERP.Application.Tests\\Purchases\\PreviewPurchaseLinesIceValidationTests.cs",
+                         "backend\\src\\ERP.Application.Tests\\Sales\\SalesOrderHandlerTests.cs",
+                         "backend\\src\\ERP.Application.Tests\\Sales\\SalesOrderInvoicingHandlerTests.cs",
+                         "backend\\src\\ERP.Application.Tests\\TestSupport\\PrecisionPolicyTestDouble.cs",
+                         "backend\\src\\ERP.Application\\Modules\\Companies\\UseCases\\PrecisionPolicy\\CompanyPrecisionPolicyDtos.cs",
+                         "backend\\src\\ERP.Application\\Modules\\Finance\\DTOs\\FinanceDtos.cs",
+                         "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CreditTerms\\CreditTermUseCases.cs",
+                         "backend\\src\\ERP.Architecture.Tests\\DecimalScalePredicateGuardrailTests.cs",
+                         "backend\\src\\ERP.Domain.Tests\\Kernel\\KernelRegistryTests.cs",
+                         "backend\\src\\ERP.Domain\\Kernel\\Modules\\SettingsModule.cs",
+                         "backend\\src\\ERP.Domain\\Kernel\\Modules\\SuppliersModule.cs",
+                         "backend\\src\\ERP.Domain\\Modules\\Finance\\Entities\\CreditInstallment.cs",
+                         "backend\\src\\ERP.Domain\\Modules\\Finance\\Entities\\CreditTerm.cs",
+                         "backend\\src\\ERP.Domain\\Modules\\Finance\\Entities\\CreditTermsPrecision.cs",
+                         "backend\\src\\ERP.Domain\\Modules\\Finance\\Enums\\CreditTermMode.cs",
+                         "backend\\src\\ERP.Domain\\Modules\\Finance\\Interfaces\\ICreditTermRepository.cs",
+                         "backend\\src\\ERP.Infrastructure.Tests\\Accounting\\PurchaseInvoiceConfirmedPostingIntegrationTests.cs",
+                         "backend\\src\\ERP.Infrastructure.Tests\\Modules\\Purchases\\DiscardPurchaseDraftReleasesReceptionPostgreSqlTests.cs",
+                         "backend\\src\\ERP.Infrastructure.Tests\\Modules\\Purchases\\UpdatePurchaseDraftAtomicityPostgreSqlTests.cs",
+                         "backend\\src\\ERP.Infrastructure.Tests\\Persistence\\Configuration\\PrecisionCapacityAlignmentMigrationTests.cs",
+                         "backend\\src\\ERP.Infrastructure.Tests\\Persistence\\RawSqlDatabaseObjectsBaselineIntegrationTests.cs",
+                         "backend\\src\\ERP.Infrastructure.Tests\\Persistence\\Sales\\UpdateSalesDraftAtomicityPostgreSqlTests.cs",
+                         "backend\\src\\ERP.Infrastructure.Tests\\Persistence\\StockRepositoryCompanyScopeIntegrationTests.cs",
+                         "backend\\src\\ERP.Infrastructure.Tests\\TestData\\StandardPrecisionPolicyProvider.cs",
+                         "backend\\src\\ERP.Infrastructure\\DependencyInjection.cs",
+                         "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.cs",
+                         "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.Designer.cs",
+                         "backend\\src\\ERP.Infrastructure\\Migrations\\ErpDbContextModelSnapshot.cs",
+                         "backend\\src\\ERP.Infrastructure\\Persistence\\Configurations\\Finance\\CreditInstallmentConfiguration.cs",
+                         "backend\\src\\ERP.Infrastructure\\Persistence\\Configurations\\Finance\\CreditTermConfiguration.cs",
+                         "backend\\src\\ERP.Infrastructure\\Persistence\\ErpDbContext.cs",
+                         "backend\\src\\ERP.Infrastructure\\Persistence\\Repositories\\CompanyConfig\\CompanyPrecisionPolicyProvider.cs",
+                         "backend\\src\\ERP.Infrastructure\\Persistence\\Repositories\\Finance\\CreditTermRepository.cs",
                          "docs\\agent\\WORK_QUEUE.md",
-                         "docs\\architecture\\enforcement.md",
-                         "STATUS.md"
+                         "docs\\architecture\\backend.md",
+                         "docs\\architecture\\data-standards.md",
+                         "docs\\architecture\\frontend.md",
+                         "docs\\ci\\PLATFORM_GUARD_REPORT.md",
+                         "docs\\decisions\\ADR-033-payment-term-ssot-and-document-schedules.md",
+                         "docs\\future-platform\\API_USAGE_GRAPH.json",
+                         "docs\\navigation\\MENU_MAP.md",
+                         "docs\\ROADMAP.md",
+                         "frontend\\src\\components\\RouteAccessGuard.legacyAliases.test.tsx",
+                         "frontend\\src\\components\\RouteAccessGuard.permissions.test.tsx",
+                         "frontend\\src\\components\\RouteAccessGuard.tsx",
+                         "frontend\\src\\i18n\\locales\\en.json",
+                         "frontend\\src\\i18n\\locales\\es.json",
+                         "frontend\\src\\lib\\config\\precisionPolicy.config.test.ts",
+                         "frontend\\src\\lib\\config\\precisionPolicy.config.ts",
+                         "frontend\\src\\modules\\auth\\pages\\CompanySelectPage.test.tsx",
+                         "frontend\\src\\modules\\auth\\syncCompanySelection.test.ts",
+                         "frontend\\src\\modules\\finance\\api\\creditTermService.ts",
+                         "frontend\\src\\modules\\finance\\pages\\CreditTermsPage.test.tsx",
+                         "frontend\\src\\modules\\finance\\pages\\CreditTermsPage.tsx",
+                         "frontend\\src\\routes\\catalogRoutes.tsx",
+                         "frontend\\src\\styles\\shared\\items-catalog.css",
+                         "frontend\\src\\test\\precisionPolicyFixture.ts",
+                         "STATUS.md",
+                         "tools\\dashboard\\render-dashboard.ps1"
                      ],
     "Analyzers":  {
                       "analyze-architecture":  {
@@ -90,7 +153,7 @@
                                                                        ]
                                                },
                       "analyze-features":  {
-                                               "Commit":  "2150c35960b389740a2c689270da4b105e640302",
+                                               "Commit":  "e12fa595bc8459c43a3edf3a9613951bb5bc06b2",
                                                "Scope":  [
                                                              "backend/src/ERP.Application/Modules",
                                                              "backend/src/ERP.Domain/Modules"
@@ -98,15 +161,27 @@
                                                "Include":  [
                                                                "*"
                                                            ],
-                                               "FilesAnalyzed":  1682,
+                                               "FilesAnalyzed":  1689,
                                                "MissingTracked":  [
-
+                                                                      "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CreditTerms\\CreditTermUseCases.cs",
+                                                                      "backend\\src\\ERP.Domain\\Modules\\Finance\\Entities\\CreditInstallment.cs",
+                                                                      "backend\\src\\ERP.Domain\\Modules\\Finance\\Entities\\CreditTerm.cs",
+                                                                      "backend\\src\\ERP.Domain\\Modules\\Finance\\Entities\\CreditTermsPrecision.cs",
+                                                                      "backend\\src\\ERP.Domain\\Modules\\Finance\\Enums\\CreditTermMode.cs",
+                                                                      "backend\\src\\ERP.Domain\\Modules\\Finance\\Interfaces\\ICreditTermRepository.cs"
                                                                   ],
                                                "ExcludedUntracked":  [
 
                                                                      ],
                                                "ModifiedInScope":  [
-
+                                                                       "backend\\src\\ERP.Application\\Modules\\Companies\\UseCases\\PrecisionPolicy\\CompanyPrecisionPolicyDtos.cs",
+                                                                       "backend\\src\\ERP.Application\\Modules\\Finance\\DTOs\\FinanceDtos.cs",
+                                                                       "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CreditTerms\\CreditTermUseCases.cs",
+                                                                       "backend\\src\\ERP.Domain\\Modules\\Finance\\Entities\\CreditInstallment.cs",
+                                                                       "backend\\src\\ERP.Domain\\Modules\\Finance\\Entities\\CreditTerm.cs",
+                                                                       "backend\\src\\ERP.Domain\\Modules\\Finance\\Entities\\CreditTermsPrecision.cs",
+                                                                       "backend\\src\\ERP.Domain\\Modules\\Finance\\Enums\\CreditTermMode.cs",
+                                                                       "backend\\src\\ERP.Domain\\Modules\\Finance\\Interfaces\\ICreditTermRepository.cs"
                                                                    ]
                                            },
                       "analyze-frontend":  {

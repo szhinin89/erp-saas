@@ -29,10 +29,9 @@ public sealed record EffectivePrecisionPolicyDto(
     // PercentageDecimals (porcentajes operativos configurables por empresa).
     int FiscalPercentageDecimals,
     // ZH-DESIGN-SYSTEM-PRECISION-06 — escalas CONTRACTUALES fijas de datos sin policy configurable,
-    // leídas de su SSOT de dominio (WarehousePrecision / CreditTermsPrecision / ItemPrecision), las
+    // leídas de su SSOT de dominio (WarehousePrecision / ItemPrecision), las
     // mismas que usa la columna física. No configurables ni persistidas en company_precision_policy.
     int WarehouseCapacityDecimals,
-    int CreditInstallmentPercentageDecimals,
     int PackagingWeightDecimals
 )
 {

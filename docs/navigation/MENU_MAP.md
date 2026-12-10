@@ -1,6 +1,6 @@
 # Mapa de menú ERP — SSOT de navegación
 
-**Tickets:** MAPA-MENU-ERP-SSOT-01, URLS-MENU-ALIGNMENT-01, NAV-CONSOLIDATION-A01, NAV-COVERAGE-H1..H4 · **Actualizado:** 2026-11-27
+**Tickets:** MAPA-MENU-ERP-SSOT-01, URLS-MENU-ALIGNMENT-01, NAV-CONSOLIDATION-A01, NAV-COVERAGE-H1..H4 · **Actualizado:** 2026-12-10
 
 Fuente de verdad **ejecutable** del menú: `backend/src/ERP.Domain/Kernel/Modules/*.cs`
 (atributos `[Module]`/`[NavItem]`, leídos por reflexión en `KernelRegistry`). Este documento es
@@ -34,13 +34,10 @@ Clientes                                    [Module("customers")]
 Proveedores                                 [Module("suppliers")]
 ├─ Gestión de proveedores
 │  └─ Proveedores                           /suppliers
-├─ Cuentas por pagar
-│  ├─ Cuentas por pagar                     /payables
-│  ├─ Pagos a proveedores                   /supplier-payments
-│  └─ Saldos a favor de proveedores         /suppliers/credits
-└─ Condiciones comerciales
-   ├─ Condiciones de Pago                   /suppliers/payment-terms
-   └─ Condiciones de Crédito                /suppliers/credit-terms
+└─ Cuentas por pagar
+   ├─ Cuentas por pagar                     /payables
+   ├─ Pagos a proveedores                   /supplier-payments
+   └─ Saldos a favor de proveedores         /suppliers/credits
 
 Empleados                                   [Module("employees")]
 └─ Gestión de empleados
@@ -133,7 +130,8 @@ Configuración                               [Module("settings")]
 │  ├─ Políticas de documentos               /settings/document-flows
 │  └─ Numeración de documentos              /settings/document-sequences
 ├─ Catálogos
-│  └─ Instituciones bancarias               /settings/catalogs/banks
+│  ├─ Instituciones bancarias               /settings/catalogs/banks
+│  └─ Condiciones de pago                    /settings/catalogs/payment-terms
 ├─ Comunicaciones
 │  └─ Correo electrónico                    /settings/communications/email
 └─ Sistema
@@ -231,8 +229,9 @@ Compras/Inventario/Contabilidad.
   | `/masterdata/customers` | `/customers` |
   | `/masterdata/suppliers` | `/suppliers` |
   | `/finance/supplier-credits` (+ `/:id`) | `/suppliers/credits` (+ `/:id`) |
-  | `/master/payment-terms` | `/suppliers/payment-terms` |
-  | `/finance/credit-terms` | `/suppliers/credit-terms` |
+  | `/master/payment-terms` | `/settings/catalogs/payment-terms` |
+  | `/suppliers/payment-terms` | `/settings/catalogs/payment-terms` |
+
 
 - Rutas nuevas en EMP-E7 (sin URL anterior; no aplican redirects): `/employees`, `/employees/catalogs` y la ficha
   `/employees/:id`, que no es un `[NavItem]` y hereda el acceso de `/employees`.
@@ -314,7 +313,7 @@ por el botón de Inicio del header, nunca desde el launcher de módulos.
   servicios (`/inventory/*`, `/catalog/*`, `/pricing` → `/products/*`), Clientes
   (`/masterdata/customers` → `/customers`) y Proveedores (`/masterdata/suppliers` → `/suppliers`,
   `/finance/supplier-credits` → `/suppliers/credits`, `/master/payment-terms` →
-  `/suppliers/payment-terms`, `/finance/credit-terms` → `/suppliers/credit-terms`) con el árbol de
+  `/suppliers/payment-terms`) con el árbol de
   MAPA-MENU-ERP-SSOT-01 — esos módulos habían quedado con URLs heredadas de sus módulos de origen
   (`masterdata`/`catalog`/`master`/`finance`/`pricing`, ya disueltos). Confirmó sin cambios
   Inventario/Caja y Bancos/Contabilidad/SRI/Configuración (ya coherentes). Se agregó
@@ -354,3 +353,8 @@ por el botón de Inicio del header, nunca desde el launcher de módulos.
   laborales»; comportamiento en [employees.md](../architecture/employees.md).
 - **2026-11-27 — PEDIDOS-VENTA-V1 F1**: Ventas → Ventas → «Gestión de Ventas» (`/sales/orders`, `SortOrder` 5), sin
   renombrar ni mover Facturas ni Devoluciones.
+
+ZH-NAV-COMMERCIAL-TERMS-01: PaymentTerm conserva su NavItem ID estable y sus permisos.
+Los aliases de PaymentTerm redirigen directamente
+al destino protegido. NavigationSyncService actualiza el mismo ID y desactiva los
+IDs retirados durante la sincronización oficial.

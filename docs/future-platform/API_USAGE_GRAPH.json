@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T15:00:15.812Z",
+  "generatedAt": "2026-12-10T20:21:12.710Z",
   "summary": {
     "total": 150,
     "allowed": 150,
@@ -744,14 +744,6 @@
       "allowed": true
     },
     {
-      "endpoint": "/api/v1/finance/credit-terms",
-      "files": [
-        "frontend/src/modules/finance/api/creditTermService.ts"
-      ],
-      "legacy": false,
-      "allowed": true
-    },
-    {
       "endpoint": "/api/v1/finance/customer-advances",
       "files": [
         "frontend/src/modules/finance/api/customerAdvanceService.ts"
@@ -1060,6 +1052,14 @@
       "endpoint": "/api/v1/sales-receivables",
       "files": [
         "frontend/src/modules/finance/api/receivableService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/sales-receivables/by-invoice/inv",
+      "files": [
+        "frontend/src/modules/finance/api/receivableService.test.ts"
       ],
       "legacy": false,
       "allowed": true

@@ -531,8 +531,6 @@ public class ErpDbContext : DbContext
     public DbSet<SalesOrderInvoiceLink> SalesOrderInvoiceLinks => Set<SalesOrderInvoiceLink>();
 
     // ── Finance BC ─────────────────────────────────────────────────────────
-    public DbSet<CreditTerm> CreditTerms => Set<CreditTerm>();
-    public DbSet<CreditInstallment> CreditInstallments => Set<CreditInstallment>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<PaymentApplicationLine> PaymentApplicationLines => Set<PaymentApplicationLine>();
 

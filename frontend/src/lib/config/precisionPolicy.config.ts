@@ -7,7 +7,7 @@ import { apiGet, apiPut } from "../../modules/lib/apiEnvelope";
  * Si la API falla, se propaga el error — nunca se inventan valores.
  *
  * `moneyDecimals` / `taxDecimals` / `accountingDecimals` / `fiscalPercentageDecimals` son FIJOS del
- * sistema (FiscalPrecision backend) y `warehouseCapacityDecimals` / `creditInstallmentPercentageDecimals`
+ * sistema (FiscalPrecision backend) y `warehouseCapacityDecimals` / `packagingWeightDecimals`
  * son CONTRACTUALES fijos (SSOT de dominio backend) — nunca editables desde la pantalla de precisión.
  */
 export type PrecisionProfileType = "StandardCommercial" | "HighPrecision" | "Custom";
@@ -34,8 +34,6 @@ export type PrecisionPolicy = {
   // 06 — escalas CONTRACTUALES fijas (SSOT de dominio backend, mismas que su columna física).
   /** Capacidad de bodega en m³ (WarehousePrecision.Capacity → numeric(18,4)). */
   warehouseCapacityDecimals: number;
-  /** % de cada cuota de un plazo de crédito (CreditTermsPrecision.InstallmentPercentage → numeric(5,2)). */
-  creditInstallmentPercentageDecimals: number;
   /** Peso de un nivel de empaque (ItemPrecision.PackagingWeight → numeric(10,3)). */
   packagingWeightDecimals: number;
   /** Escala interna fija de asignaciones, publicada por backend. */
@@ -71,7 +69,6 @@ export type PrecisionKind =
   | "fiscalPercentage"
   | "conversionFactor"
   | "warehouseCapacity"
-  | "creditInstallmentPercentage"
   | "packagingWeight"
   | "costAllocation"
   | "exactAmount"
@@ -98,7 +95,6 @@ export const PRECISION_FIELD_BY_KIND = {
   fiscalPercentage: "fiscalPercentageDecimals",
   conversionFactor: "conversionFactorDecimals",
   warehouseCapacity: "warehouseCapacityDecimals",
-  creditInstallmentPercentage: "creditInstallmentPercentageDecimals",
   packagingWeight: "packagingWeightDecimals",
   costAllocation: "costAllocationDecimals",
   exactAmount: "exactAmountDecimals",
@@ -293,7 +289,6 @@ export type UpdatePrecisionPolicyInput = Omit<
   | "accountingDecimals"
   | "fiscalPercentageDecimals"
   | "warehouseCapacityDecimals"
-  | "creditInstallmentPercentageDecimals"
   | "packagingWeightDecimals"
   | "costAllocationDecimals"
   | "exactAmountDecimals"

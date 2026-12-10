@@ -769,9 +769,9 @@ window.__ARCHITECTURE_PROGRESS_SOURCE__ = [
         ]
       },
       {
-        "name": "Condiciones de Pago y Crédito",
+        "name": "Condiciones de Pago",
         "icon": "&#x1F4B3;",
-        "desc": "Payment Terms y Credit Terms configurables",
+        "desc": "PaymentTerm y cronogramas documentales",
         "groups": [
           {
             "title": "Implementación",
@@ -786,12 +786,6 @@ window.__ARCHITECTURE_PROGRESS_SOURCE__ = [
                     "4 endpoints"
                   ]
                 ]
-              },
-              {
-                "s": "d",
-                "n": "CreditTerm + Installments",
-                "d": "Generación automática de cuotas. Integrado en Sales (simulación modal) y Purchases.",
-                "tags": []
               }
             ]
           }
@@ -3398,8 +3392,8 @@ window.__ARCHITECTURE_PROGRESS_SOURCE__ = [
               },
               {
                 "s": "d",
-                "n": "4 CRUD pages estandarizadas",
-                "d": "PriceListsPage, PaymentTermsPage, CreditTermsPage, PaymentMethodsPage. Clases prd-crud-* compartidas.",
+                "n": "3 CRUD pages estandarizadas",
+                "d": "PriceListsPage, PaymentTermsPage, PaymentMethodsPage. Clases prd-crud-* compartidas.",
                 "tags": []
               },
               {

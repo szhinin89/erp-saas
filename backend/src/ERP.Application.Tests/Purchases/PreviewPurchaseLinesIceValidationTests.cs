@@ -26,7 +26,7 @@ public sealed class PreviewPurchaseLinesIceValidationTests
         var precision = new Mock<ICompanyPrecisionPolicyProvider>();
         precision.Setup(p => p.GetEffectiveAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(new EffectivePrecisionPolicyDto(
-                "StandardCommercial", 2, 4, 4, 2, 6, 6, 6, 0.01m, false, null, null, 2, 2, 2, 2, 2, 2, 2));
+                "StandardCommercial", 2, 4, 4, 2, 6, 6, 6, 0.01m, false, null, null, 2, 2, 2, 2, 2, 2));
         var tenant = new Mock<ICurrentTenant>();
         tenant.SetupGet(t => t.TenantId).Returns(Guid.NewGuid());
         var company = new Mock<ICurrentCompany>();

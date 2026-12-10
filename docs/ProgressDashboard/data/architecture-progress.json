@@ -1,14 +1,14 @@
 ﻿{
     "source":  "docs/ProgressDashboard/data/architecture-progress-source.json",
-    "generated":  "2026-11-30 15:08:20",
+    "generated":  "2026-12-10 15:28:31",
     "extractionMethod":  "Direct load of architecture-progress-source.json (structured data, no HTML parsing), replicating PROGRESS.html\u0027s own calcPhase/calcStage/calcGlobal/countByStatus/findPhase formulas. No JavaScript executed; no data fabricated.",
     "global":  {
-                   "totalTasks":  387,
-                   "done":  324.5,
+                   "totalTasks":  386,
+                   "done":  323.5,
                    "pct":  84
                },
     "statusCounts":  {
-                         "d":  148,
+                         "d":  147,
                          "f":  169,
                          "p":  15,
                          "n":  55
@@ -165,8 +165,8 @@
                    },
                    {
                        "name":  "Core ERP",
-                       "totalTasks":  45,
-                       "done":  42.5,
+                       "totalTasks":  44,
+                       "done":  41.5,
                        "pct":  94,
                        "phases":  [
                                       {
@@ -202,10 +202,10 @@
                                           "statusLetter":  "p"
                                       },
                                       {
-                                          "name":  "Condiciones de Pago y Crédito",
-                                          "description":  "Payment Terms y Credit Terms configurables",
-                                          "totalTasks":  2,
-                                          "done":  2,
+                                          "name":  "Condiciones de Pago",
+                                          "description":  "PaymentTerm y cronogramas documentales",
+                                          "totalTasks":  1,
+                                          "done":  1,
                                           "pct":  100,
                                           "statusLetter":  "d"
                                       },
@@ -575,10 +575,10 @@
                        },
                        {
                            "stage":  "Core ERP",
-                           "name":  "Condiciones de Pago y Crédito",
-                           "description":  "Payment Terms y Credit Terms configurables",
-                           "totalTasks":  2,
-                           "done":  2,
+                           "name":  "Condiciones de Pago",
+                           "description":  "PaymentTerm y cronogramas documentales",
+                           "totalTasks":  1,
+                           "done":  1,
                            "pct":  100
                        },
                        {
@@ -1153,14 +1153,8 @@
                       },
                       {
                           "stage":  "Core ERP",
-                          "phase":  "Condiciones de Pago y Crédito",
+                          "phase":  "Condiciones de Pago",
                           "name":  "PaymentTerm CRUD",
-                          "status":  "d"
-                      },
-                      {
-                          "stage":  "Core ERP",
-                          "phase":  "Condiciones de Pago y Crédito",
-                          "name":  "CreditTerm + Installments",
                           "status":  "d"
                       },
                       {
@@ -2372,7 +2366,7 @@
                       {
                           "stage":  "Estándares",
                           "phase":  "Estandarización UI / Alineación",
-                          "name":  "4 CRUD pages estandarizadas",
+                          "name":  "3 CRUD pages estandarizadas",
                           "status":  "d"
                       },
                       {

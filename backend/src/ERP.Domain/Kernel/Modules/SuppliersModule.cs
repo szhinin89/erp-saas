@@ -3,22 +3,8 @@ using ERP.Domain.Kernel.Permissions;
 
 namespace ERP.Domain.Kernel.Modules;
 
-// NAVIGATION-OPERATING-CYCLES-03: módulo original — concentraba el ciclo proveedor completo,
-// fusionando MasterDataModule.Suppliers + PurchasesModule + ExpensesModule + PayablesModule.
-//
-// MAPA-MENU-ERP-SSOT-01: Compras y Gastos se separan de vuelta a sus propios módulos de nivel
-// superior (PurchasesModule.cs / ExpensesModule.cs) — el árbol objetivo de este ticket los lista
-// como tiles independientes del launcher, no como categorías anidadas dentro de "Proveedores".
-// Mismos Ids/rutas/permisos en los archivos nuevos, solo cambia a qué [Module] pertenecen. Este
-// módulo queda con: catálogo de Proveedores, Cuentas por pagar (+ Pagos a proveedores + Créditos
-// de proveedor, reagrupados aquí — antes Créditos de proveedor vivía dentro de "Compras") y
-// Condiciones comerciales (movida desde SettingsModule — Pago/Crédito son catálogos usados en el
-// ciclo de compra, y el árbol objetivo las pide explícitamente bajo Proveedores).
-//
-// URLS-MENU-ALIGNMENT-01: Proveedores/Créditos/Condiciones realineados al prefijo /suppliers/*
-// (antes heredaban /masterdata/*, /finance/* y /master/* de sus módulos de origen) — mismos
-// Ids/páginas/permisos, solo cambia la URL visible. Cuentas por pagar/Pagos a proveedores no
-// cambian — fuera del alcance explícito de este ticket (ya no llevaban prefijo incoherente).
+// Proveedores: gestión de proveedores y cuentas por pagar.
+// Los catálogos transversales pertenecen a Configuración (ADR-033).
 [Module("suppliers", Icon = "🏢", SortOrder = 20)]
 public static class SuppliersModule
 {
@@ -113,43 +99,6 @@ public static class SuppliersModule
         RelatedActionPermissionsCsv = FinancePermissions.Update
     )]
     public const string SupplierCredits = "/suppliers/credits";
-
-    // MAPA-MENU-ERP-SSOT-01: movido desde SettingsModule ("Configuración > Condiciones
-    // comerciales") — el árbol objetivo pide "Condiciones pago/crédito" bajo Proveedores. Mismos
-    // Ids/rutas/permisos, solo cambia su ubicación en el menú.
-    [NavItem(
-        "Condiciones comerciales",
-        LabelKey = "app.nav.item.settings.commercialTermsGroup",
-        SortOrder = 40,
-        Id = "3ac9c729-c29b-4e88-a1eb-b0d8073828c2",
-        PermissionsAnyCsv = MasterDataPermissions.PaymentTermsView + "," + FinancePermissions.View
-    )]
-    public const string CommercialTermsGroup = "/suppliers/commercial-terms-group";
-
-    [NavItem(
-        "Condiciones de Pago",
-        Permission = MasterDataPermissions.PaymentTermsView,
-        LabelKey = "app.nav.item.masterdata.paymentTerms",
-        SortOrder = 10,
-        Id = "a1000000-0000-4000-9000-000000000103",
-        ParentId = "3ac9c729-c29b-4e88-a1eb-b0d8073828c2",
-        RelatedActionPermissionsCsv = MasterDataPermissions.PaymentTermsManage
-    )]
-    public const string PaymentTermsCustomer = "/suppliers/payment-terms";
-
-    // ADMIN-PERMISSIONS-ACTION-SCOPE-AUDIT-03: Create/Update (CreditTermsPage.tsx →
-    // creditTermService.create/update/enable/disable, CreditTermsController) son acciones reales
-    // de esta pantalla y no estaban en el catálogo asignable.
-    [NavItem(
-        "Condiciones de Crédito",
-        Permission = FinancePermissions.View,
-        LabelKey = "app.nav.item.finance.creditTerms",
-        SortOrder = 20,
-        Id = "b2000000-0000-4000-9000-000000000001",
-        ParentId = "3ac9c729-c29b-4e88-a1eb-b0d8073828c2",
-        RelatedActionPermissionsCsv = FinancePermissions.Create + "," + FinancePermissions.Update
-    )]
-    public const string CreditTerms = "/suppliers/credit-terms";
 
     // DESTINOS-CONTABLES-COBROS-VENTAS-01: NavItem "Formas de cobro" (antes aquí, movido desde
     // SalesModule por PAYMENT-METHOD-ACCOUNT-UI-NAV-01) reubicado a

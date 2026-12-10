@@ -989,7 +989,6 @@ tercero → exigir selección explícita. No elige el primer registro ni infiere
 La colección de cuotas pertenece al documento y se conserva al generar CxC/CxP;
 un cambio de catálogo/default no recalcula documentos confirmados. Sales conserva su
 `SalesPaymentSchedule`; Compras y Gastos sus colecciones propias, sin entidad compartida.
-CreditTerm no es el SSOT de esos cronogramas ni se fusiona con PaymentTerm.
 **Condición efectiva de Facturación (SALES-PAYMENT-CONDITION-01).** En ventas directas,
 la condición habitual del cliente propone el plazo, sin obligar a comprar a crédito.
 Al crear o editar el borrador, `SalesSettlementPolicy` determina el saldo excluyendo el

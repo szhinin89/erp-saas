@@ -49,6 +49,11 @@ describe("isRouteAllowed — pantalla del menú, no prefijo", () => {
     expect(isRouteAllowed("/treasury/cash/registers", menu("/treasury/cash"))).toBe(false);
   });
 
+  it.each(["/suppliers/credit-terms", "/finance/credit-terms"])("retired screen %s stays denied even with a stale menu", (path) => {
+    expect(isRouteAllowed(path, menu("/suppliers", path))).toBe(false);
+    expect(isRouteAllowed(`${path}/?old=1`, menu("/suppliers", path))).toBe(false);
+  });
+
   it("el detalle, el alta y la edición heredan de su pantalla del menú", () => {
     expect(isRouteAllowed("/access/users/new", menu("/access/users"))).toBe(true);
     expect(isRouteAllowed("/access/users/abc-123", menu("/access/users"))).toBe(true);

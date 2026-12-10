@@ -114,7 +114,6 @@ describe("syncCompanySelection", () => {
         accountingDecimals: 2,
         fiscalPercentageDecimals: 2,
         warehouseCapacityDecimals: 4,
-        creditInstallmentPercentageDecimals: 2,
         packagingWeightDecimals: 3,
         costAllocationDecimals: 6,
         exactAmountDecimals: 20,

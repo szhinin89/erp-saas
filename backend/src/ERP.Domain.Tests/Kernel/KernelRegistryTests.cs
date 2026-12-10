@@ -13,7 +13,7 @@ public sealed class KernelRegistryTests
 {
     // "sales", "purchases", "finance" y "cash" son vocabulario de negocio vigente y sancionado
     // en ERP_CORE_FREEZE.md (Nivel 1) — Sales/Accounting como módulos ERP, Purchases y Finance
-    // (Condiciones de Crédito) ya implementados y activos, y rutas reales "/cash",
+    // como permisos compartidos de Finance, y rutas reales "/cash",
     // "/cash/registers" (Caja, fusionada en SalesModule desde NAVIGATION-OPERATING-CYCLES-03).
     // No son fragmentos legacy: solo se bloquean aquí los nombres realmente retirados y sin
     // ningún uso actual en el Kernel ("purchasing" → sucedido por "purchases",
@@ -223,25 +223,18 @@ public sealed class KernelRegistryTests
                 n.RoutePath.StartsWith("/suppliers/credits/", StringComparison.Ordinal)
             );
 
-        // MAPA-MENU-ERP-SSOT-01: condiciones de pago/crédito se movieron de Configuración
-        // (catálogo transversal) a Proveedores — el árbol objetivo las pide explícitamente bajo
-        // "Proveedores > Condiciones pago/crédito". Mismo contenedor "Condiciones comerciales"
-        // (Id sin cambios), ahora dentro de "suppliers".
-        // URLS-MENU-ALIGNMENT-01: /finance/credit-terms -> /suppliers/credit-terms,
-        // /master/payment-terms -> /suppliers/payment-terms.
-        var commercialTermsGroupId = Guid.Parse("3ac9c729-c29b-4e88-a1eb-b0d8073828c2");
-
-        var creditTerms = navigation.Single(n => n.RoutePath == "/suppliers/credit-terms");
-        creditTerms
-            .GroupCode.Should()
-            .Be("suppliers", "condiciones de crédito viven en Proveedores");
-        creditTerms.ParentItemId.Should().Be(commercialTermsGroupId);
-        navigation.Should().NotContain(n => n.RoutePath == "/finance/credit-terms");
-
-        var paymentTerms = navigation.Single(n => n.RoutePath == "/suppliers/payment-terms");
-        paymentTerms.GroupCode.Should().Be("suppliers", "condiciones de pago viven en Proveedores");
-        paymentTerms.ParentItemId.Should().Be(commercialTermsGroupId);
-        navigation.Should().NotContain(n => n.RoutePath == "/master/payment-terms");
+        var paymentTerms = navigation.Single(n => n.Id == Guid.Parse("a1000000-0000-4000-9000-000000000103"));
+        paymentTerms.RoutePath.Should().Be("/settings/catalogs/payment-terms");
+        paymentTerms.GroupCode.Should().Be("settings");
+        paymentTerms.ParentItemId.Should().Be(Guid.Parse("9c7a1e20-0000-4000-8000-000000000001"));
+        paymentTerms.PermissionKey.Should().Be(ERP.Domain.Kernel.Permissions.MasterDataPermissions.PaymentTermsView);
+        navigation.Should().NotContain(n => n.RoutePath.Contains("credit-terms") || n.RoutePath == "/suppliers/commercial-terms-group");
+        KernelRegistry.AssignablePermissionKeys.Should().Contain(new[] {
+            ERP.Domain.Kernel.Permissions.FinancePermissions.View,
+            ERP.Domain.Kernel.Permissions.FinancePermissions.Create,
+            ERP.Domain.Kernel.Permissions.FinancePermissions.Update,
+            ERP.Domain.Kernel.Permissions.MasterDataPermissions.PaymentTermsManage
+        });
     }
 
     [Fact]
@@ -315,8 +308,7 @@ public sealed class KernelRegistryTests
     {
         // MAPA-MENU-ERP-SSOT-01: Compras y Gastos se separaron a sus propios módulos de nivel
         // superior — "suppliers" queda con Proveedores + Cuentas por pagar (+ Pagos a
-        // proveedores + Créditos de proveedor) + Condiciones comerciales (movida desde
-        // Configuración). No debe faltar ni sobrar ninguna pantalla real.
+        // proveedores + Créditos de proveedor). Sin catálogos transversales.
         var navigation = KernelRegistry.Navigation;
 
         var suppliersRoutes = navigation
@@ -337,9 +329,6 @@ public sealed class KernelRegistryTests
                     "/payables",
                     "/supplier-payments",
                     "/suppliers/credits",
-                    "/suppliers/commercial-terms-group",
-                    "/suppliers/payment-terms",
-                    "/suppliers/credit-terms",
                 }
             );
     }

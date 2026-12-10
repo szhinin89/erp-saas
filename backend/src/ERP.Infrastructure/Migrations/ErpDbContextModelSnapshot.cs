@@ -7491,111 +7491,6 @@ namespace ERP.Infrastructure.Migrations
                     b.ToTable("company_bank_accounts", (string)null);
                 });
 
-            modelBuilder.Entity("ERP.Domain.Modules.Finance.Entities.CreditInstallment", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<Guid>("CreditTermId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("credit_term_id");
-
-                    b.Property<int>("DaysOffset")
-                        .HasColumnType("integer")
-                        .HasColumnName("days_offset");
-
-                    b.Property<int>("InstallmentNumber")
-                        .HasColumnType("integer")
-                        .HasColumnName("installment_number");
-
-                    b.Property<decimal>("Percentage")
-                        .HasColumnType("numeric(5,2)")
-                        .HasColumnName("percentage");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CreditTermId", "InstallmentNumber")
-                        .IsUnique()
-                        .HasDatabaseName("uq_credit_installments_term_number");
-
-                    b.ToTable("credit_installments", (string)null);
-                });
-
-            modelBuilder.Entity("ERP.Domain.Modules.Finance.Entities.CreditTerm", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<string>("Code")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("code");
-
-                    b.Property<Guid>("CompanyId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("company_id");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<Guid>("CreatedBy")
-                        .HasColumnType("uuid")
-                        .HasColumnName("created_by");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("boolean")
-                        .HasColumnName("is_active");
-
-                    b.Property<bool>("IsSystemSeeded")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false)
-                        .HasColumnName("is_system_seeded");
-
-                    b.Property<int>("Mode")
-                        .HasColumnType("integer")
-                        .HasColumnName("mode");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("character varying(120)")
-                        .HasColumnName("name");
-
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("tenant_id");
-
-                    b.Property<int>("TotalDays")
-                        .HasColumnType("integer")
-                        .HasColumnName("total_days");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
-
-                    b.Property<Guid?>("UpdatedBy")
-                        .HasColumnType("uuid")
-                        .HasColumnName("updated_by");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("TenantId", "CompanyId")
-                        .HasDatabaseName("ix_credit_terms_tenant_company");
-
-                    b.HasIndex("TenantId", "CompanyId", "Code")
-                        .IsUnique()
-                        .HasDatabaseName("uq_credit_terms_tenant_company_code");
-
-                    b.ToTable("credit_terms", (string)null);
-                });
-
             modelBuilder.Entity("ERP.Domain.Modules.Finance.Entities.CustomerAdvance", b =>
                 {
                     b.Property<Guid>("Id")
@@ -22693,15 +22588,6 @@ namespace ERP.Infrastructure.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("ERP.Domain.Modules.Finance.Entities.CreditInstallment", b =>
-                {
-                    b.HasOne("ERP.Domain.Modules.Finance.Entities.CreditTerm", null)
-                        .WithMany("Installments")
-                        .HasForeignKey("CreditTermId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("ERP.Domain.Modules.Finance.Entities.CustomerAdvance", b =>
                 {
                     b.HasOne("ERP.Domain.Branches.Entities.Branch", null)
@@ -24538,11 +24424,6 @@ namespace ERP.Infrastructure.Migrations
                     b.Navigation("Lines");
 
                     b.Navigation("PaymentSchedules");
-                });
-
-            modelBuilder.Entity("ERP.Domain.Modules.Finance.Entities.CreditTerm", b =>
-                {
-                    b.Navigation("Installments");
                 });
 
             modelBuilder.Entity("ERP.Domain.Modules.Finance.Entities.CustomerAdvance", b =>

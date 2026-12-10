@@ -39,12 +39,6 @@ public static class PrecisionPolicyTestDouble
                 .Entities
                 .WarehousePrecision
                 .Capacity,
-            CreditInstallmentPercentageDecimals: ERP.Domain
-                .Modules
-                .Finance
-                .Entities
-                .CreditTermsPrecision
-                .InstallmentPercentage,
             PackagingWeightDecimals: ERP.Domain.Modules.Items.Entities.ItemPrecision.PackagingWeight
         );
 

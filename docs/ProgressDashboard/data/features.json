@@ -253,6 +253,13 @@
                                           ]
                          },
                          {
+                             "name":  "Special Tax Responsibilities",
+                             "status":  "implemented",
+                             "evidence":  [
+                                              "backend/src/ERP.Application/Modules/Companies/UseCases/SpecialTaxResponsibilities"
+                                          ]
+                         },
+                         {
                              "name":  "Update Company",
                              "status":  "implemented",
                              "evidence":  [
@@ -879,6 +886,13 @@
                              "status":  "implemented",
                              "evidence":  [
                                               "backend/src/ERP.Application/Modules/Sales/UseCases/SalesWarehouseGuard.cs"
+                                          ]
+                         },
+                         {
+                             "name":  "Sale Unit Price Quote",
+                             "status":  "implemented",
+                             "evidence":  [
+                                              "backend/src/ERP.Application/Modules/Sales/UseCases/SaleUnitPriceQuoteUseCases.cs"
                                           ]
                          }
                      ]
@@ -1662,6 +1676,13 @@
                                           ]
                          },
                          {
+                             "name":  "Preview Stock Adjustment Lines",
+                             "status":  "implemented",
+                             "evidence":  [
+                                              "backend/src/ERP.Application/Modules/Inventory/Stock/UseCases/PreviewStockAdjustmentLines"
+                                          ]
+                         },
+                         {
                              "name":  "Update Stock Adjustment",
                              "status":  "implemented",
                              "evidence":  [
@@ -1722,13 +1743,6 @@
     {
         "module":  "Finance",
         "features":  [
-                         {
-                             "name":  "Credit Terms",
-                             "status":  "implemented",
-                             "evidence":  [
-                                              "backend/src/ERP.Application/Modules/Finance/UseCases/CreditTerms"
-                                          ]
-                         },
                          {
                              "name":  "Customer Advances",
                              "status":  "implemented",

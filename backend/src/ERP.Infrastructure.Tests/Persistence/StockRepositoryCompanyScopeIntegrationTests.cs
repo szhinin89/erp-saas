@@ -265,12 +265,6 @@ public sealed class StockRepositoryCompanyScopeIntegrationTests : IAsyncLifetime
                         .Entities
                         .WarehousePrecision
                         .Capacity,
-                    CreditInstallmentPercentageDecimals: ERP.Domain
-                        .Modules
-                        .Finance
-                        .Entities
-                        .CreditTermsPrecision
-                        .InstallmentPercentage,
                     PackagingWeightDecimals: ERP.Domain
                         .Modules
                         .Items

@@ -383,9 +383,6 @@ public sealed class CompanyPrecisionPolicyUseCasesTests
         dto.WarehouseCapacityDecimals.Should()
             .Be(ERP.Domain.Modules.Inventory.Entities.WarehousePrecision.Capacity);
         dto.WarehouseCapacityDecimals.Should().Be(4); // warehouses.capacity numeric(18,4)
-        dto.CreditInstallmentPercentageDecimals.Should()
-            .Be(ERP.Domain.Modules.Finance.Entities.CreditTermsPrecision.InstallmentPercentage);
-        dto.CreditInstallmentPercentageDecimals.Should().Be(2); // credit_installments.percentage numeric(5,2)
         dto.PackagingWeightDecimals.Should()
             .Be(ERP.Domain.Modules.Items.Entities.ItemPrecision.PackagingWeight);
         dto.CostAllocationDecimals.Should().Be(ERP.Domain.Common.FiscalPrecision.UnitCost);

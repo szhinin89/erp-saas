@@ -55,7 +55,7 @@ public sealed class InitialStockImportProcessorTests
             .ReturnsAsync(() => _openingBalanceDate);
         _precision.Setup(x => x.GetEffectiveAsync(It.IsAny<CancellationToken>())).ReturnsAsync(
             new EffectivePrecisionPolicyDto("Standard", 2, 4, QuantityDecimals, 2, UnitCostDecimals, 6, 6, 0.01m,
-                false, null, null, 2, 2, 2, 2, 2, 2, 2));
+                false, null, null, 2, 2, 2, 2, 2, 2));
         SetupItem("PROD-0001", _item);
         _warehouseRepo.Setup(x => x.GetAsync(TenantId, null, "BOD-01", BranchId, It.IsAny<CancellationToken>()))
             .ReturnsAsync([_warehouse]);

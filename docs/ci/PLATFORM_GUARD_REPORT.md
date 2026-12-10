@@ -1,6 +1,6 @@
 # Platform Control Plane — CI Guard Report
 
-**Generated:** 2026-12-04T15:00:16.136Z
+**Generated:** 2026-12-10T20:21:13.116Z
 **Status:** PASS
 **Violations:** 0
 

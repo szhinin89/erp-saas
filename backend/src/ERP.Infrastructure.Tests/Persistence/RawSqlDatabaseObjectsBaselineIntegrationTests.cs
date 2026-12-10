@@ -41,6 +41,17 @@ public sealed class RawSqlDatabaseObjectsBaselineIntegrationTests : IAsyncLifeti
     public async Task DisposeAsync() => await _postgres.DisposeAsync();
 
     [Fact]
+    public async Task Baseline_preserves_document_schedules_without_retired_catalog()
+    {
+        await using var db = CreateContext(Guid.Empty);
+        (await Scalar(db, "SELECT count(*)::int AS \"Value\" FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relname IN ('credit_terms', 'credit_installments')"))
+            .Should().Be(0);
+        db.Model.GetEntityTypes().Should().Contain(e => e.ClrType.Name == "PaymentTerm");
+        db.Model.GetEntityTypes().Should().Contain(e => e.ClrType.Name == "SalesPaymentSchedule");
+        db.Database.HasPendingModelChanges().Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Extension_pg_trgm_existe()
     {
         await using var db = CreateContext(Guid.Empty);

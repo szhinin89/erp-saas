@@ -1342,10 +1342,6 @@
       "name": "ConfigurationChangeLog"
     },
     {
-      "description": "Cat\u00E1logo de condiciones de cr\u00E9dito (plazos y cuotas). Las consultas y escrituras se resuelven por tenant;\r\nal crear se registra la empresa del contexto. Las condiciones se habilitan/deshabilitan; no se eliminan.",
-      "name": "CreditTerms"
-    },
-    {
       "description": "CUSTOMER-ADVANCES-V1 (ADR-052) \u2014 anticipos de clientes: registro, consultas, aplicaci\u00F3n a cuentas\r\npor cobrar y su reversi\u00F3n, devoluci\u00F3n de dinero y su reversi\u00F3n, reversa del ingreso y anulaci\u00F3n\r\nadministrativa. Controller delgado: HTTP \u2192 MediatR \u2192 \u0060Result\u0060. Sin \u0060[AppFeature]\u0060: no\r\ntiene navegaci\u00F3n propia.",
       "name": "CustomerAdvance"
     },

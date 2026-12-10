@@ -1,3 +1,81 @@
+## ZH-CREDIT-TERM-REMOVAL-01 — Eliminación física, fase 2 (2026-12-10)
+
+**ACEPTADO: PASS funcional y visual definitivo del propietario (2026-12-10).**
+Pendientes solo commit y CI, sin autorizar todavía. Fase 1
+PASS expresamente confirmado por el propietario. Destino único verificado:
+Development, `postgreszh`, `localhost:5435/erp_zh_dev`, PostgreSQL 16.14.
+Transacción confirmada sin dependencias inesperadas: eliminadas `credit_installments`
+y `credit_terms` (un registro cada una) mediante `DROP TABLE ... RESTRICT`, y dos
+NavItems inactivos exclusivos (pantalla y agrupador retirados). AppFeatures residuales:
+cero antes y después. Descarte definitivo autorizado, sin copia de seguridad.
+
+Comprobación previa al COMMIT: PaymentTerm, resto de NavItems, permisos de perfiles,
+AppFeatures e historial EF idénticos a su estado anterior. Comprobación posterior:
+ambas tablas ausentes, cero residuos de navegación/AppFeature; dos PaymentTerms
+activos y NavItem estable en `/settings/catalogs/payment-terms`. Baseline única e
+historial `20261101012214_InitialProductionBaseline` intactos. No se repiten las
+pruebas aprobadas de fase 1 ni se modifican funcionalidades comerciales.
+
+La revisión automática de permisos rechazó el arranque estándar del backend porque
+ejecuta migraciones, bootstrap y backfills que podrían escribir en otras tablas,
+contraviniendo la restricción de preservarlas. No se ejecutó ese arranque ni se
+eludió el rechazo. Posteriormente, con autorización expresa del propietario, se realizó
+el arranque estándar (perfil `http`). Verificación final: una sola instancia `ERP.API`
+activa (sin duplicados); `/health/live` y `/health/ready` (base de datos) **Healthy**;
+`GET /api/v1/master/payment-terms` sin token responde 401 (ruta registrada y protegida);
+`master_payment_terms` conserva sus dos condiciones activas (`CONTADO`, `10002`);
+`credit_terms` y `credit_installments` **no se recrearon** (cero tablas coincidentes).
+El propietario confirmó con sesión autenticada las dos condiciones en Configuración →
+Catálogos → Condiciones de pago; no se modificó la autenticación ni se crearon usuarios.
+Staging preparado junto con ZH-NAV-COMMERCIAL-TERMS-01; sin reset, migraciones
+incrementales, commit, push ni despliegue. V1 **75/75**; producción **NO-GO**.
+
+## ZH-CREDIT-TERM-REMOVAL-01 — Eliminación integral, fase 1 (2026-12-10)
+
+**PASS del propietario (2026-12-10).** Retirada la implementación
+no utilizada del catálogo CreditTerm en frontend, API, Application, Domain e
+Infrastructure, su campo exclusivo de precisión y sus definiciones en baseline,
+Designer y snapshot. SSOT, ADR-033, OpenAPI y fuentes del Dashboard sincronizados.
+PaymentTerm y su ubicación en Configuración → Catálogos permanecen íntegros;
+sin cambios en CreditTermDays, cronogramas, cartera, pagos, cobros, anticipos,
+notas de crédito, permisos Finance compartidos ni otras reglas de precisión.
+
+Validación del agente: compilación completa backend PASS; TypeScript/build PASS;
+lint sin errores (37 advertencias); frontend focal 146/146; Domain 61/61;
+Application 103/103; PostgreSQL aislado baseline/objetos raw/cronogramas 27/27;
+ausencia de endpoints en ApiExplorer/OpenAPI 1/1; snapshots API/AppFeature 3/3;
+guardrails focales backend 14/14. Architecture:check PASS (199 pruebas y cero
+nuevas violaciones), guardrail PowerShell y documentación PASS; diff sin errores.
+No se modifica `erp_zh_dev`: sus tablas, registros y navegación residual quedan
+para una autorización física independiente. Sin migraciones incrementales, reset,
+staging, commit, push ni despliegue. Fase 1 detenida aquí; V1 **75/75**;
+producción **NO-GO**. El registro siguiente conserva el alcance de la reubicación
+anterior; la conservación interna de CreditTerm allí descrita queda superada.
+
+## ZH-NAV-COMMERCIAL-TERMS-01 — Reubicación de condiciones de pago (2026-12-10)
+
+**ACEPTADO: gate PASS y aceptación visual definitivos del propietario (2026-12-10).**
+Staging preparado junto con ZH-CREDIT-TERM-REMOVAL-01; pendientes commit y CI.
+Intervención independiente expresamente autorizada. Contrato de navegación:
+[MENU_MAP](docs/navigation/MENU_MAP.md). PaymentTerm conserva ID, LabelKey y permisos;
+CreditTerm conserva su implementación interna y API, sin acceso UI V1. Sin cambios
+operativos, financieros, de esquema ni migraciones de negocio. ADR-033 sin cambios.
+V1 permanece congelado en **75/75**; producción **NO-GO**.
+
+Validación focal del agente: KernelRegistry 50/50; RouteAccessGuard 88/88;
+NavigationBuilder 2/2 (PaymentTermsView sin BanksView y ausencia de permiso);
+sincronización oficial 1/1 en PostgreSQL 16 aislado (mismo ID, destino canónico,
+retirados inactivos, unicidad e idempotencia). Chromium 1/1: launcher oficial y
+favorito preexistente por ID, fixture derivada de los atributos del Kernel con API
+interceptada, sin sesión real ni escrituras operativas. Evidencia:
+[Configuración](docs/evidence/ZH-NAV-COMMERCIAL-TERMS-01/settings-catalogs.png) y
+[Proveedores y favorito](docs/evidence/ZH-NAV-COMMERCIAL-TERMS-01/suppliers.png).
+TypeScript/build y guard Platform PASS; lint sin errores (37 advertencias existentes);
+NetArchTest 173/173; architecture:check PASS (0 nuevas violaciones); guardrail PowerShell PASS (chunk 615 KB,
+límite 650 KB). La descripción vigente de CreditTerm se corrige en la fuente canónica
+del Dashboard y su espejo generado, sin alterar porcentajes ni registros históricos.
+No se repitieron suites funcionales globales. Sin staging, commit, push ni despliegue.
+
 ## ZH-APP-RUNTIME-BADGE-CLEANUP-01 — Limpieza del indicador runtime (2026-12-10)
 
 **CLOSED (2026-12-10).** PASS y aceptación visual del propietario; publicado en

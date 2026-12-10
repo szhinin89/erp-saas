@@ -49,6 +49,15 @@ Conexión: `ConnectionStrings:DefaultConnection`. En Development, `Database.Migr
 
 ### Baseline EF (ERP ZH V1, GREENFIELD)
 
+ZH-CREDIT-TERM-REMOVAL-01 (2026-12-10): la definición inicial, Designer y snapshot
+excluyen las dos tablas del catálogo de crédito retirado. Fase 1 PASS del propietario.
+En fase 2, por autorización expresa de descarte sin respaldo, ambas tablas y sus
+registros se retiraron exclusivamente de `localhost:5435/erp_zh_dev` mediante una
+transacción con dependencias verificadas y `DROP TABLE ... RESTRICT`. Se eliminaron
+dos NavItems residuales exclusivos; no había AppFeatures residuales. PaymentTerm,
+restante navegación, permisos comparados e historial EF conservados. Sin reset ni
+migraciones incrementales; la baseline ya aplicada no se volvió a ejecutar.
+
 Migración única: `20261101012214_InitialProductionBaseline`, la definición inicial vigente de todo el esquema,
 incluidos los catálogos GLOBAL con todas sus correcciones SRI (`HasData`) y los objetos raw SQL de la tabla siguiente.
 La geografía INEC llega aparte, por el único script de `Seeding/InstallData` (CGE 2026). No existe upgrade-path:

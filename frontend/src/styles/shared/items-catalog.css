@@ -533,7 +533,7 @@
   margin-bottom: var(--space-5);
 }
 
-/* ── CRUD table (shared across PriceLists, PaymentTerms, CreditTerms, PaymentMethods) ── */
+/* ── CRUD table (shared across PriceLists, PaymentTerms, PaymentMethods) ── */
 .prd-crud-table {
   width: 100%;
   border-collapse: collapse;

@@ -44,7 +44,7 @@ public sealed class DecimalScalePredicateGuardrailTests
 
     [Theory]
     [InlineData("if (decimal.Round(amount, FiscalPrecision.TaxAmount) != amount)")]
-    [InlineData(".Must(v => decimal.Round(v, CreditTermsPrecision.InstallmentPercentage) == v)")]
+    [InlineData(".Must(v => decimal.Round(v, FiscalPrecision.Percentage) == v)")]
     [InlineData("|| Math.Round(l.Debit, decimals, MidpointRounding.AwayFromZero) != l.Debit")]
     [InlineData("|| a.Amount != Math.Round(a.Amount, FiscalPrecision.UnitCost))")]
     [InlineData("decimal.Round(v.Value, WarehousePrecision.Capacity)\n    == v.Value")]

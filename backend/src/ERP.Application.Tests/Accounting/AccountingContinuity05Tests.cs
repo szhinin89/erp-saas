@@ -40,7 +40,7 @@ public sealed class AccountingContinuity05Tests
         var precision = new Mock<ERP.Application.Modules.Companies.ICompanyPrecisionPolicyProvider>();
         precision.Setup(p => p.GetEffectiveAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ERP.Application.Modules.Companies.UseCases.PrecisionPolicy.EffectivePrecisionPolicyDto(
-                "StandardCommercial", 2, 4, 4, 2, 6, 6, 6, 0.01m, false, null, null, 2, 2, 2, 2, 2, 2, 2));
+                "StandardCommercial", 2, 4, 4, 2, 6, 6, 6, 0.01m, false, null, null, 2, 2, 2, 2, 2, 2));
         var costs = new SaleCostPostingRecorder(h.Recorder, Mock.Of<ISalesInvoiceRepository>(), precision.Object);
         var afterDisabled = new DateOnly(2026, 10, 1);
 

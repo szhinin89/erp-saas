@@ -3,12 +3,7 @@ using ERP.Domain.Kernel.Permissions;
 
 namespace ERP.Domain.Kernel.Modules;
 
-// MAPA-MENU-ERP-SSOT-01: Facturación electrónica se movió a SriModule (tile "SRI/Documentos
-// electrónicos"), Condiciones comerciales se movió a SuppliersModule (tile "Proveedores") y
-// Destinos financieros se movió a TreasuryModule (tile "Caja y Bancos") — el árbol objetivo agrupa
-// esas tres áreas fuera de Configuración general. Queda: Empresa, Documentos,
-// Comunicaciones, Sistema — igual al árbol objetivo. SortOrder actualizado para su posición en el
-// árbol de 12 módulos de nivel superior.
+// Configuración de empresa, documentos, catálogos transversales, comunicaciones y sistema.
 [Module("settings", Icon = "⚙", SortOrder = 110, GroupId = "f2d0ca10-0000-4000-8000-000000000008")]
 public static class SettingsModule
 {
@@ -157,15 +152,13 @@ public static class SettingsModule
     // /sri/configuration/electronic-invoicing (antes /settings/electronic-invoicing, que queda
     // como redirect en el frontend).
 
-    // BANK-CATALOG-01: contenedor "Catálogos" — categoría propia para catálogos maestros
-    // transversales de Configuración (hoy solo Bancos; preparado para futuros catálogos sin
-    // crear un módulo Caja y Bancos todavía, fuera del alcance de este ticket).
+    // Catálogos maestros transversales: bancos y condiciones de pago.
     [NavItem(
         "Catálogos",
         LabelKey = "app.nav.item.settings.catalogsGroup",
         SortOrder = 65,
         Id = "9c7a1e20-0000-4000-8000-000000000001",
-        PermissionsAnyCsv = SettingsPermissions.BanksView
+        PermissionsAnyCsv = SettingsPermissions.BanksView + "," + MasterDataPermissions.PaymentTermsView
     )]
     public const string CatalogsGroup = "/settings/catalogs/group";
 
@@ -183,6 +176,17 @@ public static class SettingsModule
             + SettingsPermissions.BanksManage
     )]
     public const string Banks = "/settings/catalogs/banks";
+
+    [NavItem(
+        "Condiciones de pago",
+        Permission = MasterDataPermissions.PaymentTermsView,
+        LabelKey = "app.nav.item.masterdata.paymentTerms",
+        SortOrder = 20,
+        Id = "a1000000-0000-4000-9000-000000000103",
+        ParentId = "9c7a1e20-0000-4000-8000-000000000001",
+        RelatedActionPermissionsCsv = MasterDataPermissions.PaymentTermsManage
+    )]
+    public const string PaymentTerms = "/settings/catalogs/payment-terms";
 
     // NAV-HIERARCHY-UNIFY-01: contenedor "Comunicaciones" — categoría propia.
     [NavItem(

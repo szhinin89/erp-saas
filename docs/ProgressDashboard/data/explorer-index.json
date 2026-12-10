@@ -1,5 +1,5 @@
 ﻿{
-    "generated":  "2026-11-30 15:09:18",
+    "generated":  "2026-12-10 15:25:22",
     "source":  "modules.json, features.json, processes.json, tasks.json, domains.json, dependencies.json, critical-path.json, impact.json, dashboard-model-v12.json, completion-intelligence.json, git log",
     "method":  {
                    "changeRiskFormula":  "riskScore = (100-score)*0.25 + min(coupling,20)/20*100*0.20 + min(largeFilesCount,10)/10*100*0.15 + RiskCategoryScore(impact.json risk: LOW=10/MEDIUM=40/HIGH=70/CRITICAL=100)*0.25 + min(transitiveDependents,15)/15*100*0.10 + (busFactor\u003c=1 ? 100 : 0)*0.05 -- bands: \u003c20 Safe, \u003c40 Low Risk, \u003c60 Medium Risk, \u003c80 High Risk, \u003e=80 Critical",
@@ -25,7 +25,7 @@
                         "frontend":  70,
                         "filesScanned":  64,
                         "busFactor":  1,
-                        "lastEvidenceDate":  "2026-11-13",
+                        "lastEvidenceDate":  "2026-12-04",
                         "featuresCount":  16,
                         "featureNames":  [
                                              "Company Administrators For Admin Core",
@@ -274,6 +274,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -328,7 +329,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -381,6 +381,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -499,6 +500,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -632,7 +634,7 @@
                         "frontend":  70,
                         "filesScanned":  26,
                         "busFactor":  1,
-                        "lastEvidenceDate":  "2026-11-29",
+                        "lastEvidenceDate":  "2026-12-06",
                         "featuresCount":  6,
                         "featureNames":  [
                                              "Accounts Payable",
@@ -897,6 +899,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -951,7 +954,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -1004,6 +1006,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -1122,6 +1125,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -1342,6 +1346,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -1396,7 +1401,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -1449,6 +1453,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -1567,6 +1572,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -1606,8 +1612,8 @@
                         "frontend":  70,
                         "filesScanned":  54,
                         "busFactor":  1,
-                        "lastEvidenceDate":  "2026-11-29",
-                        "featuresCount":  18,
+                        "lastEvidenceDate":  "2026-12-06",
+                        "featuresCount":  19,
                         "featureNames":  [
                                              "Create Company",
                                              "Get Company Branding",
@@ -1618,6 +1624,7 @@
                                              "Get Current Company",
                                              "Get Sales Fiscal Policy",
                                              "Precision Policy",
+                                             "Special Tax Responsibilities",
                                              "Update Company",
                                              "Update Company Branding",
                                              "Update Company Documents",
@@ -1870,6 +1877,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -1924,7 +1932,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -1977,6 +1984,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -2095,6 +2103,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -2450,6 +2459,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -2504,7 +2514,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -2557,6 +2566,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -2675,6 +2685,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -3410,6 +3421,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -3464,7 +3476,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -3517,6 +3528,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -3635,6 +3647,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -3682,8 +3695,8 @@
                         "frontend":  70,
                         "filesScanned":  118,
                         "busFactor":  2,
-                        "lastEvidenceDate":  "2026-11-29",
-                        "featuresCount":  25,
+                        "lastEvidenceDate":  "2026-12-09",
+                        "featuresCount":  26,
                         "featureNames":  [
                                              "Get Daily Sales Report",
                                              "Get Sales Invoice Defaults",
@@ -3709,7 +3722,8 @@
                                              "Sales Return Draft",
                                              "Sales Return",
                                              "Sales Return Refund",
-                                             "Sales Warehouse Guard"
+                                             "Sales Warehouse Guard",
+                                             "Sale Unit Price Quote"
                                          ],
                         "processesCount":  6,
                         "processes":  [
@@ -4130,6 +4144,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -4184,7 +4199,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -4237,6 +4251,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -4355,6 +4370,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -4424,7 +4440,7 @@
                         "frontend":  70,
                         "filesScanned":  80,
                         "busFactor":  1,
-                        "lastEvidenceDate":  "2026-11-29",
+                        "lastEvidenceDate":  "2026-12-06",
                         "featuresCount":  25,
                         "featureNames":  [
                                              "Add Item Variant",
@@ -4706,6 +4722,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -4760,7 +4777,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -4813,6 +4829,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -4931,6 +4948,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -4976,7 +4994,7 @@
                         "frontend":  70,
                         "filesScanned":  161,
                         "busFactor":  1,
-                        "lastEvidenceDate":  "2026-11-29",
+                        "lastEvidenceDate":  "2026-12-07",
                         "featuresCount":  34,
                         "featureNames":  [
                                              "Batch Download Purchase Reception Xml",
@@ -5506,6 +5524,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -5560,7 +5579,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -5613,6 +5631,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -5731,6 +5750,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -6129,6 +6149,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -6183,7 +6204,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -6236,6 +6256,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -6354,6 +6375,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -6766,6 +6788,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -6820,7 +6843,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -6873,6 +6895,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -6991,6 +7014,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -7281,6 +7305,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -7337,7 +7362,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -7390,6 +7414,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -7509,6 +7534,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -7548,8 +7574,8 @@
                         "frontend":  70,
                         "filesScanned":  117,
                         "busFactor":  1,
-                        "lastEvidenceDate":  "2026-11-29",
-                        "featuresCount":  36,
+                        "lastEvidenceDate":  "2026-12-09",
+                        "featuresCount":  37,
                         "featureNames":  [
                                              "Create Inventory Adjustment Reason",
                                              "List Inventory Adjustment Reasons",
@@ -7579,6 +7605,7 @@
                                              "Get Stock Movements",
                                              "List Stock Adjustments",
                                              "Post Initial Balance",
+                                             "Preview Stock Adjustment Lines",
                                              "Update Stock Adjustment",
                                              "Create Warehouse",
                                              "Disable Warehouse",
@@ -7841,6 +7868,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -7895,7 +7923,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -7948,6 +7975,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -8066,6 +8094,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -8111,10 +8140,9 @@
                         "frontend":  70,
                         "filesScanned":  55,
                         "busFactor":  1,
-                        "lastEvidenceDate":  "2026-11-29",
-                        "featuresCount":  11,
+                        "lastEvidenceDate":  "2026-12-09",
+                        "featuresCount":  10,
                         "featureNames":  [
-                                             "Credit Terms",
                                              "Customer Advances",
                                              "Payments",
                                              "Apply Supplier Credit",
@@ -8383,6 +8411,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -8437,7 +8466,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -8490,6 +8518,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -8608,6 +8637,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -8885,6 +8915,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -8939,7 +8970,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -8992,6 +9022,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -9110,6 +9141,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -9324,6 +9356,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -9378,7 +9411,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -9431,6 +9463,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -9549,6 +9582,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -9785,6 +9819,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -9839,7 +9874,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -9892,6 +9926,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -10010,6 +10045,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -10052,7 +10088,7 @@
                         "frontend":  70,
                         "filesScanned":  38,
                         "busFactor":  1,
-                        "lastEvidenceDate":  "2026-11-27",
+                        "lastEvidenceDate":  "2026-12-09",
                         "featuresCount":  13,
                         "featureNames":  [
                                              "Cash Movement Reason",
@@ -10310,6 +10346,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -10364,7 +10401,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -10417,6 +10453,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -10535,6 +10572,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -10584,7 +10622,7 @@
                         "frontend":  70,
                         "filesScanned":  19,
                         "busFactor":  1,
-                        "lastEvidenceDate":  "2026-11-14",
+                        "lastEvidenceDate":  "2026-12-09",
                         "featuresCount":  2,
                         "featureNames":  [
                                              "Categories",
@@ -10858,6 +10896,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -10912,7 +10951,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -10965,6 +11003,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -11083,6 +11122,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -11321,6 +11361,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -11375,7 +11416,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -11428,6 +11468,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -11546,6 +11587,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -11585,7 +11627,7 @@
                         "frontend":  70,
                         "filesScanned":  44,
                         "busFactor":  1,
-                        "lastEvidenceDate":  "2026-11-02",
+                        "lastEvidenceDate":  "2026-12-06",
                         "featuresCount":  1,
                         "featureNames":  [
                                              "Get Configuration Change Log"
@@ -11786,6 +11828,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -11840,7 +11883,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -11893,6 +11935,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -12011,6 +12054,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -12050,7 +12094,7 @@
                         "frontend":  70,
                         "filesScanned":  87,
                         "busFactor":  1,
-                        "lastEvidenceDate":  "2026-11-04",
+                        "lastEvidenceDate":  "2026-12-09",
                         "featuresCount":  2,
                         "featureNames":  [
                                              "Get Or Generate Ride",
@@ -12245,6 +12289,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -12299,7 +12344,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -12352,6 +12396,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -12470,6 +12515,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -12754,6 +12800,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -12808,7 +12855,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -12861,6 +12907,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -12979,6 +13026,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -13025,7 +13073,7 @@
                         "frontend":  70,
                         "filesScanned":  1,
                         "busFactor":  1,
-                        "lastEvidenceDate":  "2026-11-15",
+                        "lastEvidenceDate":  "2026-12-04",
                         "featuresCount":  1,
                         "featureNames":  [
                                              "Catalog Lookup Queries"
@@ -13122,7 +13170,7 @@
                         "frontend":  70,
                         "filesScanned":  130,
                         "busFactor":  1,
-                        "lastEvidenceDate":  "2026-11-13",
+                        "lastEvidenceDate":  "2026-12-09",
                         "featuresCount":  11,
                         "featureNames":  [
                                              "Create Electronic Document",
@@ -13406,6 +13454,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -13460,7 +13509,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -13513,6 +13561,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -13631,6 +13680,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -13981,6 +14031,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -14035,7 +14086,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -14088,6 +14138,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -14206,6 +14257,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -14249,7 +14301,7 @@
                         "frontend":  70,
                         "filesScanned":  137,
                         "busFactor":  1,
-                        "lastEvidenceDate":  "2026-11-29",
+                        "lastEvidenceDate":  "2026-12-09",
                         "featuresCount":  6,
                         "featureNames":  [
                                              "Accounting Periods",
@@ -14640,6 +14692,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -14694,7 +14747,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -14747,6 +14799,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -14865,6 +14918,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -14937,7 +14991,7 @@
                         "frontend":  70,
                         "filesScanned":  26,
                         "busFactor":  1,
-                        "lastEvidenceDate":  "2026-11-15",
+                        "lastEvidenceDate":  "2026-12-04",
                         "featuresCount":  0,
                         "featureNames":  [
 
@@ -15182,6 +15236,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -15236,7 +15291,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -15289,6 +15343,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -15407,6 +15462,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -15688,6 +15744,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -15742,7 +15799,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -15795,6 +15851,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -15913,6 +15970,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -16121,6 +16179,7 @@
                                                                  "Companies / Get Current Company",
                                                                  "Companies / Get Sales Fiscal Policy",
                                                                  "Companies / Precision Policy",
+                                                                 "Companies / Special Tax Responsibilities",
                                                                  "Companies / Update Company",
                                                                  "Companies / Update Company Branding",
                                                                  "Companies / Update Company Documents",
@@ -16175,7 +16234,6 @@
                                                                  "Employees / Employee User Link",
                                                                  "Expenses / Categories",
                                                                  "Expenses / Documents",
-                                                                 "Finance / Credit Terms",
                                                                  "Finance / Customer Advances",
                                                                  "Finance / Payments",
                                                                  "Finance / Apply Supplier Credit",
@@ -16228,6 +16286,7 @@
                                                                  "Inventory / Get Stock Movements",
                                                                  "Inventory / List Stock Adjustments",
                                                                  "Inventory / Post Initial Balance",
+                                                                 "Inventory / Preview Stock Adjustment Lines",
                                                                  "Inventory / Update Stock Adjustment",
                                                                  "Inventory / Create Warehouse",
                                                                  "Inventory / Disable Warehouse",
@@ -16346,6 +16405,7 @@
                                                                  "Sales / Sales Return",
                                                                  "Sales / Sales Return Refund",
                                                                  "Sales / Sales Warehouse Guard",
+                                                                 "Sales / Sale Unit Price Quote",
                                                                  "Session / Get My Available Branches",
                                                                  "Session / Get Session Context",
                                                                  "Session / Switch Branch",
@@ -16816,6 +16876,18 @@
                                                           "label":  "Close User Session Admin",
                                                           "domainId":  "security",
                                                           "domainName":  "Security"
+                                                      }
+                                                  ]
+                             },
+                             {
+                                 "file":  "backend/src/ERP.Application/Modules/Finance/UseCases/SupplierCreditPayableTarget.cs",
+                                 "referencedBy":  [
+                                                      {
+                                                          "type":  "Feature",
+                                                          "module":  "Finance",
+                                                          "label":  "Supplier Credit Payable Target",
+                                                          "domainId":  "accounting",
+                                                          "domainName":  "Accounting"
                                                       }
                                                   ]
                              },
@@ -18522,14 +18594,14 @@
                                                   ]
                              },
                              {
-                                 "file":  "backend/src/ERP.Infrastructure.Tests/InitialLoad/OpeningBalanceReconciliationTests.cs",
+                                 "file":  "backend/src/ERP.Application/Modules/Sales/UseCases/SaleUnitPriceQuoteUseCases.cs",
                                  "referencedBy":  [
                                                       {
-                                                          "type":  "Task",
-                                                          "module":  "InitialLoad",
-                                                          "label":  "Refactor large file (695 lines): backend/src/ERP.Infrastructure.Tests/InitialLoad/OpeningBalanceReconciliationTests.cs",
-                                                          "domainId":  "unmapped",
-                                                          "domainName":  null
+                                                          "type":  "Feature",
+                                                          "module":  "Sales",
+                                                          "label":  "Sale Unit Price Quote",
+                                                          "domainId":  "sales",
+                                                          "domainName":  "Sales"
                                                       }
                                                   ]
                              },
@@ -18714,14 +18786,14 @@
                                                   ]
                              },
                              {
-                                 "file":  "backend/src/ERP.Application/Modules/Auth/UseCases/CompletePasswordReset",
+                                 "file":  "backend/src/ERP.Application/Modules/Sales/DTOs/SalesOrderInvoicingDtos.cs",
                                  "referencedBy":  [
                                                       {
-                                                          "type":  "Feature",
-                                                          "module":  "Auth",
-                                                          "label":  "Complete Password Reset",
-                                                          "domainId":  "security",
-                                                          "domainName":  "Security"
+                                                          "type":  "Process",
+                                                          "module":  "Sales",
+                                                          "label":  "Venta / Quote / Draft",
+                                                          "domainId":  "sales",
+                                                          "domainName":  "Sales"
                                                       }
                                                   ]
                              },
@@ -19577,14 +19649,14 @@
                                                   ]
                              },
                              {
-                                 "file":  "backend/src/ERP.Application/Modules/Inventory/Stock/UseCases/CancelStockAdjustment",
+                                 "file":  "backend/src/ERP.Application/Modules/Auth/UseCases/CompletePasswordReset",
                                  "referencedBy":  [
                                                       {
                                                           "type":  "Feature",
-                                                          "module":  "Inventory",
-                                                          "label":  "Cancel Stock Adjustment",
-                                                          "domainId":  "inventory",
-                                                          "domainName":  "Inventory"
+                                                          "module":  "Auth",
+                                                          "label":  "Complete Password Reset",
+                                                          "domainId":  "security",
+                                                          "domainName":  "Security"
                                                       }
                                                   ]
                              },
@@ -19728,18 +19800,6 @@
                                                   ]
                              },
                              {
-                                 "file":  "backend/src/ERP.Application/Modules/Sales/DTOs/SalesOrderInvoicingDtos.cs",
-                                 "referencedBy":  [
-                                                      {
-                                                          "type":  "Process",
-                                                          "module":  "Sales",
-                                                          "label":  "Venta / Quote / Draft",
-                                                          "domainId":  "sales",
-                                                          "domainName":  "Sales"
-                                                      }
-                                                  ]
-                             },
-                             {
                                  "file":  "backend/src/ERP.Application.Tests/Purchases/PurchaseReception/CreatePurchaseReceptionDraftHandlerTests.cs",
                                  "referencedBy":  [
                                                       {
@@ -19788,14 +19848,14 @@
                                                   ]
                              },
                              {
-                                 "file":  "backend/src/ERP.Application/Modules/Finance/UseCases/CreditTerms",
+                                 "file":  "backend/src/ERP.Infrastructure.Tests/Payables/SupplierPaymentEndToEndTests.cs",
                                  "referencedBy":  [
                                                       {
-                                                          "type":  "Feature",
-                                                          "module":  "Finance",
-                                                          "label":  "Credit Terms",
-                                                          "domainId":  "accounting",
-                                                          "domainName":  "Accounting"
+                                                          "type":  "Task",
+                                                          "module":  "Payables",
+                                                          "label":  "Refactor large file (2905 lines): backend/src/ERP.Infrastructure.Tests/Payables/SupplierPaymentEndToEndTests.cs",
+                                                          "domainId":  "unmapped",
+                                                          "domainName":  null
                                                       }
                                                   ]
                              },
@@ -19904,18 +19964,6 @@
                                                           "type":  "Task",
                                                           "module":  "Purchases",
                                                           "label":  "Refactor large file (872 lines): backend/src/ERP.Application.Tests/Purchases/PurchaseDraftExplicitCostAllocationTests.cs",
-                                                          "domainId":  "purchases",
-                                                          "domainName":  "Purchases"
-                                                      }
-                                                  ]
-                             },
-                             {
-                                 "file":  "backend/src/ERP.Application.Tests/Purchases/PurchaseReception/ImportPurchaseReceptionHandlerTests.cs",
-                                 "referencedBy":  [
-                                                      {
-                                                          "type":  "Task",
-                                                          "module":  "Purchases",
-                                                          "label":  "Refactor large file (528 lines): backend/src/ERP.Application.Tests/Purchases/PurchaseReception/ImportPurchaseReceptionHandlerTests.cs",
                                                           "domainId":  "purchases",
                                                           "domainName":  "Purchases"
                                                       }
@@ -20050,18 +20098,6 @@
                                                           "label":  "Refactor large file (818 lines): backend/src/ERP.Application/Modules/Expenses/UseCases/Documents/ExpenseDocumentConfirmUseCases.cs",
                                                           "domainId":  "unmapped",
                                                           "domainName":  null
-                                                      }
-                                                  ]
-                             },
-                             {
-                                 "file":  "backend/src/ERP.Application/Modules/Sales/UseCases/InvoiceItemSearchUseCases.cs",
-                                 "referencedBy":  [
-                                                      {
-                                                          "type":  "Feature",
-                                                          "module":  "Sales",
-                                                          "label":  "Invoice Item Search",
-                                                          "domainId":  "sales",
-                                                          "domainName":  "Sales"
                                                       }
                                                   ]
                              },
@@ -20565,6 +20601,18 @@
                                                   ]
                              },
                              {
+                                 "file":  "backend/src/ERP.Application/Modules/Inventory/Stock/UseCases/PreviewStockAdjustmentLines",
+                                 "referencedBy":  [
+                                                      {
+                                                          "type":  "Feature",
+                                                          "module":  "Inventory",
+                                                          "label":  "Preview Stock Adjustment Lines",
+                                                          "domainId":  "inventory",
+                                                          "domainName":  "Inventory"
+                                                      }
+                                                  ]
+                             },
+                             {
                                  "file":  "backend/src/ERP.Domain/Modules/Purchases/Entities/SupplierCredit.cs",
                                  "referencedBy":  [
                                                       {
@@ -20716,6 +20764,18 @@
                                                           "module":  null,
                                                           "label":  "Review anonymous-access endpoints (13 found)",
                                                           "domainId":  null,
+                                                          "domainName":  null
+                                                      }
+                                                  ]
+                             },
+                             {
+                                 "file":  "backend/src/ERP.Infrastructure.Tests/InitialLoad/OpeningBalanceReconciliationTests.cs",
+                                 "referencedBy":  [
+                                                      {
+                                                          "type":  "Task",
+                                                          "module":  "InitialLoad",
+                                                          "label":  "Refactor large file (695 lines): backend/src/ERP.Infrastructure.Tests/InitialLoad/OpeningBalanceReconciliationTests.cs",
+                                                          "domainId":  "unmapped",
                                                           "domainName":  null
                                                       }
                                                   ]
@@ -20973,14 +21033,14 @@
                                                   ]
                              },
                              {
-                                 "file":  "backend/src/ERP.Infrastructure.Tests/Payables/SupplierPaymentEndToEndTests.cs",
+                                 "file":  "backend/src/ERP.Application.Tests/Purchases/PurchaseReception/ImportPurchaseReceptionHandlerTests.cs",
                                  "referencedBy":  [
                                                       {
                                                           "type":  "Task",
-                                                          "module":  "Payables",
-                                                          "label":  "Refactor large file (2905 lines): backend/src/ERP.Infrastructure.Tests/Payables/SupplierPaymentEndToEndTests.cs",
-                                                          "domainId":  "unmapped",
-                                                          "domainName":  null
+                                                          "module":  "Purchases",
+                                                          "label":  "Refactor large file (528 lines): backend/src/ERP.Application.Tests/Purchases/PurchaseReception/ImportPurchaseReceptionHandlerTests.cs",
+                                                          "domainId":  "purchases",
+                                                          "domainName":  "Purchases"
                                                       }
                                                   ]
                              },
@@ -21532,14 +21592,26 @@
                                                   ]
                              },
                              {
-                                 "file":  "backend/src/ERP.Application/Modules/Finance/UseCases/SupplierCreditPayableTarget.cs",
+                                 "file":  "backend/src/ERP.Application/Modules/Sales/UseCases/InvoiceItemSearchUseCases.cs",
                                  "referencedBy":  [
                                                       {
                                                           "type":  "Feature",
-                                                          "module":  "Finance",
-                                                          "label":  "Supplier Credit Payable Target",
-                                                          "domainId":  "accounting",
-                                                          "domainName":  "Accounting"
+                                                          "module":  "Sales",
+                                                          "label":  "Invoice Item Search",
+                                                          "domainId":  "sales",
+                                                          "domainName":  "Sales"
+                                                      }
+                                                  ]
+                             },
+                             {
+                                 "file":  "backend/src/ERP.Application/Modules/Inventory/Stock/UseCases/CancelStockAdjustment",
+                                 "referencedBy":  [
+                                                      {
+                                                          "type":  "Feature",
+                                                          "module":  "Inventory",
+                                                          "label":  "Cancel Stock Adjustment",
+                                                          "domainId":  "inventory",
+                                                          "domainName":  "Inventory"
                                                       }
                                                   ]
                              },
@@ -21780,6 +21852,18 @@
                                                           "label":  "Update Company Email Settings",
                                                           "domainId":  "unmapped",
                                                           "domainName":  null
+                                                      }
+                                                  ]
+                             },
+                             {
+                                 "file":  "backend/src/ERP.Domain/Modules/Purchases/Entities/PurchaseInvoiceDetail.cs",
+                                 "referencedBy":  [
+                                                      {
+                                                          "type":  "Task",
+                                                          "module":  "Purchases",
+                                                          "label":  "Refactor large file (719 lines): backend/src/ERP.Domain/Modules/Purchases/Entities/PurchaseInvoiceDetail.cs",
+                                                          "domainId":  "purchases",
+                                                          "domainName":  "Purchases"
                                                       }
                                                   ]
                              },
@@ -22851,14 +22935,14 @@
                                                   ]
                              },
                              {
-                                 "file":  "backend/src/ERP.Domain/Modules/Purchases/Entities/PurchaseInvoiceDetail.cs",
+                                 "file":  "backend/src/ERP.Application/Modules/Companies/UseCases/SpecialTaxResponsibilities",
                                  "referencedBy":  [
                                                       {
-                                                          "type":  "Task",
-                                                          "module":  "Purchases",
-                                                          "label":  "Refactor large file (719 lines): backend/src/ERP.Domain/Modules/Purchases/Entities/PurchaseInvoiceDetail.cs",
-                                                          "domainId":  "purchases",
-                                                          "domainName":  "Purchases"
+                                                          "type":  "Feature",
+                                                          "module":  "Companies",
+                                                          "label":  "Special Tax Responsibilities",
+                                                          "domainId":  "configuration",
+                                                          "domainName":  "Configuration"
                                                       }
                                                   ]
                              },
@@ -24530,6 +24614,11 @@
                           },
                           {
                               "type":  "Feature",
+                              "label":  "Companies / Special Tax Responsibilities",
+                              "moduleId":  "Companies"
+                          },
+                          {
+                              "type":  "Feature",
                               "label":  "Companies / Update Company",
                               "moduleId":  "Companies"
                           },
@@ -24946,6 +25035,11 @@
                           {
                               "type":  "Feature",
                               "label":  "Sales / Sales Warehouse Guard",
+                              "moduleId":  "Sales"
+                          },
+                          {
+                              "type":  "Feature",
+                              "label":  "Sales / Sale Unit Price Quote",
                               "moduleId":  "Sales"
                           },
                           {
@@ -25470,6 +25564,11 @@
                           },
                           {
                               "type":  "Feature",
+                              "label":  "Inventory / Preview Stock Adjustment Lines",
+                              "moduleId":  "Inventory"
+                          },
+                          {
+                              "type":  "Feature",
                               "label":  "Inventory / Update Stock Adjustment",
                               "moduleId":  "Inventory"
                           },
@@ -25507,11 +25606,6 @@
                               "type":  "Feature",
                               "label":  "Inventory / Warehouse Capacity Rules",
                               "moduleId":  "Inventory"
-                          },
-                          {
-                              "type":  "Feature",
-                              "label":  "Finance / Credit Terms",
-                              "moduleId":  "Finance"
                           },
                           {
                               "type":  "Feature",
@@ -27655,6 +27749,11 @@
                           },
                           {
                               "type":  "File",
+                              "label":  "backend/src/ERP.Application/Modules/Finance/UseCases/SupplierCreditPayableTarget.cs",
+                              "moduleId":  "Finance"
+                          },
+                          {
+                              "type":  "File",
                               "label":  "backend/src/ERP.Application/Modules/Integration/UseCases/CompanyIntegrationUseCases.cs",
                               "moduleId":  "Integration"
                           },
@@ -28335,8 +28434,8 @@
                           },
                           {
                               "type":  "File",
-                              "label":  "backend/src/ERP.Infrastructure.Tests/InitialLoad/OpeningBalanceReconciliationTests.cs",
-                              "moduleId":  "InitialLoad"
+                              "label":  "backend/src/ERP.Application/Modules/Sales/UseCases/SaleUnitPriceQuoteUseCases.cs",
+                              "moduleId":  "Sales"
                           },
                           {
                               "type":  "File",
@@ -28415,8 +28514,8 @@
                           },
                           {
                               "type":  "File",
-                              "label":  "backend/src/ERP.Application/Modules/Auth/UseCases/CompletePasswordReset",
-                              "moduleId":  "Auth"
+                              "label":  "backend/src/ERP.Application/Modules/Sales/DTOs/SalesOrderInvoicingDtos.cs",
+                              "moduleId":  "Sales"
                           },
                           {
                               "type":  "File",
@@ -28760,8 +28859,8 @@
                           },
                           {
                               "type":  "File",
-                              "label":  "backend/src/ERP.Application/Modules/Inventory/Stock/UseCases/CancelStockAdjustment",
-                              "moduleId":  "Inventory"
+                              "label":  "backend/src/ERP.Application/Modules/Auth/UseCases/CompletePasswordReset",
+                              "moduleId":  "Auth"
                           },
                           {
                               "type":  "File",
@@ -28820,11 +28919,6 @@
                           },
                           {
                               "type":  "File",
-                              "label":  "backend/src/ERP.Application/Modules/Sales/DTOs/SalesOrderInvoicingDtos.cs",
-                              "moduleId":  "Sales"
-                          },
-                          {
-                              "type":  "File",
                               "label":  "backend/src/ERP.Application.Tests/Purchases/PurchaseReception/CreatePurchaseReceptionDraftHandlerTests.cs",
                               "moduleId":  "Purchases"
                           },
@@ -28845,8 +28939,8 @@
                           },
                           {
                               "type":  "File",
-                              "label":  "backend/src/ERP.Application/Modules/Finance/UseCases/CreditTerms",
-                              "moduleId":  "Finance"
+                              "label":  "backend/src/ERP.Infrastructure.Tests/Payables/SupplierPaymentEndToEndTests.cs",
+                              "moduleId":  "Payables"
                           },
                           {
                               "type":  "File",
@@ -28886,11 +28980,6 @@
                           {
                               "type":  "File",
                               "label":  "backend/src/ERP.Application.Tests/Purchases/PurchaseDraftExplicitCostAllocationTests.cs",
-                              "moduleId":  "Purchases"
-                          },
-                          {
-                              "type":  "File",
-                              "label":  "backend/src/ERP.Application.Tests/Purchases/PurchaseReception/ImportPurchaseReceptionHandlerTests.cs",
                               "moduleId":  "Purchases"
                           },
                           {
@@ -28947,11 +29036,6 @@
                               "type":  "File",
                               "label":  "backend/src/ERP.Application/Modules/Expenses/UseCases/Documents/ExpenseDocumentConfirmUseCases.cs",
                               "moduleId":  "Expenses"
-                          },
-                          {
-                              "type":  "File",
-                              "label":  "backend/src/ERP.Application/Modules/Sales/UseCases/InvoiceItemSearchUseCases.cs",
-                              "moduleId":  "Sales"
                           },
                           {
                               "type":  "File",
@@ -29160,6 +29244,11 @@
                           },
                           {
                               "type":  "File",
+                              "label":  "backend/src/ERP.Application/Modules/Inventory/Stock/UseCases/PreviewStockAdjustmentLines",
+                              "moduleId":  "Inventory"
+                          },
+                          {
+                              "type":  "File",
                               "label":  "backend/src/ERP.Domain/Modules/Purchases/Entities/SupplierCredit.cs",
                               "moduleId":  "Purchases"
                           },
@@ -29222,6 +29311,11 @@
                               "type":  "File",
                               "label":  "backend/src/ERP.API/Controllers/SetupController.cs",
                               "moduleId":  null
+                          },
+                          {
+                              "type":  "File",
+                              "label":  "backend/src/ERP.Infrastructure.Tests/InitialLoad/OpeningBalanceReconciliationTests.cs",
+                              "moduleId":  "InitialLoad"
                           },
                           {
                               "type":  "File",
@@ -29330,8 +29424,8 @@
                           },
                           {
                               "type":  "File",
-                              "label":  "backend/src/ERP.Infrastructure.Tests/Payables/SupplierPaymentEndToEndTests.cs",
-                              "moduleId":  "Payables"
+                              "label":  "backend/src/ERP.Application.Tests/Purchases/PurchaseReception/ImportPurchaseReceptionHandlerTests.cs",
+                              "moduleId":  "Purchases"
                           },
                           {
                               "type":  "File",
@@ -29560,8 +29654,13 @@
                           },
                           {
                               "type":  "File",
-                              "label":  "backend/src/ERP.Application/Modules/Finance/UseCases/SupplierCreditPayableTarget.cs",
-                              "moduleId":  "Finance"
+                              "label":  "backend/src/ERP.Application/Modules/Sales/UseCases/InvoiceItemSearchUseCases.cs",
+                              "moduleId":  "Sales"
+                          },
+                          {
+                              "type":  "File",
+                              "label":  "backend/src/ERP.Application/Modules/Inventory/Stock/UseCases/CancelStockAdjustment",
+                              "moduleId":  "Inventory"
                           },
                           {
                               "type":  "File",
@@ -29662,6 +29761,11 @@
                               "type":  "File",
                               "label":  "backend/src/ERP.Application/Modules/Communications/UseCases/UpdateCompanyEmailSettings",
                               "moduleId":  "Communications"
+                          },
+                          {
+                              "type":  "File",
+                              "label":  "backend/src/ERP.Domain/Modules/Purchases/Entities/PurchaseInvoiceDetail.cs",
+                              "moduleId":  "Purchases"
                           },
                           {
                               "type":  "File",
@@ -30095,8 +30199,8 @@
                           },
                           {
                               "type":  "File",
-                              "label":  "backend/src/ERP.Domain/Modules/Purchases/Entities/PurchaseInvoiceDetail.cs",
-                              "moduleId":  "Purchases"
+                              "label":  "backend/src/ERP.Application/Modules/Companies/UseCases/SpecialTaxResponsibilities",
+                              "moduleId":  "Companies"
                           },
                           {
                               "type":  "File",

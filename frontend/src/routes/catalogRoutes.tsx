@@ -32,10 +32,6 @@ const PriceListsPage = lazyNamedPage(
   () => import("../modules/pricing/pages/PriceListsPage"),
   "PriceListsPage",
 );
-const CreditTermsPage = lazyNamedPage(
-  () => import("../modules/finance/pages/CreditTermsPage"),
-  "CreditTermsPage",
-);
 const ManualJournalEditorPage = lazyNamedPage(
   () => import("../modules/accounting/pages/ManualJournalEditorPage"), "ManualJournalEditorPage",
 );
@@ -462,19 +458,6 @@ export const catalogRoutes = [
   />,
 
   // -- Finance ------------------------------------------------------------
-  // URLS-MENU-ALIGNMENT-01: Condiciones de Crédito y Créditos de proveedor reubicados bajo
-  // /suppliers/* (antes /finance/*, heredado del módulo "finance" ya disuelto) — mismas
-  // pantallas/endpoints; rutas anteriores quedan como redirect legacy.
-  <Route
-    key="suppliers-credit-terms"
-    path="/suppliers/credit-terms"
-    element={<CreditTermsPage />}
-  />,
-  <Route
-    key="finance-credit-terms-legacy"
-    path="/finance/credit-terms"
-    element={<Navigate to="/suppliers/credit-terms" replace />}
-  />,
   <Route
     key="finance-receivables"
     path="/finance/receivables"
@@ -553,18 +536,21 @@ export const catalogRoutes = [
     element={<ExpenseCategoriesPage />}
   />,
 
-  // -- Suppliers / Payment Terms -------------------------------------------
-  // URLS-MENU-ALIGNMENT-01: reubicado bajo /suppliers/payment-terms (antes /master/payment-terms,
-  // heredado del módulo "masterdata" ya disuelto) — misma pantalla/endpoints.
+  // PaymentTerm: shared settings catalog.
   <Route
-    key="suppliers-payment-terms"
-    path="/suppliers/payment-terms"
+    key="settings-payment-terms"
+    path="/settings/catalogs/payment-terms"
     element={<PaymentTermsPage />}
+  />,
+  <Route
+    key="suppliers-payment-terms-legacy"
+    path="/suppliers/payment-terms"
+    element={<Navigate to="/settings/catalogs/payment-terms" replace />}
   />,
   <Route
     key="master-payment-terms-legacy"
     path="/master/payment-terms"
-    element={<Navigate to="/suppliers/payment-terms" replace />}
+    element={<Navigate to="/settings/catalogs/payment-terms" replace />}
   />,
 
   // -- Products / Catalog ---------------------------------------------------

@@ -65,6 +65,14 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
             .ToList();
 
     [Fact]
+    public void Retired_catalog_has_no_registered_operations()
+    {
+        Operations().Should().NotContain(o => o.Path.Contains("/credit-terms"));
+        ApiExplorerOperations().Should().NotContain(o =>
+            o.RelativePath != null && o.RelativePath.Contains("/credit-terms"));
+    }
+
+    [Fact]
     public void El_documento_expone_exactamente_las_operaciones_del_ApiExplorer_sin_las_ocultas()
     {
         var expected = ApiExplorerOperations();
@@ -369,7 +377,6 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
         "CashSession",
         "CashFundingRequests",
         "CashMovementReasons",
-        "CreditTerms",
         "SupplierCredit",
         "FinancePayments",
         "CompanyBankAccount",

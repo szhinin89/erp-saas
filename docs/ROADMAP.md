@@ -47,7 +47,7 @@ Pendiente, sin autorización de implementación:
   configuración de negocio y branding por sucursal, solo ante necesidad real.
 
 No migrar precisión hacia OrgSettings: [CompanyPrecisionPolicy](architecture/data-standards.md)
-es la autoridad vigente. PaymentTerm/CreditTerm y defaults del tercero conservan su
+es la autoridad vigente. PaymentTerm y defaults del tercero conservan su
 [decisión diferenciada](decisions/ADR-033-payment-term-ssot-and-document-schedules.md).
 No reabrir secuencias, fiscalidad ni otras infraestructuras CLOSED desde este diseño.
 

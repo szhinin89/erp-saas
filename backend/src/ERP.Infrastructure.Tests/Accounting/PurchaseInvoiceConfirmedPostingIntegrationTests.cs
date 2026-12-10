@@ -795,7 +795,6 @@ public sealed class PurchaseInvoiceConfirmedPostingIntegrationTests : IAsyncLife
                     2,
                     2,
                     4,
-                    2,
                     4
                 )
             );

@@ -4,7 +4,6 @@ using ERP.Application.Modules.Companies.UseCases.PrecisionPolicy;
 using ERP.Domain.Common;
 using ERP.Domain.Configuration.Entities;
 using ERP.Domain.Exceptions;
-using ERP.Domain.Modules.Finance.Entities;
 using ERP.Domain.Modules.Inventory.Entities;
 using ERP.Domain.Modules.Items.Entities;
 
@@ -73,7 +72,6 @@ public sealed class CompanyPrecisionPolicyProvider : ICompanyPrecisionPolicyProv
             AccountingDecimals: FiscalPrecision.TaxAmount,
             FiscalPercentageDecimals: FiscalPrecision.Percentage,
             WarehouseCapacityDecimals: WarehousePrecision.Capacity,
-            CreditInstallmentPercentageDecimals: CreditTermsPrecision.InstallmentPercentage,
             PackagingWeightDecimals: ItemPrecision.PackagingWeight
         );
 }

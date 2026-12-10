@@ -46,7 +46,7 @@ export const LEGACY_REDIRECT_ALIASES: readonly string[] = [
   "/sales/payment-methods", // → /accounting/configuration/sales-collection-destinations
   "/cash", // → /treasury/cash
   "/cash/registers", // → /treasury/cash/registers
-  "/finance/credit-terms", // → /suppliers/credit-terms
+  "/suppliers/payment-terms", // -> /settings/catalogs/payment-terms
   "/finance/supplier-credits", // → /suppliers/credits
   "/finance/supplier-credits/:id", // → /suppliers/credits/:id
   "/inventory/items", // → /products/items
@@ -139,6 +139,8 @@ export function isRouteAllowed(
   redirectPaths: ReadonlySet<string> = PROTECTED_REDIRECT_PATHS,
 ): boolean {
   const clean = cleanPath(pathname);
+  // Retired V1 screens must not resolve as a supplier detail (:id), even with a stale menu.
+  if (["/suppliers/credit-terms", "/finance/credit-terms"].includes(clean)) return false;
   if (ALWAYS_ALLOWED_PATHS.has(clean)) return true;
   if (LEGACY_REDIRECT_PREFIXES.has(firstSegment(clean))) return true;
   if (isLegacyRedirectAlias(clean)) return true;
