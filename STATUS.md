@@ -1,8 +1,9 @@
 ## ZH-APP-RUNTIME-BADGE-CLEANUP-01 — Limpieza del indicador runtime (2026-12-10)
 
-**PASS y ACEPTADO por el propietario (2026-12-10).** Cierre documental registrado;
-staging autorizado, commit manual pendiente. No publicado ni declarado CLOSED
-técnico antes de ese commit. Intervención independiente autorizada: retirado el indicador técnico de cabecera y Dashboard.
+**CLOSED (2026-12-10).** PASS y aceptación visual del propietario; publicado en
+`1ae9b8f72`, **CI #1295 SUCCESS**. Commit y resultado CI verificados directamente
+en GitHub por el propietario. Intervención independiente autorizada: retirado el
+indicador técnico de cabecera y Dashboard.
 Solo dos consumidores; componente y hook eliminados, junto con estilos exclusivos
 y diez traducciones ES/EN sin uso. La mención KEEP del indicador en la entrega
 anterior conserva su evidencia histórica y queda superada por esta autorización.
@@ -22,13 +23,13 @@ y [móvil](docs/evidence/ZH-APP-RUNTIME-BADGE-CLEANUP-01/header-dashboard-390.pn
 Limitación visual del entorno: Google Fonts inaccesible; capturas con fuente
 local y cajas de iconos limitadas en la fixture (sin cambios al producto).
 Sin modificaciones adicionales de código ni repetición de pruebas durante el
-cierre. Sin commit, push ni despliegue. V1 permanece congelado.
+cierre. Sin despliegue. V1 permanece congelado.
 
 ## ZH-APP-HEADER-UX-01 — Refinamiento visual de cabecera (2026-12-10)
 
-**PASS y ACEPTADO por el propietario (2026-12-10).** Diseño aprobado; cierre
-documental registrado. Staging autorizado exclusivamente para esta tarea; commit
-manual pendiente. No publicado ni declarado CLOSED técnico antes de ese commit.
+**CLOSED (2026-12-10).** Diseño aprobado; PASS y aceptación visual del propietario.
+Publicado en `4aac9d0d9`, **CI #1294 SUCCESS**; commit y resultado CI verificados
+directamente en GitHub por el propietario.
 Refinamiento exclusivamente visual tenant; V1 permanece congelado.
 Contrato actualizado en [Frontend](docs/architecture/frontend.md#application-shell-obligatorio).
 KEEP: contexto dinamico, logo autenticado/fallback, RuntimeModeBadge, navegacion,
@@ -47,15 +48,15 @@ Evidencias oficiales seleccionadas: [escritorio](docs/evidence/ZH-APP-HEADER-UX-
 [nombres largos/multiempresa a 320 px](docs/evidence/ZH-APP-HEADER-UX-01/header-320-long-multi.png).
 Revisión final limitada al alcance autorizado; `ZHHeaderActionButton` eliminado
 sin consumidores restantes. Sin nuevas modificaciones de código ni repetición
-de pruebas aprobadas durante el cierre. Sin commit, push ni despliegue.
+de pruebas aprobadas durante el cierre. Sin despliegue.
 
 ## ZH-APP-NAVIGATION-UX-01 — Corrección de navegación (2026-12-10)
 
 Gate visual final del propietario: **PASS — ambas mejoras ACEPTADAS (2026-12-10)**:
 cabecera persistente y navegación controlada del menú/favoritos. La aceptación final
 supera el FAIL previo de navegación por excepciones de apertura automática.
-**Aceptación y cierre documental registrados; commit manual del propietario pendiente**.
-No publicado ni declarado CLOSED técnico antes de ese commit.
+**CLOSED (2026-12-10).** Publicado en `3e19e593b`, **CI #1293 SUCCESS**; commit
+y resultado CI verificados directamente en GitHub por el propietario.
 La cabecera y el CSS de layout aprobados no se modificaron durante esta corrección.
 Alcance funcional V1 congelado; producción NO-GO.
 
@@ -86,11 +87,7 @@ pruebas aprobadas no se repiten durante el cierre. Sus fixtures reproducibles fo
 parte de las pruebas autorizadas. La evidencia automatizada usó API simulada, sin
 escrituras reales ni credenciales; no acredita operación financiera ni caja real.
 
-El propietario autoriza expresamente al agente a preparar staging exclusivamente de
-los archivos de esta intervención y ejecutar los controles oficiales sobre ese índice.
-Commit y push reservados al propietario, según el
-[flujo obligatorio](docs/architecture/enforcement.md#flujo-obligatorio-del-agente-por-fase).
-Sin modificaciones adicionales de código, commit, push ni despliegue durante el cierre.
+Sin modificaciones adicionales de código ni despliegue durante el cierre.
 
 ## ERP-V1-FUNCTIONAL-CLOSURE — Cierre de desarrollo funcional V1 (2026-12-09)
 
