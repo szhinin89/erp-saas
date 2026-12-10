@@ -576,9 +576,9 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
         );
 
     [Fact]
-    public void Las_71_operaciones_de_Integraciones_Caja_y_Finanzas_estan_inventariadas()
+    public void Las_65_operaciones_de_Integraciones_Caja_y_Finanzas_estan_inventariadas()
     {
-        Phase2B1Operations().Should().HaveCount(71);
+        Phase2B1Operations().Should().HaveCount(65);
     }
 
     [Fact]
@@ -734,11 +734,11 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     public void El_inventario_total_no_omite_ni_duplica_operaciones()
     {
         var all = Operations().ToList();
-        all.Should().HaveCount(571);
+        all.Should().HaveCount(565);
         all.Select(o => o.Op["operationId"]!.GetValue<string>()).Should().OnlyHaveUniqueItems();
         all.Select(o => $"{o.Method} {o.Path}").Should().OnlyHaveUniqueItems();
 
-        DocumentedOperations().Should().HaveCount(567);
+        DocumentedOperations().Should().HaveCount(561);
         OperationsOf(Phase2B8SalesOrders).Should().HaveCount(15);
         OperationsOf(Phase2B7CustomerAdvances).Should().HaveCount(11);
         OperationsOf(Phase2B6Employees).Should().HaveCount(18);
