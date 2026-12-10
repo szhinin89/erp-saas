@@ -186,12 +186,57 @@ html:has(.so-actionbar) {
 }
 
 /* ── Barra de acciones del documento: oficial, fija al final del área de trabajo ── */
+/* Misma receta que la barra de Compras (`.pf-purchase-form .pf-footer`): sticky al pie y a todo el
+   ancho del área de contenido, compensando el padding del shell. El margen inferior negativo la
+   deja a ras del pie también al final del desplazamiento (sin salto entre «fija» y «en su sitio»). */
 .so-actionbar {
   position: sticky;
   bottom: 0;
   z-index: 5;
-  padding-block: var(--space-3);
+  margin: auto calc(-1 * var(--shell-content-padding)) calc(-1 * var(--shell-content-padding));
+  padding: var(--space-3) var(--shell-content-padding);
   background: var(--color-surface);
+}
+
+/* Con pocas líneas (pedido vacío) el contenido no llena el área visible y `sticky` deja la barra a
+   media pantalla. El formulario ocupa el alto disponible y la barra (margin-top: auto) queda al pie;
+   con más contenido el formulario crece y la barra vuelve a fijarse al desplazar. */
+.shell-content-frame__inner:has(.so-actionbar) {
+  min-height: 100%;
+}
+
+.page-shell:has(> form > .so-actionbar) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.page-shell > form:has(> .so-actionbar) {
+  flex: 1;
+}
+
+/* Cabecera: el desplegable del selector de clientes se ancla al campo y no debe recortarse en el
+   borde de la tarjeta oficial (`overflow: hidden`; mismo criterio que `.so-line.zh-line-card`).
+   Clase propia sin nombrar la global (F-css-ambiguous): esta hoja llega con la ruta diferida,
+   después de zh-ui.css, y prevalece con igual especificidad. */
+.so-header-card {
+  overflow: visible;
+}
+
+/* Buscador de ítems: reutiliza `.sf-searchbar` de Facturación, cuyo `z-index: 3` (pensado para cubrir
+   el detalle desplazable del POS) crea un contexto de apilamiento que deja el desplegable por debajo
+   de la barra de acciones. Sin ese contexto compite con su propio z-index oficial. */
+.so-searchbar.sf-searchbar {
+  z-index: auto;
+}
+
+/* Mismo corte que el padding compacto del shell (LayoutFrame.css). */
+@media (max-width: 980px) {
+  .so-actionbar {
+    --so-shell-pad: var(--shell-content-padding-compact, var(--space-4));
+    margin: auto calc(-1 * var(--so-shell-pad)) calc(-1 * var(--so-shell-pad));
+    padding-inline: var(--so-shell-pad);
+  }
 }
 
 .so-actions {

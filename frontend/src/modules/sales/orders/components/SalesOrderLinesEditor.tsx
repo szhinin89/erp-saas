@@ -164,7 +164,7 @@ function ItemSearch({
 
   const open = query.trim().length >= 2;
   return (
-    <div className="sf-searchbar">
+    <div className="sf-searchbar so-searchbar">
       <div className="sf-searchbar__input-wrap">
         <span className="material-symbols-outlined sf-searchbar__icon" aria-hidden="true">
           barcode_scanner

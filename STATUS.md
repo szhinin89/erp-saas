@@ -1,3 +1,28 @@
+## ZH-SALES-ORDER-UI-01 — Desplegables y barra de acciones del pedido (2026-12-10)
+
+**PASS y ACEPTADO por el propietario (2026-12-10)**, verificado en el ERP real.
+Aceptadas las dos desviaciones reportadas: selector local `so-header-card` (sin nombrar
+`.card`, gate F-css-ambiguous) y margen inferior negativo de la barra. Staging
+autorizado exclusivamente para esta intervención; commit manual pendiente. No
+publicado ni declarado CLOSED técnico antes de ese commit. Corrección visual
+focal de `/sales/orders/new` (y su edición), sin componentes compartidos, lógica
+comercial, API ni backend. Causas: `.card` recortaba el selector de clientes
+(`overflow`); `.sf-searchbar` (z-index del POS) creaba un contexto de apilamiento que
+dejaba el desplegable de ítems bajo la barra sticky; con pocas líneas la barra quedaba
+a media pantalla y sin ancho completo. Solución local en `SalesOrderFormPage.tsx`,
+`SalesOrderLinesEditor.tsx` y `sales-orders.css`: tarjeta de cabecera sin recorte,
+buscador sin contexto de apilamiento propio y barra con la receta de Compras
+(`.pf-footer`) al pie del área visible. Sin nuevos valores de z-index.
+
+Validación: fixture visual temporal (página, CSS y `LayoutFrame` reales; API
+simulada) a 1440×900 y 390×844 — desplegables completos y por encima de la barra,
+«Agregar» accesibles, barra al pie con pedido vacío y durante el desplazamiento, sin
+overflow horizontal. `tsc -b`, lint, build, `architecture:check` y guardrails PASS;
+pruebas focales 3 archivos/23 PASS; `git diff --check` limpio. Capturas temporales
+no conservadas. Sin modificaciones adicionales de código ni repetición de pruebas
+durante el cierre. Sin commit, push ni despliegue. V1 permanece congelado en 75/75;
+producción NO-GO.
+
 ## ZH-CREDIT-TERM-REMOVAL-01 — Eliminación física, fase 2 (2026-12-10)
 
 **ACEPTADO: PASS funcional y visual definitivo del propietario (2026-12-10).**

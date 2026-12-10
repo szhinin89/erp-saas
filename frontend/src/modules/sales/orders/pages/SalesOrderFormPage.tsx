@@ -89,7 +89,7 @@ function SalesOrderForm({ orderId }: { orderId: string | null }) {
             {state.catalogError ? (
               <ZHPageNotice variant="warning" message={state.catalogError} />
             ) : null}
-            <ZHCard>
+            <ZHCard className="so-header-card">
               <div className="so-header">
                 <ZHField
                   density="compact"
