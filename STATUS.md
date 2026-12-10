@@ -1,10 +1,30 @@
+## Publicación conjunta — CI #1299 SUCCESS (2026-12-10)
+
+**CLOSED (2026-12-10):** ZH-NAV-COMMERCIAL-TERMS-01, ZH-CREDIT-TERM-REMOVAL-01
+(fases 1 y 2) y ZH-SALES-ORDER-UI-01. CI #1299 (run 48670216263) **SUCCESS** sobre
+`2a4a190a2`, con todos los controles obligatorios aprobados; verificado
+directamente en GitHub. Sin despliegue Azure.
+
+| Commit / CI | Resultado |
+|---|---|
+| `85487c975` | Reubicación de PaymentTerm y eliminación integral de CreditTerm |
+| CI #1297 | FAILURE: dos clases nuevas ausentes del inventario obligatorio de pruebas — **resuelta** en `058386cc4` |
+| `058386cc4` | Corrección del inventario de pruebas |
+| CI #1298 | FAILURE: tres pruebas OpenAPI con contadores fijos desactualizados tras retirar los seis endpoints CreditTerm; 2262/2265 PASS, infraestructura y RIDE Golden aprobados — **resuelta** en `3e8ae4916` |
+| `3e8ae4916` | Contadores OpenAPI conciliados (71→65, 571→565, 567→561, 563→557; 8 excepciones sin cambios); focales 3/3 PASS en PostgreSQL aislado |
+| `2a4a190a2` | Corrección visual de pedidos; focales 23/23 PASS y aceptación visual del propietario |
+| CI #1299 | **SUCCESS**: validación definitiva conjunta |
+
+Las menciones a staging, commit, push o CI pendientes en los registros siguientes
+son históricas, anteriores a esta publicación. V1 congelado **75/75**; núcleo
+operativo **43/43**; producción **NO-GO**.
+
 ## ZH-SALES-ORDER-UI-01 — Desplegables y barra de acciones del pedido (2026-12-10)
 
-**PASS y ACEPTADO por el propietario (2026-12-10)**, verificado en el ERP real.
-Aceptadas las dos desviaciones reportadas: selector local `so-header-card` (sin nombrar
-`.card`, gate F-css-ambiguous) y margen inferior negativo de la barra. Staging
-autorizado exclusivamente para esta intervención; commit manual pendiente. No
-publicado ni declarado CLOSED técnico antes de ese commit. Corrección visual
+**CLOSED (2026-12-10).** PASS y aceptación visual del propietario en el ERP real;
+publicado en `2a4a190a2`, **CI #1299 SUCCESS**. Aceptadas las dos desviaciones
+reportadas: selector local `so-header-card` (sin nombrar `.card`, gate
+F-css-ambiguous) y margen inferior negativo de la barra. Corrección visual
 focal de `/sales/orders/new` (y su edición), sin componentes compartidos, lógica
 comercial, API ni backend. Causas: `.card` recortaba el selector de clientes
 (`overflow`); `.sf-searchbar` (z-index del POS) creaba un contexto de apilamiento que
@@ -20,14 +40,13 @@ simulada) a 1440×900 y 390×844 — desplegables completos y por encima de la b
 overflow horizontal. `tsc -b`, lint, build, `architecture:check` y guardrails PASS;
 pruebas focales 3 archivos/23 PASS; `git diff --check` limpio. Capturas temporales
 no conservadas. Sin modificaciones adicionales de código ni repetición de pruebas
-durante el cierre. Sin commit, push ni despliegue. V1 permanece congelado en 75/75;
-producción NO-GO.
+durante el cierre. Sin despliegue. V1 permanece congelado en 75/75; producción NO-GO.
 
 ## ZH-CREDIT-TERM-REMOVAL-01 — Eliminación física, fase 2 (2026-12-10)
 
-**ACEPTADO: PASS funcional y visual definitivo del propietario (2026-12-10).**
-Pendientes solo commit y CI, sin autorizar todavía. Fase 1
-PASS expresamente confirmado por el propietario. Destino único verificado:
+**CLOSED (2026-12-10).** PASS funcional y visual definitivo del propietario;
+publicado en `85487c975` con las correcciones de CI `058386cc4` y `3e8ae4916`,
+**CI #1299 SUCCESS**. Fase 1 PASS expresamente confirmado por el propietario. Destino único verificado:
 Development, `postgreszh`, `localhost:5435/erp_zh_dev`, PostgreSQL 16.14.
 Transacción confirmada sin dependencias inesperadas: eliminadas `credit_installments`
 y `credit_terms` (un registro cada una) mediante `DROP TABLE ... RESTRICT`, y dos
@@ -52,12 +71,13 @@ activa (sin duplicados); `/health/live` y `/health/ready` (base de datos) **Heal
 `credit_terms` y `credit_installments` **no se recrearon** (cero tablas coincidentes).
 El propietario confirmó con sesión autenticada las dos condiciones en Configuración →
 Catálogos → Condiciones de pago; no se modificó la autenticación ni se crearon usuarios.
-Staging preparado junto con ZH-NAV-COMMERCIAL-TERMS-01; sin reset, migraciones
-incrementales, commit, push ni despliegue. V1 **75/75**; producción **NO-GO**.
+Publicado junto con ZH-NAV-COMMERCIAL-TERMS-01; sin reset, migraciones
+incrementales ni despliegue. V1 **75/75**; producción **NO-GO**.
 
 ## ZH-CREDIT-TERM-REMOVAL-01 — Eliminación integral, fase 1 (2026-12-10)
 
-**PASS del propietario (2026-12-10).** Retirada la implementación
+**CLOSED (2026-12-10).** PASS del propietario; publicado en `85487c975` con las
+correcciones de CI `058386cc4` y `3e8ae4916`, **CI #1299 SUCCESS**. Retirada la implementación
 no utilizada del catálogo CreditTerm en frontend, API, Application, Domain e
 Infrastructure, su campo exclusivo de precisión y sus definiciones en baseline,
 Designer y snapshot. SSOT, ADR-033, OpenAPI y fuentes del Dashboard sincronizados.
@@ -72,18 +92,20 @@ ausencia de endpoints en ApiExplorer/OpenAPI 1/1; snapshots API/AppFeature 3/3;
 guardrails focales backend 14/14. Architecture:check PASS (199 pruebas y cero
 nuevas violaciones), guardrail PowerShell y documentación PASS; diff sin errores.
 No se modifica `erp_zh_dev`: sus tablas, registros y navegación residual quedan
-para una autorización física independiente. Sin migraciones incrementales, reset,
-staging, commit, push ni despliegue. Fase 1 detenida aquí; V1 **75/75**;
+para una autorización física independiente (ejecutada en la fase 2). Sin migraciones
+incrementales, reset ni despliegue. V1 **75/75**;
 producción **NO-GO**. El registro siguiente conserva el alcance de la reubicación
 anterior; la conservación interna de CreditTerm allí descrita queda superada.
 
 ## ZH-NAV-COMMERCIAL-TERMS-01 — Reubicación de condiciones de pago (2026-12-10)
 
-**ACEPTADO: gate PASS y aceptación visual definitivos del propietario (2026-12-10).**
-Staging preparado junto con ZH-CREDIT-TERM-REMOVAL-01; pendientes commit y CI.
+**CLOSED (2026-12-10).** Gate PASS y aceptación visual definitivos del propietario;
+publicado junto con ZH-CREDIT-TERM-REMOVAL-01 en `85487c975` (inventario de pruebas
+corregido en `058386cc4`), **CI #1299 SUCCESS**.
 Intervención independiente expresamente autorizada. Contrato de navegación:
-[MENU_MAP](docs/navigation/MENU_MAP.md). PaymentTerm conserva ID, LabelKey y permisos;
-CreditTerm conserva su implementación interna y API, sin acceso UI V1. Sin cambios
+[MENU_MAP](docs/navigation/MENU_MAP.md). PaymentTerm conserva ID, LabelKey y permisos.
+La conservación interna de CreditTerm prevista aquí quedó superada por
+ZH-CREDIT-TERM-REMOVAL-01 (eliminación integral). Sin cambios
 operativos, financieros, de esquema ni migraciones de negocio. ADR-033 sin cambios.
 V1 permanece congelado en **75/75**; producción **NO-GO**.
 
@@ -99,7 +121,7 @@ TypeScript/build y guard Platform PASS; lint sin errores (37 advertencias existe
 NetArchTest 173/173; architecture:check PASS (0 nuevas violaciones); guardrail PowerShell PASS (chunk 615 KB,
 límite 650 KB). La descripción vigente de CreditTerm se corrige en la fuente canónica
 del Dashboard y su espejo generado, sin alterar porcentajes ni registros históricos.
-No se repitieron suites funcionales globales. Sin staging, commit, push ni despliegue.
+No se repitieron suites funcionales globales. Sin despliegue.
 
 ## ZH-APP-RUNTIME-BADGE-CLEANUP-01 — Limpieza del indicador runtime (2026-12-10)
 
