@@ -213,6 +213,8 @@
         "ERP.Infrastructure.Tests.Modules.Purchases.PurchaseReception.GetPurchaseReceptionXmlViewAffectedInvoiceIntegrationTests",
         "ERP.Infrastructure.Tests.Modules.Purchases.PurchaseReception.ResolvePurchaseReceptionLinesIntegrationTests",
         "ERP.Infrastructure.Tests.Modules.Purchases.PurchaseReception.SriReceptionXmlProviderTests",
+        "ERP.Infrastructure.Tests.Navigation.CommercialTermsMenuVisibilityTests",
+        "ERP.Infrastructure.Tests.Navigation.CommercialTermsNavigationSyncTests",
         "ERP.Infrastructure.Tests.Navigation.CompanySettingsMenuVisibilityTests",
         "ERP.Infrastructure.Tests.Navigation.PurchasesMenuVisibilityTests",
         "ERP.Infrastructure.Tests.Persistence.AuthorizePurchaseReturnConcurrencyTests",
