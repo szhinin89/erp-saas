@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useCallback, useEffect, useState } from "react";
 import { ZHPageNotice } from "../../../components/zh/ZHPageNotice";
 import { ZHBtn, ZHField, ZHGrid, ZHToggle } from "../../../components/zh/ZHForm";
@@ -32,6 +33,7 @@ export function SupplierRetentionDefaultsSection({
   const [error, setError] = useState<string | null>(null);
   const [newTaxType, setNewTaxType] = useState<"IVA" | "RENTA">("IVA");
   const [newCodeId, setNewCodeId] = useState("");
+  useUnsavedChangesGuard(Boolean(newCodeId));
   const [adding, setAdding] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 

@@ -1,3 +1,4 @@
+import { UnsavedChangesTestBoundary } from "../../../test/UnsavedChangesTestBoundary";
 import { render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router-dom";
 import { I18nProvider } from "../../../i18n/i18n";
@@ -32,7 +33,7 @@ export function renderBpDetail(
   // La ficha solo existe con sesión activa; la protección de cambios no interviene sin ella.
   useAuthStore.setState({ isAuthenticated: true });
   const router = createMemoryRouter(
-    [
+    [{ element: <UnsavedChangesTestBoundary />, children: [
       {
         path: `${BP_CONTEXT_LIST_PATH[context]}/:id`,
         element: (
@@ -43,7 +44,7 @@ export function renderBpDetail(
         ),
       },
       { path: "*", element: <LocationProbe /> },
-    ],
+    ] }],
     {
       initialEntries: [
         ...before,

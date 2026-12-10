@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { ItemCodeConflicts } from "../../../../components/items/ItemCodeConflicts";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, FormProvider, type Resolver } from "react-hook-form";
@@ -138,6 +139,7 @@ export function ItemFormTabs({
     resolver: zodResolver(schema) as unknown as Resolver<CreateItemFormValues>,
     defaultValues: defaultCreateItemValues as CreateItemFormValues,
   });
+  useUnsavedChangesGuard(!disabled && form.formState.isDirty);
 
   // El detalle del ítem llega de forma asíncrona (única fuente: `detail`, ver arriba).
   // En cuanto está disponible, se vuelca al formulario — reemplaza el antiguo patrón de

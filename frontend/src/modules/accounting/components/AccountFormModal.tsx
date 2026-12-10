@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -73,12 +74,14 @@ export function AccountFormModal({ intent, tree, onClose, onSaved }: Props) {
         }
       : emptyCreateAccountForm(),
   });
+  useUnsavedChangesGuard((!isEdit) && createForm.formState.isDirty);
   const editForm = useForm<EditAccountFormValues>({
     resolver: zodResolver(editAccountSchema),
     defaultValues: editing
       ? { name: editing.name, parentAccountId: editing.parentAccountId ?? "", allowsPosting: editing.allowsPosting }
       : { name: "", parentAccountId: "", allowsPosting: true },
   });
+  useUnsavedChangesGuard((isEdit) && editForm.formState.isDirty);
 
   // ZHModal enfoca primero la X del encabezado; este efecto corre después y lleva el foco al
   // primer campo editable del formulario.

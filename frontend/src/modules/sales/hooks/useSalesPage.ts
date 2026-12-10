@@ -1,5 +1,6 @@
 import { collectSalesLineIssues, mapSalesServerLineIssues, focusSalesLineIssue, salesLineCorrectionSummary, type SalesLineIssue } from "../utils/salesLineIssues";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import axios from "axios";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -101,7 +102,7 @@ import {
   type SalesInvoiceSummary,
   VAT_TAX_CODE,
 } from "./useSalesInvoiceCalculation";
-import { toSalesLineInput } from "../utils/salesLinePayload";
+import { salesFormSnapshot, toSalesLineInput } from "../utils/salesLinePayload";
 import {
   basePaymentsForAdditionalMethod,
   computeSalesCollectionStatus,
@@ -462,6 +463,8 @@ export function useSalesPage() {
   const [newCustIsEdit, setNewCustIsEdit] = useState(false);
   const [newCustSaving, setNewCustSaving] = useState(false);
   const [newCustError, setNewCustError] = useState("");
+  useUnsavedChangesGuard(modalNewCustomer && JSON.stringify([newCustId, newCustName, newCustIdType, newCustAddress, newCustEmail, newCustPhone]) !==
+    JSON.stringify(newCustIsEdit && customerProfile ? [customerProfile.taxId, customerProfile.name, customerProfile.identificationType, customerProfile.address ?? "", customerProfile.email ?? "", customerProfile.phone ?? ""] : ["", "", sriIdTypes[0]?.code ?? "05", "", "", ""]));
 
   // ── Payment detail modal state ─────────────────────────────────────
   type DetailRow = {
@@ -601,6 +604,14 @@ export function useSalesPage() {
     [paymentMethods],
   );
   const cashReceivedValue = parseCashReceivedInput(cashReceivedInput);
+  const [navigationBaseline, setNavigationBaseline] = useState(emptySalesInvoiceForm);
+  const cashReceivedChanged = cashReceivedValue !== (editing?.payments.find((p) => isCashMethodId(p.paymentMethodId))?.tenderedAmount ?? null) || (Boolean(cashReceivedInput.trim()) && cashReceivedValue === null);
+  const navigationDefaults = editing && form.formState.defaultValues ? form.formState.defaultValues as SalesInvoiceFormValues : navigationBaseline;
+  const scheduleChanged = scheduleIsManual !== (editing?.isPaymentScheduleManual ?? false) || (scheduleIsManual &&
+    JSON.stringify(confirmedScheduleRows ?? []) !== JSON.stringify(editing?.paymentSchedule?.map(s => ({ number: s.installmentNumber, dueDate: s.dueDate, amount: s.amount })) ?? []));
+  useUnsavedChangesGuard(tab === "nuevo" && !readOnly &&
+    (salesFormSnapshot(formWatch) !== salesFormSnapshot(navigationDefaults) || cashReceivedChanged || scheduleChanged ||
+      (!editing && selectedWarehouseId !== (myCashSession?.defaultWarehouseId ?? tenantDefaults?.defaultWarehouseId ?? ""))));
   // Sin importes vigentes el total es desconocido: el cobro queda en "noTotal" (no muestra montos).
   const collection = computeSalesCollectionStatus({
     total: summary.total ?? 0,
@@ -872,6 +883,9 @@ export function useSalesPage() {
           setCustomerProfile(profile);
         }
       }
+      setNavigationBaseline({ ...emptySalesInvoiceForm(),
+        customerId: getValues("customerId"), paymentTermId: getValues("paymentTermId"),
+        docTypeCode: getValues("docTypeCode"), sriPaymentMethodCode: getValues("sriPaymentMethodCode") });
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1364,7 +1378,10 @@ export function useSalesPage() {
         setCustomerProfile(profile);
       }
     }
-  }, [reset, tenantDefaults, myCashSession, setValue, loadCustomerProfile]);
+    setNavigationBaseline({ ...emptySalesInvoiceForm(),
+      customerId: getValues("customerId"), paymentTermId: getValues("paymentTermId"),
+      docTypeCode: getValues("docTypeCode"), sriPaymentMethodCode: getValues("sriPaymentMethodCode") });
+  }, [reset, tenantDefaults, myCashSession, setValue, loadCustomerProfile, getValues]);
 
   // "Limpiar Todo": solo pide confirmación si hay algo que perder (cliente y/o líneas
   // cargadas) — evita fricción cuando el formulario ya está vacío.

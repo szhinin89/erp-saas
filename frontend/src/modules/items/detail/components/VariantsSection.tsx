@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { useCallback, useEffect, useState } from "react";
 import { ItemCodeConflicts } from "../../../../components/items/ItemCodeConflicts";
 import { useForm } from "react-hook-form";
@@ -69,6 +70,7 @@ export function VariantsSection({
   const [bcCode, setBcCode] = useState("");
   const [bcType, setBcType] = useState("");
   const [bcSaving, setBcSaving] = useState(false);
+  useUnsavedChangesGuard(!disabled && Boolean(bcVariantId && bcCode));
 
   const loadBarcodeTypes = useCallback(async () => {
     try {
@@ -124,6 +126,7 @@ export function VariantsSection({
     resolver: zodResolver(variantSchema),
     defaultValues: { skuOverride: null, sortOrder: 0, attributes: [] },
   });
+  useUnsavedChangesGuard((modalOpen) && form.formState.isDirty);
 
   const openModal = () => {
     form.reset({

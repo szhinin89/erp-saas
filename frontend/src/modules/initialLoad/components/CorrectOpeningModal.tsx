@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -53,11 +54,12 @@ export function CorrectOpeningModal({
     handleSubmit,
     reset,
     setError,
-    formState: { errors, isSubmitting },
+    formState: { isDirty: navigationDirty, errors, isSubmitting },
   } = useForm<CorrectOpeningFormValues>({
     resolver: zodResolver(correctOpeningSchema),
     defaultValues: { reason: "" },
   });
+  useUnsavedChangesGuard((open) && navigationDirty);
 
   useEffect(() => {
     if (open) {

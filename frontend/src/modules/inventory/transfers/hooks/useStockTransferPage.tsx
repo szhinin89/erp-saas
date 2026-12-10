@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { useCallback, useEffect, useState } from "react";
 import { warehouseService } from "../../warehouses/api/warehouseService";
 import type { WarehouseDto } from "../../warehouses/api/warehouseService";
@@ -102,6 +103,7 @@ export function useStockTransferPage() {
     sourceWarehouseId === targetWarehouseId;
 
   const totalUnits = lines.reduce((sum, l) => sum + (l.quantity || 0), 0);
+  useUnsavedChangesGuard(transfer === null && Boolean(sourceWarehouseId || targetWarehouseId || reason || notes || lines.length));
   const isDraft = transfer !== null && transfer.status === "Draft";
   const isConfirmed = transfer !== null && transfer.status === "Confirmed";
   const formLocked = transfer !== null; // ya se creó — backend no soporta editar un Draft

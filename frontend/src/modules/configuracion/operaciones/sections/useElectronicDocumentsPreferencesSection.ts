@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -36,6 +37,7 @@ export function useElectronicDocumentsPreferencesSection() {
     resolver: zodResolver(electronicDocumentsPreferencesSchema),
     defaultValues: { emailOnAuthorization: true, emissionEnabled: false },
   });
+  useUnsavedChangesGuard(form.formState.isDirty);
 
   const {
     handleSubmit,

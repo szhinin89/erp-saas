@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -85,11 +86,12 @@ export function useCashRegistersPage() {
     watch,
     setValue,
     setError: setFieldError,
-    formState: { errors },
+    formState: { isDirty: navigationDirty, errors },
   } = useForm<CashRegistersPageFormValues>({
     resolver: zodResolver(cashRegistersPageSchema),
     defaultValues: emptyCashRegistersPageForm(),
   });
+  useUnsavedChangesGuard((panelOpen) && navigationDirty);
 
   const watchedBranchId = watch("branchId");
 

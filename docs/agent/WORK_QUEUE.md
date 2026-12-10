@@ -27,6 +27,12 @@ todos sus requisitos obligatorios; el cierre funcional no acredita su cumplimien
 
 ## A. Aceptaciones y validaciones funcionales
 
+ZH-APP-NAVIGATION-UX-01: **PASS y aceptación final del propietario (2026-12-10)**
+para ambas mejoras; retirada de las actuaciones funcionales abiertas. Cierre y
+responsabilidad del commit manual en
+[STATUS](../../STATUS.md#zh-app-navigation-ux-01--corrección-de-navegación-2026-12-10).
+El alcance funcional V1 permanece congelado.
+
 - IAM-V1-F2 (IMPLEMENTADO, pendiente solo la aceptación del propietario; autorizado 2026-11-10; CI #1144
   SUCCESS valida su contenido; IAM-V1-F3 ya CLOSED con CI #1146 SUCCESS y aceptación del propietario
   2026-11-11, evidencia en [STATUS](../../STATUS.md); sin siguiente fase IAM autorizada): administración de Perfiles, Permisos y Usuarios, visibilidad

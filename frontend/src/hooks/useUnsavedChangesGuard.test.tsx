@@ -1,7 +1,8 @@
+import { UnsavedChangesTestBoundary } from "../test/UnsavedChangesTestBoundary";
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
-import { useEffect } from "react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useEffect, useState } from "react";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router-dom";
 import { I18nProvider } from "../i18n/i18n";
 import { ProtectedRoute } from "../components/ProtectedRoute";
@@ -49,14 +50,14 @@ function Probe() {
 
 function mount(unsaved = true) {
   const router = createMemoryRouter(
-    [
+    [{ element: <UnsavedChangesTestBoundary />, children: [
       {
         // Guard real de la app: al perder la sesión navega a /login por el router.
         element: <ProtectedRoute />,
         children: [{ path: "/page", element: <Page unsaved={unsaved} /> }],
       },
       { path: "*", element: <Probe /> },
-    ],
+    ] }],
     { initialEntries: ["/page"] },
   );
   const view = render(
@@ -80,6 +81,47 @@ beforeEach(() => {
   vi.mocked(message.confirm).mockResolvedValue(true);
 });
 afterEach(() => cleanup());
+
+describe("registro compartido del shell", () => {
+  it("varios formularios: retirar uno no desprotege al restante; limpiar permite salir sin aviso", async () => {
+    function SecondForm() { useUnsavedChangesGuard(true); return <p>Segundo</p>; }
+    function Forms() {
+      const [first, setFirst] = useState(true);
+      const [second, setSecond] = useState(true);
+      useUnsavedChangesGuard(first);
+      return <><button onClick={() => setFirst(false)}>Guardar primero</button><button onClick={() => setSecond(false)}>Cerrar segundo</button>{second && <SecondForm />}</>;
+    }
+    const router = createMemoryRouter([{ element: <UnsavedChangesTestBoundary />, children: [
+      { path: "/page", element: <Forms /> }, { path: "*", element: <Probe /> },
+    ] }], { initialEntries: ["/page"] });
+    render(<I18nProvider><RouterProvider router={router} /></I18nProvider>);
+    fireEvent.click(screen.getByText("Guardar primero"));
+    vi.mocked(message.confirm).mockResolvedValueOnce(false);
+    await go(router, "/otra");
+    await waitFor(() => expect(message.confirm).toHaveBeenCalledTimes(1));
+    expect(screen.getByText("Segundo")).toBeTruthy();
+    fireEvent.click(screen.getByText("Cerrar segundo"));
+    await go(router, "/otra");
+    await waitFor(() => expect(screen.getByTestId("path").textContent).toBe("/otra"));
+    expect(message.confirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("un guardado confirmado por servidor libera solo su registro antes de navegar", async () => {
+    let saved = () => {};
+    function Form() {
+      const markSaved = useUnsavedChangesGuard(true);
+      useEffect(() => { saved = markSaved; }, [markSaved]);
+      return <p>Guardando</p>;
+    }
+    const router = createMemoryRouter([{ element: <UnsavedChangesTestBoundary />, children: [
+      { path: "/page", element: <Form /> }, { path: "*", element: <Probe /> },
+    ] }], { initialEntries: ["/page"] });
+    render(<I18nProvider><RouterProvider router={router} /></I18nProvider>);
+    await act(async () => { saved(); await router.navigate("/otra"); });
+    await waitFor(() => expect(screen.getByTestId("path").textContent).toBe("/otra"));
+    expect(message.confirm).not.toHaveBeenCalled();
+  });
+});
 
 describe("acciones voluntarias (cambio de empresa, cerrar sesión)", () => {
   it("sin cambios pendientes no se pregunta y la acción procede", async () => {

@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useItemCodeConflicts } from "../../../components/items/useItemCodeConflicts";
 import type { ItemCodeCandidate } from "../../items/facades/itemLookupFacade";
@@ -82,6 +83,7 @@ export function ResolvePendingProductsModal({
     resolver: zodResolver(pendingProductsFormSchema),
     defaultValues: { rows: [] },
   });
+  useUnsavedChangesGuard((open) && form.formState.isDirty);
   const [rowErrors, setRowErrors] = useState<Map<string, string[]>>(new Map());
   const [generalErrors, setGeneralErrors] = useState<string[]>([]);
   const [levelsByItem, setLevelsByItem] = useState<LevelsByItem>({});

@@ -1,4 +1,5 @@
-﻿import { useMemo, useState } from "react";
+import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
+import { useMemo, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { NoAccessPage, Badge } from "../../../../components/PageShell";
@@ -61,11 +62,12 @@ export function CarriersPage() {
     reset,
     setValue,
     control,
-    formState: { errors },
+    formState: { isDirty: navigationDirty, errors },
   } = useForm<CarrierFormValues>({
     resolver: zodResolver(carrierSchema),
     defaultValues: defaultCarrierValues,
   });
+  useUnsavedChangesGuard((modalOpen) && navigationDirty);
 
   /* ── Derived ── */
   const filtered = useMemo(() => {

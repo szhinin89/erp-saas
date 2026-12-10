@@ -20,6 +20,7 @@ export type NavigationIconKey =
 
 function iconPath(name: string) {
   const key = name.toLowerCase();
+  if (key === "external") return <path d="M14 3h7v7m0-7L10 14M10 3H3v18h18v-7" />;
   if (key === "close") return <path d="M6 6l12 12M18 6 6 18" />;
   if (key === "chevron") return <path d="m9 6 6 6-6 6" />;
   if (key === "search") return <><circle cx="11" cy="11" r="6" /><path d="m16 16 4 4" /></>;

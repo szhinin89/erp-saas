@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useState } from "react";
 import type {
   CardDetailInput,
@@ -60,6 +61,7 @@ export function PaymentDetailModal({
 }: Props) {
   const [rows, setRows] = useState<DetailRow[]>(initialRows);
   const [nextKey, setNextKey] = useState(initialKey);
+  useUnsavedChangesGuard(open && JSON.stringify(rows) !== JSON.stringify(initialRows));
   // Presentación de textos compuestos (subtítulo/mensaje): semántica declarada (04E).
   const moneyDecimals = usePrecisionDecimals("money");
 

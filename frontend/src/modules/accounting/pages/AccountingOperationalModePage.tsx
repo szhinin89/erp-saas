@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -49,6 +50,7 @@ export function AccountingOperationalModePage() {
     resolver: zodResolver(operationalModeSchema),
     defaultValues: { mode: "Enabled", effectiveFrom: "", reason: "" },
   });
+  useUnsavedChangesGuard(form.formState.isDirty);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -79,6 +81,7 @@ export function AccountingOperationalModePage() {
         reason: values.reason ? values.reason : null,
       });
       setPolicy(dto);
+      form.reset(values);
       message.success(t("accounting.continuity.mode.saved"));
     } catch (err: unknown) {
       const applied = applyServerErrors(err, form.setError, (msg) => setSaveError(msg));

@@ -1,3 +1,4 @@
+import { UnsavedChangesTestBoundary } from "../../../test/UnsavedChangesTestBoundary";
 // @vitest-environment jsdom
 /** EMP-E7 (T-14) — catálogos: Lista → Editor por pestaña, versiones, conflictos, permisos y guard. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -45,7 +46,7 @@ const lastList = () =>
   vi.mocked(apiGet).mock.calls.filter(([, c]) => c?.params).at(-1);
 
 function renderPage() {
-  const router = createMemoryRouter([{ path: "/", element: <EmployeeCatalogsPage /> }]);
+  const router = createMemoryRouter([{ element: <UnsavedChangesTestBoundary />, children: [{ path: "/", element: <EmployeeCatalogsPage /> }] }]);
   render(
     <I18nProvider>
       <RouterProvider router={router} />

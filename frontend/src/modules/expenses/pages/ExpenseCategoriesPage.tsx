@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NoAccessPage, PageShell } from "../../../components/PageShell";
 import { ZHCard } from "../../../components/zh/ZHCard";
@@ -153,12 +154,15 @@ export function ExpenseCategoriesPage() {
       ?.focus();
   }, [editorMounted]);
 
+  const isDirty = mode !== "idle" && draftLevel !== null && !formsEqual(form, initialForm);
+  useUnsavedChangesGuard(isDirty);
+
   if (!canView) {
     return <NoAccessPage title="Categorías de gastos" />;
   }
 
   const editorOpen = mode !== "idle" && draftLevel !== null;
-  const isDirty = editorOpen && !formsEqual(form, initialForm);
+
 
   const openEditor = (
     opener: HTMLElement,

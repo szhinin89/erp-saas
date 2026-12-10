@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useCallback, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { isAxiosError } from "axios";
@@ -59,6 +60,7 @@ export function useCashBankDepositFlow({ cashSessionId, isSessionOpen, onRecorde
     defaultValues: emptyBankDepositForm(),
     mode: "onBlur",
   });
+  useUnsavedChangesGuard((open) && form.formState.isDirty);
 
   const openModal = useCallback(() => {
     if (!canRecordBankDeposit || !isSessionOpen || !cashSessionId) return;

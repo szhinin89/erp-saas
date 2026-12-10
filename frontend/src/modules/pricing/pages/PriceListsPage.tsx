@@ -1,4 +1,5 @@
-﻿import { useCallback, useEffect, useState } from "react";
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
+import { useCallback, useEffect, useState } from "react";
 import { useI18n } from "../../../i18n/i18n";
 import { usePermissionsUi } from "../../../access/usePermissionsUi";
 import { Link } from "react-router-dom";
@@ -8,14 +9,12 @@ import { ErpPageTemplate } from "../../../templates/ErpPageTemplate";
 import { ZHTabBar } from "../../../components/zh/ZHTabBar";
 import { ZHBtn } from "../../../components/zh/ZHForm";
 import { ZHIconButton } from "../../../components/zh/ZHIconButton";
-import { ZHDataTable, type ZHDataTableColumn } from "../../../components/zh/ZHDataTable";
+import {
+  ZHDataTable, type ZHDataTableColumn
+} from "../../../components/zh/ZHDataTable";
 import { ZhDecimalInput } from "../../../components/zh/inputs/ZhDecimalInput";
 import { ZhCurrencyInput } from "../../../components/zh/inputs/ZhCurrencyInput";
-import {
-  ZhSelect,
-  ZhTextInput,
-  ZhDateInput,
-} from "../../../components/zh/inputs";
+import { ZhSelect, ZhTextInput, ZhDateInput, } from "../../../components/zh/inputs";
 import { parseDecimal } from "../../../lib/sanitizers";
 import { usePrecisionDecimals } from "../../../hooks/usePrecisionPolicy";
 import type {
@@ -62,6 +61,7 @@ export function PriceListsPage() {
   const [fUntil, setFUntil] = useState("");
   const [fRuleType, setFRuleType] = useState("");
   const [fRuleValue, setFRuleValue] = useState("");
+  useUnsavedChangesGuard(tab === "nuevo" && ((!editing && Boolean(fCode)) || fName !== (editing?.name ?? "") || fCurrency !== (editing?.currencyCode ?? "USD") || fFrom !== (editing?.validFrom ?? "") || fUntil !== (editing?.validUntil ?? "") || fRuleType !== (editing?.ruleType ?? "") || fRuleValue !== (editing?.ruleValue != null ? String(editing.ruleValue) : "")));
 
   const fetchItems = useCallback(async () => {
     setLoading(true);

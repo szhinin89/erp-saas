@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { useCallback, useEffect, useMemo, useRef, useState, type BaseSyntheticEvent } from "react";
 import { useForm, type Path, type UseFormSetError } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -38,6 +39,7 @@ export function useSalesOrderForm(orderId: string | null, onSaved: (order: Sales
       zodResolver(buildSalesOrderSchema(t))(values, context, options),
     defaultValues: emptySalesOrderValues(),
   });
+  const markNavigationSaved = useUnsavedChangesGuard(form.formState.isDirty);
   const { reset, setValue, getValues, setError, handleSubmit } = form;
 
   const [order, setOrder] = useState<SalesOrderDto | null>(null);
@@ -221,6 +223,8 @@ export function useSalesOrderForm(orderId: string | null, onSaved: (order: Sales
           });
       clientRequest.complete();
       message.success(t(order ? "sales.orders.form.updated" : "sales.orders.form.created"));
+      reset(values);
+      markNavigationSaved();
       onSaved(saved);
     } catch (err: unknown) {
       const unmatched: string[] = [];

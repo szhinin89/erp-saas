@@ -1,4 +1,5 @@
 import { usePurchaseProductSearch } from "./usePurchaseProductSearch";
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { restoreXmlAllocation, replaceBreakdownRows } from "../utils/purchaseXmlBreakdown";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm, type FieldPath } from "react-hook-form";
@@ -364,6 +365,8 @@ export function usePurchasesPage() {
     isDraft &&
     tab === "nuevo" &&
     (hasUnsavedChanges || (!editing && lines.length > 0));
+  useUnsavedChangesGuard(hasUnsavedWork || (isDraft && tab === "nuevo" && !editing &&
+    (form.formState.isDirty || ptManual || retentionIntent.appliesRetention)));
   const requestLeave = useCallback(
     (action: () => void) => {
       if (hasUnsavedWork) setPendingLeave(() => action);
@@ -377,12 +380,6 @@ export function usePurchasesPage() {
     action?.();
   }, [pendingLeave]);
   const cancelLeave = useCallback(() => setPendingLeave(null), []);
-  useEffect(() => {
-    if (!hasUnsavedWork) return;
-    const onBeforeUnload = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [hasUnsavedWork]);
   // Acciones que operan sobre la versión GUARDADA y recargan el borrador: con cambios locales sin
   // guardar, esos cambios se perderían.
   const blockIfUnsaved = useCallback(() => {

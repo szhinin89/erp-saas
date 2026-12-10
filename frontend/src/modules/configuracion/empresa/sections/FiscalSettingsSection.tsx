@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -79,6 +80,7 @@ export function FiscalSettingsSection() {
     resolver: zodResolver(companyFiscalSchema),
     defaultValues: defaultCompanyFiscalValues,
   });
+  useUnsavedChangesGuard(isDirty);
 
   const toFormValues = (
     profile: NonNullable<typeof profileState.data>,
@@ -160,6 +162,7 @@ export function FiscalSettingsSection() {
     resolver: zodResolver(consumerFinalMaxAmountSchema),
     defaultValues: { consumerFinalMaxAmount: 0 },
   });
+  useUnsavedChangesGuard(policyDirty);
 
   useEffect(() => {
     const policy = policyState.data;

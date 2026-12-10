@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { LauncherFavoritesSection } from "./launcher/LauncherFavoritesSection";
 import { LauncherModuleGroup } from "./launcher/LauncherModuleGroup";
 import { LauncherIcon } from "./launcher/LauncherIcon";
@@ -57,6 +57,7 @@ export function ZHAppLauncher({
     [navigationGroups],
   );
   const location = useLocation();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [expandedModuleId, setExpandedModuleId] = useState<string | null>(
     null,
@@ -138,7 +139,12 @@ export function ZHAppLauncher({
 
   const closePanel = () => {
     setOpen(false);
-    triggerRef.current?.focus();
+    triggerRef.current?.focus({ preventScroll: true });
+  };
+
+  const handleNavigate = (to: string) => {
+    closePanel();
+    navigate(to);
   };
 
   const toggleModule = (moduleId: string) => {
@@ -209,7 +215,7 @@ export function ZHAppLauncher({
                 <LauncherFavoritesSection
                   favorites={favorites}
                   currentPath={location.pathname}
-                  onNavigate={closePanel}
+                  onNavigate={handleNavigate}
                   isFavorite={isFavorite}
                   toggleFavorite={toggleFavorite}
                   t={t}
@@ -222,7 +228,7 @@ export function ZHAppLauncher({
                         key={g.id}
                         group={g}
                         currentPath={location.pathname}
-                        onNavigate={closePanel}
+                        onNavigate={handleNavigate}
                         isFavorite={isFavorite}
                         toggleFavorite={toggleFavorite}
                         t={t}

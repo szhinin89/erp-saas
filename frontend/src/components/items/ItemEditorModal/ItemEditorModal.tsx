@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useEffect } from "react";
 import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -90,6 +91,7 @@ export function ItemEditorModal({
     resolver: zodResolver(buildItemEditorSchema(mode)),
     defaultValues: buildDefaults(initialData, null),
   });
+  useUnsavedChangesGuard(open && form.formState.isDirty);
 
   useEffect(() => {
     if (!open) return;

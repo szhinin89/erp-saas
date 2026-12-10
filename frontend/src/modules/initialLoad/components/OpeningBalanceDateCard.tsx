@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -38,6 +39,7 @@ export function OpeningBalanceDateCard() {
     resolver: zodResolver(openingBalanceDateSchema),
     defaultValues: { openingBalanceDate: "" },
   });
+  useUnsavedChangesGuard(isDirty);
 
   useEffect(() => {
     let cancelled = false;

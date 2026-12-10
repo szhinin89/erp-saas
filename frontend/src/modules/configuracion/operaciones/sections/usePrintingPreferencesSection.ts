@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -35,6 +36,7 @@ export function usePrintingPreferencesSection() {
     resolver: zodResolver(printingPreferencesSchema),
     defaultValues: { salesReceiptMode: "AskBeforePrint", salesReceiptCopies: 1 },
   });
+  useUnsavedChangesGuard(form.formState.isDirty);
 
   const {
     register,

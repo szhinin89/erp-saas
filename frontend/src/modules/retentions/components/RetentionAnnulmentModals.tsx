@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -33,11 +34,12 @@ export function SubmitAnnulmentModal({ open, annulment, onClose, onDone }: Modal
   const [saving, setSaving] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const submittingRef = useRef(false);
-  const { register, handleSubmit, reset, setError, formState: { errors } } =
+  const { register, handleSubmit, reset, setError, formState: { isDirty: navigationDirty, errors } } =
     useForm<SubmitAnnulmentFormValues>({
       resolver: zodResolver(submitAnnulmentSchema),
       defaultValues: { submittedOn: todayIso(), reference: "", notes: "" },
     });
+  useUnsavedChangesGuard((open) && navigationDirty);
 
   useEffect(() => {
     if (open) {
@@ -104,11 +106,12 @@ export function AbandonAnnulmentModal({ open, annulment, onClose, onDone }: Moda
   const [saving, setSaving] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const submittingRef = useRef(false);
-  const { register, handleSubmit, reset, setError, formState: { errors } } =
+  const { register, handleSubmit, reset, setError, formState: { isDirty: navigationDirty2, errors } } =
     useForm<AbandonAnnulmentFormValues>({
       resolver: zodResolver(abandonAnnulmentSchema),
       defaultValues: { reason: "" },
     });
+  useUnsavedChangesGuard((open) && navigationDirty2);
 
   useEffect(() => {
     if (open) {

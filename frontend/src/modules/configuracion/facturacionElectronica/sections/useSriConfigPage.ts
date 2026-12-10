@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -74,6 +75,7 @@ export function useSriConfigPage() {
       wsdlUrl: SRI_WSDL_DEFAULTS.pruebas,
     },
   });
+  useUnsavedChangesGuard(form.formState.isDirty);
 
   const {
     handleSubmit,

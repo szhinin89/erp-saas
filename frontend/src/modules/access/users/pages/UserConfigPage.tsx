@@ -1,3 +1,4 @@
+import { releaseDiscardApproval, useDiscardConfirmation, useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -97,6 +98,8 @@ export function UserConfigPage() {
     resolver: zodResolver(userConfigSchema),
     defaultValues: EMPTY_FORM_VALUES,
   });
+  const markNavigationSaved = useUnsavedChangesGuard(isDirty);
+  const confirmDiscard = useDiscardConfirmation();
   const stage = watch("stage");
 
   const activeTabId = parseTab(searchParams.get("tab"));
@@ -184,19 +187,10 @@ export function UserConfigPage() {
   }, [mode, userId, reset]);
 
   const handleCancel = () => {
-    if (!isDirty) {
-      navigate(returnTo);
-      return;
-    }
+    if (!isDirty) { navigate(returnTo); return; }
     void (async () => {
-      const confirmed = await message.confirm({
-        title: t("users.config.confirmDiscardTitle", "¿Descartar cambios?"),
-        message: t("common.unsavedChanges", "Tienes cambios sin guardar."),
-        variant: "warning",
-        confirmLabel: t("common.discard", "Descartar"),
-        cancelLabel: t("common.cancel"),
-      });
-      if (confirmed) navigate(returnTo);
+      if (!(await confirmDiscard())) return;
+      try { navigate(returnTo); } finally { releaseDiscardApproval(); }
     })();
   };
 
@@ -388,6 +382,8 @@ export function UserConfigPage() {
     message.success(
       t("users.config.saveSuccess", "Usuario configurado correctamente."),
     );
+    markNavigationSaved();
+    markNavigationSaved();
     navigate(returnTo);
   });
 

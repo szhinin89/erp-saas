@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -53,6 +54,7 @@ export function CorrectSupplierMatchModal({
     resolver: zodResolver(correctMatchSchema),
     defaultValues: { itemId: "", itemLabel: "", packagingLevelId: "" },
   });
+  useUnsavedChangesGuard((open) && form.formState.isDirty);
   const [levels, setLevels] = useState<ItemPackagingLevelDto[]>([]);
   const [serverError, setServerError] = useState<string | null>(null);
   const itemLabel = useWatch({ control: form.control, name: "itemLabel" });

@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -50,11 +51,12 @@ export function AssignTemporaryPasswordModal({
     handleSubmit,
     reset,
     setError,
-    formState: { errors },
+    formState: { isDirty: navigationDirty, errors },
   } = useForm<AssignTemporaryPasswordFormValues>({
     resolver: zodResolver(assignTemporaryPasswordSchema),
     defaultValues: { temporaryPassword: "", confirmPassword: "" },
   });
+  useUnsavedChangesGuard((open) && navigationDirty);
 
   const handleClose = () => {
     if (saving) return;

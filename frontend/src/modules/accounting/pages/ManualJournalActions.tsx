@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
@@ -30,9 +31,10 @@ export function ManualJournalActions({ entry, onChanged, children }: { entry: Jo
   const [error, setError] = useState<string | null>(null);
   const [attempts, setAttempts] = useState(entry.manual?.attempts ?? []);
   const [mode, setMode] = useState<"discard" | "reverse" | null>(null);
-  const { register, handleSubmit, reset, formState: { errors } } = useForm({
+  const { register, handleSubmit, reset, formState: { isDirty: navigationDirty, errors } } = useForm({
     resolver: zodResolver(manualJournalReasonSchema), defaultValues: { reason: "", effectiveDate: todayIso() },
   });
+  useUnsavedChangesGuard(Boolean(mode) && navigationDirty);
   if (!entry.manual) return <>{children}</>;
   const manual = entry.manual;
   const draft = entry.status === "Draft";

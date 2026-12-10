@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useEffect, useState } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -51,6 +52,7 @@ export function PurchaseCreditNoteDetailPage() {
     resolver: zodResolver(purchaseCreditNoteDraftSchema),
     defaultValues: { creditNoteNumber: "", accessKey: "", authorizationNumber: "", authorizationDate: "", issueDate: "", reason: "", lines: [] },
   });
+  useUnsavedChangesGuard(draftForm.formState.isDirty);
   const { fields, append, remove } = useFieldArray({
     control: draftForm.control,
     name: "lines",
@@ -60,6 +62,7 @@ export function PurchaseCreditNoteDetailPage() {
     resolver: zodResolver(cancelPurchaseCreditNoteSchema),
     defaultValues: { reason: "" },
   });
+  useUnsavedChangesGuard(cancelForm.formState.isDirty);
 
   useEffect(() => {
     if (!id) return;

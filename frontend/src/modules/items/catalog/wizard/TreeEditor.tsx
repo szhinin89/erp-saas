@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -5,12 +6,7 @@ import { z } from "zod";
 import { ErpPageTemplate } from "../../../../templates/ErpPageTemplate";
 import { LoadingState, EmptyState } from "../../../../components/PageShell";
 import { ZHPageNotice } from "../../../../components/zh/ZHPageNotice";
-import {
-  ZHField,
-  ZHGrid,
-  ZHFormActions,
-  ZHBtn,
-} from "../../../../components/zh/ZHForm";
+import { ZHField, ZHGrid, ZHFormActions, ZHBtn, } from "../../../../components/zh/ZHForm";
 import { ZhNumberInput, ZhTextInput } from "../../../../components/zh/inputs";
 import { Badge } from "../../../../components/PageShell";
 import { ZHModal } from "../../../../components/zh/ZHModal";
@@ -96,6 +92,7 @@ export function TreeEditorPage() {
       sortOrder: 0,
     },
   });
+  useUnsavedChangesGuard((Boolean(modal)) && form.formState.isDirty);
 
   const loadTree = useCallback(async () => {
     setError("");

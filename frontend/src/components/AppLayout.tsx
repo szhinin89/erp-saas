@@ -19,10 +19,12 @@ import { useAuthStore } from "../store/authStore";
 import {
   releaseDiscardApproval,
   useDiscardConfirmation,
+  useUnsavedChangesNavigationGuard,
 } from "../hooks/useUnsavedChangesGuard";
 import "./AppLayout.css";
 
 export function AppLayout() {
+  useUnsavedChangesNavigationGuard();
   const navigate = useNavigate();
   const confirmDiscard = useDiscardConfirmation();
 

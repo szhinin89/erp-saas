@@ -38,7 +38,6 @@ export function LauncherMenuItem({
       {item.to ? (
         <a
           href={item.to}
-          target="_blank"
           rel="noopener noreferrer"
           className="zh-launcher__itemLink"
           title={item.description}
@@ -46,7 +45,11 @@ export function LauncherMenuItem({
             item.description ? `${item.label}: ${item.description}` : item.label
           }
           aria-current={current ? "page" : undefined}
-          onClick={() => onNavigate(item.to!)}
+          onClick={(event) => {
+            if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            onNavigate(item.to!);
+          }}
         >
           <LauncherIcon name="document" className="zh-launcher__itemIcon" />
           <span className="zh-launcher__itemContent">
@@ -64,6 +67,18 @@ export function LauncherMenuItem({
           </span>
         </span>
       )}
+      {item.to ? (
+        <a
+          href={item.to}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="zh-launcher__externalLink"
+          aria-label={`${item.label}: ${t("app.layout.openInNewTab")}`}
+          title={t("app.layout.openInNewTab")}
+        >
+          <LauncherIcon name="external" />
+        </a>
+      ) : null}
       <FavoriteButton
         item={item}
         isFavorite={isFavorite}

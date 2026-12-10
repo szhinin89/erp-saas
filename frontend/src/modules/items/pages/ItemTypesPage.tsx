@@ -1,4 +1,5 @@
-﻿import { Badge } from "../../../components/PageShell";
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
+import { Badge } from "../../../components/PageShell";
 import {  useCallback, useEffect, useRef, useState } from "react";
 import {  useI18n } from "../../../i18n/i18n";
 import {  usePermissionsUi } from "../../../access/usePermissionsUi";
@@ -32,6 +33,7 @@ export function ItemTypesPage() {
   const [fSortOrder, setFSortOrder] = useState(0);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  useUnsavedChangesGuard(activeTab === "editor" && (fCode !== (editing?.code ?? "") || fName !== (editing?.name ?? "") || fSortOrder !== (editing?.sortOrder ?? 0)));
 
   const fetchItems = useCallback(async () => {
     setLoading(true);

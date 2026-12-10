@@ -56,9 +56,10 @@ describe("POS — layout de viewport fijo", () => {
     expect(block(invoiceCss, ".sf-layout")).toMatch(/overflow:\s*hidden/);
   });
 
-  it("el shell expone el opt-in .shell-fill-viewport sin afectar a otras páginas", () => {
-    expect(shellCss).toContain(".shell-content-frame--tenant:has(.shell-fill-viewport)");
-    expect(block(shellCss, ".shell-content-frame--tenant")).toMatch(/min-height:\s*100vh/);
+  it("el shell limita el tenant al viewport y mantiene el scroll propio del POS", () => {
+    expect(block(shellCss, ".shell-content-frame--tenant")).toMatch(/height:\s*100dvh/);
+    expect(block(shellCss, ".shell-content-frame--tenant")).toMatch(/min-height:\s*0/);
+    expect(block(shellCss, ".shell-content-frame__scroll:has(> .shell-content-frame__inner > .shell-fill-viewport)")).toMatch(/overflow:\s*hidden/);
   });
 });
 

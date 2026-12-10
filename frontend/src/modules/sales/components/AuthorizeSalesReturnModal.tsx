@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import Decimal from "decimal.js";
 import { receivableLookupFacade } from "../../finance/facades/receivableLookupFacade";
 import { useEffect, useRef, useState } from "react";
@@ -73,11 +74,12 @@ export function AuthorizeSalesReturnModal({
     reset,
     setError,
     watch,
-    formState: { errors },
+    formState: { isDirty: navigationDirty, errors },
   } = useForm<AuthorizeSalesReturnFormValues>({
     resolver: zodResolver(buildAuthorizeSalesReturnSchema(grandTotal, moneyDecimals)),
     defaultValues: { refundAllocations: [] },
   });
+  useUnsavedChangesGuard((open) && navigationDirty);
   const { fields, append, remove } = useFieldArray({
     control,
     name: "refundAllocations",

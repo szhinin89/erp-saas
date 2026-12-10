@@ -9,7 +9,8 @@ import { useAuthStore } from "../store/authStore";
  *
  * - **Fuente única:** cada pantalla declara sus cambios con `useUnsavedChangesGuard(hasUnsaved)`; el
  *   registro de este módulo es lo que consultan el bloqueador, `beforeunload` y las acciones voluntarias.
- * - **Navegación del router:** `useBlocker` (router de datos de App.tsx) con `message.confirm`. Cambiar solo
+ * - **Navegación del router:** un `useUnsavedChangesNavigationGuard` en AppLayout monta `useBlocker`
+ *   (router de datos de App.tsx) con `message.confirm`. Cambiar solo
  *   la query (`?tab=`) no cambia de ruta y nunca bloquea.
  * - **Acciones voluntarias que alteran sesión/empresa** (cambio de empresa, cerrar sesión, volver al
  *   contexto global): consultan antes de ejecutar con `useDiscardConfirmation`. Al confirmar queda una
@@ -67,8 +68,7 @@ export function useDiscardConfirmation(): () => Promise<boolean> {
   }, [t]);
 }
 
-export function useUnsavedChangesGuard(hasUnsaved: boolean): void {
-  const { t } = useI18n();
+export function useUnsavedChangesGuard(hasUnsaved: boolean): () => void {
   const id = useRef(Symbol("unsaved-changes"));
 
   useEffect(() => {
@@ -79,6 +79,25 @@ export function useUnsavedChangesGuard(hasUnsaved: boolean): void {
       if (!hasPending()) discardApproved = false;
     };
   }, [hasUnsaved]);
+
+  useEffect(() => {
+    if (!hasUnsaved) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (guardActive()) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [hasUnsaved]);
+  // Solo tras persistencia exitosa, antes de una navegación inmediata del mismo handler.
+  return useCallback(() => {
+    pending.delete(id.current);
+    if (!hasPending()) discardApproved = false;
+  }, []);
+}
+
+/** Un solo bloqueador por shell; los formularios registran su estado con el hook oficial. */
+export function useUnsavedChangesNavigationGuard(): void {
+  const { t } = useI18n();
 
   const blocker = useBlocker(
     useCallback(
@@ -93,6 +112,8 @@ export function useUnsavedChangesGuard(hasUnsaved: boolean): void {
     ),
   );
   const alive = useRef(true);
+  const currentBlocker = useRef(blocker);
+  useEffect(() => { currentBlocker.current = blocker; }, [blocker]);
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -114,18 +135,11 @@ export function useUnsavedChangesGuard(hasUnsaved: boolean): void {
       return;
     }
     void askDiscard(t).then((confirmed) => {
-      if (!alive.current) return;
-      if (confirmed) blocker.proceed();
-      else blocker.reset();
+      const current = currentBlocker.current;
+      if (!alive.current || current.state !== "blocked") return;
+      if (confirmed) current.proceed();
+      else current.reset();
     });
   }, [blocker, t]);
 
-  useEffect(() => {
-    if (!hasUnsaved) return;
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (guardActive()) e.preventDefault();
-    };
-    window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [hasUnsaved]);
 }

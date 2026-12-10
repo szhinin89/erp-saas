@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -45,10 +46,12 @@ export function BanksPage() {
     resolver: zodResolver(createBankSchema),
     defaultValues: emptyCreateBankForm(),
   });
+  useUnsavedChangesGuard((mode === 'create') && createForm.formState.isDirty);
   const editForm = useForm<EditBankFormValues>({
     resolver: zodResolver(editBankSchema),
     defaultValues: { name: "", shortName: "" },
   });
+  useUnsavedChangesGuard((mode === 'edit') && editForm.formState.isDirty);
 
   const fetchBanks = useCallback(async () => {
     setLoading(true);

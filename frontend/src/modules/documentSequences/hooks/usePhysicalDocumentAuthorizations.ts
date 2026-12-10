@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { useForm } from "react-hook-form";
@@ -46,11 +47,12 @@ export function usePhysicalDocumentAuthorizations() {
     handleSubmit,
     reset,
     setError: setFieldError,
-    formState: { errors },
+    formState: { isDirty: navigationDirty, errors },
   } = useForm<PhysicalDocumentAuthorizationFormValues>({
     resolver: zodResolver(physicalDocumentAuthorizationSchema),
     defaultValues: emptyPhysicalDocumentAuthorizationForm(),
   });
+  useUnsavedChangesGuard(navigationDirty);
 
   const fetchAll = useCallback(async () => {
     setError("");

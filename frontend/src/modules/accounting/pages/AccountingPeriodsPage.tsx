@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
@@ -125,6 +126,7 @@ export function AccountingPeriodsPage() {
   const form = useForm<AccountingPeriodFormValues>({
     resolver: zodResolver(accountingPeriodSchema),
   });
+  useUnsavedChangesGuard((createOpen) && form.formState.isDirty);
 
   const load = useCallback(async () => {
     setLoading(true);

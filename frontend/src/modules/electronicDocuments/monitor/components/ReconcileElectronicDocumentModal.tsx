@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -48,11 +49,12 @@ export function ReconcileElectronicDocumentModal({
     register,
     handleSubmit,
     setError: setFieldError,
-    formState: { errors },
+    formState: { isDirty: navigationDirty, errors },
   } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { reference: "", observation: "" },
   });
+  useUnsavedChangesGuard(navigationDirty);
 
   const submit = handleSubmit(async (values) => {
     if (submitting.current) return;

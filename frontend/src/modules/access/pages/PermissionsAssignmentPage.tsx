@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useI18n } from "../../../i18n/i18n";
@@ -70,6 +71,7 @@ export function PermissionsAssignmentPage() {
   const [savedPermState, setSavedPermState] = useState<Record<string, boolean>>({});
   const [permLoading, setPermLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  useUnsavedChangesGuard(!permLoading && Object.keys(permState).some(code => Boolean(permState[code]) !== Boolean(savedPermState[code])));
   const [saveError, setSaveError] = useState("");
   const [rejectedPerms, setRejectedPerms] = useState<
     { permissionKey: string; reason: string }[]

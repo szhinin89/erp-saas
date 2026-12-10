@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   useForm,
@@ -102,6 +103,7 @@ export function useCatalogCrud<
     resolver: zodResolver(schema),
     defaultValues: emptyForm() as DefaultValues<TForm>,
   });
+  useUnsavedChangesGuard((modalOpen) && form.formState.isDirty);
 
   const {
     register,

@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -63,7 +64,7 @@ export function RegisterCollectionModal({
     handleSubmit,
     reset,
     setError,
-    formState: { errors },
+    formState: { isDirty: navigationDirty, errors },
   } = useForm<RegisterCollectionFormValues>({
     resolver: zodResolver(buildRegisterCollectionSchema(maxAmount, moneyDecimals)),
     defaultValues: {
@@ -74,6 +75,7 @@ export function RegisterCollectionModal({
       reference: "",
     },
   });
+  useUnsavedChangesGuard((open) && navigationDirty);
 
   useEffect(() => {
     if (!open || !receivable) return;

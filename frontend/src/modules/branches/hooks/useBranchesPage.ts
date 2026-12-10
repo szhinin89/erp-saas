@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -114,11 +115,12 @@ export function useBranchesPage() {
     watch,
     setValue,
     setError: setFieldError,
-    formState: { errors },
+    formState: { isDirty: navigationDirty, errors },
   } = useForm<BranchFormValues>({
     resolver: zodResolver(branchFormSchema),
     defaultValues: emptyBranchForm(),
   });
+  useUnsavedChangesGuard((panelOpen) && navigationDirty);
   const formWatch = watch();
 
   const fetchList = useCallback(async () => {

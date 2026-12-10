@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useEffect } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -73,6 +74,7 @@ export function CustomerAdvanceCompensationModal({
       )(values, context, options),
     defaultValues: emptyValues(),
   });
+  useUnsavedChangesGuard(form.formState.isDirty);
   const {
     register,
     handleSubmit,

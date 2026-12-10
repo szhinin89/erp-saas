@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -32,11 +33,12 @@ export function SalesOrderCancelModal({ order, open, onClose, onCancelled }: Pro
     handleSubmit,
     reset,
     setError,
-    formState: { errors },
+    formState: { isDirty: navigationDirty, errors },
   } = useForm<{ reason: string }>({
     resolver: zodResolver(schema),
     defaultValues: { reason: "" },
   });
+  useUnsavedChangesGuard((open) && navigationDirty);
 
   useEffect(() => {
     if (!open) return;

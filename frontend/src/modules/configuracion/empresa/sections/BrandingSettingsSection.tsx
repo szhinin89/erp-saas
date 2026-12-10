@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef, useState } from "react";
+import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LoadingState, NoAccessPage } from "../../../../components/PageShell";
@@ -12,11 +13,7 @@ import { applyServerErrors } from "../../../lib/validationErrors";
 import { formatApiRequestError } from "../../../lib/apiError";
 import { usePermissionsUi } from "../../../../access/usePermissionsUi";
 import type { CompanyBrandingDto } from "../../../../types/companyProfile";
-import {
-  companyBrandingSchema,
-  defaultCompanyBrandingValues,
-  type CompanyBrandingValues,
-} from "../schemas/companyBrandingSchema";
+import { companyBrandingSchema, defaultCompanyBrandingValues, type CompanyBrandingValues, } from "../schemas/companyBrandingSchema";
 
 const ALLOWED_LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const MAX_LOGO_SIZE_BYTES = 5 * 1024 * 1024;
@@ -76,6 +73,7 @@ export function BrandingSettingsSection() {
     resolver: zodResolver(companyBrandingSchema),
     defaultValues: defaultCompanyBrandingValues,
   });
+  useUnsavedChangesGuard(isDirty);
 
   useEffect(() => {
     const logo = profileState.data?.logo;

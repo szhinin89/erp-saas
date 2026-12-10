@@ -1,4 +1,5 @@
-﻿import { formatDecimalDisplay } from "../../../lib/sanitizers";
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
+import { formatDecimalDisplay } from "../../../lib/sanitizers";
 import { usePrecisionDecimals } from "../../../hooks/usePrecisionPolicy";
 import { useCallback, useEffect, useState } from "react";
 
@@ -48,6 +49,7 @@ export function CreditTermsPage() {
   const [fMode, setFMode] = useState(1);
   const [fDays, setFDays] = useState(0);
   const [fInstallments, setFInstallments] = useState<InstallmentInput[]>([]);
+  useUnsavedChangesGuard(tab === "nuevo" && ((!editing && Boolean(fCode)) || fName !== (editing?.name ?? "") || fMode !== (editing ? (CREDIT_TERM_MODES.find(m => m.label === editing.mode)?.value ?? (parseInt(editing.mode) || 1)) : 1) || fDays !== (editing?.totalDays ?? 0) || JSON.stringify(fInstallments) !== JSON.stringify(editing?.installments.map(i => ({ number: i.installmentNumber, daysOffset: i.daysOffset, percentage: i.percentage })) ?? [])));
 
   const fetchItems = useCallback(async () => {
     setLoading(true);

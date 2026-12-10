@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -55,11 +56,12 @@ export function ApplySupplierCreditModal({ open, credit, onClose, onApplied, def
     reset,
     setError,
     setValue,
-    formState: { errors },
+    formState: { isDirty: navigationDirty, errors },
   } = useForm<ApplySupplierCreditFormValues>({
     resolver: zodResolver(buildApplySupplierCreditSchema(availableAmount, moneyDecimals)),
     defaultValues: { targetPurchasePayableId: "", amount: availableAmount },
   });
+  useUnsavedChangesGuard((open) && navigationDirty);
 
   useEffect(() => {
     if (!open || !credit) return;

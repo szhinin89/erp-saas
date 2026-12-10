@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -39,6 +40,7 @@ export function SpecialTaxResponsibilitySection() {
     resolver: zodResolver(specialTaxResponsibilitySchema),
     defaultValues: { responsibilities: [] },
   });
+  useUnsavedChangesGuard(isDirty);
 
   useEffect(() => {
     if (state.data) reset({ responsibilities: state.data });

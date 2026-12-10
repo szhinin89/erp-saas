@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FormProvider, useForm } from "react-hook-form";
@@ -107,6 +108,7 @@ export function SupplierPaymentFormPage() {
       applicationLines: [],
     },
   });
+  const markNavigationSaved = useUnsavedChangesGuard(form.formState.isDirty);
   const { handleSubmit, watch, setValue, setError } = form;
   const supplierId = watch("supplierId");
   const watchedMethodLines = watch("methodLines") ?? [];
@@ -348,6 +350,7 @@ export function SupplierPaymentFormPage() {
       clientRequest.complete();
       message.success(`Pago ${dto.displayNumber} registrado correctamente.`);
       setConfirmOpen(false);
+      markNavigationSaved();
       navigate(`/supplier-payments/${dto.id}`);
     } catch (err) {
       const applied = applyServerErrors(err, setError, (msg) => setModalError(msg));

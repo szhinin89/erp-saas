@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { purchaseReceptionService } from "../api/purchaseReceptionService";
 import { formatMoney } from "../../../lib/sanitizers";
 import { usePrecisionDecimals } from "../../../hooks/usePrecisionPolicy";
@@ -20,12 +21,7 @@ import { message } from "../../../lib/messages";
 import { useI18n } from "../../../i18n/i18n";
 import { formatApiRequestError } from "../../lib/apiError";
 import { applyServerErrors } from "../../lib/validationErrors";
-import {
-  purchaseService,
-  type PurchaseInvoiceDto,
-  type PurchaseInvoiceTaxSummaryDto,
-  type PurchaseListItemDto,
-} from "../api/purchaseService";
+import { purchaseService, type PurchaseInvoiceDto, type PurchaseInvoiceTaxSummaryDto, type PurchaseListItemDto, } from "../api/purchaseService";
 import {
   purchaseCreditNoteService,
   type PurchaseCreditNoteApplicationType,
@@ -88,11 +84,12 @@ export function PurchaseCreditNoteFormPage() {
     setError,
     control,
     watch,
-    formState: { errors, isSubmitting },
+    formState: { isDirty: navigationDirty, errors, isSubmitting },
   } = useForm<PurchaseCreditNoteDraftFormValues>({
     resolver: zodResolver(purchaseCreditNoteDraftSchema),
     defaultValues: emptyPurchaseCreditNoteDraftForm(),
   });
+  const markNavigationSaved = useUnsavedChangesGuard(navigationDirty);
   const { fields: returnFields, append: appendReturn, remove: removeReturn } = useFieldArray({ control, name: "returnLines" });
   const {
     fields: taxSummaryFields,
@@ -227,11 +224,13 @@ export function PurchaseCreditNoteFormPage() {
         message.success(
           t("purchases.creditNote.messages.created", "Borrador de nota de crédito creado correctamente."),
         );
+        markNavigationSaved();
         navigate(`/purchases/credit-notes/${dto.id}`, { replace: true });
         return;
       }
 
       message.success("Borrador de nota de crédito creado correctamente.");
+      markNavigationSaved();
       navigate(`/purchases/credit-notes/${dto.id}`, { replace: true });
     } catch (err: unknown) {
       const applied = applyServerErrors(err, setError, (msg) => message.error(msg));

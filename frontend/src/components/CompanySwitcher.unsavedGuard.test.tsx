@@ -1,3 +1,4 @@
+import { UnsavedChangesTestBoundary } from "../test/UnsavedChangesTestBoundary";
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -47,10 +48,10 @@ function Probe() {
 
 function mount(unsaved: boolean) {
   const router = createMemoryRouter(
-    [
+    [{ element: <UnsavedChangesTestBoundary />, children: [
       { path: "/settings", element: <FormWithPendingChanges unsaved={unsaved} /> },
       { path: "*", element: <Probe /> },
-    ],
+    ] }],
     { initialEntries: ["/settings"] },
   );
   return render(

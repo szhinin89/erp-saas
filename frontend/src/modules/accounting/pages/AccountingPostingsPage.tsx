@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -25,14 +26,7 @@ import {
 } from "../../../lib/formatters/dateFormatters";
 import { formatApiRequestError } from "../../lib/apiError";
 import { message } from "../../../lib/messages";
-import {
-  accountingApi,
-  type AccountingPostingBatchItemDto,
-  type AccountingPostingAttemptDto,
-  type AccountingPostingDetailDto,
-  type AccountingPostingDto,
-  type AccountingPostingStatus,
-} from "../api/accountingApi";
+import { accountingApi, type AccountingPostingBatchItemDto, type AccountingPostingAttemptDto, type AccountingPostingDetailDto, type AccountingPostingDto, type AccountingPostingStatus, } from "../api/accountingApi";
 import { factTypeLabel, sourceModuleLabel } from "../labels/accountingLabels";
 
 import "../../../styles/shared/items-catalog.css";
@@ -88,6 +82,7 @@ export function AccountingPostingsPage() {
     ),
     defaultValues: { reason: "" },
   });
+  useUnsavedChangesGuard(requestIds !== null && form.formState.isDirty);
   const [detail, setDetail] = useState<AccountingPostingDetailDto | null>(null);
 
   const statusLabel = useCallback(

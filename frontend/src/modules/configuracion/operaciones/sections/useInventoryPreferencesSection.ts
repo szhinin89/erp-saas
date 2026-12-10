@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -38,6 +39,7 @@ export function useInventoryPreferencesSection() {
     resolver: zodResolver(inventoryPreferencesSchema),
     defaultValues: { stockControlEnabled: true },
   });
+  useUnsavedChangesGuard(form.formState.isDirty);
 
   const {
     handleSubmit,

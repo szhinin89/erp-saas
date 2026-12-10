@@ -1,3 +1,4 @@
+import { UnsavedChangesTestBoundary } from "../../../test/UnsavedChangesTestBoundary";
 // @vitest-environment jsdom
 /** EMP-E7 (T-14) — listado: contrato de consulta, filtros, paginación, permisos y acceso a la ficha. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -51,10 +52,10 @@ const listParams = () =>
 
 function renderPage() {
   const router = createMemoryRouter(
-    [
+    [{ element: <UnsavedChangesTestBoundary />, children: [
       { path: "/employees", element: <EmployeesPage /> },
       { path: "/employees/:id", element: <p>FICHA</p> },
-    ],
+    ] }],
     { initialEntries: ["/employees"] },
   );
   render(

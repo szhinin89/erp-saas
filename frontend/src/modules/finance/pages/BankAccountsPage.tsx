@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useCallback, useEffect, useState } from "react";
 
 import { Badge } from "../../../components/PageShell";
@@ -55,11 +56,13 @@ export function BankAccountsPage() {
     resolver: zodResolver(createBankAccountSchema),
     defaultValues: emptyCreateBankAccountForm(),
   });
+  useUnsavedChangesGuard((activeTab === 'editor' && !editing) && createForm.formState.isDirty);
 
   const editForm = useForm<EditBankAccountFormValues>({
     resolver: zodResolver(editBankAccountSchema),
     defaultValues: { displayName: "", accountingAccountId: "" },
   });
+  useUnsavedChangesGuard((activeTab === 'editor' && Boolean(editing)) && editForm.formState.isDirty);
 
   const fetchItems = useCallback(async () => {
     setLoading(true);

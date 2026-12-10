@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -59,11 +60,12 @@ export function useEstablishmentsPage() {
     handleSubmit,
     reset,
     setError: setFieldError,
-    formState: { errors },
+    formState: { isDirty: navigationDirty, errors },
   } = useForm<EstablishmentFormValues>({
     resolver: zodResolver(establishmentSchema),
     defaultValues: emptyEstablishmentForm(branchIdFilter),
   });
+  useUnsavedChangesGuard((panelOpen) && navigationDirty);
 
   // ── Carga de datos ────────────────────────────────────────────────────────
   const fetchList = useCallback(async () => {

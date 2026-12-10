@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useEffect, useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -59,11 +60,12 @@ export function OpeningJournalPublishDrawer({ open, cutoffDate, bridge, onClose,
     handleSubmit,
     reset,
     setError,
-    formState: { errors, isSubmitting },
+    formState: { isDirty: navigationDirty, errors, isSubmitting },
   } = useForm<OpeningJournalFormValues, unknown, OpeningJournalFormOutput>({
     resolver: zodResolver(openingJournalSchema),
     defaultValues: { lines: [EMPTY_LINE, EMPTY_LINE] },
   });
+  useUnsavedChangesGuard((open) && navigationDirty);
   const { fields, append, remove } = useFieldArray({ control, name: "lines" });
   const lines = useWatch({ control, name: "lines" }) ?? [];
 

@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
@@ -342,11 +343,12 @@ function ReleaseModal({
     handleSubmit,
     reset,
     setError,
-    formState: { errors },
+    formState: { isDirty: navigationDirty, errors },
   } = useForm<{ reason: string }>({
     resolver: zodResolver(schema),
     defaultValues: { reason: "" },
   });
+  useUnsavedChangesGuard((open) && navigationDirty);
 
   useEffect(() => {
     if (!open) return;

@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useEffect, useMemo, useState } from "react";
 import { usePermissionsUi } from "../../../access/usePermissionsUi";
 import { ZHPageNotice } from "../../../components/zh/ZHPageNotice";
@@ -149,6 +150,7 @@ export function SupplierExpenseSubcategoriesSection({
       .filter((g) => g.options.length > 0);
   }, [groups, query]);
 
+  useUnsavedChangesGuard(canEdit && !disabled && (selected.size !== activeIds.length || activeIds.some(id => !selected.has(id))));
   if (!canView) return null;
 
   const visibleIds = visibleGroups.flatMap((g) => g.options.map((o) => o.id));

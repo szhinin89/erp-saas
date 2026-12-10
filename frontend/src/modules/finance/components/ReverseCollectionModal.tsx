@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -31,9 +32,10 @@ export function ReverseCollectionModal({ receivable, onClose, onReversed }: {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const submitting = useRef(false);
-  const { register, handleSubmit, setError: setFieldError, formState: { errors } } = useForm<Values>({
+  const { register, handleSubmit, setError: setFieldError, formState: { isDirty: navigationDirty, errors } } = useForm<Values>({
     resolver: zodResolver(schema), defaultValues: { reason: "" },
   });
+  useUnsavedChangesGuard(navigationDirty);
 
   useEffect(() => {
     let active = true;

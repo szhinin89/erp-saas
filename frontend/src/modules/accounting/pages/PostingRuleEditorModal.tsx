@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -67,11 +68,12 @@ export function PostingRuleEditorModal({
     control,
     handleSubmit,
     setError: setFieldError,
-    formState: { errors, isSubmitting },
+    formState: { isDirty: navigationDirty, errors, isSubmitting },
   } = useForm<PostingRuleFormValues>({
     resolver: zodResolver(postingRuleSchema),
     defaultValues: { lines: initialLines(state) },
   });
+  useUnsavedChangesGuard(navigationDirty);
   const { fields, append, remove } = useFieldArray({ control, name: "lines" });
   const postable = accounts.filter((a) => a.isActive && a.allowsPosting);
   const { fact } = state;

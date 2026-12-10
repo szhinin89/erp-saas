@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useNavigate, useParams } from "react-router-dom";
 import { PageShell, Badge } from "../../../components/PageShell";
 import { ZHCard } from "../../../components/zh/ZHCard";
@@ -147,6 +148,9 @@ export function SalesReturnFormPage() {
     const qty = Number(quantities[line.invoiceDetailId] ?? 0);
     return qty > line.remainingQuantity;
   });
+  const markNavigationSaved = useUnsavedChangesGuard(!loading && !readOnly &&
+    (reason !== (editing?.reason ?? "") || (!editing && Boolean(invoice)) ||
+      JSON.stringify(selectedLines) !== JSON.stringify(editing?.lines.map(l => ({ invoiceDetailId: l.originalInvoiceDetailId, quantity: l.quantity })) ?? [])));
 
   const canSave =
     !!invoice &&
@@ -177,6 +181,7 @@ export function SalesReturnFormPage() {
           ? "Borrador actualizado correctamente."
           : "Borrador de devolución creado correctamente.",
       );
+      markNavigationSaved();
       if (!editing) navigate(`/sales/returns/${dto.id}`, { replace: true });
     } catch (err: unknown) {
       setSaveError(

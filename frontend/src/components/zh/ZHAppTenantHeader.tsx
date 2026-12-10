@@ -55,6 +55,7 @@ export function ZHAppTenantHeader(props: {
               />
               <NavLink
                 to="/dashboard"
+                rel="noopener noreferrer"
                 end
                 className={({ isActive }) =>
                   `zh-app-header__launcherTrigger zh-app-header__home${isActive ? " is-active" : ""}`

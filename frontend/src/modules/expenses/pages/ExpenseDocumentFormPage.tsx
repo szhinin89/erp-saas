@@ -1,6 +1,7 @@
 import { usePrecisionDecimals } from "../../../hooks/usePrecisionPolicy";
 import { purchaseReceptionExpenseFacade, type ExpenseReceptionDraft } from "../../purchases/facades/purchaseReceptionExpenseFacade";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { NoAccessPage, PageShell } from "../../../components/PageShell";
 import { ZHCard } from "../../../components/zh/ZHCard";
@@ -49,28 +50,8 @@ import {
   hasMappedFieldErrors,
   mapExpenseBackendErrors,
 } from "../utils/expenseBackendErrors";
-import {
-  buildExpenseAccountsById,
-  buildExpenseDraftPayload,
-  calculateExpenseDocumentTotals,
-  documentToHeader,
-  documentToLines,
-  documentToSupplier,
-  findVatCodeForRate,
-  flattenExpenseSubcategories,
-  hasConfiguredExpenseSubcategory,
-  newExpenseDraftLine,
-  parseExpenseNumber,
-  type ExpenseDraftLineScales,
-  type VatRateByCode,
-} from "../utils/expenseDocumentDraftModel";
-import {
-  buildRetentionIntentRequest,
-  emptyRetentionIntentState,
-  isRetentionIntentBlockedByEligibility,
-  isRetentionIntentComplete,
-  type RetentionIntentFormState,
-} from "../utils/expenseRetentionModel";
+import { buildExpenseAccountsById, buildExpenseDraftPayload, calculateExpenseDocumentTotals, documentToHeader, documentToLines, documentToSupplier, findVatCodeForRate, flattenExpenseSubcategories, hasConfiguredExpenseSubcategory, newExpenseDraftLine, parseExpenseNumber, type ExpenseDraftLineScales, type VatRateByCode, } from "../utils/expenseDocumentDraftModel";
+import { buildRetentionIntentRequest, emptyRetentionIntentState, isRetentionIntentBlockedByEligibility, isRetentionIntentComplete, type RetentionIntentFormState, } from "../utils/expenseRetentionModel";
 import { receptionXmlHeaderFields } from "../utils/expenseXmlOrigin";
 import { lineScopeIssue } from "../utils/expenseSupplierScopeModel";
 import { useExpenseSupplierScope } from "../hooks/useExpenseSupplierScope";
@@ -184,6 +165,15 @@ export function ExpenseDocumentFormPage() {
   }, [reception, totals.grandTotal]);
   const canSave = isNew ? canCreate : canUpdate;
   const isDraft = document?.status ? document.status === "Draft" : true;
+  const navigationSnapshot = JSON.stringify({ header, lines: lines.map(l => [l.expenseSubcategoryId, l.description, l.quantity, l.unitPrice, l.discountValue, l.vatCode, l.notes]) });
+  const [navigationBaseline, setNavigationBaseline] = useState(navigationSnapshot);
+  useEffect(() => {
+    setNavigationBaseline(navigationSnapshot);
+    // Solo una carga/guardado o recepción establece la base; editar no la reemplaza.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [document, reception]);
+  const markNavigationSaved = useUnsavedChangesGuard(!loading && isDraft &&
+    (navigationSnapshot !== navigationBaseline || retention.appliesRetention));
   const disabled = loading || saving || !isDraft || !canSave || (!!fromReceptionId && !reception);
   const canShowConfirmButton = !isNew && canConfirm && document?.status === "Draft";
   const canShowCancelButton = !isNew && canCancel && document?.status === "Confirmed";
@@ -365,6 +355,7 @@ export function ExpenseDocumentFormPage() {
         : await expenseDocumentService.update(id!, payload);
       message.success(t("expenses.form.message.saved"));
       if (isNew) {
+        markNavigationSaved();
         navigate(`/expenses/documents/${saved.id}`, { replace: true });
       } else {
         setDocument(saved);

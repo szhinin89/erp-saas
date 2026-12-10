@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useState, useEffect, useCallback } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -69,12 +70,14 @@ export function useCajaPage() {
     defaultValues: emptyOpenForm(),
     mode: "onBlur",
   });
+  useUnsavedChangesGuard((tab === 'abrir') && openForm.formState.isDirty);
 
   const closeForm = useForm<CloseCashSessionFormValues>({
     resolver: zodResolver(closeCashSessionSchema(t)),
     defaultValues: { closingCounts: defaultClosingCounts(), closeNotes: "" },
     mode: "onBlur",
   });
+  useUnsavedChangesGuard((tab === 'cerrar') && closeForm.formState.isDirty);
 
   // ── Caja seleccionada en el formulario de apertura — misma fuente de datos
   // que llena el <select>, sin requests adicionales (Sucursal/Establecimiento/Punto de emisión).

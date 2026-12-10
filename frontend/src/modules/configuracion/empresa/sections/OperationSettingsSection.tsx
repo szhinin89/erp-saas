@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -43,6 +44,7 @@ export function OperationSettingsSection() {
     resolver: zodResolver(companyOperationSchema),
     defaultValues: defaultCompanyOperationValues,
   });
+  useUnsavedChangesGuard(isDirty);
 
   useEffect(() => {
     const profile = profileState.data;

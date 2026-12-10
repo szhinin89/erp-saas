@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -58,7 +59,7 @@ export function RegisterSupplierCreditRefundModal({
     reset,
     setError,
     watch,
-    formState: { errors },
+    formState: { isDirty: navigationDirty, errors },
   } = useForm<RegisterSupplierCreditRefundFormValues>({
     resolver: zodResolver(buildRegisterSupplierCreditRefundSchema(availableAmount, false, moneyDecimals)),
     defaultValues: {
@@ -69,6 +70,7 @@ export function RegisterSupplierCreditRefundModal({
       externalReference: "",
     },
   });
+  useUnsavedChangesGuard((open) && navigationDirty);
   const selectedPaymentMethodCode = watch("paymentMethodCode");
   const selectedMethod = methods.find((m) => m.code === selectedPaymentMethodCode);
 

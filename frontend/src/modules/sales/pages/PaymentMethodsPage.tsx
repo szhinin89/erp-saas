@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useCallback, useEffect, useState } from "react";
 import { ErpPageTemplate } from "../../../templates/ErpPageTemplate";
 import { ZHBtn } from "../../../components/zh/ZHForm";
@@ -35,6 +36,7 @@ export function PaymentMethodsPage() {
 
   const [fAccountingAccountId, setFAccountingAccountId] = useState("");
   const [savingAccount, setSavingAccount] = useState(false);
+  useUnsavedChangesGuard(tab === "cuenta" && fAccountingAccountId !== (editing?.accountingAccountId ?? ""));
 
   // SALES-PAYMENT-METHOD-SRI-MAPPING-SSOT-01: catálogo real sri_payment_method — nunca códigos
   // hardcodeados en el frontend.

@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -78,11 +79,12 @@ export function CompanySalesSettingsSection() {
     handleSubmit,
     reset,
     setError: setFieldError,
-    formState: { errors },
+    formState: { isDirty: navigationDirty, errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues,
   });
+  useUnsavedChangesGuard((modalOpen) && navigationDirty);
 
   const currentFormValues = (): FormValues => ({
     defaultDocTypeCode: settingsState.data?.defaultDocTypeCode ?? null,

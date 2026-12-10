@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useCallback, useEffect, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -8,13 +9,7 @@ import {
   ZHBtn,
 } from "../../../components/zh/ZHForm";
 import { ZHPageNotice } from "../../../components/zh/ZHPageNotice";
-import {
-  ZhPhoneInput,
-  ZhDateInput,
-  ZhTextInput,
-  ZhSelect,
-  ZhTextarea,
-} from "../../../components/zh/inputs";
+import { ZhPhoneInput, ZhDateInput, ZhTextInput, ZhSelect, ZhTextarea, } from "../../../components/zh/inputs";
 import { LoadingState } from "../../../components/PageShell";
 import {
   branchService,
@@ -69,6 +64,7 @@ export function BranchGeneralSection({
     resolver: zodResolver(branchFormSchema),
     defaultValues: branchFormFromDto(initialData),
   });
+  useUnsavedChangesGuard(isDirty);
   const formWatch = watch();
 
   const loadProvinces = useCallback(async (countryId: string) => {

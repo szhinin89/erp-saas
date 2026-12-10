@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useI18n } from "../../../../i18n/i18n";
 import { usePermissionsUi } from "../../../../access/usePermissionsUi";
@@ -21,32 +22,7 @@ import {
   type PayableGenerationMode,
   type PendingDocumentMode,
 } from "../api/documentFlowPolicyService";
-import {
-  AUTHORIZATION_MODE_OPTIONS,
-  CANCELLATION_MODE_OPTIONS,
-  CONFIRMATION_MODE_OPTIONS,
-  CREATION_MODE_OPTIONS,
-  INVENTORY_IMPACT_MODE_OPTIONS,
-  IS_ACTIVE_FLAG,
-  NOTIFICATION_MODE_OPTIONS,
-  PAYABLE_GENERATION_MODE_OPTIONS,
-  PENDING_DOCUMENT_MODE_OPTIONS,
-  REQUIRES_ATTACHMENT_FLAG,
-  REQUIRES_CANCELLATION_REASON_FLAG,
-  REQUIRES_DUE_DATE_FLAG,
-  REQUIRES_SUPPLIER_FLAG,
-  authorizationModeOption,
-  cancellationModeOption,
-  compareDocumentCategory,
-  confirmationModeOption,
-  creationModeOption,
-  documentCategory,
-  documentTypeDisplayName,
-  inventoryImpactModeOption,
-  notificationModeOption,
-  payableGenerationModeOption,
-  pendingDocumentModeOption,
-} from "../labels/documentFlowPolicyLabels";
+import { AUTHORIZATION_MODE_OPTIONS, CANCELLATION_MODE_OPTIONS, CONFIRMATION_MODE_OPTIONS, CREATION_MODE_OPTIONS, INVENTORY_IMPACT_MODE_OPTIONS, IS_ACTIVE_FLAG, NOTIFICATION_MODE_OPTIONS, PAYABLE_GENERATION_MODE_OPTIONS, PENDING_DOCUMENT_MODE_OPTIONS, REQUIRES_ATTACHMENT_FLAG, REQUIRES_CANCELLATION_REASON_FLAG, REQUIRES_DUE_DATE_FLAG, REQUIRES_SUPPLIER_FLAG, authorizationModeOption, cancellationModeOption, compareDocumentCategory, confirmationModeOption, creationModeOption, documentCategory, documentTypeDisplayName, inventoryImpactModeOption, notificationModeOption, payableGenerationModeOption, pendingDocumentModeOption, } from "../labels/documentFlowPolicyLabels";
 
 import "../../../../styles/shared/items-catalog.css";
 import "./document-flow-policies-page.css";
@@ -88,6 +64,7 @@ export function DocumentFlowPoliciesPage() {
   const [editing, setEditing] = useState<DocumentFlowPolicyDto | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  useUnsavedChangesGuard(activeTab === "editor" && Boolean(editing) && JSON.stringify(editing) !== JSON.stringify(policies.find(p => p.id === editing?.id)));
 
   const fetchPolicies = useCallback(async () => {
     setLoading(true);

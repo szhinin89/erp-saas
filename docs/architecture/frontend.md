@@ -6,6 +6,40 @@ Canónico React 19 + TypeScript + Vite. Baseline arquitectónica: [`docs/FRONTEN
 
 ## Application Shell (obligatorio)
 
+### Cabecera y navegación controlada (ZH-APP-NAVIGATION-UX-01)
+
+El frame `tenant` ocupa `100dvh` (`100vh` como respaldo). Banner y cabecera
+permanecen fuera de `.shell-content-frame__scroll`, único scroll vertical de la
+página; no se fijan títulos ni pestañas internos. `shell-sticky-context` mantiene
+sus elementos sticky anclados a ese scroll. `shell-fill-viewport` conserva el
+scroll interno del POS. El frame `platform` y AdminCore no cambian.
+
+Menú y favoritos comparten `LauncherMenuItem`: clic normal usa siempre el router,
+independientemente del módulo de origen. Inicio también navega en la misma pestaña.
+No hay excepciones automáticas por ruta ni listas de orígenes. El enlace separado
+con icono externo usa `target="_blank"`; Ctrl/Cmd y clic central conservan el enlace
+nativo (también se respetan los otros modificadores del navegador).
+
+`useUnsavedChangesGuard` es el único registro de cambios pendientes: cada formulario
+declara su indicador existente (RHF `isDirty` o comparación con su estado cargado).
+Incluye altas/ediciones, catálogos, configuración y formularios operativos del tenant.
+Formularios y modales cerrados o de solo lectura no registran trabajo pendiente.
+Compras reutiliza sus huellas de borrador/extras; POS compara los valores editables,
+el efectivo recibido y el cronograma, excluyendo claves y enriquecimiento de stock.
+Los valores iniciales precargados no se confunden con ediciones del usuario.
+
+`useUnsavedChangesNavigationGuard`, del mismo módulo oficial, se monta una sola vez
+en `AppLayout`: consulta el registro agregado y usa `useBlocker` + `message.confirm`.
+Así varios formularios montados no compiten por bloqueadores. Sin cambios, navega
+directamente; cancelar conserva valores y scroll. El callback que devuelve el
+registro puede liberar exclusivamente ese formulario tras persistencia exitosa y
+antes de su navegación inmediata; no autoriza descartar otros formularios.
+Se preservan `beforeunload`, las acciones voluntarias y los cierres automáticos de
+sesión del contrato existente; una confirmación obsoleta no reanuda otra navegación.
+
+Abrir otra pestaña no navega ni confirma sobre el formulario original. Las aperturas
+operativas propias de Kardex, recepción, PDF/RIDE y otros documentos no se modifican.
+
 Toda pantalla ERP vive dentro del shell único:
 
 ```

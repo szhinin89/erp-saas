@@ -1,3 +1,4 @@
+import { UnsavedChangesTestBoundary } from "../../../test/UnsavedChangesTestBoundary";
 // @vitest-environment jsdom
 /**
  * EMP-E7 (T-14) — ficha: tres secciones, edición, ciclo laboral, sucursales, usuario, versiones,
@@ -83,10 +84,10 @@ const reads = () => urls().filter((u) => u === BASE).length;
 
 function renderPage(tab?: string) {
   const router = createMemoryRouter(
-    [
+    [{ element: <UnsavedChangesTestBoundary />, children: [
       { path: "/employees/:id", element: <EmployeeDetailPage /> },
       { path: "/employees", element: <p>LISTADO</p> },
-    ],
+    ] }],
     { initialEntries: [`/employees/emp-1${tab ? `?tab=${tab}` : ""}`] },
   );
   render(

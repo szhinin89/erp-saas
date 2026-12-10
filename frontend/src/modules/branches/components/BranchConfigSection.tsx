@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -77,11 +78,12 @@ export function BranchConfigSection({ branchId }: Props) {
     handleSubmit,
     reset,
     setError: setFieldError,
-    formState: { errors },
+    formState: { isDirty: navigationDirty, errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { defaultWarehouseId: null },
   });
+  useUnsavedChangesGuard((modalOpen) && navigationDirty);
 
   useEffect(() => {
     if (!settingsState.data) {

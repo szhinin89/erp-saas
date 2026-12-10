@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { ItemCodeConflicts } from "../../../../components/items/ItemCodeConflicts";
 import { useState } from "react";
 import { EmptyState } from "../../../../components/PageShell";
@@ -158,6 +159,7 @@ export function PackagingLevelsSection({
   const [editError, setEditError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  useUnsavedChangesGuard(!disabled && ((adding && JSON.stringify(addDraft) !== JSON.stringify(emptyPackagingDraft)) || Boolean(editingId && JSON.stringify(editDraft) !== JSON.stringify(levels.find(l => l.id === editingId) ? toPackagingDraft(levels.find(l => l.id === editingId)!) : emptyPackagingDraft))));
   const onlyBaseUnitId =
     active.filter((level) => level.isBaseUnit).length === 1
       ? active.find((level) => level.isBaseUnit)?.id

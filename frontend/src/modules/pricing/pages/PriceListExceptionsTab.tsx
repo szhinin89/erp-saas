@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { Badge } from "../../../components/PageShell";
 import {  useCallback, useEffect, useState } from "react";
 import {  ZHBtn } from "../../../components/zh/ZHForm";
@@ -19,16 +20,7 @@ import { itemPriceListFacade } from "../../items/facades/itemPriceListFacade";
 import {  message } from "../../../lib/messages";
 import { ItemLookupPicker } from "../../items/facades/itemPickerFacade";
 import type { ItemDto } from "../../../types/items";
-import { 
-  priceListService,
-  pricingSimulationService,
-  pricingRuleService,
-  RULE_TYPE_OPTIONS,
-  formatRuleGeneral,
-  type PriceListDto,
-  type PriceListAssignedItemDto,
-  type PricingRuleDto,
-} from "../api/pricingService";
+import { priceListService, pricingSimulationService, pricingRuleService, RULE_TYPE_OPTIONS, formatRuleGeneral, type PriceListDto, type PriceListAssignedItemDto, type PricingRuleDto, } from "../api/pricingService";
 
 type ExceptionRow = PriceListAssignedItemDto & { rule: PricingRuleDto | null };
 
@@ -299,6 +291,7 @@ function ExceptionDrawer({
   const [ruleType, setRuleType] = useState("");
   const [ruleValue, setRuleValue] = useState("");
   const [active, setActive] = useState(true);
+  useUnsavedChangesGuard(open && (selected?.itemId !== product?.itemId || ruleType !== (existingRule?.ruleType ?? "") || ruleValue !== (existingRule ? String(existingRule.ruleValue) : "") || active !== (existingRule?.isActive ?? true)));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   // "ExistsInactive": ya existe una excepción deshabilitada con esta clave — el backend no la

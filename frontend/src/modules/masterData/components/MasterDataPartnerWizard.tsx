@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 /**
  * MasterDataPartnerWizard V6 — formulario único visible desde el inicio, con habilitación
  * progresiva de campos (ZH-MASTERDATA-PARTNER-PROGRESSIVE-FORM-UX-02).
@@ -189,6 +190,7 @@ export function MasterDataPartnerWizard({
       refundProviderTypeCode: "",
     },
   });
+  useUnsavedChangesGuard((!onDirtyChange) && form.formState.isDirty);
 
   const isDirty = form.formState.isDirty;
   useEffect(() => onDirtyChange?.(isDirty), [isDirty, onDirtyChange]);

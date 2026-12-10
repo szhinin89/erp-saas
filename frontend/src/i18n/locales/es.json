@@ -1,4 +1,5 @@
 {
+  "app.layout.openInNewTab": "Abrir en otra pestaña",
   "sales.cost.referenceUnitCost": "Costo unitario de referencia",
   "sales.paymentCondition.selection": "Condición para el saldo pendiente",
   "sales.paymentCondition.select": "Seleccione una condición",

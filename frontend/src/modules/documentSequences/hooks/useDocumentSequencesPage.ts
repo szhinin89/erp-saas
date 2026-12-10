@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { useForm } from "react-hook-form";
@@ -66,11 +67,12 @@ export function useDocumentSequencesPage() {
     handleSubmit,
     reset,
     setError: setFieldError,
-    formState: { errors },
+    formState: { isDirty: navigationDirty, errors },
   } = useForm<DocumentSequenceConfigureFormValues>({
     resolver: zodResolver(documentSequenceConfigureSchema),
     defaultValues: emptyDocumentSequenceConfigureForm(),
   });
+  useUnsavedChangesGuard((panelOpen) && navigationDirty);
 
   // ── Carga de datos ────────────────────────────────────────────────────────
   const fetchAll = useCallback(async () => {

@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -56,6 +57,7 @@ export function useInventoryAdjustmentReasonsPage() {
     resolver: zodResolver(adjustmentReasonSchema),
     defaultValues: defaultAdjustmentReasonValues,
   });
+  useUnsavedChangesGuard((panelOpen) && form.formState.isDirty);
   const {
     reset,
     formState: { errors },

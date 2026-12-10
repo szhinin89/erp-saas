@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -120,6 +121,7 @@ export function useManualCashMovementFlow({
   }, [selectedMovementType]);
 
   const [movementModalOpen, setMovementModalOpen] = useState(false);
+  useUnsavedChangesGuard(movementModalOpen && movementForm.formState.isDirty);
   const submittingRef = useRef(false);
   const clientRequest = useClientRequestId();
 

@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { PurchaseActionReason } from "./PurchaseActionReason";
 import { PurchaseFieldError } from "./PurchaseFieldError";
 import { purchaseFieldErrors } from "../utils/purchaseFieldErrors";
@@ -48,10 +49,11 @@ export function PurchaseLineBreakdownModal({ source, lines, supplierId, warehous
   const policy = usePrecisionPolicy();
   const xml = source.xmlSource!;
   const group = lines.filter(l => l.purchaseReceptionLineId === source.purchaseReceptionLineId);
-  const { watch, setValue, handleSubmit, formState: { errors } } = useForm<{ components: Line[] }>({
+  const { watch, setValue, handleSubmit, formState: { isDirty: navigationDirty, errors } } = useForm<{ components: Line[] }>({
     resolver: zodResolver(schema),
     defaultValues: { components: group.filter(l => l.xmlAllocation).map(l => structuredClone(l)) },
   });
+  useUnsavedChangesGuard(navigationDirty);
   const components = watch("components");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

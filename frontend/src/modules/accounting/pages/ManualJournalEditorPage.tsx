@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import Decimal from "decimal.js";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -51,10 +52,11 @@ export function ManualJournalEditorPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const createKey = useRef(crypto.randomUUID());
-  const { register, control, reset, handleSubmit, setError: setFieldError, formState: { errors, isSubmitting } } =
+  const { register, control, reset, handleSubmit, setError: setFieldError, formState: { isDirty: navigationDirty, errors, isSubmitting } } =
     useForm<ManualJournalValues>({ resolver: zodResolver(manualJournalSchema), defaultValues: {
       entryDate: todayIso(), concept: "", reference: "", lines: [{ ...emptyLine }, { ...emptyLine }],
     } });
+  const markNavigationSaved = useUnsavedChangesGuard(navigationDirty);
   const { fields, append, remove } = useFieldArray({ control, name: "lines" });
   const lines = useWatch({ control, name: "lines" }) ?? [];
   const accountsById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
@@ -122,6 +124,7 @@ export function ManualJournalEditorPage() {
       const result = id
         ? await accountingApi.editManualJournal(id, version!, payload)
         : await accountingApi.createManualJournal({ ...payload, idempotencyKey: createKey.current });
+      markNavigationSaved();
       if (publish) {
         try { await accountingApi.postManualJournal(result.id, result.version, crypto.randomUUID()); }
         catch (err: unknown) {

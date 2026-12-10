@@ -1,3 +1,4 @@
+import { UnsavedChangesTestBoundary } from "../../../test/UnsavedChangesTestBoundary";
 // @vitest-environment jsdom
 /**
  * EMP-E7 (T-14, D-1, P-06) — alta sobre el listado y wizard oficial de MasterData con rol
@@ -60,14 +61,14 @@ const onCreated = vi.fn();
 const onClose = vi.fn();
 
 function renderModal(canViewCatalogs = true) {
-  const router = createMemoryRouter([
+  const router = createMemoryRouter([{ element: <UnsavedChangesTestBoundary />, children: [
     {
       path: "/",
       element: (
         <EmployeeCreateModal canViewCatalogs={canViewCatalogs} onClose={onClose} onCreated={onCreated} />
       ),
     },
-  ]);
+  ] }]);
   render(
     <I18nProvider>
       <RouterProvider router={router} />

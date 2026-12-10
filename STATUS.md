@@ -1,3 +1,46 @@
+## ZH-APP-NAVIGATION-UX-01 — Corrección de navegación (2026-12-10)
+
+Gate visual final del propietario: **PASS — ambas mejoras ACEPTADAS (2026-12-10)**:
+cabecera persistente y navegación controlada del menú/favoritos. La aceptación final
+supera el FAIL previo de navegación por excepciones de apertura automática.
+**Aceptación y cierre documental registrados; commit manual del propietario pendiente**.
+No publicado ni declarado CLOSED técnico antes de ese commit.
+La cabecera y el CSS de layout aprobados no se modificaron durante esta corrección.
+Alcance funcional V1 congelado; producción NO-GO.
+
+**BUG REAL corregido:** el menú dependía de una lista de módulos de origen. Lista y
+excepciones retiradas; cobertura del guard oficial ampliada a los formularios editables
+del tenant, reutilizando RHF y estados cargados. **KEEP:** permisos, rutas, favoritos,
+traducciones, diseño, aperturas operativas y comportamiento automático de seguridad.
+Contrato único en [Frontend](docs/architecture/frontend.md#cabecera-y-navegación-controlada-zh-app-navigation-ux-01).
+Sin cambios de backend, API, BD ni reglas financieras.
+
+Validación focal: **155/155 PASS en 14 archivos**, incluidos múltiples formularios en
+un mismo shell, cancelación, descarte, guardado exitoso, sesión terminada con una
+confirmación pendiente, protección de Clientes/Empleados y exclusión de metadatos
+de stock del POS. **Chromium 18/18 PASS**, 1440×900 y 390×900: páginas reales de
+Productos, Compras, POS y fichas de Cliente/Proveedor. Navegación limpia sin aviso ni
+pestañas adicionales; edición protegida, cancelación conserva datos/scroll y la acción
+externa mantiene el original. Ctrl/Cmd, Shift/Alt y botón central: eventos sin
+interceptación acreditados por la prueba del launcher.
+
+Gates: lint PASS (0 errores, 37 advertencias existentes), TypeScript/build PASS,
+`architecture:check` PASS (199 pruebas y runner sin infracciones nuevas), guardrail
+PowerShell PASS; documentación y diff verificados. No se ejecutaron suites globales
+de negocio ni pruebas de persistencia: esta intervención no cambia persistencia.
+
+Las capturas y artefactos locales de validación quedan fuera del staging por instrucción
+del propietario; no se incorporan evidencias temporales ni archivos generados. Las
+pruebas aprobadas no se repiten durante el cierre. Sus fixtures reproducibles forman
+parte de las pruebas autorizadas. La evidencia automatizada usó API simulada, sin
+escrituras reales ni credenciales; no acredita operación financiera ni caja real.
+
+El propietario autoriza expresamente al agente a preparar staging exclusivamente de
+los archivos de esta intervención y ejecutar los controles oficiales sobre ese índice.
+Commit y push reservados al propietario, según el
+[flujo obligatorio](docs/architecture/enforcement.md#flujo-obligatorio-del-agente-por-fase).
+Sin modificaciones adicionales de código, commit, push ni despliegue durante el cierre.
+
 ## ERP-V1-FUNCTIONAL-CLOSURE — Cierre de desarrollo funcional V1 (2026-12-09)
 
 Decisión expresa del propietario: **etapa de desarrollo funcional V1 terminada y alcance

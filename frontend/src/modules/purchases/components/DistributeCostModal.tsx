@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useEffect, useState } from "react";
 import { ZHModal } from "../../../components/zh/ZHModal";
 import { ZHBtn, ZHField } from "../../../components/zh/ZHForm";
@@ -49,6 +50,10 @@ export function DistributeCostModal({ open, error, busy, invoice, formLines, onC
 
   const lines = invoice?.lines ?? [];
   const distributions = invoice?.costDistributions ?? [];
+  const savedDraft = distributions.find(d => d.id === draft?.id);
+  useUnsavedChangesGuard(open && Boolean(draft && (savedDraft
+    ? draft.costType !== savedDraft.costType || draft.amount !== (savedDraft.sourceLineId ? null : savedDraft.amount) || draft.sourceLineId !== savedDraft.sourceLineId || JSON.stringify(draft.targetLineIds) !== JSON.stringify(savedDraft.allocations.map(a => a.lineId))
+    : draft.amount !== null || draft.targetLineIds.length > 0 || draft.costType !== "Freight" || Boolean(draft.sourceLineId))));
   const lineById = new Map(lines.map((l) => [l.id, l]));
   const participatesInInventory = (lineId: string) =>
     formLines.find((f) => f.lineId === lineId)?.context?.participatesInInventory;

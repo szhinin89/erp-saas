@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
@@ -78,6 +79,7 @@ export function useStockAdjustmentFormPage() {
 
   const [adjustment, setAdjustment] = useState<StockAdjustmentDto | null>(null);
   const [lines, setLines] = useState<AdjustmentEditorLine[]>([]);
+  const [savedLineSnapshot, setSavedLineSnapshot] = useState("[]");
   const [lineKey, setLineKey] = useState(1);
   const [warehouses, setWarehouses] = useState<WarehouseDto[]>([]);
   const [reasons, setReasons] = useState<InventoryAdjustmentReasonDto[]>([]);
@@ -98,6 +100,9 @@ export function useStockAdjustmentFormPage() {
 
   const status = adjustment?.status ?? "Draft";
   const formLocked = adjustment !== null && adjustment.status !== "Draft";
+  const lineSnapshot = JSON.stringify(lines.map(l => [l.itemId, l.packagingLevelId, l.quantity, l.unitCostBase, l.lineNotes]));
+  const markNavigationSaved = useUnsavedChangesGuard(!loading && !formLocked &&
+    (form.formState.isDirty || lineSnapshot !== savedLineSnapshot));
   const isDraft = adjustment === null || adjustment.status === "Draft";
 
   // ── Catálogos ──────────────────────────────────────────────────────────────
@@ -187,6 +192,7 @@ export function useStockAdjustmentFormPage() {
           }),
         );
         setLines(editorLines);
+        setSavedLineSnapshot(JSON.stringify(editorLines.map(l => [l.itemId, l.packagingLevelId, l.quantity, l.unitCostBase, l.lineNotes])));
         setLineKey(editorLines.length + 1);
       } catch (err) {
         setLoadError(
@@ -468,6 +474,9 @@ export function useStockAdjustmentFormPage() {
           ...payload,
         });
         setAdjustment(updated);
+        reset(values);
+        setSavedLineSnapshot(lineSnapshot);
+        markNavigationSaved();
         message.success(
           t(
             "inventory.adjustments.messages.updated",
@@ -477,6 +486,9 @@ export function useStockAdjustmentFormPage() {
       } else {
         const created = await stockAdjustmentsService.create(payload);
         setAdjustment(created);
+        reset(values);
+        setSavedLineSnapshot(lineSnapshot);
+        markNavigationSaved();
         message.success(
           t(
             "inventory.adjustments.messages.created",

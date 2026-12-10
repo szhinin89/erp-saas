@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -117,6 +118,7 @@ function PrecisionPolicyForm({
     resolver: zodResolver(schema),
     defaultValues: toFormValues(policy),
   });
+  useUnsavedChangesGuard(isDirty);
 
   // El bloqueo se deriva SINCRÓNICAMENTE de la policy cargada (no de un efecto posterior): así no
   // existe ninguna ventana en la que el formulario parezca editable estando bloqueado.

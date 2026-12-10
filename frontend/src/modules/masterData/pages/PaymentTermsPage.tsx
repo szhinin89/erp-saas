@@ -1,4 +1,5 @@
-﻿import { useCallback, useEffect, useState } from "react";
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
+import { useCallback, useEffect, useState } from "react";
 
 import { Badge } from "../../../components/PageShell";
 import { ErpPageTemplate } from "../../../templates/ErpPageTemplate";
@@ -34,6 +35,7 @@ export function PaymentTermsPage() {
   const [fName, setFName] = useState("");
   const [fInstallments, setFInstallments] = useState(1);
   const [fDays, setFDays] = useState(0);
+  useUnsavedChangesGuard(tab === "nuevo" && ((!editing && Boolean(fCode)) || fName !== (editing?.name ?? "") || fInstallments !== (editing?.installments ?? 1) || fDays !== (editing?.daysBetweenInstallments ?? 0)));
 
   const fetchItems = useCallback(async () => {
     setLoading(true);

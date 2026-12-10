@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
@@ -66,11 +67,12 @@ export function ProfilesPage() {
     handleSubmit,
     reset,
     setError: setFieldError,
-    formState: { errors },
+    formState: { isDirty: navigationDirty, errors },
   } = useForm<ProfileCreateFormValues>({
     resolver: zodResolver(profileCreateSchema),
     defaultValues: { name: "", description: "", isActive: true },
   });
+  useUnsavedChangesGuard((modalOpen) && navigationDirty);
 
   /* ── Load list ─────────────────────────────────────────────── */
   const loadProfiles = useCallback(async () => {

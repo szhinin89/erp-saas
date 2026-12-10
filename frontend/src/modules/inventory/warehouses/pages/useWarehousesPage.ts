@@ -1,3 +1,4 @@
+import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -59,6 +60,7 @@ export function useWarehousesPage() {
     resolver: zodResolver(warehouseSchema),
     defaultValues: defaultWarehouseValues,
   });
+  useUnsavedChangesGuard((panelOpen) && form.formState.isDirty);
 
   const {
     handleSubmit,
