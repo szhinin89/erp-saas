@@ -27,6 +27,12 @@ todos sus requisitos obligatorios; el cierre funcional no acredita su cumplimien
 
 ## A. Aceptaciones y validaciones funcionales
 
+ZH-APP-RUNTIME-BADGE-CLEANUP-01: **PASS y aceptación visual del propietario
+(2026-12-10)**. Retirada de las actuaciones funcionales abiertas. Cierre documental
+registrado; staging autorizado y commit manual pendiente, sin push. Evidencia en
+[STATUS](../../STATUS.md#zh-app-runtime-badge-cleanup-01--limpieza-del-indicador-runtime-2026-12-10).
+V1 permanece congelado.
+
 ZH-APP-HEADER-UX-01: **PASS y aceptación visual del propietario (2026-12-10)**.
 Retirada de las actuaciones funcionales abiertas. Cierre documental registrado y
 staging autorizado; commit manual pendiente, sin push. Evidencia y checks en

@@ -75,6 +75,7 @@ describe("DashboardPage — montos con semántica money (04F)", () => {
     localStorage.setItem(storageKey, locale);
     setPrecisionPolicyForTests(TEST_PRECISION_POLICY);
     const { container } = renderPage();
+    expect(container.textContent).not.toMatch(/Modo empresa|Company mode|Modo desconocido|Unknown mode/);
     for (const label of [sales, invoices, summary, overdue]) expect(container.textContent).toContain(label);
     if (locale === "en") {
       for (const spanish of ["Ventas del mes", "facturas", "vencido", "sin stock", "Antigüedad", "No hay cuentas", "derechos reservados"])

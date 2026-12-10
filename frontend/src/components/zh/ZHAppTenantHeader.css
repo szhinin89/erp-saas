@@ -95,22 +95,6 @@
   white-space: nowrap;
 }
 
-.zh-app-header__context {
-  font-size: 12px;
-  color: color-mix(in srgb, var(--color-on-primary) 65%, transparent);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-/* Improve contrast of RuntimeModeBadge (.badge--info) on the primary-colored header */
-.zh-app-header__context .badge--info {
-  background: var(--color-glass-surface-15);
-  color: var(--color-on-primary);
-  border: 0.5px solid var(--color-glass-surface-20);
-}
-
 .zh-app-tenantRightExtra .company-switcher {
   margin-right: 0;
 }
@@ -565,12 +549,10 @@
 .zh-app-tenantRightExtra .company-switcher-select { max-width: min(24vw, 260px); }
 @media (max-width: 1024px) {
   .zh-app-header__identity { flex-wrap: wrap; }
-  .zh-app-header__context { margin-left: auto; }
 }
 @media (max-width: 768px) {
   .zh-app-header__identity { flex: 1; }
   .zh-app-header__identityText { flex: 1; }
-  .zh-app-header__context { margin-left: 0; }
   .zh-app-header__actions { width: 100%; flex-wrap: wrap; }
   .zh-app-tenantRightExtra { flex: 1; }
   .zh-app-tenantRightExtra .company-switcher-select { max-width: min(48vw, 260px); }

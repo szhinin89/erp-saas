@@ -9,7 +9,7 @@ Canónico React 19 + TypeScript + Vite. Baseline arquitectónica: [`docs/FRONTEN
 ### Cabecera y navegación controlada (ZH-APP-NAVIGATION-UX-01)
 
 La cabecera tenant presenta empresa y sucursal en dos líneas, logo autenticado o
-iniciales y `RuntimeModeBadge` junto al contexto. Menú e Inicio se separan de la
+iniciales, sin indicador de modo runtime. Menú e Inicio se separan de la
 identidad. A la derecha conserva `CompanySwitcher` condicional, idioma ES/EN
 (opciones con nombres completos) y avatar con rol dinámico, texto de sesión y
 flecha. Nombre, correo y logout permanecen en el menú. No muestra acciones futuras

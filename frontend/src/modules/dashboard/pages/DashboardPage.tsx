@@ -3,7 +3,6 @@ import { usePrecisionDecimals } from "../../../hooks/usePrecisionPolicy";
 import { useNavigate } from "react-router-dom";
 import { useI18n } from "../../../i18n/i18n";
 import { useAuthStore } from "../../../store/authStore";
-import { RuntimeModeBadge } from "../../../components/RuntimeModeBadge";
 import { Badge } from "../../../components/PageShell";
 import { ZHPageNotice } from "../../../components/zh/ZHPageNotice";
 import { ZHBtn } from "../../../components/zh/ZHForm";
@@ -45,7 +44,6 @@ export function DashboardPage() {
       title={`${t("dashboard.welcome")} ${user?.fullName ?? ""}`.trim()}
       subtitle={today}
       kicker={t("dashboard.title")}
-      action={<RuntimeModeBadge />}
       pageClassName="dsh-page"
     >
       {kpis.error && (

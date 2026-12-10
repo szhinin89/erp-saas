@@ -71,6 +71,7 @@ describe("ZHAppTenantHeader", () => {
   it("muestra empresa activa, sucursal activa y rol", () => {
     renderHeader();
 
+    expect(screen.queryByText(/Modo empresa|Company mode/)).toBeNull();
     expect(screen.getByText("Matriz")).toBeTruthy();
     expect(screen.getAllByText("Admin")).toHaveLength(1);
     expect(screen.getByText("Sesi\u00f3n")).toBeTruthy();

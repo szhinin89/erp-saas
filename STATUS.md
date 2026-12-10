@@ -1,3 +1,29 @@
+## ZH-APP-RUNTIME-BADGE-CLEANUP-01 — Limpieza del indicador runtime (2026-12-10)
+
+**PASS y ACEPTADO por el propietario (2026-12-10).** Cierre documental registrado;
+staging autorizado, commit manual pendiente. No publicado ni declarado CLOSED
+técnico antes de ese commit. Intervención independiente autorizada: retirado el indicador técnico de cabecera y Dashboard.
+Solo dos consumidores; componente y hook eliminados, junto con estilos exclusivos
+y diez traducciones ES/EN sin uso. La mención KEEP del indicador en la entrega
+anterior conserva su evidencia histórica y queda superada por esta autorización.
+Contrato vigente: [Frontend](docs/architecture/frontend.md#application-shell-obligatorio).
+Se preservan identidad, navegación, idioma, usuario, contexto y los indicadores
+operativos del Dashboard. Sin cambios de autenticación, permisos, sesiones,
+AppLayout, LayoutFrame, AdminCore, backend, API ni datos.
+
+Validación del agente: 7/7 pruebas unitarias de los dos componentes afectados;
+2/2 escenarios Chromium nuevos (cabecera y Dashboard a 1440/390 px, fixture local
+con shell oficial y API interceptada). Sin indicador ni contenedor residual;
+período mensual conservado y sin desbordamiento horizontal. TypeScript/build PASS;
+lint PASS (0 errores, 37 advertencias existentes); architecture:check PASS (0 nuevas
+violaciones) y guardrail PowerShell PASS. Sin repetir los escenarios anteriores.
+Capturas: [escritorio](docs/evidence/ZH-APP-RUNTIME-BADGE-CLEANUP-01/header-dashboard-1440.png)
+y [móvil](docs/evidence/ZH-APP-RUNTIME-BADGE-CLEANUP-01/header-dashboard-390.png).
+Limitación visual del entorno: Google Fonts inaccesible; capturas con fuente
+local y cajas de iconos limitadas en la fixture (sin cambios al producto).
+Sin modificaciones adicionales de código ni repetición de pruebas durante el
+cierre. Sin commit, push ni despliegue. V1 permanece congelado.
+
 ## ZH-APP-HEADER-UX-01 — Refinamiento visual de cabecera (2026-12-10)
 
 **PASS y ACEPTADO por el propietario (2026-12-10).** Diseño aprobado; cierre

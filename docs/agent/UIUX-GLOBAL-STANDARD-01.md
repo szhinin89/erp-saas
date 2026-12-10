@@ -140,7 +140,6 @@ Generado con `rg -l` sobre TSX productivo, excluyendo tests, por símbolo/clase.
 - `modules/accounting/pages/AccountingOperationalModePage.tsx`
 - `modules/branches/components/BranchesListSection.tsx`
 - `modules/branches/components/BranchConfigSection.tsx`
-- `components/RuntimeModeBadge.tsx`
 - `modules/supplier-payments/components/SupplierPayablesPortfolio.tsx`
 - `components/RouteAccessGuard.tsx`
 - `components/ReportPageTemplate.tsx`

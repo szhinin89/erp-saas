@@ -82,7 +82,7 @@ CSS y pruebas acopladas: ningún CSS de módulo selecciona `.zh-screen-heading*`
 | Kicker + subtítulo ± acción (listados, configuración, catálogos) | Default tras corregir el modificador compacto para kicker |
 | Acción ancha o toolbar (`PermissionsAssignmentPage`, `ExpenseDocumentFormPage`, `SupplierPaymentDetailPage`, `PayableDetailPage`, `PurchaseCreditNoteListPage`) | Default con validación visual específica |
 | Título/subtítulo dinámicos de detalle (asiento, saldo a favor, NC, devolución, sucursal, socio) | Default con validación visual específica |
-| `DashboardPage` (saludo, fecha, `RuntimeModeBadge`) | Default con validación visual |
+| `DashboardPage` (saludo y fecha) | Default con validación visual |
 | `NoAccessPage` y estados transitorios | Default heredado |
 | `ReportPage`, auth, Carga Inicial, POS, hub de empresas | Conservan su diseño: no consumen `ZHScreenHeading` |
 

@@ -1,12 +1,10 @@
-import { RuntimeModeBadge } from "../../RuntimeModeBadge";
-
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).slice(0, 2);
   const init = parts.map((p) => p[0]?.toUpperCase() ?? "").join("");
   return init || "ZH";
 }
 
-/** Identidad operativa activa: logo/iniciales, empresa, sucursal y modo. */
+/** Identidad operativa activa: logo/iniciales, empresa y sucursal. */
 export function ZHHeaderCompanyIdentity(props: {
   name: string;
   branchName?: string | null;
@@ -27,7 +25,6 @@ export function ZHHeaderCompanyIdentity(props: {
         <div className="zh-app-header__name">{name}</div>
         {branchName ? <div className="zh-app-header__branch">{branchName}</div> : null}
       </div>
-      <div className="zh-app-header__context"><RuntimeModeBadge /></div>
     </div>
   );
 }
