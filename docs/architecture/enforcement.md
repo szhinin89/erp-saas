@@ -247,8 +247,8 @@ se interpreta un CI documental como validación de release. Sus pruebas están e
 |---|---|---|
 | Solo documentación admitida, incluido STATUS | Documentación, Stack Audit, Identity y Platform; sin backend/frontend | No |
 | Frontend ordinario | Arquitectura completa, frontend y seguridad | No |
-| Backend ordinario sin elegibilidad de publicación | Arquitectura completa, backend (13 grupos) y seguridad | No |
-| Backend publicable o frontend/backend publicables | Completo: arquitectura, backend (13 grupos), frontend y seguridad | Tras CI gate exitoso |
+| Backend ordinario sin elegibilidad de publicación | Arquitectura completa, backend (16 grupos) y seguridad | No |
+| Backend publicable o frontend/backend publicables | Completo: arquitectura, backend (16 grupos), frontend y seguridad | Tras CI gate exitoso |
 | Seguridad sensible, CI, infraestructura o rutas desconocidas | Completo | Solo con elegibilidad e impacto API/empaquetado |
 | Manual | Completo | No, salvo `publish_api` explícito en main/develop |
 
@@ -264,6 +264,21 @@ FIFO. No se debe usar una ejecución pendiente como evidencia de release. Si el 
 no permite clasificar, se exige completo y puede publicarse en eventos elegibles; la
 garantía documental requiere un rango válido y rutas admitidas. Documentos desconocidos
 no se admiten automáticamente por su extensión.
+
+#### Suite backend agrupada
+
+`backend-ci.yml` ejecuta los grupos de
+[`backend-test-groups.json`](../../tools/ci/backend-test-groups.json) mediante
+[`backend_tests.py`](../../tools/ci/backend_tests.py): 16 grupos, como máximo 8 en paralelo y
+25 minutos por job. `ERP.API.Tests` (`api-01`…`api-04`) e `ERP.Infrastructure.Tests` se reparten
+por clases explícitas; los demás proyectos se ejecutan sin filtro una sola vez. Cada grupo
+particionado descubre el inventario real del proyecto y falla ante clases sin asignar, obsoletas o
+duplicadas, contrasta su filtro VSTest y exige en el TRX cada método y caso descubierto, sin
+fallidas, omitidas ni ejecuciones incompletas. Los seis golden se ejecutan solo en Windows.
+Antes de las pruebas se precargan las imágenes de los builders de Testcontainers del proyecto y
+la de Ryuk correspondiente a su versión (Ryuk activo): 5 intentos de 120 s como máximo y 300 s en
+total; agotarlos falla el job como error externo. Los grupos API añaden `--blame-hang` (5 min por
+prueba). Evidencia: CI #1303 SUCCESS ([STATUS](../../STATUS.md)).
 
 **Protección de main:** el propietario confirma que no hay protección clásica ni
 rulesets del repositorio. Esta activación no crea ni presupone protección: CI gate

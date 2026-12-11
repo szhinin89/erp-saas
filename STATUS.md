@@ -1,4 +1,52 @@
-## CI-SELECTIVE-OPTIMIZATION-02 — Activaciones completas innecesarias del CI — IMPLEMENTADO EN LOCAL, PENDIENTE DE REVISIÓN Y EVIDENCIA (2026-12-11)
+## CI-BACKEND-API-OPTIMIZATION-01 — Agrupación de la suite API — CLOSED (2026-12-11)
+
+**CLOSED (2026-12-11).** Commit `161128d3f` publicado en `main`;
+[CI #1303](https://github.com/szhinin89/erp-saas/actions/runs/48891771680) **SUCCESS** (verificado de forma
+independiente en GitHub). Solo CI: `tools/ci/backend_tests.py`, `backend-test-groups.json`,
+`test_backend_tests.py` y `backend-ci.yml`; sin cambios de código ERP, fixtures, aislamiento, golden files,
+selector, CI Gate ni publicación. Reglas en [Enforcement](docs/architecture/enforcement.md#suite-backend-agrupada).
+
+Causa. **Comprobado** en CI #1302 (job API `150317967802`, logs revisados en GitHub): un único job API
+cancelado a los 25 min 12 s con 2253 PASS y ningún FAIL, que seguía creando contenedores PostgreSQL;
+intervalos entre resultados de clases de 866 s (`OpenApiContractTests`), 348 s
+(`PurchaseReturnEndToEndTests`) y 210 s (`StockEndpointsHttpContractTests`), entre otros, que pueden
+solaparse. **Estimado** por análisis estático del código de pruebas, sin recuento en ejecución: unas
+336 instalaciones completas de ERP sobre PostgreSQL, unas 283 de ellas una por caso. Cambios:
+
+- **Agrupación:** `ERP.API.Tests` se reparte en `api-01`…`api-04` por clases explícitas, equilibradas por
+  coste observado en CI #1302 (OpenApi y PurchaseReturn en grupos distintos), con el mismo mecanismo que
+  Infrastructure: descubrimiento real, contraste del filtro VSTest y TRX sin pruebas omitidas, fallidas ni
+  incompletas. Inventario de referencia: 134/134 clases y 2213 casos, sin solapes. 16 grupos; los seis
+  golden siguen solo en Windows.
+- **Paralelismo:** `max-parallel` de 6 a 8; los jobs adicionales repiten la preparación (más minutos de runner acumulados).
+- **Precarga Docker:** imágenes de los builders de Testcontainers del proyecto más `testcontainers/ryuk:0.9.0`
+  (Testcontainers 4.3.0; Ryuk activo), 5 intentos de 120 s como máximo y presupuesto total de 300 s;
+  agotarlo falla el job como error externo antes de las pruebas.
+- **Bloqueos:** `--blame-hang` con 5 min por prueba, solo en los grupos API; timeout del job: 25 min.
+
+| Grupo | PASS | Duración |
+|---|---:|---:|
+| api-01 | 350 | 9 min 07 s |
+| api-02 | 527 | 6 min 14 s |
+| api-03 | 793 | 6 min 46 s |
+| api-04 | 595 | 5 min 09 s |
+
+Total API: 2265 PASS, 0 fallidas u omitidas (más que los 2213 descubiertos por las teorías expandidas en
+ejecución; el TRX exige cada método y caso del inventario). Infrastructure 8/8, RIDE Golden, frontend, Stack
+Audit, Architecture e Identity guardrails, precarga Docker y CI Gate en verde; publicación SKIPPED. Del
+selector al CI Gate: 20 min 28 s. El grupo API más lento (9 min 07 s) dura un 63,8 % menos que el job API
+único de CI #1302, cancelado a los 25 min 12 s: es una comparación observada entre dos ejecuciones, no
+una garantía de rendimiento futuro. La estimación previa de 18-19 min para ese grupo resultó conservadora.
+Detalle por grupo y conteos de referencia: [Backend CI](docs/ci/BACKEND_TESTS.md).
+
+Siguiente actividad indicada por el propietario: retomar ZH-PLATFORM-F1.1 dentro de
+[ZH-PLATFORM-F1](docs/agent/WORK_QUEUE.md#d-ampliaciones-futuras-no-autorizadas); este cierre no autoriza su implementación.
+
+## CI-SELECTIVE-OPTIMIZATION-02 — Activaciones completas innecesarias del CI — PUBLICADO, PENDIENTE DE VALIDACIÓN DEL PERFIL DOCUMENTAL EN ACTIONS (2026-12-11)
+
+Publicado en `main` con el commit `4b4e620f5`; el selector y sus pruebas forman parte del CI #1303 SUCCESS
+(perfil completo, por modificar herramientas de CI). Falta solo la primera ejecución real del perfil
+documental ampliado.
 
 Causa confirmada de CI #1301 (`3164e56a4`, diez documentos, perfil completo): los tres Markdown de
 `docs/future-platform/` estaban fuera de la lista documental de
@@ -23,8 +71,8 @@ Reproducción con el detector real (push `820285c79..3164e56a4`): antes `full` (
 arquitectura completa); después `documentation`, backend/frontend `false`, seguridad `true`,
 publicación `false`, arquitectura `documentation`. Los rangos de CI #1114 y de `e0f1d338c` (CI #1201)
 siguen en `full`, como antes. `node --test tools/ci/ci_changes.test.mjs`: 44/44.
-**Pendiente:** revisión independiente, commit del propietario y evidencia en GitHub Actions del perfil
-documental ampliado; perfiles backend y mixto siguen pendientes de evidencia ([CI-SELECTIVE-01](#ci-selective-01--ci-selectivo--perfiles-documental-y-frontend-validados-backend-y-mixto-pendientes-de-evidencia-2026-11-07)).
+**Pendiente:** evidencia en GitHub Actions del perfil documental ampliado; perfiles backend y mixto siguen
+pendientes de evidencia ([CI-SELECTIVE-01](#ci-selective-01--ci-selectivo--perfiles-documental-y-frontend-validados-backend-y-mixto-pendientes-de-evidencia-2026-11-07)).
 
 ## ZH-PLATFORM-F0 — Formalización arquitectónica ERP–Platform (2026-12-11)
 

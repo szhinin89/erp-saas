@@ -93,8 +93,11 @@ todos sus requisitos obligatorios; el cierre funcional no acredita su cumplimien
   sobre `bd816be40`). Evaluado en CI-SELECTIVE-OPTIMIZATION-02 y conservado en completo: el gate debe
   volver a verificar la reducción contra el rango Git del evento y su checkout no tiene historial;
   resolverlo exige modificar `ci.yml` (`fetch-depth: 0` y nueva detección en `ci-gate`), sin
-  autorización ([STATUS](../../STATUS.md#ci-selective-optimization-02--activaciones-completas-innecesarias-del-ci--implementado-en-local-pendiente-de-revisión-y-evidencia-2026-12-11)).
+  autorización ([STATUS](../../STATUS.md#ci-selective-optimization-02--activaciones-completas-innecesarias-del-ci--publicado-pendiente-de-validación-del-perfil-documental-en-actions-2026-12-11)).
   Incluye la evidencia pendiente de los perfiles backend y mixto (CI-SELECTIVE-01).
+- CI-SELECTIVE-OPTIMIZATION-02 (PENDING de evidencia; publicado en `4b4e620f5`): falta la primera ejecución
+  real del perfil documental ampliado en GitHub Actions
+  ([STATUS](../../STATUS.md#ci-selective-optimization-02--activaciones-completas-innecesarias-del-ci--publicado-pendiente-de-validación-del-perfil-documental-en-actions-2026-12-11)).
 - API-DOC-F01-DATOS-HISTORICOS (PENDING; residuo de F-01, CLOSED el 2026-11-26 con CI #1181 SUCCESS): revisar si
   hay empresas creadas por integración con JSON en `website`. Sin autorización de consulta ni de cambio de datos;
   API-DOC-V1 no está CLOSED. Evidencia en [STATUS](../../STATUS.md).
@@ -180,4 +183,9 @@ todos sus requisitos obligatorios; el cierre funcional no acredita su cumplimien
   mínimo; sin nuevas claves ni endpoints sin autorización. Alcance y criterio de salida en el
   [contrato F0 §7](../future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md#7-secuencia-propuesta-de-preparación-y-criterios-de-salida).
   F2–F6 sin diseño ni autorización. No reabre funcionalidades cerradas ni añade requisitos de producción del ERP.
+  - ZH-PLATFORM-F1.1 — Inventario técnico de módulos, categorías, formularios, permisos, operaciones
+    backend, dependencias funcionales y procesos internos obligatorios, utilizando `KernelRegistry` y los
+    contratos existentes como fuentes oficiales. Estado: **análisis parcial, sin autorización de
+    implementación**. Siguiente actividad indicada por el propietario (2026-12-11, tras
+    CI-BACKEND-API-OPTIMIZATION-01 CLOSED); mencionarla aquí no la autoriza.
 - Otras ampliaciones futuras: [ROADMAP](../ROADMAP.md#ampliaciones-trasladadas-desde-la-cola-v1).
