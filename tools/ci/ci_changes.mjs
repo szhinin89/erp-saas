@@ -8,8 +8,20 @@ export const SELECTIVE_ENABLED = true;
 const SHA = /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/;
 const ROOT_DOCS = new Set(['STATUS.md', 'FEATURES.md', 'README.md', 'CONTEXT.md',
   'CONTRIBUTING.md', 'ARCHITECTURE_GATES.md', 'ERP_CORE_FREEZE.md']);
+// Informative docs only: no tool, test, build or runtime reads them (verified with git ls-files
+// and code search). Agent entries (docs/ARCHITECTURE-RULES.md, docs/prompts/) and non-Markdown
+// data next to docs (docs/future-platform/API_USAGE_GRAPH.json, dashboard html/json) stay full.
+const DOC_FILES = new Set(['docs/ARCHITECTURE.md', 'docs/DATABASE.md', 'docs/DEVELOPMENT.md',
+  'docs/FRONTEND_ARCHITECTURE_BASELINE.md', 'docs/FRONTEND_QA_CHECKLIST.md', 'docs/IDENTITY.md',
+  'docs/ROADMAP.md', 'docs/frontend-layout-conventions.md']);
 const DOC_DIRS = ['docs/architecture/', 'docs/decisions/', 'docs/agent/', 'docs/QA/',
-  'docs/evidence/', 'docs/ci/'];
+  'docs/evidence/', 'docs/ci/', 'docs/future-platform/', 'docs/archive/', 'docs/accounting/',
+  'docs/communications/', 'docs/deployment/', 'docs/design-system/', 'docs/diagrams/',
+  'docs/event-catalog/', 'docs/frontend/', 'docs/masterdata/', 'docs/navigation/',
+  'docs/observability/', 'docs/operations/', 'docs/security/', 'docs/sri/', 'docs/user-guide/',
+  'docs/ProgressDashboard/', 'RELEASES/'];
+// Captured evidence (test summaries, logs, screenshots) is written by people/tests, never read.
+const EVIDENCE_EXT = /^docs\/evidence\/.+\.(?:txt|log|png)$/;
 const SOURCE_EXT = /\.(?:cs|ts|tsx|js|jsx|css|json|svg|png|jpg|jpeg|webp|ico)$/;
 const SENSITIVE = /auth|identity|permission|security|tenant|scope|access|session|token|password|first.?run|setup|bootstrap|middleware|migration|seeding|configuration|dbcontext|queryfilter|program\.cs|startup\.cs/i;
 
@@ -20,7 +32,7 @@ export function classifyFiles(files) {
     if (typeof file !== 'string' || !file || file.startsWith('/') || file.includes('\\') ||
         file.split('/').some(part => part === '..' || part === '.' || !part)) {
       kinds.add('full');
-    } else if (ROOT_DOCS.has(file) ||
+    } else if (ROOT_DOCS.has(file) || DOC_FILES.has(file) || EVIDENCE_EXT.test(file) ||
         (DOC_DIRS.some(dir => file.startsWith(dir)) && file.endsWith('.md'))) {
       kinds.add('documentation');
     } else if (SENSITIVE.test(file)) {

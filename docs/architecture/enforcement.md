@@ -216,15 +216,25 @@ Git con historial completo y rutas NUL, sin detección de renombres para incluir
 origen y destino. Historial ausente, rama nueva o evento no reconocido exige completo.
 El job `changes` también verifica whitespace del rango cuando está disponible.
 
-La selección admite únicamente Markdown en la lista positiva del selector
-y entradas informativas explícitas; no admite `docs/**` indiscriminadamente. Código
-frontend/backend ordinario selecciona su dominio; CI, guardrails, configuración,
-seguridad sensible y rutas desconocidas exigen completo. La seguridad sensible se
-detecta por términos en la ruta: un archivo sin efecto de seguridad cuyo nombre contiene
-uno de ellos también exige completo (falso positivo conservador diagnosticado en CI #1114
-con `reportScope.tsx`; no corregido). Arquitectura completa se
-conserva para todo cambio no documental. El perfil documental conserva Stack Audit,
-Identity, Platform y el check documental. La suite backend no se subdivide por módulo.
+La selección documental admite únicamente la lista positiva del selector: Markdown de
+las carpetas informativas de `docs/` y `RELEASES/` inventariadas con `git ls-files`,
+archivos Markdown explícitos de la raíz y de `docs/`, y evidencia capturada
+(`.txt`, `.log`, `.png`) de `docs/evidence/`. No admite `docs/**` ni todo `*.md`
+indiscriminadamente: siguen exigiendo completo las instrucciones de agentes (`CLAUDE.md`,
+`AGENTS.md`, adaptadores, `.cursor/`, `.github/`, `docs/ARCHITECTURE-RULES.md`,
+`docs/prompts/`), los datos que consume una herramienta (p. ej.
+`docs/future-platform/API_USAGE_GRAPH.json`, HTML/JSON del Dashboard), los README dentro
+de árboles de código y toda carpeta o extensión no listada. Código frontend/backend
+ordinario selecciona su dominio; CI, guardrails, configuración, seguridad sensible y
+rutas desconocidas exigen completo. La seguridad sensible se detecta por términos en la
+ruta, sin excepciones por archivo: un archivo sin efecto de seguridad cuyo nombre contiene
+uno de ellos también exige completo (falso positivo conservador de CI #1114 con
+`reportScope.tsx`; se conserva porque ninguna regla de arquitectura existente garantiza el
+aislamiento de esos archivos). Todo cambio de `architecture-grandfather.json`, incluida la
+retirada de entradas, exige completo: el gate no puede volver a verificar la reducción contra
+el rango Git (su checkout no tiene historial). Arquitectura completa se conserva para todo
+cambio no documental. El perfil documental conserva Stack Audit, Identity, Platform y el
+check documental. La suite backend no se subdivide por módulo.
 
 `ci-gate` (`CI gate` en GitHub) usa `always()` y dependencias explícitas. Exige plan
 válido para el SHA del evento y `success` de cada job requerido; fallo, cancelación,

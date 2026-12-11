@@ -89,11 +89,12 @@ todos sus requisitos obligatorios; el cierre funcional no acredita su cumplimien
   edición no embebida del wizard; y las limitaciones de BP-NAV-GUARD-01 (overlay de bloqueo, shell AdminCore,
   confirmación abierta al terminar la sesión).
 - CI-SELECTIVE-ARCHITECTURE-01 (PENDING): retirar una excepción de
-  `tools/architecture/architecture-grandfather.json` clasifica hoy como perfil completo (ruta fuera
-  de las listas de `ci_changes.mjs`; p. ej. CI #1121 sobre `bd816be40`). Evitar el FULL innecesario
-  conservando fail-closed y probando los perfiles frontend, backend, mixed, full y documentation.
-  Relacionado con la evidencia pendiente de CI-SELECTIVE-01 en [STATUS](../../STATUS.md).
-  Incluye la evidencia pendiente de los perfiles backend y mixto.
+  `tools/architecture/architecture-grandfather.json` clasifica como perfil completo (p. ej. CI #1121
+  sobre `bd816be40`). Evaluado en CI-SELECTIVE-OPTIMIZATION-02 y conservado en completo: el gate debe
+  volver a verificar la reducción contra el rango Git del evento y su checkout no tiene historial;
+  resolverlo exige modificar `ci.yml` (`fetch-depth: 0` y nueva detección en `ci-gate`), sin
+  autorización ([STATUS](../../STATUS.md#ci-selective-optimization-02--activaciones-completas-innecesarias-del-ci--implementado-en-local-pendiente-de-revisión-y-evidencia-2026-12-11)).
+  Incluye la evidencia pendiente de los perfiles backend y mixto (CI-SELECTIVE-01).
 - API-DOC-F01-DATOS-HISTORICOS (PENDING; residuo de F-01, CLOSED el 2026-11-26 con CI #1181 SUCCESS): revisar si
   hay empresas creadas por integración con JSON en `website`. Sin autorización de consulta ni de cambio de datos;
   API-DOC-V1 no está CLOSED. Evidencia en [STATUS](../../STATUS.md).

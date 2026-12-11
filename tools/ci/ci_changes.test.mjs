@@ -281,3 +281,140 @@ test('valid admitted documentation never automatically publishes on any eligible
     }
   }
 });
+
+// CI-SELECTIVE-OPTIMIZATION-02 — documentation inventory; nominal security matches and ratchet stay full.
+const CI_1301 = ['ERP_CORE_FREEZE.md', 'STATUS.md', 'docs/agent/WORK_QUEUE.md',
+  'docs/architecture/architecture.md', 'docs/decisions/ADR-ERP-001-core-independence.md',
+  'docs/decisions/ADR-ERP-002-platform-separation.md', 'docs/decisions/README.md',
+  'docs/future-platform/README.md', 'docs/future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md',
+  'docs/future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md'];
+const NEW_DOCS = ['docs/ARCHITECTURE.md', 'docs/DATABASE.md', 'docs/DEVELOPMENT.md',
+  'docs/FRONTEND_ARCHITECTURE_BASELINE.md', 'docs/FRONTEND_QA_CHECKLIST.md', 'docs/IDENTITY.md',
+  'docs/ROADMAP.md', 'docs/frontend-layout-conventions.md', 'docs/future-platform/CLEAN_TARGET_MODEL.md',
+  'docs/archive/AUDIT-LEGACY-SWEEP.md', 'docs/accounting/SALES_COLLECTION_ACCOUNT_ROUTING.md',
+  'docs/communications/COMMUNICATIONS-ARCHITECTURE.md', 'docs/deployment/README.md',
+  'docs/design-system/DS_RULES.md', 'docs/diagrams/README.md', 'docs/event-catalog/core-events.md',
+  'docs/frontend/DESIGN_SYSTEM_RULES.md', 'docs/masterdata/BP-MIGRATION-ROADMAP.md',
+  'docs/navigation/MENU_MAP.md', 'docs/observability/METRICS.md', 'docs/operations/GO_LIVE_CHECKLIST.md',
+  'docs/security/auth/refresh-rotation.md', 'docs/sri/SRI-ELECTRONIC-COMPLIANCE-ARCHITECTURE.md',
+  'docs/user-guide/USER_MANUAL_SOURCE.md', 'docs/ProgressDashboard/DASHBOARD_HEALTH.md',
+  'docs/ProgressDashboard/specs/DashboardModel.md', 'RELEASES/README.md',
+  'docs/evidence/p0-clean-install-20261031/database.txt', 'docs/evidence/run/output.log',
+  'docs/evidence/kardex-ux-01/capture.png'];
+const BACKEND = 'backend/src/ERP.Domain/Invoice.cs';
+const FRONTEND = 'frontend/src/modules/purchases/Invoice.tsx';
+const eligible = [{ eventName: 'push', ref: 'refs/heads/main' }, { eventName: 'push', ref: 'refs/heads/develop' },
+  { eventName: 'pull_request', ref: 'refs/pull/1/merge', baseRef: 'main' },
+  { eventName: 'pull_request', ref: 'refs/pull/2/merge', baseRef: 'development' }];
+const docOnly = p => ({ profile: p.profile, backend: p.backend, frontend: p.frontend,
+  security: p.security, publish: p.publish, architectureProfile: p.architectureProfile });
+const DOC_RESULT = { profile: 'documentation', backend: false, frontend: false, security: true,
+  publish: false, architectureProfile: 'documentation' };
+
+test('CI #1301: the ten documentation paths select the documentation profile on every event', () => {
+  assert.equal(CI_1301.length, 10);
+  for (const event of [{}, ...eligible]) {
+    const p = plan(CI_1301, event);
+    assert.deepEqual(docOnly(p), DOC_RESULT, JSON.stringify(event));
+    assert.deepEqual(evaluateGate(p, outcomes(p), sha), []);
+  }
+});
+
+test('every newly admitted documentation path is documentation alone and combined across folders', () => {
+  for (const file of NEW_DOCS) assert.deepEqual(classifyFiles([file]), ['documentation'], file);
+  for (const event of eligible) assert.deepEqual(docOnly(plan([...NEW_DOCS, ...CI_1301], event)), DOC_RESULT);
+});
+
+test('agent instructions, executable data and unlisted docs keep full validation', () => {
+  for (const file of ['AGENTS.md', 'CLAUDE.md', 'backend/CLAUDE.md', 'frontend/CLAUDE.md',
+    '.github/INSTRUCCIONES-COPILOT.md', '.github/pull_request_template.md', '.cursor/rules/erp-unified-rules.mdc',
+    'docs/ARCHITECTURE-RULES.md', 'docs/prompts/refactor-3tabs-simple.md',
+    'docs/future-platform/API_USAGE_GRAPH.json', 'docs/ProgressDashboard/index.html',
+    'docs/ProgressDashboard/data/roadmap.json', 'docs/ProgressDashboard/templates/dashboard-curated.html',
+    'docs/evidence/run/results.trx', 'docs/evidence/run/data.json', 'docs/evidence/run/page.html',
+    'docs/future-platform/script.mjs', 'docs/future-platform/README.MD', 'docs/new-folder/NOTES.md',
+    'docs/FICHA TECNICA COMPROBANTES ELECTRONICOS ESQUEMA OFFLINE Versio232.pdf', 'docs/README.md',
+    'RELEASES/v1/artifact.zip', 'backend/README.md', 'frontend/src/help/content.md', 'tools/README.md']) {
+    assert.deepEqual(classifyFiles([file]), ['full'], file);
+  }
+});
+
+test('documentation combined with code, sensitive or unknown paths never stays documentation', () => {
+  for (const [extra, profile] of [[[BACKEND], 'backend'], [[FRONTEND], 'frontend'],
+    [[BACKEND, FRONTEND], 'mixed'], [['backend/src/ERP.Infrastructure/Identity/TokenService.cs'], 'full'],
+    [['frontend/src/access/permissionUi.ts'], 'full'], [['scripts/dev-launcher.ps1'], 'full'],
+    [['new-subsystem/file.txt'], 'full'], [['docs/future-platform/API_USAGE_GRAPH.json'], 'full'],
+    [['tools/ci/ci_changes.mjs'], 'full'], [['.github/workflows/ci.yml'], 'full']]) {
+    const p = plan([...CI_1301, ...extra]);
+    assert.equal(p.profile, profile, extra.join());
+    assert.deepEqual(evaluateGate(p, outcomes(p), sha), []);
+  }
+  for (const event of eligible.slice(0, 3)) {
+    const p = plan([...CI_1301, BACKEND], event);
+    assert.equal(p.publish, true);
+    assert.equal(p.profile, 'full');
+  }
+});
+
+test('nominal security matches stay full: no path exception without a verifiable isolation guarantee', () => {
+  // Reviewed in CI-SELECTIVE-OPTIMIZATION-02 and kept full: reportScope.tsx reads sessionStore and no
+  // existing architecture rule prevents utils/ from importing auth, session or API code.
+  for (const file of ['frontend/src/modules/accounting/pages/reports/reportScope.tsx',
+    'frontend/src/modules/expenses/utils/expenseSupplierScopeModel.ts',
+    'frontend/src/modules/expenses/utils/expenseSupplierScopeModel.test.ts',
+    'frontend/src/modules/expenses/hooks/useExpenseSupplierScope.ts',
+    'frontend/src/hooks/useCompanyScopedAsync.ts', 'backend/src/ERP.Application/Behaviors/CompanyScopeBehavior.cs']) {
+    assert.deepEqual(classifyFiles([file]), ['full'], file);
+    for (const event of eligible) assert.equal(plan([...CI_1301, file], event).profile, 'full', file);
+  }
+});
+
+const GF = 'tools/architecture/architecture-grandfather.json';
+const ratchet = entries => JSON.stringify({ tsxMaxLines500: entries.map(([file, maxLines]) =>
+  ({ file, maxLines, baselineCommit: 'c', adr: 'a' })), frontendIndexChunkMaxKb: 650 }, null, 2);
+
+test('architecture grandfather: any change, including a pure reduction, keeps full validation', t => {
+  for (const event of [{}, ...eligible]) {
+    const p = plan([GF], event);
+    assert.equal(p.profile, 'full');
+    assert.equal(p.architectureProfile, 'full');
+    assert.equal(p.backend && p.frontend && p.security, true);
+  }
+  assert.equal(plan([GF, FRONTEND]).profile, 'full');
+  const { cwd, commit } = fixture(t);
+  const before = commit({ [GF]: ratchet([['a.tsx', 600], ['b.tsx', 700]]) });
+  for (const content of [ratchet([['b.tsx', 700]]), ratchet([['b.tsx', 900], ['c.tsx', 800]])]) {
+    const head = commit({ [GF]: content });
+    const p = createPlan({ ...options, ...detectChanges({ cwd, eventName: 'push', sha: head, event: { before } }) });
+    assert.equal(p.profile, 'full');
+    assert.deepEqual(evaluateGate(p, outcomes(p), sha), []);
+  }
+});
+
+test('gate rejects internally coherent plans that downgrade the grandfather by a declared reduction', () => {
+  const genuine = plan([FRONTEND]);
+  for (const forged of [
+    // Every derived field consistent with a frontend profile; only the classification is false.
+    { ...plan([GF]), profile: 'frontend', proposed: 'frontend', kinds: ['frontend'], backend: false,
+      frontend: true, architectureProfile: 'full', verifiedReductions: [GF] },
+    // A widening of exceptions declared as a reduction.
+    { ...genuine, files: [GF], verifiedReductions: [GF], reductionEvidence: { before: '[]', after: '[{"file":"x"}]' } },
+  ]) {
+    const errors = evaluateGate(forged, outcomes(forged), sha);
+    assert.ok(errors.includes('Invalid plan field: profile'), JSON.stringify(errors));
+  }
+});
+
+test('real Git: documentation renames and deletions across admitted folders stay documentation', t => {
+  const { cwd, commit } = fixture(t);
+  const before = commit({ 'docs/future-platform/OLD.md': 'same content\n', 'docs/archive/gone.md': 'x\n' });
+  const head = commit({ 'docs/future-platform/OLD.md': null, 'docs/archive/OLD.md': 'same content\n',
+    'docs/archive/gone.md': null, 'docs/evidence/run/summary.txt': 'ok\n' });
+  const detected = detectChanges({ cwd, eventName: 'push', sha: head, event: { before } });
+  assert.deepEqual(new Set(detected.files), new Set(['docs/future-platform/OLD.md', 'docs/archive/OLD.md',
+    'docs/archive/gone.md', 'docs/evidence/run/summary.txt']));
+  assert.equal(createPlan({ ...options, ...detected, ref: 'refs/heads/main' }).profile, 'documentation');
+  const moved = commit({ 'docs/archive/OLD.md': null, 'docs/new-folder/OLD.md': 'same content\n' });
+  assert.equal(createPlan({ ...options, ...detectChanges({ cwd, eventName: 'push', sha: moved,
+    event: { before: head } }) }).profile, 'full');
+});

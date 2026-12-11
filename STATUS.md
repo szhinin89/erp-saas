@@ -1,3 +1,31 @@
+## CI-SELECTIVE-OPTIMIZATION-02 — Activaciones completas innecesarias del CI — IMPLEMENTADO EN LOCAL, PENDIENTE DE REVISIÓN Y EVIDENCIA (2026-12-11)
+
+Causa confirmada de CI #1301 (`3164e56a4`, diez documentos, perfil completo): los tres Markdown de
+`docs/future-platform/` estaban fuera de la lista documental de
+[`ci_changes.mjs`](tools/ci/ci_changes.mjs). Correcciones (solo selector, pruebas y esta documentación;
+reglas en [Enforcement](docs/architecture/enforcement.md#plan-de-ci-y-activación-selectiva)):
+
+- **Documentación:** inventario con `git ls-files`; se admiten el Markdown de 17 carpetas informativas
+  de `docs/` y de `RELEASES/`, ocho Markdown explícitos de `docs/` y la evidencia `.txt`/`.log`/`.png`
+  de `docs/evidence/`. Siguen en completo las instrucciones de agentes, `docs/ARCHITECTURE-RULES.md`,
+  `docs/prompts/`, los datos consumidos por herramientas y lo no listado.
+- **Falsos positivos de seguridad (auditoría independiente, OBS-02):** se retiraron las tres
+  excepciones por ruta exacta propuestas (`reportScope.tsx`, `expenseSupplierScopeModel(.test).ts`).
+  `reportScope.tsx` depende de `sessionStore` y ninguna regla de arquitectura existente impide que
+  `utils/` importe auth, sesión o API; una prueba por expresiones regulares no basta. Siguen en completo;
+  el falso positivo de CI #1114 queda diagnosticado, no corregido. El patrón `SENSITIVE` no cambia.
+- **CI-SELECTIVE-ARCHITECTURE-01 (OBS-01):** se retiró la clasificación por reducción verificada. El
+  gate no puede volver a verificar los blobs del rango (checkout sin historial) sin modificar el
+  workflow; todo cambio de `architecture-grandfather.json` sigue en completo. Una prueba rechaza un
+  plan internamente coherente que declare la reducción. Pendiente en la [cola](docs/agent/WORK_QUEUE.md).
+
+Reproducción con el detector real (push `820285c79..3164e56a4`): antes `full` (backend, frontend y
+arquitectura completa); después `documentation`, backend/frontend `false`, seguridad `true`,
+publicación `false`, arquitectura `documentation`. Los rangos de CI #1114 y de `e0f1d338c` (CI #1201)
+siguen en `full`, como antes. `node --test tools/ci/ci_changes.test.mjs`: 44/44.
+**Pendiente:** revisión independiente, commit del propietario y evidencia en GitHub Actions del perfil
+documental ampliado; perfiles backend y mixto siguen pendientes de evidencia ([CI-SELECTIVE-01](#ci-selective-01--ci-selectivo--perfiles-documental-y-frontend-validados-backend-y-mixto-pendientes-de-evidencia-2026-11-07)).
+
 ## ZH-PLATFORM-F0 — Formalización arquitectónica ERP–Platform (2026-12-11)
 
 **CLOSED / APROBADO (2026-12-11).** Revisión arquitectónica independiente del diff
