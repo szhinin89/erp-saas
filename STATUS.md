@@ -42,11 +42,17 @@ Detalle por grupo y conteos de referencia: [Backend CI](docs/ci/BACKEND_TESTS.md
 Siguiente actividad indicada por el propietario: retomar ZH-PLATFORM-F1.1 dentro de
 [ZH-PLATFORM-F1](docs/agent/WORK_QUEUE.md#d-ampliaciones-futuras-no-autorizadas); este cierre no autoriza su implementación.
 
-## CI-SELECTIVE-OPTIMIZATION-02 — Activaciones completas innecesarias del CI — PUBLICADO, PENDIENTE DE VALIDACIÓN DEL PERFIL DOCUMENTAL EN ACTIONS (2026-12-11)
+## CI-SELECTIVE-OPTIMIZATION-02 — Activaciones completas innecesarias del CI — CLOSED (2026-12-11)
 
-Publicado en `main` con el commit `4b4e620f5`; el selector y sus pruebas forman parte del CI #1303 SUCCESS
-(perfil completo, por modificar herramientas de CI). Falta solo la primera ejecución real del perfil
-documental ampliado.
+**CLOSED (2026-12-11).** Publicado en `main` con el commit `4b4e620f5`; el selector y sus pruebas forman
+parte del CI #1303 SUCCESS (perfil completo, por modificar herramientas de CI). Perfil documental ampliado
+validado con [CI #1304](https://github.com/szhinin89/erp-saas/actions/runs/48899286202) **SUCCESS** sobre
+`bdabfa68e` (solo documentación; verificado de forma independiente en GitHub): perfil `documentation`,
+backend y frontend omitidos según el plan, seguridad, Stack Audit, Platform hard-gate y validación
+documental aprobados, CI Gate SUCCESS y publicación deshabilitada. Del selector al CI Gate: 1 min 46 s,
+un 91,4 % menos que el CI completo #1303 (comparación observada entre dos ejecuciones, no garantía).
+Siguen fuera de este cierre CI-SELECTIVE-ARCHITECTURE-01 y el falso positivo de CI #1114
+([cola](docs/agent/WORK_QUEUE.md)). Siguiente actividad: ZH-PLATFORM-F1.1, sin autorización de implementación.
 
 Causa confirmada de CI #1301 (`3164e56a4`, diez documentos, perfil completo): los tres Markdown de
 `docs/future-platform/` estaban fuera de la lista documental de
@@ -71,8 +77,7 @@ Reproducción con el detector real (push `820285c79..3164e56a4`): antes `full` (
 arquitectura completa); después `documentation`, backend/frontend `false`, seguridad `true`,
 publicación `false`, arquitectura `documentation`. Los rangos de CI #1114 y de `e0f1d338c` (CI #1201)
 siguen en `full`, como antes. `node --test tools/ci/ci_changes.test.mjs`: 44/44.
-**Pendiente:** evidencia en GitHub Actions del perfil documental ampliado; perfiles backend y mixto siguen
-pendientes de evidencia ([CI-SELECTIVE-01](#ci-selective-01--ci-selectivo--perfiles-documental-y-frontend-validados-backend-y-mixto-pendientes-de-evidencia-2026-11-07)).
+Perfiles backend y mixto de CI-SELECTIVE-01: siguen pendientes de evidencia propia ([CI-SELECTIVE-01](#ci-selective-01--ci-selectivo--perfiles-documental-y-frontend-validados-backend-y-mixto-pendientes-de-evidencia-2026-11-07)).
 
 ## ZH-PLATFORM-F0 — Formalización arquitectónica ERP–Platform (2026-12-11)
 
