@@ -1,3 +1,32 @@
+## ZH-PLATFORM-F0 — Formalización arquitectónica ERP–Platform (2026-12-11)
+
+**CLOSED / APROBADO (2026-12-11).** Revisión arquitectónica independiente del diff
+(paquete `ZH-PLATFORM-F0-REVIEW.patch`) y comprobación SHA-256 de los dos documentos
+aprobados satisfactorias; ambos se conservan intactos. Normalización de formato autorizada
+(2026-12-11): eliminados solo los espacios finales de las líneas 3–6 de cada documento
+(ocho líneas), sin cambio de contenido ni de las 29 decisiones; diff limitado a esos espacios.
+Huellas SHA-256 — integración F0: `aead97afc35b54f0650cce052ba2ee338a471604b904ae2c38807d83bd82a790`
+→ `94a9106518b33ebbe29b981fe50dbca045b9a1bd285a8139256f228103d53185`; registro D01–D20:
+`e3db2103390c83888d58054439471221df11e641cdc98cccd1781fad5a25d45c`
+→ `7dc7b626a7a973f3a9ba2b1674311c0ae03659ee87adaae7b146db66376a27fa`. Entrega exclusivamente documental. Se incorporan al repositorio, sin
+alterar su texto, el [registro D01–D20](docs/future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md)
+y el [contrato F0-D01–F0-D09 con ERP FIRST](docs/future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md).
+Conciliación respaldada por esas decisiones: addenda de
+[ADR-ERP-001](docs/decisions/ADR-ERP-001-core-independence.md) (límites aplicados por proyección
+técnica local solo en SaaS; override de DI por Platform descartado) y
+[ADR-ERP-002](docs/decisions/ADR-ERP-002-platform-separation.md), addendum del
+[acta de freeze](ERP_CORE_FREEZE.md), enlace en
+[Arquitectura](docs/architecture/architecture.md) e índices de decisiones y `docs/future-platform/`.
+
+Sin resolver (corresponde a F3 con autorización): mecanismo canónico único de restricciones —
+`ITenantCapabilities` no existe en `backend/src`; `IExternalEntitlementService` prevé consulta
+externa sin almacenamiento local, contrario a F0-D02 si se implementara literalmente.
+
+Sin cambios de código, contratos API, base de datos ni pruebas funcionales; sin commit. ZH Platform V1
+no implementada. **F1 registrada en la [cola](docs/agent/WORK_QUEUE.md#d-ampliaciones-futuras-no-autorizadas)
+sin autorización de implementación.** V1 congelado **75/75**; núcleo **43/43**; producción **NO-GO**,
+sin requisitos nuevos derivados de Platform.
+
 ## Publicación conjunta — CI #1299 SUCCESS (2026-12-10)
 
 **CLOSED (2026-12-10):** ZH-NAV-COMMERCIAL-TERMS-01, ZH-CREDIT-TERM-REMOVAL-01

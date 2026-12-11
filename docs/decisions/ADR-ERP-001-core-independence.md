@@ -109,6 +109,38 @@ ZH.Platform
 
 ---
 
+## Addendum — Conciliación F0 con ZH Platform V1 (2026-12-11)
+
+Concilia este ADR con las decisiones D01–D20, F0-D01–F0-D09 y el principio **ERP FIRST**,
+aprobados por el propietario: [registro D01–D20](../future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md)
+y [contrato F0](../future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md). Las secciones
+anteriores se conservan como decisión a su fecha; donde difieren, prevalece este addendum. No autoriza
+implementación.
+
+**Se ratifican:** el ERP es el producto; `ERP.*` nunca referencia Platform; `Tenant` ≠ suscripción;
+invariantes 1, 3, 4 y 5; el ERP no modela ni calcula planes, precios, complementos, suscripciones ni
+renovaciones (D15, F0-D02).
+
+| Regla anterior | Precisión aprobada | Fuente |
+|---|---|---|
+| «Sin límites en ERP»; «límites de tenants viven fuera del ERP» | Platform determina capacidades y límites comerciales. En la modalidad SaaS administrada, el ERP conserva la proyección técnica local publicada por Platform, cuenta la utilización real y aplica el control en backend. En la modalidad independiente no hay restricciones ni dependencia de Platform. | D05, D08, D15, F0-D01, F0-D02, F0-D05, F0-D06 |
+| `ZH.Platform` registra su implementación de `ITenantCapabilities` por override de DI | Incompatible con aplicaciones y procesos independientes sin referencias cruzadas: Platform no registra código en el ERP. La proyección llega por `/api/integration/v{n}/*` y el ERP la aplica localmente, sin consultas ERP → Platform. | D01, F0-D01, F0-D02 |
+
+La proyección técnica local es la extensión formalizada que exige el contrato F0 (§5.1): no constituye
+entidad comercial de Platform. Su formato, almacenamiento y esquema requieren autorización de F3; los
+cambios en `Tenant` siguen sujetos a Architecture Review.
+
+**Hecho verificado en `820285c79`:** `ITenantCapabilities` y `UnlimitedTenantCapabilities` no existen en
+`backend/src`; las referencias de este ADR apuntan a archivos inexistentes. El puerto existente es
+`IExternalEntitlementService` (`NoOpExternalEntitlementService`, permisivo), cuya documentación prevé una
+consulta externa sin almacenamiento local, incompatible con F0-D02 si se implementara literalmente.
+
+**Pendiente, no resuelto por F0:** el principio del invariante 2 (un único punto de entrada para
+restricciones de capacidad) se conserva; la elección del mecanismo canónico y su contrato corresponden a
+F3, con autorización expresa y sin crear un segundo sistema paralelo.
+
+---
+
 ## Referencias
 
 - [FASE 4 — SubscriberId→TenantId consolidation](../../STATUS.md)

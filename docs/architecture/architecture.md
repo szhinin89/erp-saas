@@ -79,6 +79,7 @@ Estructura **real** (prevalece sobre diagramas desactualizados):
 
 - **ERP NEVER DEPENDS ON PLATFORM**: ningún proyecto `ERP.*` referencia, importa ni compila contra código `Platform.*` / `ZH.Platform.*`. Prohibido en `ProjectReference`, `using`, DbContext, repositorios o entidades.
 - **PLATFORM MAY CONSUME ERP APIs ONLY**: una futura Platform solo puede integrarse contra `/api/integration/v1/*` (policy `IntegrationApi`). Prohibido el acceso directo a `ErpDbContext`, repositorios ERP, entidades de dominio ERP o query filters ERP. Cualquier necesidad nueva se resuelve extendiendo `/api/integration/v{n}/*`, no abriendo accesos internos.
+- **Integración ZH Platform V1 (aprobada, no implementada):** D01–D20, F0-D01–F0-D09 y ERP FIRST en el [registro](../future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md) y el [contrato F0](../future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md); conciliación en los addenda de [ADR-ERP-001](../decisions/ADR-ERP-001-core-independence.md) y [ADR-ERP-002](../decisions/ADR-ERP-002-platform-separation.md). Hasta implementar y cerrar cada fase autorizada, rige la frontera anterior y el ERP opera sin restricciones comerciales.
 
 ---
 

@@ -117,6 +117,23 @@ ADR-ERP-002 y este acta:
   "ERP NEVER DEPENDS ON PLATFORM" / "PLATFORM MAY CONSUME ERP APIs ONLY".
   Detalle: [backend/src/Platform.Contracts/README.md](backend/src/Platform.Contracts/README.md).
 
+## Addendum — Formalización F0 ZH Platform (2026-12-11)
+
+Sin reabrir el freeze, se registran las decisiones D01–D20, F0-D01–F0-D09 y **ERP FIRST**
+aprobadas por el propietario
+([registro](docs/future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md),
+[contrato F0](docs/future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md)):
+
+- Se mantienen las prohibiciones bloqueantes de esta acta y la exclusión de entidades
+  comerciales (`Billing`, `Subscription`, `CommercialPlan`, `Entitlements`…) dentro de `ERP.*`.
+- La proyección técnica local de autorizaciones publicada por Platform (D15, F0-D02) es una
+  extensión formalizada, no una entidad comercial; requiere autorización de su fase (F3).
+- La regla de evolución 2 y el cambio permitido «extensión de `ITenantCapabilities` por
+  override de DI» quedan precisados en el
+  [addendum de ADR-ERP-001](docs/decisions/ADR-ERP-001-core-independence.md#addendum--conciliación-f0-con-zh-platform-v1-2026-12-11):
+  el tipo no existe en el código y Platform no registra código en el ERP.
+- Esta acta no autoriza implícitamente modificaciones; cada fase F1–F6 requiere autorización expresa.
+
 ## Referencias
 
 - [README.md](README.md) · [CLAUDE.md](CLAUDE.md) · [STATUS.md](STATUS.md) · [FEATURES.md](FEATURES.md) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)

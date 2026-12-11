@@ -172,4 +172,11 @@ todos sus requisitos obligatorios; el cierre funcional no acredita su cumplimien
   por pago inmediato completo; cualquier cambio requiere decisión específica del propietario.
   El cierre de SALES-PAYMENT-CONDITION-01 y su CI-FIX con CI #1270 no amplía ese contrato
   ([SSOT](../architecture/backend.md#condiciones-de-pago-y-cronogramas)).
+- ZH-PLATFORM-F1 — Catálogo comercial (**PENDING de autorización de implementación**; F0 CLOSED /
+  APROBADO el 2026-12-11, [STATUS](../../STATUS.md)): inventario real de módulos, pantallas, permisos,
+  operaciones, capacidades, dependencias y procesos internos a partir de `KernelRegistry`, sin catálogo
+  paralelo ni claves inventadas; contrato de consulta versionado. Primero inventario y diseño del ajuste
+  mínimo; sin nuevas claves ni endpoints sin autorización. Alcance y criterio de salida en el
+  [contrato F0 §7](../future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md#7-secuencia-propuesta-de-preparación-y-criterios-de-salida).
+  F2–F6 sin diseño ni autorización. No reabre funcionalidades cerradas ni añade requisitos de producción del ERP.
 - Otras ampliaciones futuras: [ROADMAP](../ROADMAP.md#ampliaciones-trasladadas-desde-la-cola-v1).

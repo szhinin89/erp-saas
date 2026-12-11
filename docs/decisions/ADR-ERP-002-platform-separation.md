@@ -66,6 +66,27 @@ propietario; son específicas y no abren la frontera a otros cambios.
 | 2026-11-13 | API-DOC-V1 F-01 — `POST /companies`: `brandingJson` llegaba por error al parámetro `website` de `CreateManagedCompanyAsync` y se guardaba como sitio web. | `brandingJson` se **conserva** en el contrato v1 (sin cambio de DTO, rutas ni esquema) pero **no se admite su uso** hasta definir su contrato: un valor no vacío ni solo espacios responde **422** (`request.BrandingJson`, `CreateIntegrationCompanyCommandValidator`) antes de aprovisionar; nulo, vacío o espacios no se rechazan. El handler ya no lo entrega a `website` y no existe otro destino de persistencia; la validación del RUC (F-09) es independiente y ambos errores se informan por separado. | Nuevo 422 en una operación v1 para quien enviaba `brandingJson` (antes se guardaba mal en `Company.Website`; un JSON de más de 200 caracteres fallaba con 400). Sin consumidor conocido en el repositorio. Riesgo de datos históricos: pueden existir empresas con JSON en `website`; no se modifican (consulta de solo lectura sugerida: `SELECT id, website FROM companies WHERE website LIKE '{%'`, a confirmar contra el esquema). El branding real sigue en `CompanyBranding` (configuración de empresa); su incorporación al aprovisionamiento exige un contrato nuevo (FALTA). |
 | 2026-11-13 | API-DOC-V1 F-02 — `PUT /companies/{id}/activate`: `ActivateIntegrationCompanyHandler` forzaba `IsActive=true`, rehabilitando una empresa deshabilitada por otra vía. | `Activate` solo transiciona `OperationalStatus` a `Operational` y **conserva** el `IsActive` previo; una empresa deshabilitada sigue deshabilitada y sin acceso operativo (`CompanyAccessGuard` exige `IsActive` y `Operational`). `Suspend` no cambia. Sin cambio de DTO, rutas, permisos, tokens, esquema ni datos. | Un llamador que usaba `activate` para habilitar una empresa deshabilitada ya no lo logra (`isActive` sigue `false`). Sin consumidor conocido en el repositorio. Riesgo de datos históricos: empresas reactivadas por este endpoint pueden tener `IsActive=true`; no se modifican. |
 
+## Addendum — Conciliación F0 con ZH Platform V1 (2026-12-11)
+
+Concilia este ADR con D01–D20, F0-D01–F0-D09 y **ERP FIRST**, aprobados por el propietario
+([registro D01–D20](../future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md),
+[contrato F0](../future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md)). Las secciones
+anteriores se conservan; donde difieren, prevalece este addendum. No autoriza implementación ni
+nuevas rutas.
+
+**Se ratifican:** reglas permanentes e invariantes 1–4; dirección única Platform → ERP por
+`/api/integration/v{n}/*`; sin DbContexts, tablas, entidades ni credenciales compartidas (D01, F0-D02).
+
+| Texto anterior | Precisión aprobada | Fuente |
+|---|---|---|
+| «El ERP no debe agregar lógica de planes, límites comerciales o billing» | El ERP no modela ni calcula condiciones comerciales. En modalidad SaaS aplica la proyección técnica de capacidades y límites y cuenta la utilización real. La factura y el cobro de la suscripción se emiten en la empresa facturadora propia de ZH con los motores existentes del ERP, a solicitud de Platform; no se crea un motor de billing SaaS en el ERP ni en Platform. | D15, D18, D19, F0-D02, F0-D06, F0-D08 |
+| «Platform puede construirse sin modificar el ERP» | Se admiten ajustes del ERP mínimos, delimitados y autorizados por fase, sin reabrir funcionalidades cerradas. | F0-D09, ERP FIRST |
+| Dirección única | Las respuestas y consultas de estado iniciadas por Platform no constituyen dependencia ERP → Platform. | F0-D02 |
+| Policy `IntegrationApi` | Se exigirán identidades técnicas propias, credenciales revocables y alcances mínimos por operación, separando el acceso financiero a la empresa facturadora de ZH. Mecanismo pendiente de F2. | F0-D03 |
+
+Los contratos de catálogo, proyección, utilización, aprovisionamiento, facturación y cobros no se fijan
+en F0: cada uno será una ruta o versión nueva con autorización expresa.
+
 ## Referencias
 
 - [ADR-ERP-001 — ERP Core Independence](./ADR-ERP-001-core-independence.md)

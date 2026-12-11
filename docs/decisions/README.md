@@ -57,8 +57,12 @@ Gates/cierres: [STATUS](../../STATUS.md). Futuro: [ROADMAP](../ROADMAP.md).
 | [ADR-052](ADR-052-customer-advances-v1-architecture.md) | ADR-052 — Anticipos de Clientes V1: ACCEPTED / APROBADO (2026-11-26); implementación por fases, estado en [STATUS](../../STATUS.md) |
 | [ADR-053](ADR-053-sales-fiscal-calculation-engine.md) | ADR-053 — Cálculo fiscal de documentos de venta (criterio Eh, motor único `SriTaxCalculator`): arquitectura ACCEPTED / APROBADO (2026-11-29); validación fiscal pendiente; etapa 1 CLOSED; etapas 2 (Facturación + Pedidos), 4 (Devoluciones), 5 (XML), 6 (RIDE + Contabilidad) y 7 (Productos, Pricing, buscador y frontend) implementadas sin publicar, estado en [STATUS](../../STATUS.md) |
 | [ADR-054](ADR-054-purchase-non-recoverable-taxes-inventory-cost.md) | ADR-054 — Impuestos no recuperables de compra (ICE/IRBPNR) en el costo inventariable y base imponible fiscal del IVA: ACCEPTED / APROBADO (2026-12-06); implementado sin commit, estado en [STATUS](../../STATUS.md) |
-| [ADR-ERP](ADR-ERP-001-core-independence.md) | ADR-ERP-001 — ERP Core Independence |
-| [ADR-ERP](ADR-ERP-002-platform-separation.md) | ADR-ERP-002 — Platform Separation (frontera de integración) |
+| [ADR-ERP](ADR-ERP-001-core-independence.md) | ADR-ERP-001 — ERP Core Independence; addendum F0 (2026-12-11) |
+| [ADR-ERP](ADR-ERP-002-platform-separation.md) | ADR-ERP-002 — Platform Separation (frontera de integración); addendum F0 (2026-12-11) |
+
+ZH Platform V1: decisiones aprobadas por el propietario, no implementadas ni autorizadas —
+[D01–D20](../future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md) y
+[F0-D01–F0-D09 + ERP FIRST](../future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md).
 
 ## Diseños con consumidores
 

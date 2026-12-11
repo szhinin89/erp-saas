@@ -10,6 +10,16 @@
 
 ---
 
+**Decisiones aprobadas por el propietario (2026-12-11):** prevalecen sobre las propuestas
+históricas de esta carpeta; no autorizan implementación.
+
+| Documento | Uso |
+|-----------|-----|
+| [ZH-PLATFORM-V1-APPROVED-DECISIONS.md](./ZH-PLATFORM-V1-APPROVED-DECISIONS.md) | Alcance funcional D01–D20 de ZH Platform V1 |
+| [ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md](./ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md) | Contrato F0-D01–F0-D09 y ERP FIRST: condiciones de los ajustes del ERP; conciliado en los addenda de [ADR-ERP-001](../decisions/ADR-ERP-001-core-independence.md) y [ADR-ERP-002](../decisions/ADR-ERP-002-platform-separation.md) |
+
+El aviso anterior se aplica a las propuestas históricas siguientes.
+
 **Empezar aquí (equipo):** [TEAM-NAMING-GUIDE.md](./TEAM-NAMING-GUIDE.md)
 
 | Documento | Uso |
