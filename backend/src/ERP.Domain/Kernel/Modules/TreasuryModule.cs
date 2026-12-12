@@ -1,4 +1,5 @@
 using ERP.Domain.Kernel.Attributes;
+using ERP.Domain.Kernel.Capabilities;
 using ERP.Domain.Kernel.Permissions;
 
 namespace ERP.Domain.Kernel.Modules;
@@ -31,6 +32,8 @@ public static class TreasuryModule
     [NavItem(
         "Turno de caja",
         Permission = CajaPermissions.View,
+        FeatureKey = ErpCapabilities.TreasuryCash,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.caja.sessions",
         SortOrder = 10,
         Id = "f5000000-0000-4000-9000-000000000001",
@@ -49,6 +52,8 @@ public static class TreasuryModule
     [NavItem(
         "Motivos de movimientos",
         Permission = CajaPermissions.View,
+        FeatureKey = ErpCapabilities.TreasuryCash,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.caja.movementReasons",
         SortOrder = 15,
         Id = "f5000000-0000-4000-9000-000000000011",
@@ -63,6 +68,8 @@ public static class TreasuryModule
     [NavItem(
         "Solicitudes de efectivo",
         Permission = CajaPermissions.FundingRequestsView,
+        FeatureKey = ErpCapabilities.TreasuryCash,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.caja.fundingRequests",
         SortOrder = 12,
         Id = "f5000000-0000-4000-9000-000000000012",
@@ -87,6 +94,8 @@ public static class TreasuryModule
     [NavItem(
         "Cajas registradoras",
         Permission = CajaPermissions.View,
+        FeatureKey = ErpCapabilities.TreasuryCash,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.caja.registers",
         SortOrder = 10,
         Id = "f5000000-0000-4000-9000-000000000002",
@@ -112,6 +121,8 @@ public static class TreasuryModule
     [NavItem(
         "Cuentas bancarias",
         Permission = TreasuryPermissions.BankAccountsView,
+        FeatureKey = ErpCapabilities.TreasuryBanks,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.treasury.bankAccounts",
         SortOrder = 20,
         Id = "f5000000-0000-4000-9000-000000000042",

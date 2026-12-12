@@ -1,4 +1,5 @@
 using ERP.Domain.Kernel.Attributes;
+using ERP.Domain.Kernel.Capabilities;
 using ERP.Domain.Kernel.Permissions;
 
 namespace ERP.Domain.Kernel.Modules;
@@ -33,6 +34,8 @@ public static class InventoryModule
     [NavItem(
         "Bodegas",
         Permission = InventoryPermissions.WarehousesView,
+        FeatureKey = ErpCapabilities.InventoryStock,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.inventory.warehouses",
         SortOrder = 10,
         Id = "a1000000-0000-4000-9000-000000000002",
@@ -49,6 +52,8 @@ public static class InventoryModule
     [NavItem(
         "Kardex",
         Permission = InventoryPermissions.StockView,
+        FeatureKey = ErpCapabilities.InventoryStock,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.inventory.kardex",
         SortOrder = 20,
         Id = "a1000000-0000-4000-9000-000000000040",
@@ -61,6 +66,8 @@ public static class InventoryModule
     [NavItem(
         "Ajustes de inventario",
         Permission = InventoryPermissions.AdjustmentsView,
+        FeatureKey = ErpCapabilities.InventoryAdjustments,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.inventory.adjustments",
         SortOrder = 30,
         ParentId = "e2000000-0000-4000-9000-000000000010",
@@ -77,6 +84,8 @@ public static class InventoryModule
     [NavItem(
         "Transferencias entre bodegas",
         Permission = InventoryPermissions.StockManage,
+        FeatureKey = ErpCapabilities.InventoryTransfers,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.inventory.transfers",
         SortOrder = 40,
         ParentId = "e2000000-0000-4000-9000-000000000010"
@@ -88,6 +97,8 @@ public static class InventoryModule
     [NavItem(
         "Costos pendientes",
         Permission = InventoryPermissions.PendingCostsView,
+        FeatureKey = ErpCapabilities.InventoryStock,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.inventory.pending-costs",
         SortOrder = 50,
         ParentId = "e2000000-0000-4000-9000-000000000010"
@@ -108,6 +119,8 @@ public static class InventoryModule
     [NavItem(
         "Motivos de ajuste",
         Permission = InventoryPermissions.AdjustmentReasonsView,
+        FeatureKey = ErpCapabilities.InventoryAdjustments,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.inventory.adjustment-reasons",
         SortOrder = 20,
         ParentId = "e2000000-0000-4000-9000-000000000020",
@@ -130,6 +143,8 @@ public static class InventoryModule
     [NavItem(
         "Reporte de Inventario",
         Permission = InventoryPermissions.StockView,
+        FeatureKey = ErpCapabilities.InventoryReports,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.reportes.stock",
         SortOrder = 10,
         Id = "f7000000-0000-4000-9000-000000000002",

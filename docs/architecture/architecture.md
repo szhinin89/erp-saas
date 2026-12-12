@@ -167,8 +167,9 @@ configuración manual de menú fuera de esta capa.
 |-------|-----------|-----|
 | Permisos | `Kernel/Permissions/*Permissions.cs` | `const string` por dominio (p. ej. `InventoryPermissions.ItemsView = "items.view"`) |
 | Módulos + navegación | `Kernel/Modules/*Module.cs` | clases `[Module("code", Icon=..., SortOrder=...)]` con `const string` de rutas decoradas `[NavItem(...)]` |
-| Atributos | `Kernel/Attributes/ModuleAttribute.cs`, `NavItemAttribute.cs` | metadatos leídos por reflexión |
-| Registro | `Kernel/KernelRegistry.cs` | `Modules`/`Permissions`/`Navigation` — derivados por reflexión del assembly `ERP.Domain`, sin SQL ni JSON externo |
+| Capacidades | `Kernel/Capabilities/ErpCapabilities.cs` | `const string` `modulo.area` decoradas `[Capability(...)]` (catálogo funcional, ZH-PLATFORM-F1) |
+| Atributos | `Kernel/Attributes/ModuleAttribute.cs`, `NavItemAttribute.cs`, `CapabilityAttribute.cs` | metadatos leídos por reflexión |
+| Registro | `Kernel/KernelRegistry.cs` | `Modules`/`Permissions`/`Navigation`/`Capabilities` — derivados por reflexión del assembly `ERP.Domain`, sin SQL ni JSON externo |
 | Seed EF | `ERP.Infrastructure/Seeding/Extensions/KernelSeedExtensions.cs` | adaptador delgado: `KernelRegistry` → `HasData()` para `ui_nav_groups`/`ui_nav_items`. Sin lógica de negocio |
 
 Reglas:
@@ -178,6 +179,68 @@ Reglas:
 - **Nuevo módulo**: clase `[Module("code", ...)]` en `Kernel/Modules/`.
 - Prohibido: seeders EF con lógica de menú/permisos fuera de `KernelSeedExtensions`, catálogos de permisos paralelos (`ERP.Application.Common.Permissions` y similares — eliminados), configuración de navegación manual fuera de `[NavItem]`.
 - Tests obligatorios: `ERP.Domain.Tests/Kernel/KernelRegistryTests.cs` (sin duplicados, sin huérfanos, GUIDs heredados preservados) y `ERP.Architecture.Tests/KernelControllerPolicyTests.cs` (toda policy `perm:X` de un controller existe en `KernelRegistry.Permissions`).
+
+### Catálogo funcional y capacidades (ZH-PLATFORM-F1)
+
+El catálogo funcional que consume ZH Platform ([contrato F0](../future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md),
+[D01–D20](../future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md)) es parte del Kernel: módulos,
+categorías (contenedores), pantallas (`[NavItem]` con `Permission`), permisos y **capacidades**. No
+existe otro inventario. Conteo vigente: 13 módulos, 97 entradas = 32 categorías + 65 pantallas
+(F1.1 contaba 96/64 por omitir `/suppliers/credits`), 45 capacidades.
+
+Decisiones del propietario para F1 (2026-12-11):
+
+- **D01** — Las capacidades son independientes de los permisos operativos, con claves estables
+  `modulo.area` (`modulo` = código de `[Module]`), registradas por significado funcional: no hay una
+  por pantalla ni por permiso. Se reutilizan `FeatureKey` y `RequiresExternalEntitlement`.
+- **D02** — Se conservan todos los permisos. Una capacidad no concede permisos RBAC y un permiso
+  compartido no concede todas sus capacidades; las relaciones se registran explícitamente. El
+  cumplimiento comercial es F3.
+- **D03** — Se distinguen capacidades comerciales, dependencias operativas y procesos internos
+  obligatorios. La configuración contable mínima es dependencia operativa obligatoria, sin habilitar el
+  resto del módulo contable; los procesos internos (asientos, inventario, SRI...) nunca se desactivan.
+
+| Tipo (`CapabilityKind`) | Significado | Pantallas | `RequiresExternalEntitlement` |
+|---|---|---|---|
+| `Commercial` (25) | Comercializable en una oferta | ≥ 1 | `true` |
+| `OperationalDependency` (12) | Imprescindible para operar (empresa, usuarios, documentos, SRI, configuración contable mínima: modo, reglas, períodos y destinos de cobro) | ≥ 1 | `false` |
+| `InternalProcess` (8) | Proceso automático sin pantalla: contabilización, movimientos y costo de inventario, emisión SRI, carteras por pagar/cobrar, movimientos de caja, numeración, auditoría | 0 | — |
+
+Reglas:
+
+- Toda pantalla declara `FeatureKey = ErpCapabilities.X` (constante, no literal) y
+  `RequiresExternalEntitlement` = «la capacidad es comercial»; los contenedores no llevan ninguno.
+- Permisos de una capacidad = permisos de sus pantallas (acceso + acciones relacionadas) más
+  `OperationPermissionsCsv` (solo permisos que un endpoint exige sin estar en ninguna pantalla, p. ej.
+  `pricing.create/update/delete`). No se duplican permisos ni pantallas.
+- `RequiresCsv`: dependencias obligatorias; `ConditionalCsv`: dependencias que solo aplican a una
+  modalidad (cobro/pago en efectivo → `treasury.cash`, por banco → `treasury.banks`). Cada una
+  corresponde a un repositorio, servicio o traductor contable que usa el caso de uso real. Una
+  dependencia operativa o un proceso interno nunca depende de una capacidad comercial; sin ciclos.
+- `EvidenceTypesCsv` de un proceso interno nombra tipos reales de `ERP.Domain`/`ERP.Application`.
+- `HandlersCsv` (evidencia F1.1): `Controlador` o `Controlador.Accion` que pertenecen funcionalmente a la
+  capacidad; únicos entre capacidades, nunca en procesos internos, y verificados contra los endpoints
+  reales. Solo acreditan la capacidad funcional de una operación si esa capacidad ya es candidata por
+  sus permisos; no es un inventario de endpoints. Los controladores genuinamente compartidos (maestro
+  de socios, `AccountingController`) no se declaran y sus operaciones quedan `ambiguous`.
+- Las relaciones operación ↔ capacidad (funcional, relacionadas, resolución) y permiso ↔ capacidad
+  son descriptivas: **no son reglas de autorización** ni restringen nada (F3).
+- Una clave publicada no se renombra ni se reutiliza; añadir o reclasificar una capacidad exige
+  actualizar `KernelCapabilityCatalogTests`.
+- Metadata puramente declarativa: `FeatureKey`/`RequiresExternalEntitlement` no se persisten
+  (`NavigationSyncService`) ni los usan menú, catálogo de permisos asignables, asignación de perfiles
+  ni autorización; `IExternalEntitlementService` sigue NoOp. La instalación independiente no cambia.
+- Permisos compartidos: entre pantallas, 10 de acceso y 7 de acción; entre capacidades,
+  `accounting.view`, `finance.view`, `inventory.stock.view`, `purchases.view`, `sales.view` y los 5
+  `masterdata.businesspartners.*`. El contrato los marca (`sharedAcrossCapabilities`).
+- Integridad: `CapabilityCatalogValidator` (función pura, solo en pruebas) — convención de clave,
+  módulo existente, unicidad, cobertura de pantallas, coherencia tipo/`RequiresExternalEntitlement`,
+  dependencias existentes y acíclicas, permisos de operación existentes, evidencias obligatorias.
+- Exposición: `GET /api/integration/v1/catalog` ([contrato](contracts.md#catálogo-funcional--get-apiintegrationv1catalog-zh-platform-f1)),
+  con las operaciones reales leídas de los metadatos de enrutamiento (`ActionDescriptorIntegrationOperationSource`).
+- Tests: `ERP.Domain.Tests/Kernel/KernelCapabilityCatalogTests.cs`,
+  `ERP.Application.Tests/Integration/IntegrationCatalogTests.cs`,
+  `ERP.API.Tests/Integration/InternalCapabilitiesHttpTests.IntegrationCatalog.cs`.
 
 ---
 

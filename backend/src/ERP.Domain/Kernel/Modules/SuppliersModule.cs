@@ -1,4 +1,5 @@
 using ERP.Domain.Kernel.Attributes;
+using ERP.Domain.Kernel.Capabilities;
 using ERP.Domain.Kernel.Permissions;
 
 namespace ERP.Domain.Kernel.Modules;
@@ -28,6 +29,8 @@ public static class SuppliersModule
     [NavItem(
         "Proveedores",
         Permission = MasterDataPermissions.BusinessPartnersView,
+        FeatureKey = ErpCapabilities.SuppliersManagement,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.masterdata.suppliers",
         SortOrder = 5,
         Id = "a1000000-0000-4000-9000-000000000102",
@@ -63,6 +66,8 @@ public static class SuppliersModule
     [NavItem(
         "Cuentas por pagar",
         Permission = PayablesPermissions.View,
+        FeatureKey = ErpCapabilities.SuppliersPayables,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.payables.list",
         SortOrder = 10,
         Id = "c9000000-0000-4000-9000-000000000001",
@@ -75,6 +80,8 @@ public static class SuppliersModule
     [NavItem(
         "Pagos a proveedores",
         Permission = SupplierPaymentsPermissions.View,
+        FeatureKey = ErpCapabilities.SuppliersPayments,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.payables.supplierPayments",
         SortOrder = 20,
         Id = "c9000000-0000-4000-9000-000000000002",
@@ -92,6 +99,8 @@ public static class SuppliersModule
         // ZH-SUPPLIER-BALANCES-UX-02D-E — etiqueta de negocio (mismo Id/ruta/permisos/LabelKey).
         "Saldos a favor de proveedores",
         Permission = FinancePermissions.View,
+        FeatureKey = ErpCapabilities.SuppliersCredits,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.finance.supplierCredits",
         SortOrder = 30,
         Id = "f6000000-0000-4000-9000-000000000003",

@@ -129,6 +129,13 @@ public static class ErpHostRegistration
 
         services.AddApplication();
 
+        // ZH-PLATFORM-F1: puerto de lectura de operaciones HTTP para el catálogo de integración
+        // (solo lectura; en el worker, sin MVC, devuelve una lista vacía).
+        services.AddSingleton<
+            ERP.Application.Modules.Integration.Catalog.IIntegrationOperationSource,
+            ERP.API.Services.ActionDescriptorIntegrationOperationSource
+        >();
+
         // Opciones: registradas como IOptions<> (convención .NET) y, donde los handlers de
         // Application las inyectan directamente, también como plain class.
         var kardexSection = configuration.GetSection(KardexOptions.Section);

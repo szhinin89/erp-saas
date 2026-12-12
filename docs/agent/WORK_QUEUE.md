@@ -173,16 +173,12 @@ todos sus requisitos obligatorios; el cierre funcional no acredita su cumplimien
   por pago inmediato completo; cualquier cambio requiere decisión específica del propietario.
   El cierre de SALES-PAYMENT-CONDITION-01 y su CI-FIX con CI #1270 no amplía ese contrato
   ([SSOT](../architecture/backend.md#condiciones-de-pago-y-cronogramas)).
-- ZH-PLATFORM-F1 — Catálogo comercial (**PENDING de autorización de implementación**; F0 CLOSED /
-  APROBADO el 2026-12-11, [STATUS](../../STATUS.md)): inventario real de módulos, pantallas, permisos,
-  operaciones, capacidades, dependencias y procesos internos a partir de `KernelRegistry`, sin catálogo
-  paralelo ni claves inventadas; contrato de consulta versionado. Primero inventario y diseño del ajuste
-  mínimo; sin nuevas claves ni endpoints sin autorización. Alcance y criterio de salida en el
-  [contrato F0 §7](../future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md#7-secuencia-propuesta-de-preparación-y-criterios-de-salida).
+- ZH-PLATFORM-F1 — Catálogo funcional oficial (**IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI**; autorizado
+  por el propietario el 2026-12-11 con las decisiones D01–D03; sin commit; [STATUS](../../STATUS.md)):
+  capacidades en `KernelRegistry` (`ErpCapabilities`, `FeatureKey`/`RequiresExternalEntitlement` en las 65
+  pantallas) y contrato versionado `GET /api/integration/v1/catalog`; reglas en
+  [Arquitectura](../architecture/architecture.md#catálogo-funcional-y-capacidades-zh-platform-f1). Pendiente:
+  auditoría independiente, commit autorizado y CI. No activa restricciones comerciales (F3) ni acredita
+  seguridad productiva del endpoint (F2). F1.1 (inventario y diseño) completado e incorporado.
   F2–F6 sin diseño ni autorización. No reabre funcionalidades cerradas ni añade requisitos de producción del ERP.
-  - ZH-PLATFORM-F1.1 — Inventario técnico de módulos, categorías, formularios, permisos, operaciones
-    backend, dependencias funcionales y procesos internos obligatorios, utilizando `KernelRegistry` y los
-    contratos existentes como fuentes oficiales. Estado: **análisis parcial, sin autorización de
-    implementación**. Siguiente actividad indicada por el propietario (2026-12-11, tras
-    CI-BACKEND-API-OPTIMIZATION-01 CLOSED); mencionarla aquí no la autoriza.
 - Otras ampliaciones futuras: [ROADMAP](../ROADMAP.md#ampliaciones-trasladadas-desde-la-cola-v1).

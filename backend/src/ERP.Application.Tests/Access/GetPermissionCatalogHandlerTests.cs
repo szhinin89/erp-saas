@@ -42,6 +42,34 @@ public sealed class GetPermissionCatalogHandlerTests
     }
 
     [Fact]
+    public async Task ZH_PLATFORM_F1_commercial_metadata_neither_hides_screens_nor_changes_assignable_actions()
+    {
+        // OBS-02: FeatureKey/RequiresExternalEntitlement no filtran ni alteran el catálogo asignable.
+        var result = await _handler.Handle(new GetPermissionCatalogQuery(), CancellationToken.None);
+        var items = result.Value!.Groups.SelectMany(g => g.Categories.SelectMany(c => c.Items)).ToList();
+        var screens = KernelRegistry.Navigation.Where(n => n.PermissionKey is not null).ToDictionary(n => n.Id);
+
+        items.Should().HaveCount(screens.Count);
+        items.Count(i => i.RequiresExternalEntitlement).Should().Be(screens.Values.Count(s => s.RequiresExternalEntitlement));
+        items.Should().Contain(i => i.RequiresExternalEntitlement, "las pantallas comerciales siguen asignables");
+        items.Should().Contain(i => !i.RequiresExternalEntitlement, "las dependencias operativas siguen asignables");
+
+        foreach (var item in items)
+        {
+            var screen = screens[item.Id];
+            item.Actions.Select(a => a.Code)
+                .Should()
+                .Equal(new[] { screen.PermissionKey! }.Concat(screen.RelatedActionPermissionKeys ?? []), item.Route);
+            item.FeatureKey.Should().Be(screen.FeatureKey, "solo se transporta la metadata, sin efecto");
+        }
+
+        items.SelectMany(i => i.Actions.Select(a => a.Code))
+            .ToHashSet(StringComparer.Ordinal)
+            .Should()
+            .BeEquivalentTo(KernelRegistry.AssignablePermissionKeys);
+    }
+
+    [Fact]
     public async Task Catalog_is_1to1_complete_with_every_navitem_that_has_a_real_permission()
     {
         var result = await _handler.Handle(new GetPermissionCatalogQuery(), CancellationToken.None);

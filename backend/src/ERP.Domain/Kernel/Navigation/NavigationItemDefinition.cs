@@ -10,6 +10,9 @@ namespace ERP.Domain.Kernel.Navigation;
 /// KERNEL-02: campo solo en memoria, no se persiste en <c>ui_nav_items</c>/
 /// <c>NavigationSyncService</c> — no afecta el menú, solo lo consume el catálogo de permisos
 /// asignables (<see cref="KernelRegistry.AssignablePermissionKeys"/>).
+/// <see cref="FeatureKey"/>/<see cref="RequiresExternalEntitlement"/>/<see cref="Label"/>
+/// (ZH-PLATFORM-F1): campos solo en memoria para el catálogo funcional; tampoco se persisten ni
+/// afectan menú, permisos ni autorización.
 /// </summary>
 public sealed record NavigationItemDefinition(
     Guid Id,
@@ -23,5 +26,6 @@ public sealed record NavigationItemDefinition(
     string? PermissionKeysAnyJson = null,
     IReadOnlyList<string>? RelatedActionPermissionKeys = null,
     string? FeatureKey = null,
-    bool RequiresExternalEntitlement = false
+    bool RequiresExternalEntitlement = false,
+    string Label = ""
 );

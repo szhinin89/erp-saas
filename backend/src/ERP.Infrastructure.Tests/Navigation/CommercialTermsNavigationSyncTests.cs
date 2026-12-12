@@ -1,4 +1,9 @@
+using System.Reflection;
 using ERP.Application.Common;
+using ERP.Application.Navigation.DTOs;
+using ERP.Domain.Kernel;
+using ERP.Domain.Kernel.Permissions;
+using ERP.Domain.Kernel.Security;
 using ERP.Domain.Navigation.Entities;
 using ERP.Infrastructure.Persistence;
 using ERP.Infrastructure.Persistence.Navigation;
@@ -49,6 +54,67 @@ public sealed class CommercialTermsNavigationSyncTests
         await sync.SyncAsync();
         db.ChangeTracker.HasChanges().Should().BeFalse();
     }
+    [Fact]
+    public async Task ZH_PLATFORM_F1_sync_and_real_menu_filter_ignore_commercial_metadata()
+    {
+        // OBS-02: el menú del ERP autónomo se materializa y filtra solo por permisos; la metadata
+        // comercial (FeatureKey/RequiresExternalEntitlement) no se persiste ni oculta pantallas.
+        await using var postgres = new PostgreSqlBuilder().WithImage("postgres:16-alpine")
+            .WithDatabase("navigation_f1_test").WithUsername("erp").WithPassword("isolated_test_secret").Build();
+        await postgres.StartAsync();
+        var options = new DbContextOptionsBuilder<ErpDbContext>().UseNpgsql(postgres.GetConnectionString()).Options;
+        await using var db = new ErpDbContext(options, new TestTenant(), new NoOpPublisher(), new TestCompany());
+        await db.Database.MigrateAsync();
+        var sync = new NavigationSyncService(db, NullLogger<NavigationSyncService>.Instance);
+        await sync.SyncAsync();
+        db.ChangeTracker.Clear();
+
+        var persisted = await db.UiNavItems.AsNoTracking().Where(n => n.IsActive).ToListAsync();
+        persisted.Select(n => n.Id).Should().BeEquivalentTo(KernelRegistry.Navigation.Select(n => n.Id));
+        foreach (var source in KernelRegistry.Navigation)
+        {
+            var row = persisted.Single(n => n.Id == source.Id);
+            (row.RoutePath, row.PermissionKey, row.ParentItemId)
+                .Should()
+                .Be((source.RoutePath, source.PermissionKey, source.ParentItemId), source.RoutePath);
+        }
+        await sync.SyncAsync();
+        db.ChangeTracker.HasChanges().Should().BeFalse("la sincronización sigue siendo idempotente");
+
+        var screens = KernelRegistry.Navigation.Where(n => n.PermissionKey is not null).ToList();
+        VisibleRoutes(persisted, KernelRegistry.AssignablePermissionKeys)
+            .Should()
+            .BeEquivalentTo(screens.Select(s => s.RoutePath), "todas las pantallas, comerciales u operativas");
+
+        // Un solo permiso de una pantalla comercial muestra exactamente las pantallas con ese permiso.
+        VisibleRoutes(persisted, [SupplierPaymentsPermissions.View]).Should().Equal("/supplier-payments");
+        screens.Single(s => s.RoutePath == "/supplier-payments").RequiresExternalEntitlement.Should().BeTrue();
+    }
+
+    private static List<string> VisibleRoutes(IReadOnlyList<UiNavItem> items, IEnumerable<string> permissions)
+    {
+        var allowed = new HashSet<string>(permissions, StringComparer.OrdinalIgnoreCase);
+        var buildTree = typeof(NavigationBuilder).GetMethod("BuildItemTree", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var routes = new List<string>();
+        foreach (var group in items.GroupBy(i => i.GroupId))
+        {
+            var tree = (IReadOnlyList<NavMenuItemDto>)buildTree.Invoke(
+                null, new object?[] { group.ToList(), null, SecurityRoles.User, allowed, false })!;
+            Collect(tree);
+        }
+        var screenRoutes = KernelRegistry.Navigation.Where(n => n.PermissionKey is not null).Select(n => n.RoutePath).ToHashSet();
+        return routes.Where(screenRoutes.Contains).ToList();
+
+        void Collect(IEnumerable<NavMenuItemDto> nodes)
+        {
+            foreach (var node in nodes)
+            {
+                routes.Add(node.RoutePath);
+                Collect(node.Children);
+            }
+        }
+    }
+
     private sealed class TestTenant : ICurrentTenant { public Guid TenantId => Guid.Empty; public string? Slug => null; }
     private sealed class TestCompany : ICurrentCompany
     {

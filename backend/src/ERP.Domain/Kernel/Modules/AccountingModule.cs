@@ -1,4 +1,5 @@
 using ERP.Domain.Kernel.Attributes;
+using ERP.Domain.Kernel.Capabilities;
 using ERP.Domain.Kernel.Permissions;
 
 namespace ERP.Domain.Kernel.Modules;
@@ -64,6 +65,8 @@ public static class AccountingModule
     [NavItem(
         "Asientos contables",
         Permission = AccountingPermissions.View,
+        FeatureKey = ErpCapabilities.AccountingJournal,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.accounting.journalEntries",
         SortOrder = 10,
         Id = "ac000000-0000-4000-9000-000000000001",
@@ -80,6 +83,8 @@ public static class AccountingModule
     [NavItem(
         "Asientos automáticos",
         Permission = AccountingPermissions.PostingsView,
+        FeatureKey = ErpCapabilities.AccountingPostingMonitor,
+        RequiresExternalEntitlement = false,
         LabelKey = "app.nav.item.accounting.postings",
         SortOrder = 20,
         Id = "ac000000-0000-4000-9000-000000000007",
@@ -105,6 +110,8 @@ public static class AccountingModule
     [NavItem(
         "Plan de cuentas",
         Permission = AccountingPermissions.View,
+        FeatureKey = ErpCapabilities.AccountingChartOfAccounts,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.accounting.chartOfAccounts",
         SortOrder = 20,
         Id = "ac000000-0000-4000-9000-000000000002",
@@ -132,6 +139,8 @@ public static class AccountingModule
     [NavItem(
         "Reportes contables",
         Permission = AccountingPermissions.View,
+        FeatureKey = ErpCapabilities.AccountingReports,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.accounting.reports",
         SortOrder = 30,
         Id = "ac000000-0000-4000-9000-000000000003",
@@ -167,6 +176,8 @@ public static class AccountingModule
     [NavItem(
         "Reglas contables",
         Permission = AccountingPermissions.View,
+        FeatureKey = ErpCapabilities.AccountingBaseConfiguration,
+        RequiresExternalEntitlement = false,
         LabelKey = "app.nav.item.accounting.postingRules",
         SortOrder = 5,
         Id = "ac000000-0000-4000-9000-000000000004",
@@ -180,6 +191,8 @@ public static class AccountingModule
     [NavItem(
         "Modo contable",
         Permission = AccountingPermissions.View,
+        FeatureKey = ErpCapabilities.AccountingBaseConfiguration,
+        RequiresExternalEntitlement = false,
         LabelKey = "app.nav.item.accounting.operationalMode",
         SortOrder = 1,
         Id = "ac000000-0000-4000-9000-000000000008",
@@ -193,6 +206,8 @@ public static class AccountingModule
     [NavItem(
         "Períodos contables",
         Permission = AccountingPermissions.View,
+        FeatureKey = ErpCapabilities.AccountingBaseConfiguration,
+        RequiresExternalEntitlement = false,
         LabelKey = "app.nav.item.accounting.periods",
         SortOrder = 3,
         Id = "ac000000-0000-4000-9000-000000000009",
@@ -239,6 +254,8 @@ public static class AccountingModule
     [NavItem(
         "Cobros de ventas",
         Permission = AccountingPermissions.DestinationsSalesCollectionsView,
+        FeatureKey = ErpCapabilities.AccountingBaseConfiguration,
+        RequiresExternalEntitlement = false,
         LabelKey = "app.nav.item.accounting.salesCollectionDestinations",
         SortOrder = 35,
         Id = "d1000000-0000-4000-9000-000000000002",

@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using ERP.Domain.Kernel.Attributes;
+using ERP.Domain.Kernel.Capabilities;
 using ERP.Domain.Kernel.Navigation;
 
 namespace ERP.Domain.Kernel;
@@ -35,6 +36,16 @@ public static class KernelRegistry
     /// </summary>
     public static IReadOnlySet<string> AssignablePermissionKeys { get; } =
         BuildAssignablePermissionKeys();
+
+    /// <summary>
+    /// ZH-PLATFORM-F1: capacidades del catálogo funcional, derivadas por reflexión de las
+    /// constantes <c>[Capability]</c> de <see cref="ErpCapabilities"/>, ordenadas por
+    /// clave (ordinal). Las pantallas se vinculan por <see cref="NavigationItemDefinition.FeatureKey"/>.
+    /// Metadata declarativa: ningún consumidor la usa para autorizar, ocultar ni asignar permisos;
+    /// su integridad la verifica <see cref="CapabilityCatalogValidator"/> en pruebas.
+    /// </summary>
+    public static IReadOnlyList<CapabilityDefinition> Capabilities { get; } =
+        BuildCapabilities();
 
     private static List<ModuleDefinition> BuildModules()
     {
@@ -128,7 +139,8 @@ public static class KernelRegistry
                             : null,
                         SplitCsv(navAttr.RelatedActionPermissionsCsv),
                         navAttr.FeatureKey,
-                        navAttr.RequiresExternalEntitlement
+                        navAttr.RequiresExternalEntitlement,
+                        navAttr.Label
                     )
                 );
             }
@@ -136,6 +148,44 @@ public static class KernelRegistry
 
         return items.OrderBy(i => i.GroupId).ThenBy(i => i.SortOrder).ToList();
     }
+
+    private static List<CapabilityDefinition> BuildCapabilities()
+    {
+        return KernelAssembly
+            .GetTypes()
+            .SelectMany(t =>
+                t.GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy)
+            )
+            .Where(f => f.FieldType == typeof(string) && f.IsLiteral && !f.IsInitOnly)
+            .Select(f => (Field: f, Attr: f.GetCustomAttribute<CapabilityAttribute>()))
+            .Where(x => x.Attr is not null)
+            .Select(x =>
+            {
+                var key = (string)x.Field.GetRawConstantValue()!;
+                var dot = key.IndexOf('.');
+                return new CapabilityDefinition(
+                    key,
+                    dot > 0 ? key[..dot] : key,
+                    x.Attr!.Kind,
+                    x.Attr.Label,
+                    x.Attr.Description,
+                    x.Attr.SortOrder,
+                    SortedCsv(x.Attr.RequiresCsv),
+                    SortedCsv(x.Attr.ConditionalCsv),
+                    SortedCsv(x.Attr.OperationPermissionsCsv),
+                    SortedCsv(x.Attr.EvidenceTypesCsv),
+                    SortedCsv(x.Attr.HandlersCsv)
+                );
+            })
+            .OrderBy(c => c.Key, StringComparer.Ordinal)
+            .ToList();
+    }
+
+    private static IReadOnlyList<string> SortedCsv(string? csv) =>
+        (SplitCsv(csv) ?? Array.Empty<string>())
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(v => v, StringComparer.Ordinal)
+            .ToList();
 
     private static IReadOnlyList<string>? SplitCsv(string? csv) =>
         csv is null

@@ -19,11 +19,13 @@ namespace ERP.Domain.Kernel.Attributes;
 /// <see cref="Kernel.KernelRegistry.AssignablePermissionKeys"/>. Se deja vacío cuando la pantalla
 /// no tiene acciones granulares reales distintas de su permiso de acceso — no se inventa
 /// granularidad que la API no exige.
-/// <see cref="FeatureKey"/>/<see cref="RequiresExternalEntitlement"/> (SECURITY-PERMISSION-SCOPE-01)
-/// son metadata opcional puramente declarativa para una futura plataforma SaaS externa conectada
-/// por API — hoy no gatean nada (el consumidor de esta metadata,
-/// <c>IExternalEntitlementService</c> en <c>ERP.Application</c>, es NoOp/permisivo). Se deja
-/// vacío/false salvo que la pantalla ya tenga un feature de plan identificado.
+/// <see cref="FeatureKey"/>/<see cref="RequiresExternalEntitlement"/> (SECURITY-PERMISSION-SCOPE-01,
+/// ZH-PLATFORM-F1) son metadata puramente declarativa del catálogo funcional: toda pantalla (ítem con
+/// <see cref="Permission"/>) referencia en <see cref="FeatureKey"/> una constante de
+/// <c>Capabilities.ErpCapabilities</c>, y <see cref="RequiresExternalEntitlement"/> es <c>true</c>
+/// solo si esa capacidad es comercial. Los contenedores no llevan ninguno de los dos. Hoy no gatean
+/// nada: menú, catálogo de permisos asignables y autorización no los usan para restringir
+/// (<c>IExternalEntitlementService</c> sigue NoOp/permisivo); el cumplimiento comercial es F3.
 /// </summary>
 [AttributeUsage(AttributeTargets.Field)]
 public sealed class NavItemAttribute(string label) : Attribute

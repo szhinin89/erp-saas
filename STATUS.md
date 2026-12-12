@@ -1,3 +1,53 @@
+## ZH-PLATFORM-F1 — Catálogo funcional oficial del ERP — IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI (2026-12-11)
+
+**IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI.** Base `main` `ed4eaea89` (CI #1305 SUCCESS); sin commit.
+Implementación autorizada por el propietario con las decisiones D01–D03 de F1, registradas con la
+estructura, la convención de claves y las reglas en [Arquitectura § Catálogo funcional y
+capacidades](docs/architecture/architecture.md#catálogo-funcional-y-capacidades-zh-platform-f1). Contrato del
+endpoint en [Contratos](docs/architecture/contracts.md#catálogo-funcional--get-apiintegrationv1catalog-zh-platform-f1).
+
+- **Catálogo único en el Kernel:** `ErpCapabilities` (`[Capability]`, claves `modulo.area`) y
+  `KernelRegistry.Capabilities`; `FeatureKey`/`RequiresExternalEntitlement` asignados a las 65 pantallas.
+  Conciliación del inventario F1.1 contra el registro: 13 módulos, 97 entradas = 32 categorías + 65
+  pantallas (F1.1 contaba 96/64: omitía `/suppliers/credits`), 45 capacidades (25 comerciales, 12
+  dependencias operativas, 8 procesos internos). La configuración contable mínima (modo, reglas,
+  períodos y destinos de cobro) es dependencia operativa; plan de cuentas, asientos manuales y reportes
+  contables siguen siendo comerciales (la empresa nueva ya recibe plan, reglas y período por
+  `AccountingBootstrapStep`).
+- **Contrato v1:** `GetIntegrationCatalogQuery` (Application, solo lectura, `IPlatformScopedRequest`,
+  sin repositorios) y `GET /api/integration/v1/catalog` con la política `IntegrationApi` existente.
+  Versión `1.0`, orden determinista, fingerprint SHA-256 del contenido, permisos compartidos marcados y
+  operaciones derivadas de los metadatos de enrutamiento reales (489 endpoints `perm:*`). Sin tablas, migraciones, frontend, cambios de RBAC ni restricciones comerciales:
+  `IExternalEntitlementService` sigue NoOp y menú, catálogo de permisos y autorización no usan la metadata.
+- **Evidencia local (Release):** Domain Kernel 65/65 (incluye `KernelCapabilityCatalogTests`);
+  Application 42/42 (`IntegrationCatalogTests` 11 y regresión de catálogo de permisos, perfiles,
+  navegación y pipeline); API HTTP con PostgreSQL desechable 2/2 (401/403, contrato, sin escrituras);
+  `OpenApiContractTests`: 120/123 con el inventario previo; las 3 fallidas eran conteos fijados de
+  la superficie (Integraciones 65→66, total 565→566, documentadas 561→562, 2xx con envelope 557→558), actualizados para el
+  endpoint autorizado, junto con su caso en contratos representativos (200/403);
+  `ERP.Architecture.Tests` 173/173; `architecture:check` PASS (0 violaciones nuevas);
+  `check-architecture-guardrails.ps1` OK. Sin suites funcionales completas: las valida el CI oficial.
+- **Corrección de auditoría (2026-12-12):** OBS-01 — cada operación distingue `functionalCapability`
+  acreditada (`exclusivePermission` o `declaredHandler`, con `HandlersCsv` como evidencia F1.1 a nivel de
+  controlador o acción), `relatedCapabilities` indirectas por permisos y `resolution`: 445 `resolved`
+  (306 por permiso exclusivo, 139 por acción declarada), 44 `ambiguous` (maestro de socios 28,
+  `AccountingController` 14, 2 lecturas con `sales.view`) y 0 `unresolved`; ninguna relación es regla de
+  autorización. OBS-02 — pruebas de comportamiento de los consumidores reales: sincronización completa
+  del Kernel e idempotencia, filtro real de `NavigationBuilder` (todas las pantallas visibles con sus
+  permisos; un permiso comercial muestra solo su pantalla), catálogo de permisos asignables idéntico al
+  Kernel y asignación de todas las claves sin rechazos. OBS-03 — el Dashboard no exige regeneración: no es
+  autoridad de cierre ([Enforcement](docs/architecture/enforcement.md#sincronización-docs-de-avance)),
+  `analyze-api.ps1` está fuera de la orquestación y `FEATURES.md` no cambia. Evidencia de la corrección:
+  Domain Kernel 67/67; Application 37/37 (`IntegrationCatalogTests`, `GetPermissionCatalogHandlerTests`,
+  `UpsertProfilePermissionsHandlerTests`); Infrastructure Navigation 12/12 (PostgreSQL desechable); API
+  HTTP 2/2; Architecture 173/173; `architecture:check`, `check-architecture-guardrails.ps1` y validación
+  documental OK. No se repitieron OpenAPI ni suites completas.
+- **Pendiente:** auditoría independiente, commit autorizado y CI. Seguridad productiva del endpoint
+  (identidades técnicas, credenciales, alcances) en F2; cumplimiento comercial en F3; F2–F6 sin
+  autorización. Hallazgo previo no corregido (fuera de alcance, RBAC): `KernelRegistry.Permissions`
+  incluye los nombres de perfil `Contador`/`Facturador` de `InitialProfileBundles`; el contrato publica
+  solo permisos en uso y no los expone. V1 **75/75**, núcleo **43/43**, producción **NO-GO**, sin cambios.
+
 ## CI-BACKEND-API-OPTIMIZATION-01 — Agrupación de la suite API — CLOSED (2026-12-11)
 
 **CLOSED (2026-12-11).** Commit `161128d3f` publicado en `main`;

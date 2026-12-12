@@ -1,4 +1,5 @@
 using ERP.Domain.Kernel.Attributes;
+using ERP.Domain.Kernel.Capabilities;
 using ERP.Domain.Kernel.Permissions;
 
 namespace ERP.Domain.Kernel.Modules;
@@ -29,6 +30,8 @@ public static class AdminModule
     [NavItem(
         "Usuarios",
         Permission = AccessPermissions.MembershipsView,
+        FeatureKey = ErpCapabilities.AdminUsersAndProfiles,
+        RequiresExternalEntitlement = false,
         LabelKey = "app.nav.item.admin.users",
         SortOrder = 10,
         Id = "a1000000-0000-4000-9000-000000000008",
@@ -42,6 +45,8 @@ public static class AdminModule
     [NavItem(
         "Perfiles",
         Permission = AccessPermissions.ProfilesView,
+        FeatureKey = ErpCapabilities.AdminUsersAndProfiles,
+        RequiresExternalEntitlement = false,
         LabelKey = "app.nav.item.admin.roles",
         SortOrder = 20,
         Id = "a1000000-0000-4000-9000-000000000007",
@@ -56,6 +61,8 @@ public static class AdminModule
     [NavItem(
         "Permisos",
         Permission = AccessPermissions.ProfilesView,
+        FeatureKey = ErpCapabilities.AdminUsersAndProfiles,
+        RequiresExternalEntitlement = false,
         LabelKey = "app.nav.item.admin.permissionsAssignment",
         SortOrder = 30,
         Id = "a1000000-0000-4000-9000-00000000000c",
@@ -80,6 +87,8 @@ public static class AdminModule
     [NavItem(
         "Sesiones",
         Permission = AccessPermissions.SessionsView,
+        FeatureKey = ErpCapabilities.AdminSecurity,
+        RequiresExternalEntitlement = false,
         LabelKey = "app.nav.item.admin.accessSessions",
         SortOrder = 50,
         Id = "a1000000-0000-4000-9000-00000000000b",
@@ -91,6 +100,8 @@ public static class AdminModule
     [NavItem(
         "Actividad",
         Permission = AdminPermissions.ActivityView,
+        FeatureKey = ErpCapabilities.AdminSecurity,
+        RequiresExternalEntitlement = false,
         LabelKey = "app.nav.item.admin.activity",
         SortOrder = 60,
         Id = "a1000000-0000-4000-9000-000000000009",

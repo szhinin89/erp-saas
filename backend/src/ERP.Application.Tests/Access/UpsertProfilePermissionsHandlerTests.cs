@@ -226,6 +226,38 @@ public sealed class UpsertProfilePermissionsHandlerTests
     }
 
     [Fact]
+    public async Task ZH_PLATFORM_F1_every_assignable_key_is_saved_regardless_of_commercial_metadata()
+    {
+        // OBS-02: pantallas comerciales (RequiresExternalEntitlement=true), dependencias operativas y
+        // permisos compartidos entre capacidades se siguen asignando igual: nada se rechaza por F1.
+        SetAssignerRole(SecurityRoles.Admin);
+        var keys = KernelRegistry.AssignablePermissionKeys.OrderBy(k => k, StringComparer.Ordinal).ToList();
+        var commercialKeys = KernelRegistry
+            .Navigation.Where(n => n.RequiresExternalEntitlement)
+            .Select(n => n.PermissionKey!)
+            .ToHashSet(StringComparer.Ordinal);
+        var operationalKeys = KernelRegistry
+            .Navigation.Where(n => n.PermissionKey is not null && !n.RequiresExternalEntitlement)
+            .Select(n => n.PermissionKey!)
+            .ToHashSet(StringComparer.Ordinal);
+        keys.Should().Contain(commercialKeys).And.Contain(operationalKeys);
+
+        var result = await CreateHandler()
+            .Handle(
+                new UpsertProfilePermissionsCommand(ProfileId, keys.Select(k => new PermissionUpsertItem(k, true)).ToArray()),
+                CancellationToken.None
+            );
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value!.Rejected.Should().BeEmpty();
+        result.Value.Saved.Should().BeEquivalentTo(keys);
+        _repo.Verify(
+            x => x.AddProfilePermissionAsync(It.IsAny<AccessProfilePermission>(), It.IsAny<CancellationToken>()),
+            Times.Exactly(keys.Count)
+        );
+    }
+
+    [Fact]
     public async Task Jwt_Admin_whose_operational_company_membership_is_not_Admin_cannot_escalate()
     {
         // SEC-04: JWT emitido como Admin en A; la empresa operativa (X-Company-Id = B) tiene

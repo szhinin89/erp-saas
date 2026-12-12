@@ -248,6 +248,46 @@ Single centralized HTTP client: `frontend/src/modules/lib/api.ts`.
 | GET | `/api/integration/v1/companies/{id}/status` | IntegrationApi policy | — | — |
 | PUT | `/api/integration/v1/companies/{id}/activate` | IntegrationApi policy | — | — |
 | PUT | `/api/integration/v1/companies/{id}/suspend` | IntegrationApi policy | — | — |
+| GET | `/api/integration/v1/catalog` | IntegrationApi policy | — | `ApiResponse<IntegrationCatalogDto>` |
+
+### Catálogo funcional — `GET /api/integration/v1/catalog` (ZH-PLATFORM-F1)
+
+Consulta de solo lectura (`GetIntegrationCatalogQuery`, `IPlatformScopedRequest`) del catálogo
+funcional definido en [Arquitectura § Catálogo funcional y capacidades](architecture.md#catálogo-funcional-y-capacidades-zh-platform-f1).
+No lee ni escribe datos de tenants, empresas o usuarios, no consulta estados comerciales y no
+depende de ZH Platform.
+
+| Campo | Contenido |
+|---|---|
+| `contractVersion` | `"1.0"`. Un cambio incompatible exige una versión nueva del contrato. |
+| `fingerprint` | `sha256:` + SHA-256 (hex) del JSON del catálogo con `fingerprint` vacío; cambia solo si cambia el contenido. |
+| `modules` | `code`, `labelKey`, `sortOrder` de cada `[Module]`. |
+| `categories` | Contenedores de navegación: `id`, `moduleCode`, `parentId`, `labelKey`, `label`, `sortOrder`. |
+| `screens` | Pantallas: `id`, `moduleCode`, `categoryId`, `route`, `labelKey`, `label`, `sortOrder`, `capability` (`FeatureKey`), `requiresExternalEntitlement`, `accessPermission`, `actionPermissions`. |
+| `capabilities` | `key`, `moduleCode`, `kind` (`commercial`, `operationalDependency`, `internalProcess`), `label`, `description`, `sortOrder`, `screens`, `permissions`, `requires`, `conditional`. |
+| `permissions` | Permisos en uso: `key`, `screens`, `capabilities`, `operations`, `sharedAcrossScreens`, `sharedAcrossCapabilities`. |
+| `operations` | Endpoints reales protegidos por `perm:*`: `id` (`MÉTODO /ruta`), `httpMethod`, `route`, `handler` (`Controller.Action`), `permissions`, `functionalCapability`, `functionalBasis`, `relatedCapabilities`, `resolution`. |
+
+Identificadores estables: `id` de pantallas y categorías son los GUID del Kernel; claves de capacidad
+y de permiso son constantes del Kernel. Orden determinista: módulos por `sortOrder`/`code`;
+categorías y pantallas por módulo y ruta; capacidades y permisos por clave; operaciones por ruta y
+método (todo ordinal).
+
+Relación operación ↔ capacidad (las candidatas son las capacidades cuyas pantallas exponen alguno
+de los permisos exigidos):
+
+| Campo | Significado |
+|---|---|
+| `functionalCapability` | Capacidad a la que la operación pertenece funcionalmente, solo si está acreditada; si no, `null`. |
+| `functionalBasis` | `declaredHandler`: la capacidad declara la acción (`Controlador.Accion`) o su controlador y además es candidata (la acción prevalece sobre el controlador). `exclusivePermission`: hay una única candidata. `null` sin funcional. |
+| `relatedCapabilities` | Candidatas distintas de la funcional: relación indirecta por permisos compartidos o adicionales. |
+| `resolution` | `resolved`, `ambiguous` (varias candidatas sin acreditación, p. ej. el maestro de socios o `AccountingController`) o `unresolved` (ninguna candidata). |
+
+Ninguna de estas relaciones es una regla de autorización: el acceso depende solo de los permisos
+RBAC y del contexto; el cumplimiento comercial pertenece a F3.
+Respuestas: 200; 401 sin autenticación; 403 sin el claim `integration_api=true`. La política
+`IntegrationApi` es la existente; las identidades técnicas, credenciales y alcances por operación
+son F2: el endpoint no está autorizado para exposición productiva hasta cumplirlos.
 
 ---
 

@@ -1,4 +1,5 @@
 using ERP.Domain.Kernel.Attributes;
+using ERP.Domain.Kernel.Capabilities;
 using ERP.Domain.Kernel.Permissions;
 
 namespace ERP.Domain.Kernel.Modules;
@@ -31,6 +32,8 @@ public static class CustomersModule
     [NavItem(
         "Clientes",
         Permission = MasterDataPermissions.BusinessPartnersView,
+        FeatureKey = ErpCapabilities.CustomersManagement,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.masterdata.customers",
         SortOrder = 5,
         Id = "a1000000-0000-4000-9000-000000000101",
@@ -66,6 +69,8 @@ public static class CustomersModule
     [NavItem(
         "Cuentas por cobrar",
         Permission = SalesPermissions.View,
+        FeatureKey = ErpCapabilities.CustomersReceivables,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.finance.receivables",
         SortOrder = 10,
         Id = "f6000000-0000-4000-9000-000000000001",
@@ -81,6 +86,8 @@ public static class CustomersModule
     [NavItem(
         "Anticipos de clientes",
         Permission = FinancePermissions.View,
+        FeatureKey = ErpCapabilities.CustomersAdvances,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.finance.customerAdvances",
         SortOrder = 20,
         Id = "c5a0f6e1-7b2d-4d94-9a83-1f6c2b8e4a10",

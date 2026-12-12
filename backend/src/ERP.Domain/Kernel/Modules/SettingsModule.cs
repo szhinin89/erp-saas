@@ -1,4 +1,5 @@
 using ERP.Domain.Kernel.Attributes;
+using ERP.Domain.Kernel.Capabilities;
 using ERP.Domain.Kernel.Permissions;
 
 namespace ERP.Domain.Kernel.Modules;
@@ -44,6 +45,8 @@ public static class SettingsModule
     [NavItem(
         "Datos de la empresa",
         Permission = SettingsPermissions.CompanyView,
+        FeatureKey = ErpCapabilities.SettingsOrganization,
+        RequiresExternalEntitlement = false,
         PermissionsAnyCsv = SettingsPermissions.CompanyView + "," + SettingsPermissions.CompaniesView,
         LabelKey = "app.nav.item.settings.company",
         SortOrder = 10,
@@ -58,6 +61,8 @@ public static class SettingsModule
     [NavItem(
         "Sucursales",
         Permission = SettingsPermissions.BranchesView,
+        FeatureKey = ErpCapabilities.SettingsOrganization,
+        RequiresExternalEntitlement = false,
         LabelKey = "app.nav.item.settings.branches",
         SortOrder = 20,
         Id = "a1000000-0000-4000-9000-000000000005",
@@ -73,6 +78,8 @@ public static class SettingsModule
     [NavItem(
         "Establecimientos",
         Permission = SettingsPermissions.EstablishmentsView,
+        FeatureKey = ErpCapabilities.SettingsOrganization,
+        RequiresExternalEntitlement = false,
         LabelKey = "app.nav.item.settings.establishments",
         SortOrder = 30,
         Id = "a1000000-0000-4000-9000-000000000010",
@@ -88,6 +95,8 @@ public static class SettingsModule
     [NavItem(
         "Puntos de emisión",
         Permission = SettingsPermissions.EmissionPointsView,
+        FeatureKey = ErpCapabilities.SettingsOrganization,
+        RequiresExternalEntitlement = false,
         LabelKey = "app.nav.item.settings.emissionPoints",
         SortOrder = 40,
         Id = "a1000000-0000-4000-9000-00000000000f",
@@ -125,6 +134,8 @@ public static class SettingsModule
     [NavItem(
         "Políticas de documentos",
         Permission = SettingsPermissions.DocumentFlowsView,
+        FeatureKey = ErpCapabilities.SettingsDocuments,
+        RequiresExternalEntitlement = false,
         LabelKey = "app.nav.item.settings.documentFlows",
         SortOrder = 10,
         Id = "a1000000-0000-4000-9000-000000000015",
@@ -139,6 +150,8 @@ public static class SettingsModule
     [NavItem(
         "Numeración de documentos",
         Permission = SettingsPermissions.DocumentSequencesManage,
+        FeatureKey = ErpCapabilities.SettingsDocuments,
+        RequiresExternalEntitlement = false,
         LabelKey = "app.nav.item.settings.documentSequences",
         SortOrder = 20,
         Id = "8f0f7a10-0000-4000-8000-000000000002",
@@ -165,6 +178,8 @@ public static class SettingsModule
     [NavItem(
         "Instituciones bancarias",
         Permission = SettingsPermissions.BanksView,
+        FeatureKey = ErpCapabilities.SettingsCatalogs,
+        RequiresExternalEntitlement = false,
         LabelKey = "app.nav.item.settings.banks",
         SortOrder = 10,
         Id = "9c7a1e20-0000-4000-8000-000000000002",
@@ -180,6 +195,8 @@ public static class SettingsModule
     [NavItem(
         "Condiciones de pago",
         Permission = MasterDataPermissions.PaymentTermsView,
+        FeatureKey = ErpCapabilities.SettingsCatalogs,
+        RequiresExternalEntitlement = false,
         LabelKey = "app.nav.item.masterdata.paymentTerms",
         SortOrder = 20,
         Id = "a1000000-0000-4000-9000-000000000103",
@@ -201,6 +218,8 @@ public static class SettingsModule
     [NavItem(
         "Correo electrónico",
         Permission = CommunicationsPermissions.View,
+        FeatureKey = ErpCapabilities.SettingsCommunications,
+        RequiresExternalEntitlement = false,
         LabelKey = "app.nav.item.settings.communicationsEmail",
         SortOrder = 70,
         Id = "a1000000-0000-4000-9000-000000000012",
@@ -225,6 +244,8 @@ public static class SettingsModule
     [NavItem(
         "Parámetros generales",
         Permission = OperationalPreferencesPermissions.View,
+        FeatureKey = ErpCapabilities.SettingsSystem,
+        RequiresExternalEntitlement = false,
         LabelKey = "app.nav.item.settings.operationalPreferences",
         SortOrder = 80,
         Id = "a1000000-0000-4000-9000-000000000013",
@@ -236,6 +257,8 @@ public static class SettingsModule
     [NavItem(
         "Ubicaciones geográficas",
         Permission = SettingsPermissions.GeographyView,
+        FeatureKey = ErpCapabilities.SettingsSystem,
+        RequiresExternalEntitlement = false,
         LabelKey = "app.nav.item.settings.geography",
         SortOrder = 90,
         Id = "a1000000-0000-4000-9000-000000000006",
@@ -263,6 +286,8 @@ public static class SettingsModule
     [NavItem(
         "Carga inicial",
         Permission = InitialLoadPermissions.View,
+        FeatureKey = ErpCapabilities.SettingsInitialLoad,
+        RequiresExternalEntitlement = false,
         LabelKey = "app.nav.item.settings.initialLoad",
         SortOrder = 100,
         Id = "3679c0d4-3482-42cb-91dc-c3a270aa0e26",

@@ -1,4 +1,5 @@
 using ERP.Domain.Kernel.Attributes;
+using ERP.Domain.Kernel.Capabilities;
 using ERP.Domain.Kernel.Permissions;
 
 namespace ERP.Domain.Kernel.Modules;
@@ -19,6 +20,8 @@ public static class EmployeesModule
     [NavItem(
         "Empleados",
         Permission = EmployeesPermissions.View,
+        FeatureKey = ErpCapabilities.EmployeesManagement,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.employees.employees",
         SortOrder = 5,
         Id = "e7000000-0000-4000-9000-000000000002",
@@ -38,6 +41,8 @@ public static class EmployeesModule
     [NavItem(
         "Catálogos laborales",
         Permission = EmployeesPermissions.CatalogsView,
+        FeatureKey = ErpCapabilities.EmployeesManagement,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.employees.catalogs",
         SortOrder = 10,
         Id = "e7000000-0000-4000-9000-000000000003",

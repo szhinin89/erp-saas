@@ -1,4 +1,5 @@
 using ERP.Domain.Kernel.Attributes;
+using ERP.Domain.Kernel.Capabilities;
 using ERP.Domain.Kernel.Permissions;
 
 namespace ERP.Domain.Kernel.Modules;
@@ -25,6 +26,8 @@ public static class PurchasesModule
     [NavItem(
         "Facturas de compra",
         Permission = PurchasePermissions.View,
+        FeatureKey = ErpCapabilities.PurchasesInvoices,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.purchases.invoices",
         SortOrder = 10,
         Id = "c1000000-0000-4000-9000-000000000001",
@@ -36,6 +39,8 @@ public static class PurchasesModule
     [NavItem(
         "Recepción electrónica (TXT)",
         Permission = PurchasePermissions.View,
+        FeatureKey = ErpCapabilities.PurchasesInvoices,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.purchases.reception",
         SortOrder = 20,
         Id = "c1000000-0000-4000-9000-000000000002",
@@ -55,6 +60,8 @@ public static class PurchasesModule
     [NavItem(
         "Notas de crédito del proveedor",
         Permission = PurchasePermissions.View,
+        FeatureKey = ErpCapabilities.PurchasesInvoices,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.purchases.creditNotes",
         SortOrder = 30,
         Id = "c1000000-0000-4000-9000-000000000004",
@@ -74,6 +81,8 @@ public static class PurchasesModule
     [NavItem(
         "Reporte de Compras",
         Permission = PurchasePermissions.View,
+        FeatureKey = ErpCapabilities.PurchasesReports,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.reportes.compras",
         SortOrder = 10,
         Id = "f7000000-0000-4000-9000-000000000003",

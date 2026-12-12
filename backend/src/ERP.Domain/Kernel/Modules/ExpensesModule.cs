@@ -1,4 +1,5 @@
 using ERP.Domain.Kernel.Attributes;
+using ERP.Domain.Kernel.Capabilities;
 using ERP.Domain.Kernel.Permissions;
 
 namespace ERP.Domain.Kernel.Modules;
@@ -22,6 +23,8 @@ public static class ExpensesModule
     [NavItem(
         "Documentos de gastos",
         Permission = ExpensePermissions.DocumentsView,
+        FeatureKey = ErpCapabilities.ExpensesDocuments,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.expenses.documents",
         SortOrder = 10,
         Id = "e5000000-0000-4000-9000-000000000002",
@@ -39,6 +42,8 @@ public static class ExpensesModule
     [NavItem(
         "Categorías de gastos",
         Permission = ExpensePermissions.CatalogView,
+        FeatureKey = ErpCapabilities.ExpensesDocuments,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.expenses.catalog",
         SortOrder = 20,
         Id = "e5000000-0000-4000-9000-000000000001",

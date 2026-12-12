@@ -1,4 +1,5 @@
 using ERP.Domain.Kernel.Attributes;
+using ERP.Domain.Kernel.Capabilities;
 using ERP.Domain.Kernel.Permissions;
 
 namespace ERP.Domain.Kernel.Modules;
@@ -35,6 +36,8 @@ public static class SriModule
     [NavItem(
         "Monitor de comprobantes",
         Permission = ElectronicDocumentsPermissions.View,
+        FeatureKey = ErpCapabilities.SriMonitoring,
+        RequiresExternalEntitlement = false,
         LabelKey = "app.nav.item.electronicDocuments.monitor",
         SortOrder = 10,
         Id = "51000000-0000-4000-9000-000000000001",
@@ -63,6 +66,8 @@ public static class SriModule
     [NavItem(
         "Facturación electrónica",
         Permission = ElectronicInvoicingPermissions.View,
+        FeatureKey = ErpCapabilities.SriConfiguration,
+        RequiresExternalEntitlement = false,
         LabelKey = "app.nav.item.settings.electronicInvoicing",
         SortOrder = 10,
         Id = "a1000000-0000-4000-9000-000000000014",

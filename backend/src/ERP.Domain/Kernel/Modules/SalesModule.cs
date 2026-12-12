@@ -1,4 +1,5 @@
 using ERP.Domain.Kernel.Attributes;
+using ERP.Domain.Kernel.Capabilities;
 using ERP.Domain.Kernel.Permissions;
 
 namespace ERP.Domain.Kernel.Modules;
@@ -37,6 +38,8 @@ public static class SalesModule
     [NavItem(
         "Gestión de Ventas",
         Permission = SalesOrderPermissions.View,
+        FeatureKey = ErpCapabilities.SalesOrders,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.sales.orders",
         SortOrder = 5,
         Id = "d1000000-0000-4000-9000-000000000005",
@@ -61,6 +64,8 @@ public static class SalesModule
     [NavItem(
         "Facturas y punto de venta",
         Permission = SalesPermissions.View,
+        FeatureKey = ErpCapabilities.SalesInvoicing,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.sales.invoices",
         SortOrder = 10,
         Id = "d1000000-0000-4000-9000-000000000001",
@@ -78,6 +83,8 @@ public static class SalesModule
     [NavItem(
         "Devoluciones de venta",
         Permission = SalesPermissions.View,
+        FeatureKey = ErpCapabilities.SalesInvoicing,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.sales.returns",
         SortOrder = 20,
         Id = "d1000000-0000-4000-9000-000000000003",
@@ -117,6 +124,8 @@ public static class SalesModule
     [NavItem(
         "Reporte de Ventas",
         Permission = SalesPermissions.View,
+        FeatureKey = ErpCapabilities.SalesReports,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.reportes.ventas",
         SortOrder = 10,
         Id = "f7000000-0000-4000-9000-000000000001",

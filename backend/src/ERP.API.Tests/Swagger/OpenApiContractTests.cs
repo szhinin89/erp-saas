@@ -576,9 +576,10 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
         );
 
     [Fact]
-    public void Las_65_operaciones_de_Integraciones_Caja_y_Finanzas_estan_inventariadas()
+    public void Las_66_operaciones_de_Integraciones_Caja_y_Finanzas_estan_inventariadas()
     {
-        Phase2B1Operations().Should().HaveCount(65);
+        // ZH-PLATFORM-F1: + GET /api/integration/v1/catalog.
+        Phase2B1Operations().Should().HaveCount(66);
     }
 
     [Fact]
@@ -734,11 +735,11 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     public void El_inventario_total_no_omite_ni_duplica_operaciones()
     {
         var all = Operations().ToList();
-        all.Should().HaveCount(565);
+        all.Should().HaveCount(566); // ZH-PLATFORM-F1: + GET /api/integration/v1/catalog
         all.Select(o => o.Op["operationId"]!.GetValue<string>()).Should().OnlyHaveUniqueItems();
         all.Select(o => $"{o.Method} {o.Path}").Should().OnlyHaveUniqueItems();
 
-        DocumentedOperations().Should().HaveCount(561);
+        DocumentedOperations().Should().HaveCount(562);
         OperationsOf(Phase2B8SalesOrders).Should().HaveCount(15);
         OperationsOf(Phase2B7CustomerAdvances).Should().HaveCount(11);
         OperationsOf(Phase2B6Employees).Should().HaveCount(18);
@@ -796,6 +797,7 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     [InlineData("/api/integration/v1/companies/{id}/status", "GET", "200", new[] { "404" })]
     [InlineData("/api/integration/v1/companies/{id}/activate", "PUT", "200", new[] { "404" })]
     [InlineData("/api/integration/v1/companies/{id}/suspend", "PUT", "200", new[] { "404" })]
+    [InlineData("/api/integration/v1/catalog", "GET", "200", new[] { "403" })]
     [InlineData("/api/v1/sales", "POST", "201", new[] { "404", "422" })]
     [InlineData("/api/v1/sales/{id}/authorize", "POST", "200", new[] { "404", "422" })]
     [InlineData("/api/v1/sales/{id}/cancel", "POST", "200", new[] { "400", "404", "422" })]

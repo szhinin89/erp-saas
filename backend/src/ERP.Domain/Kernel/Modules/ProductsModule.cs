@@ -1,4 +1,5 @@
 using ERP.Domain.Kernel.Attributes;
+using ERP.Domain.Kernel.Capabilities;
 using ERP.Domain.Kernel.Permissions;
 
 namespace ERP.Domain.Kernel.Modules;
@@ -31,6 +32,8 @@ public static class ProductsModule
     [NavItem(
         "Productos",
         Permission = InventoryPermissions.ItemsView,
+        FeatureKey = ErpCapabilities.ProductsCatalog,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.inventory.items",
         SortOrder = 10,
         Id = "a1000000-0000-4000-9000-000000000001",
@@ -44,6 +47,8 @@ public static class ProductsModule
     [NavItem(
         "Tipos de Producto",
         Permission = InventoryPermissions.ItemsView,
+        FeatureKey = ErpCapabilities.ProductsCatalog,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.inventory.itemTypes",
         SortOrder = 20,
         Id = "a1000000-0000-4000-9000-000000000039",
@@ -54,6 +59,8 @@ public static class ProductsModule
     [NavItem(
         "Categorías de Productos",
         Permission = CatalogPermissions.Manage,
+        FeatureKey = ErpCapabilities.ProductsCatalog,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.catalog.tree",
         SortOrder = 30,
         Id = "a1000000-0000-4000-9000-000000000038",
@@ -64,6 +71,8 @@ public static class ProductsModule
     [NavItem(
         "Marcas",
         Permission = CatalogPermissions.Manage,
+        FeatureKey = ErpCapabilities.ProductsCatalog,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.catalog.brands",
         SortOrder = 40,
         Id = "a1000000-0000-4000-9000-000000000031",
@@ -74,6 +83,8 @@ public static class ProductsModule
     [NavItem(
         "Grupos de atributos",
         Permission = CatalogPermissions.Manage,
+        FeatureKey = ErpCapabilities.ProductsCatalog,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.catalog.attributeGroups",
         SortOrder = 50,
         Id = "a1000000-0000-4000-9000-000000000035",
@@ -87,6 +98,8 @@ public static class ProductsModule
     [NavItem(
         "Atributos",
         Permission = CatalogPermissions.Manage,
+        FeatureKey = ErpCapabilities.ProductsCatalog,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.catalog.attributeDefinitions",
         SortOrder = 60,
         Id = "a1000000-0000-4000-9000-000000000036",
@@ -111,6 +124,8 @@ public static class ProductsModule
     [NavItem(
         "Listas de Precios",
         Permission = PricingPermissions.View,
+        FeatureKey = ErpCapabilities.ProductsPricing,
+        RequiresExternalEntitlement = true,
         LabelKey = "app.nav.item.pricing.priceLists",
         SortOrder = 70,
         Id = "b1000000-0000-4000-9000-000000000001",

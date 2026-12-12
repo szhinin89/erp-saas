@@ -2,6 +2,7 @@ using System.Security.Claims;
 using ERP.API.Contracts;
 using ERP.API.Extensions;
 using ERP.Application.Modules.Integration;
+using ERP.Application.Modules.Integration.Catalog;
 using ERP.Application.Modules.Integration.UseCases;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -10,7 +11,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace ERP.API.Controllers.Integration;
 
 /// <summary>
-/// API de integración para sistemas externos (aprovisionamiento de tenants y empresas). Ruta propia
+/// API de integración para sistemas externos (aprovisionamiento de tenants y empresas y catálogo
+/// funcional de solo lectura). Ruta propia
 /// <c>/api/integration/v1</c>, fuera del patrón <c>/api/v1</c>, protegida por la política
 /// <c>IntegrationApi</c> (JWT con el claim <c>integration_api=true</c>). Todas las respuestas usan el
 /// envelope estándar <c>ApiResponse&lt;T&gt;</c>; el detalle de error viaja en <c>data.errors</c>.
@@ -24,6 +26,29 @@ public sealed class IntegrationController : ControllerBase
     private readonly IMediator _mediator;
 
     public IntegrationController(IMediator mediator) => _mediator = mediator;
+
+    /// <summary>Catálogo funcional del ERP: módulos, categorías, pantallas, capacidades, permisos y operaciones.</summary>
+    /// <remarks>
+    /// ZH-PLATFORM-F1. Solo lectura y determinista: se deriva del registro del Kernel y de los
+    /// endpoints protegidos por permiso, sin consultar datos de tenants, empresas ni usuarios, y sin
+    /// depender de ZH Platform. <c>contractVersion</c> identifica el contrato v1 y
+    /// <c>fingerprint</c> (<c>sha256:</c>) cambia solo si cambia el contenido. Las capacidades son
+    /// metadata: no conceden permisos ni restringen acceso (el cumplimiento comercial es F3). Un
+    /// permiso con varias capacidades se marca <c>sharedAcrossCapabilities</c>.
+    /// </remarks>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <response code="200">Catálogo vigente.</response>
+    /// <response code="401">Sin autenticación.</response>
+    /// <response code="403">Token sin el claim <c>integration_api=true</c>.</response>
+    [HttpGet("catalog")]
+    [ProducesResponseType(typeof(ApiResponse<IntegrationCatalogDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> GetCatalog(CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new GetIntegrationCatalogQuery(), cancellationToken);
+        return this.ToOkOrBadRequest(result);
+    }
 
     /// <summary>Crea un tenant (cliente) activo a partir de nombre y slug.</summary>
     /// <remarks>
