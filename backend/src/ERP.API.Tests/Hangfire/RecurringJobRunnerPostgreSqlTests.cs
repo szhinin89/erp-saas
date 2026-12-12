@@ -84,6 +84,17 @@ public sealed class RecurringJobRunnerPostgreSqlTests : IAsyncLifetime
             "--ConnectionStrings:DefaultConnection", _postgres.GetConnectionString() };
         foreach (var id in HangfireRecurringJobs.All.Keys)
             arguments.AddRange(["--Hangfire:Jobs:" + id + ":Enabled", "false"]);
+        // ZH-PLATFORM-F3: against an unmigrated ERP database the worker refuses to start (the deployment
+        // mode guard needs the schema) and still never applies ERP migrations.
+        const string HistoryMissing = "SELECT to_regclass('public.\"__EFMigrationsHistory\"') IS NULL";
+        const string AppliedMigrations = "SELECT string_agg(\"MigrationId\", ',' ORDER BY \"MigrationId\") FROM \"__EFMigrationsHistory\"";
+        FluentActions.Invoking(() => BackgroundWorkerHost.Build(arguments.ToArray())).Should().Throw<Npgsql.PostgresException>()
+            .Which.SqlState.Should().Be(Npgsql.PostgresErrorCodes.UndefinedTable);
+        (await WorkerTestDatabase.ScalarAsync(_postgres.GetConnectionString(), HistoryMissing)).Should().Be(true);
+        // The fixture (never the worker) installs the ERP schema.
+        await WorkerTestDatabase.MigrateAsync(_postgres.GetConnectionString());
+        var migrationsBefore = await WorkerTestDatabase.ScalarAsync(_postgres.GetConnectionString(), AppliedMigrations);
+        migrationsBefore.Should().NotBeNull();
         using var host = BackgroundWorkerHost.Build(arguments.ToArray());
         host.Services.GetService<Microsoft.AspNetCore.Hosting.Server.IServer>().Should().BeNull();
         var apiBuilder = Microsoft.AspNetCore.Builder.WebApplication.CreateBuilder(new Microsoft.AspNetCore.Builder.WebApplicationOptions
@@ -110,15 +121,9 @@ public sealed class RecurringJobRunnerPostgreSqlTests : IAsyncLifetime
             server.Queues.Should().ContainSingle();
             server.WorkersCount.Should().Be(expected[server.Queues.Single()]);
         }
-        // This fresh ERP database is still unmigrated after the worker starts.
-        // Hangfire may create its own schema, but worker must never apply ERP migrations.
-        await using (var connection = new Npgsql.NpgsqlConnection(_postgres.GetConnectionString()))
-        {
-            await connection.OpenAsync();
-            await using var command = new Npgsql.NpgsqlCommand(
-                "SELECT to_regclass('public.\"__EFMigrationsHistory\"') IS NULL", connection);
-            (await command.ExecuteScalarAsync()).Should().Be(true);
-        }
+        // Hangfire may create its own schema, but worker must never apply ERP migrations:
+        // the migration history prepared by the fixture is unchanged after the worker starts.
+        (await WorkerTestDatabase.ScalarAsync(_postgres.GetConnectionString(), AppliedMigrations)).Should().Be(migrationsBefore);
         await host.StopAsync();
         global::Hangfire.Logging.LogProvider.SetCurrentLogProvider(null);
     }

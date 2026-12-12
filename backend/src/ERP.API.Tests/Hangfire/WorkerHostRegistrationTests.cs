@@ -6,16 +6,26 @@ using FluentAssertions;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Testcontainers.PostgreSql;
 
 namespace ERP.API.Tests.Hangfire;
 
 /// <summary>
 /// API y worker componen la infraestructura común solo vía <see cref="ErpHostRegistration"/>:
 /// misma caché (Redis o memoria según la misma configuración) y mismas opciones.
+/// El worker valida la modalidad de despliegue al construirse; el fixture prepara el esquema ERP.
 /// </summary>
-public sealed class WorkerHostRegistrationTests
+public sealed class WorkerHostRegistrationTests : IAsyncLifetime
 {
-    private const string Storage = "Host=localhost;Database=worker_registration;Username=erp";
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder().WithImage("postgres:16-alpine").Build();
+
+    public async Task InitializeAsync()
+    {
+        await _postgres.StartAsync();
+        await WorkerTestDatabase.MigrateAsync(_postgres.GetConnectionString());
+    }
+
+    public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
 
     [Theory]
     [InlineData(null, "Memory")]
@@ -47,13 +57,14 @@ public sealed class WorkerHostRegistrationTests
         }
     }
 
-    private static string[] WorkerArgs(string? redis)
+    private string[] WorkerArgs(string? redis)
     {
+        var storage = _postgres.GetConnectionString();
         var args = new List<string>
         {
             "--contentRoot", ContentRoot(), "--environment", "Testing",
-            "--Hangfire:Server:Enabled", "true", "--Hangfire:StorageConnectionString", Storage,
-            "--ConnectionStrings:DefaultConnection", Storage,
+            "--Hangfire:Server:Enabled", "true", "--Hangfire:StorageConnectionString", storage,
+            "--ConnectionStrings:DefaultConnection", storage,
         };
         if (redis is not null)
             args.AddRange(["--Redis:ConnectionString", redis]);

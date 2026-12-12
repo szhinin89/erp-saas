@@ -8,6 +8,9 @@ using ERP.Application.Modules.InitialLoad.DTOs;
 using ERP.Application.Modules.InitialLoad.Interfaces;
 using ERP.Application.Modules.InitialLoad.Processors;
 using ERP.Application.Modules.InitialLoad.UseCases.ConfirmImportBatch;
+using ERP.Application.Modules.Integration;
+using ERP.Application.Modules.Integration.Catalog;
+using ERP.Application.Modules.Integration.Entitlements;
 using ERP.Domain.Audit.Interfaces;
 using ERP.Domain.MasterData.Entities;
 using ERP.Domain.MasterData.Enums;
@@ -103,6 +106,10 @@ public sealed partial class ConfirmSuppliersAtomicPostgreSqlTests : IClassFixtur
         services.AddScoped<IUserActivityRepository, UserActivityRepository>();
         services.AddScoped<IIdentificationUsageValidator, IdentificationUsageValidator>();
         services.AddScoped<IBusinessPartnerImportLookup, BusinessPartnerImportLookup>();
+        // ZH-PLATFORM-F3: AssignBusinessPartnerRoleHandler consulta el techo comercial; Standalone no restringe.
+        services.AddScoped<IExternalEntitlementService, StandaloneEntitlementService>();
+        services.AddSingleton(new CommercialOperationPolicyProvider(Mock.Of<IIntegrationOperationSource>()));
+        services.AddScoped<ICommercialAccessEvaluator, CommercialAccessEvaluator>();
         services.AddSingleton(_reader.Object);
         var files = new Mock<IFileStorage>();
         files.Setup(x => x.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
