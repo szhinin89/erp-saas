@@ -268,4 +268,3 @@ internal static class TenantEntitlementStatusMapper
 
     public static string StateName(CommercialAccessState state) => CommercialEntitlementSnapshot.StateName(state);
 }
-
