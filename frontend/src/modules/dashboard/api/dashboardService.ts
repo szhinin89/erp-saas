@@ -21,6 +21,10 @@ export interface DashboardKpisDto {
   asOf: string;
   month: number;
   year: number;
+  /** ZH-PLATFORM-F3: secciones fuera del techo comercial (valores en cero). Vacío en Standalone. */
+  hiddenSections?: Array<
+    "sales" | "receivables" | "payables" | "inventory"
+  > | null;
 }
 
 export const dashboardService = {

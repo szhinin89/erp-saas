@@ -45,7 +45,7 @@ public sealed class IntegrationSecurityHttpTests : IClassFixture<IntegrationSecu
             creatorRole = role,
         };
 
-    /// <summary>Las nueve operaciones: método, ruta, scope exigido y cuerpo.</summary>
+    /// <summary>Las once operaciones (F2 + derechos comerciales F3): método, ruta, scope exigido y cuerpo.</summary>
     private IEnumerable<(HttpMethod Method, string Path, string Scope, object? Body)> Operations()
     {
         yield return (HttpMethod.Get, $"{Base}/catalog", IntegrationScopes.CatalogRead, null);
@@ -58,6 +58,11 @@ public sealed class IntegrationSecurityHttpTests : IClassFixture<IntegrationSecu
         yield return (HttpMethod.Get, $"{Base}/companies/{_f.CompanyA}/status", IntegrationScopes.CompaniesRead, null);
         yield return (HttpMethod.Put, $"{Base}/companies/{_f.CompanyA}/activate", IntegrationScopes.CompaniesActivate, null);
         yield return (HttpMethod.Put, $"{Base}/companies/{_f.CompanyA}/suspend", IntegrationScopes.CompaniesSuspend, null);
+        yield return (HttpMethod.Put, $"{Base}/tenants/{_f.TenantA}/entitlements", IntegrationScopes.EntitlementsWrite,
+            new { version = 1, catalogContractVersion = "1.0", catalogFingerprint = "sha256:" + new string('a', 64),
+                commercialStatus = "active", capabilities = Array.Empty<string>(),
+                issuedAtUtc = DateTime.UtcNow, expiresAtUtc = DateTime.UtcNow.AddHours(48) });
+        yield return (HttpMethod.Get, $"{Base}/tenants/{_f.TenantA}/entitlements", IntegrationScopes.EntitlementsRead, null);
     }
 
     // ── Guardrail de la frontera ──────────────────────────────────────────────────────────────
@@ -88,7 +93,7 @@ public sealed class IntegrationSecurityHttpTests : IClassFixture<IntegrationSecu
             scoped.Add(scopePolicies[0]!["integration-scope:".Length..]);
         }
 
-        scoped.Should().BeEquivalentTo(IntegrationScopes.Administrative, "nueve operaciones, nueve scopes distintos");
+        scoped.Should().BeEquivalentTo(IntegrationScopes.Administrative, "once operaciones, once scopes distintos");
     }
 
     // ── Emisión ───────────────────────────────────────────────────────────────────────────────
@@ -107,7 +112,7 @@ public sealed class IntegrationSecurityHttpTests : IClassFixture<IntegrationSecu
         var data = System.Text.Json.JsonDocument.Parse(text).RootElement.GetProperty("data");
         data.GetProperty("tokenType").GetString().Should().Be("Bearer");
         data.GetProperty("expiresIn").GetInt32().Should().Be(600);
-        data.GetProperty("scopes").GetArrayLength().Should().Be(9);
+        data.GetProperty("scopes").GetArrayLength().Should().Be(IntegrationScopes.Administrative.Count);
         text.Should().NotContain(IntegrationTestSecurity.AdminSecret);
 
         using var client = Client(data.GetProperty("accessToken").GetString());
@@ -180,7 +185,7 @@ public sealed class IntegrationSecurityHttpTests : IClassFixture<IntegrationSecu
     // ── Separación de esquemas ────────────────────────────────────────────────────────────────
 
     [Fact]
-    public async Task Token_humano_se_rechaza_en_las_nueve_operaciones_aunque_traiga_claims_de_integracion()
+    public async Task Token_humano_se_rechaza_en_todas_las_operaciones_aunque_traiga_claims_de_integracion()
     {
         var human = TestJwtFactory.CreateSessionJwt(
             Guid.Empty,

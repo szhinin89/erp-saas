@@ -1,6 +1,7 @@
 using ERP.Application.Access.Caching;
 using ERP.Application.Access.DTOs;
 using ERP.Application.Common;
+using ERP.Application.Modules.Integration.Entitlements;
 using MediatR;
 
 namespace ERP.Application.Access.UseCases.Permissions;
@@ -13,14 +14,17 @@ public class GetMyPermissionsHandler
     private readonly ICurrentTenant _currentTenant;
     private readonly IEffectivePermissionKeysProvider _permissionKeys;
     private readonly ICompanyContextProvider _companyContext;
+    private readonly ICommercialAccessEvaluator _commercial;
 
     public GetMyPermissionsHandler(
         ICurrentUser currentUser,
         ICurrentTenant currentTenant,
         IEffectivePermissionKeysProvider permissionKeys,
-        ICompanyContextProvider companyContext
+        ICompanyContextProvider companyContext,
+        ICommercialAccessEvaluator commercial
     )
     {
+        _commercial = commercial;
         _currentUser = currentUser;
         _currentTenant = currentTenant;
         _permissionKeys = permissionKeys;
@@ -45,7 +49,7 @@ public class GetMyPermissionsHandler
             cancellationToken
         );
         if (context?.HasAdminBypass == true)
-            return Result<MyPermissionsDto>.Success(new MyPermissionsDto(AdminPermissions));
+            return Result<MyPermissionsDto>.Success(new MyPermissionsDto(await CeilingAsync(AdminPermissions, cancellationToken)));
 
         if (context is null || context.CompanyId == Guid.Empty)
             return Result<MyPermissionsDto>.Success(new MyPermissionsDto([]));
@@ -61,6 +65,14 @@ public class GetMyPermissionsHandler
             cancellationToken
         );
 
-        return Result<MyPermissionsDto>.Success(new MyPermissionsDto(allowed));
+        return Result<MyPermissionsDto>.Success(new MyPermissionsDto(await CeilingAsync(allowed, cancellationToken)));
     }
+
+    /// <summary>ZH-PLATFORM-F3: techo comercial del tenant (también para el Admin).</summary>
+    private async Task<IReadOnlyList<string>> CeilingAsync(IReadOnlyList<string> keys, CancellationToken ct) =>
+        CommercialPermissionFilter.Apply(
+            keys,
+            await _commercial.GetSnapshotAsync(_currentTenant.TenantId, ct),
+            _commercial
+        );
 }

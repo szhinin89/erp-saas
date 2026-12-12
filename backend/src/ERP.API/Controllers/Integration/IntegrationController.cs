@@ -3,6 +3,7 @@ using ERP.API.Extensions;
 using ERP.API.Integration;
 using ERP.Application.Modules.Integration;
 using ERP.Application.Modules.Integration.Catalog;
+using ERP.Application.Modules.Integration.Entitlements;
 using ERP.Application.Modules.Integration.UseCases;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -249,4 +250,72 @@ public sealed class IntegrationController : ControllerBase
         return this.ToOkOrBadRequest(result);
     }
 
+    /// <summary>Publica la proyección de derechos comerciales efectivos de un tenant (ZH-PLATFORM-F3).</summary>
+    /// <remarks>
+    /// Solo en modalidad ManagedSaaS. Platform es la autoridad: calcula los derechos y los publica; el ERP
+    /// los valida contra su catálogo y los aplica localmente, sin consultar a Platform. La versión es
+    /// monotónica por tenant: una versión mayor se aplica de forma atómica; la misma versión con el mismo
+    /// contenido es un reintento idempotente (<c>duplicate</c>, sin ampliar la vigencia); la misma versión
+    /// con otro contenido (409 <c>ENTITLEMENT_VERSION_CONFLICT</c>) o una menor (409
+    /// <c>ENTITLEMENT_VERSION_STALE</c>, con <c>currentVersion</c>) se rechazan. <c>capabilities</c>: solo
+    /// claves comerciales del catálogo con sus dependencias obligatorias comerciales.
+    /// <c>commercialStatus</c>: <c>active</c>, <c>restricted</c> o <c>suspended</c>. Fechas UTC con
+    /// <c>Z</c>; vigencia entre 1 y 72 horas (48 h ordinaria); <c>issuedAtUtc</c> admite 5 minutos de
+    /// desfase de reloj. <c>contentHash</c> (<c>sha256:</c>) identifica el contenido canónico aplicado; la
+    /// autenticidad la garantiza el token técnico, no el hash. Un tenant protegido de ZH nunca está en
+    /// ámbito (404).
+    /// </remarks>
+    /// <param name="tenantId">Identificador del tenant.</param>
+    /// <param name="request">Proyección de derechos efectivos.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <response code="200">Proyección aplicada (<c>applied</c>) o reintento idéntico (<c>duplicate</c>).</response>
+    /// <response code="404">El tenant no existe o está fuera del ámbito del cliente técnico.</response>
+    /// <response code="409">Versión anterior, misma versión con otro contenido o instalación Standalone.</response>
+    /// <response code="422">Proyección inválida (motivo cerrado en <c>data.errors</c>).</response>
+    /// <response code="503">No pudo garantizarse la invalidación de la caché de derechos.</response>
+    [HttpPut("tenants/{tenantId:guid}/entitlements")]
+    [Authorize(Policy = IntegrationPolicies.EntitlementsWrite)]
+    [ProducesResponseType(typeof(ApiResponse<TenantEntitlementsPublishResultDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> PublishEntitlements(
+        Guid tenantId,
+        [FromBody] TenantEntitlementsPublishRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await _mediator.Send(
+            new PublishTenantEntitlementsCommand(
+                tenantId,
+                request,
+                ERP.API.Middleware.RequestCorrelationMiddleware.Resolve(HttpContext)
+            ),
+            cancellationToken
+        );
+        return this.ToOkOrBadRequest(result);
+    }
+
+    /// <summary>Consulta la proyección de derechos comerciales de un tenant y su estado efectivo (ZH-PLATFORM-F3).</summary>
+    /// <remarks>
+    /// Devuelve la modalidad del ERP, si el tenant está comercialmente exento, la última proyección aplicada
+    /// (versión, estado, capacidades vigentes e históricas, vigencia, contingencia y hash) y el estado
+    /// efectivo evaluado ahora: <c>active</c>, <c>contingency</c>, <c>restricted</c>, <c>suspended</c>,
+    /// <c>expired</c>, <c>missing</c> o <c>unrestricted</c>. <c>catalogFingerprintMatches</c> indica si se
+    /// publicó con el catálogo vigente del ERP.
+    /// </remarks>
+    /// <param name="tenantId">Identificador del tenant.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <response code="200">Estado de la proyección.</response>
+    /// <response code="404">El tenant no existe o está fuera del ámbito del cliente técnico.</response>
+    [HttpGet("tenants/{tenantId:guid}/entitlements")]
+    [Authorize(Policy = IntegrationPolicies.EntitlementsRead)]
+    [ProducesResponseType(typeof(ApiResponse<TenantEntitlementsStatusDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetEntitlements(Guid tenantId, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new GetTenantEntitlementsQuery(tenantId), cancellationToken);
+        return this.ToOkOrBadRequest(result);
+    }
 }

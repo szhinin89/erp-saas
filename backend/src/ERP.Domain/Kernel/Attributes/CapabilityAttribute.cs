@@ -32,7 +32,20 @@ namespace ERP.Domain.Kernel.Attributes;
 /// sola, y nunca también en <see cref="HandlersCsv"/>. La operación queda como compartida, sin
 /// asignarla arbitrariamente a una de ellas.
 /// </para>
-/// Metadata puramente declarativa: no concede ni restringe permisos ni acceso (F3).
+/// Las propiedades anteriores son metadata declarativa del catálogo F1: no conceden ni restringen
+/// permisos ni acceso.
+/// <para>
+/// ZH-PLATFORM-F3 — excepciones de cumplimiento comercial (solo capacidades comerciales). Se aplican
+/// cuando la capacidad está <i>limitada</i> (dejó de contratarse o el tenant está restringido o
+/// suspendido) y nunca sustituyen el RBAC ni las validaciones funcionales del caso de uso:
+/// <see cref="HistoryHandlersCsv"/> (consulta y exportación de información histórica real, nunca
+/// consultas que preparan operaciones nuevas), <see cref="ContinuityHandlersCsv"/> (concluir o anular
+/// procesos ya iniciados, sin crear documentos) y <see cref="CorrectionHandlersCsv"/> (correcciones
+/// vinculadas a un documento original legítimo: devoluciones, notas de crédito y reversos).
+/// <see cref="SessionHandlersCsv"/>: acciones sin política <c>perm:</c> (solo sesión) que pertenecen
+/// funcionalmente a la capacidad; varias capacidades pueden declarar la misma (cualquiera la habilita).
+/// Mismo formato que <see cref="HandlersCsv"/>.
+/// </para>
 /// </summary>
 [AttributeUsage(AttributeTargets.Field)]
 public sealed class CapabilityAttribute(string label, CapabilityKind kind) : Attribute
@@ -47,4 +60,8 @@ public sealed class CapabilityAttribute(string label, CapabilityKind kind) : Att
     public string? EvidenceTypesCsv { get; init; }
     public string? HandlersCsv { get; init; }
     public string? SharedHandlersCsv { get; init; }
+    public string? SessionHandlersCsv { get; init; }
+    public string? HistoryHandlersCsv { get; init; }
+    public string? ContinuityHandlersCsv { get; init; }
+    public string? CorrectionHandlersCsv { get; init; }
 }

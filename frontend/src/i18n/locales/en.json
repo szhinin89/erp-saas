@@ -6245,5 +6245,12 @@
   "sales.orders.origin.title": "Source:",
   "sales.orders.origin.locked": "The commercial data comes from the order and cannot be changed.",
   "sales.orders.origin.released": "Released from the order: it cannot be modified or authorized.",
-  "sales.orders.origin.open": "View order"
+  "sales.orders.origin.open": "View order",
+  "app.commercial.notice.restricted": "Commercial access is restricted: you can view and export history, complete pending processes and record linked corrections; new operations are not allowed.",
+  "app.commercial.notice.suspended": "The service is commercially suspended: you can view and export history, complete pending processes and record linked corrections; new operations are not allowed.",
+  "app.commercial.notice.expired": "The contracted services could not be verified: only history, pending processes and linked corrections are allowed.",
+  "app.commercial.notice.missing": "The company does not have commercial services enabled yet.",
+  "permissionsAssignment.commercialRejected": "{{count}} permission(s) not saved: outside the contracted services",
+  "permissionsAssignment.commercialUnavailable": "Outside the contracted services",
+  "dashboard.commercialHidden": "Some indicators are hidden because they are not part of the contracted services."
 }

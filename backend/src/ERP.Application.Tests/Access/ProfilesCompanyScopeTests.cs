@@ -1,4 +1,5 @@
 using ERP.Application.Access.Caching;
+using ERP.Application.Tests.TestSupport;
 using ERP.Application.Access.UseCases.Permissions;
 using ERP.Application.Access.UseCases.Profiles;
 using ERP.Application.Common;
@@ -298,7 +299,8 @@ public sealed class ProfilesCompanyScopeTests
         var handler = new GetProfilePermissionAuditHandler(
             repo.Object,
             Tenant().Object,
-            new CurrentCompanyStub(CompanyAId)
+            new CurrentCompanyStub(CompanyAId),
+            CommercialAccessTestDoubles.Standalone
         );
 
         var result = await handler.Handle(

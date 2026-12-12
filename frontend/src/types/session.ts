@@ -25,6 +25,25 @@ export interface SessionContextDto {
   };
   /** Sucursal activa inicial (Fase I-1/I-2). Null si no se pudo resolver una única sucursal. */
   branch: SessionBranchDto | null;
+  /**
+   * ZH-PLATFORM-F3 — estado comercial efectivo del tenant (solo informativo: el backend aplica el
+   * techo). `unrestricted` en instalaciones Standalone o tenants exentos.
+   */
+  commercial?: SessionCommercialDto | null;
+}
+
+export type CommercialState =
+  | "unrestricted"
+  | "active"
+  | "contingency"
+  | "restricted"
+  | "suspended"
+  | "expired"
+  | "missing";
+
+export interface SessionCommercialDto {
+  state: CommercialState;
+  allowsNewOperations: boolean;
 }
 
 export interface SessionBranchDto {

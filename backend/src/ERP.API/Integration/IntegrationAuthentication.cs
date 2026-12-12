@@ -24,6 +24,8 @@ public static class IntegrationPolicies
     public const string CompaniesRead = Prefix + IntegrationScopes.CompaniesRead;
     public const string CompaniesActivate = Prefix + IntegrationScopes.CompaniesActivate;
     public const string CompaniesSuspend = Prefix + IntegrationScopes.CompaniesSuspend;
+    public const string EntitlementsWrite = Prefix + IntegrationScopes.EntitlementsWrite;
+    public const string EntitlementsRead = Prefix + IntegrationScopes.EntitlementsRead;
 
     public static string For(string scope) => Prefix + scope;
 

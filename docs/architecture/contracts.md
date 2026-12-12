@@ -254,12 +254,54 @@ contra la pertenencia real del recurso.
 | GET | `/api/integration/v1/companies/{id}/status` | `integration.companies.read` | — | `ApiResponse<IntegrationCompanyStatusDto>` | 404 inexistente o fuera de ámbito |
 | PUT | `/api/integration/v1/companies/{id}/activate` | `integration.companies.activate` | — | `ApiResponse<IntegrationCompanyStatusDto>` | 404 inexistente o fuera de ámbito |
 | PUT | `/api/integration/v1/companies/{id}/suspend` | `integration.companies.suspend` | — | `ApiResponse<IntegrationCompanyStatusDto>` | 404 inexistente o fuera de ámbito |
+| PUT | `/api/integration/v1/tenants/{tenantId}/entitlements` | `integration.entitlements.write` | `TenantEntitlementsPublishRequest` | `ApiResponse<TenantEntitlementsPublishResultDto>` | 404; 409 `ENTITLEMENT_VERSION_STALE`, `ENTITLEMENT_VERSION_CONFLICT`, `ENTITLEMENTS_NOT_APPLICABLE`; 422 `ENTITLEMENT_INVALID`; 503 invalidación no garantizada |
+| GET | `/api/integration/v1/tenants/{tenantId}/entitlements` | `integration.entitlements.read` | — | `ApiResponse<TenantEntitlementsStatusDto>` | 404 inexistente o fuera de ámbito |
 
 Comunes a todas: 403 `INTEGRATION_HTTPS_REQUIRED` sin HTTPS (antes de leer credenciales, sin
 redirección); 401 sin token técnico válido (ausente, humano, firma/emisor/audiencia/algoritmo
 incorrectos, vencido, cliente deshabilitado o `cver` revocada); 403 sin el scope de la operación.
 Las operaciones de creación, activación y suspensión registran el actor técnico (`sub`) en
 `CreatedBy`/`UpdatedBy` del tenant y en `UpdatedBy` de la empresa.
+
+### Derechos comerciales — `/api/integration/v1/tenants/{tenantId}/entitlements` (ZH-PLATFORM-F3)
+
+Proyección local de derechos efectivos que Platform publica (solo ManagedSaaS; reglas en
+[Seguridad § Cumplimiento comercial](security.md#cumplimiento-comercial-por-tenant-zh-platform-f3),
+decisión en [ADR-055](../decisions/ADR-055-commercial-entitlements-local-enforcement.md)).
+
+**PUT** — cuerpo `TenantEntitlementsPublishRequest`:
+
+| Campo | Regla |
+|---|---|
+| `version` | Entero > 0, monotónico por tenant |
+| `catalogContractVersion` | Mismo major que el catálogo (`1.x`) |
+| `catalogFingerprint` | `sha256:` + 64 hex; una diferencia no rechaza (`catalogFingerprintMatches=false`) |
+| `commercialStatus` | `active`, `restricted` o `suspended` |
+| `capabilities` | Claves `commercial` del catálogo, sin repetir, con sus `requires` comerciales |
+| `issuedAtUtc`, `expiresAtUtc` | UTC con `Z`; `issuedAt ≤ ahora + 5 min`; `expiresAt > ahora`; vigencia 1–72 h (48 h ordinaria) |
+
+Respuesta 200 `TenantEntitlementsPublishResultDto`: `outcome` (`applied` | `duplicate`), `version`,
+`contentHash` (`sha256:` del contenido canónico; identifica, no autentica) y `status`. Misma versión y
+contenido = `duplicate` (sin ampliar vigencia); misma versión con otro contenido = 409
+`ENTITLEMENT_VERSION_CONFLICT`; menor = 409 `ENTITLEMENT_VERSION_STALE` (`currentVersion=N` en
+`data.errors`); Standalone = 409 `ENTITLEMENTS_NOT_APPLICABLE`; inválida = 422 `ENTITLEMENT_INVALID` con
+motivos cerrados (`invalid_version`, `incompatible_contract`, `invalid_fingerprint`, `invalid_status`,
+`invalid_capabilities`, `unknown_capability:k`, `non_commercial_capability:k`, `missing_dependency:k->d`,
+`invalid_timestamp`, `issued_in_future`, `already_expired`, `invalid_validity`). 503
+`PERMISSIONS_INVALIDATION_UNAVAILABLE` = no se aplicó; 503 `PERMISSIONS_INVALIDATION_INCOMPLETE` = aplicada
+sin confirmar la invalidación (los lectores usan la base de datos).
+
+**GET** — `TenantEntitlementsStatusDto`: `deploymentMode`, `commerciallyExempt`, `hasProjection`, `version`,
+`commercialStatus`, `capabilities`, `historicalCapabilities`, `issuedAtUtc`, `expiresAtUtc`,
+`contingencyUntilUtc`, `receivedAtUtc`, `effectiveState` (`active`, `contingency`, `restricted`, `suspended`,
+`expired`, `missing`, `unrestricted`), `contentHash`, `catalogContractVersion`, `catalogFingerprint`,
+`catalogFingerprintMatches`.
+
+**API funcional (ManagedSaaS):** 403 `COMMERCIAL_CAPABILITY_UNAVAILABLE` (capacidad no contratada) o
+`COMMERCIAL_ACCESS_RESTRICTED` (capacidad limitada: solo consulta histórica, continuidad y correcciones);
+`GET /api/v1/session/context` añade `commercial` (`state`, `allowsNewOperations`); el catálogo de permisos
+añade `commercialAccess` por pantalla y `commerciallyAssignable` por acción; `GET /api/v1/dashboard/kpis`
+añade `hiddenSections`; la auditoría de perfil usa `CommerciallyRestricted`.
 
 ### Catálogo funcional — `GET /api/integration/v1/catalog` (ZH-PLATFORM-F1)
 

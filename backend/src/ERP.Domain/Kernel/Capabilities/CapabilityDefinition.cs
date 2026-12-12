@@ -21,4 +21,21 @@ public sealed record CapabilityDefinition(
     IReadOnlyList<string> EvidenceTypes,
     IReadOnlyList<string> Handlers,
     IReadOnlyList<string> SharedHandlers
-);
+)
+{
+    /// <summary>ZH-PLATFORM-F3 — ver <see cref="Attributes.CapabilityAttribute.SessionHandlersCsv"/>.</summary>
+    public IReadOnlyList<string> SessionHandlers { get; init; } = [];
+
+    /// <summary>ZH-PLATFORM-F3 — consulta y exportación histórica.</summary>
+    public IReadOnlyList<string> HistoryHandlers { get; init; } = [];
+
+    /// <summary>ZH-PLATFORM-F3 — conclusión de procesos ya iniciados.</summary>
+    public IReadOnlyList<string> ContinuityHandlers { get; init; } = [];
+
+    /// <summary>ZH-PLATFORM-F3 — correcciones vinculadas a un documento original.</summary>
+    public IReadOnlyList<string> CorrectionHandlers { get; init; } = [];
+
+    /// <summary>Acciones permitidas con la capacidad limitada (histórico + continuidad + corrección).</summary>
+    public IEnumerable<string> LimitedAccessHandlers =>
+        HistoryHandlers.Concat(ContinuityHandlers).Concat(CorrectionHandlers);
+}

@@ -1,4 +1,5 @@
 using ERP.Application.Access;
+using ERP.Application.Tests.TestSupport;
 using ERP.Application.Access.Caching;
 using ERP.Application.Common;
 using ERP.Application.Common.Security;
@@ -71,7 +72,8 @@ public sealed class GetSessionContextHandlerTests
                 BranchRepo.Object,
                 CompanyUserBranchRepo.Object,
                 Mediator.Object,
-                OperatorAccessPolicy.Object
+                OperatorAccessPolicy.Object,
+                CommercialAccessTestDoubles.Standalone
             );
     }
 

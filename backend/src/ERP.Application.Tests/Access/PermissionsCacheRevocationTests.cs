@@ -1,4 +1,5 @@
 using ERP.Application.Access;
+using ERP.Application.Tests.TestSupport;
 using ERP.Application.Access.Authorization;
 using ERP.Application.Access.Caching;
 using ERP.Application.Common;
@@ -274,7 +275,8 @@ public sealed class PermissionsCacheRevocationTests
                 tenants.Object,
                 companyContext.Object,
                 keys.Object,
-                currentCompany.Object
+                currentCompany.Object,
+                CommercialAccessTestDoubles.Standalone
             ),
             keys
         );

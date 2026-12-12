@@ -12,8 +12,17 @@ public sealed record SessionContextDto(
     SessionTenantDto Tenant,
     SessionAuthorizationDto Authorization,
     SessionPreferencesDto Preferences,
-    SessionBranchDto? Branch
+    SessionBranchDto? Branch,
+    SessionCommercialDto? Commercial = null
 );
+
+/// <summary>
+/// ZH-PLATFORM-F3 — estado comercial efectivo del tenant para la interfaz (aviso y deshabilitado de
+/// acciones). <c>state</c>: <c>unrestricted</c> (Standalone o tenant exento), <c>active</c>,
+/// <c>contingency</c>, <c>restricted</c>, <c>suspended</c>, <c>expired</c> o <c>missing</c>. La
+/// autorización real la aplica siempre el backend.
+/// </summary>
+public sealed record SessionCommercialDto(string State, bool AllowsNewOperations);
 
 public sealed record SessionIdentityDto(
     Guid UserId,

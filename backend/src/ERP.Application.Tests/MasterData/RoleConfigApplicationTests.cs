@@ -1,4 +1,5 @@
 using ERP.Application.Common;
+using ERP.Application.Tests.TestSupport;
 using ERP.Application.Common.Persistence;
 using ERP.Application.MasterData.DTOs;
 using ERP.Application.MasterData.Services;
@@ -274,7 +275,8 @@ public sealed class RoleConfigApplicationTests
             roleRepo.Object,
             Mock.Of<IIdentificationUsageValidator>(),
             Ctx().Object,
-            Mock.Of<IDatabaseExceptionTranslator>()
+            Mock.Of<IDatabaseExceptionTranslator>(),
+            CommercialAccessTestDoubles.Standalone
         );
 
         var result = await handler.Handle(
@@ -328,7 +330,8 @@ public sealed class RoleConfigApplicationTests
             roleRepo.Object,
             usage.Object,
             Ctx().Object,
-            Mock.Of<IDatabaseExceptionTranslator>()
+            Mock.Of<IDatabaseExceptionTranslator>(),
+            CommercialAccessTestDoubles.Standalone
         ).Handle(
             new AssignBusinessPartnerRoleCommand(
                 bp.Id,

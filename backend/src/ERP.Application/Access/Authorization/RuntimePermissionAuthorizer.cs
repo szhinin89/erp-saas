@@ -1,10 +1,20 @@
 using ERP.Application.Access.Caching;
 using ERP.Application.Common;
+using ERP.Application.Modules.Integration.Entitlements;
 using ERP.Domain.Exceptions;
 using ERP.Domain.Tenants.Interfaces;
 
 namespace ERP.Application.Access.Authorization;
 
+/// <summary>
+/// Autorización runtime de un permiso <c>perm:*</c>: contexto de tenant/empresa, techo comercial y RBAC.
+/// ZH-PLATFORM-F3: el techo comercial (<see cref="CommercialOperationPolicy.IsPermissionAllowed"/>) se
+/// aplica ANTES del bypass Admin, de modo que el administrador del tenant y el operador global también
+/// quedan sujetos a él. Un permiso de una capacidad limitada solo pasa el techo si lo usa una de sus
+/// acciones de consulta histórica, continuidad o corrección; qué acción concreta se ejecuta lo restringe
+/// <c>CommercialEntitlementMiddleware</c>. La excepción comercial nunca concede el permiso: el RBAC (o el
+/// bypass Admin) sigue siendo obligatorio. En Standalone el snapshot no tiene restricciones.
+/// </summary>
 public sealed class RuntimePermissionAuthorizer : IRuntimePermissionAuthorizer
 {
     private readonly ICurrentTenant _currentTenant;
@@ -12,15 +22,18 @@ public sealed class RuntimePermissionAuthorizer : IRuntimePermissionAuthorizer
     private readonly ICompanyContextProvider _companyContext;
     private readonly IEffectivePermissionKeysProvider _permissionKeys;
     private readonly ICurrentCompany _currentCompany;
+    private readonly ICommercialAccessEvaluator _commercial;
 
     public RuntimePermissionAuthorizer(
         ICurrentTenant currentTenant,
         ITenantRepository TenantRepository,
         ICompanyContextProvider companyContext,
         IEffectivePermissionKeysProvider permissionKeys,
-        ICurrentCompany currentCompany
+        ICurrentCompany currentCompany,
+        ICommercialAccessEvaluator commercial
     )
     {
+        _commercial = commercial;
         _currentTenant = currentTenant;
         _tenantRepository = TenantRepository;
         _companyContext = companyContext;
@@ -44,6 +57,10 @@ public sealed class RuntimePermissionAuthorizer : IRuntimePermissionAuthorizer
             return false;
 
         if (userId == Guid.Empty)
+            return false;
+
+        var snapshot = await _commercial.GetSnapshotAsync(tenantId, cancellationToken);
+        if (!snapshot.IsUnrestricted && !_commercial.Policy.IsPermissionAllowed(permissionKey, snapshot))
             return false;
 
         // SEC-04: el bypass Admin sale del contexto operativo (rol de la membership en la empresa

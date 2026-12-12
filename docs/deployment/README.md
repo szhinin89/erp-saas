@@ -100,6 +100,32 @@ producción; este repo no las aplica):
 - Proxies confiables configurados antes de habilitar cabeceras reenviadas; nunca un rango amplio.
 - `ALLOWED_HOSTS` restringido al dominio real.
 
+## Modalidad de despliegue y derechos comerciales (ZH-PLATFORM-F3)
+
+Configuración protegida del operador de infraestructura (nunca formularios ni perfiles del ERP):
+
+```text
+Erp__DeploymentMode=ManagedSaaS            # ausente = Standalone (instalaciones existentes)
+CommercialEntitlements__ContingencyHours=72 # 0–168; ausente = 72
+CommercialEntitlements__ExemptTenantIds__0=<tenant propio de ZH; debe figurar en Integration__ProtectedTenantIds>
+```
+
+- El primer arranque ManagedSaaS (API o worker) escribe la marca `deployment_mode_state`. Después, una
+  clave ausente o inválida mantiene ManagedSaaS (log crítico 4313) y `Standalone` explícito impide
+  arrancar. Contingencia o exención inválidas en ManagedSaaS también impiden arrancar.
+- Liberar la marca (solo el propietario de infraestructura, fuera de línea, con la API detenida):
+  `dotnet ERP.API.dll deployment-mode-release` muestra servidor, base y entorno; con `--confirm` deja la
+  fila en `Standalone` con quién y cuándo (no borra datos).
+- Sin proyección publicada, un tenant ManagedSaaS no tiene derechos comerciales: publicar antes de habilitar
+  el acceso. La integración (F2) debe tener los scopes `integration.entitlements.*`.
+- **Bases de desarrollo existentes:** las tablas nuevas están en la baseline única
+  (`InitialProductionBaseline`); una base ya migrada no las recibe (mismo id de migración). No se ejecuta
+  nada sobre bases del propietario; para alinearla, crear una base nueva desde la baseline (instalación
+  limpia) o, con autorización expresa y respaldo previo, aplicar solo el SQL aditivo de las tres tablas
+  (`dotnet ef migrations script` desde una base vacía, filtrando `deployment_mode_state`,
+  `tenant_entitlement_projections` y `tenant_entitlement_projection_changes`). En Standalone el ERP no lee
+  esas tablas salvo la marca de modalidad al arrancar.
+
 ## Integración ZH Platform (ZH-PLATFORM-F2)
 
 Deshabilitada por defecto (`Integration:Enabled=false` en `appsettings.json`). Una instalación
@@ -136,6 +162,8 @@ Integration__Clients__0__Scopes__5=integration.companies.create
 Integration__Clients__0__Scopes__6=integration.companies.read
 Integration__Clients__0__Scopes__7=integration.companies.activate
 Integration__Clients__0__Scopes__8=integration.companies.suspend
+Integration__Clients__0__Scopes__9=integration.entitlements.write
+Integration__Clients__0__Scopes__10=integration.entitlements.read
 Integration__Clients__0__TenantScope__0=*
 Integration__Clients__0__CompanyScope__0=*
 Integration__Clients__0__SecretHashes__0__Sha256=<verificador SHA-256 hex del secreto>

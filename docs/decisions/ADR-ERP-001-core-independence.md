@@ -102,7 +102,7 @@ ZH.Platform
 ## Invariantes que no deben romperse
 
 1. `Tenant` solo tiene: `Id`, `Name`, `Slug`, `IsActive`, `PreferredLanguage`.
-2. `ITenantCapabilities` es el único punto de entrada para restricciones de capacidad.
+2. `IExternalEntitlementService` es el único punto de entrada para restricciones de capacidad (ZH-PLATFORM-F3; la referencia histórica `ITenantCapabilities` nunca existió en el código).
 3. Ningún namespace `ERP.*` puede importar `ZH.Platform.*` o equivalentes.
 4. `IAccessRepository` no tiene métodos `Platform*` ni `PlatformOperator*`.
 5. Los únicos tipos de token válidos son `Identity` y `Legacy` (backward compat).
@@ -135,15 +135,16 @@ cambios en `Tenant` siguen sujetos a Architecture Review.
 `IExternalEntitlementService` (`NoOpExternalEntitlementService`, permisivo), cuya documentación prevé una
 consulta externa sin almacenamiento local, incompatible con F0-D02 si se implementara literalmente.
 
-**Pendiente, no resuelto por F0:** el principio del invariante 2 (un único punto de entrada para
-restricciones de capacidad) se conserva; la elección del mecanismo canónico y su contrato corresponden a
-F3, con autorización expresa y sin crear un segundo sistema paralelo.
+**Resuelto por F3 (2026-12-12, [ADR-055](ADR-055-commercial-entitlements-local-enforcement.md)):** el mecanismo
+canónico único es `IExternalEntitlementService`, con contrato nuevo (snapshot de derechos efectivos): en
+Standalone no restringe nada (`StandaloneEntitlementService`, sustituye al adaptador permisivo); en
+ManagedSaaS lee la proyección técnica local publicada por Platform (`LocalProjectionEntitlementService`), sin
+consultas ERP → Platform. No hay un segundo sistema paralelo.
 
 ---
 
 ## Referencias
 
 - [FASE 4 — SubscriberId→TenantId consolidation](../../STATUS.md)
-- [ITenantCapabilities](../../../backend/src/ERP.Application/Common/ITenantCapabilities.cs)
-- [UnlimitedTenantCapabilities](../../../backend/src/ERP.Application/Common/UnlimitedTenantCapabilities.cs)
-- [Tenant entity](../../../backend/src/ERP.Domain/Modules/Tenants/Entities/Tenant.cs)
+- [IExternalEntitlementService](../../backend/src/ERP.Application/Modules/Integration/IExternalEntitlementService.cs) (sustituye a las referencias históricas `ITenantCapabilities`/`UnlimitedTenantCapabilities`, inexistentes)
+- [Tenant entity](../../backend/src/ERP.Domain/Modules/Tenants/Entities/Tenant.cs)

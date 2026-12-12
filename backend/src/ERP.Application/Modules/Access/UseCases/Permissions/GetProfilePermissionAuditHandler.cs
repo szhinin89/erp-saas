@@ -2,6 +2,7 @@
 #pragma warning disable CA1711
 using System.Text.Json.Serialization;
 using ERP.Application.Common;
+using ERP.Application.Modules.Integration.Entitlements;
 using ERP.Domain.Access.Interfaces;
 using MediatR;
 
@@ -28,28 +29,34 @@ public sealed record AuditedPermission(
 public enum PermissionAuditStatus
 {
     Effective = 0,
-    BlockedByPlan = 1,
+    /// <summary>ZH-PLATFORM-F3: asignación conservada que el techo comercial del tenant no admite hoy.</summary>
+    CommerciallyRestricted = 1,
     UnknownPrefix = 2,
 }
 
 /// <summary>
-/// ADMIN READ MODEL — auditoría de permisos asignados a un perfil (efectivo vs. bloqueado por plan).
+/// ADMIN READ MODEL — auditoría de permisos asignados a un perfil: efectivo o restringido por el techo
+/// comercial del tenant (ZH-PLATFORM-F3; la asignación se conserva y vuelve a ser efectiva al
+/// recuperar la capacidad).
 /// No usar para autorización runtime; ver <see cref="ERP.Application.Access.Caching.IEffectivePermissionKeysProvider"/>.
 /// </summary>
-[AdminReadModel("Auditoría de permisos asignados a un perfil (efectivo vs. bloqueado por plan).")]
+[AdminReadModel("Auditoría de permisos asignados a un perfil (efectivo vs. restringido comercialmente).")]
 public sealed class GetProfilePermissionAuditHandler
     : IRequestHandler<GetProfilePermissionAuditQuery, Result<ProfilePermissionAuditDto>>
 {
     private readonly IAccessRepository _repo;
     private readonly ICurrentTenant _currentTenant;
     private readonly ICurrentCompany _currentCompany;
+    private readonly ICommercialAccessEvaluator _commercial;
 
     public GetProfilePermissionAuditHandler(
         IAccessRepository repo,
         ICurrentTenant currentTenant,
-        ICurrentCompany currentCompany
+        ICurrentCompany currentCompany,
+        ICommercialAccessEvaluator commercial
     )
     {
+        _commercial = commercial;
         _repo = repo;
         _currentTenant = currentTenant;
         _currentCompany = currentCompany;
@@ -77,19 +84,19 @@ public sealed class GetProfilePermissionAuditHandler
             cancellationToken
         );
 
-        // SECURITY-PERMISSION-SCOPE-01 (pendiente, deuda documentada — no implementado aquí):
-        // todo permiso se reporta como Effective incondicionalmente. BlockedByPlan/UnknownPrefix
-        // existen en el enum pero nunca se calculan — no hay hoy enforcement real de plan SaaS
-        // sobre permisos ya guardados. Ver el mismo gap documentado en
-        // UpsertProfilePermissionsHandler (guardado) — misma deuda, dos puntos de la misma
-        // funcionalidad.
+        var snapshot = await _commercial.GetSnapshotAsync(tenantId, cancellationToken);
         var audited = dbPerms
-            .Select(p => new AuditedPermission(
-                p.PermissionKey,
-                p.IsAllowed,
-                PermissionAuditStatus.Effective,
-                null
-            ))
+            .Select(p =>
+            {
+                var restricted = !snapshot.IsUnrestricted
+                    && !_commercial.Policy.IsPermissionAllowed(p.PermissionKey, snapshot);
+                return new AuditedPermission(
+                    p.PermissionKey,
+                    p.IsAllowed,
+                    restricted ? PermissionAuditStatus.CommerciallyRestricted : PermissionAuditStatus.Effective,
+                    restricted ? "Fuera de los servicios contratados: la asignación se conserva." : null
+                );
+            })
             .OrderBy(p => p.PermissionKey)
             .ToList();
 

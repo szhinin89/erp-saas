@@ -18,6 +18,15 @@ public static class BackgroundWorkerHost
         var host = builder.Build();
         if (host.Services.GetRequiredService<IOptions<HangfireOptions>>().Value.Server.Enabled != true)
             throw new InvalidOperationException("Worker host requires Hangfire:Server:Enabled=true.");
+
+        // ZH-PLATFORM-F3 — misma modalidad efectiva que la API (configuración + marca persistente). Los
+        // procesos internos del worker nunca se restringen comercialmente; la modalidad solo se valida.
+        using (var scope = host.Services.CreateScope())
+            scope
+                .ServiceProvider.GetRequiredService<ERP.Infrastructure.CommercialEntitlements.DeploymentModeGuard>()
+                .EnsureAsync("worker")
+                .GetAwaiter()
+                .GetResult();
         return host;
     }
 }

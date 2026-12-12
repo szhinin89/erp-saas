@@ -78,7 +78,7 @@ export type ProfilePermissionAudit = {
   permissions: {
     permissionKey: string;
     isAllowed: boolean;
-    auditStatus: "Effective" | "BlockedByPlan" | "UnknownPrefix";
+    auditStatus: "Effective" | "CommerciallyRestricted" | "UnknownPrefix";
     note: string | null;
   }[];
 };

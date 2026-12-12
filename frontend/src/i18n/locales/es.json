@@ -6245,5 +6245,12 @@
   "sales.orders.origin.title": "Origen:",
   "sales.orders.origin.locked": "Los datos comerciales provienen del pedido y no pueden modificarse.",
   "sales.orders.origin.released": "Liberado del pedido: no puede modificarse ni autorizarse.",
-  "sales.orders.origin.open": "Ver pedido"
+  "sales.orders.origin.open": "Ver pedido",
+  "app.commercial.notice.restricted": "El acceso comercial está restringido: puede consultar y exportar información histórica, completar procesos en curso y registrar correcciones vinculadas; no se permiten operaciones nuevas.",
+  "app.commercial.notice.suspended": "El servicio está suspendido comercialmente: puede consultar y exportar información histórica, completar procesos en curso y registrar correcciones vinculadas; no se permiten operaciones nuevas.",
+  "app.commercial.notice.expired": "No se pudo verificar la vigencia de los servicios contratados: solo se permiten consultas históricas, procesos en curso y correcciones vinculadas.",
+  "app.commercial.notice.missing": "La empresa aún no tiene servicios comerciales habilitados.",
+  "permissionsAssignment.commercialRejected": "{{count}} permiso(s) no guardados: fuera de los servicios contratados",
+  "permissionsAssignment.commercialUnavailable": "Fuera de los servicios contratados",
+  "dashboard.commercialHidden": "Algunos indicadores no se muestran porque no forman parte de los servicios contratados."
 }

@@ -32,7 +32,8 @@ public sealed record RejectedPermission(string PermissionKey, string Reason, str
 
 public static class RejectionCodes
 {
-    public const string BlockedByPlan = "blocked_by_plan";
+    /// <summary>ZH-PLATFORM-F3: concesión nueva fuera del techo comercial del tenant (no se guarda).</summary>
+    public const string CommercialCapabilityUnavailable = "commercial_capability_unavailable";
     public const string UnknownPrefix = "unknown_prefix";
     public const string InvalidKey = "invalid_key";
 }

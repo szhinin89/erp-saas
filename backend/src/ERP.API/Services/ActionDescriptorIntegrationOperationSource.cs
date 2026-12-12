@@ -64,4 +64,49 @@ public sealed class ActionDescriptorIntegrationOperationSource : IIntegrationOpe
 
         return operations;
     }
+
+    /// <summary>
+    /// ZH-PLATFORM-F3 — todas las acciones con ruta de atributo (con o sin <c>perm:*</c>), para el mapa
+    /// y la cobertura del cumplimiento comercial. Misma fuente que <see cref="GetOperations"/>.
+    /// </summary>
+    public IReadOnlyList<EndpointActionDescriptor> GetActions()
+    {
+        var actions = new List<EndpointActionDescriptor>();
+        if (_actions is null)
+            return actions;
+
+        foreach (var action in _actions.ActionDescriptors.Items.OfType<ControllerActionDescriptor>())
+        {
+            var template = action.AttributeRouteInfo?.Template;
+            if (string.IsNullOrWhiteSpace(template))
+                continue;
+
+            var permissions = action
+                .EndpointMetadata.OfType<IAuthorizeData>()
+                .Select(a => a.Policy)
+                .Where(p => p is not null && p.StartsWith(PermissionPolicyPrefix, StringComparison.Ordinal))
+                .Select(p => p![PermissionPolicyPrefix.Length..])
+                .Distinct(StringComparer.Ordinal)
+                .OrderBy(p => p, StringComparer.Ordinal)
+                .ToList();
+            var methods = action
+                .EndpointMetadata.OfType<IHttpMethodMetadata>()
+                .SelectMany(m => m.HttpMethods)
+                .Select(m => m.ToUpperInvariant())
+                .Distinct(StringComparer.Ordinal)
+                .OrderBy(m => m, StringComparer.Ordinal)
+                .ToList();
+
+            actions.Add(
+                new EndpointActionDescriptor(
+                    $"{action.ControllerName}.{action.ActionName}",
+                    methods,
+                    template,
+                    permissions
+                )
+            );
+        }
+
+        return actions;
+    }
 }

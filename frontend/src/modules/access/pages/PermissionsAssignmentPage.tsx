@@ -301,10 +301,10 @@ export function PermissionsAssignmentPage() {
         .filter(([permissionKey]) => allActionCodes.has(permissionKey))
         .map(([permissionKey, isAllowed]) => ({ permissionKey, isAllowed }));
       const upsertResult = await profileService.upsertPermissions(selectedProfileId, permItems);
-      const planRejections = (upsertResult?.rejected ?? []).filter(
-        (r) => r.rejectionCode === "blocked_by_plan",
+      const commercialRejections = (upsertResult?.rejected ?? []).filter(
+        (r) => r.rejectionCode === "commercial_capability_unavailable",
       );
-      setRejectedPerms(planRejections);
+      setRejectedPerms(commercialRejections);
       setSavedPermState(permState);
       message.success(
         t("permissionsAssignment.saveSuccess", "Permisos guardados correctamente."),
@@ -477,7 +477,7 @@ export function PermissionsAssignmentPage() {
           {rejectedPerms.length > 0 && (
             <ZHPageNotice
               variant="warning"
-              message={`${rejectedPerms.length} permiso(s) no guardados -- fuera del plan`}
+              message={t("permissionsAssignment.commercialRejected", { count: rejectedPerms.length })}
               detail={rejectedPerms.map((r) => `${r.permissionKey}: ${r.reason}`).join("\n")}
             />
           )}

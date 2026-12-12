@@ -29,10 +29,11 @@ public sealed record PermissionCatalogCategoryDto(
 );
 
 /// <summary>
-/// <see cref="FeatureKey"/>/<see cref="RequiresExternalEntitlement"/> (SECURITY-PERMISSION-SCOPE-01)
-/// son metadata opcional para una futura plataforma SaaS externa conectada por API — hoy no
-/// restringen nada (el catálogo sigue siendo 100% asignable; ver
-/// <c>IExternalEntitlementService</c>, NoOp/permisivo).
+/// <see cref="FeatureKey"/>/<see cref="RequiresExternalEntitlement"/>: capacidad del catálogo F1 de la
+/// pantalla. ZH-PLATFORM-F3: <see cref="CommercialAccess"/> (<c>full</c>, <c>limited</c> o <c>none</c>)
+/// refleja el techo comercial del tenant; en Standalone o en un tenant exento siempre es <c>full</c>.
+/// El catálogo no oculta pantallas: una asignación conservada de una capacidad no disponible sigue
+/// visible, pero no puede concederse de nuevo (<see cref="PermissionCatalogActionDto.CommerciallyAssignable"/>).
 /// </summary>
 public sealed record PermissionCatalogItemDto(
     Guid Id,
@@ -42,12 +43,18 @@ public sealed record PermissionCatalogItemDto(
     int SortOrder,
     IReadOnlyList<PermissionCatalogActionDto> Actions,
     string? FeatureKey = null,
-    bool RequiresExternalEntitlement = false
+    bool RequiresExternalEntitlement = false,
+    string CommercialAccess = "full"
 );
 
+/// <summary>
+/// <see cref="CommerciallyAssignable"/> (ZH-PLATFORM-F3): false si el techo comercial del tenant no
+/// admite conceder este permiso; revocarlo siempre está permitido.
+/// </summary>
 public sealed record PermissionCatalogActionDto(
     string Code,
     string Label,
     string Description,
-    int SortOrder
+    int SortOrder,
+    bool CommerciallyAssignable = true
 );

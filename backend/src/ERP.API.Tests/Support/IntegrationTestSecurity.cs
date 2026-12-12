@@ -30,7 +30,7 @@ internal static class IntegrationTestSecurity
 
     public static string Verifier(string secret) => IntegrationCredentialGenerator.ComputeVerifier(secret);
 
-    /// <summary>Cliente administrativo con comodín y los nueve scopes.</summary>
+    /// <summary>Cliente administrativo con comodín y todos los scopes administrativos.</summary>
     public static Dictionary<string, string?> WildcardAdminSettings(Guid? protectedTenantId = null)
     {
         var settings = BaseSettings(protectedTenantId ?? DefaultProtectedTenantId);

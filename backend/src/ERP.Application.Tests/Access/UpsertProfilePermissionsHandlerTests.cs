@@ -1,4 +1,5 @@
 using ERP.Application.Access;
+using ERP.Application.Tests.TestSupport;
 using ERP.Application.Access.Caching;
 using ERP.Application.Access.UseCases.Permissions;
 using ERP.Application.Common;
@@ -47,7 +48,8 @@ public sealed class UpsertProfilePermissionsHandlerTests
             _permissionsCache.Object,
             _navigationBuilder.Object,
             _companyContext.Object,
-            _effectivePermissionKeys.Object
+            _effectivePermissionKeys.Object,
+            CommercialAccessTestDoubles.Standalone
         );
 
     public UpsertProfilePermissionsHandlerTests()

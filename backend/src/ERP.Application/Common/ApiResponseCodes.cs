@@ -76,6 +76,37 @@ public static class ApiResponseCodes
     }
 
     /// <summary>
+    /// ZH-PLATFORM-F3 — publicación de la proyección de derechos comerciales (Platform → ERP).
+    /// </summary>
+    public static class Entitlements
+    {
+        /// <summary>Proyección inválida (motivo cerrado en <c>data.errors</c>).</summary>
+        public const string Invalid = "ENTITLEMENT_INVALID";
+
+        /// <summary>Versión menor que la vigente.</summary>
+        public const string VersionStale = "ENTITLEMENT_VERSION_STALE";
+
+        /// <summary>Misma versión que la vigente con contenido distinto.</summary>
+        public const string VersionConflict = "ENTITLEMENT_VERSION_CONFLICT";
+
+        /// <summary>Instalación Standalone: no admite proyecciones comerciales.</summary>
+        public const string NotApplicable = "ENTITLEMENTS_NOT_APPLICABLE";
+    }
+
+    /// <summary>
+    /// ZH-PLATFORM-F3 — techo comercial del tenant (ManagedSaaS). Distintos de la denegación RBAC para
+    /// que el cliente explique la causa; nunca sustituyen el permiso operativo.
+    /// </summary>
+    public static class Commercial
+    {
+        /// <summary>La capacidad no está contratada (ni lo estuvo).</summary>
+        public const string CapabilityUnavailable = "COMMERCIAL_CAPABILITY_UNAVAILABLE";
+
+        /// <summary>Capacidad limitada (retirada, restricción o suspensión): solo consulta, continuidad y correcciones.</summary>
+        public const string AccessRestricted = "COMMERCIAL_ACCESS_RESTRICTED";
+    }
+
+    /// <summary>
     /// SEC-06 — invalidación de la caché de permisos efectivos (fail-closed). Estables: el cliente
     /// distingue "no se aplicó nada" de "se guardó con propagación en modo protegido".
     /// </summary>

@@ -147,10 +147,55 @@ public static partial class CapabilityCatalogValidator
         )
             errors.Add($"Acción HTTP '{dup.Key}' declarada en varias capacidades: {string.Join(", ", dup.Select(x => x.Key))}");
 
+        ValidateCommercialExceptions(capabilities, errors);
+
         foreach (var cycle in FindCycles(byKey))
             errors.Add($"Dependencia cíclica: {cycle}");
 
         return errors;
+    }
+
+    /// <summary>
+    /// ZH-PLATFORM-F3 — acciones de sesión y excepciones de capacidad limitada: solo en capacidades
+    /// comerciales, con formato válido, sin repetir una acción en dos listas de la misma capacidad y sin
+    /// declarar como acción de sesión una que ya es evidencia F1 (propia o compartida). La existencia
+    /// real de cada acción y su pertenencia a la capacidad las verifica la prueba de cobertura de la API.
+    /// </summary>
+    private static void ValidateCommercialExceptions(
+        IReadOnlyList<CapabilityDefinition> capabilities,
+        List<string> errors
+    )
+    {
+        var f1Handlers = capabilities
+            .SelectMany(c => c.Handlers.Concat(c.SharedHandlers))
+            .ToHashSet(StringComparer.Ordinal);
+
+        foreach (var c in capabilities)
+        {
+            var lists = new (string Name, IReadOnlyList<string> Handlers)[]
+            {
+                ("SessionHandlersCsv", c.SessionHandlers),
+                ("HistoryHandlersCsv", c.HistoryHandlers),
+                ("ContinuityHandlersCsv", c.ContinuityHandlers),
+                ("CorrectionHandlersCsv", c.CorrectionHandlers),
+            };
+            if (c.Kind != CapabilityKind.Commercial && lists.Any(l => l.Handlers.Count > 0))
+                errors.Add($"{c.Key}: solo una capacidad comercial declara acciones de sesión o excepciones comerciales");
+
+            foreach (var (name, handlers) in lists)
+            foreach (var handler in handlers.Where(h => !IsValidHandler(h)))
+                errors.Add($"{c.Key}: {name} '{handler}' no cumple Controlador o Controlador.Accion");
+
+            foreach (var handler in c.SessionHandlers.Where(f1Handlers.Contains))
+                errors.Add($"{c.Key}: la acción de sesión '{handler}' ya es evidencia F1 (HandlersCsv/SharedHandlersCsv)");
+
+            foreach (
+                var dup in c.LimitedAccessHandlers
+                    .GroupBy(h => h, StringComparer.Ordinal)
+                    .Where(g => g.Count() > 1)
+            )
+                errors.Add($"{c.Key}: '{dup.Key}' figura en más de una lista de excepciones comerciales");
+        }
     }
 
     private static List<string> FindCycles(

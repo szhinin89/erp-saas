@@ -18,10 +18,16 @@ public static class IntegrationScopes
     public const string CompaniesActivate = "integration.companies.activate";
     public const string CompaniesSuspend = "integration.companies.suspend";
 
+    /// <summary>ZH-PLATFORM-F3 — publicar la proyección de derechos comerciales de un tenant.</summary>
+    public const string EntitlementsWrite = "integration.entitlements.write";
+
+    /// <summary>ZH-PLATFORM-F3 — consultar la proyección de derechos comerciales de un tenant.</summary>
+    public const string EntitlementsRead = "integration.entitlements.read";
+
     /// <summary>Prefijo reservado de los futuros scopes financieros (F5). Ninguno vigente en F2.</summary>
     public const string FinancePrefix = "integration.finance.";
 
-    /// <summary>Los nueve scopes administrativos vigentes, en el orden de las operaciones.</summary>
+    /// <summary>Los once scopes administrativos vigentes, en el orden de las operaciones.</summary>
     public static readonly IReadOnlyList<string> Administrative =
     [
         CatalogRead,
@@ -33,6 +39,8 @@ public static class IntegrationScopes
         CompaniesRead,
         CompaniesActivate,
         CompaniesSuspend,
+        EntitlementsWrite,
+        EntitlementsRead,
     ];
 
     /// <summary>Scopes financieros vigentes: ninguno hasta F5.</summary>

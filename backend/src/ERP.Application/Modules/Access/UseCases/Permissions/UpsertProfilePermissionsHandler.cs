@@ -1,6 +1,7 @@
 using ERP.Application.Access.Caching;
 using ERP.Application.Access.UseCases.Profiles;
 using ERP.Application.Common;
+using ERP.Application.Modules.Integration.Entitlements;
 using ERP.Application.Navigation;
 using ERP.Domain.Access.Entities;
 using ERP.Domain.Access.Interfaces;
@@ -21,11 +22,12 @@ namespace ERP.Application.Access.UseCases.Permissions;
 /// SEC-05: el perfil se resuelve en el tenant y la empresa activa (<see cref="ICurrentCompany"/>,
 /// validada por CompanyScopeBehavior); un perfil de otra empresa no existe para este handler y el
 /// cambio solo afecta a las memberships de esta empresa.
-/// No implementa restricción por plan/entitlement SaaS externo: eso es deuda del futuro
-/// <c>IExternalEntitlementService</c> (SaaS es una plataforma externa conectada por API, fuera del
-/// alcance de este handler) — <see cref="RejectedPermission"/>/<c>rejected</c> se declara pero
-/// sigue sin poblarse aquí. Ver el mismo gap de plan en
-/// <see cref="GetProfilePermissionAuditHandler"/> (todo permiso se reporta como <c>Effective</c>).
+/// ZH-PLATFORM-F3 — techo comercial (ManagedSaaS): una concesión NUEVA (permiso no concedido hoy en el
+/// perfil) de un permiso que el techo del tenant no admite no se guarda y se informa en
+/// <see cref="PermissionUpsertResultDto.Rejected"/> con <see cref="RejectionCodes.CommercialCapabilityUnavailable"/>
+/// (también para el Admin); el resto del cambio se guarda. Las asignaciones ya existentes se conservan
+/// (reenviarlas sin cambio no es una concesión nueva) y revocar siempre está permitido. Recuperar la
+/// capacidad no concede nada: solo vuelven a ser utilizables las asignaciones conservadas.
 /// </summary>
 public class UpsertProfilePermissionsHandler
     : IRequestHandler<UpsertProfilePermissionsCommand, Result<PermissionUpsertResultDto>>
@@ -38,6 +40,7 @@ public class UpsertProfilePermissionsHandler
     private readonly INavigationBuilder _navigationBuilder;
     private readonly ICompanyContextProvider _companyContext;
     private readonly IEffectivePermissionKeysProvider _effectivePermissionKeys;
+    private readonly ICommercialAccessEvaluator _commercial;
 
     public UpsertProfilePermissionsHandler(
         IAccessRepository repo,
@@ -47,9 +50,11 @@ public class UpsertProfilePermissionsHandler
         IPermissionsCacheInvalidator permissionsCache,
         INavigationBuilder navigationBuilder,
         ICompanyContextProvider companyContext,
-        IEffectivePermissionKeysProvider effectivePermissionKeys
+        IEffectivePermissionKeysProvider effectivePermissionKeys,
+        ICommercialAccessEvaluator commercial
     )
     {
+        _commercial = commercial;
         _repo = repo;
         _currentTenant = currentTenant;
         _currentCompany = currentCompany;
@@ -166,18 +171,52 @@ public class UpsertProfilePermissionsHandler
         if (profile is null)
             return Result<PermissionUpsertResultDto>.Failure("Perfil no existe.");
 
+        var blockedKeys = await CommerciallyBlockedGrantsAsync(command.ProfileId, grantingKeys, cancellationToken);
+
         // SEC-06: la persistencia corre dentro del protocolo de invalidación fail-closed de la
         // empresa del perfil.
         return await _permissionsCache.RunAsync(
             PermissionsCacheScope.Company(profile.CompanyId),
-            ct => PersistAsync(command, profile.CompanyId, ct),
+            ct => PersistAsync(command, profile.CompanyId, blockedKeys, ct),
             cancellationToken
         );
+    }
+
+    /// <summary>
+    /// ZH-PLATFORM-F3 — concesiones nuevas que el techo comercial no admite. Una clave ya concedida en el
+    /// perfil no es una concesión nueva (la asignación se conserva aunque hoy no sea utilizable).
+    /// </summary>
+    private async Task<IReadOnlyList<string>> CommerciallyBlockedGrantsAsync(
+        Guid profileId,
+        IReadOnlyList<string> grantingKeys,
+        CancellationToken cancellationToken
+    )
+    {
+        if (grantingKeys.Count == 0)
+            return [];
+        var snapshot = await _commercial.GetSnapshotAsync(_currentTenant.TenantId, cancellationToken);
+        if (snapshot.IsUnrestricted)
+            return [];
+
+        var blocked = new List<string>();
+        foreach (var key in grantingKeys.Where(k => !_commercial.Policy.IsPermissionAssignable(k, snapshot)))
+        {
+            var existing = await _repo.GetProfilePermissionAsync(
+                _currentTenant.TenantId,
+                profileId,
+                key,
+                cancellationToken
+            );
+            if (existing?.IsAllowed != true)
+                blocked.Add(key);
+        }
+        return blocked;
     }
 
     private async Task<Result<PermissionUpsertResultDto>> PersistAsync(
         UpsertProfilePermissionsCommand command,
         Guid companyId,
+        IReadOnlyList<string> commerciallyBlocked,
         CancellationToken cancellationToken
     )
     {
@@ -189,6 +228,18 @@ public class UpsertProfilePermissionsHandler
         foreach (var item in command.Items.Where(i => !string.IsNullOrWhiteSpace(i.PermissionKey)))
         {
             var key = item.PermissionKey.Trim();
+            if (item.IsAllowed && commerciallyBlocked.Contains(key, StringComparer.Ordinal))
+            {
+                rejected.Add(
+                    new RejectedPermission(
+                        key,
+                        "Fuera de los servicios contratados.",
+                        RejectionCodes.CommercialCapabilityUnavailable
+                    )
+                );
+                continue;
+            }
+
             var existing = await _repo.GetProfilePermissionAsync(
                 tenantId,
                 command.ProfileId,

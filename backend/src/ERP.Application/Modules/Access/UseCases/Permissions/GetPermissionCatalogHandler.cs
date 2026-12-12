@@ -2,6 +2,8 @@ using System.Security.Cryptography;
 using System.Text;
 using ERP.Application.Access.DTOs;
 using ERP.Application.Common;
+using ERP.Application.Modules.Integration;
+using ERP.Application.Modules.Integration.Entitlements;
 using ERP.Domain.Kernel;
 using ERP.Domain.Kernel.Navigation;
 using ERP.Domain.Kernel.Permissions;
@@ -106,15 +108,33 @@ public sealed class GetPermissionCatalogHandler
         ),
     };
 
+    private readonly ICommercialAccessEvaluator? _commercial;
+    private readonly ICurrentTenant? _currentTenant;
+
+    /// <summary>Sin techo comercial (catálogo completo, comportamiento Standalone).</summary>
+    public GetPermissionCatalogHandler() { }
+
+    /// <summary>ZH-PLATFORM-F3: marca la disponibilidad comercial del tenant actual.</summary>
+    public GetPermissionCatalogHandler(ICommercialAccessEvaluator commercial, ICurrentTenant currentTenant)
+    {
+        _commercial = commercial;
+        _currentTenant = currentTenant;
+    }
+
     public Task<Result<PermissionCatalogDto>> HandleAsync(
         CancellationToken cancellationToken = default
     ) => Handle(new GetPermissionCatalogQuery(), cancellationToken);
 
-    public Task<Result<PermissionCatalogDto>> Handle(
+    public async Task<Result<PermissionCatalogDto>> Handle(
         GetPermissionCatalogQuery request,
         CancellationToken cancellationToken
     )
     {
+        var snapshot = _commercial is null || _currentTenant is null
+            ? CommercialEntitlementSnapshot.Unrestricted
+            : await _commercial.GetSnapshotAsync(_currentTenant.TenantId, cancellationToken);
+        var ceiling = snapshot.IsUnrestricted ? null : new CommercialCeiling(_commercial!.Policy, snapshot);
+
         var navigationByModule = KernelRegistry.Navigation.ToLookup(n => n.GroupCode);
 
         var groups = KernelRegistry
@@ -122,22 +142,38 @@ public sealed class GetPermissionCatalogHandler
                 m.Code,
                 $"app.nav.group.{m.Code}",
                 m.SortOrder,
-                BuildCategories(m.Code, navigationByModule[m.Code].ToList())
+                BuildCategories(m.Code, navigationByModule[m.Code].ToList(), ceiling)
             ))
             .Where(g => g.Categories.Count > 0)
             .OrderBy(g => g.SortOrder)
             .ToList();
 
-        return Task.FromResult(
-            Result<PermissionCatalogDto>.Success(new PermissionCatalogDto(groups))
-        );
+        return Result<PermissionCatalogDto>.Success(new PermissionCatalogDto(groups));
+    }
+
+    private sealed record CommercialCeiling(CommercialOperationPolicy Policy, CommercialEntitlementSnapshot Snapshot)
+    {
+        public bool Assignable(string permission) => Policy.IsPermissionAssignable(permission, Snapshot);
+
+        public string Access(string? capability) =>
+            capability is null
+                ? "full"
+                : Policy.CapabilityAccessFor(capability, Snapshot) switch
+                {
+                    CapabilityAccess.Full => "full",
+                    CapabilityAccess.Limited => "limited",
+                    _ => "none",
+                };
     }
 
     private static IReadOnlyList<PermissionCatalogCategoryDto> BuildCategories(
         string moduleCode,
-        IReadOnlyList<NavigationItemDefinition> moduleItems
+        IReadOnlyList<NavigationItemDefinition> moduleItems,
+        CommercialCeiling? ceiling
     )
     {
+        PermissionCatalogItemDto BuildItem(NavigationItemDefinition item) => BuildCatalogItem(item, ceiling);
+
         var categories = new List<PermissionCatalogCategoryDto>();
 
         var topLevelContainers = moduleItems
@@ -207,11 +243,20 @@ public sealed class GetPermissionCatalogHandler
         return new Guid(hash[..16]);
     }
 
-    private static PermissionCatalogItemDto BuildItem(NavigationItemDefinition item)
+    private static PermissionCatalogItemDto BuildCatalogItem(
+        NavigationItemDefinition item,
+        CommercialCeiling? ceiling
+    )
     {
         var actions = new List<PermissionCatalogActionDto>
         {
-            new(item.PermissionKey!, "Ver / Acceder", "Permite ver y acceder a esta pantalla.", 0),
+            new(
+                item.PermissionKey!,
+                "Ver / Acceder",
+                "Permite ver y acceder a esta pantalla.",
+                0,
+                ceiling?.Assignable(item.PermissionKey!) ?? true
+            ),
         };
 
         var relatedKeys = item.RelatedActionPermissionKeys ?? Array.Empty<string>();
@@ -219,7 +264,7 @@ public sealed class GetPermissionCatalogHandler
         {
             var key = relatedKeys[i];
             var (label, description) = ResolveVerbLabel(key);
-            actions.Add(new PermissionCatalogActionDto(key, label, description, i + 1));
+            actions.Add(new PermissionCatalogActionDto(key, label, description, i + 1, ceiling?.Assignable(key) ?? true));
         }
 
         return new PermissionCatalogItemDto(
@@ -230,7 +275,8 @@ public sealed class GetPermissionCatalogHandler
             item.SortOrder,
             actions,
             item.FeatureKey,
-            item.RequiresExternalEntitlement
+            item.RequiresExternalEntitlement,
+            ceiling?.Access(item.FeatureKey) ?? "full"
         );
     }
 

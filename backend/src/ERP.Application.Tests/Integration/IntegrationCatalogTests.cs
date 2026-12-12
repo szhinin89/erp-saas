@@ -224,9 +224,11 @@ public sealed class IntegrationCatalogTests
         ShouldBe(ops["GET /api/v1/accounting/accounts"], "shared", null,
             [ErpCapabilities.AccountingBaseConfiguration, ErpCapabilities.AccountingChartOfAccounts, ErpCapabilities.AccountingJournal, ErpCapabilities.AccountingReports], []);
 
-        // Sin evidencia: sigue ambigua (no se confunde con compartida) o sin resolver.
-        ShouldBe(ops["GET /api/v1/accounting/journal-entries/by-source/{sourceModule}/{sourceDocumentId:guid}"], "ambiguous", null, [],
-            [ErpCapabilities.AccountingBaseConfiguration, ErpCapabilities.AccountingChartOfAccounts, ErpCapabilities.AccountingJournal, ErpCapabilities.AccountingReports]);
+        // ZH-PLATFORM-F3: la consulta de asientos por documento de origen tiene evidencia real (mismo caso
+        // de uso y DTO que la lista acreditada del diario; sin pantalla consumidora): acreditada al diario.
+        ShouldBe(ops["GET /api/v1/accounting/journal-entries/by-source/{sourceModule}/{sourceDocumentId:guid}"], "accredited", ErpCapabilities.AccountingJournal, [],
+            [ErpCapabilities.AccountingBaseConfiguration, ErpCapabilities.AccountingChartOfAccounts, ErpCapabilities.AccountingReports]);
+        // Sin evidencia ni permisos: sin resolver (la ambigüedad se sigue probando con datos sintéticos).
         ShouldBe(ops["GET /api/v1/unmapped"], "unresolved", null, [], []);
     }
 
@@ -480,19 +482,22 @@ public sealed class IntegrationCatalogTests
     }
 
     [Fact]
-    public async Task Commercial_metadata_activates_no_restriction_and_needs_no_Platform()
+    public async Task Standalone_default_restricts_nothing_and_needs_no_Platform()
     {
+        // ZH-PLATFORM-F3: sin infraestructura registrada (Standalone) el puerto único es el adaptador
+        // sin restricciones; el ManagedSaaS lo sustituye Infrastructure según la modalidad.
         var services = new ServiceCollection();
         services.AddApplication();
 
         services
             .Single(d => d.ServiceType == typeof(IExternalEntitlementService))
             .ImplementationType.Should()
-            .Be<NoOpExternalEntitlementService>();
+            .Be<StandaloneEntitlementService>();
 
-        var noOp = new NoOpExternalEntitlementService();
+        var snapshot = await new StandaloneEntitlementService().GetSnapshotAsync(Guid.NewGuid());
+        snapshot.IsUnrestricted.Should().BeTrue();
         foreach (var capability in KernelRegistry.Capabilities)
-            (await noOp.IsFeatureEnabledAsync(Guid.NewGuid(), capability.Key)).Should().BeTrue();
+            snapshot.AccessFor(capability).Should().Be(CapabilityAccess.Full);
 
         // Sin operaciones disponibles (p. ej. host sin MVC) el catálogo sigue construyéndose.
         Build([]).Screens.Should().HaveCount(65);
@@ -502,5 +507,7 @@ public sealed class IntegrationCatalogTests
         : IIntegrationOperationSource
     {
         public IReadOnlyList<IntegrationOperationDescriptor> GetOperations() => operations;
+
+        public IReadOnlyList<EndpointActionDescriptor> GetActions() => [];
     }
 }

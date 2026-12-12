@@ -211,9 +211,9 @@ public sealed class AccessProfilesController : ControllerBase
     /// Audita los permisos guardados de un perfil.
     /// </summary>
     /// <remarks>
-    /// Devuelve cada permiso asignado con su estado de auditoría, ordenado por clave. Hoy todos se
-    /// reportan como Effective: los estados BlockedByPlan y UnknownPrefix existen en el contrato
-    /// pero el handler aún no los calcula (deuda registrada en el código).
+    /// Devuelve cada permiso asignado con su estado de auditoría, ordenado por clave: Effective, o
+    /// CommerciallyRestricted si el techo comercial del tenant (ManagedSaaS) no lo admite hoy; la
+    /// asignación se conserva. UnknownPrefix existe en el contrato y no se calcula.
     /// </remarks>
     /// <param name="profileId">Id del perfil de la empresa activa.</param>
     /// <response code="200">Auditoría de permisos del perfil.</response>

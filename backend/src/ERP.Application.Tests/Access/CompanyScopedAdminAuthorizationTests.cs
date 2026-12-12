@@ -1,4 +1,5 @@
 using ERP.Application.Access;
+using ERP.Application.Tests.TestSupport;
 using ERP.Application.Access.Authorization;
 using ERP.Application.Access.Caching;
 using ERP.Application.Access.UseCases.Permissions;
@@ -134,7 +135,14 @@ public sealed class CompanyScopedAdminAuthorizationTests
         );
 
     private RuntimePermissionAuthorizer Authorizer() =>
-        new(_tenant.Object, _tenants.Object, Provider(), _keys.Object, _company.Object);
+        new(
+            _tenant.Object,
+            _tenants.Object,
+            Provider(),
+            _keys.Object,
+            _company.Object,
+            CommercialAccessTestDoubles.Standalone
+        );
 
     private Task<bool> IsAuthorized(string key) =>
         Authorizer().IsAuthorizedAsync(key, UserId, SecurityRoles.Admin);
@@ -153,7 +161,8 @@ public sealed class CompanyScopedAdminAuthorizationTests
             _user.Object,
             _tenant.Object,
             _keys.Object,
-            Provider()
+            Provider(),
+            CommercialAccessTestDoubles.Standalone
         );
         var result = await handler.Handle(new GetMyPermissionsQuery(), CancellationToken.None);
         result.IsSuccess.Should().BeTrue();

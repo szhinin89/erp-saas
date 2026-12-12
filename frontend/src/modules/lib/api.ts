@@ -10,6 +10,7 @@ import { getCorrelationId } from "../../lib/observability/requestContext";
 import { logDevApiRequest } from "../../lib/observability/devApiLog";
 import { useAuthStore } from "../../store/authStore";
 import { useActiveBranchStore } from "../../store/activeBranchStore";
+import { useSessionStore } from "../../store/sessionStore";
 
 /**
  * Cliente HTTP centralizado.
@@ -90,6 +91,16 @@ api.interceptors.request.use((config) => {
  */
 const BRANCH_CONTEXT_INVALID_CODES = new Set(["BRANCH_SCOPE_FORBIDDEN"]);
 
+/**
+ * ZH-PLATFORM-F3 — rechazos del techo comercial del tenant (ManagedSaaS). El mensaje al usuario lo
+ * trae el envelope (catálogo del backend); aquí solo se refrescan sesión y menú porque los derechos
+ * efectivos pudieron cambiar.
+ */
+export const COMMERCIAL_REJECTION_CODES = new Set([
+  "COMMERCIAL_CAPABILITY_UNAVAILABLE",
+  "COMMERCIAL_ACCESS_RESTRICTED",
+]);
+
 api.interceptors.response.use(
   (res) => res,
   async (error) => {
@@ -106,6 +117,9 @@ api.interceptors.response.use(
         // reacciona a branch=null reabriendo el selector de sucursal automáticamente — reusa
         // esa arquitectura existente en lugar de inventar un mensaje/flujo nuevo aquí.
         useActiveBranchStore.getState().clear();
+      }
+      if (code && COMMERCIAL_REJECTION_CODES.has(code)) {
+        useSessionStore.getState().notifyCommercialRejection();
       }
     }
 

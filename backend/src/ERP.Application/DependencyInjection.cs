@@ -95,7 +95,18 @@ public static class DependencyInjection
             ERP.Application.Modules.Ride.Communications.RidePdfCommunicationAttachmentProvider
         >();
         services.AddScoped<IRuntimePermissionAuthorizer, RuntimePermissionAuthorizer>();
-        services.AddScoped<IExternalEntitlementService, NoOpExternalEntitlementService>();
+        // ZH-PLATFORM-F3 — puerto comercial único: Standalone por defecto (sin restricciones ni Platform);
+        // Infrastructure (registrada antes) aporta el adaptador de la proyección local, que resuelve la
+        // modalidad efectiva; TryAdd conserva ese registro.
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddScoped<
+            IExternalEntitlementService,
+            StandaloneEntitlementService
+        >(services);
+        services.AddSingleton<ERP.Application.Modules.Integration.Entitlements.CommercialOperationPolicyProvider>();
+        services.AddScoped<
+            ERP.Application.Modules.Integration.Entitlements.ICommercialAccessEvaluator,
+            ERP.Application.Modules.Integration.Entitlements.CommercialAccessEvaluator
+        >();
         // RETENTIONS-ELIGIBILITY-01 — solo orquesta repos ya registrados (Company, BusinessPartnerRole,
         // IRetentionCodeResolver), sin EF directo, por eso vive/registra en Application, no Infrastructure.
         services.AddScoped<IRetentionEligibilityService, RetentionEligibilityService>();

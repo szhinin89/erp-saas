@@ -55,4 +55,6 @@ public static class IntegrationOperations
     public const string CompaniesRead = "companies.read";
     public const string CompaniesActivate = "companies.activate";
     public const string CompaniesSuspend = "companies.suspend";
+    public const string EntitlementsPublish = "entitlements.publish";
+    public const string EntitlementsRead = "entitlements.read";
 }

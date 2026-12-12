@@ -106,8 +106,15 @@ export function PermissionsCatalogTree({
                             >
                               <ZHToggle
                                 label={action.label}
-                                description={action.description}
+                                description={
+                                  action.commerciallyAssignable === false
+                                    ? `${action.description} ${t("permissionsAssignment.commercialUnavailable")}.`
+                                    : action.description
+                                }
                                 value={!!permState[action.code]}
+                                // ZH-PLATFORM-F3: fuera del techo comercial no se concede de nuevo; una
+                                // asignación existente se conserva y puede revocarse.
+                                disabled={action.commerciallyAssignable === false && !permState[action.code]}
                                 onChange={(checked) => onToggleAction(item, action.code, checked)}
                               />
                             </div>

@@ -328,7 +328,10 @@ public sealed class KernelCapabilityCatalogTests
                         "Accounting.GetAccountingPeriodById,Accounting.GetAccountingPeriodClosureReadiness,"
                         + "Accounting.GetAccountingPeriods,Accounting.GetFiscalYearClosings,Accounting.GetOperationalPolicy,"
                         + "Accounting.GetPostingFactCatalog,Accounting.GetPostingRuleById,Accounting.GetPostingRules",
-                    [ErpCapabilities.AccountingJournal] = "Accounting.GetJournalEntries,Accounting.GetJournalEntryById",
+                    // ZH-PLATFORM-F3: la consulta de asientos por documento de origen se acredita al diario (mismo
+                    // caso de uso y DTO que la lista de asientos; sin pantalla propia).
+                    [ErpCapabilities.AccountingJournal] =
+                        "Accounting.GetJournalEntries,Accounting.GetJournalEntriesBySource,Accounting.GetJournalEntryById",
                     [ErpCapabilities.AccountingReports] = "AccountingReports",
                     [ErpCapabilities.CustomersAdvances] = "CustomerAdvance",
                     [ErpCapabilities.CustomersManagement] = "BusinessPartnerRoles.UpdateCustomerConfig,CompanyBpSalesSettings",
@@ -419,6 +422,56 @@ public sealed class KernelCapabilityCatalogTests
         errors.Should().Contain("demo.alpha: acción HTTP 'bad handler' no cumple Controlador o Controlador.Accion");
         errors.Should().Contain("Acción HTTP 'Demo' declarada en varias capacidades: demo.alpha, demo.beta");
         errors.Should().Contain("demo.internal: un proceso interno no declara acciones HTTP");
+    }
+
+    // ── ZH-PLATFORM-F3: acciones de sesión y excepciones de capacidad limitada ─────────────
+
+    [Fact]
+    public void Validator_rejects_commercial_exceptions_outside_commercial_capabilities_or_overlapping()
+    {
+        var (modules, nav, perms) = SyntheticKernel();
+        var errors = CapabilityCatalogValidator.Validate(
+            modules,
+            Navigation(nav, ("/demo/a", "demo.alpha", true), ("/demo/b", "demo.dep", false)),
+            perms,
+            [
+                Capability("demo.alpha", CapabilityKind.Commercial, handlers: ["Demo.Get"]) with
+                {
+                    SessionHandlers = ["Demo.Get", "bad handler"],
+                    HistoryHandlers = ["Demo.List"],
+                    CorrectionHandlers = ["Demo.List"],
+                },
+                Capability("demo.dep", CapabilityKind.OperationalDependency) with { HistoryHandlers = ["Dep.List"] },
+            ]
+        );
+
+        errors.Should().Contain("demo.dep: solo una capacidad comercial declara acciones de sesión o excepciones comerciales");
+        errors.Should().Contain("demo.alpha: la acción de sesión 'Demo.Get' ya es evidencia F1 (HandlersCsv/SharedHandlersCsv)");
+        errors.Should().Contain("demo.alpha: 'Demo.List' figura en más de una lista de excepciones comerciales");
+        errors.Should().Contain("demo.alpha: SessionHandlersCsv 'bad handler' no cumple Controlador o Controlador.Accion");
+    }
+
+    [Fact]
+    public void Registry_declares_commercial_exceptions_only_on_commercial_capabilities()
+    {
+        var limited = KernelRegistry.Capabilities.Where(c =>
+            c.SessionHandlers.Count + c.HistoryHandlers.Count + c.ContinuityHandlers.Count + c.CorrectionHandlers.Count > 0
+        );
+        limited.Should().OnlyContain(c => c.Kind == CapabilityKind.Commercial);
+
+        // Decisión A: las correcciones vinculadas (devoluciones, notas de crédito, anulaciones y reversos)
+        // se declaran expresamente; ninguna crea una venta o compra nueva independiente.
+        var byKey = KernelRegistry.Capabilities.ToDictionary(c => c.Key);
+        byKey[ErpCapabilities.SalesInvoicing].CorrectionHandlers.Should().Contain("SalesReturn.CreateDraft")
+            .And.NotContain("Sales.CreateDraft");
+        byKey[ErpCapabilities.PurchasesInvoices].CorrectionHandlers.Should().Contain("PurchaseCreditNote.CreateDraft")
+            .And.NotContain("Purchases.CreateDraft");
+        KernelRegistry.Capabilities.SelectMany(c => c.LimitedAccessHandlers).Should()
+            .NotContain(["Sales.CreateDraft", "Sales.AuthorizeInvoice", "Purchases.CreateDraft", "Purchases.ConfirmPurchase", "SalesOrders.Create"]);
+
+        // Decisión B: la consulta histórica no incluye consultas que preparan operaciones nuevas.
+        byKey[ErpCapabilities.SalesInvoicing].HistoryHandlers.Should()
+            .NotContain(["Sales.Calculate", "Sales.SearchItems", "Sales.GetItemPricing", "Sales.PreviewRepricing"]);
     }
 
     [Fact]

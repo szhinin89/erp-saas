@@ -580,10 +580,11 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
         );
 
     [Fact]
-    public void Las_67_operaciones_de_Integraciones_Caja_y_Finanzas_estan_inventariadas()
+    public void Las_69_operaciones_de_Integraciones_Caja_y_Finanzas_estan_inventariadas()
     {
         // ZH-PLATFORM-F1: + GET /api/integration/v1/catalog. ZH-PLATFORM-F2: + POST /api/integration/v1/token.
-        Phase2B1Operations().Should().HaveCount(67);
+        // ZH-PLATFORM-F3: + PUT y GET /api/integration/v1/tenants/{tenantId}/entitlements.
+        Phase2B1Operations().Should().HaveCount(69);
     }
 
     [Fact]
@@ -739,11 +740,11 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     public void El_inventario_total_no_omite_ni_duplica_operaciones()
     {
         var all = Operations().ToList();
-        all.Should().HaveCount(567); // ZH-PLATFORM-F1: + GET /api/integration/v1/catalog; F2: + POST /api/integration/v1/token
+        all.Should().HaveCount(569); // ZH-PLATFORM-F1: + GET /api/integration/v1/catalog; F2: + POST /api/integration/v1/token; F3: + PUT/GET entitlements
         all.Select(o => o.Op["operationId"]!.GetValue<string>()).Should().OnlyHaveUniqueItems();
         all.Select(o => $"{o.Method} {o.Path}").Should().OnlyHaveUniqueItems();
 
-        DocumentedOperations().Should().HaveCount(563);
+        DocumentedOperations().Should().HaveCount(565); // ZH-PLATFORM-F3: + PUT/GET entitlements
         OperationsOf(Phase2B8SalesOrders).Should().HaveCount(15);
         OperationsOf(Phase2B7CustomerAdvances).Should().HaveCount(11);
         OperationsOf(Phase2B6Employees).Should().HaveCount(18);

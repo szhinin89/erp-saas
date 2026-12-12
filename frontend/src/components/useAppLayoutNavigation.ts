@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, startTransition } from "react";
 import { useLocation } from "react-router-dom";
+import { useSessionStore } from "../store/sessionStore";
 import { useAuthStore } from "../store/authStore";
 import { useI18n } from "../i18n/i18n";
 
@@ -35,8 +36,11 @@ export function useAppLayoutNavigation() {
   // IAM-V1-F2: el menú resuelto queda ligado a la sesión (usuario + tenant + empresa) para la
   // que se pidió. Al cambiar de cuenta o de empresa, el menú anterior deja de contar como
   // resuelto en el mismo render — nunca autoriza rutas de la sesión nueva.
+  // ZH-PLATFORM-F3: un rechazo comercial (o un cambio de estado comercial) vuelve a pedir el menú.
+  const commercialEpoch = useSessionStore((s) => s.commercialEpoch);
+  const commercialState = useSessionStore((s) => s.commercial?.state ?? "");
   const sessionKey = user
-    ? `${user.userId}|${user.tenantId}|${user.companyId ?? ""}`
+    ? `${user.userId}|${user.tenantId}|${user.companyId ?? ""}|${commercialEpoch}|${commercialState}`
     : null;
   const [resolvedSessionKey, setResolvedSessionKey] = useState<string | null>(
     null,

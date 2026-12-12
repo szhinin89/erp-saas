@@ -12,11 +12,19 @@ interface SessionState {
   tenant: SessionContextDto["tenant"] | null;
   authorization: SessionContextDto["authorization"] | null;
   preferences: SessionContextDto["preferences"] | null;
+  /** ZH-PLATFORM-F3 — estado comercial efectivo (null = Standalone/sin dato). */
+  commercial: SessionContextDto["commercial"] | null;
   isLoaded: boolean;
   /** true mientras GET /session/context está en vuelo (bootstrap o refresh post switch-company). */
   isLoading: boolean;
+  /**
+   * ZH-PLATFORM-F3 — se incrementa cuando el backend rechaza por techo comercial
+   * (COMMERCIAL_*): el menú y la sesión se vuelven a pedir (los derechos pudieron cambiar).
+   */
+  commercialEpoch: number;
   setSession: (dto: SessionContextDto) => void;
   refresh: () => Promise<void>;
+  notifyCommercialRejection: () => void;
   clear: () => void;
 }
 
@@ -29,11 +37,17 @@ interface SessionState {
  * selector mientras este fetch está en curso (ZH-AUTH-SESSION-HYDRATION-BRANCH-MODAL-10) —
  * evita la carrera contra GET /session/available-branches durante el bootstrap.
  */
-export const useSessionStore = create<SessionState>()((set) => ({
+/** Ventana mínima entre recargas por rechazo comercial (evita tormentas de peticiones). */
+const COMMERCIAL_REFRESH_WINDOW_MS = 10_000;
+let lastCommercialRefresh = 0;
+
+export const useSessionStore = create<SessionState>()((set, get) => ({
   identity: null,
   tenant: null,
   authorization: null,
   preferences: null,
+  commercial: null,
+  commercialEpoch: 0,
   isLoaded: false,
   isLoading: false,
 
@@ -44,6 +58,7 @@ export const useSessionStore = create<SessionState>()((set) => ({
       tenant: dto.tenant,
       authorization: dto.authorization,
       preferences: dto.preferences,
+      commercial: dto.commercial ?? null,
       isLoaded: true,
       isLoading: false,
     });
@@ -60,6 +75,7 @@ export const useSessionStore = create<SessionState>()((set) => ({
         tenant: dto.tenant,
         authorization: dto.authorization,
         preferences: dto.preferences,
+        commercial: dto.commercial ?? null,
         isLoaded: true,
         isLoading: false,
       });
@@ -73,6 +89,17 @@ export const useSessionStore = create<SessionState>()((set) => ({
     }
   },
 
+  notifyCommercialRejection: () => {
+    const now = Date.now();
+    if (now - lastCommercialRefresh < COMMERCIAL_REFRESH_WINDOW_MS) return;
+    lastCommercialRefresh = now;
+    set((state) => ({ commercialEpoch: state.commercialEpoch + 1 }));
+    if (get().isLoaded)
+      void get()
+        .refresh()
+        .catch(() => undefined);
+  },
+
   clear: () => {
     setCompanyTimeZone(DEFAULT_COMPANY_TIME_ZONE);
     set({
@@ -80,6 +107,7 @@ export const useSessionStore = create<SessionState>()((set) => ({
       tenant: null,
       authorization: null,
       preferences: null,
+      commercial: null,
       isLoaded: false,
       isLoading: false,
     });

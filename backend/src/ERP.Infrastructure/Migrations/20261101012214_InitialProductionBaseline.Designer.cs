@@ -948,6 +948,215 @@ namespace ERP.Infrastructure.Migrations
                     b.ToTable("branches", (string)null);
                 });
 
+            modelBuilder.Entity("ERP.Domain.CommercialEntitlements.DeploymentModeState", b =>
+                {
+                    b.Property<short>("Id")
+                        .HasColumnType("smallint")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("LockedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("locked_at_utc");
+
+                    b.Property<string>("LockedBy")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("locked_by");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("mode");
+
+                    b.HasKey("Id")
+                        .HasName("pk_deployment_mode_state");
+
+                    b.ToTable("deployment_mode_state", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_deployment_mode_state_mode", "mode IN ('Standalone', 'ManagedSaaS')");
+
+                            t.HasCheckConstraint("ck_deployment_mode_state_singleton", "id = 1");
+                        });
+                });
+
+            modelBuilder.Entity("ERP.Domain.CommercialEntitlements.TenantEntitlementProjection", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.PrimitiveCollection<string[]>("Capabilities")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("capabilities");
+
+                    b.Property<string>("CatalogContractVersion")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("catalog_contract_version");
+
+                    b.Property<string>("CatalogFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("catalog_fingerprint");
+
+                    b.Property<string>("CommercialStatus")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("commercial_status");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("content_hash");
+
+                    b.Property<string>("CorrelationId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("correlation_id");
+
+                    b.Property<string>("EntitlementHash")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("entitlement_hash");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at_utc");
+
+                    b.PrimitiveCollection<string[]>("HistoricalCapabilities")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("historical_capabilities");
+
+                    b.Property<DateTime>("IssuedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("issued_at_utc");
+
+                    b.Property<Guid>("PublishedByActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("published_by_actor_id");
+
+                    b.Property<string>("PublishedByClientId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("published_by_client_id");
+
+                    b.Property<DateTime>("ReceivedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at_utc");
+
+                    b.Property<long>("Version")
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("TenantId")
+                        .HasName("pk_tenant_entitlement_projections");
+
+                    b.ToTable("tenant_entitlement_projections", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_tenant_entitlement_projections_status", "commercial_status IN ('Active', 'Restricted', 'Suspended')");
+
+                            t.HasCheckConstraint("ck_tenant_entitlement_projections_validity", "expires_at_utc > issued_at_utc");
+
+                            t.HasCheckConstraint("ck_tenant_entitlement_projections_version", "version > 0");
+                        });
+                });
+
+            modelBuilder.Entity("ERP.Domain.CommercialEntitlements.TenantEntitlementProjectionChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.PrimitiveCollection<string[]>("Capabilities")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("capabilities");
+
+                    b.Property<string>("CommercialStatus")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("commercial_status");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("content_hash");
+
+                    b.Property<string>("CorrelationId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("correlation_id");
+
+                    b.Property<string>("EntitlementHash")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("entitlement_hash");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at_utc");
+
+                    b.Property<DateTime>("IssuedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("issued_at_utc");
+
+                    b.Property<string>("PreviousEntitlementHash")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("previous_entitlement_hash");
+
+                    b.Property<long?>("PreviousVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("previous_version");
+
+                    b.Property<Guid>("PublishedByActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("published_by_actor_id");
+
+                    b.Property<string>("PublishedByClientId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("published_by_client_id");
+
+                    b.Property<DateTime>("ReceivedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at_utc");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<long>("Version")
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tenant_entitlement_projection_changes");
+
+                    b.HasIndex("TenantId", "Version")
+                        .IsUnique()
+                        .HasDatabaseName("ux_tenant_entitlement_projection_changes_tenant_version");
+
+                    b.ToTable("tenant_entitlement_projection_changes", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_tenant_entitlement_projection_changes_status", "commercial_status IN ('Active', 'Restricted', 'Suspended')");
+                        });
+                });
+
             modelBuilder.Entity("ERP.Domain.Configuration.Entities.CompanyPrecisionPolicy", b =>
                 {
                     b.Property<Guid>("Id")
@@ -21667,6 +21876,26 @@ namespace ERP.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("ProvinceId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("ERP.Domain.CommercialEntitlements.TenantEntitlementProjection", b =>
+                {
+                    b.HasOne("ERP.Domain.Tenants.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tenant_entitlement_projections_tenant");
+                });
+
+            modelBuilder.Entity("ERP.Domain.CommercialEntitlements.TenantEntitlementProjectionChange", b =>
+                {
+                    b.HasOne("ERP.Domain.Tenants.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tenant_entitlement_projection_changes_tenant");
                 });
 
             modelBuilder.Entity("ERP.Domain.Configuration.Entities.CompanyPrecisionPolicy", b =>

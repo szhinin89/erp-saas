@@ -2,6 +2,9 @@ using ERP.Application.Common;
 using ERP.Application.Common.Persistence;
 using ERP.Application.MasterData.DTOs;
 using ERP.Application.MasterData.Services;
+using ERP.Application.Modules.Integration;
+using ERP.Application.Modules.Integration.Entitlements;
+using ERP.Domain.Kernel.Capabilities;
 using ERP.Domain.MasterData.Entities;
 using ERP.Domain.MasterData.Enums;
 using ERP.Domain.MasterData.Interfaces;
@@ -19,6 +22,10 @@ namespace ERP.Application.MasterData.UseCases.AssignBusinessPartnerRole;
 ///   5. Si revocado → Reactivate()
 ///   6. Si null → Create() + AddAsync
 ///   7. SaveChanges → unique violation capturada si race condition
+/// ZH-PLATFORM-F3: el maestro de socios es compartido entre Clientes y Proveedores, pero asignar el rol
+/// Cliente, Proveedor o Empleado exige la capacidad comercial particular del rol con acceso completo
+/// (clientes, proveedores y empleados se contratan por separado). Revocar o reactivar datos existentes
+/// por otras vías no cambia. En Standalone no hay restricción.
 /// </summary>
 public sealed class AssignBusinessPartnerRoleHandler
     : IRequestHandler<AssignBusinessPartnerRoleCommand, Result<BusinessPartnerRoleDto>>
@@ -28,21 +35,34 @@ public sealed class AssignBusinessPartnerRoleHandler
     private readonly IIdentificationUsageValidator _usageValidator;
     private readonly IOperationalContext _ctx;
     private readonly IDatabaseExceptionTranslator _dbEx;
+    private readonly ICommercialAccessEvaluator _commercial;
 
     public AssignBusinessPartnerRoleHandler(
         IBusinessPartnerRepository bpRepo,
         IBusinessPartnerRoleRepository roleRepo,
         IIdentificationUsageValidator usageValidator,
         IOperationalContext ctx,
-        IDatabaseExceptionTranslator dbEx
+        IDatabaseExceptionTranslator dbEx,
+        ICommercialAccessEvaluator commercial
     ) =>
-        (_bpRepo, _roleRepo, _usageValidator, _ctx, _dbEx) = (
+        (_bpRepo, _roleRepo, _usageValidator, _ctx, _dbEx, _commercial) = (
             bpRepo,
             roleRepo,
             usageValidator,
             ctx,
-            dbEx
+            dbEx,
+            commercial
         );
+
+    /// <summary>Capacidad comercial particular de cada rol del maestro compartido.</summary>
+    private static string? RoleCapability(RoleType role) =>
+        role switch
+        {
+            RoleType.Customer => ErpCapabilities.CustomersManagement,
+            RoleType.Supplier => ErpCapabilities.SuppliersManagement,
+            RoleType.Employee => ErpCapabilities.EmployeesManagement,
+            _ => null,
+        };
 
     public async Task<Result<BusinessPartnerRoleDto>> Handle(
         AssignBusinessPartnerRoleCommand cmd,
@@ -75,6 +95,17 @@ public sealed class AssignBusinessPartnerRoleHandler
                 customerConfig.Error!,
                 RoleConfigFactory.InvalidConfigCode
             );
+
+        if (RoleCapability(cmd.RoleType) is { } capability)
+        {
+            var snapshot = await _commercial.GetSnapshotAsync(_ctx.TenantId, cancellationToken);
+            if (!snapshot.IsUnrestricted
+                && _commercial.Policy.CapabilityAccessFor(capability, snapshot) != CapabilityAccess.Full)
+                return Result<BusinessPartnerRoleDto>.Failure(
+                    "El rol requiere una funcionalidad no incluida en los servicios contratados.",
+                    ApiResponseCodes.Commercial.CapabilityUnavailable
+                );
+        }
 
         var bp = await _bpRepo.GetByIdAsync(cmd.BusinessPartnerId, cancellationToken);
         if (bp is null)

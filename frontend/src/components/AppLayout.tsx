@@ -21,7 +21,18 @@ import {
   useDiscardConfirmation,
   useUnsavedChangesNavigationGuard,
 } from "../hooks/useUnsavedChangesGuard";
+import { useSessionStore } from "../store/sessionStore";
+import { useI18n } from "../i18n/i18n";
+import type { CommercialState } from "../types/session";
 import "./AppLayout.css";
+
+/** ZH-PLATFORM-F3 — estados comerciales que limitan las operaciones nuevas (aviso global). */
+const COMMERCIAL_NOTICE_STATES: ReadonlySet<CommercialState> = new Set([
+  "restricted",
+  "suspended",
+  "expired",
+  "missing",
+]);
 
 export function AppLayout() {
   useUnsavedChangesNavigationGuard();
@@ -37,6 +48,15 @@ export function AppLayout() {
   } = useAppLayoutNavigation();
 
   const branchGate = useBranchGate();
+  const { t } = useI18n();
+  const commercialState = useSessionStore((s) => s.commercial?.state);
+  const commercialNotice =
+    commercialState && COMMERCIAL_NOTICE_STATES.has(commercialState) ? (
+      <ZHPageNotice
+        variant="warning"
+        message={t(`app.commercial.notice.${commercialState}`)}
+      />
+    ) : null;
   const login = useAuthStore((s) => s.login);
 
   // Fase 3: barrera de inactividad — un único temporizador para todas las rutas
@@ -89,7 +109,9 @@ export function AppLayout() {
               Volver al Admin Core
             </ZHBtn>
           </div>
-        ) : undefined
+        ) : (
+          (commercialNotice ?? undefined)
+        )
       }
       topUtilities={
         <div className="app-tenantHeaderWrap">

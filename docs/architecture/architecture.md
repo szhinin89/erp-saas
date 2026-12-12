@@ -232,9 +232,11 @@ Reglas:
   operación compartida = `shared` + `sharedCapabilities` (p. ej. el maestro único de socios y la
   consulta de cuentas); relación indirecta por permiso = `relatedCapabilities`; relación no acreditada
   = `inferred`, `ambiguous` o `unresolved`. Una operación compartida acreditada no es una ambigua.
-- Estado vigente: 153 `accredited`, 306 `inferred`, 29 `shared`, 1 `ambiguous`
-  (`GET accounting/journal-entries/by-source`: sin pantalla consumidora; candidatas contables por
-  `accounting.view`), 0 `unresolved`. Inferencias revisadas como dependencias entre módulos:
+- Estado vigente: 154 `accredited`, 306 `inferred`, 29 `shared`, 0 `ambiguous`, 0 `unresolved`.
+  ZH-PLATFORM-F3 acreditó `GET accounting/journal-entries/by-source` al diario (`accounting.journal`) por
+  evidencia: mismo caso de uso (`GetJournalEntriesUseCases`) y DTO (`JournalEntryListItemDto`) que la lista de
+  asientos acreditada; sin pantalla consumidora ni necesidad de continuidad (el monitor de contabilizaciones
+  usa sus propias acciones). Inferencias revisadas como dependencias entre módulos:
   solicitudes de efectivo creadas desde Pagos a proveedores, `PaymentMethods` (alta con permisos de
   Ventas), `PurchaseReception.CreateExpenseDraft` (gasto desde Compras) y RIDE (permisos de Ventas).
 - Planes personalizados: las capacidades comerciales se combinan libremente salvo sus dependencias
@@ -243,13 +245,21 @@ Reglas:
   Facturación no requiere contabilidad comercial, listas de precios ni Pedidos; Compras no requiere
   Ventas; Clientes y Proveedores se contratan por separado sobre el maestro común. Lo fija
   `IntegrationCatalogTests`; no es un motor de planes.
-- Las relaciones operación ↔ capacidad y permiso ↔ capacidad son descriptivas: **no son reglas de
-  autorización** (ni ANY/ALL) ni restringen nada (F3).
+- Las relaciones operación ↔ capacidad y permiso ↔ capacidad del contrato son descriptivas. ZH-PLATFORM-F3
+  deriva de ellas, una sola vez, la política comercial canónica (`CommercialOperationPolicy`): solo en
+  ManagedSaaS y con las reglas de [Seguridad § Cumplimiento comercial](security.md#cumplimiento-comercial-por-tenant-zh-platform-f3).
+- Metadata F3 en `[Capability]` (solo capacidades comerciales, `Controlador` o `Controlador.Accion`):
+  `SessionHandlersCsv` (acciones sin `perm:` que pertenecen a la capacidad; varias capacidades pueden
+  compartirla), `HistoryHandlersCsv`, `ContinuityHandlersCsv` y `CorrectionHandlersCsv` (excepciones con acceso
+  limitado, decisiones A–C de [ADR-055](../decisions/ADR-055-commercial-entitlements-local-enforcement.md)). No
+  forman parte del contrato `catalog` ni cambian su resolución. `CapabilityCatalogValidator` exige formato,
+  solo capacidades comerciales, sin solapes con la evidencia F1 ni entre listas; la prueba de cobertura HTTP
+  exige que toda acción real esté clasificada y que cada declaración exista y pertenezca a su capacidad.
 - Una clave publicada no se renombra ni se reutiliza; añadir o reclasificar una capacidad exige
   actualizar `KernelCapabilityCatalogTests`.
-- Metadata puramente declarativa: `FeatureKey`/`RequiresExternalEntitlement` no se persisten
-  (`NavigationSyncService`) ni los usan menú, catálogo de permisos asignables, asignación de perfiles
-  ni autorización; `IExternalEntitlementService` sigue NoOp. La instalación independiente no cambia.
+- `FeatureKey`/`RequiresExternalEntitlement` no se persisten (`NavigationSyncService`). En ManagedSaaS, el
+  menú, el catálogo de permisos asignables, la asignación de perfiles y la autorización los aplican a través
+  del puerto único `IExternalEntitlementService` (F3). La instalación independiente (Standalone) no cambia.
 - Permisos compartidos: entre pantallas, 10 de acceso y 7 de acción; entre capacidades,
   `accounting.view`, `finance.view`, `inventory.stock.view`, `purchases.view`, `sales.view` y los 5
   `masterdata.businesspartners.*`. El contrato los marca (`sharedAcrossCapabilities`).

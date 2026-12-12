@@ -2,6 +2,8 @@ using System.Text.Json;
 using ERP.Application.Access;
 using ERP.Application.Access.Caching;
 using ERP.Application.Common;
+using ERP.Application.Modules.Integration;
+using ERP.Application.Modules.Integration.Entitlements;
 using ERP.Application.Navigation;
 using ERP.Application.Navigation.DTOs;
 using ERP.Domain.Kernel.Security;
@@ -18,7 +20,11 @@ namespace ERP.Infrastructure.Persistence.Navigation;
 /// tener roles/permisos distintos por empresa), por lo que CompanyId forma parte de la clave.
 /// CompanyId se resuelve siempre vía <see cref="ICompanyContextProvider"/> (contexto de
 /// sesión autenticada), nunca se toma directamente de un valor sin validar.
-/// Admin de la empresa operativa (u operador global): ve todos los ítems activos sin restricción.
+/// Admin de la empresa operativa (u operador global): ve todos los ítems activos sin restricción RBAC.
+/// ZH-PLATFORM-F3: en ManagedSaaS el techo comercial del tenant se aplica a todos (también al Admin):
+/// una pantalla de una capacidad no disponible no se muestra; la de una capacidad limitada solo si su
+/// acceso es una consulta histórica autorizada. La entrada de caché guarda el estado comercial con el
+/// que se construyó (<see cref="CommercialEntitlementSnapshot.CacheToken"/>) y se descarta si cambia.
 /// </summary>
 public sealed class NavigationBuilder : INavigationBuilder
 {
@@ -31,6 +37,7 @@ public sealed class NavigationBuilder : INavigationBuilder
     private readonly ICompanyContextProvider _companyCtx;
     private readonly IEffectivePermissionKeysProvider _permKeys;
     private readonly IMemoryCache _cache;
+    private readonly ICommercialAccessEvaluator _commercial;
 
     public NavigationBuilder(
         ErpDbContext db,
@@ -38,9 +45,11 @@ public sealed class NavigationBuilder : INavigationBuilder
         ICurrentUser user,
         ICompanyContextProvider companyCtx,
         IEffectivePermissionKeysProvider permKeys,
-        IMemoryCache cache
+        IMemoryCache cache,
+        ICommercialAccessEvaluator commercial
     )
     {
+        _commercial = commercial;
         _db = db;
         _tenant = tenant;
         _user = user;
@@ -75,16 +84,18 @@ public sealed class NavigationBuilder : INavigationBuilder
         var role = OperationalCompanyContext.ResolveEffectiveRole(ctx, _user.Role);
 
         var cacheKey = BuildCacheKey(tenantId, companyId, userId);
+        var commercial = await _commercial.GetSnapshotAsync(tenantId, cancellationToken);
 
         if (
-            _cache.TryGetValue(cacheKey, out IReadOnlyList<NavMenuGroupDto>? cached)
+            _cache.TryGetValue(cacheKey, out CachedMenu? cached)
             && cached is not null
+            && cached.CommercialToken == commercial.CacheToken
         )
-            return cached;
+            return cached.Groups;
 
-        var result = await BuildInternalAsync(tenantId, userId, role, ctx, cancellationToken);
+        var result = await BuildInternalAsync(tenantId, userId, role, ctx, commercial, cancellationToken);
 
-        _cache.Set(cacheKey, result, CacheTtl);
+        _cache.Set(cacheKey, new CachedMenu(commercial.CacheToken, result), CacheTtl);
         return result;
     }
 
@@ -93,10 +104,12 @@ public sealed class NavigationBuilder : INavigationBuilder
         Guid userId,
         string role,
         OperationalCompanyContext? ctx,
+        CommercialEntitlementSnapshot commercial,
         CancellationToken ct
     )
     {
         var isAdmin = string.Equals(role, SecurityRoles.Admin, StringComparison.OrdinalIgnoreCase);
+        var policy = commercial.IsUnrestricted ? null : _commercial.Policy;
 
         // Resolve effective permissions for non-admin users.
         HashSet<string>? allowed = null;
@@ -111,7 +124,10 @@ public sealed class NavigationBuilder : INavigationBuilder
                     ctx.ProfileId.Value,
                     ct
                 );
-                allowed = new HashSet<string>(keys, StringComparer.OrdinalIgnoreCase);
+                allowed = new HashSet<string>(
+                    policy is null ? keys : keys.Where(k => policy.IsPermissionAllowed(k, commercial)),
+                    StringComparer.OrdinalIgnoreCase
+                );
             }
         }
 
@@ -139,7 +155,14 @@ public sealed class NavigationBuilder : INavigationBuilder
                 continue;
 
             var groupItems = byGroup.TryGetValue(g.Id, out var list) ? list : [];
-            var itemDtos = BuildItemTree(groupItems, null, role, allowed, isAdmin);
+            var itemDtos = BuildCommercialItemTree(
+                groupItems,
+                null,
+                role,
+                allowed,
+                isAdmin,
+                policy is null ? null : route => policy.IsScreenAvailable(route, commercial)
+            );
 
             if (itemDtos.Count == 0)
                 continue;
@@ -169,6 +192,19 @@ public sealed class NavigationBuilder : INavigationBuilder
         string role,
         HashSet<string>? allowed,
         bool isAdmin
+    ) => BuildCommercialItemTree(groupItems, parentId, role, allowed, isAdmin, null);
+
+    /// <summary>
+    /// Árbol del menú con el filtro comercial opcional (ZH-PLATFORM-F3); sin filtro equivale a
+    /// <see cref="BuildItemTree"/> (Standalone o tenant sin techo).
+    /// </summary>
+    private static List<NavMenuItemDto> BuildCommercialItemTree(
+        IReadOnlyList<UiNavItem> groupItems,
+        Guid? parentId,
+        string role,
+        HashSet<string>? allowed,
+        bool isAdmin,
+        Func<string, bool>? commerciallyAvailable
     )
     {
         var siblings = groupItems
@@ -181,8 +217,14 @@ public sealed class NavigationBuilder : INavigationBuilder
         {
             if (!IsItemVisible(item, role, allowed, isAdmin))
                 continue;
+            if (commerciallyAvailable is not null && !commerciallyAvailable(item.RoutePath))
+                continue;
 
-            var children = BuildItemTree(groupItems, item.Id, role, allowed, isAdmin);
+            var children = BuildCommercialItemTree(groupItems, item.Id, role, allowed, isAdmin, commerciallyAvailable);
+            // Con techo comercial, un contenedor sin pantallas disponibles no se muestra vacío.
+            if (commerciallyAvailable is not null && string.IsNullOrWhiteSpace(item.PermissionKey) && children.Count == 0
+                && groupItems.Any(i => i.ParentItemId == item.Id))
+                continue;
             result.Add(
                 new NavMenuItemDto(
                     item.Id,
@@ -255,4 +297,6 @@ public sealed class NavigationBuilder : INavigationBuilder
             return null;
         }
     }
+
+    private sealed record CachedMenu(string CommercialToken, IReadOnlyList<NavMenuGroupDto> Groups);
 }

@@ -1,4 +1,5 @@
 using ERP.Application.Common;
+using ERP.Application.Tests.TestSupport;
 using ERP.Application.Common.Services;
 using ERP.Application.Modules.Dashboard;
 using FluentAssertions;
@@ -51,7 +52,8 @@ public sealed class GetDashboardKpisQueryHandlerTests
             reader.Object,
             tenant,
             company,
-            companyClock.Object
+            companyClock.Object,
+            CommercialAccessTestDoubles.Standalone
         );
 
         var result = await handler.Handle(new GetDashboardKpisQuery(), CancellationToken.None);
@@ -82,7 +84,8 @@ public sealed class GetDashboardKpisQueryHandlerTests
             reader.Object,
             tenant,
             company,
-            companyClock.Object
+            companyClock.Object,
+            CommercialAccessTestDoubles.Standalone
         );
 
         var result = await handler.Handle(

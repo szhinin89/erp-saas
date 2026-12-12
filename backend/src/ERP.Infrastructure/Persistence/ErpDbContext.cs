@@ -558,6 +558,14 @@ public class ErpDbContext : DbContext
     // ── Setup (first-run gate) ────────────────────────────────────────────
     public DbSet<SystemSetupState> SystemSetupStates => Set<SystemSetupState>();
 
+    // ZH-PLATFORM-F3 — proyección local de derechos comerciales y marca de modalidad.
+    public DbSet<ERP.Domain.CommercialEntitlements.TenantEntitlementProjection> TenantEntitlementProjections =>
+        Set<ERP.Domain.CommercialEntitlements.TenantEntitlementProjection>();
+    public DbSet<ERP.Domain.CommercialEntitlements.TenantEntitlementProjectionChange> TenantEntitlementProjectionChanges =>
+        Set<ERP.Domain.CommercialEntitlements.TenantEntitlementProjectionChange>();
+    public DbSet<ERP.Domain.CommercialEntitlements.DeploymentModeState> DeploymentModeStates =>
+        Set<ERP.Domain.CommercialEntitlements.DeploymentModeState>();
+
     // ── Outbox (event-driven foundation) ─────────────────────────────────
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 

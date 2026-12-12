@@ -197,6 +197,74 @@ a Platform ni servicios nuevos. Pruebas: `IntegrationSecurityHttpTests` (Postgre
 `IntegrationClientRegistryTests`, `IntegrationTokenServiceTests`, `IntegrationCompanyCreationSecurityTests`,
 `IntegrationAccessScopeTests`.
 
+## Cumplimiento comercial por tenant (ZH-PLATFORM-F3)
+
+**IMPLEMENTADO, pendiente de auditoría y CI.** Decisión: [ADR-055](../decisions/ADR-055-commercial-entitlements-local-enforcement.md)
+(decisiones A–E del propietario). Contrato: [contracts.md](contracts.md#derechos-comerciales--apiintegrationv1tenantstenantidentitlements-zh-platform-f3);
+despliegue: [deployment](../deployment/README.md#modalidad-de-despliegue-y-derechos-comerciales-zh-platform-f3).
+
+**Modalidad.** `Erp:DeploymentMode` (`Standalone` por defecto, `ManagedSaaS`) + marca persistente
+`deployment_mode_state` (`DeploymentModeGuard`, API y worker tras las migraciones). Con la marca: clave ausente
+o inválida → ManagedSaaS (log crítico 4313); `Standalone` explícito → no arranca. Sin marca: inválida → no
+arranca. Solo `deployment-mode-release --confirm` (fuera de línea) la libera, conservando la fila.
+Standalone: `IExternalEntitlementService` sin restricciones y sin lecturas; nada de lo siguiente aplica.
+
+**Proyección local** (`tenant_entitlement_projections`, una fila por tenant, FK a `tenants`; historial
+`tenant_entitlement_projection_changes` de solo inserción con cambios efectivos). Publicación por
+`PUT …/entitlements` (`integration.entitlements.write`, identidad técnica F2, ámbito de tenant: los protegidos
+nunca están en ámbito). Transacción única: `SELECT … FOR UPDATE`, inserción `ON CONFLICT DO NOTHING` o
+`UPDATE … WHERE version < nueva`; menor → stale; igual y mismo hash → duplicate (no amplía vigencia); igual
+con otro hash → conflict. `historical_capabilities` acumula toda capacidad publicada (consulta histórica).
+Integridad: autenticidad = canal `IntegrationBearer`; `content_hash` SHA-256 canónico solo identifica el
+contenido. Auditoría: EventId 4309 (publicación), 4304 (rechazos con motivo cerrado), 4310 (acceso denegado),
+4311 (acceso limitado), 4312/4313/4316 (modalidad), 4314 (contingencia), 4315 (caché no verificable).
+
+**Estado efectivo** (`CommercialEntitlementSnapshot.Evaluate`, reloj en cada evaluación): `Suspended`/
+`Restricted` expresos prevalecen siempre; `Active` vigente → active; vencida ≤ contingencia → contingency
+(mismos derechos); después → expired (alcance de Restricted); sin proyección → missing (ningún derecho
+comercial). Tenants en `CommercialEntitlements:ExemptTenantIds` (⊆ `Integration:ProtectedTenantIds`, decisión D)
+y el tenant global: sin techo.
+
+**Acceso por capacidad:** dependencias operativas y procesos internos siempre completos. Comercial:
+completo si está contratada y el tenant admite operaciones nuevas; **limitado** si se retiró (está en el
+histórico) o el tenant está restricted/suspended/expired; ninguno en otro caso. Con acceso limitado solo
+pasan las acciones declaradas en `HistoryHandlersCsv` (consulta/exportación histórica real, decisión B),
+`ContinuityHandlersCsv` (procesos iniciados) y `CorrectionHandlersCsv` (correcciones vinculadas a un
+documento original, decisión A; nunca ventas o compras nuevas). Decisión C: la suspensión tiene ese alcance y
+conserva inicio de sesión, seguridad y auditoría; no equivale a desactivar identidad, tenant ni empresa.
+
+**Política canónica** (`CommercialOperationPolicy`, derivada del catálogo F1): acreditada → su capacidad;
+inferida → techo del permiso exclusivo; compartida → cualquiera de sus capacidades compartidas declaradas;
+con una dependencia operativa entre sus gobernantes → siempre disponible; ambigua → todas sus candidatas
+(ninguna vigente); sin `perm:` → `SessionHandlersCsv` o `CommercialEnforcementExemptions` (sistema), y si no,
+denegada. Roles del maestro compartido: asignar Cliente/Proveedor/Empleado exige su capacidad con acceso
+completo. Indicadores del Dashboard: bloques sin acceso omitidos (`hiddenSections`).
+
+**Puntos de cumplimiento:** `CommercialEntitlementMiddleware` (toda acción de controlador, tras autenticar y
+antes de RBAC y del cuerpo; 403 `COMMERCIAL_CAPABILITY_UNAVAILABLE` o `COMMERCIAL_ACCESS_RESTRICTED`) y
+`RuntimePermissionAuthorizer` (techo de permiso ANTES del bypass Admin: el Admin del tenant y el operador
+global quedan sujetos). El techo de permiso de una capacidad limitada incluye solo los permisos de sus
+acciones de excepción; la acción concreta la restringe el middleware. La excepción nunca concede: RBAC sigue
+siendo obligatorio. Procesos internos (worker, cadenas de casos de uso) no cruzan la frontera HTTP.
+
+**RBAC y UI:** asignaciones conservadas; una concesión nueva fuera del techo (también para Admin) no se guarda
+(`rejected`, `commercial_capability_unavailable`); revocar siempre se permite; recuperar la capacidad no
+concede permisos. Sesión, permisos propios y menú aplican el techo (el Admin recibe la lista concreta en vez
+de `*`); la sesión expone `commercial`; el catálogo de permisos marca `commercialAccess` y
+`commerciallyAssignable`; la auditoría de perfil marca `CommerciallyRestricted`.
+
+**Caché y coherencia:** proyección en memoria del proceso por versión del alcance `entitlements:{tenant}`
+(`PermissionsCacheVersionStore`, Redis entre instancias); una lectura de versión por petición y memo por
+petición (`ICommercialAccessEvaluator`). Publicación con el protocolo SEC-06 (`PermissionsCacheInvalidation`):
+Begin antes del commit (si falla, no se aplica: 503); Complete después; si Complete falla (Redis tras el
+commit) la marca persiste hasta 15 min y todos los lectores leen PostgreSQL (503 `PERMISSIONS_INVALIDATION_INCOMPLETE`
+informa que sí se aplicó). Un fallo al leer la versión también lleva a PostgreSQL. TTL 60 s solo como cota.
+El menú guarda el estado comercial con el que se construyó y se descarta si cambia.
+
+**Pruebas:** `CommercialEntitlementsHttpTests` (PostgreSQL real propio, 12), `CommercialEntitlementPolicyTests` (12),
+`LocalProjectionEntitlementServiceTests` (4), `KernelCapabilityCatalogTests` (F3), regresiones de sesión, perfiles,
+menú, catálogo e integración.
+
 ---
 
 ## Refresh rotation

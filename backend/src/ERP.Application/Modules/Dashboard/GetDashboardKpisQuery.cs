@@ -34,5 +34,8 @@ public sealed record DashboardKpisDto(
     // ── Meta ──────────────────────────────────────────────────────────────
     DateOnly AsOf,
     int Month,
-    int Year
+    int Year,
+    // ZH-PLATFORM-F3: secciones omitidas por el techo comercial del tenant ("sales", "receivables",
+    // "payables", "inventory"); sus valores se devuelven en cero. Vacío en Standalone.
+    IReadOnlyList<string>? HiddenSections = null
 );

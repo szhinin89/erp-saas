@@ -437,6 +437,39 @@ using (var migrationScope = app.Services.CreateScope())
         await db.Database.MigrateAsync();
 }
 
+// ZH-PLATFORM-F3 — liberación EXPLÍCITA y fuera de línea de la marca ManagedSaaS (nunca desde la API):
+// `dotnet ERP.API.dll deployment-mode-release --confirm`. Muestra el servidor, la base y el entorno
+// efectivos, exige --confirm y conserva la fila con quién y cuándo (no borra datos). Sale sin iniciar el host.
+if (args.Contains(ERP.Infrastructure.CommercialEntitlements.DeploymentModeGuard.ReleaseCommand, StringComparer.Ordinal))
+{
+    var target = new Npgsql.NpgsqlConnectionStringBuilder(app.Configuration.GetConnectionString("DefaultConnection"));
+    Console.WriteLine(
+        $"[{ERP.Infrastructure.CommercialEntitlements.DeploymentModeGuard.ReleaseCommand}] Servidor: {target.Host}:{target.Port} · Base: {target.Database} · Entorno: {app.Environment.EnvironmentName}"
+    );
+    if (!args.Contains("--confirm", StringComparer.Ordinal))
+    {
+        Console.WriteLine("Sin cambios: repita con --confirm para liberar la modalidad ManagedSaaS de esta base.");
+        return;
+    }
+    using var releaseScope = app.Services.CreateScope();
+    var released = await releaseScope
+        .ServiceProvider.GetRequiredService<ERP.Infrastructure.CommercialEntitlements.DeploymentModeGuard>()
+        .ReleaseAsync($"cli:{Environment.UserName}");
+    Console.WriteLine(released ? "Marca ManagedSaaS liberada." : "La base no estaba marcada como ManagedSaaS: sin cambios.");
+    return;
+}
+
+// ZH-PLATFORM-F3 — modalidad efectiva (configuración protegida + marca persistente). Una configuración
+// incompatible con la marca o inválida impide arrancar; nunca se baja de ManagedSaaS a Standalone.
+using (var deploymentModeScope = app.Services.CreateScope())
+{
+    var db = deploymentModeScope.ServiceProvider.GetRequiredService<ErpDbContext>();
+    if (db.Database.IsRelational())
+        await deploymentModeScope
+            .ServiceProvider.GetRequiredService<ERP.Infrastructure.CommercialEntitlements.DeploymentModeGuard>()
+            .EnsureAsync("api");
+}
+
 // Comando de una sola vez (BANK-CATALOG-01): backfill idempotente del catálogo mínimo de Bancos
 // para tenants creados antes de este ticket — BankCatalogBootstrapStep solo siembra empresas
 // NUEVAS. No es un endpoint HTTP ni un IGlobalBootstrapStep — operación de despliegue explícita:
@@ -655,6 +688,8 @@ if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing"
 app.UseAuthentication();
 app.UseSecurityCorrelation();
 app.UseMiddleware<EnterpriseDiagnosticMiddleware>();
+// ZH-PLATFORM-F3 — techo comercial por tenant (solo ManagedSaaS), antes de RBAC y del cuerpo.
+app.UseMiddleware<CommercialEntitlementMiddleware>();
 app.UseAuthorization();
 app.UseRateLimiter();
 app.UseMiddleware<ForbiddenAccessLoggingMiddleware>();

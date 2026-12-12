@@ -13,6 +13,8 @@ export type PermissionCatalogAction = {
   label: string;
   description: string;
   sortOrder: number;
+  /** ZH-PLATFORM-F3: false si el techo comercial del tenant no admite concederlo (revocar sí). */
+  commerciallyAssignable?: boolean;
 };
 
 export type PermissionCatalogItem = {
@@ -22,6 +24,8 @@ export type PermissionCatalogItem = {
   permission: string;
   sortOrder: number;
   actions: PermissionCatalogAction[];
+  /** ZH-PLATFORM-F3: acceso comercial de la capacidad de la pantalla (`full` en Standalone). */
+  commercialAccess?: "full" | "limited" | "none";
 };
 
 export type PermissionCatalogCategory = {

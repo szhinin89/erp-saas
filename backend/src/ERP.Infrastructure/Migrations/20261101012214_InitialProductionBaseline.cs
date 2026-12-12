@@ -12229,6 +12229,95 @@ namespace ERP.Infrastructure.Migrations
                 columns: new[] { "tenant_id", "company_id", "order_number" },
                 unique: true);
 
+            // ZH-PLATFORM-F3 — proyección local de derechos comerciales y marca de modalidad.
+            migrationBuilder.CreateTable(
+                name: "deployment_mode_state",
+                columns: table => new
+                {
+                    id = table.Column<short>(type: "smallint", nullable: false),
+                    mode = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
+                    locked_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    locked_by = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_deployment_mode_state", x => x.id);
+                    table.CheckConstraint("ck_deployment_mode_state_mode", "mode IN ('Standalone', 'ManagedSaaS')");
+                    table.CheckConstraint("ck_deployment_mode_state_singleton", "id = 1");
+                });
+
+            migrationBuilder.CreateTable(
+                name: "tenant_entitlement_projection_changes",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    version = table.Column<long>(type: "bigint", nullable: false),
+                    previous_version = table.Column<long>(type: "bigint", nullable: true),
+                    commercial_status = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
+                    capabilities = table.Column<string[]>(type: "text[]", nullable: false),
+                    previous_entitlement_hash = table.Column<string>(type: "character varying(80)", maxLength: 80, nullable: true),
+                    entitlement_hash = table.Column<string>(type: "character varying(80)", maxLength: 80, nullable: false),
+                    content_hash = table.Column<string>(type: "character varying(80)", maxLength: 80, nullable: false),
+                    issued_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    expires_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    received_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    published_by_client_id = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
+                    published_by_actor_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    correlation_id = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_tenant_entitlement_projection_changes", x => x.id);
+                    table.CheckConstraint("ck_tenant_entitlement_projection_changes_status", "commercial_status IN ('Active', 'Restricted', 'Suspended')");
+                    table.ForeignKey(
+                        name: "fk_tenant_entitlement_projection_changes_tenant",
+                        column: x => x.tenant_id,
+                        principalTable: "tenants",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "tenant_entitlement_projections",
+                columns: table => new
+                {
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    version = table.Column<long>(type: "bigint", nullable: false),
+                    catalog_contract_version = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
+                    catalog_fingerprint = table.Column<string>(type: "character varying(80)", maxLength: 80, nullable: false),
+                    commercial_status = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
+                    capabilities = table.Column<string[]>(type: "text[]", nullable: false),
+                    historical_capabilities = table.Column<string[]>(type: "text[]", nullable: false),
+                    issued_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    expires_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    received_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    content_hash = table.Column<string>(type: "character varying(80)", maxLength: 80, nullable: false),
+                    entitlement_hash = table.Column<string>(type: "character varying(80)", maxLength: 80, nullable: false),
+                    published_by_client_id = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
+                    published_by_actor_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    correlation_id = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_tenant_entitlement_projections", x => x.tenant_id);
+                    table.CheckConstraint("ck_tenant_entitlement_projections_status", "commercial_status IN ('Active', 'Restricted', 'Suspended')");
+                    table.CheckConstraint("ck_tenant_entitlement_projections_validity", "expires_at_utc > issued_at_utc");
+                    table.CheckConstraint("ck_tenant_entitlement_projections_version", "version > 0");
+                    table.ForeignKey(
+                        name: "fk_tenant_entitlement_projections_tenant",
+                        column: x => x.tenant_id,
+                        principalTable: "tenants",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateIndex(
+                name: "ux_tenant_entitlement_projection_changes_tenant_version",
+                table: "tenant_entitlement_projection_changes",
+                columns: new[] { "tenant_id", "version" },
+                unique: true);
+
             migrationBuilder.Sql(
                 """
                 CREATE UNIQUE INDEX IF NOT EXISTS uq_mbp_identification
@@ -12416,6 +12505,16 @@ namespace ERP.Infrastructure.Migrations
                 DROP INDEX IF EXISTS uq_mbp_identification;
                 """
             );
+
+            // ZH-PLATFORM-F3
+            migrationBuilder.DropTable(
+                name: "deployment_mode_state");
+
+            migrationBuilder.DropTable(
+                name: "tenant_entitlement_projection_changes");
+
+            migrationBuilder.DropTable(
+                name: "tenant_entitlement_projections");
 
             migrationBuilder.DropTable(
                 name: "sales_order_invoice_links");

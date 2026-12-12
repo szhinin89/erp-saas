@@ -1,4 +1,68 @@
-## ZH-PLATFORM-F2 — Seguridad de la integración ERP ↔ Platform — IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI (2026-12-12)
+## ZH-PLATFORM-F3 — Cumplimiento comercial por tenant — IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI (2026-12-12)
+
+**IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI.** Base `main` `3ea9c7945` (F1 y F2 publicados), sin commit.
+Autorizado por el propietario con las decisiones A–E
+([ADR-055](docs/decisions/ADR-055-commercial-entitlements-local-enforcement.md)); reglas en
+[Seguridad § Cumplimiento comercial](docs/architecture/security.md#cumplimiento-comercial-por-tenant-zh-platform-f3),
+contrato en [Contratos](docs/architecture/contracts.md#derechos-comerciales--apiintegrationv1tenantstenantidentitlements-zh-platform-f3),
+despliegue en [Deployment](docs/deployment/README.md#modalidad-de-despliegue-y-derechos-comerciales-zh-platform-f3).
+
+- **Corrección CI #1308 (incluida en esta entrega, sin commit separado):** única falla
+  `ApiErrorContractTests.La_matriz_cubre_todos_los_codigos_de_error`: la matriz canónica no incluía los códigos
+  F2 `INTEGRATION_INVALID_CLIENT` (401, categoría Authentication) e `INTEGRATION_HTTPS_REQUIRED` (403,
+  Authorization). Añadidos con las constantes oficiales; `ApiErrorStatus` ya los resolvía así; comportamiento
+  HTTP de F2 sin cambios. Los seis códigos F3 entran en la matriz desde el inicio.
+- **Modalidad:** `Erp:DeploymentMode` (`Standalone` por defecto, `ManagedSaaS`) + marca persistente
+  `deployment_mode_state` (API y worker); nunca baja a Standalone por error de configuración; liberación solo
+  con `deployment-mode-release --confirm` fuera de línea (fila conservada).
+- **Persistencia (baseline única, greenfield):** `tenant_entitlement_projections`, `tenant_entitlement_projection_changes`
+  y `deployment_mode_state` trasplantadas a `InitialProductionBaseline` (Up/Down, Designer y snapshot; diff solo
+  aditivo, generado en copia desechable). Bases existentes: procedimiento no destructivo en Deployment.
+- **Publicación** `PUT/GET /api/integration/v1/tenants/{tenantId}/entitlements` (scopes
+  `integration.entitlements.write|read`, identidad, ámbito y auditoría de F2): atómica, monotónica,
+  idempotente, conflictos y versiones antiguas rechazadas, historial de cambios efectivos, hash canónico de
+  identificación (la autenticidad es del canal).
+- **Cumplimiento:** puerto único `IExternalEntitlementService` (sustituye el adaptador permisivo y la referencia
+  inexistente `ITenantCapabilities`); política canónica derivada del catálogo F1; middleware antes de RBAC y
+  techo en `RuntimePermissionAuthorizer` antes del bypass Admin; menú, sesión, permisos propios, catálogo de
+  permisos, asignación (rechazo de concesiones nuevas, conservación y recuperación sin conceder), auditoría
+  de perfil, roles del maestro compartido e indicadores del Dashboard. Excepciones declaradas por acción:
+  consulta histórica (B), continuidad y correcciones vinculadas (A); suspensión (C); exención explícita de
+  tenants de ZH (D); vigencia y contingencia (E). `journal-entries/by-source` acreditada al diario por evidencia
+  (catálogo: 154 accredited, 0 ambiguous).
+- **Caché:** versión por tenant en el almacén SEC-06 (Redis entre instancias) e invalidación en dos fases; si la
+  confirmación falla tras el commit, o la versión no puede leerse, se lee PostgreSQL.
+- **Frontend:** estado comercial en sesión y aviso global, refresco de sesión/menú ante 403 comercial, matriz de
+  perfiles (acciones no concedibles deshabilitadas, rechazos comerciales), Dashboard sin bloques no contratados.
+- **Evidencia local (Release, PostgreSQL desechable de Testcontainers; sin suites completas):**
+  `CommercialEntitlementsHttpTests` 12/12 (instalación nueva con la baseline y `HasPendingModelChanges=false`,
+  integridad referencial, modalidad y reinicio, publicación atómica/idempotente/monotónica con historial,
+  validación y ámbito, 12 publicaciones concurrentes, planes personalizados, Admin bajo el techo, barrido de
+  354 combinaciones acción/método por API directa sin derechos → 403 comercial, ausencia, exención ZH,
+  suspensión/recuperación, retiro con conservación RBAC, fallo de invalidación tras el commit, cobertura
+  total de la política); `CommercialEntitlementPolicyTests` 12/12; `LocalProjectionEntitlementServiceTests` 4/4.
+  Regresión directa: Domain Kernel 70/70; Application focal 194/194; Infrastructure navegación + caché 16/16;
+  API (F3, `IntegrationSecurityHttpTests`, `InternalCapabilitiesHttpTests`, `CrossCompanyAdminPrivilegeHttpTests`,
+  integración de empresas, `ApiErrorContractTests`, snapshot de empresas) 359/359; OpenAPI
+  (`OpenApiContractTests` + snapshots de empresas e inventario + matriz de errores) 391/391 tras ajustar los
+  inventarios (+2 operaciones: total 567→569, documentadas 563→565, 2xx con envelope 559→561, Integraciones
+  67→69); snapshots `companies-openapi.json`/`stock-openapi.json` sin cambios. `ERP.Architecture.Tests` 173/173;
+  `architecture:check` PASS (0 nuevas); `check-architecture-guardrails.ps1` y `check-identity-guardrails.ps1` OK;
+  manifiesto (`--verify-only`) `api-01` 366 y `infrastructure-05` 206 PASS; `git diff --check` OK. Frontend:
+  `tsc -b` OK, ESLint sin errores, vitest focal 150/150 (sesión, API, guardas de ruta, acceso, Dashboard).
+- **Riesgos residuales:** la revocación entre instancias depende de Redis (sin Redis solo instancia única,
+  igual que SEC-06); una confirmación de invalidación fallida mantiene lecturas a PostgreSQL hasta 15 min
+  (correcto, más carga); acciones con acceso limitado muestran botones de creación que el backend rechaza con
+  mensaje (no se rediseñaron pantallas); `AppLayout.test.tsx` falla desde `3e19e593b` (guard `useBlocker` con
+  `MemoryRouter`, ajeno a F3). Bases de desarrollo existentes no reciben las tablas (mismo id de baseline).
+- **Pendiente:** auditoría independiente, commit autorizado y CI. F4–F6 sin autorización. V1 **75/75**,
+  núcleo **43/43**, producción **NO-GO**, sin cambios.
+
+## ZH-PLATFORM-F2 — Seguridad de la integración ERP ↔ Platform — PUBLICADO (2026-12-12)
+
+**Conciliación 2026-12-12 (F3):** auditado y publicado en `main` como `3ea9c7945`; CI #1308 con una única falla (matriz de
+códigos de error sin `INTEGRATION_INVALID_CLIENT`/`INTEGRATION_HTTPS_REQUIRED`), corregida dentro de la entrega F3.
+Las líneas siguientes conservan el registro de implementación a su fecha.
 
 **IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI.** Base `main` `a06fe2e01` (F1-CI-FIX; CI #1307 en
 ejecución al iniciar), sin commit. Diseño F2 y decisiones D1 (auditoría por logs estructurados + actor
@@ -74,7 +138,10 @@ contrato HTTP: [Contratos](docs/architecture/contracts.md#integration-api--apiin
 - **Pendiente:** auditoría independiente, commit autorizado y CI. F3–F6 sin autorización. V1 **75/75**,
   núcleo **43/43**, producción **NO-GO**, sin cambios.
 
-## ZH-PLATFORM-F1 — Catálogo funcional oficial del ERP — IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI (2026-12-11)
+## ZH-PLATFORM-F1 — Catálogo funcional oficial del ERP — PUBLICADO (2026-12-12)
+
+**Conciliación 2026-12-12 (F3):** publicado en `main` (`11d00fe74`, `b5e1de94d`, `a06fe2e01`). F3 acreditó
+`journal-entries/by-source` al diario (0 ambiguas). Las líneas siguientes conservan el registro a su fecha.
 
 **IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI.** Base `main` `ed4eaea89` (CI #1305 SUCCESS); commit local
 `11d00fe74` sin push; perfeccionamiento posterior sin commit.

@@ -36,6 +36,8 @@ export function DashboardPage() {
 
   const d = kpis.data;
   const loading = kpis.loading;
+  // ZH-PLATFORM-F3: el backend omite los indicadores de capacidades no contratadas.
+  const hidden = new Set(d?.hiddenSections ?? []);
   const periodLabel = d ? `${d.month}/${d.year}` : "";
 
   return (
@@ -56,7 +58,9 @@ export function DashboardPage() {
 
       {/* ── KPI cards ── vertical explícito (UIUX-GLOBAL-KPI-DEFAULT-01): badge de período,
           trend y sub condicionales; las cuatro tarjetas deben compartir la misma altura. */}
+      {hidden.size > 0 && <ZHPageNotice variant="info" message={t("dashboard.commercialHidden")} />}
       <div className="pg-kpis">
+        {!hidden.has("sales") && (
         <ReportKpiCard
           layout="vertical"
           icon="payments"
@@ -70,7 +74,9 @@ export function DashboardPage() {
             </p>
           }
         />
+        )}
 
+        {!hidden.has("receivables") && (
         <ReportKpiCard
           layout="vertical"
           icon="account_balance"
@@ -87,7 +93,9 @@ export function DashboardPage() {
               : undefined
           }
         />
+        )}
 
+        {!hidden.has("inventory") && (
         <ReportKpiCard
           layout="vertical"
           icon="inventory_2"
@@ -100,7 +108,9 @@ export function DashboardPage() {
             </p>
           }
         />
+        )}
 
+        {!hidden.has("payables") && (
         <ReportKpiCard
           layout="vertical"
           icon="shopping_cart"
@@ -117,6 +127,7 @@ export function DashboardPage() {
               : undefined
           }
         />
+        )}
       </div>
 
       {/* ── Aging charts + quick access ── */}

@@ -5,6 +5,7 @@ using ERP.Application.Common;
 using ERP.Application.Common.Security;
 using ERP.Application.Common.Services;
 using ERP.Application.Modules.Branches;
+using ERP.Application.Modules.Integration.Entitlements;
 using ERP.Application.Modules.Companies.DTOs;
 using ERP.Application.Modules.Media;
 using ERP.Application.Modules.Session.DTOs;
@@ -40,6 +41,7 @@ public sealed class GetSessionContextHandler
     private readonly ICompanyUserBranchRepository _companyUserBranchRepository;
     private readonly IMediator _mediator;
     private readonly IOperatorCompanyAccessPolicy _operatorAccessPolicy;
+    private readonly ICommercialAccessEvaluator _commercial;
 
     public GetSessionContextHandler(
         ICurrentUser currentUser,
@@ -55,9 +57,11 @@ public sealed class GetSessionContextHandler
         IBranchRepository branchRepository,
         ICompanyUserBranchRepository companyUserBranchRepository,
         IMediator mediator,
-        IOperatorCompanyAccessPolicy operatorAccessPolicy
+        IOperatorCompanyAccessPolicy operatorAccessPolicy,
+        ICommercialAccessEvaluator commercial
     )
     {
+        _commercial = commercial;
         _currentUser = currentUser;
         _currentTenant = currentTenant;
         _currentBranch = currentBranch;
@@ -134,6 +138,9 @@ public sealed class GetSessionContextHandler
                 : company.Timezone
         );
 
+        // ZH-PLATFORM-F3: el techo comercial filtra los permisos (también los del Admin) y se informa el estado.
+        var commercial = await _commercial.GetSnapshotAsync(_currentTenant.TenantId, cancellationToken);
+
         var authorization = new SessionAuthorizationDto(
             ResolveRoles(
                 OperationalCompanyContext.ResolveEffectiveRole(
@@ -141,7 +148,11 @@ public sealed class GetSessionContextHandler
                     _currentUser.Role
                 )
             ),
-            await ResolvePermissionsAsync(operationalContext, cancellationToken)
+            CommercialPermissionFilter.Apply(
+                await ResolvePermissionsAsync(operationalContext, cancellationToken),
+                commercial,
+                _commercial
+            )
         );
 
         var preferences = new SessionPreferencesDto(tenant?.PreferredLanguage ?? "es");
@@ -151,7 +162,14 @@ public sealed class GetSessionContextHandler
             : null;
 
         return Result<SessionContextDto>.Success(
-            new SessionContextDto(identity, tenantDto, authorization, preferences, branch)
+            new SessionContextDto(
+                identity,
+                tenantDto,
+                authorization,
+                preferences,
+                branch,
+                CommercialPermissionFilter.ToSession(commercial)
+            )
         );
     }
 

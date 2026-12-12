@@ -79,6 +79,7 @@ ERP ZH tendrá un único código fuente, con dos modalidades de despliegue:
 - Al restablecerse la comunicación, Platform actualiza la proyección mediante la API y ERP recupera automáticamente el funcionamiento autorizado, sin llamadas ERP → Platform.
 - En modalidad independiente no aplican vencimientos, contingencias ni restricciones de Platform.
 - Duraciones, tolerancia de reloj, protección de integridad, rechazo de versiones obsoletas, política exacta de restricción y excepciones de continuidad deberán definirse en F3. No se aprueban aquí valores numéricos ni mecanismos criptográficos específicos.
+- **F3 (2026-12-12, IMPLEMENTADO, pendiente de auditoría y CI):** decisiones A–E del propietario y mecanismo en [ADR-055](../decisions/ADR-055-commercial-entitlements-local-enforcement.md) y [Seguridad § Cumplimiento comercial](../architecture/security.md#cumplimiento-comercial-por-tenant-zh-platform-f3): vigencia 48 h (1–72 h), publicación cada 6 h e inmediata ante cambios, contingencia 72 h (0–168 h), tolerancia de reloj 5 min; suspensión expresa nunca suavizada; correcciones vinculadas (A), consulta histórica (B) y alcance de la suspensión (C); exención explícita de tenants propios de ZH (D).
 
 ### F0-D05 — Capacidades comerciales y permisos operativos
 
@@ -174,7 +175,7 @@ La revisión estática realizada durante esta conversación identificó:
 Conciliación previa obligatoria:
 
 1. Mantener la independencia y dirección única de ADR-ERP-001/002 y el freeze. Formalizar explícitamente la excepción/extensión necesaria para almacenar derechos técnicos locales en ERP, sin entidades comerciales de Platform. No interpretar el freeze como autorización implícita de modificaciones.
-2. Resolver la contradicción entre F0-D02 y los comentarios del puerto `IExternalEntitlementService`. Verificar la referencia histórica a `ITenantCapabilities`, cuya implementación no pudo confirmarse en la revisión anterior. Mantener un mecanismo canónico, no dos sistemas paralelos.
+2. Resolver la contradicción entre F0-D02 y los comentarios del puerto `IExternalEntitlementService`. Verificar la referencia histórica a `ITenantCapabilities`, cuya implementación no pudo confirmarse en la revisión anterior. Mantener un mecanismo canónico, no dos sistemas paralelos. **Resuelto en F3:** `ITenantCapabilities` nunca existió; `IExternalEntitlementService` es el único mecanismo, aplicado sobre la proyección local ([ADR-055](../decisions/ADR-055-commercial-entitlements-local-enforcement.md)).
 3. Conciliar D01–D20, F0, ADR, SSOT de integración, seguridad, documentación del puerto y guardrails afectados. Los cambios normativos requieren aprobación expresa; este registro no modifica esos archivos.
 4. Verificar el HEAD vigente antes de cada intervención, sin iniciar una auditoría general del ERP. La evidencia citada es estática y parcial; no acredita inventario exhaustivo ni pruebas nuevas.
 

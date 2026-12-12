@@ -129,6 +129,115 @@ public static partial class IntegrationAuditLog
         string path,
         DateTime atUtc
     );
+
+    // ── ZH-PLATFORM-F3: derechos comerciales ──────────────────────────────────────────────
+
+    [LoggerMessage(
+        EventId = 4309,
+        Level = LogLevel.Information,
+        Message = "integration.entitlements.published client_id={ClientId} actor_id={ActorId} tenant_id={TenantId} version={Version} outcome={Outcome} commercial_status={CommercialStatus} entitlements_changed={EntitlementsChanged} content_hash={ContentHash} at_utc={AtUtc:O}"
+    )]
+    public static partial void EntitlementsPublished(
+        ILogger logger,
+        string clientId,
+        Guid actorId,
+        Guid tenantId,
+        long version,
+        string outcome,
+        string commercialStatus,
+        bool entitlementsChanged,
+        string contentHash,
+        DateTime atUtc
+    );
+
+    [LoggerMessage(
+        EventId = 4310,
+        Level = LogLevel.Warning,
+        Message = "commercial.access.denied tenant_id={TenantId} user_id={UserId} handler={Handler} capability={Capability} decision={Decision} effective_state={EffectiveState} at_utc={AtUtc:O}"
+    )]
+    public static partial void CommercialAccessDenied(
+        ILogger logger,
+        Guid tenantId,
+        Guid userId,
+        string handler,
+        string capability,
+        string decision,
+        string effectiveState,
+        DateTime atUtc
+    );
+
+    [LoggerMessage(
+        EventId = 4311,
+        Level = LogLevel.Information,
+        Message = "commercial.access.limited tenant_id={TenantId} user_id={UserId} handler={Handler} capability={Capability} effective_state={EffectiveState} at_utc={AtUtc:O}"
+    )]
+    public static partial void CommercialLimitedAccess(
+        ILogger logger,
+        Guid tenantId,
+        Guid userId,
+        string handler,
+        string capability,
+        string effectiveState,
+        DateTime atUtc
+    );
+
+    [LoggerMessage(
+        EventId = 4312,
+        Level = LogLevel.Information,
+        Message = "deployment.mode.resolved mode={Mode} configured={Configured} persisted={Persisted} contingency_hours={ContingencyHours} exempt_tenants={ExemptTenants}"
+    )]
+    public static partial void DeploymentModeResolved(
+        ILogger logger,
+        string mode,
+        string configured,
+        string persisted,
+        double contingencyHours,
+        int exemptTenants
+    );
+
+    [LoggerMessage(
+        EventId = 4313,
+        Level = LogLevel.Critical,
+        Message = "deployment.mode.config_mismatch configured={Configured} persisted={Persisted} action={Action}"
+    )]
+    public static partial void DeploymentModeMismatch(
+        ILogger logger,
+        string configured,
+        string persisted,
+        string action
+    );
+
+    [LoggerMessage(
+        EventId = 4314,
+        Level = LogLevel.Warning,
+        Message = "commercial.entitlements.contingency tenant_id={TenantId} version={Version} expired_at_utc={ExpiresAtUtc:O} contingency_until_utc={ContingencyUntilUtc:O}"
+    )]
+    public static partial void EntitlementsInContingency(
+        ILogger logger,
+        Guid tenantId,
+        long version,
+        DateTime expiresAtUtc,
+        DateTime contingencyUntilUtc
+    );
+
+    [LoggerMessage(
+        EventId = 4315,
+        Level = LogLevel.Warning,
+        Message = "commercial.entitlements.cache_unverified tenant_id={TenantId} reason={Reason}"
+    )]
+    public static partial void EntitlementsCacheUnverified(ILogger logger, Guid tenantId, string reason);
+
+    [LoggerMessage(
+        EventId = 4316,
+        Level = LogLevel.Critical,
+        Message = "deployment.mode.released previous={Previous} released_by={ReleasedBy} at_utc={AtUtc:O}"
+    )]
+    public static partial void DeploymentModeReleased(
+        ILogger logger,
+        string previous,
+        string releasedBy,
+        DateTime atUtc
+    );
 }
 
 /// <summary>Motivos cerrados de rechazo (nunca texto libre con datos de la petición).</summary>

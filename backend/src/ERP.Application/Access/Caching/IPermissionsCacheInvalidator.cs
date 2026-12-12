@@ -44,5 +44,13 @@ public sealed record PermissionsCacheScope
     public static PermissionsCacheScope User(Guid companyId, Guid userId) =>
         new($"user:{companyId:N}:{userId:N}");
 
+    /// <summary>
+    /// ZH-PLATFORM-F3 — derechos comerciales de un tenant (proyección publicada por Platform). Mismo
+    /// protocolo de dos fases: mientras dure la invalidación (o si su confirmación falla) los lectores
+    /// resuelven desde la base de datos.
+    /// </summary>
+    public static PermissionsCacheScope Entitlements(Guid tenantId) =>
+        new($"entitlements:{tenantId:N}");
+
     public override string ToString() => Key;
 }

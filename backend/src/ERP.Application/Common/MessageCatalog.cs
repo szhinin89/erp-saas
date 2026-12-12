@@ -164,6 +164,42 @@ public static class MessageCatalog
             "Integration endpoints reject non-HTTPS requests.",
             ApiErrorCategory.Authorization
         ),
+        [ApiResponseCodes.Entitlements.Invalid] = new(
+            ApiSeverity.Error,
+            "La proyección de derechos comerciales no es válida.",
+            "Commercial entitlement projection rejected; see data.errors for the closed reason.",
+            ApiErrorCategory.Validation
+        ),
+        [ApiResponseCodes.Entitlements.VersionStale] = new(
+            ApiSeverity.Error,
+            "La versión publicada es anterior a la vigente.",
+            "Entitlement projection version is older than the current one.",
+            ApiErrorCategory.Duplicate
+        ),
+        [ApiResponseCodes.Entitlements.VersionConflict] = new(
+            ApiSeverity.Error,
+            "La versión publicada ya existe con un contenido distinto.",
+            "Entitlement projection version already applied with a different content hash.",
+            ApiErrorCategory.Duplicate
+        ),
+        [ApiResponseCodes.Entitlements.NotApplicable] = new(
+            ApiSeverity.Error,
+            "Esta instalación no admite derechos comerciales publicados.",
+            "Standalone deployment: commercial entitlement projections are not applicable.",
+            ApiErrorCategory.Duplicate
+        ),
+        [ApiResponseCodes.Commercial.CapabilityUnavailable] = new(
+            ApiSeverity.Error,
+            "Esta funcionalidad no está incluida en los servicios contratados.",
+            "Commercial capability not available for the tenant.",
+            ApiErrorCategory.Authorization
+        ),
+        [ApiResponseCodes.Commercial.AccessRestricted] = new(
+            ApiSeverity.Error,
+            "El acceso comercial está restringido: solo se permiten consultas históricas, procesos en curso y correcciones vinculadas.",
+            "Commercial access limited: only history, continuity and linked corrections are allowed.",
+            ApiErrorCategory.Authorization
+        ),
         [ApiResponseCodes.Access.PermissionsInvalidationUnavailable] = new(
             ApiSeverity.Error,
             "No se pudo garantizar la actualización de permisos. No se aplicó ningún cambio; reintente en unos segundos.",

@@ -107,11 +107,14 @@ public sealed partial class InternalCapabilitiesHttpTests
         Strings(partners, "sharedCapabilities").Should().Equal(ErpCapabilities.CustomersManagement, ErpCapabilities.SuppliersManagement);
         operations.Keys.Should().NotContain(k => k.Contains("/api/integration/", StringComparison.Ordinal));
 
-        // La única ambigüedad restante es la consulta de asientos por documento de origen (sin pantalla).
-        operations.Values.Where(o => o.GetProperty("resolution").GetString() == "ambiguous")
-            .Select(o => o.GetProperty("handler").GetString())
-            .Should()
-            .Equal("Accounting.GetJournalEntriesBySource");
+        // ZH-PLATFORM-F3: sin ambigüedades; la consulta de asientos por documento de origen se acreditó al
+        // diario por evidencia (mismo caso de uso y DTO que la lista de asientos).
+        operations.Values.Should().NotContain(o => o.GetProperty("resolution").GetString() == "ambiguous");
+        AssertFunctional(
+            operations["GET /api/v1/accounting/journal-entries/by-source/{sourceModule}/{sourceDocumentId:guid}"],
+            ErpCapabilities.AccountingJournal,
+            "accredited"
+        );
 
         // Integridad de la evidencia: cada declaración existe y sigue teniendo efecto en endpoints reales.
         foreach (var capability in KernelRegistry.Capabilities)

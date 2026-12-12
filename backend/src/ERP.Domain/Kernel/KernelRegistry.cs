@@ -176,7 +176,13 @@ public static class KernelRegistry
                     SortedCsv(x.Attr.EvidenceTypesCsv),
                     SortedCsv(x.Attr.HandlersCsv),
                     SortedCsv(x.Attr.SharedHandlersCsv)
-                );
+                )
+                {
+                    SessionHandlers = SortedCsv(x.Attr.SessionHandlersCsv),
+                    HistoryHandlers = SortedCsv(x.Attr.HistoryHandlersCsv),
+                    ContinuityHandlers = SortedCsv(x.Attr.ContinuityHandlersCsv),
+                    CorrectionHandlers = SortedCsv(x.Attr.CorrectionHandlersCsv),
+                };
             })
             .OrderBy(c => c.Key, StringComparer.Ordinal)
             .ToList();

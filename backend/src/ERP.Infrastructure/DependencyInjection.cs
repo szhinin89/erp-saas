@@ -265,6 +265,22 @@ public static class DependencyInjection
         services.AddSingleton(sp => new PermissionsCacheVersionStore(
             sp.GetService<StackExchange.Redis.IConnectionMultiplexer>()
         ));
+
+        // ZH-PLATFORM-F3 — modalidad de despliegue y proyección local de derechos comerciales. El
+        // adaptador resuelve la modalidad efectiva (Standalone: sin restricciones ni lectura de datos).
+        services.AddSingleton<ERP.Infrastructure.CommercialEntitlements.DeploymentModeProvider>();
+        services.AddSingleton<ERP.Application.Modules.Integration.Entitlements.IDeploymentModeProvider>(sp =>
+            sp.GetRequiredService<ERP.Infrastructure.CommercialEntitlements.DeploymentModeProvider>()
+        );
+        services.AddScoped<ERP.Infrastructure.CommercialEntitlements.DeploymentModeGuard>();
+        services.AddScoped<
+            ERP.Application.Modules.Integration.Entitlements.ITenantEntitlementProjectionStore,
+            ERP.Infrastructure.CommercialEntitlements.TenantEntitlementProjectionStore
+        >();
+        services.AddScoped<
+            ERP.Application.Modules.Integration.IExternalEntitlementService,
+            ERP.Infrastructure.CommercialEntitlements.LocalProjectionEntitlementService
+        >();
         services.AddScoped<DistributedPermissionsCacheService>();
         services.AddScoped<ResilientPermissionsCacheService>();
         services.AddScoped<IPermissionsCacheBackend>(sp =>

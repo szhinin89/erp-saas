@@ -173,19 +173,17 @@ todos sus requisitos obligatorios; el cierre funcional no acredita su cumplimien
   por pago inmediato completo; cualquier cambio requiere decisión específica del propietario.
   El cierre de SALES-PAYMENT-CONDITION-01 y su CI-FIX con CI #1270 no amplía ese contrato
   ([SSOT](../architecture/backend.md#condiciones-de-pago-y-cronogramas)).
-- ZH-PLATFORM-F1 — Catálogo funcional oficial (**IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI**; autorizado
-  por el propietario el 2026-12-11 con las decisiones D01–D03; sin commit; [STATUS](../../STATUS.md)):
-  capacidades en `KernelRegistry` (`ErpCapabilities`, `FeatureKey`/`RequiresExternalEntitlement` en las 65
-  pantallas) y contrato versionado `GET /api/integration/v1/catalog`; reglas en
-  [Arquitectura](../architecture/architecture.md#catálogo-funcional-y-capacidades-zh-platform-f1). Pendiente:
-  auditoría independiente, commit autorizado y CI. No activa restricciones comerciales (F3) ni acredita
-  seguridad productiva del endpoint (F2). F1.1 (inventario y diseño) completado e incorporado.
-  F3–F6 sin diseño ni autorización. No reabre funcionalidades cerradas ni añade requisitos de producción del ERP.
-- ZH-PLATFORM-F2 — Seguridad de la integración (**IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI**; autorizado
-  por el propietario el 2026-12-12 con D1–D3; sin commit; [STATUS](../../STATUS.md)): identidad técnica
-  `IntegrationBearer`, emisión por credenciales de cliente, nueve scopes, ámbito tenant/empresa, reglas del
-  creador, solo HTTPS y auditoría por logs; reglas en
-  [Seguridad](../architecture/security.md#identidad-técnica-de-integración-zh-platform-f2--implementado-pendiente-de-auditoría-y-ci).
-  Pendiente: auditoría independiente, commit autorizado y CI. No implementa proyección comercial (F3),
-  aprovisionamiento ni auditoría persistente (F4) ni operaciones financieras (F5).
+- ZH-PLATFORM-F1 — Catálogo funcional oficial (**PUBLICADO** en `main`: `11d00fe74`, `b5e1de94d`, `a06fe2e01`;
+  [STATUS](../../STATUS.md)); reglas en
+  [Arquitectura](../architecture/architecture.md#catálogo-funcional-y-capacidades-zh-platform-f1). Sin actuación abierta.
+- ZH-PLATFORM-F2 — Seguridad de la integración (**PUBLICADO** en `main` `3ea9c7945`, auditado; CI #1308 con una
+  única falla de la matriz de códigos de error, corregida en la entrega F3; [STATUS](../../STATUS.md)). Sin
+  actuación abierta propia.
+- ZH-PLATFORM-F3 — Cumplimiento comercial por tenant (**IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI**; autorizado
+  por el propietario el 2026-12-12 con las decisiones A–E; sin commit; [STATUS](../../STATUS.md)): modalidad
+  Standalone/ManagedSaaS, proyección local publicada por Platform, cumplimiento backend/UI, RBAC y caché;
+  reglas en [Seguridad](../architecture/security.md#cumplimiento-comercial-por-tenant-zh-platform-f3) y
+  [ADR-055](../decisions/ADR-055-commercial-entitlements-local-enforcement.md). Pendiente: auditoría
+  independiente, commit autorizado y CI (incluye la corrección de CI #1308). No implementa límites ni
+  aprovisionamiento (F4) ni facturación/cobros SaaS (F5); F4–F6 sin autorización.
 - Otras ampliaciones futuras: [ROADMAP](../ROADMAP.md#ampliaciones-trasladadas-desde-la-cola-v1).

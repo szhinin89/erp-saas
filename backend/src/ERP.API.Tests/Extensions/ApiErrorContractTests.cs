@@ -89,6 +89,16 @@ public sealed class ApiErrorContractTests
         [ApiResponseCodes.Common.DatabaseUnavailable] = 503,
         [ApiResponseCodes.Access.PermissionsInvalidationUnavailable] = 503,
         [ApiResponseCodes.Auth.LoginThrottleUnavailable] = 503,
+        // ZH-PLATFORM-F2 — frontera de integración (CI #1308).
+        [ApiResponseCodes.Integration.InvalidClient] = 401,
+        [ApiResponseCodes.Integration.HttpsRequired] = 403,
+        // ZH-PLATFORM-F3 — publicación de derechos y techo comercial.
+        [ApiResponseCodes.Entitlements.Invalid] = 422,
+        [ApiResponseCodes.Entitlements.VersionStale] = 409,
+        [ApiResponseCodes.Entitlements.VersionConflict] = 409,
+        [ApiResponseCodes.Entitlements.NotApplicable] = 409,
+        [ApiResponseCodes.Commercial.CapabilityUnavailable] = 403,
+        [ApiResponseCodes.Commercial.AccessRestricted] = 403,
         [ApiResponseCodes.Access.PermissionsInvalidationIncomplete] = 503,
         [ApiResponseCodes.Common.SriCommunicationError] = 502,
         [ApiResponseCodes.Common.RateLimited] = 429,
