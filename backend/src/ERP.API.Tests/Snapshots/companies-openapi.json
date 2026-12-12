@@ -1462,7 +1462,7 @@
       "name": "SystemProviderSettings"
     },
     {
-      "description": "API de integraci\u00F3n para sistemas externos (aprovisionamiento de tenants y empresas). Ruta propia\r\n\u0060/api/integration/v1\u0060, fuera del patr\u00F3n \u0060/api/v1\u0060, protegida por la pol\u00EDtica\r\n\u0060IntegrationApi\u0060 (JWT con el claim \u0060integration_api=true\u0060). Todas las respuestas usan el\r\nenvelope est\u00E1ndar \u0060ApiResponse\u003CT\u003E\u0060; el detalle de error viaja en \u0060data.errors\u0060.",
+      "description": "API de integraci\u00F3n para sistemas externos (aprovisionamiento de tenants y empresas y cat\u00E1logo\r\nfuncional de solo lectura). Ruta propia\r\n\u0060/api/integration/v1\u0060, fuera del patr\u00F3n \u0060/api/v1\u0060, protegida por la pol\u00EDtica\r\n\u0060IntegrationApi\u0060 (JWT con el claim \u0060integration_api=true\u0060). Todas las respuestas usan el\r\nenvelope est\u00E1ndar \u0060ApiResponse\u003CT\u003E\u0060; el detalle de error viaja en \u0060data.errors\u0060.",
       "name": "Integration"
     },
     {

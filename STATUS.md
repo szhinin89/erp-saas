@@ -62,6 +62,12 @@ endpoint en [Contratos](docs/architecture/contracts.md#catálogo-funcional--get-
   persistidos, y no se modifica código productivo para facilitarla). Revalidado: Domain Kernel 68/68,
   `IntegrationCatalogTests` 16/16, API HTTP 2/2, guardrails; no afectados y conservados: Infrastructure
   Navigation 12/12, `GetPermissionCatalogHandlerTests`/`UpsertProfilePermissionsHandlerTests`, OpenAPI.
+- **Corrección CI #1306 (2026-12-12, ZH-PLATFORM-F1-CI-FIX):** sobre `b5e1de94d`, API-02 526/527; única
+  falla `CompaniesApiSurfaceSnapshotTests.Documento_OpenAPI_de_las_rutas_de_empresas_no_cambia`. Causa: el
+  resumen XML de `IntegrationController` cambiado en F1 (añade «y catálogo funcional de solo lectura») altera
+  la descripción del tag `Integration` en `companies-openapi.json`. Snapshot regenerado con el mecanismo oficial
+  (`ZH_UPDATE_SNAPSHOTS=1`): una sola línea cambia (esa descripción); sin cambios de rutas, permisos, esquemas
+  ni contratos de empresas. Prueba de la clase sin actualización 3/3 PASS; `git diff --check` OK.
 - **Pendiente:** auditoría independiente, commit autorizado y CI. Seguridad productiva del endpoint
   (identidades técnicas, credenciales, alcances) en F2; cumplimiento comercial en F3; F2–F6 sin
   autorización. Hallazgo previo no corregido (fuera de alcance, RBAC): `KernelRegistry.Permissions`
