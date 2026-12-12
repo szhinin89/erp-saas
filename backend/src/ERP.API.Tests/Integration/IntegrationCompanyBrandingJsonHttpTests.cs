@@ -1,7 +1,5 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Security.Claims;
 using System.Text.Json;
 using ERP.API.Tests.Support;
 using ERP.Application.Modules.Integration.UseCases;
@@ -19,26 +17,19 @@ namespace ERP.API.Tests.Integration;
 /// independiente.
 /// </summary>
 [Trait("Category", "PostgreSql")]
-public sealed class IntegrationCompanyBrandingJsonHttpTests : IClassFixture<CompanyIdentityUpdateFixture>
+public sealed class IntegrationCompanyBrandingJsonHttpTests : IClassFixture<CompanyIdentityUpdateFixture>, IAsyncLifetime
 {
     private readonly CompanyIdentityUpdateFixture _f;
 
     public IntegrationCompanyBrandingJsonHttpTests(CompanyIdentityUpdateFixture f) => _f = f;
 
-    private HttpClient IntegrationClient()
-    {
-        var client = _f.Client(global: true);
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
-            "Bearer",
-            TestJwtFactory.CreateSessionJwt(
-                Guid.Empty,
-                _f.GlobalAdminId,
-                role: "Admin",
-                extraClaims: [new Claim("integration_api", "true")]
-            )
-        );
-        return client;
-    }
+    // ZH-PLATFORM-F2 (D2): el usuario creador debe tener membresía activa en el tenant.
+    public Task InitializeAsync() => _f.EnsureIntegrationCreatorAsync();
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    // ZH-PLATFORM-F2: token técnico IntegrationBearer por HTTPS (ya no un token humano con claim).
+    private HttpClient IntegrationClient() => _f.IntegrationClient();
 
     // Se serializa el objeto tal cual: brandingJson omitido, nulo, vacío o con valor.
     private Dictionary<string, object?> Body(string taxId, bool includeBranding, string? branding = null)

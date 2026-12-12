@@ -8,8 +8,10 @@ using ERP.Domain.Modules.Company.Enums;
 using ERP.Infrastructure.Communications;
 using ERP.Infrastructure.Persistence.Repositories;
 using ERP.Infrastructure.Services;
+using ERP.Infrastructure.Tests.TestData;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ERP.Infrastructure.Tests.Accounting;
 
@@ -95,7 +97,7 @@ public sealed class CompanyPauseAutomaticProcessingPostgreSqlTests : IClassFixtu
         // Suspensión real (handler de Integración, sin modificar) en paralelo.
         await using var suspendDb = book.Db();
         var suspend = Task.Run(async () =>
-            await new SuspendIntegrationCompanyHandler(new CompanyRepository(suspendDb))
+            await new SuspendIntegrationCompanyHandler(new CompanyRepository(suspendDb), new WildcardIntegrationCaller(), NullLoggerFactory.Instance)
                 .Handle(new SuspendIntegrationCompanyCommand(book.CompanyId), CancellationToken.None));
 
         (await Task.WhenAny(suspend, Task.Delay(1500))).Should().NotBeSameAs(suspend,

@@ -66,6 +66,7 @@ ERP ZH tendrá un único código fuente, con dos modalidades de despliegue:
 - Auditar las modificaciones comerciales y operaciones técnicas; conservar trazabilidad del actor, ámbito y resultado sin exponer secretos.
 - No exigir credenciales de Platform en instalaciones independientes.
 - Reutilizar los mecanismos de seguridad existentes donde corresponda. El método concreto de emisión, renovación, revocación, rotación y alcance de tokens queda pendiente de F2.
+- **F2 (2026-12-12, IMPLEMENTADO, pendiente de auditoría y CI):** mecanismo concreto en [Seguridad § Identidad técnica de integración](../architecture/security.md#identidad-técnica-de-integración-zh-platform-f2--implementado-pendiente-de-auditoría-y-ci); contrato HTTP en [contracts.md](../architecture/contracts.md#integration-api--apiintegrationv1).
 
 ### F0-D04 — Vigencia, contingencia y continuidad
 

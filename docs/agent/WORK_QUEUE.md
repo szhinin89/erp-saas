@@ -180,5 +180,12 @@ todos sus requisitos obligatorios; el cierre funcional no acredita su cumplimien
   [Arquitectura](../architecture/architecture.md#catálogo-funcional-y-capacidades-zh-platform-f1). Pendiente:
   auditoría independiente, commit autorizado y CI. No activa restricciones comerciales (F3) ni acredita
   seguridad productiva del endpoint (F2). F1.1 (inventario y diseño) completado e incorporado.
-  F2–F6 sin diseño ni autorización. No reabre funcionalidades cerradas ni añade requisitos de producción del ERP.
+  F3–F6 sin diseño ni autorización. No reabre funcionalidades cerradas ni añade requisitos de producción del ERP.
+- ZH-PLATFORM-F2 — Seguridad de la integración (**IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI**; autorizado
+  por el propietario el 2026-12-12 con D1–D3; sin commit; [STATUS](../../STATUS.md)): identidad técnica
+  `IntegrationBearer`, emisión por credenciales de cliente, nueve scopes, ámbito tenant/empresa, reglas del
+  creador, solo HTTPS y auditoría por logs; reglas en
+  [Seguridad](../architecture/security.md#identidad-técnica-de-integración-zh-platform-f2--implementado-pendiente-de-auditoría-y-ci).
+  Pendiente: auditoría independiente, commit autorizado y CI. No implementa proyección comercial (F3),
+  aprovisionamiento ni auditoría persistente (F4) ni operaciones financieras (F5).
 - Otras ampliaciones futuras: [ROADMAP](../ROADMAP.md#ampliaciones-trasladadas-desde-la-cola-v1).

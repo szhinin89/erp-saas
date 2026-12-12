@@ -13,6 +13,7 @@ using FluentAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ERP.API.Tests.Integration;
@@ -81,10 +82,17 @@ public sealed class CompanyIdentityUpdateFixture : IAsyncLifetime
             GlobalAdminId = global.Id;
         }
 
+        // ZH-PLATFORM-F2: integración habilitada con un cliente técnico administrativo comodín (los
+        // tests humanos no la usan; los de integración la consumen con IntegrationClient()).
         App = _factory.WithWebHostBuilder(builder =>
-            builder.ConfigureTestServices(services =>
-                services.AddScoped<IRuntimePermissionAuthorizer, AllowAllPermissionAuthorizer>()
-            )
+            builder
+                .ConfigureAppConfiguration(
+                    (_, config) =>
+                        config.AddInMemoryCollection(IntegrationTestSecurity.WildcardAdminSettings())
+                )
+                .ConfigureTestServices(services =>
+                    services.AddScoped<IRuntimePermissionAuthorizer, AllowAllPermissionAuthorizer>()
+                )
         );
     }
 
@@ -145,6 +153,32 @@ public sealed class CompanyIdentityUpdateFixture : IAsyncLifetime
                 : TestJwtFactory.CreateSessionJwt(TenantId, UserId, role: "Admin")
         );
         return client;
+    }
+
+    /// <summary>
+    /// ZH-PLATFORM-F2 — cliente HTTPS con token técnico IntegrationBearer del cliente administrativo
+    /// comodín (los nueve scopes). Sin contexto humano: la integración no usa tenant ni empresa activos.
+    /// </summary>
+    public HttpClient IntegrationClient()
+    {
+        _factory.MutableTenant.TenantId = Guid.Empty;
+        _factory.MutableCompany.CompanyId = Guid.Empty;
+        _factory.MutableUser.UserId = Guid.Empty;
+        return IntegrationTestSecurity.HttpsClient(App, IntegrationTestSecurity.AdminToken());
+    }
+
+    private bool _integrationCreatorReady;
+
+    /// <summary>
+    /// ZH-PLATFORM-F2 (D2) — el creador de una empresa por integración debe tener una membresía activa
+    /// en el tenant: se garantiza una sola vez por fixture (empresa propia del usuario operativo).
+    /// </summary>
+    public async Task EnsureIntegrationCreatorAsync()
+    {
+        if (_integrationCreatorReady)
+            return;
+        await CreateCompanyAsync(TenantId);
+        _integrationCreatorReady = true;
     }
 
     /// <summary>

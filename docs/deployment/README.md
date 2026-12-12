@@ -100,6 +100,81 @@ producción; este repo no las aplica):
 - Proxies confiables configurados antes de habilitar cabeceras reenviadas; nunca un rango amplio.
 - `ALLOWED_HOSTS` restringido al dominio real.
 
+## Integración ZH Platform (ZH-PLATFORM-F2)
+
+Deshabilitada por defecto (`Integration:Enabled=false` en `appsettings.json`). Una instalación
+independiente no define nada: el ERP arranca y opera sin Platform. Contrato y reglas:
+[Seguridad § Identidad técnica de integración](../architecture/security.md#identidad-técnica-de-integración-zh-platform-f2--implementado-pendiente-de-auditoría-y-ci).
+
+Habilitar solo en el despliegue SaaS, con el mecanismo de secretos del despliegue (variables de
+entorno o secret store; nunca archivos versionados):
+
+1. Generar material en un equipo del operador: `dotnet ERP.API.dll integration-generate-credentials`
+   (no arranca el host ni usa la base). Entregar `clientSecret` a Platform por su canal de secretos;
+   al ERP solo va el verificador.
+2. Configurar (ejemplo con valores ficticios; `__` = `:`):
+
+```text
+Integration__Enabled=true
+Integration__SigningKey=<Base64 de 32 bytes, distinta de JWT__SECRETKEY>
+Integration__ProtectedTenantIds__0=<id del tenant propio de ZH; obligatorio>
+Integration__TokenRequestsPerIpPerMinute=10
+Integration__TokenRequestsPerClientPerWindow=10
+Integration__TokenFailuresPerClientAndIpPerWindow=5
+Integration__TokenClientWindowMinutes=10
+Integration__Clients__0__ClientId=zh-platform-admin
+Integration__Clients__0__ActorId=<Guid estable del actor técnico>
+Integration__Clients__0__Enabled=true
+Integration__Clients__0__CredentialVersion=1
+Integration__Clients__0__Kind=Administrative
+Integration__Clients__0__Scopes__0=integration.catalog.read
+Integration__Clients__0__Scopes__1=integration.tenants.create
+Integration__Clients__0__Scopes__2=integration.tenants.read
+Integration__Clients__0__Scopes__3=integration.tenants.activate
+Integration__Clients__0__Scopes__4=integration.tenants.suspend
+Integration__Clients__0__Scopes__5=integration.companies.create
+Integration__Clients__0__Scopes__6=integration.companies.read
+Integration__Clients__0__Scopes__7=integration.companies.activate
+Integration__Clients__0__Scopes__8=integration.companies.suspend
+Integration__Clients__0__TenantScope__0=*
+Integration__Clients__0__CompanyScope__0=*
+Integration__Clients__0__SecretHashes__0__Sha256=<verificador SHA-256 hex del secreto>
+```
+
+Condiciones de despliegue:
+
+- **HTTPS obligatorio**: `/api/integration` rechaza HTTP (403). Con TLS terminado en un proxy, el
+  proxy debe estar declarado en `ForwardedHeaders__KnownProxies__N`/`KnownNetworks__N`; sin él la
+  integración responde 403 aunque el proxy envíe `X-Forwarded-Proto=https`.
+- **Tenants protegidos obligatorios**: sin `Integration__ProtectedTenantIds__N` (tenant propio de ZH) la
+  integración no se habilita.
+- **Límites de emisión**: los intentos fallidos se cuentan por identidad técnica + IP
+  (`TokenFailuresPerClientAndIpPerWindow`) y las emisiones válidas por identidad
+  (`TokenRequestsPerClientPerWindow`), ambos en la ventana `TokenClientWindowMinutes`; credenciales
+  incorrectas desde otra IP no consumen la cuota de Platform. La IP es la que ve la API: detrás de un
+  proxy, solo es la del cliente si el proxy está declarado en `ForwardedHeaders`.
+- **Varias instancias de API**: los límites por identidad son distribuidos solo con Redis
+  (`Redis__Required=true`, ya obligatorio con varias instancias); el límite por IP es por instancia.
+- **Revocación y rotación** se aplican en cada instancia al cargar la configuración nueva: con
+  variables de entorno exige reiniciar **todas** las instancias de API (hasta entonces cada una aplica
+  la anterior). Rotar la clave de firma: la actual pasa a `Integration__PreviousSigningKey` con
+  `Integration__PreviousSigningKeyNotAfterUtc` (UTC, ≥ 10 min + 30 s después del cambio) y la nueva a
+  `Integration__SigningKey`; retirar la anterior al vencer.
+- **Configuración inválida** no impide el arranque: deshabilita la integración (o el cliente) y deja un
+  aviso `integration.config.invalid setting=<ajuste> problem=<motivo>` sin valores. Indicadores
+  (`true`/`false`), versiones y límites deben ser literales válidos; los instantes, UTC con zona
+  (`2026-12-12T15:00:00Z`). Una recarga de configuración que introduce un valor inválido revoca de
+  inmediato las credenciales afectadas (no conserva las anteriores). Verificar tras cada despliegue y
+  cada recarga el evento `integration.config.state enabled=True clients=<n> invalid_clients=0`.
+
+**Auditoría — almacenamiento, retención y consulta.** Los eventos `integration.*` (categoría
+`ERP.Integration.Security`, nivel Information/Warning, EventId 4300–4308) van a los sinks Serilog
+vigentes de la API: consola del contenedor y archivo diario `logs/erp-AAAAMMDD.txt` en el volumen de
+logs de la API, con `retainedFileCountLimit` 14 (≈14 días). Consulta: `.\scripts\app-stack.ps1 -Action Logs`
+o el archivo del volumen, filtrando `integration.` y `client_id=`/`correlation`. Una retención mayor o
+inmutable exige un agregador externo de logs (decisión de despliegue pendiente; F4 añadirá la
+auditoría persistente del aprovisionamiento).
+
 ## Configuración compartida y específica
 
 El anchor común de Compose comparte conexión ERP, `Hangfire__StorageConnectionString`,

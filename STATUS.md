@@ -1,3 +1,79 @@
+## ZH-PLATFORM-F2 — Seguridad de la integración ERP ↔ Platform — IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI (2026-12-12)
+
+**IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI.** Base `main` `a06fe2e01` (F1-CI-FIX; CI #1307 en
+ejecución al iniciar), sin commit. Diseño F2 y decisiones D1 (auditoría por logs estructurados + actor
+persistido; auditoría persistente en F4), D2 (reglas del usuario creador) y D3 (manifiesto CI y snapshot
+OpenAPI) aprobados por el propietario. Reglas y modelo:
+[Seguridad § Identidad técnica de integración](docs/architecture/security.md#identidad-técnica-de-integración-zh-platform-f2--implementado-pendiente-de-auditoría-y-ci);
+contrato HTTP: [Contratos](docs/architecture/contracts.md#integration-api--apiintegrationv1); despliegue:
+[Deployment](docs/deployment/README.md#integración-zh-platform-zh-platform-f2).
+
+- **Identidad técnica separada:** esquema JWT `IntegrationBearer` (clave exclusiva, emisor/audiencia
+  propios, 10 min, HS256 estricto) junto al esquema humano por defecto, sin cambios de autenticación
+  humana ni RBAC. Emisión única `POST /api/integration/v1/token` con credenciales de cliente (verificador
+  SHA-256, comparación en tiempo constante, 401 uniforme, límites por IP y por identidad técnica), sin
+  refresh tokens. Clientes por configuración, sin tablas ni migraciones; revocación por `Enabled`/
+  `CredentialVersion` revalidada en cada petición; rotación de secreto y de clave de firma con
+  transición acotada. El claim `integration_api` ya no concede acceso.
+- **Nueve operaciones, nueve scopes** (`IntegrationScopes`), cada una con `IntegrationApi` + su política
+  de scope; ámbito tenant/empresa (`IntegrationAccessScope`) contra la pertenencia real; fuera de ámbito
+  = 404; tenant global y tenants protegidos de ZH excluidos siempre; actor técnico en
+  `CreatedBy`/`UpdatedBy`. Alta de empresa (D2): rol solo `Admin`, tenant activo, creador activo, no
+  global y miembro activo del tenant; rechazo previo al aprovisionamiento, sin efectos.
+- **Separación administrativa/financiera:** `Kind` `Administrative`/`Financial`; la financiera solo puede
+  apuntar al tenant protegido de ZH y a empresas explícitas y no tiene scopes en F2 (F5).
+- **HTTPS y ERP autónomo:** HTTP rechazado (403) antes de autenticar o leer el cuerpo, sin redirección;
+  `X-Forwarded-Proto` solo de proxies declarados. Integración deshabilitada por defecto; configuración
+  ausente o inválida = integración cerrada sin impedir el arranque.
+- **Corrección incidental (F2, propia):** instantes `NotAfterUtc` leídos por el binder como hora local
+  se normalizan a UTC; sin zona se rechazan (ADR-034, guardrail `DateTimeCompanyClockGuardrailTests`).
+- **Evidencia local (Debug, PostgreSQL desechable):** nuevas — `IntegrationSecurityHttpTests` 27/27,
+  `IntegrationClientRegistryTests` + `IntegrationTokenServiceTests` 30/30,
+  `IntegrationCompanyCreationSecurityTests` + `IntegrationAccessScopeTests` (Application focal 67/67 con
+  `IntegrationBrandingJsonTests`, `IntegrationTaxIdValidationTests` y `MessageCatalog`). Regresión
+  directa: `IntegrationCompanyActivationHttpTests`, `IntegrationCompanyBrandingJsonHttpTests`,
+  `IntegrationCompanyTaxIdHttpTests`, `InternalCapabilitiesHttpTests` (catálogo F1 con identidad técnica),
+  `CompanyIdentityUpdateHttpTests`, `CompanyInitialAdministratorHttpTests` 53/53; Infrastructure
+  `IntegrationCompanyActivationIsActiveTests` + `CompanyPauseAutomaticProcessingPostgreSqlTests` 21/21;
+  `AppSettingsLoggingConfigurationTests` 1/1. Snapshot `companies-openapi.json` regenerado con
+  `ZH_UPDATE_SNAPSHOTS=1` (tag `Integration` y nuevo tag `IntegrationToken`) y `CompaniesApiSurfaceSnapshotTests`
+  + `StockApiSurfaceSnapshotTests` 6/6 sin actualización. OpenAPI (`ERP.API.Tests.Swagger`): primera ejecución 119/124 por la superficie nueva (inventario 566→567, 2xx con envelope 558→559, Integraciones 66→67; `IntegrationToken_Issue` en las listas cerradas de operaciones públicas con 401 de caso de uso y 403 HTTPS; prueba de 401 sin token por HTTPS); tras ajustarlas, 125/125 junto con F2 HTTP 27/27 y snapshot 3/3 (155/155).
+  `ERP.Architecture.Tests` 173/173; `architecture:check` PASS (0 nuevas); `check-architecture-guardrails.ps1`
+  y `check-identity-guardrails.ps1` OK; manifiesto `backend-test-groups.json` (`--verify-only`)
+  `api-03` y `infrastructure-08` PASS; `git diff --check` OK. Sin suites completas.
+- **Limitaciones y condiciones:** revocación/rotación por variables de entorno exige reiniciar todas las
+  instancias (no instantánea global); límite por IP por instancia, por identidad distribuido solo con
+  Redis; TLS en proxy exige declararlo en `ForwardedHeaders`; retención de auditoría = logs de la API
+  (14 archivos diarios); el creador debe ser miembro previo del tenant, por lo que la primera empresa de
+  un tenant nuevo por integración queda para F4.
+- **Corrección de auditoría (2026-12-12, sin commit):**
+  - **OBS-01:** verificado con el binder y la recarga reales. Con `IOptionsMonitor`, un indicador o
+    instante no convertible lanzaba dentro del callback de recarga antes de notificar (quedaban vigentes
+    las credenciales anteriores) y al arrancar impedía resolver el registro; un entero no convertible
+    descartaba el cliente en silencio. Ahora indicadores, versiones y límites se leen como texto y se
+    validan; los instantes siguen siendo `DateTime` UTC (ADR-034); el registro enlaza la sección en cada
+    recarga bajo control propio, siempre sustituye la instantánea y detecta los elementos que el binder
+    descarta. Inválido = integración o cliente cerrados, registrado sin valores.
+  - **OBS-02:** confirmado que contar antes de verificar permitía agotar la cuota de una identidad legítima
+    con credenciales incorrectas. Ahora: intentos fallidos por par identidad + IP (reserva previa y
+    devolución en éxito, patrón SEC-A01) y emisiones por identidad contadas solo tras credenciales válidas;
+    respuestas no enumerables y sin secretos en logs.
+  - **OBS-03:** `ProtectedTenantIds` obligatorio para habilitar la integración (también con listas
+    explícitas); una lista administrativa que nombra un protegido o permite y excluye el mismo tenant
+    invalida el cliente; una empresa de ZH nombrada en `CompanyScope` se rechaza por su tenant real.
+    Separación financiera sin cambios.
+  - **Evidencia:** `IntegrationClientRegistryTests` + `IntegrationTokenServiceTests` 50/50 (incluye binder y
+    recarga reales); `IntegrationSecurityHttpTests` 34/34 (nuevas configuraciones inválidas y casos de
+    protección); regresión de las clases de integración migradas y del catálogo F1 28/28;
+    `ERP.Architecture.Tests` 173/173; `architecture:check` PASS, guardrails de arquitectura e identidad OK,
+    `git diff --check` OK. Sin cambios del contrato HTTP (el controlador de emisión solo pasa la IP de
+    transporte): OpenAPI y snapshots no se repiten.
+  - **CI #1307** (sobre F1-CI-FIX): API-01–04 PASS (snapshot F1 validado por API-02); Infrastructure-01
+    CANCELLED (457 PASS antes de la cancelación), CI Gate FAIL por cancelación; sin relanzar por instrucción
+    del propietario.
+- **Pendiente:** auditoría independiente, commit autorizado y CI. F3–F6 sin autorización. V1 **75/75**,
+  núcleo **43/43**, producción **NO-GO**, sin cambios.
+
 ## ZH-PLATFORM-F1 — Catálogo funcional oficial del ERP — IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI (2026-12-11)
 
 **IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI.** Base `main` `ed4eaea89` (CI #1305 SUCCESS); commit local

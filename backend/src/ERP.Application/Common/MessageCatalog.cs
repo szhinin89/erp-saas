@@ -152,6 +152,18 @@ public static class MessageCatalog
             "Login throttle store unavailable; credentials not verified.",
             ApiErrorCategory.Infrastructure
         ),
+        [ApiResponseCodes.Integration.InvalidClient] = new(
+            ApiSeverity.Error,
+            "Credenciales de integración no válidas.",
+            "Integration client authentication failed.",
+            ApiErrorCategory.Authentication
+        ),
+        [ApiResponseCodes.Integration.HttpsRequired] = new(
+            ApiSeverity.Error,
+            "La integración solo acepta conexiones HTTPS.",
+            "Integration endpoints reject non-HTTPS requests.",
+            ApiErrorCategory.Authorization
+        ),
         [ApiResponseCodes.Access.PermissionsInvalidationUnavailable] = new(
             ApiSeverity.Error,
             "No se pudo garantizar la actualización de permisos. No se aplicó ningún cambio; reintente en unos segundos.",

@@ -83,6 +83,122 @@ Una empresa no consulta, modifica, usa ni afecta datos operativos de otra, aunqu
 
 ---
 
+## Identidad técnica de integración (ZH-PLATFORM-F2 — IMPLEMENTADO, PENDIENTE DE AUDITORÍA Y CI)
+
+Autenticación entre aplicaciones para `/api/integration/v1/*` ([F0-D03](../future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md#f0-d03--seguridad-de-integración)).
+Separada de la autenticación humana: no usa usuarios, sesiones, `AdminGlobalCore` ni RBAC `perm:*`, y
+no los modifica. Contrato HTTP: [contracts.md § Integration API](contracts.md#integration-api--apiintegrationv1).
+
+**Esquema `IntegrationBearer`** (`ERP.API/Integration/IntegrationAuthentication.cs`), JWT HS256 con la
+biblioteca existente:
+
+| Elemento | Valor |
+|---|---|
+| Clave | `Integration:SigningKey` (Base64, ≥ 32 bytes), exclusiva; si coincide con `Jwt:SecretKey` la integración se deshabilita |
+| Emisor / audiencia | `zh-erp-integration` / `zh-erp-integration-api` (distintos de los humanos) |
+| Vigencia | 10 minutos fijos; tolerancia de reloj 30 s; firma, algoritmo (`HS256` únicamente), emisor, audiencia y expiración obligatorios |
+| Claims | `sub` = actor técnico (Guid), `client_id`, `cver` (versión de credencial), un `scp` por scope, `jti`, `iat`/`nbf`/`exp`; sin `tenant_id` ni rol |
+
+- El esquema por defecto sigue siendo el humano. Un token técnico responde 401 en la API funcional
+  ordinaria y en Admin Core; un token humano responde 401 en la integración, aunque traiga claims de
+  integración (`integration_api`, `client_id`, `scp`). El claim `integration_api` ya no concede nada.
+- **Revalidación por petición** (`OnTokenValidated` → `IntegrationClientRegistry.Check`): el cliente
+  debe existir, estar habilitado y conservar la misma `cver` y el mismo actor. El scope efectivo es el
+  del token **y** de la configuración vigente.
+- **Emisión** (`POST /api/integration/v1/token`, `IntegrationTokenService`): credenciales de cliente
+  (`clientId` + `clientSecret`); sin refresh tokens. El ERP solo guarda el verificador SHA-256 del
+  secreto (secretos de 256 bits generados con CSPRNG, comparación en tiempo constante; un cliente
+  desconocido recorre la misma comparación). Todo rechazo (cliente desconocido o deshabilitado, secreto
+  incorrecto, integración deshabilitada) responde el mismo 401 `INTEGRATION_INVALID_CLIENT`. Límites
+  (429 `RATE_LIMITED`; ventana atómica distribuida existente, Redis entre instancias, con el patrón
+  reserva/devolución de SEC-A01):
+  - por IP (`integration-token-ip`, por instancia);
+  - **intentos fallidos por par identidad técnica + IP** (`TokenFailuresPerClientAndIpPerWindow`, 5):
+    se reserva antes de verificar y se devuelve si las credenciales son válidas; cuenta igual exista o
+    no el cliente. Agotado, ese par recibe 429 incluso con el secreto correcto; otras IP de la misma
+    identidad no se ven afectadas, de modo que un tercero sin el secreto no bloquea a la identidad
+    legítima;
+  - **emisiones por identidad técnica** (`TokenRequestsPerClientPerWindow`, 10): solo cuentan tras
+    credenciales válidas.
+- **Clientes por configuración** (sin tablas): `Integration:Clients:n` con `ClientId`, `ActorId`,
+  `Enabled` (false por defecto), `CredentialVersion` (≥ 1), `Kind`, `Scopes`, `TenantScope`,
+  `ExcludedTenantIds`, `CompanyScope` y `SecretHashes:m` (`Sha256`, `NotAfterUtc` opcional). Generación
+  de material: `dotnet ERP.API.dll integration-generate-credentials` (no arranca el host ni usa la base;
+  imprime secreto, verificador y una clave de firma una sola vez).
+- **Fail-closed sin impedir el arranque**: sección ausente, `Enabled` distinto de `true`/`false` o
+  `false`, clave ausente, corta, no Base64 o igual a la humana, clave anterior sin límite, límite no
+  entero positivo, instante no convertible o sin zona, `ProtectedTenantIds` ausente o inválido →
+  integración deshabilitada. Un cliente inválido (formato de `ClientId`, actor, `Enabled` o
+  `CredentialVersion` no convertibles, `Kind` no exacto, scope no admitido para su `Kind`, ámbito
+  inválido o contradictorio, verificador inválido o ausente, `ClientId`/actor duplicados) se descarta sin
+  afectar a los demás. Se registra el ajuste y el problema, nunca su valor.
+- **Recarga** (`IntegrationClientRegistry`): enlaza la sección `Integration` de nuevo en cada recarga de
+  la configuración, bajo su propio control de errores, y **siempre** sustituye la instantánea: una
+  configuración que pasa a ser inválida revoca de inmediato las credenciales anteriores y una válida las
+  restablece. No usa `IOptionsMonitor`: con él, un valor no convertible lanza dentro del callback de
+  recarga antes de notificar (quedarían vigentes las credenciales anteriores) y, dentro de una lista, el
+  binder descarta en silencio el elemento; el registro detecta ese descarte y lo registra.
+
+**Rotación y revocación** (efectivas en cada instancia cuando esa instancia carga la configuración
+nueva: recarga en caliente de archivos de configuración o reinicio si llega por variables de entorno;
+hasta entonces esa instancia aplica la anterior. No es una revocación instantánea global):
+
+| Acción | Cómo | Efecto |
+|---|---|---|
+| Revocar un cliente | `Enabled=false` o incrementar `CredentialVersion` | Tokens ya emitidos rechazados en la siguiente petición (401); no se emiten nuevos con la versión anterior |
+| Retirar un scope | Quitarlo de `Scopes` | 403 inmediato aunque el token lo incluya |
+| Rotar el secreto | Añadir un verificador nuevo, cambiar el secreto en Platform, retirar el anterior (o fijar su `NotAfterUtc`) | Transición sin corte |
+| Rotar la clave de firma | Clave actual → `PreviousSigningKey` con `PreviousSigningKeyNotAfterUtc` obligatorio (≥ 10 min + tolerancia); clave nueva en `SigningKey` | La anterior solo valida hasta su límite; solo la vigente firma |
+| Cerrar toda la integración | `Integration:Enabled=false` | Todo 401 |
+
+**Scopes**: uno por operación (`IntegrationScopes`): `integration.catalog.read`, `integration.tenants.{create,read,activate,suspend}`,
+`integration.companies.{create,read,activate,suspend}`. Cada acción declara la política general
+`IntegrationApi` (identidad técnica vigente, nunca suficiente por sí sola) y la de su scope
+(`integration-scope:<scope>`); leer no autoriza escribir y crear no autoriza activar ni suspender.
+Familia financiera `integration.finance.*` reservada para F5: sin scopes vigentes.
+
+**Ámbito tenant/empresa** (`IntegrationAccessScope`, comprobado en los handlers con el tenant real del
+recurso leído de la base de datos, nunca con datos de la petición):
+
+- `TenantScope` `["*"]` o lista de ids; `CompanyScope` `["*"]` o lista de ids. El tenant global
+  (`Guid.Empty`), `Integration:ProtectedTenantIds` (tenants propios de ZH) y `ExcludedTenantIds` nunca
+  entran en el ámbito, ni con comodín. Sin `ProtectedTenantIds` la integración no se habilita (ni con
+  listas explícitas). Una identidad administrativa no puede listar un tenant protegido ni permitir y
+  excluir a la vez el mismo tenant (cliente inválido). Una empresa listada se evalúa siempre por su
+  tenant real: nombrar la empresa de ZH en `CompanyScope` no concede acceso.
+- Crear tenants exige comodín de tenants (403 en otro caso). Crear empresas exige el tenant en ámbito
+  y comodín de empresas. Fuera de ámbito responde 404, igual que inexistente (sin enumeración).
+- **Alta de empresa (D2)**: tenant activo; `creatorRole` exactamente `Admin`; creador existente,
+  activo, sin `GlobalUserRole` activo (AdminGlobalCore) y con membresía activa en una empresa del mismo
+  tenant. Todo rechazo ocurre antes de aprovisionar (422 uniforme, sin revelar la causa) y no deja
+  efectos. El aprovisionamiento (`CompanyProvisioningService`) no cambia; la invitación del
+  administrador y el alta de la primera empresa de un tenant nuevo pertenecen a F4.
+- **Separación administrativa/financiera**: `Kind` `Administrative` solo admite scopes
+  administrativos; `Financial` solo financieros (ninguno en F2), con un único tenant que debe ser
+  protegido (ZH) y lista explícita de empresas (la emisora), sin comodines. En F2 una identidad
+  financiera no tiene acceso a ninguna operación.
+
+**Transporte**: `IntegrationTransportGuardMiddleware` rechaza HTTP en `/api/integration` con 403
+`INTEGRATION_HTTPS_REQUIRED` antes de autenticar, leer el cuerpo o redirigir. `IsHttps` solo refleja
+`X-Forwarded-Proto` de proxies declarados en `ForwardedHeaders` (sin proxy declarado se ignora). El
+comportamiento HTTPS de las rutas humanas no cambia.
+
+**Auditoría (D1)**: logs estructurados de la categoría `ERP.Integration.Security` (EventId 4300–4308):
+token emitido/denegado, autenticación rechazada, scope denegado, operación rechazada (fuera de ámbito,
+inexistente, creador o tenant inválido) y completada, configuración inválida y transporte rechazado,
+con `client_id`, actor técnico, operación, tenant, empresa, resultado/motivo cerrado, instante UTC y la
+correlación del `LogContext`. Nunca secretos, verificadores, claves ni tokens. El actor técnico se
+persiste en `Tenant.CreatedBy/UpdatedBy` y `Company.UpdatedBy` (activar/suspender); `Company.CreatedBy`
+sigue siendo el usuario creador. Sin tabla nueva: la auditoría persistente del aprovisionamiento es F4.
+Almacenamiento y consulta: [despliegue](../deployment/README.md#integración-zh-platform-zh-platform-f2).
+
+**ERP autónomo**: sin la sección `Integration` el ERP arranca y opera igual; no hay llamadas salientes
+a Platform ni servicios nuevos. Pruebas: `IntegrationSecurityHttpTests` (PostgreSQL),
+`IntegrationClientRegistryTests`, `IntegrationTokenServiceTests`, `IntegrationCompanyCreationSecurityTests`,
+`IntegrationAccessScopeTests`.
+
+---
+
 ## Refresh rotation
 
 - Rotación atómica en PostgreSQL: `RefreshTokenRepository.TryRotateAsync` bloquea la fila del

@@ -1,6 +1,4 @@
 using System.Net;
-using System.Net.Http.Headers;
-using System.Security.Claims;
 using System.Text.Json;
 using ERP.API.Tests.Support;
 using ERP.Infrastructure.Persistence;
@@ -21,20 +19,8 @@ public sealed class IntegrationCompanyActivationHttpTests : IClassFixture<Compan
 
     public IntegrationCompanyActivationHttpTests(CompanyIdentityUpdateFixture f) => _f = f;
 
-    private HttpClient IntegrationClient()
-    {
-        var client = _f.Client(global: true);
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
-            "Bearer",
-            TestJwtFactory.CreateSessionJwt(
-                Guid.Empty,
-                _f.GlobalAdminId,
-                role: "Admin",
-                extraClaims: [new Claim("integration_api", "true")]
-            )
-        );
-        return client;
-    }
+    // ZH-PLATFORM-F2: token técnico IntegrationBearer por HTTPS (ya no un token humano con claim).
+    private HttpClient IntegrationClient() => _f.IntegrationClient();
 
     private async Task SetIsActiveAsync(Guid companyId, bool value)
     {

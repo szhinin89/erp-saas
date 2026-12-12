@@ -30,8 +30,15 @@ public sealed partial class OpenApiContractTests
         "Auth_Login",
         "Auth_Reauthenticate",
         "Auth_Refresh",
+        "IntegrationToken_Issue",
         "Setup_CreateInitialAdmin",
     ];
+
+    /// <summary>
+    /// ZH-PLATFORM-F2 — operaciones públicas que declaran 403 sin exigir política: la emisión de tokens técnicos
+    /// rechaza HTTP con <c>INTEGRATION_HTTPS_REQUIRED</c> (envelope) antes de leer credenciales.
+    /// </summary>
+    private static readonly string[] PublicOperationsThatReturn403 = ["IntegrationToken_Issue"];
 
     private static bool IsPublic(JsonObject op) =>
         op["security"]!.AsArray().All(r => r!.AsObject().Count == 0);
@@ -59,7 +66,9 @@ public sealed partial class OpenApiContractTests
                 .GetValue<string>()
                 .Should()
                 .EndWith("/ApiResponseOfObject", id);
-            op["responses"]!["401"]!["description"]!.GetValue<string>().Should().Contain("`UNAUTHORIZED`", id);
+            // ZH-PLATFORM-F2: la emisión de tokens técnicos responde su propio código uniforme.
+            var expectedCode = id == "IntegrationToken_Issue" ? "`INTEGRATION_INVALID_CLIENT`" : "`UNAUTHORIZED`";
+            op["responses"]!["401"]!["description"]!.GetValue<string>().Should().Contain(expectedCode, id);
         }
     }
 

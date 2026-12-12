@@ -135,6 +135,7 @@ Política `per-tenant` (`Program.cs`). `login` y `global-login`: límites de int
 
 - `EnterpriseDiagnosticMiddleware`: tenant, company, user, correlation
 - `ForbiddenAccessLoggingMiddleware`: audit 401/403
+- Integración técnica (ZH-PLATFORM-F2): esquema `IntegrationBearer` separado del humano y eventos `ERP.Integration.Security` — contrato en [Seguridad § Identidad técnica de integración](architecture/security.md#identidad-técnica-de-integración-zh-platform-f2--implementado-pendiente-de-auditoría-y-ci).
 
 ---
 

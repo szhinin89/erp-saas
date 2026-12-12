@@ -7,8 +7,10 @@ using ERP.Domain.Modules.Company.Entities;
 using ERP.Domain.Modules.Company.Enums;
 using ERP.Infrastructure.Persistence.Repositories;
 using ERP.Infrastructure.Services;
+using ERP.Infrastructure.Tests.TestData;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
 namespace ERP.Infrastructure.Tests.Accounting;
@@ -27,14 +29,14 @@ public sealed class IntegrationCompanyActivationIsActiveTests : IClassFixture<Ac
     private static async Task<IntegrationCompanyStatusDto> SuspendAsync(ManualBook book)
     {
         await using var db = book.Db();
-        return (await new SuspendIntegrationCompanyHandler(new CompanyRepository(db))
+        return (await new SuspendIntegrationCompanyHandler(new CompanyRepository(db), new WildcardIntegrationCaller(), NullLoggerFactory.Instance)
             .Handle(new SuspendIntegrationCompanyCommand(book.CompanyId), Ct)).Value!;
     }
 
     private static async Task<IntegrationCompanyStatusDto> ActivateAsync(ManualBook book)
     {
         await using var db = book.Db();
-        return (await new ActivateIntegrationCompanyHandler(new CompanyRepository(db))
+        return (await new ActivateIntegrationCompanyHandler(new CompanyRepository(db), new WildcardIntegrationCaller(), NullLoggerFactory.Instance)
             .Handle(new ActivateIntegrationCompanyCommand(book.CompanyId), Ct)).Value!;
     }
 

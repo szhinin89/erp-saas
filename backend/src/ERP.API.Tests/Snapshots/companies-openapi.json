@@ -1462,8 +1462,12 @@
       "name": "SystemProviderSettings"
     },
     {
-      "description": "API de integraci\u00F3n para sistemas externos (aprovisionamiento de tenants y empresas y cat\u00E1logo\r\nfuncional de solo lectura). Ruta propia\r\n\u0060/api/integration/v1\u0060, fuera del patr\u00F3n \u0060/api/v1\u0060, protegida por la pol\u00EDtica\r\n\u0060IntegrationApi\u0060 (JWT con el claim \u0060integration_api=true\u0060). Todas las respuestas usan el\r\nenvelope est\u00E1ndar \u0060ApiResponse\u003CT\u003E\u0060; el detalle de error viaja en \u0060data.errors\u0060.",
+      "description": "API de integraci\u00F3n para sistemas externos (aprovisionamiento de tenants y empresas y cat\u00E1logo\r\nfuncional de solo lectura). Ruta propia \u0060/api/integration/v1\u0060, fuera del patr\u00F3n \u0060/api/v1\u0060,\r\nsolo HTTPS y solo con token t\u00E9cnico \u0060IntegrationBearer\u0060 (ZH-PLATFORM-F2): la pol\u00EDtica\r\n\u0060IntegrationApi\u0060 exige una identidad t\u00E9cnica vigente y cada acci\u00F3n exige adem\u00E1s su scope\r\nespec\u00EDfico. El \u00E1mbito de tenants y empresas del cliente se comprueba contra la pertenencia real del\r\nrecurso; un recurso fuera de \u00E1mbito responde 404, igual que uno inexistente. Todas las respuestas\r\nusan el envelope est\u00E1ndar \u0060ApiResponse\u003CT\u003E\u0060; el detalle de error viaja en\r\n\u0060data.errors\u0060.",
       "name": "Integration"
+    },
+    {
+      "description": "ZH-PLATFORM-F2 \u2014 \u00FAnico endpoint de emisi\u00F3n de tokens t\u00E9cnicos \u0060IntegrationBearer\u0060. Credenciales\r\nde cliente (\u0060clientId\u0060 \u002B \u0060clientSecret\u0060) registradas por el operador del despliegue; no\r\nacepta sesiones humanas ni emite refresh tokens. Solo HTTPS.",
+      "name": "IntegrationToken"
     },
     {
       "description": "Carga inicial: importaci\u00F3n por lotes de Clientes, Proveedores, \u00CDtems, Inventario inicial, CxC inicial y\r\nCxP inicial desde Excel (.xlsx), fecha de apertura de saldos y asiento contable de apertura.",

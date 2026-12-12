@@ -238,17 +238,28 @@ Single centralized HTTP client: `frontend/src/modules/lib/api.ts`.
 
 ## Integration API — `api/integration/v1`
 
-| Method | Route | Auth | Request | Response |
-|--------|-------|------|---------|----------|
-| POST | `/api/integration/v1/tenants` | IntegrationApi policy | `IntegrationTenantCreateRequest` | — |
-| GET | `/api/integration/v1/tenants/{id}/status` | IntegrationApi policy | — | — |
-| PUT | `/api/integration/v1/tenants/{id}/activate` | IntegrationApi policy | — | — |
-| PUT | `/api/integration/v1/tenants/{id}/suspend` | IntegrationApi policy | — | — |
-| POST | `/api/integration/v1/companies` | IntegrationApi policy | `IntegrationCompanyCreateRequest` | — |
-| GET | `/api/integration/v1/companies/{id}/status` | IntegrationApi policy | — | — |
-| PUT | `/api/integration/v1/companies/{id}/activate` | IntegrationApi policy | — | — |
-| PUT | `/api/integration/v1/companies/{id}/suspend` | IntegrationApi policy | — | — |
-| GET | `/api/integration/v1/catalog` | IntegrationApi policy | — | `ApiResponse<IntegrationCatalogDto>` |
+Solo HTTPS y solo token técnico `IntegrationBearer` (ZH-PLATFORM-F2, [Seguridad § Identidad técnica de integración](security.md#identidad-técnica-de-integración-zh-platform-f2--implementado-pendiente-de-auditoría-y-ci)).
+Cada operación exige la política `IntegrationApi` **y** su scope; el ámbito tenant/empresa se valida
+contra la pertenencia real del recurso.
+
+| Method | Route | Scope | Request | Response | Errores específicos |
+|--------|-------|-------|---------|----------|---------------------|
+| POST | `/api/integration/v1/token` | — (anónimo, credenciales de cliente) | `IntegrationTokenRequest` (`clientId`, `clientSecret`) | `ApiResponse<IntegrationTokenDto>` (`accessToken`, `tokenType`=`Bearer`, `expiresIn`=600, `expiresAtUtc`, `scopes`); `Cache-Control: no-store` | 401 `INTEGRATION_INVALID_CLIENT` (cualquier credencial rechazada), 429 `RATE_LIMITED` (IP o identidad técnica) |
+| GET | `/api/integration/v1/catalog` | `integration.catalog.read` | — | `ApiResponse<IntegrationCatalogDto>` | — |
+| POST | `/api/integration/v1/tenants` | `integration.tenants.create` | `IntegrationTenantCreateRequest` | `ApiResponse<IntegrationTenantStatusDto>` (201) | 403 si el ámbito de tenants no es comodín; 409; 422 |
+| GET | `/api/integration/v1/tenants/{id}/status` | `integration.tenants.read` | — | `ApiResponse<IntegrationTenantStatusDto>` | 404 inexistente o fuera de ámbito |
+| PUT | `/api/integration/v1/tenants/{id}/activate` | `integration.tenants.activate` | — | `ApiResponse<IntegrationTenantStatusDto>` | 404 inexistente o fuera de ámbito |
+| PUT | `/api/integration/v1/tenants/{id}/suspend` | `integration.tenants.suspend` | — | `ApiResponse<IntegrationTenantStatusDto>` | 404 inexistente o fuera de ámbito |
+| POST | `/api/integration/v1/companies` | `integration.companies.create` | `IntegrationCompanyCreateRequest` | `ApiResponse<IntegrationCompanyStatusDto>` (201) | 404 tenant inexistente o fuera de ámbito; 409; 422 (RUC, `brandingJson`, `creatorRole`≠`Admin`, tenant inactivo, creador no válido para el tenant) |
+| GET | `/api/integration/v1/companies/{id}/status` | `integration.companies.read` | — | `ApiResponse<IntegrationCompanyStatusDto>` | 404 inexistente o fuera de ámbito |
+| PUT | `/api/integration/v1/companies/{id}/activate` | `integration.companies.activate` | — | `ApiResponse<IntegrationCompanyStatusDto>` | 404 inexistente o fuera de ámbito |
+| PUT | `/api/integration/v1/companies/{id}/suspend` | `integration.companies.suspend` | — | `ApiResponse<IntegrationCompanyStatusDto>` | 404 inexistente o fuera de ámbito |
+
+Comunes a todas: 403 `INTEGRATION_HTTPS_REQUIRED` sin HTTPS (antes de leer credenciales, sin
+redirección); 401 sin token técnico válido (ausente, humano, firma/emisor/audiencia/algoritmo
+incorrectos, vencido, cliente deshabilitado o `cver` revocada); 403 sin el scope de la operación.
+Las operaciones de creación, activación y suspensión registran el actor técnico (`sub`) en
+`CreatedBy`/`UpdatedBy` del tenant y en `UpdatedBy` de la empresa.
 
 ### Catálogo funcional — `GET /api/integration/v1/catalog` (ZH-PLATFORM-F1)
 
@@ -288,9 +299,8 @@ capacidad declarada ya es candidata por los permisos de la operación.
 
 Ninguna de estas relaciones es una regla de autorización (ni ANY/ALL): el acceso depende solo de los
 permisos RBAC y del contexto; el cumplimiento comercial pertenece a F3.
-Respuestas: 200; 401 sin autenticación; 403 sin el claim `integration_api=true`. La política
-`IntegrationApi` es la existente; las identidades técnicas, credenciales y alcances por operación
-son F2: el endpoint no está autorizado para exposición productiva hasta cumplirlos.
+Respuestas: 200; 401 sin token técnico válido; 403 sin el scope `integration.catalog.read` o sin
+HTTPS (ZH-PLATFORM-F2).
 
 ---
 

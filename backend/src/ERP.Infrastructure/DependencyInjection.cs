@@ -140,6 +140,14 @@ public static class DependencyInjection
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<RefreshTokenRateLimiter>();
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+        // ZH-PLATFORM-F2 — identidades técnicas de integración: registro validado desde la
+        // configuración del despliegue (sin tablas; enlaza la sección «Integration» en cada recarga) y
+        // emisión de tokens IntegrationBearer.
+        services.AddSingleton<ERP.Infrastructure.Integration.IntegrationClientRegistry>();
+        services.AddScoped<
+            ERP.Application.Modules.Integration.Security.IIntegrationTokenService,
+            ERP.Infrastructure.Integration.IntegrationTokenService
+        >();
         services.AddScoped<
             ERP.Application.Common.Interfaces.IUserAccessRevocationService,
             ERP.Infrastructure.Services.UserAccessRevocationService

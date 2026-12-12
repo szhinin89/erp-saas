@@ -66,6 +66,16 @@ public static class ApiResponseCodes
     }
 
     /// <summary>
+    /// ZH-PLATFORM-F2 — frontera de integración: credenciales técnicas rechazadas (siempre el mismo
+    /// código, sin revelar la causa) y transporte sin HTTPS rechazado antes de leer credenciales.
+    /// </summary>
+    public static class Integration
+    {
+        public const string InvalidClient = "INTEGRATION_INVALID_CLIENT";
+        public const string HttpsRequired = "INTEGRATION_HTTPS_REQUIRED";
+    }
+
+    /// <summary>
     /// SEC-06 — invalidación de la caché de permisos efectivos (fail-closed). Estables: el cliente
     /// distingue "no se aplicó nada" de "se guardó con propagación en modo protegido".
     /// </summary>

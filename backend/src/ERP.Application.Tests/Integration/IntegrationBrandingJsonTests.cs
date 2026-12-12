@@ -86,20 +86,13 @@ public sealed class IntegrationBrandingJsonTests
     [InlineData("{\"logo\":\"x.png\"}")]
     public async Task El_handler_nunca_entrega_branding_al_parametro_website(string? branding)
     {
-        var provisioning = new Mock<ICompanyProvisioningService>();
-        provisioning
-            .Setup(p => p.CreateManagedCompanyAsync(
-                It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
-                It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(),
-                It.IsAny<string?>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
-                It.IsAny<string?>(), It.IsAny<CancellationToken>(), It.IsAny<InitialCompanyAdministrator?>()))
-            .ReturnsAsync(Company.CreateManaged(Guid.NewGuid(), ValidRuc, "ACME", createdBy: Guid.NewGuid()));
+        // ZH-PLATFORM-F2: entorno válido (ámbito, tenant activo y creador miembro del tenant).
+        var h = new IntegrationCompanyHandlerHarness();
 
-        var result = await new CreateIntegrationCompanyHandler(provisioning.Object)
-            .Handle(Command(branding), CancellationToken.None);
+        var result = await h.SendAsync(h.Command(branding: branding));
 
         result.IsSuccess.Should().BeTrue();
-        var args = provisioning.Invocations.Single().Arguments;
+        var args = h.Provisioning.Invocations.Single().Arguments;
         args[WebsiteArgumentIndex].Should().BeNull("el branding no se persiste en Company.Website");
         args.OfType<string>().Should().NotContain(a => a == branding && !string.IsNullOrEmpty(branding));
     }

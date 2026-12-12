@@ -1,6 +1,6 @@
-using System.Security.Claims;
 using ERP.API.Contracts;
 using ERP.API.Extensions;
+using ERP.API.Integration;
 using ERP.Application.Modules.Integration;
 using ERP.Application.Modules.Integration.Catalog;
 using ERP.Application.Modules.Integration.UseCases;
@@ -12,14 +12,17 @@ namespace ERP.API.Controllers.Integration;
 
 /// <summary>
 /// API de integración para sistemas externos (aprovisionamiento de tenants y empresas y catálogo
-/// funcional de solo lectura). Ruta propia
-/// <c>/api/integration/v1</c>, fuera del patrón <c>/api/v1</c>, protegida por la política
-/// <c>IntegrationApi</c> (JWT con el claim <c>integration_api=true</c>). Todas las respuestas usan el
-/// envelope estándar <c>ApiResponse&lt;T&gt;</c>; el detalle de error viaja en <c>data.errors</c>.
+/// funcional de solo lectura). Ruta propia <c>/api/integration/v1</c>, fuera del patrón <c>/api/v1</c>,
+/// solo HTTPS y solo con token técnico <c>IntegrationBearer</c> (ZH-PLATFORM-F2): la política
+/// <c>IntegrationApi</c> exige una identidad técnica vigente y cada acción exige además su scope
+/// específico. El ámbito de tenants y empresas del cliente se comprueba contra la pertenencia real del
+/// recurso; un recurso fuera de ámbito responde 404, igual que uno inexistente. Todas las respuestas
+/// usan el envelope estándar <c>ApiResponse&lt;T&gt;</c>; el detalle de error viaja en
+/// <c>data.errors</c>.
 /// </summary>
 [ApiController]
 [Route("api/integration/v1")]
-[Authorize(Policy = "IntegrationApi")]
+[Authorize(Policy = IntegrationPolicies.Api)]
 [Produces("application/json")]
 public sealed class IntegrationController : ControllerBase
 {
@@ -39,8 +42,9 @@ public sealed class IntegrationController : ControllerBase
     /// <param name="cancellationToken">Token de cancelación.</param>
     /// <response code="200">Catálogo vigente.</response>
     /// <response code="401">Sin autenticación.</response>
-    /// <response code="403">Token sin el claim <c>integration_api=true</c>.</response>
+    /// <response code="403">Token técnico sin el scope <c>integration.catalog.read</c>.</response>
     [HttpGet("catalog")]
+    [Authorize(Policy = IntegrationPolicies.CatalogRead)]
     [ProducesResponseType(typeof(ApiResponse<IntegrationCatalogDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -53,16 +57,18 @@ public sealed class IntegrationController : ControllerBase
     /// <summary>Crea un tenant (cliente) activo a partir de nombre y slug.</summary>
     /// <remarks>
     /// El slug se normaliza (trim y minúsculas) para comprobar unicidad global; el tenant nace activo.
-    /// El actor de auditoría es el usuario del token (<c>NameIdentifier</c>, <c>sub</c> o
-    /// <c>user_id</c>); si el token no lo trae se registra <c>Guid.Empty</c>. La operación no es
+    /// El actor de auditoría (<c>CreatedBy</c>) es el actor técnico del cliente. Solo un cliente con
+    /// ámbito de tenants comodín puede crear tenants (403 en otro caso). La operación no es
     /// idempotente: repetir el mismo slug devuelve 409.
     /// </remarks>
     /// <param name="request">Nombre y slug obligatorios; idioma preferido opcional (por defecto <c>es</c>).</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
     /// <response code="201">Tenant creado.</response>
+    /// <response code="403">Scope <c>integration.tenants.create</c> ausente o ámbito de tenants restringido.</response>
     /// <response code="409">Ya existe un tenant con ese slug.</response>
     /// <response code="422">Nombre o slug vacíos.</response>
     [HttpPost("tenants")]
+    [Authorize(Policy = IntegrationPolicies.TenantsCreate)]
     [ProducesResponseType(typeof(ApiResponse<IntegrationTenantStatusDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
@@ -72,7 +78,7 @@ public sealed class IntegrationController : ControllerBase
     )
     {
         var result = await _mediator.Send(
-            new CreateIntegrationTenantCommand(request, ResolveActorId()),
+            new CreateIntegrationTenantCommand(request),
             cancellationToken
         );
         return this.ToCreatedOrBadRequest(result);
@@ -82,8 +88,9 @@ public sealed class IntegrationController : ControllerBase
     /// <param name="id">Identificador del tenant.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
     /// <response code="200">Estado del tenant.</response>
-    /// <response code="404">El tenant no existe.</response>
+    /// <response code="404">El tenant no existe o está fuera del ámbito del cliente técnico.</response>
     [HttpGet("tenants/{id:guid}/status")]
+    [Authorize(Policy = IntegrationPolicies.TenantsRead)]
     [ProducesResponseType(typeof(ApiResponse<IntegrationTenantStatusDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetTenantStatus(Guid id, CancellationToken cancellationToken)
@@ -103,14 +110,15 @@ public sealed class IntegrationController : ControllerBase
     /// <param name="id">Identificador del tenant.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
     /// <response code="200">Tenant activado.</response>
-    /// <response code="404">El tenant no existe.</response>
+    /// <response code="404">El tenant no existe o está fuera del ámbito del cliente técnico.</response>
     [HttpPut("tenants/{id:guid}/activate")]
+    [Authorize(Policy = IntegrationPolicies.TenantsActivate)]
     [ProducesResponseType(typeof(ApiResponse<IntegrationTenantStatusDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ActivateTenant(Guid id, CancellationToken cancellationToken)
     {
         var result = await _mediator.Send(
-            new ActivateIntegrationTenantCommand(id, ResolveActorId()),
+            new ActivateIntegrationTenantCommand(id),
             cancellationToken
         );
         return this.ToOkOrBadRequest(result);
@@ -124,14 +132,15 @@ public sealed class IntegrationController : ControllerBase
     /// <param name="id">Identificador del tenant.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
     /// <response code="200">Tenant suspendido.</response>
-    /// <response code="404">El tenant no existe.</response>
+    /// <response code="404">El tenant no existe o está fuera del ámbito del cliente técnico.</response>
     [HttpPut("tenants/{id:guid}/suspend")]
+    [Authorize(Policy = IntegrationPolicies.TenantsSuspend)]
     [ProducesResponseType(typeof(ApiResponse<IntegrationTenantStatusDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> SuspendTenant(Guid id, CancellationToken cancellationToken)
     {
         var result = await _mediator.Send(
-            new SuspendIntegrationTenantCommand(id, ResolveActorId()),
+            new SuspendIntegrationTenantCommand(id),
             cancellationToken
         );
         return this.ToOkOrBadRequest(result);
@@ -147,14 +156,21 @@ public sealed class IntegrationController : ControllerBase
     /// por defecto: <c>countryCode</c> ECU, <c>timezone</c> America/Guayaquil, <c>currencyCode</c> USD.
     /// El campo <c>brandingJson</c> se conserva en el contrato v1 pero no está soportado: debe omitirse o
     /// enviarse vacío (un valor no vacío responde 422) y nunca se persiste. La operación no es idempotente.
+    /// ZH-PLATFORM-F2: el tenant debe estar en el ámbito del cliente (con comodín de empresas) y activo;
+    /// <c>creatorRole</c> solo admite <c>Admin</c>; el usuario creador debe existir, estar activo, no ser
+    /// una cuenta global (AdminGlobalCore) y tener una membresía activa en una empresa del mismo tenant.
+    /// Cualquier rechazo ocurre antes de aprovisionar y no deja ningún efecto persistente.
     /// </remarks>
     /// <param name="request">Tenant, RUC, razón social, dirección principal y usuario creador obligatorios.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
     /// <response code="201">Empresa creada.</response>
+    /// <response code="404">El tenant no existe o está fuera del ámbito del cliente técnico.</response>
     /// <response code="409">Ya existe una empresa con ese RUC (<c>COMPANY_RUC_ALREADY_EXISTS</c>).</response>
-    /// <response code="422">RUC vacío, de longitud distinta de 13, con caracteres no numéricos o con dígito verificador incorrecto o con espacios iniciales o finales (salvo provisional <c>TMP-EC-</c> válido), o <c>brandingJson</c> no vacío.</response>
+    /// <response code="422">RUC vacío, de longitud distinta de 13, con caracteres no numéricos o con dígito verificador incorrecto o con espacios iniciales o finales (salvo provisional <c>TMP-EC-</c> válido), <c>brandingJson</c> no vacío, <c>creatorRole</c> distinto de <c>Admin</c>, tenant inactivo o usuario creador no válido para el tenant.</response>
     [HttpPost("companies")]
+    [Authorize(Policy = IntegrationPolicies.CompaniesCreate)]
     [ProducesResponseType(typeof(ApiResponse<IntegrationCompanyStatusDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> CreateCompany(
@@ -173,8 +189,9 @@ public sealed class IntegrationController : ControllerBase
     /// <param name="id">Identificador de la empresa.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
     /// <response code="200">Estado de la empresa.</response>
-    /// <response code="404">La empresa no existe.</response>
+    /// <response code="404">La empresa no existe o está fuera del ámbito del cliente técnico.</response>
     [HttpGet("companies/{id:guid}/status")]
+    [Authorize(Policy = IntegrationPolicies.CompaniesRead)]
     [ProducesResponseType(typeof(ApiResponse<IntegrationCompanyStatusDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetCompanyStatus(Guid id, CancellationToken cancellationToken)
@@ -195,8 +212,9 @@ public sealed class IntegrationController : ControllerBase
     /// <param name="id">Identificador de la empresa.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
     /// <response code="200">Empresa activada.</response>
-    /// <response code="404">La empresa no existe.</response>
+    /// <response code="404">La empresa no existe o está fuera del ámbito del cliente técnico.</response>
     [HttpPut("companies/{id:guid}/activate")]
+    [Authorize(Policy = IntegrationPolicies.CompaniesActivate)]
     [ProducesResponseType(typeof(ApiResponse<IntegrationCompanyStatusDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ActivateCompany(Guid id, CancellationToken cancellationToken)
@@ -217,8 +235,9 @@ public sealed class IntegrationController : ControllerBase
     /// <param name="id">Identificador de la empresa.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
     /// <response code="200">Empresa suspendida.</response>
-    /// <response code="404">La empresa no existe.</response>
+    /// <response code="404">La empresa no existe o está fuera del ámbito del cliente técnico.</response>
     [HttpPut("companies/{id:guid}/suspend")]
+    [Authorize(Policy = IntegrationPolicies.CompaniesSuspend)]
     [ProducesResponseType(typeof(ApiResponse<IntegrationCompanyStatusDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> SuspendCompany(Guid id, CancellationToken cancellationToken)
@@ -230,12 +249,4 @@ public sealed class IntegrationController : ControllerBase
         return this.ToOkOrBadRequest(result);
     }
 
-    private Guid ResolveActorId()
-    {
-        var raw =
-            User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue("sub")
-            ?? User.FindFirstValue("user_id");
-        return Guid.TryParse(raw, out var actorId) ? actorId : Guid.Empty;
-    }
 }

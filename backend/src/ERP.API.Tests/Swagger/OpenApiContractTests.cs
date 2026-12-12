@@ -8,6 +8,7 @@ using ERP.Application.Access.Authorization;
 using FluentAssertions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.ApiExplorer;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ERP.API.Tests.Swagger;
@@ -188,7 +189,8 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
             // cerrada, rechazo del caso de uso con envelope (F-46; ver OpenApiContractTests.FindingFixes.cs).
             var publicUseCase401 = PublicOperationsThatReturn401.Contains(op["operationId"]!.GetValue<string>());
             responses.ContainsKey("401").Should().Be(secured || publicUseCase401, $"{label}: 401 solo si exige token o es un 401 de caso de uso declarado");
-            responses.ContainsKey("403").Should().Be(secured, $"{label}: 403 solo si exige política");
+            var publicHttps403 = PublicOperationsThatReturn403.Contains(op["operationId"]!.GetValue<string>());
+            responses.ContainsKey("403").Should().Be(secured || publicHttps403, $"{label}: 403 solo si exige política o es el 403 HTTPS declarado");
         }
     }
 
@@ -248,7 +250,8 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     [Fact]
     public async Task Endpoints_protegidos_sin_token_responden_401_sin_cuerpo()
     {
-        var client = _factory.CreateClient();
+        // HTTPS: la frontera de integración rechaza HTTP con 403 antes de autenticar (ZH-PLATFORM-F2).
+        var client = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         var targets = Operations()
             .Where(o =>
                 o.Method == "get"
@@ -373,6 +376,7 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     private static readonly string[] Phase2B1Controllers =
     [
         "Integration",
+        "IntegrationToken",
         "CashRegister",
         "CashSession",
         "CashFundingRequests",
@@ -576,10 +580,10 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
         );
 
     [Fact]
-    public void Las_66_operaciones_de_Integraciones_Caja_y_Finanzas_estan_inventariadas()
+    public void Las_67_operaciones_de_Integraciones_Caja_y_Finanzas_estan_inventariadas()
     {
-        // ZH-PLATFORM-F1: + GET /api/integration/v1/catalog.
-        Phase2B1Operations().Should().HaveCount(66);
+        // ZH-PLATFORM-F1: + GET /api/integration/v1/catalog. ZH-PLATFORM-F2: + POST /api/integration/v1/token.
+        Phase2B1Operations().Should().HaveCount(67);
     }
 
     [Fact]
@@ -735,11 +739,11 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     public void El_inventario_total_no_omite_ni_duplica_operaciones()
     {
         var all = Operations().ToList();
-        all.Should().HaveCount(566); // ZH-PLATFORM-F1: + GET /api/integration/v1/catalog
+        all.Should().HaveCount(567); // ZH-PLATFORM-F1: + GET /api/integration/v1/catalog; F2: + POST /api/integration/v1/token
         all.Select(o => o.Op["operationId"]!.GetValue<string>()).Should().OnlyHaveUniqueItems();
         all.Select(o => $"{o.Method} {o.Path}").Should().OnlyHaveUniqueItems();
 
-        DocumentedOperations().Should().HaveCount(562);
+        DocumentedOperations().Should().HaveCount(563);
         OperationsOf(Phase2B8SalesOrders).Should().HaveCount(15);
         OperationsOf(Phase2B7CustomerAdvances).Should().HaveCount(11);
         OperationsOf(Phase2B6Employees).Should().HaveCount(18);
@@ -798,6 +802,7 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     [InlineData("/api/integration/v1/companies/{id}/activate", "PUT", "200", new[] { "404" })]
     [InlineData("/api/integration/v1/companies/{id}/suspend", "PUT", "200", new[] { "404" })]
     [InlineData("/api/integration/v1/catalog", "GET", "200", new[] { "403" })]
+    [InlineData("/api/integration/v1/token", "POST", "200", new[] { "401", "403", "429" })]
     [InlineData("/api/v1/sales", "POST", "201", new[] { "404", "422" })]
     [InlineData("/api/v1/sales/{id}/authorize", "POST", "200", new[] { "404", "422" })]
     [InlineData("/api/v1/sales/{id}/cancel", "POST", "200", new[] { "400", "404", "422" })]

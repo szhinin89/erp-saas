@@ -7,6 +7,7 @@ using ERP.API.Authorization;
 using ERP.API.Extensions;
 using ERP.API.Hangfire;
 using ERP.API.Hosting;
+using ERP.API.Integration;
 using ERP.API.Health;
 using ERP.API.Middleware;
 using ERP.API.Services;
@@ -30,6 +31,21 @@ using Serilog;
 // Licencia Community: libre para proyectos con ingresos anuales < 1 M USD.
 // Cambiar a LicenseType.Professional si aplica.
 QuestPDF.Settings.License = LicenseType.Community;
+
+// ZH-PLATFORM-F2 — material de integración para el operador del despliegue (no inicia el host ni
+// toca la base de datos): secreto de cliente de 256 bits, su verificador SHA-256 y una clave de
+// firma. Se imprimen una sola vez en la consola; en la configuración del ERP solo va el verificador.
+if (args.Contains("integration-generate-credentials", StringComparer.Ordinal))
+{
+    var (integrationSecret, integrationVerifier) =
+        ERP.Infrastructure.Integration.IntegrationCredentialGenerator.NewClientSecret();
+    Console.WriteLine($"clientSecret (entregar a Platform por el canal de secretos): {integrationSecret}");
+    Console.WriteLine($"SecretHashes:n:Sha256 (configuración del ERP): {integrationVerifier}");
+    Console.WriteLine(
+        $"Integration:SigningKey (solo si se crea o rota la clave de firma): {ERP.Infrastructure.Integration.IntegrationCredentialGenerator.NewSigningKey()}"
+    );
+    return;
+}
 
 if (args.Contains("--worker", StringComparer.Ordinal))
 {
@@ -164,6 +180,9 @@ builder.Services.AddCors(options =>
 });
 
 builder.Services.AddJwtAuthentication(builder.Configuration);
+// ZH-PLATFORM-F2 — esquema técnico IntegrationBearer, separado del de sesión humana (que sigue siendo
+// el esquema por defecto). Deshabilitado o mal configurado: rechaza todo sin impedir el arranque.
+builder.Services.AddIntegrationAuthentication();
 
 builder.Services.AddRateLimiter(options =>
 {
@@ -217,6 +236,29 @@ builder.Services.AddRateLimiter(options =>
                 _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = refreshIpLimit,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 0,
+                }
+            );
+        }
+    );
+
+    // ZH-PLATFORM-F2 — emisión de tokens técnicos: límite por IP (por instancia). El límite por
+    // identidad técnica es distribuido y lo aplica IntegrationTokenService.
+    options.AddPolicy(
+        IntegrationPolicies.TokenIpRateLimit,
+        httpContext =>
+        {
+            var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+            var limit = httpContext
+                .RequestServices.GetRequiredService<ERP.Infrastructure.Integration.IntegrationClientRegistry>()
+                .Current.TokenRequestsPerIpPerMinute;
+            return RateLimitPartition.GetFixedWindowLimiter(
+                ip,
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = limit,
                     Window = TimeSpan.FromMinutes(1),
                     QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                     QueueLimit = 0,
@@ -335,10 +377,9 @@ builder.Services.AddAuthorization(options =>
         policy => policy.RequireAuthenticatedUser().AddRequirements(new HasTenantRequirement())
     );
 
-    options.AddPolicy(
-        "IntegrationApi",
-        policy => policy.RequireAuthenticatedUser().RequireClaim("integration_api", "true")
-    );
+    // ZH-PLATFORM-F2 — IntegrationApi y las nueve políticas de scope, solo con el esquema
+    // IntegrationBearer: un token humano nunca las satisface, aunque traiga claims de integración.
+    options.AddIntegrationPolicies();
 
     options.AddPolicy(
         "CompanyProvisioning",
@@ -543,6 +584,9 @@ app.UseRequestCorrelation();
 app.UseSerilogRequestLogging();
 app.UseMiddleware<ExceptionMiddleware>();
 app.UseCors("Frontend");
+// ZH-PLATFORM-F2 — /api/integration solo por HTTPS: rechazo antes de autenticar, leer el cuerpo o
+// redirigir (UseHttpsRedirection). IsHttps solo confía en X-Forwarded-Proto de proxies declarados.
+app.UseMiddleware<IntegrationTransportGuardMiddleware>();
 
 app.MapHealthChecks(
     "/health/live",

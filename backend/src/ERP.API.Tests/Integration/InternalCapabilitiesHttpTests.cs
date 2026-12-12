@@ -37,6 +37,9 @@ public sealed partial class InternalCapabilitiesHttpTests : IClassFixture<CrossC
             {
                 ["FileStorage:BasePath"] = Path.Combine(AppContext.BaseDirectory, ".local", "internal-v1-media"),
             }));
+            // ZH-PLATFORM-F2: catálogo de integración con identidad técnica (IntegrationBearer).
+            builder.ConfigureAppConfiguration((_, config) =>
+                config.AddInMemoryCollection(IntegrationTestSecurity.WildcardAdminSettings()));
             builder.ConfigureTestServices(services =>
             {
                 // El fixture original fija usuario/tenant para SEC-04; aquí deben salir del JWT HTTP.

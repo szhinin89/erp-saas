@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text.Json;
 using ERP.API.Tests.Support;
+using ERP.Application.Modules.Integration.Security;
 using ERP.Domain.Kernel;
 using ERP.Domain.Kernel.Capabilities;
 using ERP.Domain.Kernel.Permissions;
@@ -16,36 +17,47 @@ namespace ERP.API.Tests.Integration;
 
 /// <summary>
 /// ZH-PLATFORM-F1 — <c>GET /api/integration/v1/catalog</c> con HTTP, JWT y PostgreSQL reales:
-/// política <c>IntegrationApi</c> sin cambios (401/403), contrato v1 determinista, operaciones
-/// derivadas de los endpoints reales y ninguna escritura en base de datos. No requiere ZH Platform.
+/// contrato v1 determinista, operaciones derivadas de los endpoints reales y ninguna escritura en base
+/// de datos. No requiere ZH Platform. ZH-PLATFORM-F2: solo token técnico <c>IntegrationBearer</c> con
+/// el scope <c>integration.catalog.read</c>, por HTTPS.
 /// </summary>
 public sealed partial class InternalCapabilitiesHttpTests
 {
     private const string CatalogRoute = "/api/integration/v1/catalog";
 
-    private HttpClient IntegrationCatalogClient(bool integrationClaim)
-    {
-        var client = _app.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
-        var jwt = TestJwtFactory.CreateSessionJwt(
-            _f.TenantId,
-            _f.MultiCompanyUserId,
-            role: "Admin",
-            extraClaims: integrationClaim ? [new Claim("integration_api", "true")] : null
+    private HttpClient IntegrationCatalogClient(bool integrationClaim) =>
+        IntegrationTestSecurity.HttpsClient(
+            _app,
+            integrationClaim
+                ? IntegrationTestSecurity.AdminToken([IntegrationScopes.CatalogRead])
+                // Sesión humana de administrador, incluso con el antiguo claim integration_api=true.
+                : TestJwtFactory.CreateSessionJwt(
+                    _f.TenantId,
+                    _f.MultiCompanyUserId,
+                    role: "Admin",
+                    extraClaims: [new Claim("integration_api", "true")]
+                )
         );
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", jwt);
-        return client;
-    }
 
     [Fact]
-    public async Task Catalogo_de_integracion_rechaza_acceso_anonimo_y_sin_claim_de_integracion()
+    public async Task Catalogo_de_integracion_rechaza_acceso_anonimo_humano_y_sin_scope()
     {
-        using var anonymous = _app.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        using var anonymous = IntegrationTestSecurity.HttpsClient(_app);
         using var anonymousResponse = await anonymous.GetAsync(CatalogRoute);
         anonymousResponse.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
-        // Un administrador ERP sin integration_api=true no accede: la política no se relaja.
+        // ZH-PLATFORM-F2: una sesión humana de administrador no autentica en la integración (401),
+        // aunque traiga el antiguo claim integration_api=true.
         using var admin = IntegrationCatalogClient(integrationClaim: false);
-        using var forbidden = await admin.GetAsync(CatalogRoute);
+        using var human = await admin.GetAsync(CatalogRoute);
+        human.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        // Identidad técnica válida sin integration.catalog.read: 403.
+        using var noScope = IntegrationTestSecurity.HttpsClient(
+            _app,
+            IntegrationTestSecurity.AdminToken([IntegrationScopes.TenantsRead])
+        );
+        using var forbidden = await noScope.GetAsync(CatalogRoute);
         forbidden.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
