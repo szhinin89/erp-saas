@@ -83,19 +83,20 @@ public sealed record IntegrationCatalogPermissionDto(
 );
 
 /// <summary>
-/// Operación HTTP real del ERP protegida por permisos <c>perm:*</c>. Relación con capacidades:
+/// Operación HTTP real del ERP protegida por permisos <c>perm:*</c>. Las capacidades candidatas son
+/// las que exponen en sus pantallas alguno de los permisos exigidos. <see cref="Resolution"/>:
 /// <list type="bullet">
-/// <item><see cref="FunctionalCapability"/>: capacidad a la que pertenece funcionalmente, solo si está
-/// acreditada; <see cref="FunctionalBasis"/> indica cómo: <c>exclusivePermission</c> (sus permisos
-/// solo aparecen en pantallas de esa capacidad) o <c>declaredHandler</c> (la capacidad declara la
-/// acción o su controlador y además es candidata por los permisos).</item>
-/// <item><see cref="RelatedCapabilities"/>: otras capacidades relacionadas solo indirectamente, a
-/// través de los permisos exigidos (compartidos o adicionales).</item>
-/// <item><see cref="Resolution"/>: <c>resolved</c>, <c>ambiguous</c> (varias candidatas sin
-/// acreditación) o <c>unresolved</c> (ningún permiso pertenece a una capacidad).</item>
+/// <item><c>accredited</c>: <see cref="FunctionalCapability"/> acreditada por evidencia declarada
+/// (<c>HandlersCsv</c>, acción o controlador) entre las candidatas.</item>
+/// <item><c>inferred</c>: única candidata por permiso exclusivo, sin evidencia declarada; relación
+/// funcional todavía no acreditada.</item>
+/// <item><c>shared</c>: operación genuinamente compartida (<c>SharedHandlersCsv</c>) por
+/// <see cref="SharedCapabilities"/>; sin capacidad funcional principal.</item>
+/// <item><c>ambiguous</c>: varias candidatas sin evidencia; <c>unresolved</c>: ninguna candidata.</item>
 /// </list>
-/// Ninguna de estas relaciones es una regla de autorización: el acceso sigue dependiendo solo de los
-/// permisos RBAC; el cumplimiento comercial es F3.
+/// <see cref="RelatedCapabilities"/>: candidatas restantes, relacionadas solo indirectamente por
+/// permisos compartidos o adicionales. Ninguna de estas relaciones es una regla de autorización: el
+/// acceso depende solo de los permisos RBAC; el cumplimiento comercial (ANY/ALL) es F3.
 /// </summary>
 public sealed record IntegrationCatalogOperationDto(
     string Id,
@@ -104,7 +105,7 @@ public sealed record IntegrationCatalogOperationDto(
     string Handler,
     IReadOnlyList<string> Permissions,
     string? FunctionalCapability,
-    string? FunctionalBasis,
+    IReadOnlyList<string> SharedCapabilities,
     IReadOnlyList<string> RelatedCapabilities,
     string Resolution
 );

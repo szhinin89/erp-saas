@@ -324,28 +324,81 @@ public sealed class KernelCapabilityCatalogTests
             .BeEquivalentTo(
                 new Dictionary<string, string>(Ordinal)
                 {
+                    [ErpCapabilities.AccountingBaseConfiguration] =
+                        "Accounting.GetAccountingPeriodById,Accounting.GetAccountingPeriodClosureReadiness,"
+                        + "Accounting.GetAccountingPeriods,Accounting.GetFiscalYearClosings,Accounting.GetOperationalPolicy,"
+                        + "Accounting.GetPostingFactCatalog,Accounting.GetPostingRuleById,Accounting.GetPostingRules",
+                    [ErpCapabilities.AccountingJournal] = "Accounting.GetJournalEntries,Accounting.GetJournalEntryById",
                     [ErpCapabilities.AccountingReports] = "AccountingReports",
                     [ErpCapabilities.CustomersAdvances] = "CustomerAdvance",
-                    [ErpCapabilities.CustomersManagement] = "CompanyBpSalesSettings",
+                    [ErpCapabilities.CustomersManagement] = "BusinessPartnerRoles.UpdateCustomerConfig,CompanyBpSalesSettings",
                     [ErpCapabilities.CustomersReceivables] = "SalesReceivables",
                     [ErpCapabilities.EmployeesManagement] = "Employees",
                     [ErpCapabilities.InventoryReports] = "Stock.GetReport",
                     [ErpCapabilities.InventoryStock] = "Kardex,Stock",
                     [ErpCapabilities.PurchasesInvoices] = "PurchaseCreditNote,PurchaseReception,PurchaseReturn,Purchases",
                     [ErpCapabilities.PurchasesReports] = "Purchases.GetSupplierReport",
-                    [ErpCapabilities.SalesInvoicing] = "Sales,SalesReturn",
+                    [ErpCapabilities.SalesInvoicing] =
+                        "Pricing.GetCustomerPriceListContext,Sales,SalesOrders.GetByInvoice,SalesReturn",
                     [ErpCapabilities.SalesOrders] = "SalesOrders",
                     [ErpCapabilities.SalesReports] = "Sales.GetDailyReport",
                     [ErpCapabilities.SettingsInitialLoad] = "InitialLoad",
                     [ErpCapabilities.SuppliersCredits] = "SupplierCredit",
-                    [ErpCapabilities.SuppliersManagement] = "CompanyBpPurchaseSettings,SupplierExpenseSubcategories,SupplierRetentionDefaults",
+                    [ErpCapabilities.SuppliersManagement] =
+                        "BusinessPartnerRoles.UpdateSupplierConfig,CompanyBpPurchaseSettings,"
+                        + "SupplierExpenseSubcategories,SupplierRetentionDefaults",
                 }
             );
 
-        // Controladores genuinamente compartidos quedan sin declarar (ambigüedad explícita).
+        // Ningún controlador compartido se asigna entero a una capacidad.
         var declared = KernelRegistry.Capabilities.SelectMany(c => c.Handlers).ToList();
         declared.Should().OnlyHaveUniqueItems();
-        declared.Should().NotContain(["BusinessPartners", "Accounting"]);
+        declared.Should().NotContain(["BusinessPartners", "BusinessPartnerRoles", "Accounting"]);
+
+        // Operaciones genuinamente compartidas, declaradas en cada capacidad que las usa.
+        var shared = KernelRegistry
+            .Capabilities.SelectMany(c => c.SharedHandlers.Select(h => (Handler: h, c.Key)))
+            .GroupBy(x => x.Handler, Ordinal)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Key).Order(Ordinal).ToArray(), Ordinal);
+        var partnerOwners = new[] { ErpCapabilities.CustomersManagement, ErpCapabilities.SuppliersManagement };
+        var accountOwners = new[]
+        {
+            ErpCapabilities.AccountingBaseConfiguration,
+            ErpCapabilities.AccountingChartOfAccounts,
+            ErpCapabilities.AccountingJournal,
+            ErpCapabilities.AccountingReports,
+        };
+        shared.Should().BeEquivalentTo(
+            new Dictionary<string, string[]>(Ordinal)
+            {
+                ["BusinessPartners"] = partnerOwners,
+                ["BusinessPartnerContacts"] = partnerOwners,
+                ["BusinessPartnerLocations"] = partnerOwners,
+                ["BusinessPartnerRoles"] = partnerOwners,
+                ["Accounting.GetAccounts"] = accountOwners,
+                ["Accounting.GetAccountById"] = accountOwners,
+                ["Accounting.GetAccountByCode"] = accountOwners,
+            },
+            o => o.WithStrictOrdering()
+        );
+    }
+
+    [Fact]
+    public void Validator_rejects_contradictory_or_single_owner_shared_declarations()
+    {
+        var (modules, nav, perms) = SyntheticKernel();
+        var errors = CapabilityCatalogValidator.Validate(
+            modules,
+            Navigation(nav, ("/demo/a", "demo.alpha", true), ("/demo/b", "demo.beta", true)),
+            perms,
+            [
+                Capability("demo.alpha", CapabilityKind.Commercial, handlers: ["Mixed"], sharedHandlers: ["Mixed", "Lonely"]),
+                Capability("demo.beta", CapabilityKind.Commercial, sharedHandlers: ["Mixed"]),
+            ]
+        );
+
+        errors.Should().Contain("Acción HTTP 'Mixed' declarada a la vez como propia y como compartida");
+        errors.Should().Contain("Acción HTTP compartida 'Lonely' declarada en una sola capacidad: demo.alpha");
     }
 
     [Fact]
@@ -413,7 +466,8 @@ public sealed class KernelCapabilityCatalogTests
         string[]? requires = null,
         string[]? conditional = null,
         string[]? operationPermissions = null,
-        string[]? handlers = null
+        string[]? handlers = null,
+        string[]? sharedHandlers = null
     ) =>
         new(
             key,
@@ -426,6 +480,7 @@ public sealed class KernelCapabilityCatalogTests
             conditional ?? [],
             operationPermissions ?? [],
             [],
-            handlers ?? []
+            handlers ?? [],
+            sharedHandlers ?? []
         );
 }

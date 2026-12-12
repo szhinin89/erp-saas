@@ -26,6 +26,12 @@ namespace ERP.Domain.Kernel.Attributes;
 /// múltiples; solo resuelve si la capacidad ya es candidata por los permisos de la operación. No es
 /// una regla de autorización ni un inventario de endpoints.
 /// </para>
+/// <para>
+/// <see cref="SharedHandlersCsv"/>: acciones o controladores genuinamente compartidos (p. ej. el
+/// maestro único de socios comerciales): se declaran en cada capacidad que los utiliza, nunca en una
+/// sola, y nunca también en <see cref="HandlersCsv"/>. La operación queda como compartida, sin
+/// asignarla arbitrariamente a una de ellas.
+/// </para>
 /// Metadata puramente declarativa: no concede ni restringe permisos ni acceso (F3).
 /// </summary>
 [AttributeUsage(AttributeTargets.Field)]
@@ -40,4 +46,5 @@ public sealed class CapabilityAttribute(string label, CapabilityKind kind) : Att
     public string? OperationPermissionsCsv { get; init; }
     public string? EvidenceTypesCsv { get; init; }
     public string? HandlersCsv { get; init; }
+    public string? SharedHandlersCsv { get; init; }
 }

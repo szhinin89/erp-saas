@@ -117,12 +117,26 @@ public static partial class CapabilityCatalogValidator
                 );
         }
 
-        foreach (var c in capabilities.Where(c => c.Handlers.Count > 0))
+        foreach (var c in capabilities.Where(c => c.Handlers.Count + c.SharedHandlers.Count > 0))
         {
             if (c.Kind == CapabilityKind.InternalProcess)
                 errors.Add($"{c.Key}: un proceso interno no declara acciones HTTP");
-            foreach (var handler in c.Handlers.Where(h => !IsValidHandler(h)))
+            foreach (var handler in c.Handlers.Concat(c.SharedHandlers).Where(h => !IsValidHandler(h)))
                 errors.Add($"{c.Key}: acción HTTP '{handler}' no cumple Controlador o Controlador.Accion");
+        }
+
+        // Una acción compartida se declara en al menos dos capacidades y nunca también como propia.
+        var exclusiveHandlers = capabilities.SelectMany(c => c.Handlers).ToHashSet(StringComparer.Ordinal);
+        foreach (
+            var shared in capabilities
+                .SelectMany(c => c.SharedHandlers.Select(h => (Handler: h, c.Key)))
+                .GroupBy(x => x.Handler, StringComparer.Ordinal)
+        )
+        {
+            if (shared.Count() < 2)
+                errors.Add($"Acción HTTP compartida '{shared.Key}' declarada en una sola capacidad: {shared.First().Key}");
+            if (exclusiveHandlers.Contains(shared.Key))
+                errors.Add($"Acción HTTP '{shared.Key}' declarada a la vez como propia y como compartida");
         }
 
         foreach (
@@ -139,7 +153,7 @@ public static partial class CapabilityCatalogValidator
         return errors;
     }
 
-    private static IEnumerable<string> FindCycles(
+    private static List<string> FindCycles(
         IReadOnlyDictionary<string, CapabilityDefinition> byKey
     )
     {

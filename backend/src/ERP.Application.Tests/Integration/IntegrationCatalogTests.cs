@@ -30,7 +30,15 @@ public sealed class IntegrationCatalogTests
         new("POST", "api/v1/finance/customer-advances/{id:guid}/applications", "CustomerAdvance.Apply", [FinancePermissions.CustomerAdvancesApply]),
         new("PUT", "api/v1/pricing/{id:guid}", "Pricing.Update", [PricingPermissions.Update]),
         new("POST", "api/v1/finance/collections", "FinancePayments.RegisterCollection", [FinancePermissions.Create]),
-        new("GET", "api/v1/master/business-partners", "BusinessPartners.GetAll", [MasterDataPermissions.BusinessPartnersView]),
+        new("GET", "api/v1/master/business-partners", "BusinessPartners.Search", [MasterDataPermissions.BusinessPartnersView]),
+        new("PATCH", "api/v1/master/business-partners/{bpId:guid}/roles/{roleId:guid}/customer-config", "BusinessPartnerRoles.UpdateCustomerConfig", [MasterDataPermissions.BusinessPartnersUpdate]),
+        new("PATCH", "api/v1/master/business-partners/{bpId:guid}/roles/{roleId:guid}/supplier-config", "BusinessPartnerRoles.UpdateSupplierConfig", [MasterDataPermissions.BusinessPartnersUpdate]),
+        new("GET", "api/v1/accounting/accounts", "Accounting.GetAccounts", [AccountingPermissions.View]),
+        new("GET", "api/v1/accounting/accounting-periods", "Accounting.GetAccountingPeriods", [AccountingPermissions.View]),
+        new("GET", "api/v1/accounting/journal-entries", "Accounting.GetJournalEntries", [AccountingPermissions.View]),
+        new("GET", "api/v1/accounting/journal-entries/by-source/{sourceModule}/{sourceDocumentId:guid}", "Accounting.GetJournalEntriesBySource", [AccountingPermissions.View]),
+        new("GET", "api/v1/pricing/customers/{customerId:guid}/price-list-context", "Pricing.GetCustomerPriceListContext", [SalesPermissions.View]),
+        new("GET", "api/v1/sales/orders/by-invoice/{invoiceId:guid}", "SalesOrders.GetByInvoice", [SalesPermissions.View]),
         new("GET", "api/v1/purchases", "Purchases.GetList", [PurchasePermissions.View]),
         new("GET", "api/v1/purchases/report", "Purchases.GetSupplierReport", [PurchasePermissions.View]),
         new("POST", "api/v1/sales/orders/{id:guid}/invoice", "SalesOrders.Invoice", [SalesPermissions.Create, SalesOrderPermissions.Invoice]),
@@ -156,39 +164,76 @@ public sealed class IntegrationCatalogTests
         permissions.Should().NotContainKey(InitialProfileBundles.BillerName);
     }
 
-    [Fact]
-    public void Shared_permission_operations_resolve_their_functional_capability_only_with_declared_evidence()
+    private static Dictionary<string, IntegrationCatalogOperationDto> OperationsById() =>
+        Build().Operations.ToDictionary(o => o.Id);
+
+    private static void ShouldBe(
+        IntegrationCatalogOperationDto op,
+        string resolution,
+        string? functional,
+        string[] shared,
+        string[] related
+    )
     {
-        var operations = Build().Operations.ToDictionary(o => o.Id);
-
-        // finance.view es compartido: la capacidad funcional la acredita el controlador declarado y la
-        // otra capacidad queda solo como relacionada.
-        var supplierCredits = operations["GET /api/v1/finance/supplier-credits"];
-        supplierCredits.FunctionalCapability.Should().Be(ErpCapabilities.SuppliersCredits);
-        supplierCredits.FunctionalBasis.Should().Be("declaredHandler");
-        supplierCredits.RelatedCapabilities.Should().Equal(ErpCapabilities.CustomersAdvances);
-        supplierCredits.Resolution.Should().Be("resolved");
-
-        var customerAdvances = operations["GET /api/v1/finance/customer-advances"];
-        customerAdvances.FunctionalCapability.Should().Be(ErpCapabilities.CustomersAdvances);
-        customerAdvances.FunctionalBasis.Should().Be("declaredHandler");
-        customerAdvances.RelatedCapabilities.Should().Equal(ErpCapabilities.SuppliersCredits);
-
-        // La acción declarada prevalece sobre su controlador.
-        operations["GET /api/v1/purchases/report"].FunctionalCapability.Should().Be(ErpCapabilities.PurchasesReports);
-        operations["GET /api/v1/purchases"].FunctionalCapability.Should().Be(ErpCapabilities.PurchasesInvoices);
-        operations["GET /api/v1/purchases"].RelatedCapabilities.Should().Equal(ErpCapabilities.PurchasesReports);
-
-        // Permisos múltiples: la capacidad del permiso adicional queda relacionada, no funcional.
-        var invoiceOrder = operations["POST /api/v1/sales/orders/{id:guid}/invoice"];
-        invoiceOrder.FunctionalCapability.Should().Be(ErpCapabilities.SalesOrders);
-        invoiceOrder.RelatedCapabilities.Should().Equal(ErpCapabilities.SalesInvoicing);
+        op.Resolution.Should().Be(resolution, op.Id);
+        op.FunctionalCapability.Should().Be(functional, op.Id);
+        op.SharedCapabilities.Should().Equal(shared, op.Id);
+        op.RelatedCapabilities.Should().Equal(related, op.Id);
     }
 
     [Fact]
-    public void Exclusive_permissions_resolve_and_unaccredited_or_unknown_relations_are_not_presented_as_functional()
+    public void Shared_permission_operations_are_accredited_only_with_declared_evidence()
     {
-        var operations = Build().Operations.ToDictionary(o => o.Id);
+        var ops = OperationsById();
+
+        // finance.view compartido: cada controlador acredita su capacidad; la otra queda relacionada.
+        ShouldBe(ops["GET /api/v1/finance/supplier-credits"], "accredited", ErpCapabilities.SuppliersCredits, [], [ErpCapabilities.CustomersAdvances]);
+        ShouldBe(ops["GET /api/v1/finance/customer-advances"], "accredited", ErpCapabilities.CustomersAdvances, [], [ErpCapabilities.SuppliersCredits]);
+
+        // La acción declarada prevalece sobre el controlador; permisos múltiples dejan la otra relacionada.
+        ShouldBe(ops["GET /api/v1/purchases/report"], "accredited", ErpCapabilities.PurchasesReports, [], [ErpCapabilities.PurchasesInvoices]);
+        ShouldBe(ops["GET /api/v1/purchases"], "accredited", ErpCapabilities.PurchasesInvoices, [], [ErpCapabilities.PurchasesReports]);
+        ShouldBe(ops["POST /api/v1/sales/orders/{id:guid}/invoice"], "accredited", ErpCapabilities.SalesOrders, [], [ErpCapabilities.SalesInvoicing]);
+
+        // Contabilidad: lecturas de configuración y de asientos acreditadas por su pantalla real.
+        ShouldBe(ops["GET /api/v1/accounting/accounting-periods"], "accredited", ErpCapabilities.AccountingBaseConfiguration, [],
+            [ErpCapabilities.AccountingChartOfAccounts, ErpCapabilities.AccountingJournal, ErpCapabilities.AccountingReports]);
+        ops["GET /api/v1/accounting/journal-entries"].FunctionalCapability.Should().Be(ErpCapabilities.AccountingJournal);
+
+        // Ventas: contexto de lista de precios y origen de la factura pertenecen a la facturación.
+        ShouldBe(ops["GET /api/v1/pricing/customers/{customerId:guid}/price-list-context"], "accredited", ErpCapabilities.SalesInvoicing, [],
+            [ErpCapabilities.CustomersReceivables, ErpCapabilities.SalesReports]);
+        ShouldBe(ops["GET /api/v1/sales/orders/by-invoice/{invoiceId:guid}"], "accredited", ErpCapabilities.SalesInvoicing, [],
+            [ErpCapabilities.CustomersReceivables, ErpCapabilities.SalesReports]);
+    }
+
+    [Fact]
+    public void Genuinely_shared_operations_are_distinguished_from_unknown_ones()
+    {
+        var ops = OperationsById();
+        var partners = new[] { ErpCapabilities.CustomersManagement, ErpCapabilities.SuppliersManagement };
+
+        // Maestro único: compartido, sin asignarlo a Clientes ni a Proveedores.
+        ShouldBe(ops["GET /api/v1/master/business-partners"], "shared", null, partners, []);
+        // Configuración específica de rol: acreditada a su capacidad.
+        ShouldBe(ops["PATCH /api/v1/master/business-partners/{bpId:guid}/roles/{roleId:guid}/customer-config"],
+            "accredited", ErpCapabilities.CustomersManagement, [], [ErpCapabilities.SuppliersManagement]);
+        ShouldBe(ops["PATCH /api/v1/master/business-partners/{bpId:guid}/roles/{roleId:guid}/supplier-config"],
+            "accredited", ErpCapabilities.SuppliersManagement, [], [ErpCapabilities.CustomersManagement]);
+        // Consulta de cuentas: compartida por las capacidades contables que la usan.
+        ShouldBe(ops["GET /api/v1/accounting/accounts"], "shared", null,
+            [ErpCapabilities.AccountingBaseConfiguration, ErpCapabilities.AccountingChartOfAccounts, ErpCapabilities.AccountingJournal, ErpCapabilities.AccountingReports], []);
+
+        // Sin evidencia: sigue ambigua (no se confunde con compartida) o sin resolver.
+        ShouldBe(ops["GET /api/v1/accounting/journal-entries/by-source/{sourceModule}/{sourceDocumentId:guid}"], "ambiguous", null, [],
+            [ErpCapabilities.AccountingBaseConfiguration, ErpCapabilities.AccountingChartOfAccounts, ErpCapabilities.AccountingJournal, ErpCapabilities.AccountingReports]);
+        ShouldBe(ops["GET /api/v1/unmapped"], "unresolved", null, [], []);
+    }
+
+    [Fact]
+    public void Exclusive_permissions_are_reported_as_inferred_not_accredited()
+    {
+        var ops = OperationsById();
 
         foreach (
             var (id, capability) in new[]
@@ -198,50 +243,173 @@ public sealed class IntegrationCatalogTests
                 ("PUT /api/v1/pricing/{id:guid}", ErpCapabilities.ProductsPricing),
             }
         )
+            ShouldBe(ops[id], "inferred", capability, [], []);
+
+        // Permiso exclusivo y evidencia declarada concordantes: acreditada.
+        ShouldBe(ops["POST /api/v1/finance/customer-advances/{id:guid}/applications"], "accredited", ErpCapabilities.CustomersAdvances, [], []);
+
+        foreach (var op in ops.Values)
         {
-            operations[id].FunctionalCapability.Should().Be(capability, id);
-            operations[id].FunctionalBasis.Should().Be("exclusivePermission", id);
-            operations[id].RelatedCapabilities.Should().BeEmpty(id);
+            op.RelatedCapabilities.Should().NotContain(op.FunctionalCapability ?? string.Empty, op.Id);
+            op.RelatedCapabilities.Should().NotIntersectWith(op.SharedCapabilities, op.Id);
+            (op.FunctionalCapability is null).Should().Be(op.Resolution is "shared" or "ambiguous" or "unresolved", op.Id);
         }
 
-        // Permiso exclusivo y acción declarada concordantes: prevalece la evidencia declarada.
-        var apply = operations["POST /api/v1/finance/customer-advances/{id:guid}/applications"];
-        apply.FunctionalCapability.Should().Be(ErpCapabilities.CustomersAdvances);
-        apply.FunctionalBasis.Should().Be("declaredHandler");
-        apply.RelatedCapabilities.Should().BeEmpty();
-
-        // Maestro de socios compartido sin acreditación: ninguna capacidad funcional.
-        var partners = operations["GET /api/v1/master/business-partners"];
-        partners.Resolution.Should().Be("ambiguous");
-        partners.FunctionalCapability.Should().BeNull();
-        partners.FunctionalBasis.Should().BeNull();
-        partners.RelatedCapabilities.Should().Equal(ErpCapabilities.CustomersManagement, ErpCapabilities.SuppliersManagement);
-
-        var unknown = operations["GET /api/v1/unmapped"];
-        unknown.Resolution.Should().Be("unresolved");
-        unknown.FunctionalCapability.Should().BeNull();
-        unknown.RelatedCapabilities.Should().BeEmpty();
-
-        // Invariantes: la funcional nunca se repite como relacionada y la base existe si y solo si hay funcional.
-        foreach (var op in operations.Values)
-        {
-            op.RelatedCapabilities.Should().NotContain(op.FunctionalCapability ?? string.Empty);
-            (op.FunctionalBasis is null).Should().Be(op.FunctionalCapability is null, op.Id);
-        }
-
-        operations.Should().HaveCount(Operations.Length, "las operaciones duplicadas se consolidan por método y ruta");
+        ops.Should().HaveCount(Operations.Length, "las operaciones duplicadas se consolidan por método y ruta");
     }
 
     [Fact]
     public void A_declared_handler_never_overrides_the_permissions_of_the_operation()
     {
         // SupplierCredit está declarado para suppliers.credits, pero esta operación solo exige un permiso
-        // exclusivo de suppliers.payments: la declaración no aplica porque no es candidata.
+        // exclusivo de suppliers.payments: la declaración no aplica y la relación queda inferida.
         var op = Build([new("POST", "api/v1/finance/supplier-credits/x", "SupplierCredit.Demo", [SupplierPaymentsPermissions.Create])])
             .Operations.Single();
 
-        op.FunctionalCapability.Should().Be(ErpCapabilities.SuppliersPayments);
-        op.FunctionalBasis.Should().Be("exclusivePermission");
+        ShouldBe(op, "inferred", ErpCapabilities.SuppliersPayments, [], []);
+    }
+
+    [Fact]
+    public void A_shared_declaration_never_becomes_an_accredited_exclusive_relation()
+    {
+        // Accounting.GetAccounts es compartida (4 capacidades contables). Con un permiso que solo expone
+        // el plan de cuentas queda una única propietaria candidata: la relación es inferida, no acreditada.
+        var single = Build([new("GET", "api/v1/accounting/accounts", "Accounting.GetAccounts", [AccountingPermissions.Create])])
+            .Operations.Single();
+        ShouldBe(single, "inferred", ErpCapabilities.AccountingChartOfAccounts, [], []);
+
+        // Una propietaria candidata junto a candidatas ajenas: ambigua, nunca acreditada.
+        var mixed = Build([new("GET", "api/v1/accounting/accounts", "Accounting.GetAccounts", [AccountingPermissions.Create, FinancePermissions.Create])])
+            .Operations.Single();
+        ShouldBe(mixed, "ambiguous", null, [], [ErpCapabilities.AccountingChartOfAccounts, ErpCapabilities.CustomersReceivables]);
+    }
+
+    [Fact]
+    public void A_shared_action_keeps_precedence_over_an_exclusive_controller_declaration()
+    {
+        // Controlador declarado propio de anticipos y su acción, compartida con saldos de proveedores.
+        var capabilities = KernelRegistry
+            .Capabilities.Select(c => c.Key switch
+            {
+                ErpCapabilities.CustomersAdvances => c with
+                {
+                    Handlers = [.. c.Handlers, "DemoFinance"],
+                    SharedHandlers = ["DemoFinance.Lookup"],
+                },
+                ErpCapabilities.SuppliersCredits => c with { SharedHandlers = ["DemoFinance.Lookup"] },
+                _ => c,
+            })
+            .ToList();
+        IntegrationCatalogOperationDto Resolve(string permission) =>
+            IntegrationCatalogBuilder
+                .Build(KernelRegistry.Modules, KernelRegistry.Navigation, capabilities,
+                    [new("GET", "api/v1/demo-finance/lookup", "DemoFinance.Lookup", [permission])])
+                .Operations.Single();
+
+        // Ambas propietarias candidatas: compartida.
+        ShouldBe(Resolve(FinancePermissions.View), "shared", null,
+            [ErpCapabilities.CustomersAdvances, ErpCapabilities.SuppliersCredits], []);
+        // Una sola propietaria candidata: la acción compartida prevalece y no deja que el controlador
+        // la acredite; la relación queda inferida por el permiso exclusivo.
+        ShouldBe(Resolve(FinancePermissions.CustomerAdvancesApply), "inferred", ErpCapabilities.CustomersAdvances, [], []);
+    }
+
+    // ── Representación de planes personalizados (solo catálogo; no es un motor de planes ni F3) ──
+
+    private static HashSet<string> RequiredClosure(IntegrationCatalogDto catalog, params string[] selection)
+    {
+        var byKey = catalog.Capabilities.ToDictionary(c => c.Key);
+        var closure = new HashSet<string>(StringComparer.Ordinal);
+        var pending = new Stack<string>(selection);
+        while (pending.Count > 0)
+        {
+            var key = pending.Pop();
+            if (closure.Add(key))
+                foreach (var dep in byKey[key].Requires)
+                    pending.Push(dep);
+        }
+        return closure;
+    }
+
+    private static string KindOf(IntegrationCatalogDto catalog, string key) =>
+        catalog.Capabilities.Single(c => c.Key == key).Kind;
+
+    [Fact]
+    public void Custom_plans_can_combine_individual_capabilities_with_their_mandatory_dependencies()
+    {
+        var catalog = Build();
+        var ops = catalog.Operations.ToDictionary(o => o.Id);
+        string[] accountingCommercial = [ErpCapabilities.AccountingJournal, ErpCapabilities.AccountingChartOfAccounts, ErpCapabilities.AccountingReports];
+
+        // 1. Facturación sin contabilidad comercial: solo la configuración mínima (operativa) y procesos internos.
+        var invoicing = RequiredClosure(catalog, ErpCapabilities.SalesInvoicing);
+        invoicing.Should().NotIntersectWith(accountingCommercial);
+        invoicing.Should().Contain([ErpCapabilities.AccountingBaseConfiguration, ErpCapabilities.AccountingAutomaticPosting]);
+        ops["GET /api/v1/accounting/accounts"].SharedCapabilities.Should().Contain(ErpCapabilities.AccountingBaseConfiguration,
+            "la consulta de cuentas necesaria para configurar destinos no exige contabilidad comercial");
+
+        // 2. Compras sin Ventas.
+        RequiredClosure(catalog, ErpCapabilities.PurchasesInvoices).Should().NotContain(k => k.StartsWith("sales.", StringComparison.Ordinal));
+
+        // 3. Ventas sin administración de listas de precios y 4. Facturación sin Pedidos.
+        invoicing.Should().NotContain([ErpCapabilities.ProductsPricing, ErpCapabilities.SalesOrders]);
+        ops["GET /api/v1/pricing/customers/{customerId:guid}/price-list-context"].FunctionalCapability.Should().Be(ErpCapabilities.SalesInvoicing);
+        ops["GET /api/v1/sales/orders/by-invoice/{invoiceId:guid}"].FunctionalCapability.Should().Be(ErpCapabilities.SalesInvoicing);
+
+        // 5. Clientes y proveedores, cada uno por separado, sobre el maestro común.
+        RequiredClosure(catalog, ErpCapabilities.CustomersManagement).Should().NotContain(ErpCapabilities.SuppliersManagement);
+        RequiredClosure(catalog, ErpCapabilities.SuppliersManagement).Should().NotContain(ErpCapabilities.CustomersManagement);
+        ops["GET /api/v1/master/business-partners"].SharedCapabilities
+            .Should().Contain([ErpCapabilities.CustomersManagement, ErpCapabilities.SuppliersManagement]);
+
+        // 6. Toda combinación cierra sobre capacidades existentes; procesos internos y dependencias
+        //    operativas nunca arrastran capacidades comerciales.
+        var all = catalog.Capabilities.Select(c => c.Key).ToHashSet(StringComparer.Ordinal);
+        foreach (var capability in catalog.Capabilities)
+        {
+            var closure = RequiredClosure(catalog, capability.Key);
+            closure.Should().BeSubsetOf(all);
+            if (capability.Kind != "commercial")
+                closure.Where(k => KindOf(catalog, k) == "commercial").Should().BeEmpty(capability.Key);
+        }
+    }
+
+    [Fact]
+    public void Commercial_capabilities_that_cannot_be_contracted_alone_are_exactly_the_functional_dependencies()
+    {
+        // Combinaciones no independientes por dependencias funcionales reales del ERP (se documentan).
+        var catalog = Build();
+        var dependent = catalog
+            .Capabilities.Where(c => c.Kind == "commercial")
+            .ToDictionary(
+                c => c.Key,
+                c => RequiredClosure(catalog, c.Key)
+                    .Where(k => k != c.Key && KindOf(catalog, k) == "commercial")
+                    .Order(StringComparer.Ordinal)
+                    .ToArray()
+            )
+            .Where(x => x.Value.Length > 0)
+            .ToDictionary(x => x.Key, x => string.Join(",", x.Value));
+
+        dependent.Should().BeEquivalentTo(new Dictionary<string, string>
+        {
+            [ErpCapabilities.CustomersAdvances] = "customers.management",
+            [ErpCapabilities.CustomersReceivables] = "customers.management,products.catalog,sales.invoicing",
+            [ErpCapabilities.ExpensesDocuments] = "suppliers.management",
+            [ErpCapabilities.InventoryAdjustments] = "inventory.stock,products.catalog",
+            [ErpCapabilities.InventoryReports] = "inventory.stock,products.catalog",
+            [ErpCapabilities.InventoryStock] = "products.catalog",
+            [ErpCapabilities.InventoryTransfers] = "inventory.stock,products.catalog",
+            [ErpCapabilities.ProductsPricing] = "products.catalog",
+            [ErpCapabilities.PurchasesInvoices] = "products.catalog,suppliers.management",
+            [ErpCapabilities.PurchasesReports] = "products.catalog,purchases.invoices,suppliers.management",
+            [ErpCapabilities.SalesInvoicing] = "customers.management,products.catalog",
+            [ErpCapabilities.SalesOrders] = "customers.management,products.catalog,sales.invoicing",
+            [ErpCapabilities.SalesReports] = "customers.management,products.catalog,sales.invoicing",
+            [ErpCapabilities.SuppliersCredits] = "suppliers.management",
+            [ErpCapabilities.SuppliersPayables] = "suppliers.management",
+            [ErpCapabilities.SuppliersPayments] = "suppliers.management",
+        });
     }
 
     [Fact]

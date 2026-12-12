@@ -4,7 +4,9 @@ namespace ERP.Domain.Kernel.Capabilities;
 /// ZH-PLATFORM-F1 — capacidad resuelta desde <see cref="Attributes.CapabilityAttribute"/>.
 /// <see cref="ModuleCode"/> es el primer segmento de <see cref="Key"/> (convención
 /// <c>modulo.area</c>). Las listas vienen ordenadas (ordinal) para un catálogo determinista.
-/// <see cref="Handlers"/>: ver <see cref="Attributes.CapabilityAttribute.HandlersCsv"/>.
+/// <see cref="Handlers"/>/<see cref="SharedHandlers"/>: ver
+/// <see cref="Attributes.CapabilityAttribute.HandlersCsv"/> y
+/// <see cref="Attributes.CapabilityAttribute.SharedHandlersCsv"/>.
 /// </summary>
 public sealed record CapabilityDefinition(
     string Key,
@@ -17,5 +19,6 @@ public sealed record CapabilityDefinition(
     IReadOnlyList<string> Conditional,
     IReadOnlyList<string> OperationPermissionKeys,
     IReadOnlyList<string> EvidenceTypes,
-    IReadOnlyList<string> Handlers
+    IReadOnlyList<string> Handlers,
+    IReadOnlyList<string> SharedHandlers
 );

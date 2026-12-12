@@ -1,6 +1,7 @@
 ## ZH-PLATFORM-F1 — Catálogo funcional oficial del ERP — IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI (2026-12-11)
 
-**IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI.** Base `main` `ed4eaea89` (CI #1305 SUCCESS); sin commit.
+**IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI.** Base `main` `ed4eaea89` (CI #1305 SUCCESS); commit local
+`11d00fe74` sin push; perfeccionamiento posterior sin commit.
 Implementación autorizada por el propietario con las decisiones D01–D03 de F1, registradas con la
 estructura, la convención de claves y las reglas en [Arquitectura § Catálogo funcional y
 capacidades](docs/architecture/architecture.md#catálogo-funcional-y-capacidades-zh-platform-f1). Contrato del
@@ -42,6 +43,25 @@ endpoint en [Contratos](docs/architecture/contracts.md#catálogo-funcional--get-
   `UpsertProfilePermissionsHandlerTests`); Infrastructure Navigation 12/12 (PostgreSQL desechable); API
   HTTP 2/2; Architecture 173/173; `architecture:check`, `check-architecture-guardrails.ps1` y validación
   documental OK. No se repitieron OpenAPI ni suites completas.
+- **Perfeccionamiento del catálogo (2026-12-12, autorizado; sobre el commit local `11d00fe74`, sin
+  commit nuevo):** semántica de operaciones `accredited`/`inferred`/`shared`/`ambiguous`/`unresolved`
+  con `sharedCapabilities` y `SharedHandlersCsv` (evidencia compartida declarada en cada capacidad). De
+  las 44 ambiguas: 14 acreditadas (períodos, modo y reglas → configuración contable mínima; asientos →
+  `accounting.journal`; configuración de rol cliente/proveedor; contexto de lista de precios y pedido
+  de origen → `sales.invoicing`, sin exigir Listas de precios ni Pedidos), 29 compartidas (maestro único
+  de socios, 26; consulta de cuentas, 3) y 1 ambigua justificada (`journal-entries/by-source`, sin
+  pantalla consumidora). Las 306 por permiso exclusivo pasan a `inferred` (no acreditadas); revisión
+  automatizada por controlador sin reasignaciones (excepciones entre módulos documentadas en
+  [Arquitectura](docs/architecture/architecture.md#catálogo-funcional-y-capacidades-zh-platform-f1)).
+  Totales: 153 `accredited`, 306 `inferred`, 29 `shared`, 1 `ambiguous`, 0 `unresolved`; ninguna
+  operación antes resuelta cambió de capacidad. Nuevas reglas de integridad (compartida en ≥ 2
+  capacidades, sin contradicción propia/compartida; cada declaración existe y tiene efecto en endpoints
+  reales) y escenarios de planes personalizados con las combinaciones no independientes fijadas. La
+  prueba de menú conserva la invocación por reflexión de `NavigationBuilder.BuildItemTree` (patrón de
+  las pruebas de navegación existentes; el contrato público exige usuario, empresa y permisos
+  persistidos, y no se modifica código productivo para facilitarla). Revalidado: Domain Kernel 68/68,
+  `IntegrationCatalogTests` 16/16, API HTTP 2/2, guardrails; no afectados y conservados: Infrastructure
+  Navigation 12/12, `GetPermissionCatalogHandlerTests`/`UpsertProfilePermissionsHandlerTests`, OpenAPI.
 - **Pendiente:** auditoría independiente, commit autorizado y CI. Seguridad productiva del endpoint
   (identidades técnicas, credenciales, alcances) en F2; cumplimiento comercial en F3; F2–F6 sin
   autorización. Hallazgo previo no corregido (fuera de alcance, RBAC): `KernelRegistry.Permissions`

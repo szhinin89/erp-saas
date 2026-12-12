@@ -22,6 +22,24 @@ namespace ERP.Domain.Kernel.Capabilities;
 /// </summary>
 public static class ErpCapabilities
 {
+    // ── Evidencia de acciones HTTP compartidas (OBS F1) ────────────────────────────────────
+
+    /// <summary>
+    /// Maestro único de socios comerciales: alta, perfil, identificación, contactos, ubicaciones y
+    /// roles; el rol (cliente, proveedor, transportista) lo determinan los datos de la solicitud. Las
+    /// configuraciones específicas de rol se declaran aparte en cada capacidad.
+    /// </summary>
+    private const string BusinessPartnerMasterHandlers =
+        "BusinessPartners,BusinessPartnerContacts,BusinessPartnerLocations,BusinessPartnerRoles";
+
+    /// <summary>
+    /// Consulta de cuentas contables: la usan el plan de cuentas, los asientos manuales, las reglas y
+    /// destinos contables y los reportes (y, con el mismo permiso, la configuración contable de Caja,
+    /// Gastos, Bancos, Inventario y Carga inicial).
+    /// </summary>
+    private const string AccountLookupHandlers =
+        "Accounting.GetAccounts,Accounting.GetAccountById,Accounting.GetAccountByCode";
+
     // ── Procesos internos obligatorios (sin pantalla; nunca desactivables) ─────────────────
 
     [Capability(
@@ -102,7 +120,13 @@ public static class ErpCapabilities
         "Configuración contable mínima",
         CapabilityKind.OperationalDependency,
         Description = "Modo contable, reglas, períodos y destinos de cobro: sin modo elegido toda operación que genera asientos se rechaza. No habilita el resto del módulo contable.",
-        SortOrder = 100
+        SortOrder = 100,
+        // Lecturas de períodos, modo y reglas: solo las consumen las pantallas de esta capacidad.
+        HandlersCsv = "Accounting.GetAccountingPeriods,Accounting.GetAccountingPeriodById,"
+            + "Accounting.GetAccountingPeriodClosureReadiness,Accounting.GetFiscalYearClosings,"
+            + "Accounting.GetOperationalPolicy,"
+            + "Accounting.GetPostingRules,Accounting.GetPostingRuleById,Accounting.GetPostingFactCatalog",
+        SharedHandlersCsv = AccountLookupHandlers
     )]
     public const string AccountingBaseConfiguration = "accounting.base-configuration";
 
@@ -273,7 +297,8 @@ public static class ErpCapabilities
         CapabilityKind.Commercial,
         Description = "Gestión de clientes.",
         SortOrder = 400,
-        HandlersCsv = "CompanyBpSalesSettings"
+        HandlersCsv = "CompanyBpSalesSettings,BusinessPartnerRoles.UpdateCustomerConfig",
+        SharedHandlersCsv = BusinessPartnerMasterHandlers
     )]
     public const string CustomersManagement = "customers.management";
 
@@ -298,7 +323,7 @@ public static class ErpCapabilities
             + ","
             + AccountingBaseConfiguration,
         ConditionalCsv = TreasuryCash,
-        HandlersCsv = "Sales,SalesReturn"
+        HandlersCsv = "Sales,SalesReturn,Pricing.GetCustomerPriceListContext,SalesOrders.GetByInvoice"
     )]
     public const string SalesInvoicing = "sales.invoicing";
 
@@ -361,7 +386,9 @@ public static class ErpCapabilities
         CapabilityKind.Commercial,
         Description = "Gestión de proveedores.",
         SortOrder = 500,
-        HandlersCsv = "CompanyBpPurchaseSettings,SupplierExpenseSubcategories,SupplierRetentionDefaults"
+        HandlersCsv = "CompanyBpPurchaseSettings,SupplierExpenseSubcategories,SupplierRetentionDefaults,"
+            + "BusinessPartnerRoles.UpdateSupplierConfig",
+        SharedHandlersCsv = BusinessPartnerMasterHandlers
     )]
     public const string SuppliersManagement = "suppliers.management";
 
@@ -483,7 +510,9 @@ public static class ErpCapabilities
         CapabilityKind.Commercial,
         Description = "Registro, contabilización y reverso de asientos manuales.",
         SortOrder = 700,
-        RequiresCsv = AccountingBaseConfiguration
+        RequiresCsv = AccountingBaseConfiguration,
+        HandlersCsv = "Accounting.GetJournalEntries,Accounting.GetJournalEntryById",
+        SharedHandlersCsv = AccountLookupHandlers
     )]
     public const string AccountingJournal = "accounting.journal";
 
@@ -492,7 +521,8 @@ public static class ErpCapabilities
         CapabilityKind.Commercial,
         Description = "Mantenimiento del plan de cuentas (la empresa nueva recibe uno inicial).",
         SortOrder = 710,
-        RequiresCsv = AccountingBaseConfiguration
+        RequiresCsv = AccountingBaseConfiguration,
+        SharedHandlersCsv = AccountLookupHandlers
     )]
     public const string AccountingChartOfAccounts = "accounting.chart-of-accounts";
 
@@ -502,7 +532,8 @@ public static class ErpCapabilities
         Description = "Reportes contables.",
         SortOrder = 720,
         RequiresCsv = AccountingBaseConfiguration,
-        HandlersCsv = "AccountingReports"
+        HandlersCsv = "AccountingReports",
+        SharedHandlersCsv = AccountLookupHandlers
     )]
     public const string AccountingReports = "accounting.reports";
 

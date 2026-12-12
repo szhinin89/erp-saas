@@ -77,30 +77,48 @@ public sealed partial class InternalCapabilitiesHttpTests
         var payment = operations["POST /api/v1/supplier-payments"];
         payment.GetProperty("handler").GetString().Should().Be("SupplierPayments.Register");
         Strings(payment, "permissions").Should().Equal(SupplierPaymentsPermissions.Create);
-        AssertFunctional(payment, ErpCapabilities.SuppliersPayments, "exclusivePermission");
+        AssertFunctional(payment, ErpCapabilities.SuppliersPayments, "inferred");
         Strings(payment, "relatedCapabilities").Should().BeEmpty();
 
         // finance.view compartido: funcional acreditada por el controlador real; la otra, solo relacionada.
         var supplierCredits = operations["GET /api/v1/finance/supplier-credits"];
-        AssertFunctional(supplierCredits, ErpCapabilities.SuppliersCredits, "declaredHandler");
+        AssertFunctional(supplierCredits, ErpCapabilities.SuppliersCredits, "accredited");
         Strings(supplierCredits, "relatedCapabilities").Should().Equal(ErpCapabilities.CustomersAdvances);
         var customerAdvances = operations["GET /api/v1/finance/customer-advances"];
-        AssertFunctional(customerAdvances, ErpCapabilities.CustomersAdvances, "declaredHandler");
+        AssertFunctional(customerAdvances, ErpCapabilities.CustomersAdvances, "accredited");
         Strings(customerAdvances, "relatedCapabilities").Should().Equal(ErpCapabilities.SuppliersCredits);
 
-        // Maestro de socios compartido: ambigüedad explícita, sin capacidad funcional.
+        // Maestro de socios: operación compartida explícita, sin capacidad funcional principal.
         var partners = operations["GET /api/v1/master/business-partners"];
-        partners.GetProperty("resolution").GetString().Should().Be("ambiguous");
+        partners.GetProperty("resolution").GetString().Should().Be("shared");
         partners.GetProperty("functionalCapability").ValueKind.Should().Be(JsonValueKind.Null);
+        Strings(partners, "sharedCapabilities").Should().Equal(ErpCapabilities.CustomersManagement, ErpCapabilities.SuppliersManagement);
         operations.Keys.Should().NotContain(k => k.Contains("/api/integration/", StringComparison.Ordinal));
 
-        // Toda acción declarada como evidencia existe entre los endpoints reales.
-        var handlers = operations.Values.Select(o => o.GetProperty("handler").GetString()!).ToList();
-        foreach (var declared in KernelRegistry.Capabilities.SelectMany(c => c.Handlers))
-            handlers.Should().Contain(
-                h => declared.Contains('.') ? h == declared : h.StartsWith(declared + ".", StringComparison.Ordinal),
-                $"la acción declarada {declared} debe existir"
-            );
+        // La única ambigüedad restante es la consulta de asientos por documento de origen (sin pantalla).
+        operations.Values.Where(o => o.GetProperty("resolution").GetString() == "ambiguous")
+            .Select(o => o.GetProperty("handler").GetString())
+            .Should()
+            .Equal("Accounting.GetJournalEntriesBySource");
+
+        // Integridad de la evidencia: cada declaración existe y sigue teniendo efecto en endpoints reales.
+        foreach (var capability in KernelRegistry.Capabilities)
+        {
+            foreach (var declared in capability.Handlers)
+                operations.Values.Should().Contain(
+                    o => HandlerMatches(o.GetProperty("handler").GetString()!, declared)
+                        && o.GetProperty("resolution").GetString() == "accredited"
+                        && o.GetProperty("functionalCapability").GetString() == capability.Key,
+                    $"{capability.Key} declara {declared}: debe acreditar al menos un endpoint real"
+                );
+            foreach (var declared in capability.SharedHandlers)
+                operations.Values.Should().Contain(
+                    o => HandlerMatches(o.GetProperty("handler").GetString()!, declared)
+                        && o.GetProperty("resolution").GetString() == "shared"
+                        && Strings(o, "sharedCapabilities").Contains(capability.Key),
+                    $"{capability.Key} comparte {declared}: debe compartir al menos un endpoint real"
+                );
+        }
 
         // Toda política perm:* de los endpoints reales existe en el registro y en el catálogo.
         var catalogPermissions = first
@@ -115,11 +133,13 @@ public sealed partial class InternalCapabilitiesHttpTests
         (await CountRowsAsync()).Should().Be(before, "la consulta del catálogo no modifica datos");
     }
 
-    private static void AssertFunctional(JsonElement operation, string capability, string basis)
+    private static bool HandlerMatches(string handler, string declared) =>
+        declared.Contains('.') ? handler == declared : handler.StartsWith(declared + ".", StringComparison.Ordinal);
+
+    private static void AssertFunctional(JsonElement operation, string capability, string resolution)
     {
         operation.GetProperty("functionalCapability").GetString().Should().Be(capability);
-        operation.GetProperty("functionalBasis").GetString().Should().Be(basis);
-        operation.GetProperty("resolution").GetString().Should().Be("resolved");
+        operation.GetProperty("resolution").GetString().Should().Be(resolution);
     }
 
     private static IEnumerable<string> Strings(JsonElement element, string property) =>

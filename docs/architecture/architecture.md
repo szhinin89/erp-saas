@@ -218,13 +218,33 @@ Reglas:
   corresponde a un repositorio, servicio o traductor contable que usa el caso de uso real. Una
   dependencia operativa o un proceso interno nunca depende de una capacidad comercial; sin ciclos.
 - `EvidenceTypesCsv` de un proceso interno nombra tipos reales de `ERP.Domain`/`ERP.Application`.
-- `HandlersCsv` (evidencia F1.1): `Controlador` o `Controlador.Accion` que pertenecen funcionalmente a la
-  capacidad; únicos entre capacidades, nunca en procesos internos, y verificados contra los endpoints
-  reales. Solo acreditan la capacidad funcional de una operación si esa capacidad ya es candidata por
-  sus permisos; no es un inventario de endpoints. Los controladores genuinamente compartidos (maestro
-  de socios, `AccountingController`) no se declaran y sus operaciones quedan `ambiguous`.
-- Las relaciones operación ↔ capacidad (funcional, relacionadas, resolución) y permiso ↔ capacidad
-  son descriptivas: **no son reglas de autorización** ni restringen nada (F3).
+- `HandlersCsv` (evidencia de pantallas reales): `Controlador` o `Controlador.Accion` que pertenecen
+  funcionalmente a la capacidad; únicos entre capacidades. `SharedHandlersCsv`: acciones o
+  controladores genuinamente compartidos, declarados en **cada** capacidad que los usa (al menos dos),
+  nunca también como propios. Ninguno en procesos internos. Solo cuentan si la capacidad ya es
+  candidata por los permisos de la operación; la acción prevalece sobre el controlador. No son un
+  inventario de endpoints: el contrato deriva las 489 operaciones de las rutas reales y una prueba HTTP
+  exige que cada declaración exista y siga teniendo efecto.
+- Semántica (contrato `operations[]`): capacidad comercial contratable = `kind: commercial`;
+  dependencia operativa obligatoria = `kind: operationalDependency` alcanzada por `requires`; proceso
+  interno = `kind: internalProcess`; capacidad funcional principal = `functionalCapability` con
+  `resolution` `accredited` (evidencia) o `inferred` (permiso exclusivo, sin evidencia: no acreditada);
+  operación compartida = `shared` + `sharedCapabilities` (p. ej. el maestro único de socios y la
+  consulta de cuentas); relación indirecta por permiso = `relatedCapabilities`; relación no acreditada
+  = `inferred`, `ambiguous` o `unresolved`. Una operación compartida acreditada no es una ambigua.
+- Estado vigente: 153 `accredited`, 306 `inferred`, 29 `shared`, 1 `ambiguous`
+  (`GET accounting/journal-entries/by-source`: sin pantalla consumidora; candidatas contables por
+  `accounting.view`), 0 `unresolved`. Inferencias revisadas como dependencias entre módulos:
+  solicitudes de efectivo creadas desde Pagos a proveedores, `PaymentMethods` (alta con permisos de
+  Ventas), `PurchaseReception.CreateExpenseDraft` (gasto desde Compras) y RIDE (permisos de Ventas).
+- Planes personalizados: las capacidades comerciales se combinan libremente salvo sus dependencias
+  `requires` (p. ej. Pedidos, Cobros y Reportes de ventas requieren Facturación; Reportes de compras,
+  Facturas de compra; Inventario, el Catálogo de productos; Pagos, Saldos, CxP y Gastos, Proveedores).
+  Facturación no requiere contabilidad comercial, listas de precios ni Pedidos; Compras no requiere
+  Ventas; Clientes y Proveedores se contratan por separado sobre el maestro común. Lo fija
+  `IntegrationCatalogTests`; no es un motor de planes.
+- Las relaciones operación ↔ capacidad y permiso ↔ capacidad son descriptivas: **no son reglas de
+  autorización** (ni ANY/ALL) ni restringen nada (F3).
 - Una clave publicada no se renombra ni se reutiliza; añadir o reclasificar una capacidad exige
   actualizar `KernelCapabilityCatalogTests`.
 - Metadata puramente declarativa: `FeatureKey`/`RequiresExternalEntitlement` no se persisten

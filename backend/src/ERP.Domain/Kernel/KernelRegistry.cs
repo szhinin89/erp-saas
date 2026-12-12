@@ -174,14 +174,15 @@ public static class KernelRegistry
                     SortedCsv(x.Attr.ConditionalCsv),
                     SortedCsv(x.Attr.OperationPermissionsCsv),
                     SortedCsv(x.Attr.EvidenceTypesCsv),
-                    SortedCsv(x.Attr.HandlersCsv)
+                    SortedCsv(x.Attr.HandlersCsv),
+                    SortedCsv(x.Attr.SharedHandlersCsv)
                 );
             })
             .OrderBy(c => c.Key, StringComparer.Ordinal)
             .ToList();
     }
 
-    private static IReadOnlyList<string> SortedCsv(string? csv) =>
+    private static List<string> SortedCsv(string? csv) =>
         (SplitCsv(csv) ?? Array.Empty<string>())
             .Distinct(StringComparer.Ordinal)
             .OrderBy(v => v, StringComparer.Ordinal)

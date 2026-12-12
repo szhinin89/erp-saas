@@ -18,11 +18,11 @@ public static class IntegrationCatalogBuilder
 
     private const string FingerprintPrefix = "sha256:";
 
-    public const string ResolvedResolution = "resolved";
+    public const string AccreditedResolution = "accredited";
+    public const string InferredResolution = "inferred";
+    public const string SharedResolution = "shared";
     public const string AmbiguousResolution = "ambiguous";
     public const string UnresolvedResolution = "unresolved";
-    public const string ExclusivePermissionBasis = "exclusivePermission";
-    public const string DeclaredHandlerBasis = "declaredHandler";
 
     private static readonly JsonSerializerOptions FingerprintJson = new(JsonSerializerDefaults.Web);
 
@@ -121,11 +121,14 @@ public static class IntegrationCatalogBuilder
             }
         }
 
-        // Acción o controlador declarado por una capacidad (HandlersCsv; únicos por validación).
         var declaredHandlers = capabilities
             .SelectMany(c => c.Handlers.Select(h => (Handler: h, c.Key)))
             .GroupBy(x => x.Handler, ordinal)
             .ToDictionary(g => g.Key, g => g.Select(x => x.Key).OrderBy(k => k, ordinal).First(), ordinal);
+        var sharedHandlers = capabilities
+            .SelectMany(c => c.SharedHandlers.Select(h => (Handler: h, c.Key)))
+            .GroupBy(x => x.Handler, ordinal)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Key).ToHashSet(ordinal), ordinal);
 
         var operationDtos = operations
             .Select(o =>
@@ -137,7 +140,7 @@ public static class IntegrationCatalogBuilder
                     .Distinct(ordinal)
                     .OrderBy(c => c, ordinal)
                     .ToList();
-                var (functional, basis) = ResolveFunctional(o.Handler, candidates, declaredHandlers);
+                var (functional, shared, resolution) = Resolve(o.Handler, candidates, declaredHandlers, sharedHandlers);
                 var method = o.HttpMethod.ToUpperInvariant();
                 var route = "/" + o.Route.TrimStart('/');
                 return new IntegrationCatalogOperationDto(
@@ -147,11 +150,9 @@ public static class IntegrationCatalogBuilder
                     o.Handler,
                     keys,
                     functional,
-                    basis,
-                    candidates.Where(c => c != functional).ToList(),
-                    functional is not null ? ResolvedResolution
-                        : candidates.Count > 1 ? AmbiguousResolution
-                        : UnresolvedResolution
+                    shared,
+                    candidates.Where(c => c != functional && !shared.Contains(c, StringComparer.Ordinal)).ToList(),
+                    resolution
                 );
             })
             .GroupBy(o => o.Id, ordinal)
@@ -236,29 +237,54 @@ public static class IntegrationCatalogBuilder
     }
 
     /// <summary>
-    /// Capacidad funcional acreditada de una operación: primero la declarada para su acción exacta,
-    /// luego la declarada para su controlador (en ambos casos solo si es candidata por los permisos);
-    /// si no, la única candidata cuando sus permisos son exclusivos de una capacidad. En otro caso no
-    /// se acredita ninguna: las candidatas quedan como relacionadas.
+    /// Relación funcional de una operación con sus candidatas. Se busca evidencia primero para la
+    /// acción exacta y luego para su controlador; en cada nivel, una declaración propia
+    /// (<c>HandlersCsv</c>) acredita la capacidad y una compartida (<c>SharedHandlersCsv</c>) marca la
+    /// operación como compartida, siempre restringidas a las candidatas por permisos. Una compartida que
+    /// deja menos de dos propietarias candidatas nunca se convierte en acreditada: detiene la búsqueda
+    /// (prevalece sobre el controlador) y la relación la deciden los permisos. Sin evidencia efectiva, una
+    /// única candidata queda como inferida; varias, como ambiguas.
     /// </summary>
-    private static (string? Capability, string? Basis) ResolveFunctional(
+    private static (string? Functional, IReadOnlyList<string> Shared, string Resolution) Resolve(
         string handler,
-        IReadOnlyList<string> candidates,
-        IReadOnlyDictionary<string, string> declaredHandlers
+        List<string> candidates,
+        Dictionary<string, string> declaredHandlers,
+        Dictionary<string, HashSet<string>> sharedHandlers
     )
     {
         var controller = handler.Split('.')[0];
-        foreach (var declared in new[] { handler, controller })
+        foreach (var level in new[] { handler, controller })
         {
             if (
-                declaredHandlers.TryGetValue(declared, out var capability)
+                declaredHandlers.TryGetValue(level, out var capability)
                 && candidates.Contains(capability, StringComparer.Ordinal)
             )
-                return (capability, DeclaredHandlerBasis);
+                return (capability, [], AccreditedResolution);
+
+            if (sharedHandlers.TryGetValue(level, out var owners))
+            {
+                var shared = candidates.Where(owners.Contains).ToList();
+                if (shared.Count > 1)
+                    return (null, shared, SharedResolution);
+
+                // Declarada compartida pero con menos de dos propietarias candidatas: no acredita una
+                // relación exclusiva ni cede ante una declaración más general; deciden los permisos.
+                return ByPermissions(candidates);
+            }
         }
 
-        return candidates.Count == 1 ? (candidates[0], ExclusivePermissionBasis) : (null, null);
+        return ByPermissions(candidates);
     }
+
+    private static (string? Functional, IReadOnlyList<string> Shared, string Resolution) ByPermissions(
+        List<string> candidates
+    ) =>
+        candidates.Count switch
+        {
+            1 => (candidates[0], [], InferredResolution),
+            0 => (null, [], UnresolvedResolution),
+            _ => (null, [], AmbiguousResolution),
+        };
 
     public static string KindName(CapabilityKind kind) =>
         kind switch

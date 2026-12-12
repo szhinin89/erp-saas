@@ -266,7 +266,7 @@ depende de ZH Platform.
 | `screens` | Pantallas: `id`, `moduleCode`, `categoryId`, `route`, `labelKey`, `label`, `sortOrder`, `capability` (`FeatureKey`), `requiresExternalEntitlement`, `accessPermission`, `actionPermissions`. |
 | `capabilities` | `key`, `moduleCode`, `kind` (`commercial`, `operationalDependency`, `internalProcess`), `label`, `description`, `sortOrder`, `screens`, `permissions`, `requires`, `conditional`. |
 | `permissions` | Permisos en uso: `key`, `screens`, `capabilities`, `operations`, `sharedAcrossScreens`, `sharedAcrossCapabilities`. |
-| `operations` | Endpoints reales protegidos por `perm:*`: `id` (`MÉTODO /ruta`), `httpMethod`, `route`, `handler` (`Controller.Action`), `permissions`, `functionalCapability`, `functionalBasis`, `relatedCapabilities`, `resolution`. |
+| `operations` | Endpoints reales protegidos por `perm:*`: `id` (`MÉTODO /ruta`), `httpMethod`, `route`, `handler` (`Controller.Action`), `permissions`, `functionalCapability`, `sharedCapabilities`, `relatedCapabilities`, `resolution`. |
 
 Identificadores estables: `id` de pantallas y categorías son los GUID del Kernel; claves de capacidad
 y de permiso son constantes del Kernel. Orden determinista: módulos por `sortOrder`/`code`;
@@ -278,13 +278,16 @@ de los permisos exigidos):
 
 | Campo | Significado |
 |---|---|
-| `functionalCapability` | Capacidad a la que la operación pertenece funcionalmente, solo si está acreditada; si no, `null`. |
-| `functionalBasis` | `declaredHandler`: la capacidad declara la acción (`Controlador.Accion`) o su controlador y además es candidata (la acción prevalece sobre el controlador). `exclusivePermission`: hay una única candidata. `null` sin funcional. |
-| `relatedCapabilities` | Candidatas distintas de la funcional: relación indirecta por permisos compartidos o adicionales. |
-| `resolution` | `resolved`, `ambiguous` (varias candidatas sin acreditación, p. ej. el maestro de socios o `AccountingController`) o `unresolved` (ninguna candidata). |
+| `resolution` | `accredited`: capacidad funcional principal acreditada por evidencia declarada (`HandlersCsv`) entre las candidatas. `inferred`: única candidata por permiso exclusivo, **sin evidencia**: relación funcional todavía no acreditada. `shared`: operación genuinamente compartida (`SharedHandlersCsv`), sin capacidad principal. `ambiguous`: varias candidatas sin evidencia. `unresolved`: ninguna candidata. |
+| `functionalCapability` | Capacidad funcional principal (`accredited` o `inferred`); `null` en los demás casos. |
+| `sharedCapabilities` | Capacidades que comparten la operación (`shared`); vacío en los demás casos. |
+| `relatedCapabilities` | Candidatas restantes: relación indirecta por permisos compartidos o adicionales. |
 
-Ninguna de estas relaciones es una regla de autorización: el acceso depende solo de los permisos
-RBAC y del contexto; el cumplimiento comercial pertenece a F3.
+La evidencia se busca primero para la acción exacta y luego para su controlador, y solo cuenta si la
+capacidad declarada ya es candidata por los permisos de la operación.
+
+Ninguna de estas relaciones es una regla de autorización (ni ANY/ALL): el acceso depende solo de los
+permisos RBAC y del contexto; el cumplimiento comercial pertenece a F3.
 Respuestas: 200; 401 sin autenticación; 403 sin el claim `integration_api=true`. La política
 `IntegrationApi` es la existente; las identidades técnicas, credenciales y alcances por operación
 son F2: el endpoint no está autorizado para exposición productiva hasta cumplirlos.
