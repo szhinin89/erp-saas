@@ -94,6 +94,13 @@ public sealed class SalesInvoice : AuditableEntity, ITenantScopedEntity, ICompan
     public DateOnly? DueDate { get; private set; }
     public string? Notes { get; private set; }
 
+    /// <summary>
+    /// ZH-PLATFORM-F5-B2 — correlación financiera de la integración que originó este borrador (null en toda venta
+    /// ordinaria). Técnica e inmutable: se fija solo al crear el borrador dentro de una ejecución financiera validada y
+    /// es única en la base de datos (una obligación nunca tiene dos borradores). Sin efecto fiscal ni contable.
+    /// </summary>
+    public Guid? FinancialCorrelationId { get; private set; }
+
     // ── Estado interno (ciclo de vida del documento) ────────────────
     public SalesInvoiceStatus Status { get; private set; } = SalesInvoiceStatus.Draft;
 
@@ -397,6 +404,19 @@ public sealed class SalesInvoice : AuditableEntity, ITenantScopedEntity, ICompan
     /// junto con el resto del snapshot de autorización en el mismo <c>Authorize()</c>. No-op si
     /// <paramref name="code"/> es null/blank — nunca borra un valor previo por ausencia de mapping.
     /// </summary>
+    /// <summary>
+    /// ZH-PLATFORM-F5-B2 — vincula el borrador recién creado con su correlación financiera. Solo una vez y solo en
+    /// borrador; nunca se cambia ni se desvincula.
+    /// </summary>
+    public void LinkFinancialCorrelation(Guid correlationId)
+    {
+        if (correlationId == Guid.Empty || Status != SalesInvoiceStatus.Draft || FinancialCorrelationId is not null)
+            throw new InvalidOperationException(
+                "Invariante violada: la correlación financiera se fija una sola vez al crear el borrador."
+            );
+        FinancialCorrelationId = correlationId;
+    }
+
     public void SyncSriPaymentMethodCode(string? code)
     {
         EnsureDraft();

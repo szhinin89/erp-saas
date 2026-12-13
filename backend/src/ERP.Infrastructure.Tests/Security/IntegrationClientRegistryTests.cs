@@ -347,53 +347,165 @@ public sealed class IntegrationClientRegistryTests
         Registry(ValidOptions(c => c.Kind = kind)).Registry.Current.Clients.Should().BeEmpty();
     }
 
+    // ── ZH-PLATFORM-F5-A — identidad financiera ─────────────────────────────────────────────
+
+    private static readonly Guid IssuerCompany = Guid.Parse("11111111-0000-4000-8000-0000000000c1");
+    private static readonly Guid IssuerBranch = Guid.Parse("11111111-0000-4000-8000-0000000000b1");
+    private static readonly Guid IssuerRegister = Guid.Parse("11111111-0000-4000-8000-0000000000d1");
+    private static readonly Guid IssuerPoint = Guid.Parse("11111111-0000-4000-8000-0000000000e1");
+    private static readonly Guid IssuerOperator = Guid.Parse("11111111-0000-4000-8000-0000000000f5");
+
+    /// <summary>Cliente financiero válido; <paramref name="tweak"/> introduce un único defecto.</summary>
+    private static IntegrationOptions FinancialOptions(Action<IntegrationClientOptions>? tweak = null) =>
+        ValidOptions(c =>
+        {
+            c.Kind = "Financial";
+            c.Scopes = [.. IntegrationScopes.Financial];
+            c.TenantScope = [ProtectedTenant.ToString()];
+            c.CompanyScope = [IssuerCompany.ToString()];
+            c.Finance = new IntegrationFinanceContextOptions
+            {
+                BranchId = IssuerBranch.ToString(),
+                CashRegisterId = IssuerRegister.ToString(),
+                EmissionPointId = IssuerPoint.ToString(),
+                OperatorUserId = IssuerOperator.ToString(),
+            };
+            tweak?.Invoke(c);
+        });
+
     [Fact]
     public void Identidad_financiera_no_admite_scopes_administrativos_ni_comodines()
     {
-        var withAdminScope = ValidOptions(c =>
-        {
-            c.Kind = "Financial";
-            c.TenantScope = [ProtectedTenant.ToString()];
-            c.CompanyScope = [Guid.NewGuid().ToString()];
-        });
-        Registry(withAdminScope).Registry.Current.Clients.Should().BeEmpty();
-
-        var wildcard = ValidOptions(c =>
-        {
-            c.Kind = "Financial";
-            c.Scopes = [];
-        });
-        Registry(wildcard).Registry.Current.Clients.Should().BeEmpty();
-
-        var subscriberTenant = ValidOptions(c =>
-        {
-            c.Kind = "Financial";
-            c.Scopes = [];
-            c.TenantScope = [Guid.NewGuid().ToString()];
-            c.CompanyScope = [Guid.NewGuid().ToString()];
-        });
-        Registry(subscriberTenant).Registry.Current.Clients.Should().BeEmpty(
-            "la identidad financiera solo puede apuntar a la empresa emisora de ZH");
+        Registry(FinancialOptions(c => c.Scopes = [.. IntegrationScopes.Financial, IntegrationScopes.CompaniesRead]))
+            .Registry.Current.Clients.Should().BeEmpty("scope administrativo en identidad financiera");
+        Registry(FinancialOptions(c => c.TenantScope = ["*"]))
+            .Registry.Current.Clients.Should().BeEmpty("comodín de tenants");
+        Registry(FinancialOptions(c => c.CompanyScope = ["*"]))
+            .Registry.Current.Clients.Should().BeEmpty("comodín de empresas");
+        Registry(FinancialOptions(c => c.TenantScope = [Guid.NewGuid().ToString()]))
+            .Registry.Current.Clients.Should().BeEmpty("la identidad financiera solo apunta al tenant protegido de ZH");
     }
 
     [Fact]
-    public void Identidad_financiera_valida_no_tiene_ambito_administrativo()
+    public void Identidad_financiera_exige_una_unica_empresa_un_unico_tenant_y_sin_exclusiones()
     {
-        var issuerCompany = Guid.NewGuid();
-        var options = ValidOptions(c =>
-        {
-            c.Kind = "Financial";
-            c.Scopes = [];
-            c.TenantScope = [ProtectedTenant.ToString()];
-            c.CompanyScope = [issuerCompany.ToString()];
-        });
+        Registry(FinancialOptions(c => c.CompanyScope = [IssuerCompany.ToString(), Guid.NewGuid().ToString()]))
+            .Registry.Current.Clients.Should().BeEmpty("múltiples empresas");
+        Registry(FinancialOptions(c => c.CompanyScope = []))
+            .Registry.Current.Clients.Should().BeEmpty("sin empresa");
 
-        var client = Registry(options).Registry.Current.Clients[ClientId];
+        var secondZh = Guid.NewGuid();
+        var twoTenants = FinancialOptions(c => c.TenantScope = [ProtectedTenant.ToString(), secondZh.ToString()]);
+        twoTenants.ProtectedTenantIds.Add(secondZh.ToString());
+        Registry(twoTenants).Registry.Current.Clients.Should().BeEmpty("múltiples tenants, aunque sean protegidos");
+
+        Registry(FinancialOptions(c => c.ExcludedTenantIds = [Guid.NewGuid().ToString()]))
+            .Registry.Current.Clients.Should().BeEmpty("exclusiones sin sentido en un ámbito cerrado");
+    }
+
+    [Theory]
+    [InlineData(null, "d1", "e1", "f5")]
+    [InlineData("b1", null, "e1", "f5")]
+    [InlineData("b1", "d1", null, "f5")]
+    [InlineData("b1", "d1", "e1", null)]
+    [InlineData("*", "d1", "e1", "f5")]
+    [InlineData("b1", "no-es-guid", "e1", "f5")]
+    [InlineData("00", "d1", "e1", "f5")]
+    [InlineData("b1", "d1", "e1", "00")]
+    [InlineData("b1", "b1", "e1", "f5")]
+    [InlineData("b1", "d1", "e1", "b1")]
+    public void Identidad_financiera_exige_sucursal_caja_punto_e_identidad_operativa_explicitos(
+        string? branch, string? register, string? point, string? operatorUser)
+    {
+        static string? Id(string? s) => s switch
+        {
+            "b1" => IssuerBranch.ToString(),
+            "d1" => IssuerRegister.ToString(),
+            "e1" => IssuerPoint.ToString(),
+            "f5" => IssuerOperator.ToString(),
+            "00" => Guid.Empty.ToString(),
+            _ => s,
+        };
+
+        var (registry, _, logs) = Registry(FinancialOptions(c => c.Finance = new IntegrationFinanceContextOptions
+        {
+            BranchId = Id(branch),
+            CashRegisterId = Id(register),
+            EmissionPointId = Id(point),
+            OperatorUserId = Id(operatorUser),
+        }));
+
+        registry.Current.Clients.Should().BeEmpty();
+        logs.All.Should().Contain("finance_context");
+    }
+
+    [Fact]
+    public void Identidad_operativa_nunca_coincide_con_el_actor_tecnico()
+    {
+        var (registry, _, logs) = Registry(FinancialOptions(c => c.Finance!.OperatorUserId = ActorId.ToString()));
+
+        registry.Current.Clients.Should().BeEmpty();
+        logs.All.Should().Contain("finance_operator_equals_technical_actor");
+    }
+
+    [Fact]
+    public void Identidad_financiera_sin_seccion_Finance_queda_invalida()
+    {
+        Registry(FinancialOptions(c => c.Finance = null)).Registry.Current.Clients.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Identidad_administrativa_con_contexto_financiero_queda_invalida()
+    {
+        var (registry, _, logs) = Registry(ValidOptions(c => c.Finance = new IntegrationFinanceContextOptions
+        {
+            BranchId = IssuerBranch.ToString(),
+            CashRegisterId = IssuerRegister.ToString(),
+            EmissionPointId = IssuerPoint.ToString(),
+        }));
+
+        registry.Current.Clients.Should().BeEmpty();
+        logs.All.Should().Contain("finance_context_not_allowed_for_kind");
+    }
+
+    [Fact]
+    public void Identidad_financiera_valida_tiene_contexto_facturador_y_ningun_ambito_administrativo()
+    {
+        var registry = Registry(FinancialOptions()).Registry;
+        var client = registry.Current.Clients[ClientId];
 
         client.Kind.Should().Be(IntegrationClientKind.Financial);
-        client.Scopes.Should().BeEmpty();
-        client.AccessScope.CanAccessCompany(ProtectedTenant, issuerCompany).Should().BeFalse();
+        client.Scopes.Should().BeEquivalentTo(IntegrationScopes.Financial);
+        client.Financial.Should().Be(new IntegrationFinancialScope(
+            ProtectedTenant, IssuerCompany, IssuerBranch, IssuerRegister, IssuerPoint, IssuerOperator));
+        client.AccessScope.CanAccessCompany(ProtectedTenant, IssuerCompany).Should().BeFalse();
         client.AccessScope.CanAccessTenant(Guid.NewGuid()).Should().BeFalse();
+        client.AccessScope.CanCreateTenants.Should().BeFalse();
+
+        // La protección del tenant de ZH frente a identidades administrativas no cambia.
+        var admin = Registry(ValidOptions()).Registry.Current.Clients[ClientId];
+        admin.AccessScope.CanAccessTenant(ProtectedTenant).Should().BeFalse();
+        admin.Financial.Should().BeNull();
+    }
+
+    [Fact]
+    public void Scope_de_otra_familia_nunca_se_concede_y_el_contexto_solo_existe_para_Financial()
+    {
+        var financial = Registry(FinancialOptions()).Registry;
+        var financialPrincipal = Principal(ClientId, 1, null,
+            IntegrationScopes.FinanceContextRead, IntegrationScopes.CompaniesRead);
+
+        financial.HasScope(financialPrincipal, IntegrationScopes.FinanceContextRead).Should().BeTrue();
+        financial.HasScope(financialPrincipal, IntegrationScopes.CompaniesRead).Should().BeFalse();
+        financial.FinancialScope(financialPrincipal).Should().NotBeNull();
+        financial.FinancialScope(Principal(ClientId, 2, null)).Should().BeNull("credencial revocada");
+
+        var admin = Registry(ValidOptions()).Registry;
+        var adminPrincipal = Principal(ClientId, 1, null,
+            IntegrationScopes.FinanceContextRead, IntegrationScopes.CompaniesRead);
+        admin.HasScope(adminPrincipal, IntegrationScopes.FinanceContextRead).Should().BeFalse();
+        admin.HasScope(adminPrincipal, IntegrationScopes.CompaniesRead).Should().BeTrue();
+        admin.FinancialScope(adminPrincipal).Should().BeNull();
     }
 
     [Fact]

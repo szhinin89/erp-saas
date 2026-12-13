@@ -14,11 +14,21 @@ public interface IAccessRepository
         IReadOnlyCollection<Guid> userIds,
         CancellationToken cancellationToken = default
     );
+    /// <summary>
+    /// Búsqueda interactiva (recuperación de contraseña): solo identidades humanas. ZH-PLATFORM-F5-B1: una
+    /// identidad de servicio responde como inexistente (misma respuesta antienumeración).
+    /// </summary>
     Task<IdentityUser?> GetUserByEmailAsync(
         string email,
         CancellationToken cancellationToken = default
     );
     Task<bool> AnyUserWithEmailAsync(string email, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Búsqueda interactiva y administrativa por username (login, login global, IAM): solo identidades
+    /// humanas. ZH-PLATFORM-F5-B1: una identidad de servicio responde como inexistente. La unicidad de
+    /// username sigue siendo global (<see cref="AnyUserWithUsernameAsync"/>).
+    /// </summary>
     Task<IdentityUser?> GetUserByUsernameAsync(
         string username,
         CancellationToken cancellationToken = default
@@ -43,6 +53,15 @@ public interface IAccessRepository
     /// activo. Única forma de identificar una cuenta global (nunca por username, email o perfil).
     /// </summary>
     Task<IReadOnlyList<Guid>> GetActiveGlobalUserIdsAsync(
+        IReadOnlyCollection<Guid> userIds,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    /// ZH-PLATFORM-F5-B1 — subconjunto de <paramref name="userIds"/> que son identidades de servicio
+    /// (<see cref="IdentityUserKind.Service"/>), activas o no.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> GetServiceIdentityUserIdsAsync(
         IReadOnlyCollection<Guid> userIds,
         CancellationToken cancellationToken = default
     );

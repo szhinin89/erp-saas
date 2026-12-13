@@ -1466,6 +1466,10 @@
       "name": "Integration"
     },
     {
+      "description": "ZH-PLATFORM-F5-A \u2014 frontera financiera de la integraci\u00F3n: solo la identidad t\u00E9cnica \u0060Financial\u0060,\r\nsobre el \u00FAnico contexto facturador de ZH declarado en la configuraci\u00F3n protegida del despliegue\r\n(tenant protegido, empresa facturadora, sucursal, caja y punto de emisi\u00F3n). Solo HTTPS y solo token\r\n\u0060IntegrationBearer\u0060; cada acci\u00F3n exige identidad Financial y su scope. Los encabezados de contexto\r\n(\u0060X-Company-Id\u0060, \u0060X-Branch-Id\u0060) se ignoran. Facturas (F5-B2) y cobros bancarios (F5-C) usan los motores existentes del ERP.",
+      "name": "IntegrationFinance"
+    },
+    {
       "description": "ZH-PLATFORM-F2 \u2014 \u00FAnico endpoint de emisi\u00F3n de tokens t\u00E9cnicos \u0060IntegrationBearer\u0060. Credenciales\r\nde cliente (\u0060clientId\u0060 \u002B \u0060clientSecret\u0060) registradas por el operador del despliegue; no\r\nacepta sesiones humanas ni emite refresh tokens. Solo HTTPS.",
       "name": "IntegrationToken"
     },

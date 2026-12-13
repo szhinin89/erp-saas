@@ -567,6 +567,12 @@ public class ErpDbContext : DbContext
         Set<ERP.Domain.CommercialEntitlements.DeploymentModeState>();
     public DbSet<ERP.Domain.Provisioning.TenantProvisioning> TenantProvisionings =>
         Set<ERP.Domain.Provisioning.TenantProvisioning>();
+    // ZH-PLATFORM-F5-B2 — correlación obligación externa ↔ factura (empresa facturadora de ZH).
+    public DbSet<ERP.Domain.FinancialIntegration.FinancialInvoiceCorrelation> FinancialInvoiceCorrelations =>
+        Set<ERP.Domain.FinancialIntegration.FinancialInvoiceCorrelation>();
+    // ZH-PLATFORM-F5-C — correlación operación externa de cobro ↔ intención del motor de Finanzas.
+    public DbSet<ERP.Domain.FinancialIntegration.FinancialCollectionCorrelation> FinancialCollectionCorrelations =>
+        Set<ERP.Domain.FinancialIntegration.FinancialCollectionCorrelation>();
     public DbSet<ERP.Domain.Provisioning.TenantProvisioningInvitation> TenantProvisioningInvitations =>
         Set<ERP.Domain.Provisioning.TenantProvisioningInvitation>();
     public DbSet<ERP.Domain.Provisioning.TenantProvisioningEvent> TenantProvisioningEvents =>

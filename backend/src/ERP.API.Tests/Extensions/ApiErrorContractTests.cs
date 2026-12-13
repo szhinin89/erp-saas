@@ -110,6 +110,21 @@ public sealed class ApiErrorContractTests
         [ApiResponseCodes.Provisioning.StageConflict] = 409,
         [ApiResponseCodes.Provisioning.ActivationRejected] = 409,
         [ApiResponseCodes.Provisioning.InvitationInvalid] = 400,
+        // ZH-PLATFORM-F5-A — contexto facturador configurado incoherente con la persistencia.
+        [ApiResponseCodes.Integration.FinanceContextInvalid] = 409,
+        // ZH-PLATFORM-F5-B1 — ejecución financiera rechazada (fail-closed).
+        [ApiResponseCodes.Integration.FinanceExecutionRejected] = 409,
+        // ZH-PLATFORM-F5-B2 — facturación integrada.
+        [ApiResponseCodes.Integration.FinanceInvoiceInvalid] = 422,
+        [ApiResponseCodes.Integration.FinanceInvoiceConflict] = 409,
+        [ApiResponseCodes.Integration.FinanceInvoiceInProgress] = 409,
+        [ApiResponseCodes.Integration.FinanceInvoiceIssuerMismatch] = 409,
+        [ApiResponseCodes.Integration.FinanceInvoiceRejected] = 422,
+        // ZH-PLATFORM-F5-C — cobros integrados.
+        [ApiResponseCodes.Integration.FinanceCollectionInvalid] = 422,
+        [ApiResponseCodes.Integration.FinanceCollectionConflict] = 409,
+        [ApiResponseCodes.Integration.FinanceCollectionIssuerMismatch] = 409,
+        [ApiResponseCodes.Integration.FinanceCollectionRejected] = 422,
         [ApiResponseCodes.Access.PermissionsInvalidationIncomplete] = 503,
         [ApiResponseCodes.Common.SriCommunicationError] = 502,
         [ApiResponseCodes.Common.RateLimited] = 429,

@@ -90,4 +90,18 @@ public sealed class AccessTokenServiceTests
         token.Claims.Should().NotContain(c => c.Type == ClaimTypes.Email);
         token.Claims.Should().NotContain(c => c.Type == ClaimTypes.Name);
     }
+
+    [Fact]
+    public void ZH_PLATFORM_F5_B1_ningun_token_humano_se_emite_para_una_identidad_de_servicio()
+    {
+        var service = IdentityUser.CreateService("svc-tokens", "Servicio", "ZH", Guid.NewGuid());
+        var sut = BuildService();
+
+        ((Action)(() => sut.GenerateSessionToken(service, Guid.NewGuid(), "User")))
+            .Should().Throw<InvalidOperationException>();
+        ((Action)(() => sut.GenerateSessionToken(service, Guid.NewGuid(), "User", [new Claim("x", "y")])))
+            .Should().Throw<InvalidOperationException>();
+        ((Action)(() => sut.GenerateBootstrapToken(service, [Guid.NewGuid()])))
+            .Should().Throw<InvalidOperationException>();
+    }
 }

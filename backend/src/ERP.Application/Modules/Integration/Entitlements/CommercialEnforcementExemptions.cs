@@ -28,6 +28,7 @@ public static class CommercialEnforcementExemptions
         ["Companies.Create"] = "Aprovisionamiento de empresas (CompanyProvisioning); límites cuantitativos en F4.",
         ["Integration"] = "API de integración (IntegrationBearer).",
         ["IntegrationToken"] = "Emisión de tokens técnicos.",
+        ["IntegrationFinance"] = "Frontera financiera de integración (IntegrationBearer, identidad Financial; ZH-PLATFORM-F5-A).",
         ["SriServiceHealth"] = "Salud del servicio SRI (proceso interno de emisión).",
         ["ElectronicInvoicing.GetStatus"] = "Estado de la emisión electrónica (proceso interno).",
         ["CompanyPrecisionPolicy"] = "Precisión numérica de la empresa (infraestructura obligatoria).",

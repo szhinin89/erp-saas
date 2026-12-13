@@ -73,6 +73,47 @@ public static class ApiResponseCodes
     {
         public const string InvalidClient = "INTEGRATION_INVALID_CLIENT";
         public const string HttpsRequired = "INTEGRATION_HTTPS_REQUIRED";
+
+        /// <summary>
+        /// ZH-PLATFORM-F5-A — el contexto facturador configurado no coincide con la persistencia (tenant,
+        /// empresa, sucursal, caja o punto de emisión inexistentes o no asociados). Error de configuración
+        /// del despliegue, distinto de la indisponibilidad operativa; respuesta uniforme sin detalle.
+        /// </summary>
+        public const string FinanceContextInvalid = "INTEGRATION_FINANCE_CONTEXT_INVALID";
+
+        /// <summary>
+        /// ZH-PLATFORM-F5-B1 — contexto coherente pero no operable ahora (identidad operativa, membresía,
+        /// sucursal, caja o estados inactivos), operación fuera de la lista cerrada o sin permiso de la
+        /// identidad operativa. La ejecución falla cerrada sin efectos.
+        /// </summary>
+        public const string FinanceExecutionRejected = "INTEGRATION_FINANCE_EXECUTION_REJECTED";
+
+        /// <summary>ZH-PLATFORM-F5-B2 — solicitud de facturación inválida para la empresa facturadora (motivo cerrado).</summary>
+        public const string FinanceInvoiceInvalid = "INTEGRATION_FINANCE_INVOICE_INVALID";
+
+        /// <summary>ZH-PLATFORM-F5-B2 — misma obligación con contenido distinto: nunca se emite otra factura.</summary>
+        public const string FinanceInvoiceConflict = "INTEGRATION_FINANCE_INVOICE_CONFLICT";
+
+        /// <summary>ZH-PLATFORM-F5-B2 — la obligación se está procesando en otra solicitud (reintentable).</summary>
+        public const string FinanceInvoiceInProgress = "INTEGRATION_FINANCE_INVOICE_IN_PROGRESS";
+
+        /// <summary>ZH-PLATFORM-F5-B2 — la obligación pertenece a otra empresa emisora: nunca se redirige.</summary>
+        public const string FinanceInvoiceIssuerMismatch = "INTEGRATION_FINANCE_INVOICE_ISSUER_MISMATCH";
+
+        /// <summary>ZH-PLATFORM-F5-B2 — el motor de Ventas rechazó el borrador o la autorización (sin efectos fiscales nuevos).</summary>
+        public const string FinanceInvoiceRejected = "INTEGRATION_FINANCE_INVOICE_REJECTED";
+
+        /// <summary>ZH-PLATFORM-F5-C — solicitud de cobro inválida para la empresa facturadora (motivo cerrado, sin efectos).</summary>
+        public const string FinanceCollectionInvalid = "INTEGRATION_FINANCE_COLLECTION_INVALID";
+
+        /// <summary>ZH-PLATFORM-F5-C — misma operación de cobro con contenido distinto: nunca se registra otro cobro.</summary>
+        public const string FinanceCollectionConflict = "INTEGRATION_FINANCE_COLLECTION_CONFLICT";
+
+        /// <summary>ZH-PLATFORM-F5-C — la operación de cobro pertenece a otra empresa emisora: nunca se redirige.</summary>
+        public const string FinanceCollectionIssuerMismatch = "INTEGRATION_FINANCE_COLLECTION_ISSUER_MISMATCH";
+
+        /// <summary>ZH-PLATFORM-F5-C — el motor de Finanzas rechazó el cobro (sin cobro, asiento ni cambio de cartera).</summary>
+        public const string FinanceCollectionRejected = "INTEGRATION_FINANCE_COLLECTION_REJECTED";
     }
 
     /// <summary>

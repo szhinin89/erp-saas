@@ -459,6 +459,60 @@ if (args.Contains(ERP.Infrastructure.CommercialEntitlements.DeploymentModeGuard.
     return;
 }
 
+// ZH-PLATFORM-F5-B1 — aprovisionamiento/revocación EXPLÍCITOS y fuera de línea de la identidad operativa de
+// servicio de la integración financiera (nunca desde la API ni durante una operación):
+//   dotnet ERP.API.dll financial-service-identity-provision --tenant <id> --company <id> --branch <id>
+//       --username <svc-…> --actor <id AdminGlobalCore> [--profile <id>] [--first-name …] [--last-name …] --confirm
+//   dotnet ERP.API.dll financial-service-identity-deactivate --user <id> --actor <id AdminGlobalCore> --confirm
+// Muestra servidor, base y entorno efectivos y no cambia nada sin --confirm. Sale sin iniciar el host.
+if (args.Contains("financial-service-identity-provision", StringComparer.Ordinal)
+    || args.Contains("financial-service-identity-deactivate", StringComparer.Ordinal))
+{
+    string? Arg(string name)
+    {
+        var index = Array.IndexOf(args, name);
+        return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
+    }
+    static Guid IdArg(string? value) => Guid.TryParse(value, out var id) ? id : Guid.Empty;
+
+    var provision = args.Contains("financial-service-identity-provision", StringComparer.Ordinal);
+    var command = provision ? "financial-service-identity-provision" : "financial-service-identity-deactivate";
+    var target = new Npgsql.NpgsqlConnectionStringBuilder(app.Configuration.GetConnectionString("DefaultConnection"));
+    Console.WriteLine(
+        $"[{command}] Servidor: {target.Host}:{target.Port} · Base: {target.Database} · Entorno: {app.Environment.EnvironmentName}"
+    );
+    if (!args.Contains("--confirm", StringComparer.Ordinal))
+    {
+        Console.WriteLine("Sin cambios: revise el destino y repita con --confirm.");
+        return;
+    }
+
+    using var serviceIdentityScope = app.Services.CreateScope();
+    var provisioner = serviceIdentityScope.ServiceProvider
+        .GetRequiredService<ERP.Infrastructure.Integration.FinancialServiceIdentityProvisioner>();
+    var actor = IdArg(Arg("--actor"));
+    var outcome = provision
+        ? await provisioner.ProvisionAsync(
+            new ERP.Infrastructure.Integration.FinancialServiceIdentityRequest(
+                IdArg(Arg("--tenant")),
+                IdArg(Arg("--company")),
+                IdArg(Arg("--branch")),
+                Arg("--username") ?? string.Empty,
+                Arg("--first-name") ?? "Servicio",
+                Arg("--last-name") ?? "Facturación ZH",
+                Arg("--profile") is { } profile ? IdArg(profile) : null
+            ),
+            actor
+        )
+        : await provisioner.DeactivateAsync(IdArg(Arg("--user")), actor);
+    Console.WriteLine(
+        outcome.Rejection is null
+            ? $"[{command}] Correcto. Identidad de servicio: {outcome.UserId} (Integration:Clients:n:Finance:OperatorUserId)."
+            : $"[{command}] Rechazado sin cambios: {outcome.Rejection}."
+    );
+    return;
+}
+
 // ZH-PLATFORM-F3 — modalidad efectiva (configuración protegida + marca persistente). Una configuración
 // incompatible con la marca o inválida impide arrancar; nunca se baja de ManagedSaaS a Standalone.
 using (var deploymentModeScope = app.Services.CreateScope())
@@ -620,6 +674,8 @@ app.UseCors("Frontend");
 // ZH-PLATFORM-F2 — /api/integration solo por HTTPS: rechazo antes de autenticar, leer el cuerpo o
 // redirigir (UseHttpsRedirection). IsHttps solo confía en X-Forwarded-Proto de proxies declarados.
 app.UseMiddleware<IntegrationTransportGuardMiddleware>();
+// ZH-PLATFORM-F5-A — la frontera financiera ignora los encabezados de contexto (X-Company-Id/X-Branch-Id).
+app.UseMiddleware<FinancialIntegrationContextIsolationMiddleware>();
 
 app.MapHealthChecks(
     "/health/live",

@@ -13,8 +13,12 @@ public sealed class RefreshTokenRepository : IRefreshTokenRepository
 
     public RefreshTokenRepository(ErpDbContext context) => _context = context;
 
-    public Task AddAsync(RefreshToken token, CancellationToken cancellationToken = default) =>
-        _context.RefreshTokens.AddAsync(token, cancellationToken).AsTask();
+    // ZH-PLATFORM-F5-B1 — nunca refresh tokens humanos para una identidad de servicio.
+    public async Task AddAsync(RefreshToken token, CancellationToken cancellationToken = default)
+    {
+        await InteractiveIdentityGuard.EnsureNotServiceAsync(_context, token.UserId, cancellationToken);
+        await _context.RefreshTokens.AddAsync(token, cancellationToken);
+    }
 
     public Task<RefreshToken?> GetByHashAsync(
         string tokenHash,

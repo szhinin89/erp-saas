@@ -241,6 +241,74 @@ o el archivo del volumen, filtrando `integration.` y `client_id=`/`correlation`.
 inmutable exige un agregador externo de logs (decisión de despliegue pendiente; F4 añadirá la
 auditoría persistente del aprovisionamiento).
 
+**Identidad financiera (ZH-PLATFORM-F5-A, [ADR-058](../decisions/ADR-058-financial-integration-security-boundary.md)).**
+Cliente técnico independiente del administrativo (otro `ClientId`, actor y secreto), solo para la empresa
+facturadora de ZH. Un único tenant de `ProtectedTenantIds`, una única empresa, sin comodines ni exclusiones, y su
+contexto facturador explícito (ejemplo con valores ficticios):
+
+```text
+Integration__Clients__1__ClientId=zh-platform-finance
+Integration__Clients__1__ActorId=<Guid estable, distinto del administrativo>
+Integration__Clients__1__Enabled=true
+Integration__Clients__1__CredentialVersion=1
+Integration__Clients__1__Kind=Financial
+Integration__Clients__1__Scopes__0=integration.finance.context.read
+Integration__Clients__1__TenantScope__0=<id del tenant protegido de ZH>
+Integration__Clients__1__CompanyScope__0=<id de la empresa facturadora de ZH>
+Integration__Clients__1__Finance__BranchId=<sucursal de esa empresa>
+Integration__Clients__1__Finance__CashRegisterId=<caja de esa sucursal>
+Integration__Clients__1__Finance__EmissionPointId=<punto de emisión asociado a esa caja>
+Integration__Clients__1__Finance__OperatorUserId=<identidad operativa de servicio (F5-B1)>
+Integration__Clients__1__SecretHashes__0__Sha256=<verificador SHA-256 hex del secreto>
+```
+
+**Identidad operativa de servicio (ZH-PLATFORM-F5-B1).** Se aprovisiona una sola vez, fuera de línea, con un actor
+humano AdminGlobalCore (el comando muestra servidor, base y entorno y no cambia nada sin `--confirm`; sale sin
+iniciar el host):
+
+```text
+dotnet ERP.API.dll financial-service-identity-provision --tenant <tenant protegido de ZH> --company <empresa facturadora>
+  --branch <sucursal> --username svc-zh-billing --actor <id AdminGlobalCore> [--profile <perfil dedicado>] --confirm
+dotnet ERP.API.dll financial-service-identity-deactivate --user <id de servicio> --actor <id AdminGlobalCore> --confirm
+```
+
+Crea la identidad `Service` (sin contraseña ni correo), su membresía `User` exclusiva y la autorización de la
+sucursal; el id resultante va en `Finance__OperatorUserId`. Usar un perfil dedicado con solo los permisos que
+habiliten F5-B2/F5-C (en F5-B1, `caja.open`). El cliente técnico financiero necesita además el scope de cada operación
+de escritura (en F5-B1, `integration.finance.invoices.create` para la apertura interna de caja); con solo
+`integration.finance.context.read` solo consulta. La revocación desactiva identidad y membresías (no se reactiva: se
+aprovisiona otra y se actualiza la configuración). IAM de empresa no puede administrarla.
+
+**Facturación integrada (ZH-PLATFORM-F5-B2).** Requisitos de la empresa facturadora (se validan en cada emisión;
+el ERP no crea maestros): punto de emisión **electrónico** en la caja dedicada, configuración SRI y certificado
+vigentes, interruptor `electronic_documents.emission_enabled` activo, contabilidad en modo `Enabled`, una forma de cobro
+Crédito activa con forma de pago SRI mapeada, condiciones de pago a crédito, clientes con rol Cliente y servicios
+(naturaleza Servicio) con IVA de venta. El perfil de la identidad de servicio necesita `caja.open`, `sales.view`,
+`sales.create` y `sales.update`; el cliente técnico, `integration.finance.invoices.create` y/o `…invoices.read`. La caja
+dedicada se abre en cero y **no se cierra automáticamente**: su cierre es una decisión operativa pendiente.
+La tabla `financial_invoice_correlations` está en la baseline única (mismo tratamiento que `identity_users.kind`).
+
+**Cobros integrados (ZH-PLATFORM-F5-C).** Requisitos de la empresa facturadora (se validan en cada cobro; el ERP no
+crea maestros): forma de cobro activa no física y no crédito de tipo transferencia o tarjeta, y cuenta bancaria
+activa de la empresa cuya cuenta contable esté activa e imputable. El perfil de la identidad de servicio necesita
+además `finance.create` y `finance.view`; el cliente técnico, `integration.finance.collections.create` y/o
+`…collections.read`. No se usan cajas ni efectivo. La tabla `financial_collection_correlations` está en la baseline
+única (en una base de desarrollo ya migrada, instalación limpia o SQL aditivo equivalente con autorización expresa).
+
+**Bases de desarrollo existentes:** la columna `identity_users.kind` (entero, por defecto `0` = humana) está en la
+baseline única; una base ya migrada no la recibe y la API falla al leer usuarios. Usar una instalación limpia o, con
+autorización expresa y respaldo, su SQL aditivo: `ALTER TABLE identity_users ADD COLUMN kind integer NOT NULL DEFAULT 0;`
+(todas las identidades existentes quedan humanas). Igual para el vínculo de F5-B2 (sin datos previos que migrar):
+`ALTER TABLE sales_invoices ADD COLUMN financial_correlation_id uuid NULL;` y
+`CREATE UNIQUE INDEX ux_sales_invoices_financial_correlation ON sales_invoices (financial_correlation_id) WHERE financial_correlation_id IS NOT NULL;`
+(las facturas existentes quedan sin vínculo), además de la tabla `financial_invoice_correlations`.
+
+Verificar con `GET /api/integration/v1/finance/context`: 409 `INTEGRATION_FINANCE_CONTEXT_INVALID` indica que la
+configuración no coincide con la base (corregir los ids; el motivo está en `integration.operation.rejected …
+reason=finance_context_invalid:<motivo>`); 200 `Unavailable` indica configuración operativa pendiente
+(`blockingCodes`). Si la caja cambia de punto de emisión, actualizar `EmissionPointId`. Los scopes de facturas
+(F5-B2) y cobros (F5-C) tienen operación vigente.
+
 ## Configuración compartida y específica
 
 El anchor común de Compose comparte conexión ERP, `Hangfire__StorageConnectionString`,

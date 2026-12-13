@@ -17,4 +17,17 @@ public interface IIntegrationCallerContext
     Guid ActorId { get; }
 
     IntegrationAccessScope Scope { get; }
+
+    /// <summary>
+    /// ZH-PLATFORM-F5-A — contexto facturador configurado si la identidad vigente es <c>Financial</c>;
+    /// null para cualquier otra (administrativa, humana o ausente).
+    /// </summary>
+    IntegrationFinancialScope? Financial => null;
+
+    /// <summary>
+    /// ZH-PLATFORM-F5-B1 (F5B1-01) — misma validación de scope que las políticas de F2/F5-A: el scope figura en
+    /// el token, sigue concedido en la configuración vigente del cliente y pertenece a la familia de su tipo de
+    /// identidad. False sin identidad técnica vigente.
+    /// </summary>
+    bool HasScope(string scope) => false;
 }

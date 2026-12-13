@@ -16,6 +16,10 @@ public sealed class CurrentCompanyService : ICurrentCompany
     {
         get
         {
+            // ZH-PLATFORM-F5-B1 — ejecución financiera validada: prioridad sobre X-Company-Id.
+            if (FinancialExecutionContext.Current is { } financial)
+                return financial.CompanyId;
+
             var header = _httpContextAccessor
                 .HttpContext?.Request.Headers["X-Company-Id"]
                 .FirstOrDefault();
@@ -28,8 +32,11 @@ public sealed class CurrentCompanyService : ICurrentCompany
     }
 
     public bool IsAuthenticated =>
-        _httpContextAccessor.HttpContext?.User.Identity?.IsAuthenticated
-        ?? false || JobCompanyContext.Current != Guid.Empty;
+        FinancialExecutionContext.Current is not null
+        || (
+            _httpContextAccessor.HttpContext?.User.Identity?.IsAuthenticated
+            ?? false || JobCompanyContext.Current != Guid.Empty
+        );
 
     public bool HasCompanyContext => CompanyId != Guid.Empty;
 }

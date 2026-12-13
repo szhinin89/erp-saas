@@ -278,5 +278,14 @@ public sealed class SalesInvoiceConfiguration : IEntityTypeConfiguration<SalesIn
             .HasDatabaseName("ix_sales_invoices_tenant_customer");
 
         builder.HasIndex(x => x.CashSessionId).HasDatabaseName("ix_sales_invoices_cash_session");
+
+        // ZH-PLATFORM-F5-B2 — vínculo técnico con la correlación financiera: null en toda venta ordinaria y único
+        // cuando existe (garantía atómica de un solo borrador por obligación, en el mismo INSERT del borrador).
+        builder.Property(x => x.FinancialCorrelationId).HasColumnName("financial_correlation_id");
+        builder
+            .HasIndex(x => x.FinancialCorrelationId)
+            .IsUnique()
+            .HasFilter("financial_correlation_id IS NOT NULL")
+            .HasDatabaseName("ux_sales_invoices_financial_correlation");
     }
 }

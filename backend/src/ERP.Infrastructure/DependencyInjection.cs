@@ -148,6 +148,64 @@ public static class DependencyInjection
             ERP.Application.Modules.Integration.Security.IIntegrationTokenService,
             ERP.Infrastructure.Integration.IntegrationTokenService
         >();
+        // ZH-PLATFORM-F5-A — contexto facturador de la identidad Financial (solo lectura).
+        services.AddScoped<ERP.Infrastructure.Integration.FinancialContextValidator>();
+        services.AddScoped<
+            ERP.Application.Modules.Integration.Finance.IFinancialIntegrationContextResolver,
+            ERP.Infrastructure.Integration.FinancialIntegrationContextResolver
+        >();
+        // ZH-PLATFORM-F5-B1 — ejecución financiera automatizada en contexto validado y lista cerrada de
+        // operaciones (F5-B1: solo la apertura en cero de la caja dedicada; F5-B2/F5-C añadirán las suyas).
+        services.AddScoped<
+            ERP.Application.Modules.Integration.Finance.IFinancialOperationExecutor,
+            ERP.Infrastructure.Integration.FinancialOperationExecutor
+        >();
+        services.AddSingleton(
+            ERP.Application.Modules.Integration.Finance.FinancialAutomationOperations.OpenDedicatedCashSession
+        );
+        // ZH-PLATFORM-F5-B2 — emisión integrada: solo cálculo, borrador a crédito de servicios, autorización y
+        // lectura del resultado, cada una con su scope técnico y su permiso operativo.
+        services.AddSingleton(
+            ERP.Application.Modules.Integration.Finance.FinancialAutomationOperations.CalculateServiceInvoice
+        );
+        services.AddSingleton(
+            ERP.Application.Modules.Integration.Finance.FinancialAutomationOperations.CreateServiceInvoiceDraft
+        );
+        services.AddSingleton(
+            ERP.Application.Modules.Integration.Finance.FinancialAutomationOperations.AuthorizeInvoice
+        );
+        services.AddSingleton(
+            ERP.Application.Modules.Integration.Finance.FinancialAutomationOperations.ReadInvoiceResult
+        );
+        services.AddSingleton<
+            ERP.Application.Modules.Sales.Services.ISalesDraftIntegrationLink,
+            ERP.Infrastructure.Services.FinancialExecutionSalesDraftLink
+        >();
+        services.AddScoped<
+            ERP.Application.Modules.Integration.Finance.IFinancialInvoiceCorrelationStore,
+            ERP.Infrastructure.Integration.FinancialInvoiceCorrelationStore
+        >();
+        services.AddScoped<
+            ERP.Application.Modules.Integration.Finance.IFinancialInvoiceReader,
+            ERP.Infrastructure.Integration.FinancialInvoiceReader
+        >();
+        // ZH-PLATFORM-F5-C — cobros integrados: solo el cobro bancario del motor de Finanzas y la lectura del
+        // resultado, cada uno con su scope técnico y su permiso operativo.
+        services.AddSingleton(
+            ERP.Application.Modules.Integration.Finance.FinancialAutomationOperations.RegisterBankCollection
+        );
+        services.AddSingleton(
+            ERP.Application.Modules.Integration.Finance.FinancialAutomationOperations.ReadCollectionResult
+        );
+        services.AddScoped<
+            ERP.Application.Modules.Integration.Finance.IFinancialCollectionCorrelationStore,
+            ERP.Infrastructure.Integration.FinancialCollectionCorrelationStore
+        >();
+        services.AddScoped<
+            ERP.Application.Modules.Integration.Finance.IFinancialCollectionReader,
+            ERP.Infrastructure.Integration.FinancialCollectionReader
+        >();
+        services.AddScoped<ERP.Infrastructure.Integration.FinancialServiceIdentityProvisioner>();
         services.AddScoped<
             ERP.Application.Common.Interfaces.IUserAccessRevocationService,
             ERP.Infrastructure.Services.UserAccessRevocationService

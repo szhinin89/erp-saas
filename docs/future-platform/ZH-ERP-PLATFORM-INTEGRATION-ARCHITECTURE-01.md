@@ -119,14 +119,15 @@ Platform establece el techo comercial del tenant. ERP mantiene su RBAC, roles, p
 ### F0-D08 — Facturación y cobros integrados
 
 - Platform administra la obligación comercial: importe, período, concepto, contratación y renovación. ERP es la autoridad de factura electrónica, XML/RIDE, cartera, cobro financiero, destino financiero y contabilización.
-- La facturación recurrente se solicita automáticamente al ERP conforme al ciclo y momento tributario aplicable; no se condiciona indiscriminadamente al pago (D18). Verificar normativa oficial antes del contrato definitivo.
+- Cada factura de una obligación recurrente se solicita al ERP de forma manual, individual y supervisada (F5-D10), conforme al ciclo y momento tributario aplicable; no se condiciona indiscriminadamente al pago (D18). Verificar normativa oficial antes del contrato definitivo.
 - Las operaciones se realizan exclusivamente sobre la empresa facturadora propia de ZH, mediante identidad técnica autorizada y alcance financiero específico. Nunca sobre las empresas de suscriptores por el solo hecho de administrar su suscripción.
 - Reutilizar clientes, catálogo de servicios, ventas, impuestos, emisión electrónica, cartera, cobros, destinos financieros y contabilidad existentes. No introducir un motor fiscal, contable o financiero paralelo en Platform.
-- La automatización debe operar sin sesión humana abierta, respetando contexto, caja, sucursal, punto de emisión y precondiciones fiscales y financieras. No simular sesión ni omitir validaciones para conseguir automatización.
+- La ejecución en ERP de cada solicitud confirmada opera mediante identidad de servicio, sin sesión humana ERP abierta, respetando contexto, caja, sucursal, punto de emisión y precondiciones fiscales y financieras. No simular sesión ni omitir validaciones.
 - El operador registra el cobro una sola vez en Platform; ERP procesa el hecho financiero. Platform conserva seguimiento comercial, consulta resultados y confirma renovación cuando el resultado financiero verificado cumple las condiciones acordadas (D19).
 - Facturas, cobros y efectos contables deben resistir reintentos y fallos sin duplicados; vincular la obligación comercial y las identidades de los hechos ERP. Platform consulta estados y resultados mediante la API.
 - Preservar los procesos normales de facturación/cobros y la autonomía de instalaciones independientes. El ERP no almacena modelos de planes, suscripciones, tarifas ni ciclos comerciales como lógica propia.
 - F5 concretará el contexto de ejecución, identificación de clientes y servicios, emisión, consulta de estados, reintentos, correlaciones, conciliación, pagos parciales, anticipos, reversas, diferencias y tratamiento tributario. La viabilidad exacta del flujo automatizado debe comprobarse con el código vigente.
+- **F5-A (2026-12-13, IMPLEMENTADA, pendiente de auditoría):** frontera de seguridad financiera (identidad `Financial`, scopes y consulta del contexto facturador) en [Seguridad § Frontera financiera](../architecture/security.md#frontera-financiera-zh-platform-f5-a) y [ADR-058](../decisions/ADR-058-financial-integration-security-boundary.md). Decisiones complementarias: [F5-D01–F5-D16](#decisiones-complementarias-f5-f5-decisions-01). **F5-B1 (2026-12-13, IMPLEMENTADA, pendiente de auditoría):** identidad operativa de servicio y contexto de ejecución validado ([Seguridad § F5-B1](../architecture/security.md#identidad-operativa-de-servicio-y-contexto-de-ejecución-zh-platform-f5-b1)). **F5-B2 (2026-12-13, IMPLEMENTADA, pendiente de auditoría):** facturación electrónica integrada ([Seguridad § F5-B2](../architecture/security.md#facturación-electrónica-integrada-zh-platform-f5-b2)). **F5-C (2026-12-13, IMPLEMENTADA, pendiente de verificación y auditoría):** cobros bancarios integrados ([Seguridad § F5-C](../architecture/security.md#cobros-integrados-zh-platform-f5-c)). Pendiente: F6.
 
 ### F0-D09 — Gobernanza y validación obligatoria
 
@@ -138,6 +139,29 @@ Platform establece el techo comercial del tenant. ERP mantiene su RBAC, roles, p
 - Revisar de forma independiente el diff y evidencias del agente. No aprobar una fase con regresiones o incumplimientos del contrato.
 - No autorizar código, migraciones, commit, push, merge ni despliegue automáticamente por la aprobación de este documento. Mantener el proceso vigente de aprobación del propietario.
 - ERP funcionalmente cerrado no equivale a ERP productivamente habilitado; los requisitos tributarios, contables, seguridad y despliegue pendientes conservan su autoridad.
+
+### Decisiones complementarias F5 (F5-DECISIONS-01)
+
+Aprobadas por el propietario (2026-12-13). Complementan F0-D03, F0-D08, D18 y D19 sin sustituirlos; son la fuente única de estas decisiones (los demás documentos solo las referencian).
+
+- **F5-D01 — Configuración independiente del emisor.** Ningún RUC, tenant, empresa facturadora o identidad operativa estará fijado en código.
+- **F5-D02 — Sustitución controlada.** La empresa facturadora podrá sustituirse mediante configuración protegida, sin reconstruir las aplicaciones.
+- **F5-D03 — Integridad histórica.** Cada operación financiera conservará su empresa emisora y contexto de origen.
+- **F5-D04 — Independencia de suscriptores.** Cambiar la empresa facturadora no modificará los tenants ni datos operativos de los suscriptores. La continuidad contractual deberá gestionarse cuando corresponda.
+- **F5-D05 — Aislamiento financiero.** Cada identidad técnica financiera estará restringida a un único tenant protegido y una única empresa facturadora autorizada. Sin comodines ni acceso financiero a empresas de suscriptores.
+- **F5-D06 — Recuperación histórica.** Los reintentos, consultas, cobros y correcciones de operaciones anteriores no se redirigirán automáticamente a otra empresa emisora.
+- **F5-D07 — Configuración reutilizable.** ERP es autoridad sobre empresa, sucursal, establecimiento, caja, punto de emisión, identidad operativa y requisitos fiscales. Platform consulta el contexto autorizado y no sustituye estos parámetros arbitrariamente.
+- **F5-D08 — Servicios facturables.** Platform vincula planes y complementos con servicios existentes de la empresa facturadora ERP. Platform determina el precio comercial contratado; ERP valida y calcula impuestos, importes fiscales y contables.
+- **F5-D09 — Periodicidad comercial.** Platform administra ciclos mensuales, trimestrales, semestrales, anuales y demás períodos comerciales autorizados.
+- **F5-D10 — Emisión manual, individual y supervisada (F5-DECISIONS-02).** En ZH Platform V1 la facturación de obligaciones comerciales es exclusivamente manual, individual y supervisada: (1) Platform identifica las obligaciones pendientes; (2) un operador autorizado revisa cada obligación individualmente; (3) el operador confirma expresamente cada nueva factura; (4) Platform envía una solicitud individual al ERP; (5) Platform consulta el resultado y recupera de forma idempotente la misma solicitud. La recuperación o el reintento de una solicitud previamente confirmada solo puede devolver o completar esa misma factura; nunca autoriza una factura nueva. FUTURE (fuera de V1): facturación manual masiva, facturación automática programada y cualquier emisión de nuevas facturas sin intervención humana. Se mantienen las periodicidades comerciales (F5-D09) y la infraestructura de integración, idempotencia y recuperación.
+- **F5-D11 — Idempotencia.** Cada obligación se procesa individualmente, con correlación persistente y recuperación segura. Una misma obligación no podrá generar facturas duplicadas.
+- **F5-D12 — Concurrencia controlada.** Preservar secuenciales, integridad transaccional, rendimiento y límites operativos del ERP. No utilizar transacciones que agrupen varias obligaciones ni que permanezcan abiertas durante la comunicación con el SRI.
+- **F5-D13 — Contexto operativo dedicado.** La ejecución integrada en ERP utilizará una identidad de servicio no interactiva, persistente y auditable, con caja dedicada y respeto íntegro de las invariantes existentes. Su implementación concreta y la gestión de apertura/cierre permanecen pendientes de diseño técnico (F5-B1).
+- **F5-D14 — Seguimiento individual.** Platform conserva el seguimiento comercial de cada obligación; ERP es autoridad sobre el resultado fiscal y financiero. Los fallos individuales no bloquearán innecesariamente otras operaciones. Los fallos globales deberán detener nuevas emisiones afectadas.
+- **F5-D15 — Conexiones versionadas.** Platform administrará conexiones financieras versionadas, con historial y activación protegida para nuevas obligaciones. ERP conservará la autoridad sobre credenciales, permisos y ámbitos efectivos. Las conexiones administrativas y financieras serán independientes.
+- **F5-D16 — Separación de responsabilidades.** Platform identifica las obligaciones pendientes, presenta cada una a revisión del operador autorizado y envía al ERP solo las facturas confirmadas expresamente, una por solicitud (F5-D10); en V1 no programa ni emite facturas sin intervención humana. ERP ejecuta y valida cada factura utilizando sus motores existentes.
+
+Pendientes que conservan su autoridad: comprobación normativa oficial del momento tributario de emisión en servicios recurrentes (la facturación no se condiciona indiscriminadamente al pago, D18); la renovación comercial depende del resultado financiero verificado en ERP y de las condiciones comerciales aplicables (D19).
 
 ## 4. Autoridad de datos y frontera de responsabilidades
 
@@ -151,6 +175,17 @@ Platform establece el techo comercial del tenant. ERP mantiene su RBAC, roles, p
 | Permisos operativos y datos empresariales | ERP | Sin acceso comercial general a datos privados |
 | Obligaciones y renovaciones de suscripción | Platform | Conciliadas con resultados ERP |
 | Comprobantes, cartera, cobros y contabilidad de ZH | ERP, empresa facturadora ZH | Platform solicita y consulta resultados autorizados |
+
+**Autoridad y persistencia en facturación y cobros (F5-DECISIONS-01).**
+
+| Persiste y es autoridad | Datos |
+|---|---|
+| Platform | Planes, precios, complementos, contratos, suscripciones, periodicidades, vigencias y renovaciones; obligaciones comerciales, su revisión y confirmación individual por operador autorizado y el seguimiento de cada solicitud de facturación (F5-D10); configuración protegida de conexiones, versiones e historial; referencias a tenants, clientes, servicios, facturas y cobros ERP; solicitudes de cobro y seguimiento comercial de resultados |
+| ERP | Tenants, empresas, usuarios, sucursales y recursos operativos; clientes comerciales, productos, servicios y configuraciones tributarias; cajas, sesiones, establecimientos, puntos de emisión y secuenciales; condiciones y formas de pago, cuentas bancarias y destinos financieros; facturas, XML, RIDE, autorizaciones tributarias, cartera, cobros y contabilidad; autorización efectiva de las identidades técnicas; proyecciones locales de capacidades y límites; correlaciones e idempotencia necesarias para proteger operaciones financieras |
+
+Platform podrá conservar referencias y proyecciones de seguimiento, pero no será autoridad sobre datos fiscales, financieros ni contables. Prohibido el acceso directo entre bases de datos y la duplicación de motores ERP.
+
+**Alcance futuro de Platform (no se implementa en el ERP):** administración protegida de conexiones ERP; prueba de conexión y validación del contexto financiero; activación y versionado de conexiones; sustitución controlada de empresa facturadora; vinculación de planes con servicios ERP; identificación de obligaciones pendientes, revisión y confirmación individual, solicitud individual al ERP y seguimiento y recuperación idempotente de cada solicitud (F5-D10). Facturación masiva y automática programada: FUTURE.
 
 Flujo lógico: `Platform → API de integración ERP → casos de uso existentes / proyección técnica local`. Las respuestas regresan al solicitante. No existe un cliente HTTP de Platform requerido por el ERP para operar. Los procesos externos propios del ERP (por ejemplo SRI) quedan fuera de esta restricción de dirección entre productos.
 

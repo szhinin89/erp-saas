@@ -164,6 +164,72 @@ public static class MessageCatalog
             "Integration endpoints reject non-HTTPS requests.",
             ApiErrorCategory.Authorization
         ),
+        [ApiResponseCodes.Integration.FinanceContextInvalid] = new(
+            ApiSeverity.Error,
+            "El contexto facturador configurado para la integración financiera no es válido.",
+            "Configured financial integration context does not match persisted tenant, company, branch, cash register or emission point.",
+            ApiErrorCategory.Duplicate
+        ),
+        [ApiResponseCodes.Integration.FinanceExecutionRejected] = new(
+            ApiSeverity.Error,
+            "La operación financiera automatizada no puede ejecutarse en el contexto facturador actual.",
+            "Financial execution rejected (operator identity, membership, branch, cash register, allow-list or permission); no side effects.",
+            ApiErrorCategory.Duplicate
+        ),
+        [ApiResponseCodes.Integration.FinanceInvoiceInvalid] = new(
+            ApiSeverity.Error,
+            "La solicitud de facturación no es válida para la empresa facturadora.",
+            "Financial invoice request invalid for the issuer company (customer, service, payment term, credit method or electronic point).",
+            ApiErrorCategory.Validation
+        ),
+        [ApiResponseCodes.Integration.FinanceInvoiceConflict] = new(
+            ApiSeverity.Error,
+            "La obligación ya fue registrada con un contenido distinto.",
+            "Same external operation with a different request fingerprint; no new invoice is issued.",
+            ApiErrorCategory.Duplicate
+        ),
+        [ApiResponseCodes.Integration.FinanceInvoiceInProgress] = new(
+            ApiSeverity.Warning,
+            "La obligación se está procesando; consulte su estado o reintente.",
+            "External operation leased by a concurrent request; retry later.",
+            ApiErrorCategory.Duplicate
+        ),
+        [ApiResponseCodes.Integration.FinanceInvoiceIssuerMismatch] = new(
+            ApiSeverity.Error,
+            "La obligación pertenece a otra empresa emisora y no se redirige.",
+            "External operation belongs to a different issuer company; historical operations are never redirected.",
+            ApiErrorCategory.Duplicate
+        ),
+        [ApiResponseCodes.Integration.FinanceInvoiceRejected] = new(
+            ApiSeverity.Error,
+            "El ERP rechazó la emisión de la factura.",
+            "Sales engine rejected the draft or the authorization; see message.",
+            ApiErrorCategory.Validation
+        ),
+        [ApiResponseCodes.Integration.FinanceCollectionInvalid] = new(
+            ApiSeverity.Error,
+            "La solicitud de cobro no es válida para la empresa facturadora.",
+            "Financial collection request invalid for the issuer company (invoiced obligation, receivable, installment, balance, bank payment method or bank account).",
+            ApiErrorCategory.Validation
+        ),
+        [ApiResponseCodes.Integration.FinanceCollectionConflict] = new(
+            ApiSeverity.Error,
+            "La operación de cobro ya fue registrada con un contenido distinto.",
+            "Same external collection operation with a different request fingerprint; no new collection is registered.",
+            ApiErrorCategory.Duplicate
+        ),
+        [ApiResponseCodes.Integration.FinanceCollectionIssuerMismatch] = new(
+            ApiSeverity.Error,
+            "La operación de cobro pertenece a otra empresa emisora y no se redirige.",
+            "External collection operation belongs to a different issuer company; historical operations are never redirected.",
+            ApiErrorCategory.Duplicate
+        ),
+        [ApiResponseCodes.Integration.FinanceCollectionRejected] = new(
+            ApiSeverity.Error,
+            "El ERP rechazó el registro del cobro.",
+            "Finance engine rejected the collection (balance, installment or domain rule); no side effects.",
+            ApiErrorCategory.Validation
+        ),
         [ApiResponseCodes.Entitlements.Invalid] = new(
             ApiSeverity.Error,
             "La proyección de derechos comerciales no es válida.",

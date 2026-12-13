@@ -535,6 +535,7 @@ namespace ERP.Infrastructure.Migrations
                     tenant_id = table.Column<Guid>(type: "uuid", nullable: true),
                     security_stamp = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
                     require_password_reset = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
+                    kind = table.Column<int>(type: "integer", nullable: false, defaultValue: 0),
                     created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     created_by = table.Column<Guid>(type: "uuid", nullable: false),
@@ -5452,6 +5453,7 @@ namespace ERP.Infrastructure.Migrations
                     pricing_traceability_version = table.Column<int>(type: "integer", nullable: true),
                     currency_code = table.Column<string>(type: "character varying(3)", maxLength: 3, nullable: false),
                     exchange_rate = table.Column<decimal>(type: "numeric(18,4)", nullable: false),
+                    financial_correlation_id = table.Column<Guid>(type: "uuid", nullable: true),
                     payment_term_id = table.Column<Guid>(type: "uuid", nullable: false),
                     payment_term_name = table.Column<string>(type: "character varying(120)", maxLength: 120, nullable: false),
                     payment_term_installments = table.Column<int>(type: "integer", nullable: false),
@@ -12454,6 +12456,172 @@ namespace ERP.Infrastructure.Migrations
                 unique: true,
                 filter: "tenant_id IS NOT NULL");
 
+            migrationBuilder.CreateTable(
+                name: "financial_invoice_correlations",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    external_operation_id = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    company_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    branch_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    cash_register_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    emission_point_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    technical_client_id = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
+                    technical_actor_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    operator_user_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    request_fingerprint = table.Column<string>(type: "character varying(80)", maxLength: 80, nullable: false),
+                    sales_invoice_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    status = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
+                    attempt_count = table.Column<int>(type: "integer", nullable: false),
+                    last_failure_code = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    last_failure_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    lease_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    lease_expires_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    authorized_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    created_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    updated_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_financial_invoice_correlations", x => x.id);
+                    table.CheckConstraint("ck_financial_invoice_correlations_attempts", "attempt_count >= 1");
+                    table.CheckConstraint("ck_financial_invoice_correlations_invoice", "(status IN ('Received', 'Rejected') AND sales_invoice_id IS NULL) OR (status IN ('DraftCreated', 'Authorized') AND sales_invoice_id IS NOT NULL)");
+                    table.CheckConstraint("ck_financial_invoice_correlations_status", "status IN ('Received', 'DraftCreated', 'Authorized', 'Rejected')");
+                    table.ForeignKey(
+                        name: "fk_financial_invoice_correlations_company",
+                        column: x => x.company_id,
+                        principalTable: "company",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "fk_financial_invoice_correlations_operator",
+                        column: x => x.operator_user_id,
+                        principalTable: "identity_users",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "fk_financial_invoice_correlations_sales_invoice",
+                        column: x => x.sales_invoice_id,
+                        principalTable: "sales_invoices",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_financial_invoice_correlations_company_id",
+                table: "financial_invoice_correlations",
+                column: "company_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_financial_invoice_correlations_company_status",
+                table: "financial_invoice_correlations",
+                columns: new[] { "tenant_id", "company_id", "status" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_financial_invoice_correlations_operator_user_id",
+                table: "financial_invoice_correlations",
+                column: "operator_user_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ux_financial_invoice_correlations_external_operation",
+                table: "financial_invoice_correlations",
+                column: "external_operation_id",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "ux_financial_invoice_correlations_sales_invoice",
+                table: "financial_invoice_correlations",
+                column: "sales_invoice_id",
+                unique: true,
+                filter: "sales_invoice_id IS NOT NULL");
+
+            // ZH-PLATFORM-F5-C — correlación operación externa de cobro ↔ intención del motor de Finanzas.
+            migrationBuilder.CreateTable(
+                name: "financial_collection_correlations",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    external_operation_id = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    company_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    invoice_correlation_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    sales_invoice_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    receivable_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    client_request_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    request_fingerprint = table.Column<string>(type: "character varying(80)", maxLength: 80, nullable: false),
+                    technical_client_id = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
+                    technical_actor_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    operator_user_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    attempt_count = table.Column<int>(type: "integer", nullable: false),
+                    last_failure_code = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    last_failure_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    created_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    updated_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_financial_collection_correlations", x => x.id);
+                    table.CheckConstraint("ck_financial_collection_correlations_attempts", "attempt_count >= 1");
+                    table.ForeignKey(
+                        name: "fk_financial_collection_correlations_company",
+                        column: x => x.company_id,
+                        principalTable: "company",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "fk_financial_collection_correlations_invoice_correlation",
+                        column: x => x.invoice_correlation_id,
+                        principalTable: "financial_invoice_correlations",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "fk_financial_collection_correlations_operator",
+                        column: x => x.operator_user_id,
+                        principalTable: "identity_users",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_financial_collection_correlations_company_id",
+                table: "financial_collection_correlations",
+                column: "company_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_financial_collection_correlations_company_receivable",
+                table: "financial_collection_correlations",
+                columns: new[] { "tenant_id", "company_id", "receivable_id" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_financial_collection_correlations_invoice_correlation_id",
+                table: "financial_collection_correlations",
+                column: "invoice_correlation_id");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_financial_collection_correlations_operator_user_id",
+                table: "financial_collection_correlations",
+                column: "operator_user_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ux_financial_collection_correlations_client_request",
+                table: "financial_collection_correlations",
+                column: "client_request_id",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "ux_financial_collection_correlations_external_operation",
+                table: "financial_collection_correlations",
+                column: "external_operation_id",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "ux_sales_invoices_financial_correlation",
+                table: "sales_invoices",
+                column: "financial_correlation_id",
+                unique: true,
+                filter: "financial_correlation_id IS NOT NULL");
+
             migrationBuilder.Sql(
                 """
                 CREATE UNIQUE INDEX IF NOT EXISTS uq_mbp_identification
@@ -12642,7 +12810,14 @@ namespace ERP.Infrastructure.Migrations
                 """
             );
 
+            // ZH-PLATFORM-F5-C
+            migrationBuilder.DropTable(
+                name: "financial_collection_correlations");
+
             // ZH-PLATFORM-F4-B
+            migrationBuilder.DropTable(
+                name: "financial_invoice_correlations");
+
             migrationBuilder.DropTable(
                 name: "tenant_provisioning_events");
 

@@ -238,6 +238,42 @@ public static partial class IntegrationAuditLog
         string releasedBy,
         DateTime atUtc
     );
+
+    /// <summary>ZH-PLATFORM-F5-A — una política financiera rechazó una identidad que no es Financial.</summary>
+    [LoggerMessage(
+        EventId = 4317,
+        Level = LogLevel.Warning,
+        Message = "integration.finance.identity_denied client_id={ClientId} actor_id={ActorId} reason={Reason} path={Path} at_utc={AtUtc:O}"
+    )]
+    public static partial void FinancialIdentityDenied(
+        ILogger logger,
+        string clientId,
+        Guid actorId,
+        string reason,
+        string path,
+        DateTime atUtc
+    );
+
+    /// <summary>
+    /// ZH-PLATFORM-F5-B1 — resultado de una ejecución financiera automatizada: actor técnico
+    /// (<c>client_id</c>, <c>actor_id</c>) y actor operativo (<c>operator_user_id</c>) por separado.
+    /// </summary>
+    [LoggerMessage(
+        EventId = 4318,
+        Level = LogLevel.Information,
+        Message = "integration.finance.execution operation={Operation} client_id={ClientId} actor_id={ActorId} operator_user_id={OperatorUserId} tenant_id={TenantId} company_id={CompanyId} result={Result} at_utc={AtUtc:O}"
+    )]
+    public static partial void FinancialExecution(
+        ILogger logger,
+        string operation,
+        string clientId,
+        Guid actorId,
+        Guid? operatorUserId,
+        Guid? tenantId,
+        Guid? companyId,
+        string result,
+        DateTime atUtc
+    );
 }
 
 /// <summary>Motivos cerrados de rechazo (nunca texto libre con datos de la petición).</summary>
@@ -259,4 +295,8 @@ public static class IntegrationDenyReasons
     public const string CreatorGlobal = "creator_global_account";
     public const string CreatorForeignTenant = "creator_not_member_of_tenant";
     public const string HttpsRequired = "https_required";
+
+    // ZH-PLATFORM-F5-A — frontera financiera.
+    public const string NotFinancialIdentity = "not_financial_identity";
+    public const string FinanceContextInvalid = "finance_context_invalid";
 }

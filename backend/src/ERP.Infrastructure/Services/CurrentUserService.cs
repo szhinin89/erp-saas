@@ -17,6 +17,11 @@ public class CurrentUserService : ICurrentUser
     {
         get
         {
+            // ZH-PLATFORM-F5-B1 — ejecución financiera validada: el actor operativo es la identidad de
+            // servicio configurada, nunca el principal técnico ni una identidad de la petición.
+            if (FinancialExecutionContext.Current is { } financial)
+                return financial.OperatorUserId;
+
             var claim =
                 _httpContextAccessor.HttpContext?.User.FindFirst(ClaimTypes.NameIdentifier)?.Value
                 ?? _httpContextAccessor.HttpContext?.User.FindFirst("sub")?.Value;
@@ -26,12 +31,18 @@ public class CurrentUserService : ICurrentUser
     }
 
     public bool IsAuthenticated =>
-        _httpContextAccessor.HttpContext?.User.Identity?.IsAuthenticated ?? false;
+        FinancialExecutionContext.Current is not null
+        || (_httpContextAccessor.HttpContext?.User.Identity?.IsAuthenticated ?? false);
 
-    public string? Username => _httpContextAccessor.HttpContext?.User.FindFirst("username")?.Value;
+    public string? Username =>
+        FinancialExecutionContext.Current is { } financial
+            ? financial.OperatorUsername
+            : _httpContextAccessor.HttpContext?.User.FindFirst("username")?.Value;
 
     public string? Email =>
-        _httpContextAccessor.HttpContext?.User.FindFirst(ClaimTypes.Email)?.Value;
+        FinancialExecutionContext.Current is not null
+            ? null
+            : _httpContextAccessor.HttpContext?.User.FindFirst(ClaimTypes.Email)?.Value;
 
     /// <summary>
     /// Nombre visible completo, leído de <c>ClaimTypes.Name</c> (claim vigente, emitida por
@@ -42,8 +53,14 @@ public class CurrentUserService : ICurrentUser
     /// (≤ Jwt:ExpirationMinutes desde el despliegue de este cambio).
     /// </summary>
     public string? FullName =>
-        _httpContextAccessor.HttpContext?.User.FindFirst(ClaimTypes.Name)?.Value
-        ?? _httpContextAccessor.HttpContext?.User.FindFirst(ClaimTypes.GivenName)?.Value;
+        FinancialExecutionContext.Current is { } financial
+            ? financial.OperatorFullName
+            : _httpContextAccessor.HttpContext?.User.FindFirst(ClaimTypes.Name)?.Value
+                ?? _httpContextAccessor.HttpContext?.User.FindFirst(ClaimTypes.GivenName)?.Value;
 
-    public string? Role => _httpContextAccessor.HttpContext?.User.FindFirst(ClaimTypes.Role)?.Value;
+    /// <summary>En una ejecución financiera, el rol de la membresía de la identidad de servicio (nunca Admin).</summary>
+    public string? Role =>
+        FinancialExecutionContext.Current is { } financial
+            ? financial.OperatorRole
+            : _httpContextAccessor.HttpContext?.User.FindFirst(ClaimTypes.Role)?.Value;
 }

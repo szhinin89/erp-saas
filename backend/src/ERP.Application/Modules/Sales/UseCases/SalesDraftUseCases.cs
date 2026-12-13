@@ -243,6 +243,7 @@ public sealed class CreateSalesDraftHandler
     private readonly ERP.Application.Modules.Sales.Services.ISalesCreditRequirementPolicy _creditPolicy;
     private readonly ERP.Domain.Modules.Finance.Interfaces.ICompanyBankAccountRepository _bankAccountRepo;
     private readonly ICompanyPrecisionPolicyProvider _precision;
+    private readonly ERP.Application.Modules.Sales.Services.ISalesDraftIntegrationLink? _integrationLink;
 
     public CreateSalesDraftHandler(
         ISalesInvoiceRepository repo,
@@ -268,10 +269,12 @@ public sealed class CreateSalesDraftHandler
         IOperationalPreferencesResolver preferences,
         ERP.Application.Modules.Sales.Services.ISalesCreditRequirementPolicy creditPolicy,
         ERP.Domain.Modules.Finance.Interfaces.ICompanyBankAccountRepository bankAccountRepo,
-        ICompanyPrecisionPolicyProvider precision
+        ICompanyPrecisionPolicyProvider precision,
+        ERP.Application.Modules.Sales.Services.ISalesDraftIntegrationLink? integrationLink = null
     )
     {
         _precision = precision;
+        _integrationLink = integrationLink;
         _repo = repo;
         _bpRepo = bpRepo;
         _roleRepo = roleRepo;
@@ -587,6 +590,12 @@ public sealed class CreateSalesDraftHandler
 
         if (paymentItems.Count > 0)
             inv.ReplacePayments(paymentItems, _u.UserId);
+
+        // ZH-PLATFORM-F5-B2 — vínculo técnico con la correlación financiera, solo dentro de una ejecución
+        // financiera validada (null en toda venta ordinaria). Se persiste en el mismo INSERT del borrador y es único
+        // en la base de datos: un ejecutor rezagado nunca puede persistir un segundo borrador de la obligación.
+        if (_integrationLink?.CurrentFinancialCorrelationId is { } financialCorrelationId)
+            inv.LinkFinancialCorrelation(financialCorrelationId);
 
         await _repo.AddAsync(inv, ct);
         await _repo.SaveChangesAsync(ct);

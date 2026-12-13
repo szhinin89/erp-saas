@@ -18,9 +18,23 @@ Entidad `IdentityUser` (`ERP.Domain.Access.Entities`):
 | `is_active` | Habilita/deshabilita login |
 | `security_stamp` | Revocación de sesiones (refresh tokens) |
 | `require_password_reset` | Reset forzado post-migración |
+| `kind` | `IdentityUserKind`: `Human` (0, todas las identidades existentes y toda alta ordinaria) o `Service` (1, ZH-PLATFORM-F5-B1); inmutable |
 | `tenant_id` (`[Obsolete]`) | Legado single-tenant; no usar en guards/policies nuevos |
 
-- Único factory: `IdentityUser.Create(firstName, lastName, email, passwordHash, createdBy)`.
+- Factories: `IdentityUser.Create(username, firstName, lastName, email, passwordHash, createdBy)` (humana) e
+  `IdentityUser.CreateService(username, firstName, lastName, createdBy)` (servicio, solo desde el aprovisionamiento
+  protegido de infraestructura).
+- **Identidad de servicio (ZH-PLATFORM-F5-B1, [ADR-058](decisions/ADR-058-financial-integration-security-boundary.md)):**
+  identidad operativa no interactiva de la integración financiera (F5-D13). Sin correo, sin contraseña utilizable
+  (`ServicePasswordHashMarker`, nunca verifica) y sin `require_password_reset`; el dominio rechaza toda mutación de
+  contraseña. Exclusiones centrales: las búsquedas interactivas `GetUserByUsernameAsync`/`GetUserByEmailAsync`
+  solo devuelven humanas (login, login global, recuperación e IAM responden como "no existe", misma respuesta
+  antienumeración); `AccessTokenService` no emite tokens humanos para ella; `RefreshTokenRepository`,
+  `UserSessionRepository` y las altas de membresías/roles globales de `AccessRepository` la rechazan
+  (`InteractiveIdentityGuard`); `IamIdentityScope` la trata como no administrable (invisible en el listado IAM,
+  sin cambio de rol, perfil, sucursales, preferencias ni contraseña). Su actividad sigue visible en la auditoría.
+  Membresía `User` exclusiva de la empresa facturadora, perfil opcional y una sucursal autorizada; se aprovisiona y
+  revoca solo con `financial-service-identity-provision`/`-deactivate` ([despliegue](deployment/README.md#integración-zh-platform-zh-platform-f2)).
 - Acceso ERP vía `company_user_memberships` (`IdentityUser` → `CompanyUserMembership` → `Company` → tenant/subscriber).
 - `IdentityUserType` (enum `Platform=0`, `Tenant=1`, `Company=2`) existe en el dominio pero **no es columna de `identity_users`** y no se usa en guards/policies — reservado para una futura plataforma externa (ver [`docs/future-platform/`](./future-platform/)).
 

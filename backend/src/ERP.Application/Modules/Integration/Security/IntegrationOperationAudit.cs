@@ -62,4 +62,9 @@ public static class IntegrationOperations
     public const string ProvisioningRead = "provisioning.read";
     public const string ProvisioningInvite = "provisioning.invite";
     public const string ProvisioningActivate = "provisioning.activate";
+    public const string FinanceContextRead = "finance.context.read";
+    public const string FinanceInvoicesCreate = "finance.invoices.create";
+    public const string FinanceInvoicesRead = "finance.invoices.read";
+    public const string FinanceCollectionsCreate = "finance.collections.create";
+    public const string FinanceCollectionsRead = "finance.collections.read";
 }

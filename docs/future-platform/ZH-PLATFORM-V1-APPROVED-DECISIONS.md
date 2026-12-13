@@ -173,7 +173,7 @@ El vencimiento o la suspensión no deben interrumpir indebidamente procesos trib
 ### D18 — Facturación recurrente integrada con ERP
 
 - ZH utilizará su propia empresa operativa registrada en ERP ZH para facturar los servicios SaaS a sus suscriptores.
-- Platform determinará las obligaciones e importes comerciales y solicitará automáticamente la facturación conforme al ciclo contratado y al momento de emisión tributariamente aplicable.
+- Platform determinará las obligaciones e importes comerciales conforme al ciclo contratado y al momento de emisión tributariamente aplicable. En V1 cada nueva factura se emite de forma manual, individual y supervisada: un operador autorizado revisa la obligación y confirma expresamente su facturación, y Platform envía una solicitud individual al ERP. Facturación masiva, automática programada o sin intervención humana: FUTURE. Detalle en F5-D10 del [contrato F0](ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md#decisiones-complementarias-f5-f5-decisions-01).
 - ERP aplicará sus reglas fiscales, generará y gestionará el comprobante electrónico, XML y RIDE, y producirá los efectos de cartera y contabilidad que correspondan.
 - No se construirá un segundo motor de facturación electrónica, fiscal o contable en Platform.
 - La emisión no se condicionará indiscriminadamente a la recepción del pago. El momento tributario exacto deberá verificarse con normativa oficial aplicable antes de cerrar el contrato técnico.
@@ -204,13 +204,13 @@ El vencimiento o la suspensión no deben interrumpir indebidamente procesos trib
 | Condiciones comerciales | Límites, complementos, precios y períodos. |
 | Suscriptores | Ficha comercial y aprovisionamiento automatizado. |
 | Suscripciones | Pruebas, contratación, cambios, vigencia, renovación, restricciones y suspensión. |
-| Facturación | Facturación recurrente mediante ERP propio de ZH. |
+| Facturación | Emisión manual, individual y supervisada de obligaciones recurrentes mediante ERP propio de ZH (D18, F5-D10). |
 | Cobros | Registro manual único desde Platform, procesamiento financiero en ERP. |
 | Notificaciones | Avisos de vencimiento. |
 | Integración | API segura, autorizaciones locales y recuperación de operaciones. |
 | Seguridad | Identidad independiente, MFA, perfiles, permisos y auditoría. |
 
-**Fuera de V1:** contratación autónoma en Internet, pasarelas de pago y cobros automáticos con tarjeta, portal de autoservicio de suscriptores, cupones y promociones, distribuidores y marketplace. No se incorporarán al plan de implementación inicial.
+**Fuera de V1:** contratación autónoma en Internet, pasarelas de pago y cobros automáticos con tarjeta, portal de autoservicio de suscriptores, cupones y promociones, distribuidores y marketplace, facturación manual masiva, facturación automática programada y emisión de nuevas facturas sin intervención humana. No se incorporarán al plan de implementación inicial.
 
 ## 4. Autoridad de los datos y responsabilidades
 
@@ -224,6 +224,8 @@ El vencimiento o la suspensión no deben interrumpir indebidamente procesos trib
 | Operadores administrativos de Platform | Platform |
 | Factura electrónica, XML/RIDE, cartera, cobro financiero y contabilidad de ZH | ERP, en la empresa emisora de ZH |
 | Seguimiento comercial de obligaciones, cobros y renovaciones | Platform, conciliado con ERP |
+
+Detalle de autoridad y persistencia en facturación y cobros, y decisiones complementarias F5-D01–F5-D16 que desarrollan D18 y D19: [contrato F0](ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md#decisiones-complementarias-f5-f5-decisions-01).
 
 Los registros de Platform no sustituyen los hechos fiscales ni financieros del ERP. La propiedad comercial de una suscripción no concede acceso a los datos operativos de sus empresas.
 

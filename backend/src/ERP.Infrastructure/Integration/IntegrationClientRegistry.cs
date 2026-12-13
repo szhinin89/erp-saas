@@ -25,7 +25,8 @@ public sealed record IntegrationClient(
     IntegrationClientKind Kind,
     IReadOnlySet<string> Scopes,
     IntegrationAccessScope AccessScope,
-    IReadOnlyList<IntegrationSecretVerifier> SecretVerifiers
+    IReadOnlyList<IntegrationSecretVerifier> SecretVerifiers,
+    IntegrationFinancialScope? Financial = null
 );
 
 public sealed record IntegrationSecretVerifier(byte[] Sha256, DateTime? NotAfterUtc)
@@ -167,16 +168,36 @@ public sealed partial class IntegrationClientRegistry : IDisposable
     }
 
     /// <summary>
-    /// Scope efectivo: debe figurar en el token y seguir concedido en la configuración vigente
-    /// (retirar un scope surte efecto sin esperar al vencimiento del token).
+    /// Scope efectivo: debe figurar en el token, seguir concedido en la configuración vigente (retirar un
+    /// scope surte efecto sin esperar al vencimiento del token) y pertenecer a la familia del tipo de
+    /// identidad (ZH-PLATFORM-F5-A: un scope financiero nunca vale para una identidad administrativa ni al
+    /// revés, aunque una configuración futura lo permitiera por error).
     /// </summary>
     public bool HasScope(ClaimsPrincipal principal, string scope)
     {
         var check = Check(principal);
         return check.IsValid
-            && check.Client!.Scopes.Contains(scope)
+            && AllowedScopes(check.Client!.Kind).Contains(scope, StringComparer.Ordinal)
+            && check.Client.Scopes.Contains(scope)
             && principal.HasClaim(IntegrationTokenConstants.ScopeClaim, scope);
     }
+
+    /// <summary>
+    /// ZH-PLATFORM-F5-A — contexto facturador vigente de una identidad <c>Financial</c> revalidada en esta
+    /// petición; null si el token no es válido ahora o la identidad no es financiera.
+    /// </summary>
+    public IntegrationFinancialScope? FinancialScope(ClaimsPrincipal principal)
+    {
+        var check = Check(principal);
+        return check.IsValid && check.Client!.Kind == IntegrationClientKind.Financial
+            ? check.Client.Financial
+            : null;
+    }
+
+    private static IReadOnlyList<string> AllowedScopes(IntegrationClientKind kind) =>
+        kind == IntegrationClientKind.Administrative
+            ? IntegrationScopes.Administrative
+            : IntegrationScopes.Financial;
 
     private IntegrationSecuritySnapshot Load()
     {
@@ -354,9 +375,7 @@ public sealed partial class IntegrationClientRegistry : IDisposable
             || !Enum.TryParse<IntegrationClientKind>(options.Kind, ignoreCase: false, out var kind))
             return InvalidClient(setting, "kind");
 
-        var allowedScopes = kind == IntegrationClientKind.Administrative
-            ? IntegrationScopes.Administrative
-            : IntegrationScopes.Financial;
+        var allowedScopes = AllowedScopes(kind);
         if (options.Scopes.Any(s => !allowedScopes.Contains(s, StringComparer.Ordinal)))
             return InvalidClient(setting, "scope_not_allowed_for_kind");
 
@@ -381,8 +400,13 @@ public sealed partial class IntegrationClientRegistry : IDisposable
             return InvalidClient(setting, "secret_hash_missing");
 
         IntegrationAccessScope accessScope;
+        IntegrationFinancialScope? financial = null;
         if (kind == IntegrationClientKind.Administrative)
         {
+            // ZH-PLATFORM-F5-A — separación estricta: una identidad administrativa no declara contexto
+            // facturador (su ámbito administrativo no cambia).
+            if (options.Finance is { IsEmpty: false })
+                return InvalidClient(setting, "finance_context_not_allowed_for_kind");
             // Una identidad administrativa nunca nombra un tenant propio de ZH (se rechaza la
             // configuración, además de denegarse en ejecución) ni declara a la vez permitir y excluir.
             if (tenantIds.Any(protectedTenants.Contains))
@@ -400,12 +424,27 @@ public sealed partial class IntegrationClientRegistry : IDisposable
         }
         else
         {
-            // Identidad financiera (F5): solo la empresa emisora de ZH, en un tenant protegido, sin
-            // comodines. En F2 no tiene operaciones: su ámbito administrativo es vacío.
-            if (allTenants || allCompanies || tenantIds.Count != 1 || companyIds.Count == 0
-                || !protectedTenants.Contains(tenantIds[0]))
+            // Identidad financiera (F5-A): un único tenant protegido de ZH y una única empresa facturadora
+            // explícita, sin comodines ni exclusiones. Su ámbito administrativo es vacío: solo opera sobre
+            // el contexto facturador declarado en Finance (sucursal, caja y punto de emisión explícitos).
+            // No se elimina la protección del tenant de ZH: sigue fuera de todo ámbito administrativo.
+            if (allTenants || allCompanies || tenantIds.Count != 1 || companyIds.Count != 1
+                || excludedTenants.Count > 0 || !protectedTenants.Contains(tenantIds[0]))
                 return InvalidClient(setting, "financial_scope_must_target_zh_issuer");
+            if (!TryParseFinanceContext(options.Finance, out var branchId, out var cashRegisterId, out var emissionPointId, out var operatorUserId))
+                return InvalidClient(setting, "finance_context");
+            // La identidad operativa nunca coincide con el actor técnico: auditoría separada (F5-B1).
+            if (operatorUserId == actorId)
+                return InvalidClient(setting, "finance_operator_equals_technical_actor");
             accessScope = IntegrationAccessScope.None;
+            financial = new IntegrationFinancialScope(
+                tenantIds[0],
+                companyIds[0],
+                branchId,
+                cashRegisterId,
+                emissionPointId,
+                operatorUserId
+            );
         }
 
         return new IntegrationClient(
@@ -416,8 +455,34 @@ public sealed partial class IntegrationClientRegistry : IDisposable
             kind,
             options.Scopes.ToHashSet(StringComparer.Ordinal),
             accessScope,
-            verifiers
+            verifiers,
+            financial
         );
+    }
+
+    /// <summary>
+    /// Sucursal, caja, punto de emisión e identidad operativa (F5-B1): ids explícitos, no vacíos y
+    /// distintos entre sí; nunca comodín.
+    /// </summary>
+    private static bool TryParseFinanceContext(
+        IntegrationFinanceContextOptions? finance,
+        out Guid branchId,
+        out Guid cashRegisterId,
+        out Guid emissionPointId,
+        out Guid operatorUserId
+    )
+    {
+        branchId = cashRegisterId = emissionPointId = operatorUserId = Guid.Empty;
+        return finance is not null
+            && Guid.TryParse(finance.BranchId, out branchId)
+            && Guid.TryParse(finance.CashRegisterId, out cashRegisterId)
+            && Guid.TryParse(finance.EmissionPointId, out emissionPointId)
+            && Guid.TryParse(finance.OperatorUserId, out operatorUserId)
+            && branchId != Guid.Empty
+            && cashRegisterId != Guid.Empty
+            && emissionPointId != Guid.Empty
+            && operatorUserId != Guid.Empty
+            && new HashSet<Guid> { branchId, cashRegisterId, emissionPointId, operatorUserId }.Count == 4;
     }
 
     private SymmetricSecurityKey? ReadKey(string? base64, string setting, string? humanKey)

@@ -107,6 +107,13 @@ internal static class IntegrationSecurityTestData
             AddList(s, p + ":TenantScope", client.TenantScope);
             AddList(s, p + ":ExcludedTenantIds", client.ExcludedTenantIds);
             AddList(s, p + ":CompanyScope", client.CompanyScope);
+            if (client.Finance is not null)
+            {
+                s[p + ":Finance:BranchId"] = client.Finance.BranchId;
+                s[p + ":Finance:CashRegisterId"] = client.Finance.CashRegisterId;
+                s[p + ":Finance:EmissionPointId"] = client.Finance.EmissionPointId;
+                s[p + ":Finance:OperatorUserId"] = client.Finance.OperatorUserId;
+            }
             for (var h = 0; h < client.SecretHashes.Count; h++)
             {
                 s[p + ":SecretHashes:" + h + ":Sha256"] = client.SecretHashes[h].Sha256;

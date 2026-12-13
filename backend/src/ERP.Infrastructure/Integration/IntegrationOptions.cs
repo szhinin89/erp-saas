@@ -85,6 +85,37 @@ public sealed class IntegrationClientOptions
 
     /// <summary>Verificadores aceptados (varios durante una rotación del secreto).</summary>
     public List<IntegrationSecretHashOptions> SecretHashes { get; set; } = [];
+
+    /// <summary>
+    /// ZH-PLATFORM-F5-A — contexto facturador: obligatorio para <c>Financial</c> y prohibido para
+    /// <c>Administrative</c>. El tenant y la empresa son los únicos de <see cref="TenantScope"/> y
+    /// <see cref="CompanyScope"/>.
+    /// </summary>
+    public IntegrationFinanceContextOptions? Finance { get; set; }
+}
+
+/// <summary>
+/// ZH-PLATFORM-F5-A — sucursal, caja y punto de emisión de la empresa facturadora de ZH. Ids explícitos
+/// (nunca comodín); cada consulta comprueba en la base de datos que la sucursal es de la empresa, la caja
+/// de esa sucursal y que el punto de emisión es el asociado vigente de la caja.
+/// </summary>
+public sealed class IntegrationFinanceContextOptions
+{
+    public string? BranchId { get; set; }
+    public string? CashRegisterId { get; set; }
+    public string? EmissionPointId { get; set; }
+
+    /// <summary>
+    /// ZH-PLATFORM-F5-B1 — identidad operativa de servicio (<c>identity_users.id</c>, tipo Service) que
+    /// actúa en las operaciones financieras automatizadas. Nunca viene de la petición.
+    /// </summary>
+    public string? OperatorUserId { get; set; }
+
+    internal bool IsEmpty =>
+        string.IsNullOrWhiteSpace(BranchId)
+        && string.IsNullOrWhiteSpace(CashRegisterId)
+        && string.IsNullOrWhiteSpace(EmissionPointId)
+        && string.IsNullOrWhiteSpace(OperatorUserId);
 }
 
 public sealed class IntegrationSecretHashOptions

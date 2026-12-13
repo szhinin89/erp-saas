@@ -121,8 +121,12 @@ public sealed class UserSessionRepository : IUserSessionRepository
             .UserSessions.AsPlatformQuery()
             .FirstOrDefaultAsync(x => x.RefreshTokenId == refreshTokenId, cancellationToken);
 
-    public Task AddAsync(UserSession session, CancellationToken cancellationToken = default) =>
-        _db.UserSessions.AddAsync(session, cancellationToken).AsTask();
+    // ZH-PLATFORM-F5-B1 — nunca UserSession para una identidad de servicio.
+    public async Task AddAsync(UserSession session, CancellationToken cancellationToken = default)
+    {
+        await InteractiveIdentityGuard.EnsureNotServiceAsync(_db, session.IdentityUserId, cancellationToken);
+        await _db.UserSessions.AddAsync(session, cancellationToken);
+    }
 
     // No-op intencional: reatachar/forzar EntityState sobre UserSession está fuera de la
     // lista blanca de ATT-GATE-01. La entidad debe llegar aquí ya tracked (obtenida vía

@@ -37,6 +37,17 @@ public class IdentityUser : SystemAuditableEntity
     public string SecurityStamp { get; private set; } = null!;
     public bool RequirePasswordReset { get; private set; }
 
+    /// <summary>ZH-PLATFORM-F5-B1 — humana (todas las existentes) o de servicio; inmutable.</summary>
+    public IdentityUserKind Kind { get; private set; } = IdentityUserKind.Human;
+
+    public bool IsService => Kind == IdentityUserKind.Service;
+
+    /// <summary>
+    /// Marcador de <see cref="PasswordHash"/> de una identidad de servicio: no es un hash BCrypt, de modo
+    /// que ninguna verificación de contraseña puede tener éxito.
+    /// </summary>
+    public const string ServicePasswordHashMarker = "!service-identity:no-interactive-password";
+
     private static readonly Regex UsernamePattern = new(
         @"^[a-z0-9](?:[a-z0-9._-]{1,48}[a-z0-9])?$",
         RegexOptions.Compiled
@@ -84,7 +95,36 @@ public class IdentityUser : SystemAuditableEntity
         return user;
     }
 
+    /// <summary>
+    /// ZH-PLATFORM-F5-B1 — identidad operativa de servicio para la automatización financiera (F5-D13):
+    /// persistente, activa y auditable, sin correo, sin contraseña utilizable y sin requerir cambio de
+    /// contraseña. Solo la crea el aprovisionamiento protegido de infraestructura; nunca una solicitud.
+    /// </summary>
+    public static IdentityUser CreateService(
+        string username,
+        string firstName,
+        string lastName,
+        Guid createdBy
+    )
+    {
+        if (createdBy == Guid.Empty)
+            throw new ArgumentException("El aprovisionamiento exige un actor explícito.", nameof(createdBy));
+
+        var user = Create(username, firstName, lastName, null, ServicePasswordHashMarker, createdBy);
+        user.Kind = IdentityUserKind.Service;
+        return user;
+    }
+
     public string FullName => $"{FirstName} {LastName}";
+
+    /// <summary>Invariante: una identidad de servicio nunca tiene ni recupera una contraseña interactiva.</summary>
+    private void EnsureInteractive()
+    {
+        if (IsService)
+            throw new InvalidOperationException(
+                "Invariante violada: una identidad de servicio no admite contraseñas ni credenciales interactivas."
+            );
+    }
 
     public void Deactivate(Guid updatedBy)
     {
@@ -99,6 +139,7 @@ public class IdentityUser : SystemAuditableEntity
     /// </summary>
     public void SetPasswordHash(string passwordHash, Guid updatedBy)
     {
+        EnsureInteractive();
         PasswordHash = passwordHash;
         BumpSecurityStamp(updatedBy);
         SetUpdated(updatedBy);
@@ -106,6 +147,7 @@ public class IdentityUser : SystemAuditableEntity
 
     public void MarkRequirePasswordReset(Guid updatedBy)
     {
+        EnsureInteractive();
         RequirePasswordReset = true;
         BumpSecurityStamp(updatedBy);
     }
@@ -118,6 +160,7 @@ public class IdentityUser : SystemAuditableEntity
     /// </summary>
     public void ClearRequirePasswordReset(Guid updatedBy)
     {
+        EnsureInteractive();
         RequirePasswordReset = false;
         SetUpdated(updatedBy);
     }

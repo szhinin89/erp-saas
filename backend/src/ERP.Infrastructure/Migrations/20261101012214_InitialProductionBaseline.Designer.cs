@@ -392,6 +392,12 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
 
+                    b.Property<int>("Kind")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("kind");
+
                     b.Property<string>("LastName")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -1781,6 +1787,233 @@ namespace ERP.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("system_provider_settings", (string)null);
+                });
+
+            modelBuilder.Entity("ERP.Domain.FinancialIntegration.FinancialCollectionCorrelation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempt_count");
+
+                    b.Property<Guid>("ClientRequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_request_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("ExternalOperationId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("external_operation_id");
+
+                    b.Property<Guid>("InvoiceCorrelationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("invoice_correlation_id");
+
+                    b.Property<DateTime?>("LastFailureAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_failure_at_utc");
+
+                    b.Property<string>("LastFailureCode")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("last_failure_code");
+
+                    b.Property<Guid>("OperatorUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("operator_user_id");
+
+                    b.Property<Guid>("ReceivableId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("receivable_id");
+
+                    b.Property<string>("RequestFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("request_fingerprint");
+
+                    b.Property<Guid>("SalesInvoiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sales_invoice_id");
+
+                    b.Property<Guid>("TechnicalActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("technical_actor_id");
+
+                    b.Property<string>("TechnicalClientId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("technical_client_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("Id")
+                        .HasName("pk_financial_collection_correlations");
+
+                    b.HasIndex("ClientRequestId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_financial_collection_correlations_client_request");
+
+                    b.HasIndex("CompanyId");
+
+                    b.HasIndex("ExternalOperationId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_financial_collection_correlations_external_operation");
+
+                    b.HasIndex("InvoiceCorrelationId");
+
+                    b.HasIndex("OperatorUserId");
+
+                    b.HasIndex("TenantId", "CompanyId", "ReceivableId")
+                        .HasDatabaseName("ix_financial_collection_correlations_company_receivable");
+
+                    b.ToTable("financial_collection_correlations", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_financial_collection_correlations_attempts", "attempt_count >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("ERP.Domain.FinancialIntegration.FinancialInvoiceCorrelation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempt_count");
+
+                    b.Property<DateTime?>("AuthorizedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("authorized_at_utc");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<Guid>("CashRegisterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cash_register_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("EmissionPointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("emission_point_id");
+
+                    b.Property<string>("ExternalOperationId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("external_operation_id");
+
+                    b.Property<DateTime?>("LastFailureAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_failure_at_utc");
+
+                    b.Property<string>("LastFailureCode")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("last_failure_code");
+
+                    b.Property<DateTime?>("LeaseExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lease_expires_at_utc");
+
+                    b.Property<Guid?>("LeaseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lease_id");
+
+                    b.Property<Guid>("OperatorUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("operator_user_id");
+
+                    b.Property<string>("RequestFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("request_fingerprint");
+
+                    b.Property<Guid?>("SalesInvoiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sales_invoice_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TechnicalActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("technical_actor_id");
+
+                    b.Property<string>("TechnicalClientId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("technical_client_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("Id")
+                        .HasName("pk_financial_invoice_correlations");
+
+                    b.HasIndex("CompanyId");
+
+                    b.HasIndex("ExternalOperationId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_financial_invoice_correlations_external_operation");
+
+                    b.HasIndex("OperatorUserId");
+
+                    b.HasIndex("SalesInvoiceId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_financial_invoice_correlations_sales_invoice")
+                        .HasFilter("sales_invoice_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "CompanyId", "Status")
+                        .HasDatabaseName("ix_financial_invoice_correlations_company_status");
+
+                    b.ToTable("financial_invoice_correlations", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_financial_invoice_correlations_attempts", "attempt_count >= 1");
+
+                            t.HasCheckConstraint("ck_financial_invoice_correlations_invoice", "(status IN ('Received', 'Rejected') AND sales_invoice_id IS NULL) OR (status IN ('DraftCreated', 'Authorized') AND sales_invoice_id IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_financial_invoice_correlations_status", "status IN ('Received', 'DraftCreated', 'Authorized', 'Rejected')");
+                        });
                 });
 
             modelBuilder.Entity("ERP.Domain.Geography.Entities.GeoCanton", b =>
@@ -16484,6 +16717,10 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnType("numeric(18,4)")
                         .HasColumnName("exchange_rate");
 
+                    b.Property<Guid?>("FinancialCorrelationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("financial_correlation_id");
+
                     b.Property<string>("InvoiceNumber")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -16550,6 +16787,11 @@ namespace ERP.Infrastructure.Migrations
                     b.HasIndex("CustomerPreferredPriceListId");
 
                     b.HasIndex("EmissionPointId");
+
+                    b.HasIndex("FinancialCorrelationId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_sales_invoices_financial_correlation")
+                        .HasFilter("financial_correlation_id IS NOT NULL");
 
                     b.HasIndex("TenantId", "CompanyId")
                         .HasDatabaseName("ix_sales_invoices_tenant_company");
@@ -22184,6 +22426,53 @@ namespace ERP.Infrastructure.Migrations
                         .HasForeignKey("CompanyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("ERP.Domain.FinancialIntegration.FinancialCollectionCorrelation", b =>
+                {
+                    b.HasOne("ERP.Domain.Modules.Company.Entities.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_financial_collection_correlations_company");
+
+                    b.HasOne("ERP.Domain.FinancialIntegration.FinancialInvoiceCorrelation", null)
+                        .WithMany()
+                        .HasForeignKey("InvoiceCorrelationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_financial_collection_correlations_invoice_correlation");
+
+                    b.HasOne("ERP.Domain.Access.Entities.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("OperatorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_financial_collection_correlations_operator");
+                });
+
+            modelBuilder.Entity("ERP.Domain.FinancialIntegration.FinancialInvoiceCorrelation", b =>
+                {
+                    b.HasOne("ERP.Domain.Modules.Company.Entities.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_financial_invoice_correlations_company");
+
+                    b.HasOne("ERP.Domain.Access.Entities.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("OperatorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_financial_invoice_correlations_operator");
+
+                    b.HasOne("ERP.Domain.Modules.Sales.Entities.SalesInvoice", null)
+                        .WithMany()
+                        .HasForeignKey("SalesInvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_financial_invoice_correlations_sales_invoice");
                 });
 
             modelBuilder.Entity("ERP.Domain.Geography.Entities.GeoCanton", b =>

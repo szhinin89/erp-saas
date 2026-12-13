@@ -87,6 +87,13 @@ public class AccessTokenService : IAccessTokenService
     /// </summary>
     private static IEnumerable<Claim> IdentityClaims(IdentityUser user)
     {
+        // ZH-PLATFORM-F5-B1 — todo token humano (bootstrap o de sesión) pasa por aquí: nunca para una
+        // identidad de servicio.
+        if (user.IsService)
+            throw new InvalidOperationException(
+                "Una identidad de servicio no recibe tokens de sesión humana."
+            );
+
         var claims = new List<Claim>
         {
             new(ClaimTypes.Name, user.FullName),

@@ -20,6 +20,10 @@ public sealed class CurrentBranchService : ICurrentBranch
     {
         get
         {
+            // ZH-PLATFORM-F5-B1 — ejecución financiera validada: prioridad sobre X-Branch-Id.
+            if (FinancialExecutionContext.Current is { } financial)
+                return financial.BranchId;
+
             var header = _httpContextAccessor
                 .HttpContext?.Request.Headers["X-Branch-Id"]
                 .FirstOrDefault();
@@ -32,8 +36,11 @@ public sealed class CurrentBranchService : ICurrentBranch
     }
 
     public bool IsAuthenticated =>
-        _httpContextAccessor.HttpContext?.User.Identity?.IsAuthenticated
-        ?? false || JobBranchContext.Current != Guid.Empty;
+        FinancialExecutionContext.Current is not null
+        || (
+            _httpContextAccessor.HttpContext?.User.Identity?.IsAuthenticated
+            ?? false || JobBranchContext.Current != Guid.Empty
+        );
 
     public bool HasBranchContext => BranchId != Guid.Empty;
 }

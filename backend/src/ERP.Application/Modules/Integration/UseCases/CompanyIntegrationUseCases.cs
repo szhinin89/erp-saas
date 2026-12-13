@@ -139,7 +139,8 @@ public sealed class CreateIntegrationCompanyHandler
     )
     {
         var user = userId == Guid.Empty ? null : await _access.GetUserByIdAsync(userId, ct);
-        if (user is null)
+        // ZH-PLATFORM-F5-B1 — una identidad de servicio nunca administra una empresa (sin revelar su tipo).
+        if (user is null || user.IsService)
             return IntegrationDenyReasons.CreatorUnknown;
         if (!user.IsActive)
             return IntegrationDenyReasons.CreatorInactive;

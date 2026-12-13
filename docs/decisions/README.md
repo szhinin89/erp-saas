@@ -60,6 +60,7 @@ Gates/cierres: [STATUS](../../STATUS.md). Futuro: [ROADMAP](../ROADMAP.md).
 | [ADR-055](ADR-055-commercial-entitlements-local-enforcement.md) | ADR-055 — Cumplimiento comercial local de derechos publicados por ZH Platform (ZH-PLATFORM-F3, decisiones A–E): ACEPTADO (2026-12-12); publicado en `main` (`b80963745`, `37aabf580`, `6d097f57b`), CI #1311 SUCCESS; estado en [STATUS](../../STATUS.md) |
 | [ADR-056](ADR-056-commercial-quantitative-limits.md) | ADR-056 — Límites comerciales cuantitativos por tenant (ZH-PLATFORM-F4-A): ACEPTADO (2026-12-12); implementado sin commit, estado en [STATUS](../../STATUS.md) |
 | [ADR-057](ADR-057-automated-tenant-provisioning.md) | ADR-057 — Aprovisionamiento automatizado de clientes ManagedSaaS (ZH-PLATFORM-F4-B): ACEPTADO (2026-12-12); implementado sin commit, estado en [STATUS](../../STATUS.md) |
+| [ADR-058](ADR-058-financial-integration-security-boundary.md) | ADR-058 — Frontera de seguridad financiera de la integración (ZH-PLATFORM-F5-A), identidad operativa de servicio (F5-B1), facturación integrada (F5-B2) y cobros integrados (F5-C): ACEPTADO (2026-12-13); implementado sin commit, pendiente de auditoría; F5 no completada, estado en [STATUS](../../STATUS.md) |
 | [ADR-ERP](ADR-ERP-001-core-independence.md) | ADR-ERP-001 — ERP Core Independence; addendum F0 (2026-12-11) |
 | [ADR-ERP](ADR-ERP-002-platform-separation.md) | ADR-ERP-002 — Platform Separation (frontera de integración); addendum F0 (2026-12-11) |
 

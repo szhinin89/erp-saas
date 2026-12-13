@@ -122,7 +122,8 @@ biblioteca existente:
     credenciales válidas.
 - **Clientes por configuración** (sin tablas): `Integration:Clients:n` con `ClientId`, `ActorId`,
   `Enabled` (false por defecto), `CredentialVersion` (≥ 1), `Kind`, `Scopes`, `TenantScope`,
-  `ExcludedTenantIds`, `CompanyScope` y `SecretHashes:m` (`Sha256`, `NotAfterUtc` opcional). Generación
+  `ExcludedTenantIds`, `CompanyScope`, `SecretHashes:m` (`Sha256`, `NotAfterUtc` opcional) y, solo para
+  `Financial`, `Finance` (F5-A). Generación
   de material: `dotnet ERP.API.dll integration-generate-credentials` (no arranca el host ni usa la base;
   imprime secreto, verificador y una clave de firma una sola vez).
 - **Fail-closed sin impedir el arranque**: sección ausente, `Enabled` distinto de `true`/`false` o
@@ -156,7 +157,9 @@ hasta entonces esa instancia aplica la anterior. No es una revocación instantá
 `integration.usage.read` y F4-B `integration.provisioning.{create,read,invite,activate}`). Cada acción declara la política general
 `IntegrationApi` (identidad técnica vigente, nunca suficiente por sí sola) y la de su scope
 (`integration-scope:<scope>`); leer no autoriza escribir y crear no autoriza activar ni suspender.
-Familia financiera `integration.finance.*` reservada para F5: sin scopes vigentes.
+Familia financiera `integration.finance.*` exclusiva de la identidad `Financial` (F5-A:
+`context.read` con operación; `invoices.*` y `collections.*` reservados, sin endpoint): ver
+[Frontera financiera](#frontera-financiera-zh-platform-f5-a).
 
 **Ámbito tenant/empresa** (`IntegrationAccessScope`, comprobado en los handlers con el tenant real del
 recurso leído de la base de datos, nunca con datos de la petición):
@@ -176,9 +179,9 @@ recurso leído de la base de datos, nunca con datos de la petición):
   administrador y el alta de la primera empresa de un tenant nuevo las resuelve F4-B
   ([Aprovisionamiento automatizado](#aprovisionamiento-automatizado-zh-platform-f4-b)).
 - **Separación administrativa/financiera**: `Kind` `Administrative` solo admite scopes
-  administrativos; `Financial` solo financieros (ninguno en F2), con un único tenant que debe ser
-  protegido (ZH) y lista explícita de empresas (la emisora), sin comodines. En F2 una identidad
-  financiera no tiene acceso a ninguna operación.
+  administrativos y no admite sección `Finance`; `Financial` solo financieros, con un único tenant que
+  debe ser protegido (ZH), una única empresa explícita (la facturadora), sin comodines ni exclusiones, y
+  su contexto facturador en `Finance` (F5-A). Una identidad financiera no tiene ámbito administrativo.
 
 **Transporte**: `IntegrationTransportGuardMiddleware` rechaza HTTP en `/api/integration` con 403
 `INTEGRATION_HTTPS_REQUIRED` antes de autenticar, leer el cuerpo o redirigir. `IsHttps` solo refleja
@@ -361,6 +364,139 @@ contraseñas, tokens ni hashes.
 
 **Pruebas:** `TenantProvisioningHttpTests` (PostgreSQL desechable, 23), `TenantProvisioningStandaloneTests`
 (Application, 2) y regresiones de F2, F3, F4-A, identidad, OpenAPI y matriz de errores.
+
+---
+
+## Frontera financiera (ZH-PLATFORM-F5-A)
+
+Estado: F5-A, F5-B1, F5-B2 y F5-C **implementadas, pendientes de auditoría**; F5 no completada (auditoría de F5-B2/F5-C
+y F6 pendientes).
+Decisión: [ADR-058](../decisions/ADR-058-financial-integration-security-boundary.md). Contrato:
+[contracts.md § Frontera financiera](contracts.md#frontera-financiera--apiintegrationv1finance-zh-platform-f5-a).
+
+- **Identidad `Financial`** (configuración protegida del despliegue, sin tablas): `TenantScope` con un único tenant
+  de `ProtectedTenantIds`, `CompanyScope` con una única empresa explícita, sin comodines ni `ExcludedTenantIds`, y
+  `Finance:BranchId`, `Finance:CashRegisterId`, `Finance:EmissionPointId` y `Finance:OperatorUserId` (F5-B1)
+  explícitos, no vacíos, distintos entre sí y el operador distinto del actor técnico. Otra
+  forma invalida el cliente al cargar (nunca autentica). Un cliente `Administrative` con `Finance` es inválido. La
+  protección de los tenants de ZH frente a identidades administrativas no cambia.
+- **Scopes**: `integration.finance.context.read` (F5-A), `integration.finance.invoices.{create,read}` (F5-B2: emisión y
+  consulta de facturas; `invoices.create` autoriza además las operaciones internas de emisión del ejecutor, incluida
+  la apertura de la caja dedicada) e `integration.finance.collections.{create,read}` (F5-C: registro y consulta de
+  cobros bancarios; `collections.create` autoriza además el cobro interno del ejecutor). `HasScope` exige además que el
+  scope sea de la familia del tipo de identidad.
+- **Autorización por petición**: la política del scope financiero exige `IntegrationBearer`, identidad `Financial`
+  vigente con contexto (`IntegrationFinancialIdentityRequirement`) y el scope; credencial, versión, actor y scopes
+  se revalidan en cada petición. Identidad administrativa → 403 (evento 4317 `integration.finance.identity_denied`);
+  token humano → 401; credencial revocada → 401.
+- **Contexto**: solo desde la configuración vigente del cliente (`IIntegrationCallerContext.Financial`), validado en
+  cada consulta contra la persistencia con consultas explícitas por tenant/empresa/sucursal. `X-Company-Id` y
+  `X-Branch-Id` se descartan en `/api/integration/v1/finance` (`FinancialIntegrationContextIsolationMiddleware`).
+  Company-readiness se evalúa dentro de `JobExecutionContext` con el tenant y la empresa del ámbito, abortando si
+  el contexto ambiente no coincide; `ICurrentTenant`, `ICurrentCompany` e `ICurrentUser` no se sustituyen
+  globalmente. No se simulan usuarios, JWT humanos, sesiones, roles AdminGlobal ni membresías.
+- **Rechazo uniforme**: contexto incoherente con la persistencia (empresa de otro tenant, sucursal de otra empresa,
+  caja de otra sucursal, punto no asociado) → 409 `INTEGRATION_FINANCE_CONTEXT_INVALID` sin motivo; el motivo
+  cerrado queda en `integration.operation.rejected … reason=finance_context_invalid:<motivo>`.
+- **Endpoints ordinarios**: el token financiero no autentica en la API humana (401) ni accede a operaciones
+  administrativas de integración (403).
+- **Pruebas:** `FinancialIntegrationContextHttpTests` (PostgreSQL desechable, 17), `FinancialIntegrationContextHandlerTests`
+  (Application, 4), `IntegrationClientRegistryTests` (identidad financiera) y el guardrail de un scope por operación
+  de `IntegrationSecurityHttpTests`.
+
+### Identidad operativa de servicio y contexto de ejecución (ZH-PLATFORM-F5-B1)
+
+Principio en F5-D13 ([contrato F0](../future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md#decisiones-complementarias-f5-f5-decisions-01));
+modelo de identidad en [IDENTITY.md](../IDENTITY.md#modelo-backend-identity_users).
+
+- **Identidad de servicio** (`IdentityUserKind.Service`): persistente, auditable, sin credenciales interactivas ni
+  rol global; excluida de login, login global, refresh, reautenticación, recuperación/asignación/cambio de
+  contraseña, invitaciones, tokens humanos, `UserSession` y de la administración IAM (puntos centrales en
+  [IDENTITY.md](../IDENTITY.md#modelo-backend-identity_users)). La crea y revoca solo el comando protegido
+  `financial-service-identity-provision`/`-deactivate` (tenant protegido, actor humano AdminGlobalCore, `--confirm`).
+- **Revalidación por ejecución** (`FinancialContextValidator`, compartido con la consulta F5-A): identidad técnica
+  `Financial` vigente; contexto F5-A coherente; identidad operativa existente, de servicio, sin rol global, con
+  membresía `User` (nunca Admin) exclusiva en la empresa facturadora → si no, configuración inválida (409
+  `INTEGRATION_FINANCE_CONTEXT_INVALID`). Identidad o membresía inactivas, perfil ausente, inactivo o ajeno al
+  tenant/empresa configurados (F5B1-02, consulta acotada por id, tenant y empresa), sucursal no autorizada,
+  sesión de caja incompatible o caja ocupada → indisponibilidad (`finance.operator*`, `finance.cashSessionIncompatible`,
+  `finance.cashRegisterInUse`) y la ejecución se rechaza (`INTEGRATION_FINANCE_EXECUTION_REJECTED`).
+- **Contexto de ejecución** (`IFinancialOperationExecutor`, `FinancialExecutionContext`): `AsyncLocal` acotado, sin
+  anidamiento, que `CurrentUserService`/`CurrentTenantService`/`CurrentCompanyService`/`CurrentBranchService` leen
+  con prioridad sobre claims, encabezados y contextos de job; se cierra al terminar y no contamina ejecuciones
+  concurrentes. Cada solicitud corre en un ámbito de DI propio por el pipeline MediatR (CompanyScope/BranchScope con
+  `CompanyAccessGuard`/`BranchAccessGuard`), solo si figura en la **lista cerrada** (`FinancialAutomationOperation`),
+  la identidad técnica concede su **scope** (F5B1-01: `IIntegrationCallerContext.HasScope`, misma validación que
+  F2/F5-A — token y configuración vigente) y la identidad operativa tiene su permiso `perm:*`
+  (`IRuntimePermissionAuthorizer`, sin bypass Admin). Un cliente con solo `context.read` no ejecuta escrituras. No modifica
+  el principal técnico, no emite JWT humanos ni crea `UserSession`; actor técnico y operativo se auditan por separado
+  (evento 4318 `integration.finance.execution`). En F5-B1 ningún endpoint usa el ejecutor.
+- **Caja dedicada**: caja y punto solo de la configuración; solo cuenta una sesión abierta de la identidad operativa
+  en esa caja, sucursal y punto (`OpenCompatible`, verificada con `CurrentCashSessionService`); nunca se usa una
+  sesión de otro usuario. Lista cerrada F5-B1: `OpenCashSessionCommand` sobre la caja configurada con importe **cero**
+  (sin efectivo físico), scope `integration.finance.invoices.create` y permiso `caja.open`. El ciclo de
+  apertura/cierre y su coordinación con operaciones reales quedan para F5-B2.
+- **Pruebas:** `FinancialServiceIdentityHttpTests` (PostgreSQL desechable, 20), `IdentityUserKindTests` (Domain, 4),
+  `AccessTokenServiceTests`, `IntegrationClientRegistryTests` y las regresiones de F2, F5-A, IAM, Auth y jobs.
+
+### Facturación electrónica integrada (ZH-PLATFORM-F5-B2)
+
+Decisión: [ADR-058 § F5-B2](../decisions/ADR-058-financial-integration-security-boundary.md); contrato en
+[contracts.md § Frontera financiera](contracts.md#frontera-financiera--apiintegrationv1finance-zh-platform-f5-a).
+
+- **Autorización:** política del scope (`invoices.create`/`invoices.read`) + identidad `Financial`; cada operación
+  interna pasa por el ejecutor (scope técnico, revalidación de contexto e identidad operativa, permiso `perm:*` de la
+  identidad operativa, guards de empresa/sucursal). Los endpoints ordinarios de Ventas siguen sin aceptar tokens técnicos.
+- **Sin sustituciones:** el emisor, el contexto, el comprobante 01, el IVA (del ítem), la forma de cobro Crédito y su
+  forma de pago SRI los resuelve el ERP. Cliente (activo, rol cliente del tenant), servicios (naturaleza Servicio,
+  activos, vendibles, de la empresa facturadora), condición de pago crédito y punto electrónico se validan con
+  consultas acotadas; un incumplimiento responde 422 `INTEGRATION_FINANCE_INVOICE_INVALID` con motivo cerrado.
+- **Idempotencia y aislamiento:** correlación única por obligación en la instalación; nunca se redirige a otra empresa
+  emisora (409 `…_ISSUER_MISMATCH`; la consulta responde 404); contenido distinto 409 `…_CONFLICT`; concurrencia 409
+  `…_IN_PROGRESS`. Rechazos del motor de Ventas: 422 `INTEGRATION_FINANCE_INVOICE_REJECTED`.
+- **Vínculo borrador ↔ obligación (F5B2-01/02/03):** `sales_invoices.financial_correlation_id`, inmutable y con índice
+  único parcial, se fija solo en el servidor dentro del `INSERT` del borrador a partir de la correlación que el
+  ejecutor validó (mismo tenant/empresa, no autorizada); ningún body ni endpoint ordinario de Ventas lo fija. La base
+  impide un segundo borrador aunque venza el arrendamiento; notas y referencias comerciales nunca son autoridad. Un
+  rechazo con borrador vinculado conserva su huella: solo se recupera esa operación y el contenido distinto es 409.
+- **Alcance V1:** solo solicitudes individuales confirmadas por un operador de Platform (F5-D10); la recuperación
+  idempotente no autoriza nuevas facturas.
+- **Sin efectivo ni cobros:** venta a crédito con la forma de cobro Crédito como marcador de cartera; sin `TenderedAmount`
+  ni detalles de cobro (lista cerrada). La caja dedicada se abre en cero y no se cierra automáticamente.
+- **Auditoría:** eventos 4304/4305 (`finance.invoices.create`/`read`) y 4318 por operación interna, con actor técnico y
+  operativo separados; la correlación conserva ambos.
+- **Pruebas:** `FinancialInvoiceIntegrationHttpTests` (PostgreSQL desechable, 17).
+
+### Cobros integrados (ZH-PLATFORM-F5-C)
+
+Decisión: [ADR-058 § F5-C](../decisions/ADR-058-financial-integration-security-boundary.md); contrato en
+[contracts.md § Frontera financiera](contracts.md#frontera-financiera--apiintegrationv1finance-zh-platform-f5-a).
+
+- **Autorización:** política del scope (`collections.create`/`collections.read`) + identidad `Financial`. El cobro y la
+  lectura del resultado pasan por el ejecutor: lista cerrada ampliada solo con `RegisterCollectionCommand` (scope
+  `collections.create`, permiso `finance.create`) y `ReadFinancialCollectionResultQuery` (scope `collections.read`,
+  permiso `finance.view`), con revalidación de contexto e identidad operativa y guard de empresa. Los endpoints
+  ordinarios de Finanzas siguen sin aceptar tokens técnicos.
+- **Sin sustituciones:** cliente, empresa, factura, cartera e identificadores de cuota se resuelven server-side desde
+  la obligación facturada por F5-B2 en la empresa facturadora vigente (consultas acotadas por tenant y empresa); la
+  solicitud nunca los aporta como autoridad.
+- **Destino bancario:** forma de cobro activa, no física (`AffectsPhysicalCash=false`), no crédito y de detalle
+  transferencia o tarjeta; cuenta bancaria activa de la empresa facturadora con cuenta contable imputable y activa. La
+  lista cerrada rechaza cualquier `CashRegisterId` (efectivo/cajas humanas) y exige cuenta bancaria, forma de pago e
+  intención. No se abren ni cierran sesiones de caja.
+- **Idempotencia (sin arrendamientos):** `financial_collection_correlations` (única por operación externa) fija al
+  registrarse un `ClientRequestId` estable y la empresa original; la barrera definitiva es la idempotencia existente
+  del motor (`uq_payments_tenant_client_request_id` en el mismo SaveChanges que cobro, CxC, asiento y outbox). Misma
+  operación y contenido → el cobro existente (reintento, concurrencia, respuesta perdida, rotación de credenciales);
+  contenido distinto → 409 `…_CONFLICT`; otra empresa → 409 `…_ISSUER_MISMATCH` (la consulta responde 404).
+- **Cartera:** total, parcial o por cuotas; nunca superior al saldo ni excedente convertido en anticipo. La
+  concurrencia sobre la misma CxC la resuelve el bloqueo existente del motor.
+- **Auditoría:** `finance.collections.create`/`read` (4304/4305) y 4318 por operación interna, con actor técnico y
+  operativo separados; la correlación conserva ambos y el último motivo de rechazo.
+- **Pendientes (fuera de F5-C):** reversas, anticipos, retenciones, conciliación bancaria y lista de cuentas bancarias
+  autorizadas por cliente técnico; se tratan con los procedimientos ordinarios del ERP.
+- **Pruebas:** `FinancialCollectionIntegrationHttpTests` (PostgreSQL desechable, 12) y
+  `FinancialCollectionIntegrationTests` (Application, 5).
 
 ---
 

@@ -261,6 +261,11 @@ contra la pertenencia real del recurso.
 | GET | `/api/integration/v1/provisioning/{id}` | `integration.provisioning.read` | — | `ApiResponse<TenantProvisioningStatusDto>` | 404 inexistente, de otro cliente o fuera de ámbito |
 | POST | `/api/integration/v1/provisioning/{id}/invitation` | `integration.provisioning.invite` | — | `ApiResponse<TenantProvisioningInvitationDto>`; `Cache-Control: no-store` | 404; 409 `PROVISIONING_STAGE_CONFLICT` |
 | POST | `/api/integration/v1/provisioning/{id}/activate` | `integration.provisioning.activate` | — | `ApiResponse<TenantProvisioningStatusDto>` | 404; 409 `PROVISIONING_STAGE_CONFLICT`, `PROVISIONING_ACTIVATION_REJECTED`, `PROVISIONING_NOT_APPLICABLE` |
+| GET | `/api/integration/v1/finance/context` | `integration.finance.context.read` + identidad `Financial` | — | `ApiResponse<IntegrationFinancialContextDto>`; `Cache-Control: no-store` | 403 identidad no financiera o scope ausente; 409 `INTEGRATION_FINANCE_CONTEXT_INVALID` |
+| POST | `/api/integration/v1/finance/invoices` | `integration.finance.invoices.create` + identidad `Financial` | `IntegrationFinancialInvoiceRequest` | `ApiResponse<IntegrationFinancialInvoiceDto>`; `Cache-Control: no-store` | 403; 409 `INTEGRATION_FINANCE_INVOICE_CONFLICT`, `…_IN_PROGRESS`, `…_ISSUER_MISMATCH`, `INTEGRATION_FINANCE_CONTEXT_INVALID`, `INTEGRATION_FINANCE_EXECUTION_REJECTED`; 422 `INTEGRATION_FINANCE_INVOICE_INVALID`, `INTEGRATION_FINANCE_INVOICE_REJECTED` |
+| GET | `/api/integration/v1/finance/invoices/{externalOperationId}` | `integration.finance.invoices.read` + identidad `Financial` | — | `ApiResponse<IntegrationFinancialInvoiceDto>`; `Cache-Control: no-store` | 403; 404 inexistente u otra empresa emisora; 409 contexto inválido o ejecución rechazada |
+| POST | `/api/integration/v1/finance/collections` | `integration.finance.collections.create` + identidad `Financial` | `IntegrationFinancialCollectionRequest` | `ApiResponse<IntegrationFinancialCollectionDto>`; `Cache-Control: no-store` | 403; 409 `INTEGRATION_FINANCE_COLLECTION_CONFLICT`, `…_ISSUER_MISMATCH`, `INTEGRATION_FINANCE_CONTEXT_INVALID`, `INTEGRATION_FINANCE_EXECUTION_REJECTED`; 422 `INTEGRATION_FINANCE_COLLECTION_INVALID`, `INTEGRATION_FINANCE_COLLECTION_REJECTED` |
+| GET | `/api/integration/v1/finance/collections/{externalOperationId}` | `integration.finance.collections.read` + identidad `Financial` | — | `ApiResponse<IntegrationFinancialCollectionDto>`; `Cache-Control: no-store` | 403; 404 inexistente u otra empresa emisora; 409 contexto inválido o ejecución rechazada |
 
 Comunes a todas: 403 `INTEGRATION_HTTPS_REQUIRED` sin HTTPS (antes de leer credenciales, sin
 redirección); 401 sin token técnico válido (ausente, humano, firma/emisor/audiencia/algoritmo
@@ -362,6 +367,81 @@ Una solicitud existente cuyo tenant quedó fuera del ámbito del cliente respond
 **Auth — `POST /api/v1/auth/accept-invitation`** (anónimo, límite por IP): `{ token, newPassword }` → 200
 `ApiResponse<bool>` sin sesión; 400 `PROVISIONING_INVITATION_INVALID` (inexistente, vencida, revocada o usada) o
 contraseña fuera de política; 429. `Cache-Control: no-store`.
+
+### Frontera financiera — `/api/integration/v1/finance` (ZH-PLATFORM-F5-A)
+
+Reglas en [Seguridad § Frontera financiera](security.md#frontera-financiera-zh-platform-f5-a); decisión en
+[ADR-058](../decisions/ADR-058-financial-integration-security-boundary.md). Solo la identidad técnica `Financial`,
+sobre el único contexto facturador de ZH de su configuración; `X-Company-Id`/`X-Branch-Id` se ignoran.
+`integration.finance.invoices.{create,read}` habilitan la facturación (F5-B2) e `integration.finance.collections.{create,read}`
+los cobros bancarios (F5-C).
+
+**`GET /api/integration/v1/finance/context`** (solo lectura; no abre cajas, no crea sesiones, no consume
+secuenciales, no emite ni escribe):
+
+- **200** `IntegrationFinancialContextDto`: `tenantId`, `companyId`, `companyLegalName`, `companyTaxId`, `branchId`,
+  `branchCode`, `branchName`, `cashRegisterId`, `cashRegisterCode`, `cashRegisterName`, `emissionPointId`,
+  `establishmentCode`, `emissionPointCode`, `emissionType`, `availability` (`Available`/`Unavailable`),
+  `fiscalStatus` (company-readiness de la caja), `blockingCodes`, `warningCodes`, `checkedAtUtc` (UTC `Z`),
+  `operatorUserId` (identidad operativa de servicio configurada, F5-B1) y `dedicatedCashSession` (`None`,
+  `OpenCompatible`, `OpenIncompatible`, `RegisterInUse`). Códigos F5-B1: `finance.operatorInactive`,
+  `finance.operatorMembershipInactive`, `finance.operatorProfileMissing`, `finance.operatorProfileInvalid`,
+  `finance.operatorProfileInactive` (F5B1-02: perfil inexistente o ajeno al tenant/empresa, o desactivado),
+  `finance.operatorBranchNotAuthorized`,
+  `finance.cashSessionIncompatible`, `finance.cashRegisterInUse`; una identidad operativa inexistente, humana, global,
+  no exclusiva o con rol administrativo es configuración inválida (409).
+  `Unavailable` = contexto coherente pero hoy sin precondiciones: códigos propios `finance.tenantInactive`,
+  `finance.companyInactive`, `finance.companyNotOperational`, `finance.branchInactive`,
+  `finance.cashRegisterInactive`, `finance.establishmentInactive`, `finance.emissionPointInactive`,
+  `finance.cashRegisterNotReady` y los ítems de company-readiness (`operationalReadiness.items.{code}`) de las
+  áreas Ventas/Caja (y Facturación electrónica si el punto es electrónico). `Available` no autoriza ninguna factura
+  ni cobro: cada operación futura revalida todo.
+- **409** `INTEGRATION_FINANCE_CONTEXT_INVALID`: la configuración no coincide con la persistencia (tenant
+  inexistente, empresa de otro tenant, sucursal de otra empresa, caja de otra sucursal, punto no asociado a la caja
+  o con establecimiento fuera de la sucursal). Respuesta uniforme sin motivo; el motivo queda en la auditoría.
+- **401** sin token técnico válido (humano, revocado, integración deshabilitada); **403** identidad administrativa,
+  scope ausente o sin HTTPS (`INTEGRATION_HTTPS_REQUIRED`).
+
+**`POST /api/integration/v1/finance/invoices`** (ZH-PLATFORM-F5-B2) — `IntegrationFinancialInvoiceRequest`:
+`externalOperationId` (estable, 1–100, `[A-Za-z0-9._:-]`, único en el ERP), `customerId`, `issueDate`
+(`YYYY-MM-DD`), `commercialReference` (≤ 200), `periodStart`/`periodEnd`, `paymentTermId` (condición de crédito),
+`dueDate` opcional y `lines[]` (`itemId` de servicio, `quantity`, `unitPrice`, `discountPct`; precisión vigente).
+Emisor, contexto, comprobante 01, IVA, forma de cobro Crédito y forma de pago SRI, secuencial y contabilización los
+resuelve el ERP. **200** `IntegrationFinancialInvoiceDto`: `externalOperationId`, `correlationId`, `tenantId`,
+`companyId` (emisor original), `processingStatus` (`Received`/`DraftCreated`/`Authorized`/`Rejected`),
+`salesInvoiceId`, `invoiceStatus`, `invoiceNumber`, `issueDate`, `subtotal`, `totalDiscount`, `totalTax`,
+`grandTotal`, `electronicStatus` (estado del comprobante), `sriAuthorized` (solo con autorización definitiva),
+`sriAuthorizationNumber`, `sriAuthorizationDateUtc`, `accessKey` (XML/RIDE permanecen en el ERP), `receivableId`,
+`receivableBalance`, `receivableStatus`, `lastFailureCode`, `createdAtUtc`, `updatedAtUtc`, `authorizedAtUtc`.
+Misma obligación y contenido → mismo resultado sin otro secuencial; errores en la tabla anterior.
+
+**`GET /api/integration/v1/finance/invoices/{externalOperationId}`** — mismo DTO, solo lectura; 404 si no existe o
+pertenece a otra empresa emisora.
+
+**`POST /api/integration/v1/finance/collections`** (ZH-PLATFORM-F5-C) — `IntegrationFinancialCollectionRequest`:
+`externalOperationId` (estable, 1–100, `[A-Za-z0-9._:-]`, único en el ERP), `invoiceExternalOperationId` (obligación
+facturada por F5-B2 en la empresa facturadora vigente), `amount` (> 0, precisión monetaria vigente), `paymentDate`
+(`YYYY-MM-DD`), `paymentMethodId` (forma de cobro ERP activa, no física, no crédito, de detalle transferencia o
+tarjeta), `companyBankAccountId` (cuenta bancaria activa de la empresa facturadora con cuenta contable imputable y
+activa), `paymentReference` (1–100) e `installments[]` opcional (`installmentNumber`, `amount`; números distintos, la
+suma debe igualar `amount`). Sin `installments` el motor distribuye por vencimiento. Cliente, empresa, factura,
+cartera e identificadores de cuota los resuelve el ERP; nunca efectivo, caja, excedente ni anticipo. Motivos 422
+`INTEGRATION_FINANCE_COLLECTION_INVALID` (en el mensaje): `invoice_not_found_for_issuer`, `invoice_not_authorized`,
+`receivable_not_collectable`, `installment_invalid`, `amount_exceeds_balance`, `payment_method_not_bank_collection`,
+`bank_account_not_authorized`, `historical_context_changed`; una solicitud nueva inválida no deja efectos. 422
+`INTEGRATION_FINANCE_COLLECTION_REJECTED`: regla del motor de Finanzas (p. ej. saldo consumido por un cobro
+concurrente). **200** `IntegrationFinancialCollectionDto`: `externalOperationId`, `correlationId`, `tenantId`,
+`companyId` (empresa original), `processingStatus` (`Received`/`Registered`/`Rejected`), `paymentId`,
+`paymentStatus` (vigente: `Applied`/`Reversed`), `invoiceExternalOperationId`, `salesInvoiceId`, `invoiceNumber`,
+`receivableId`, `registeredAmount`, `appliedAmount`, `receivableBalance` (saldo oficial vigente), `receivableStatus`,
+`paymentDate`, `paymentMethodId`, `companyBankAccountId`, `paymentReference`, `applications[]` (`receivableId`,
+`installmentId`, `installmentNumber`, `appliedAmount`), `journalEntryId`, `journalEntryNumber` (asiento
+`CollectionApplied` si ya existe), `lastFailureCode`, `createdAtUtc`, `updatedAtUtc`, `appliedAtUtc`. Misma operación
+y contenido → mismo cobro (también tras perder la respuesta); contenido distinto → 409 `…_CONFLICT` (un contenido
+corregido exige otro `externalOperationId`). ERP no calcula vigencias ni renueva: Platform decide con este resultado.
+
+**`GET /api/integration/v1/finance/collections/{externalOperationId}`** — mismo DTO, solo lectura y sin efectos
+financieros; 404 si no existe o pertenece a otra empresa emisora.
 
 ### Catálogo funcional — `GET /api/integration/v1/catalog` (ZH-PLATFORM-F1)
 

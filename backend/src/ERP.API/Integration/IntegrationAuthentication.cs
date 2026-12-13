@@ -32,6 +32,21 @@ public static class IntegrationPolicies
     public const string ProvisioningInvite = Prefix + IntegrationScopes.ProvisioningInvite;
     public const string ProvisioningActivate = Prefix + IntegrationScopes.ProvisioningActivate;
 
+    /// <summary>ZH-PLATFORM-F5-A — exige además una identidad <c>Financial</c> con contexto facturador.</summary>
+    public const string FinanceContextRead = Prefix + IntegrationScopes.FinanceContextRead;
+
+    /// <summary>ZH-PLATFORM-F5-B2 — emitir facturas (identidad Financial + scope).</summary>
+    public const string FinanceInvoicesCreate = Prefix + IntegrationScopes.FinanceInvoicesCreate;
+
+    /// <summary>ZH-PLATFORM-F5-B2 — consultar facturas (identidad Financial + scope).</summary>
+    public const string FinanceInvoicesRead = Prefix + IntegrationScopes.FinanceInvoicesRead;
+
+    /// <summary>ZH-PLATFORM-F5-C — registrar cobros bancarios (identidad Financial + scope).</summary>
+    public const string FinanceCollectionsCreate = Prefix + IntegrationScopes.FinanceCollectionsCreate;
+
+    /// <summary>ZH-PLATFORM-F5-C — consultar cobros (identidad Financial + scope).</summary>
+    public const string FinanceCollectionsRead = Prefix + IntegrationScopes.FinanceCollectionsRead;
+
     public static string For(string scope) => Prefix + scope;
 
     /// <summary>Política de limitación por IP del endpoint de emisión de tokens.</summary>
@@ -88,6 +103,62 @@ public sealed class IntegrationScopeAuthorizationHandler : AuthorizationHandler<
                 clientId,
                 actorId,
                 requirement.Scope,
+                path,
+                DateTime.UtcNow
+            );
+        }
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>
+/// ZH-PLATFORM-F5-A — requisito: la identidad técnica vigente es <c>Financial</c> y conserva su contexto
+/// facturador. Separa las políticas financieras de las administrativas además de la familia de scopes.
+/// </summary>
+public sealed class IntegrationFinancialIdentityRequirement : IAuthorizationRequirement;
+
+/// <summary>Revalida en cada petición que la identidad sea financiera; registra cada denegación.</summary>
+public sealed class IntegrationFinancialIdentityAuthorizationHandler
+    : AuthorizationHandler<IntegrationFinancialIdentityRequirement>
+{
+    private readonly IntegrationClientRegistry _registry;
+    private readonly ILogger _logger;
+
+    public IntegrationFinancialIdentityAuthorizationHandler(
+        IntegrationClientRegistry registry,
+        ILoggerFactory loggerFactory
+    )
+    {
+        _registry = registry;
+        _logger = loggerFactory.CreateLogger(IntegrationAuditLog.Category);
+    }
+
+    protected override Task HandleRequirementAsync(
+        AuthorizationHandlerContext context,
+        IntegrationFinancialIdentityRequirement requirement
+    )
+    {
+        if (_registry.FinancialScope(context.User) is not null)
+        {
+            context.Succeed(requirement);
+            return Task.CompletedTask;
+        }
+
+        var clientId = context.User.FindFirst(IntegrationTokenConstants.ClientIdClaim)?.Value;
+        if (clientId is not null)
+        {
+            var actorId = Guid.TryParse(
+                context.User.FindFirst(IntegrationTokenConstants.SubjectClaim)?.Value,
+                out var parsed
+            )
+                ? parsed
+                : Guid.Empty;
+            var path = (context.Resource as HttpContext)?.Request.Path.Value ?? "-";
+            IntegrationAuditLog.FinancialIdentityDenied(
+                _logger,
+                clientId,
+                actorId,
+                IntegrationDenyReasons.NotFinancialIdentity,
                 path,
                 DateTime.UtcNow
             );
@@ -170,6 +241,7 @@ public static class IntegrationAuthenticationExtensions
             );
 
         services.AddSingleton<IAuthorizationHandler, IntegrationScopeAuthorizationHandler>();
+        services.AddSingleton<IAuthorizationHandler, IntegrationFinancialIdentityAuthorizationHandler>();
         services.AddScoped<IIntegrationCallerContext, HttpIntegrationCallerContext>();
         return services;
     }
@@ -194,6 +266,22 @@ public static class IntegrationAuthenticationExtensions
                         .AddAuthenticationSchemes(IntegrationTokenConstants.AuthenticationScheme)
                         .RequireAuthenticatedUser()
                         .AddRequirements(new IntegrationScopeRequirement(scope))
+            );
+
+        // ZH-PLATFORM-F5-A/B2/C — cada scope financiero con operación vigente (contexto, facturas y cobros) tiene
+        // su política: exige el scope y una identidad Financial; ninguna política administrativa admite scopes
+        // financieros.
+        foreach (var scope in IntegrationScopes.FinancialWithOperation)
+            options.AddPolicy(
+                IntegrationPolicies.For(scope),
+                policy =>
+                    policy
+                        .AddAuthenticationSchemes(IntegrationTokenConstants.AuthenticationScheme)
+                        .RequireAuthenticatedUser()
+                        .AddRequirements(
+                            new IntegrationFinancialIdentityRequirement(),
+                            new IntegrationScopeRequirement(scope)
+                        )
             );
     }
 }

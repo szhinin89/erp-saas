@@ -101,7 +101,11 @@ public sealed class IntegrationSecurityHttpTests : IClassFixture<IntegrationSecu
             scoped.Add(scopePolicies[0]!["integration-scope:".Length..]);
         }
 
-        scoped.Should().BeEquivalentTo(IntegrationScopes.Administrative, "una operación por scope, todos distintos");
+        // ZH-PLATFORM-F5-A/B2/C: + contexto financiero, facturas y cobros: un endpoint por scope financiero.
+        scoped.Should().BeEquivalentTo(
+            [.. IntegrationScopes.Administrative, .. IntegrationScopes.FinancialWithOperation],
+            "una operación por scope, todos distintos");
+        scoped.Intersect(IntegrationScopes.Financial.Except(IntegrationScopes.FinancialWithOperation)).Should().BeEmpty();
     }
 
     // ── Emisión ───────────────────────────────────────────────────────────────────────────────

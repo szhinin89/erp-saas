@@ -3,8 +3,8 @@ namespace ERP.Application.Modules.Integration.Security;
 /// <summary>
 /// ZH-PLATFORM-F2 — scopes de la identidad técnica de integración: uno por operación de
 /// <c>/api/integration/v1</c>. Un scope no implica otro (leer no autoriza escribir; crear no autoriza
-/// activar ni suspender). La familia financiera (<see cref="FinancePrefix"/>) queda reservada para F5:
-/// en F2 no existe ningún scope financiero y una identidad administrativa nunca puede recibirlo.
+/// activar ni suspender). La familia financiera (<see cref="FinancePrefix"/>) solo la recibe una identidad
+/// <c>Financial</c>; una identidad administrativa nunca puede recibirla (ZH-PLATFORM-F5-A).
 /// </summary>
 public static class IntegrationScopes
 {
@@ -39,8 +39,23 @@ public static class IntegrationScopes
     /// <summary>ZH-PLATFORM-F4-B — validar y activar el acceso operativo del cliente aprovisionado.</summary>
     public const string ProvisioningActivate = "integration.provisioning.activate";
 
-    /// <summary>Prefijo reservado de los futuros scopes financieros (F5). Ninguno vigente en F2.</summary>
+    /// <summary>Prefijo de la familia financiera (F5): exclusiva de la identidad <c>Financial</c>.</summary>
     public const string FinancePrefix = "integration.finance.";
+
+    /// <summary>ZH-PLATFORM-F5-A — consultar el contexto facturador autorizado y sus precondiciones.</summary>
+    public const string FinanceContextRead = FinancePrefix + "context.read";
+
+    /// <summary>ZH-PLATFORM-F5-B2 — emitir facturas de ZH (POST finance/invoices y operaciones internas de emisión).</summary>
+    public const string FinanceInvoicesCreate = FinancePrefix + "invoices.create";
+
+    /// <summary>ZH-PLATFORM-F5-B2 — consultar facturas de ZH (GET finance/invoices/{id}).</summary>
+    public const string FinanceInvoicesRead = FinancePrefix + "invoices.read";
+
+    /// <summary>ZH-PLATFORM-F5-C — registrar cobros bancarios de ZH (POST finance/collections y su ejecución interna).</summary>
+    public const string FinanceCollectionsCreate = FinancePrefix + "collections.create";
+
+    /// <summary>ZH-PLATFORM-F5-C — consultar cobros de ZH (GET finance/collections/{id}).</summary>
+    public const string FinanceCollectionsRead = FinancePrefix + "collections.read";
 
     /// <summary>Los dieciséis scopes administrativos vigentes, en el orden de las operaciones.</summary>
     public static readonly IReadOnlyList<string> Administrative =
@@ -63,6 +78,20 @@ public static class IntegrationScopes
         ProvisioningActivate,
     ];
 
-    /// <summary>Scopes financieros vigentes: ninguno hasta F5.</summary>
-    public static readonly IReadOnlyList<string> Financial = [];
+    /// <summary>
+    /// Los cinco scopes que admite una identidad <c>Financial</c>, todos con operación vigente
+    /// (<see cref="FinancialWithOperation"/>): contexto (F5-A), facturas (F5-B2) y cobros (F5-C).
+    /// </summary>
+    public static readonly IReadOnlyList<string> Financial =
+    [
+        FinanceContextRead,
+        FinanceInvoicesCreate,
+        FinanceInvoicesRead,
+        FinanceCollectionsCreate,
+        FinanceCollectionsRead,
+    ];
+
+    /// <summary>Scopes financieros con operación vigente: contexto (F5-A), facturas (F5-B2) y cobros (F5-C).</summary>
+    public static readonly IReadOnlyList<string> FinancialWithOperation =
+        [FinanceContextRead, FinanceInvoicesCreate, FinanceInvoicesRead, FinanceCollectionsCreate, FinanceCollectionsRead];
 }

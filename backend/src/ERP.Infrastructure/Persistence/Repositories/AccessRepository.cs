@@ -40,7 +40,7 @@ public class AccessRepository : IAccessRepository
     {
         var normalized = NormalizeEmail(email);
         return _db.IdentityUsers.FirstOrDefaultAsync(
-            u => u.EmailNormalized == normalized,
+            u => u.EmailNormalized == normalized && u.Kind == IdentityUserKind.Human,
             cancellationToken
         );
     }
@@ -61,7 +61,7 @@ public class AccessRepository : IAccessRepository
     {
         var normalized = NormalizeUsername(username);
         return _db.IdentityUsers.FirstOrDefaultAsync(
-            u => u.UsernameNormalized == normalized,
+            u => u.UsernameNormalized == normalized && u.Kind == IdentityUserKind.Human,
             cancellationToken
         );
     }
@@ -84,10 +84,36 @@ public class AccessRepository : IAccessRepository
     public Task AddUserAsync(IdentityUser user, CancellationToken cancellationToken = default) =>
         _db.IdentityUsers.AddAsync(user, cancellationToken).AsTask();
 
-    public Task AddGlobalUserRoleAsync(
+    /// <summary>ZH-PLATFORM-F5-B1 — una identidad de servicio nunca recibe un rol global.</summary>
+    public async Task AddGlobalUserRoleAsync(
         GlobalUserRole role,
         CancellationToken cancellationToken = default
-    ) => _db.GlobalUserRoles.AddAsync(role, cancellationToken).AsTask();
+    )
+    {
+        await EnsureNotServiceIdentityAsync(role.UserId, cancellationToken);
+        await _db.GlobalUserRoles.AddAsync(role, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Guid>> GetServiceIdentityUserIdsAsync(
+        IReadOnlyCollection<Guid> userIds,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (userIds.Count == 0)
+            return Array.Empty<Guid>();
+
+        return await _db
+            .IdentityUsers.Where(u => u.Kind == IdentityUserKind.Service && userIds.Contains(u.Id))
+            .Select(u => u.Id)
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// ZH-PLATFORM-F5-B1 — las membresías y roles globales de una identidad de servicio solo los crea el
+    /// aprovisionamiento protegido de infraestructura, nunca IAM ni el alta de empresas o tenants.
+    /// </summary>
+    private Task EnsureNotServiceIdentityAsync(Guid userId, CancellationToken cancellationToken) =>
+        InteractiveIdentityGuard.EnsureNotServiceAsync(_db, userId, cancellationToken);
 
     public Task<GlobalUserRole?> GetActiveGlobalUserRoleAsync(
         Guid userId,
@@ -157,10 +183,14 @@ public class AccessRepository : IAccessRepository
             .CompanyUserMemberships.AsPlatformQuery()
             .FirstOrDefaultAsync(m => m.Id == companyUserMembershipId, cancellationToken);
 
-    public Task AddCompanyUserMembershipAsync(
+    public async Task AddCompanyUserMembershipAsync(
         CompanyUserMembership membership,
         CancellationToken cancellationToken = default
-    ) => _db.CompanyUserMemberships.AddAsync(membership, cancellationToken).AsTask();
+    )
+    {
+        await EnsureNotServiceIdentityAsync(membership.IdentityUserId, cancellationToken);
+        await _db.CompanyUserMemberships.AddAsync(membership, cancellationToken);
+    }
 
     public async Task<IReadOnlyList<CompanyUserMembership>> GetCompanyUserMembershipsByCompanyAsync(
         Guid companyId,

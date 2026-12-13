@@ -53,8 +53,16 @@ public sealed class GetCompanyUserMembershipsAdminHandler
             allMemberships.Select(m => m.IdentityUserId),
             cancellationToken
         );
+        // ZH-PLATFORM-F5-B1: ni las identidades de servicio (no administrables desde IAM).
+        var serviceUserIds = await IamIdentityScope.GetServiceUserIdsAsync(
+            _accessRepository,
+            allMemberships.Select(m => m.IdentityUserId),
+            cancellationToken
+        );
         var memberships = allMemberships
-            .Where(m => !globalUserIds.Contains(m.IdentityUserId))
+            .Where(m =>
+                !globalUserIds.Contains(m.IdentityUserId) && !serviceUserIds.Contains(m.IdentityUserId)
+            )
             .ToList();
 
         if (memberships.Count == 0)

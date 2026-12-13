@@ -58,6 +58,14 @@ public class IdentityUserConfiguration : IEntityTypeConfiguration<IdentityUser>
             .HasColumnName("require_password_reset")
             .IsRequired()
             .HasDefaultValue(false);
+        // ZH-PLATFORM-F5-B1 — Human (0) por defecto: las identidades existentes y toda alta ordinaria
+        // siguen siendo humanas; Service (1) solo lo fija IdentityUser.CreateService.
+        builder
+            .Property(u => u.Kind)
+            .HasColumnName("kind")
+            .HasConversion<int>()
+            .IsRequired()
+            .HasDefaultValue(IdentityUserKind.Human);
 
         builder.Property(u => u.CreatedAt).HasColumnName("created_at");
         builder.Property(u => u.UpdatedAt).HasColumnName("updated_at");

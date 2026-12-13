@@ -377,6 +377,7 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     [
         "Integration",
         "IntegrationToken",
+        "IntegrationFinance",
         "CashRegister",
         "CashSession",
         "CashFundingRequests",
@@ -580,13 +581,16 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
         );
 
     [Fact]
-    public void Las_74_operaciones_de_Integraciones_Caja_y_Finanzas_estan_inventariadas()
+    public void Las_79_operaciones_de_Integraciones_Caja_y_Finanzas_estan_inventariadas()
     {
         // ZH-PLATFORM-F1: + GET /api/integration/v1/catalog. ZH-PLATFORM-F2: + POST /api/integration/v1/token.
         // ZH-PLATFORM-F3: + PUT y GET /api/integration/v1/tenants/{tenantId}/entitlements.
         // ZH-PLATFORM-F4-A: + GET /api/integration/v1/tenants/{tenantId}/usage.
         // ZH-PLATFORM-F4-B: + POST provisioning, GET provisioning/{id}, POST invitation y POST activate.
-        Phase2B1Operations().Should().HaveCount(74);
+        // ZH-PLATFORM-F5-A: + GET /api/integration/v1/finance/context.
+        // ZH-PLATFORM-F5-B2: + POST /api/integration/v1/finance/invoices y GET …/invoices/{externalOperationId}.
+        // ZH-PLATFORM-F5-C: + POST /api/integration/v1/finance/collections y GET …/collections/{externalOperationId}.
+        Phase2B1Operations().Should().HaveCount(79);
     }
 
     [Fact]
@@ -742,11 +746,11 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     public void El_inventario_total_no_omite_ni_duplica_operaciones()
     {
         var all = Operations().ToList();
-        all.Should().HaveCount(575); // ZH-PLATFORM-F1: + GET /api/integration/v1/catalog; F2: + POST /api/integration/v1/token; F3: + PUT/GET entitlements; F4-A: + GET usage; F4-B: + 4 provisioning y accept-invitation
+        all.Should().HaveCount(580); // ZH-PLATFORM-F1: + GET /api/integration/v1/catalog; F2: + POST /api/integration/v1/token; F3: + PUT/GET entitlements; F4-A: + GET usage; F4-B: + 4 provisioning y accept-invitation; F5-A: + GET finance/context; F5-B2: + POST/GET finance/invoices; F5-C: + POST/GET finance/collections
         all.Select(o => o.Op["operationId"]!.GetValue<string>()).Should().OnlyHaveUniqueItems();
         all.Select(o => $"{o.Method} {o.Path}").Should().OnlyHaveUniqueItems();
 
-        DocumentedOperations().Should().HaveCount(571); // ZH-PLATFORM-F3: + PUT/GET entitlements; F4-A: + GET usage; F4-B: + 5
+        DocumentedOperations().Should().HaveCount(576); // ZH-PLATFORM-F3: + PUT/GET entitlements; F4-A: + GET usage; F4-B: + 5; F5-A: + 1; F5-B2: + 2
         OperationsOf(Phase2B8SalesOrders).Should().HaveCount(15);
         OperationsOf(Phase2B7CustomerAdvances).Should().HaveCount(11);
         OperationsOf(Phase2B6Employees).Should().HaveCount(18);
@@ -805,6 +809,11 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     [InlineData("/api/integration/v1/companies/{id}/activate", "PUT", "200", new[] { "404" })]
     [InlineData("/api/integration/v1/companies/{id}/suspend", "PUT", "200", new[] { "404" })]
     [InlineData("/api/integration/v1/catalog", "GET", "200", new[] { "403" })]
+    [InlineData("/api/integration/v1/finance/context", "GET", "200", new[] { "401", "403", "409" })]
+    [InlineData("/api/integration/v1/finance/invoices", "POST", "200", new[] { "401", "403", "409", "422" })]
+    [InlineData("/api/integration/v1/finance/invoices/{externalOperationId}", "GET", "200", new[] { "401", "403", "404", "409" })]
+    [InlineData("/api/integration/v1/finance/collections", "POST", "200", new[] { "401", "403", "409", "422" })]
+    [InlineData("/api/integration/v1/finance/collections/{externalOperationId}", "GET", "200", new[] { "401", "403", "404", "409" })]
     [InlineData("/api/integration/v1/token", "POST", "200", new[] { "401", "403", "429" })]
     [InlineData("/api/v1/sales", "POST", "201", new[] { "404", "422" })]
     [InlineData("/api/v1/sales/{id}/authorize", "POST", "200", new[] { "404", "422" })]

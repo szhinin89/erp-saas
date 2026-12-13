@@ -15,7 +15,7 @@ namespace ERP.Application.Access.UseCases;
 ///   - Las cuentas globales son invisibles y no administrables desde cualquier sesión de
 ///     empresa, incluido el modo operador (se administran solo desde Admin Core). Esto no toca
 ///     su membership ni su autorización operativa (<c>RuntimePermissionAuthorizer</c>).
-///   - Administrable: membership en la empresa operativa y no global.
+///   - Administrable: membership en la empresa operativa, no global y no de servicio (ZH-PLATFORM-F5-B1).
 ///   - Vinculable (agregar usuario existente): membership en alguna empresa del mismo tenant y
 ///     no global. Una identidad de otro tenant nunca es vinculable.
 ///   - Fuera de alcance responde exactamente igual que "no existe" en cada endpoint, para no
@@ -68,8 +68,38 @@ internal static class IamIdentityScope
         if (membership is null)
             return null;
         return await IsGlobalAsync(repository, identityUserId, cancellationToken)
+            || await IsServiceAsync(repository, identityUserId, cancellationToken)
             ? null
             : membership;
+    }
+
+    /// <summary>
+    /// ZH-PLATFORM-F5-B1 — una identidad de servicio no es administrable desde IAM de empresa (misma
+    /// respuesta que "no existe"): IAM no puede cambiar su rol, perfil, sucursales, preferencias ni
+    /// contraseña, ni convertirla en humana. Se administra solo con el aprovisionamiento protegido. A
+    /// diferencia de las cuentas globales, su actividad sigue visible en la auditoría de empresa.
+    /// </summary>
+    public static async Task<bool> IsServiceAsync(
+        IAccessRepository repository,
+        Guid identityUserId,
+        CancellationToken cancellationToken
+    )
+    {
+        var ids = await repository.GetServiceIdentityUserIdsAsync([identityUserId], cancellationToken);
+        return ids?.Contains(identityUserId) == true;
+    }
+
+    public static async Task<HashSet<Guid>> GetServiceUserIdsAsync(
+        IAccessRepository repository,
+        IEnumerable<Guid> identityUserIds,
+        CancellationToken cancellationToken
+    )
+    {
+        var distinct = identityUserIds.Distinct().ToList();
+        if (distinct.Count == 0)
+            return [];
+        var ids = await repository.GetServiceIdentityUserIdsAsync(distinct, cancellationToken);
+        return ids is null ? [] : [.. ids];
     }
 
     /// <summary>
@@ -84,7 +114,8 @@ internal static class IamIdentityScope
     ) =>
         membership is not null
         && membership.CompanyId == companyId
-        && !await IsGlobalAsync(repository, membership.IdentityUserId, cancellationToken);
+        && !await IsGlobalAsync(repository, membership.IdentityUserId, cancellationToken)
+        && !await IsServiceAsync(repository, membership.IdentityUserId, cancellationToken);
 
     /// <summary>
     /// Identidad visible desde la empresa operativa: administrable en ella, o vinculable desde

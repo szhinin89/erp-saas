@@ -1,4 +1,165 @@
-## ZH-PLATFORM-F4 — Límites y aprovisionamiento automatizado — IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI (2026-12-12)
+## ZH-PLATFORM-F5-C — Cobros integrados con Platform — IMPLEMENTADA / PENDIENTE DE VERIFICACIÓN Y AUDITORÍA (2026-12-13)
+
+**F5-C IMPLEMENTADA / PENDIENTE DE VERIFICACIÓN Y AUDITORÍA.** Sobre F5-A, F5-B1, F5-B2, sus correcciones y
+F5-DECISIONS-01/02 locales; sin staging, commit, push ni despliegue. F5 **no** completada: auditoría de F5-B2/F5-C y
+**F6** pendientes. Decisión: [ADR-058 § F5-C](docs/decisions/ADR-058-financial-integration-security-boundary.md);
+reglas en [Seguridad § F5-C](docs/architecture/security.md#cobros-integrados-zh-platform-f5-c); contrato en
+[Contratos](docs/architecture/contracts.md#frontera-financiera--apiintegrationv1finance-zh-platform-f5-a).
+
+- **Implementado:** `POST /api/integration/v1/finance/collections` y `GET …/collections/{externalOperationId}` (solo
+  lectura); cobro bancario por `RegisterCollectionCommand` vía `IFinancialOperationExecutor` (lista cerrada ampliada
+  solo con ese comando y la lectura del resultado; scopes `integration.finance.collections.{create,read}`, permisos
+  `finance.create`/`finance.view`); cliente, empresa, factura, cartera y cuotas resueltos server-side desde la
+  obligación facturada por F5-B2; forma de cobro no física (transferencia/tarjeta) y cuenta bancaria activa de la
+  empresa con cuenta contable imputable; idempotencia del motor (`ClientRequestId`, `CollectionIntentV1`) como barrera
+  definitiva, sin arrendamientos; cobro total, parcial y por cuotas; sin anticipos, efectivo ni cajas.
+- **Persistencia nueva:** tabla `financial_collection_correlations` (baseline única, aditiva): única por
+  `external_operation_id` y por `client_request_id`; empresa original, obligación facturada (FK), factura, cartera,
+  identidad técnica y operativa, huella canónica, intentos y último rechazo. El cobro se lee en vivo por la intención.
+- **Códigos nuevos:** `INTEGRATION_FINANCE_COLLECTION_INVALID` (422), `…_CONFLICT` (409), `…_ISSUER_MISMATCH` (409),
+  `…_REJECTED` (422). OpenAPI: 580 operaciones (+2).
+- **Pruebas creadas (no ejecutadas por el agente, por orden del propietario):** `FinancialCollectionIntegrationHttpTests`
+  (PostgreSQL desechable, 12) y `FinancialCollectionIntegrationTests` (Application, 5); ajustes en
+  `FinancialInvoiceIntegrationFixture`, `OpenApiContractTests`, `ApiErrorContractTests` e `IntegrationSecurityHttpTests`.
+- **Pendientes/limitaciones:** reversas, anticipos, retenciones, conciliación bancaria y lista de cuentas bancarias
+  autorizadas por cliente técnico (procedimientos ordinarios del ERP); un contenido corregido exige otro id externo.
+  F5-DECISIONS-02 se conserva (facturación manual individual en V1; masiva y automática FUTURE). Cierre automático de
+  la caja dedicada sigue sin implementarse.
+- **Pendiente:** suites, compilación, Architecture Tests, guardrails y `git diff --check` por el propietario;
+  auditoría independiente, commit autorizado y CI. Dashboard no regenerado. V1 **75/75**, núcleo **43/43**,
+  producción **NO-GO**, sin cambios.
+
+## ZH-PLATFORM-F5-B2 — Facturación electrónica integrada con Platform — IMPLEMENTADA / PENDIENTE DE AUDITORÍA (2026-12-13)
+
+**F5-B2 IMPLEMENTADA / PENDIENTE DE AUDITORÍA.** Sobre F5-A, F5-DECISIONS-01, F5-B1 y F5B1-01/02 locales; sin
+staging, commit, push ni despliegue. F5 **no** completada: **F5-C** (cobros, implementada después: ver arriba) y
+**F6** pendientes. Decisión:
+[ADR-058 § F5-B2](docs/decisions/ADR-058-financial-integration-security-boundary.md); reglas en
+[Seguridad § F5-B2](docs/architecture/security.md#facturación-electrónica-integrada-zh-platform-f5-b2); contrato en
+[Contratos](docs/architecture/contracts.md#frontera-financiera--apiintegrationv1finance-zh-platform-f5-a).
+
+- **Implementado:** `POST /api/integration/v1/finance/invoices` y `GET …/invoices/{externalOperationId}`; orquestación
+  idempotente por el ejecutor financiero con los casos de uso existentes (`OpenCashSessionCommand` en cero,
+  `CalculateSalesInvoiceQuery`, `CreateSalesDraftCommand` a crédito, `AuthorizeSalesInvoiceCommand`); emisor, contexto,
+  comprobante 01, IVA, forma de cobro Crédito y forma de pago SRI resueltos por el ERP; cartera por el saldo íntegro;
+  contabilización y comprobante electrónico por los motores existentes; estado SRI leído en vivo.
+- **Persistencia nueva:** tabla `financial_invoice_correlations` (baseline única, aditiva): única por
+  `external_operation_id` y por factura; emisor y contexto originales, identidad técnica y operativa, huella canónica,
+  borrador/factura, estado, intentos, fallo, arrendamiento y evidencia temporal.
+- **Correcciones F5B2-01/02/03 (2026-12-13):** vínculo persistente e inmutable `sales_invoices.financial_correlation_id`
+  (índice único parcial, baseline única) fijado solo por el servidor en el `INSERT` del borrador; la base impide un
+  segundo borrador con el arrendamiento vencido; se elimina la recuperación por notas; un rechazo solo cambia de huella
+  sin borrador vinculado. Verificación focal: `FinancialInvoiceIntegrationHttpTests` 17/17; regresión API afectada
+  122/122; Application Ventas/Integración 630/630; Domain Ventas 233/233; `ERP.Architecture.Tests` 173/173.
+- **F5-DECISIONS-02 (2026-12-13):** en V1 la facturación es solo manual, individual y supervisada; masiva y automática
+  programada son FUTURE ([F5-D10](docs/future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md#decisiones-complementarias-f5-f5-decisions-01)).
+- **No implementado:** cobros (F5-C), facturación masiva interna, renovaciones, programación comercial, pantallas de
+  Platform; **cierre automático de la caja dedicada** (sin condición segura sin arqueo automatizado: la sesión queda
+  abierta e identificable, decisión operativa pendiente). Motores fiscales, contables, de caja, inventario y precisión
+  sin cambios. Pendiente la confirmación profesional/vigencia normativa (LRTI art. 61 num. 6; RCV art. 17 lit. e;
+  transmisión inmediata desde enero de 2026) antes de producción.
+- **Verificación local (agente), PostgreSQL desechable, SRI simulado solo en puertos externos (certificado, firma,
+  SOAP de recepción/autorización):** `FinancialInvoiceIntegrationHttpTests` 14/14; regresión API afectada 110/110 (F2,
+  F5-A, F5-B1, F5-B2, política comercial, catálogo, reintento de autorización de Ventas, First Run); OpenAPI, matriz de
+  errores y snapshot 423/423 (inventario 578 operaciones); Application integración/política comercial/Ventas 640/640 y
+  huella canónica 2/2; Infrastructure focal 138/138 (registro, baseline/esquema, `IgnoreQueryFiltersAudit`);
+  `ERP.Architecture.Tests` 173/173; `architecture:check` PASS; `check-architecture-guardrails.ps1` e
+  `check-identity-guardrails.ps1` OK; `git diff --check` OK.
+- **Pendiente:** auditoría independiente, commit autorizado y CI. Dashboard no regenerado. V1 **75/75**, núcleo
+  **43/43**, producción **NO-GO**, sin cambios.
+
+## ZH-PLATFORM-F5-B1 — Identidad operativa financiera de servicio — IMPLEMENTADA / PENDIENTE DE AUDITORÍA (2026-12-13)
+
+**F5-B1 IMPLEMENTADA / PENDIENTE DE AUDITORÍA.** Sobre F5-A y F5-DECISIONS-01 locales; sin staging, commit, push ni
+despliegue. F5 **no** completada: **F5-B2** (facturación, emisión, idempotencia y consulta), **F5-C** (cobros) y
+**F6** pendientes. Decisión: [ADR-058 § F5-B1](docs/decisions/ADR-058-financial-integration-security-boundary.md);
+reglas en [Seguridad § F5-B1](docs/architecture/security.md#identidad-operativa-de-servicio-y-contexto-de-ejecución-zh-platform-f5-b1)
+e [IDENTITY.md](docs/IDENTITY.md#modelo-backend-identity_users); principio en F5-D13.
+
+- **Implementado:** `identity_users.kind` (`Human`/`Service`, baseline única, aditivo); identidad de servicio sin
+  contraseña ni correo, aprovisionada y revocada solo con `financial-service-identity-provision`/`-deactivate`
+  (tenant protegido, actor AdminGlobalCore, `--confirm`); exclusión central de login, login global, recuperación, IAM,
+  tokens humanos, refresh, `UserSession`, membresías y roles globales; `Finance:OperatorUserId` en la configuración
+  protegida; `FinancialContextValidator` compartido (configuración inválida vs indisponibilidad); contexto de ejecución
+  `AsyncLocal` con prioridad en los cuatro servicios de contexto, lista cerrada de operaciones con permiso `perm:*` de
+  la identidad operativa y guards de empresa/sucursal; caja dedicada (solo la sesión propia en la caja/punto
+  configurados; apertura preparada en cero). La consulta F5-A añade `operatorUserId` y `dedicatedCashSession` y sigue
+  siendo de solo lectura.
+- **No implementado (alcance excluido):** facturas, cobros, facturación masiva, renovaciones, endpoints de apertura o
+  cierre remoto, automatización del ciclo de caja y arqueos (F5-B2), pantallas de Platform; motores fiscales,
+  contables, de inventario y precisión sin cambios. Scopes de facturas y cobros siguen sin operación.
+- **Migración:** columna `identity_users.kind integer NOT NULL DEFAULT 0` en `InitialProductionBaseline` (Up, Designer
+  y snapshot; diff aditivo). Una base ya migrada no la recibe: requiere instalación limpia o SQL aditivo con
+  autorización expresa ([despliegue](docs/deployment/README.md#integración-zh-platform-zh-platform-f2)).
+- **Verificación local (agente), PostgreSQL desechable (Testcontainers), sin suites completas:** API focal
+  687 pruebas (F2, F3, F4, F5-A 17, F5-B1 16, IAM, Auth, sesiones, jobs Hangfire, OpenAPI, matriz de errores):
+  685/687; los 2 fallos (`CommercialEntitlementsHttpTests`) eran un **defecto de F5-A** no cubierto por su regresión
+  (acción `IntegrationFinance.GetContext` sin exención comercial) → corregido en `CommercialEnforcementExemptions` y
+  snapshot `companies-openapi.json` regenerado (+ etiqueta `IntegrationFinance`); clases afectadas 22/22; Application
+  política comercial 132/132; Domain `Access` 43/43 (4 nuevas); Application integración/IAM/Auth/auditoría/empleados/
+  setup/Caja 586/586; Infrastructure focal 203/203 (registro, tokens, sesiones, baseline, readiness, `IgnoreQueryFiltersAudit`);
+  `ERP.Architecture.Tests` 173/173; `architecture:check` PASS (0 nuevas); `check-architecture-guardrails.ps1` e
+  `check-identity-guardrails.ps1` OK; `git diff --check` OK.
+- **Correcciones de revisión (F5B1-01, F5B1-02):** autorización técnica por operación —
+  `FinancialAutomationOperation.RequiredScope`, validado con la misma regla de F2/F5-A (token + configuración vigente,
+  `IIntegrationCallerContext.HasScope`) además del permiso operativo; la apertura interna de caja exige
+  `integration.finance.invoices.create` (un cliente con solo `context.read` no escribe). El validador comprueba que el
+  perfil de la membresía exista, esté activo y sea del tenant y la empresa configurados (`finance.operatorProfileInvalid`,
+  `finance.operatorProfileInactive`; la FK compuesta empresa+perfil ya impide en PostgreSQL un perfil inexistente o de
+  otra empresa). Verificación: F5-A + F5-B1 HTTP 37/37 (4 nuevas), F2 34/34, Application integración 116/116,
+  `ERP.Architecture.Tests` 173/173, `architecture:check` PASS, `check-architecture-guardrails.ps1` e
+  `check-identity-guardrails.ps1` OK. Sin endpoints nuevos ni migraciones.
+- **Pendiente:** auditoría independiente, commit autorizado y CI. Dashboard no regenerado. V1 **75/75**, núcleo
+  **43/43**, producción **NO-GO**, sin cambios.
+
+## ZH-PLATFORM-F5-A — Frontera de seguridad financiera — IMPLEMENTADA / PENDIENTE DE AUDITORÍA (2026-12-13)
+
+**F5-A IMPLEMENTADA / PENDIENTE DE AUDITORÍA.** F5 **no** completada: F5-B (facturas) y F5-C (cobros) no iniciadas.
+Sin staging, commit, push ni despliegue. Base `main` `ac1394616`. Autorizada por el propietario (orden
+ZH-PLATFORM-F5-A) conforme a ERP FIRST, F0-D03, F0-D08, D18, D19, ADR-ERP-001 y ADR-ERP-002. Decisión:
+[ADR-058](docs/decisions/ADR-058-financial-integration-security-boundary.md); reglas en
+[Seguridad § Frontera financiera](docs/architecture/security.md#frontera-financiera-zh-platform-f5-a); contrato en
+[Contratos](docs/architecture/contracts.md#frontera-financiera--apiintegrationv1finance-zh-platform-f5-a); operación en
+[Deployment](docs/deployment/README.md#integración-zh-platform-zh-platform-f2).
+
+- **Identidad `Financial`:** un único tenant protegido de ZH, una única empresa facturadora, sin comodines ni
+  exclusiones, y `Finance` (sucursal, caja, punto de emisión) explícito; otra forma invalida el cliente. Un cliente
+  administrativo con `Finance` es inválido. Ámbito administrativo de F2 y protección de tenants de ZH sin cambios.
+- **Scopes:** `integration.finance.context.read` con operación; `integration.finance.{invoices,collections}.
+  {create,read}` reservados (sin política ni endpoint). Política financiera = `IntegrationBearer` + identidad
+  `Financial` vigente + scope, revalidados por petición.
+- **`GET /api/integration/v1/finance/context`:** contexto solo desde la configuración del cliente, validado contra la
+  persistencia; incoherencia → 409 `INTEGRATION_FINANCE_CONTEXT_INVALID` uniforme; contexto coherente → 200 con
+  `availability` y códigos (estados activos + company-readiness reutilizado dentro de `JobExecutionContext`, abortando
+  si el contexto ambiente difiere). `X-Company-Id`/`X-Branch-Id` descartados en la ruta financiera. Sin escrituras,
+  sesiones, aperturas de caja ni secuenciales; `Available` no autoriza facturas ni cobros.
+- **Sin cambios** en motores fiscales, contables, financieros, ventas, cartera, caja, inventario ni precisión; sin
+  migraciones; F3/F4 sin cambios; `ICurrentTenant`/`ICurrentCompany`/`ICurrentUser` no sustituidos globalmente.
+- **Identidad operativa:** los motores de caja/ventas persisten un usuario operativo (`CashSession.UserId`
+  obligatorio, sesión abierta única por usuario). Principio aprobado en F5-D13; implementación pendiente de F5-B1.
+  F5-A no crea usuarios ficticios.
+- **Verificación local (agente), PostgreSQL desechable (Testcontainers), sin suites completas:** API focal
+  790/790 (F5-A 17/17, F2, matriz de errores, OpenAPI 576 operaciones, catálogo, `IntegrationCompany*`); Application integración
+  116/116 (4 nuevas); Infrastructure focal 109/109 (registro, token, ámbito, `IgnoreQueryFiltersAudit`, readiness);
+  `ERP.Architecture.Tests` 173/173; `architecture:check` PASS (0 nuevas); `check-architecture-guardrails.ps1` e
+  `check-identity-guardrails.ps1` OK; `git diff --check` OK.
+- **Pendiente:** auditoría independiente, commit autorizado y CI. Dashboard no regenerado. V1 **75/75**, núcleo
+  **43/43**, producción **NO-GO**, sin cambios.
+
+**F5-DECISIONS-01 (2026-12-13, documental):** decisiones complementarias F5-D01–F5-D16, autoridad y persistencia
+Platform/ERP y alcance futuro de configuración de Platform consolidados en el
+[contrato F0](docs/future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md#decisiones-complementarias-f5-f5-decisions-01).
+Estado F5: F5-A implementación local con pruebas reportadas (arriba); **F5-B1** identidad operativa y gestión segura
+del contexto automatizado (diseño técnico pendiente); **F5-B2** contratos de facturación, emisión, idempotencia y
+consulta; **F5-C** cobros integrados; **F6** validación integral. Pendiente la comprobación normativa oficial del
+momento tributario de emisión en servicios recurrentes; la facturación no se condiciona indiscriminadamente al pago
+y la renovación comercial depende del resultado financiero verificado en ERP y de las condiciones comerciales
+aplicables. ERP FIRST, Standalone, V1 funcional congelada y producción NO-GO se mantienen.
+
+## ZH-PLATFORM-F4 — Límites y aprovisionamiento automatizado — PUBLICADO (`ac1394616`, CI #1312 SUCCESS) (2026-12-12)
+
+**Publicación (registrada 2026-12-13):** commit `ac1394616c586e765f3e517c29a54c67665c65eb` en `main`, CI #1312
+SUCCESS, verificado en GitHub. Lo que sigue conserva la evidencia local previa a la publicación.
 
 **F4 completo (F4-A + F4-B) IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI.** Sin commit; sin cierre ni autorización de
 producción. F4-A se detalla en la sección siguiente.
