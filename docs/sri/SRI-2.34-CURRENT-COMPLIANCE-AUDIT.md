@@ -1,5 +1,11 @@
 # SRI 2.34 — Auditoría de cumplimiento actual (ZH-SRI-2.34-CURRENT-COMPLIANCE-AUDIT-01)
 
+> **ADVERTENCIA — AUDITORÍA HISTÓRICA AL 2026-10-02: NO REPRESENTA EL ESTADO VIGENTE.**
+> Consultar el [documento de cierre](SRI-2.34-COMPLIANCE-CLOSURE.md) y el
+> [estado consolidado SRI](../../STATUS.md#zh-sri-documentation-reconciliation-01--estado-vigente-de-facturación-electrónica-sri).
+> La base examinada entonces fue `dberpsaas`, distinta de `erp_zh_dev`, utilizada en las
+> verificaciones posteriores. Los hallazgos históricos siguientes se conservan íntegros.
+
 > **Naturaleza del documento:** auditoría (fotografía al 2026-10-02, commit `787971ab`). **No es normativo**: no
 > define reglas (las reglas viven en `docs/architecture/*`) ni reemplaza ADRs. Sirve de base para
 > `ZH-SRI-ARCHITECTURE-DESIGN-01`. No se modificó código productivo.

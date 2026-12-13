@@ -9,20 +9,12 @@ using FluentAssertions;
 namespace ERP.Infrastructure.Tests.Services.Sri;
 
 /// <summary>
-/// Fase 9, punto 6 — validación integral: genera una Factura real (XML generado con el
-/// resolver tributario real, no un doble de prueba) y verifica que el flujo llega hasta "XML
-/// generado → Firma correcta", sin enviar nada al SRI.
-///
-/// La validación contra el XSD oficial (paso intermedio del flujo real,
-/// <c>InvoiceXmlSchemaValidator</c>/<c>ElectronicDocumentIssuer</c>) queda fuera de esta prueba:
-/// el proyecto no tiene incorporado el <c>factura_v1.1.0.xsd</c> oficial del SRI (ver
-/// <c>ERP.Infrastructure/ElectronicDocuments/Xsd/Invoice/README.md</c>, que prohíbe
-/// expresamente colocar un XSD reconstruido/no verificable) — es un bloqueador documentado de
-/// la Fase 9, no algo que esta prueba pueda ni deba simular.
-///
-/// Esta prueba NUNCA invoca <see cref="SriSoapClient.SendAsync"/> ni
-/// <see cref="SriSoapClient.CheckAuthorizationAsync"/> — el envío real al SRI es
-/// explícitamente una fase posterior.
+/// Genera XML de Factura con el resolver tributario real y verifica una firma XAdES-BES
+/// criptográficamente válida mediante certificado PKCS#12 autofirmado de pruebas, sin comunicación externa.
+/// La validación XSD queda fuera del alcance de esta prueba concreta; está implementada y cubierta
+/// separadamente mediante InvoiceXmlSchemaValidator. El esquema oficial se encuentra en
+/// <c>ERP.Infrastructure/ElectronicDocuments/Resources/SRI/Invoice/factura_V1.1.0.xsd</c>.
+/// Esta prueba no invoca los servicios SOAP de recepción ni autorización del SRI.
 /// </summary>
 public sealed class ElectronicInvoicePipelineIntegrationTests
 {
@@ -121,7 +113,7 @@ public sealed class ElectronicInvoicePipelineIntegrationTests
                 .BeTrue(
                     "una Factura Electrónica real debe poder generarse y firmarse con una firma "
                         + "XAdES-BES criptográficamente válida, sin depender de la validación XSD "
-                        + "(bloqueada — ver README del directorio Xsd/Invoice) para demostrarlo"
+                        + "(implementada y cubierta separadamente) para demostrarlo"
                 );
         }
         finally

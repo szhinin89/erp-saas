@@ -1,3 +1,35 @@
+## ZH-SRI-DOCUMENTATION-RECONCILIATION-01 — Estado vigente de facturación electrónica SRI
+
+**Estado consolidado (2026-12-13):** ERP V1 funcional **75/75 aprobado**; núcleo operativo
+**43/43 aprobado**. ElectronicDocuments V1 **implementado, aprobado y FROZEN** conforme a
+[infraestructura congelada](docs/architecture/frozen-infrastructure.md#electronicdocuments-v10-facturación-electrónica-sri).
+XML 01/04/07, XSD, firma PKCS#12/XAdES-BES, SOAP, RIDE, persistencia PostgreSQL, reintentos,
+recuperación y conciliación están implementados.
+
+- **Aceptación real en Pruebas:** facturas 01 con autorizaciones registradas en `celcer`;
+  dos NC 04 autorizadas verificadas el 2026-12-07 sobre `erp_zh_dev`, con XML almacenados
+  ([OV-10/OV-11](#adr-053--ov-10-y-ov-11-ejecutados-conciliación-integral-pass-2026-12-07)).
+  Retención 07: autorización real confirmada el 2026-11-04
+  ([evidencia](#retention-authorized-evidence-01--closed-commit-a84a0aeb9-cubierto-por-ci-1094-success-2026-11-04)).
+- **Aceptación funcional de retransmisión corregida:** ElectronicDocuments-07 aprobada el 2026-11-04
+  por [**ED-V1-CLOSE-07**](#sri-234-r12-fase-b--corrección-y-retransmisión-010407--ready-for-review-2026-10-31), con SRI simulado: Application **71/71**,
+  PostgreSQL **15/15**, HTTP **3/3**. La simulación acredita exclusivamente corrección y retransmisión,
+  no representa al módulo completo. El reenvío corregido real es evidencia futura oportunista,
+  no requisito de aceptación funcional V1.
+- **RIDE:** CLOSED técnico y funcional desde el 2026-12-09
+  ([cierre documental conjunto](#cierre-documental-conjunto-2026-12-09)); **COR-02 tributario**
+  permanece pendiente antes del GO.
+- **Pendientes externos:** resoluciones reales del piloto, variantes fiscales específicas aplicables
+  no acreditadas (R21/R22/R23) y obligaciones administrativas y tributarias existentes según el
+  [cierre SRI §5](docs/sri/SRI-2.34-COMPLIANCE-CLOSURE.md#5-limitaciones-externas-y-puntos-blocked).
+  Se conservan incidentes SRI, COR-02 y la excepción fiscal NC-003 sin regularizar.
+- **Producción ERP V1: NO-GO.** La implementación, aceptación funcional y autorizaciones reales en
+  Pruebas no acreditan conformidad tributaria definitiva ni autorización de producción.
+
+Los registros históricos se conservan íntegros. Las decisiones y evidencias posteriores prevalecen
+sobre afirmaciones históricas incompatibles. Esta conciliación documental queda pendiente de revisión
+independiente y autorización del propietario; no se declara CLOSED.
+
 ## ZH-PLATFORM-F5-C — Cobros integrados con Platform — IMPLEMENTADA / PENDIENTE DE VERIFICACIÓN Y AUDITORÍA (2026-12-13)
 
 **F5-C IMPLEMENTADA / PENDIENTE DE VERIFICACIÓN Y AUDITORÍA.** Sobre F5-A, F5-B1, F5-B2, sus correcciones y

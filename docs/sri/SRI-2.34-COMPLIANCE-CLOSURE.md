@@ -11,7 +11,12 @@
 > contenidos que la 2.32; solo cambia la redacción de la tabla del Anexo 24, con el mismo ejemplo
 > `<campoAdicional nombre="Gran Contribuyente">resolución</campoAdicional>`.
 
-## 1. Matriz de requisitos (estado en `main` + este cambio)
+> **Conciliación documental 2026-12-13:** implementación y aceptación funcional V1 aprobadas;
+> aceptación real básica 01/04/07 acreditada. Producción **NO-GO**; pendientes externos de §5 abiertos.
+> Prevalece el [estado consolidado](../../STATUS.md#zh-sri-documentation-reconciliation-01--estado-vigente-de-facturación-electrónica-sri)
+> sobre afirmaciones históricas incompatibles. No se declara conformidad tributaria definitiva.
+
+## 1. Matriz de requisitos (entrega histórica y evidencias posteriores)
 
 Leyenda: **CONFORME** sin acción · **RESUELTO** por entregas posteriores a la auditoría · **CORREGIDO** en este
 cambio · **BLOCKED** requiere decisión o dato que no puede inventarse · **FUERA DE ALCANCE** FUTURE/sectorial.
@@ -25,17 +30,17 @@ cambio · **BLOCKED** requiere decisión o dato que no puede inventarse · **FUE
 | R07–R09 | WS Recepción/Autorización, sin URLs quemadas, espera parametrizable (§7) | CONFORME | `SriSoapClientTests`. HC: namespaces y nombres de servicio = protocolo; endpoints derivados de `SriSettings.WsdlUrl` (configuración por empresa); los presets celcer/cel del frontend son sugerencias editables. Coherencia ambiente ↔ host oficial (§7.1) validada por `SriWsdlUrl` al guardar y en el gate de emisión; hosts no oficiales (simuladores) no se juzgan ([backend.md](../architecture/backend.md#diagnóstico-de-configuración-sri)). Polling interno 5 × 2–16 s y 3 reintentos HTTP = política del ERP; retardo inicial en `SriPolling` |
 | R10 | 70/43/45 → consultar, nunca otra clave (nota 2) | CONFORME | Sin cambios |
 | R11 | Procesamiento SRI hasta 24 h desde RECIBIDA (§7.5, nota 2) | **CORREGIDO** | §3 |
-| R12 | NAT → corregir y reenviar con la misma clave (nota 1) | **CORREGIDO** 01/04/07, códigos 35/36/47/48/52/58/67 (Fases A y B); demás códigos bloqueados; V1 aprobado con SRI simulado (2026-11-04) | Ver §5.2 |
+| R12 | NAT → corregir y reenviar con la misma clave (nota 1) | **CORREGIDO** 01/04/07, códigos 35/36/47/48/52/58/67 (Fases A y B); demás códigos bloqueados; corrección y retransmisión V1 aprobadas con SRI simulado (2026-11-04, ED-V1-CLOSE-07) | Ver §5.2; Application 71/71, PostgreSQL 15/15, HTTP 3/3. Simulación exclusiva de este alcance, no del módulo completo |
 | R13 | DEVUELTA 50 "Error interno general" no es defecto del comprobante | **CORREGIDO** | §3 |
 | R14 | Varias `<autorizacion>` por clave; vale la AUTORIZADO (nota 1) | **CORREGIDO** | §3 |
 | R15 | ConsultaComprobante (§8) | CONFORME | Usada por Retenciones; 01/04 se concilian por Autorización (Caso #32) |
 | R16 | Máx. "320 Kb" por comprobante individual (§7.5, error 26) | **CORREGIDO** con límite provisional (unidad no definida por la ficha) | §3; riesgo residual §5.6 |
-| R17 | XSD previo fail-closed | CONFORME | Sin cambios. HC: versiones 1.1.0/1.1.0/1.0.0 en builder, validador y `manifest.json` coinciden; triple fuente = deuda ADR-038 fase 3, sin efecto en el comportamiento |
+| R17 | XSD previo fail-closed | CONFORME | Builders y validadores usan 1.1.0/1.1.0/1.0.0 para 01/04/07; recursos correspondientes en `manifest.json`. `Retention.activeVersion = null` es informativo, no selecciona la versión efectiva ni impide validar (§K) |
 | R19 | RUC Proveedor (Anexo 26) | RESUELTO | Composer + contributor (ADR-023 addendum 2026-10-02); pendiente solo lo administrativo (§5) |
 | R20 | Leyenda RIMPE (Anexo 22) | CONFORME Emprendedor · **BLOCKED** Negocio Popular (incompatibilidad oficial ficha ↔ XSD) · protección del ERP **IMPLEMENTADA** | Ver §5.3. El gate preventivo de emisión rechaza 01/04/07 de empresas RIMPE Negocio Popular antes del secuencial (`electronicEmission.rimpeNegocioPopularLegend`); Emprendedor y demás regímenes sin cambios. HC: leyenda = protocolo, repetida idéntica en 3 providers (deuda ADR-038 fase 2); régimen resuelto por catálogo `sri_tax_regime` |
-| R21 | `agenteRetencion` (Anexo 21) | **CORREGIDO** (pendiente aceptación real y dato del piloto) | §3.1. 01/04/07, solo con resolución vigente a la fecha de emisión; RIDE de los 3 tipos |
-| R22 | Gran Contribuyente (Anexo 24) | **CORREGIDO** (pendiente aceptación real y dato del piloto) | §3.1. `campoAdicional` "Gran Contribuyente" en 01/04 (05/03 cuando existan), nunca en 07; RIDE sin cambios |
-| R23 | `contribuyenteEspecial` en 01/04 ("obligatorio cuando corresponda") | **CORREGIDO** | §3; RIDE de 01/04/07 y validación preventiva del formato XSD en §3.1 |
+| R21 | `agenteRetencion` (Anexo 21) | **CORREGIDO** (pendientes resoluciones reales del piloto y aceptación de esta variante fiscal) | §3.1. 01/04/07, solo con resolución vigente a la fecha de emisión; RIDE de los 3 tipos |
+| R22 | Gran Contribuyente (Anexo 24) | **CORREGIDO** (pendientes resoluciones reales del piloto y aceptación de esta variante fiscal) | §3.1. `campoAdicional` "Gran Contribuyente" en 01/04 (05/03 cuando existan), nunca en 07; RIDE sin cambios |
+| R23 | `contribuyenteEspecial` en 01/04 ("obligatorio cuando corresponda") | **CORREGIDO**; aceptación real de la variante 01/04 pendiente | §3; RIDE de 01/04/07 y validación preventiva del formato XSD en §3.1 |
 | R24 | Códigos IVA de retención Tabla 20 | RESUELTO | `SriRetentionCodeVersion.XmlCode` (ADR-037); 15 % sin código → no emitible |
 | R25 | Retención 1.0.0 vs 2.0.0 (Anexos 1 y 10) | CONFORME (1.0.0) | La ficha publica ambas; no hay evidencia normativa que prohíba 1.0.0 |
 | R26 | % Renta según catálogo ATS | Limitación externa | Catálogo gobernado por ADR-037; la ficha remite al ATS |
@@ -46,7 +51,7 @@ cambio · **BLOCKED** requiere decisión o dato que no puede inventarse · **FUE
 | R32 | Estado incierto / Caso #32 | Consulta segura y conciliación; sin evidencia concluyente permanece pendiente | Ver §5.1 |
 | R33–R35 | 03/05/06, lote, anexos sectoriales | FUERA DE ALCANCE | FUTURE |
 | §H | Factura/NC autorizadas sin ED tras caída | RESUELTO | `SalesElectronicDocumentRecovery` (facturas y NC) |
-| §K | `manifest.json` `Retention.activeVersion = null` | CONFORME | Sin consumidor funcional; marca deliberada de "sin autorización real verificada" (ver §5) |
+| §K | `manifest.json` `Retention.activeVersion = null` | CONFORME | Valor informativo sin consumidor funcional; no representa la autorización real vigente de 07, confirmada el 2026-11-04 (§8). Builder y validador usan 1.0.0 |
 | §N | `RucValidator` vs advertencia 62 | **BLOCKED** | Fuera de la ficha; requiere fuente oficial y decisión bloquear/advertir |
 
 ### Servicios SRI (C)
@@ -138,8 +143,9 @@ contactó al SRI.
 ## 5. Limitaciones externas y puntos BLOCKED
 
 Conformidad por contrato (XSD embebidos, respuestas SOAP representativas, PostgreSQL real) **no equivale** a
-aceptación real del SRI. La Retención (07) cuenta con aceptación real aportada por el propietario el
-2026-11-04 (véase §8). Pendientes externos: aceptación en `celcer` de NC (04), y de 01/04 con
+aceptación real del SRI. La aceptación básica real de 01/04/07 está acreditada (§8): dos NC 04
+verificadas el 2026-12-07 sobre `erp_zh_dev` con XML almacenados, y Retención 07 confirmada por el
+propietario el 2026-11-04. Pendientes externos: aceptación de variantes aplicables de 01/04 con
 `contribuyenteEspecial`; registro de ZH Technologies como proveedor y fecha legal de `EffectiveDate` (Anexo 26);
 porcentajes de Renta frente al catálogo ATS vigente.
 
@@ -163,7 +169,7 @@ porcentajes de Renta frente al catálogo ATS vigente.
    formato de un campo protegido (p. ej. `fechaEmisionDocSustento` ante el código 67) se bloquea por diseño; (c) la
    distinción NO AUTORIZADO histórico/vigente usa la `fechaAutorizacion` del SRI (sin fecha interpretable no se
    retransmite ni se cierra el intento); (d) sin aceptación real en `celcer` de un reenvío corregido: el
-   propietario aprobó V1 con SRI simulado (2026-11-04, incluida la NC 04) sin provocar un rechazo artificial;
+   propietario aprobó exclusivamente corrección y retransmisión V1 con SRI simulado (2026-11-04, incluida la NC 04) sin provocar un rechazo artificial;
    la aceptación real queda como evidencia futura oportunista ([STATUS](../../STATUS.md)).
 3. **R20 Negocio Popular.** El Anexo 22 exige `CONTRIBUYENTE NEGOCIO POPULAR - RÉGIMEN RIMPE` (45 caracteres),
    pero el tipo `contribuyenteRimpe` de los XSD oficiales solo admite `CONTRIBUYENTE RÉGIMEN RIMPE`. Verificado el
@@ -239,9 +245,13 @@ R21/R22: `Company` es el único propietario de las designaciones; una sola proye
 | Documento | Estado |
 |---|---|
 | Factura 01 | Conforme por contrato (XSD 1.1.0, R13/R14/R16/R21/R22/R23); validada antes en `celcer`; salidas con `contribuyenteEspecial`, `agenteRetencion` y "Gran Contribuyente" pendientes de aceptación real |
-| Nota de crédito 04 | Conforme por contrato (incluye R21/R22); sin aceptación real en `celcer` |
+| Nota de crédito 04 | Conforme por contrato; aceptación básica real: dos NC autorizadas verificadas el 2026-12-07 en `erp_zh_dev`, XML almacenados. Variantes R21/R22 pendientes según §5.4 |
 | Retención 07 | Conforme por contrato (1.0.0, Tabla 20, RUC Proveedor, R21; sin Anexo 24 por norma); aceptación real en Pruebas confirmada por el propietario el 2026-11-04; Retentions-02 aprobada |
 | Caso #32 | Consulta segura durante las 24 h del SRI y conciliación con evidencia: conforme; sin evidencia concluyente permanece pendiente y se escala, sin retransmitir (§5.1) |
+
+**Evidencia real 01/04 (2026-12-07):** [OV-10/OV-11](../../STATUS.md#adr-053--ov-10-y-ov-11-ejecutados-conciliación-integral-pass-2026-12-07)
+registra seis facturas y dos NC autorizadas en Pruebas, verificadas en solo lectura sobre `erp_zh_dev`
+con XML almacenados. No acredita las variantes fiscales pendientes ni regulariza NC-003.
 
 **Evidencia de aceptación 07 (2026-11-04, aportada y comprobada por el propietario):**
 retención **001-001-000000001**, compra origen **001-001-000006222**; respuesta SOAP
@@ -257,6 +267,8 @@ La aprobación y el porcentaje global viven en
 Esta evidencia no acredita una anulación real nueva, ni aprueba producción o resuelve
 otros incidentes y pendientes externos.
 
-**READY FOR REVIEW** para las correcciones de §3 (R11, R13, R14, R16, R23) y §3.1 (R21, R22, R23 RIDE/formato). Los puntos de §5 quedan BLOCKED de
+**READY FOR REVIEW histórico (2026-10-31)** para las correcciones de §3 (R11, R13, R14, R16, R23) y §3.1 (R21, R22, R23 RIDE/formato). Los puntos de §5 quedan BLOCKED de
 forma individual, salvo §5.1 (R32, decisión operativa aprobada), §5.2 (R12, implementado con límites) y §5.4 (R21/R22), que solo conservan pendientes
-externos; ninguno se declara CLOSED.
+externos. Esa etiqueta histórica no reabre la aceptación funcional V1 posterior ni cierra pendientes externos.
+RIDE está CLOSED técnico y funcional desde el 2026-12-09; COR-02 tributario sigue pendiente antes del GO.
+Producción ERP V1 permanece **NO-GO**; esta conciliación espera revisión independiente y autorización del propietario.

@@ -143,8 +143,12 @@ todos sus requisitos obligatorios; el cierre funcional no acredita su cumplimien
   si no lo cumple, la API no arranca. [Riesgos](../../STATUS.md#riesgos-y-limitaciones-vigentes).
 - Despliegue Coolify y worker (PENDING): inspección, respaldo y autorización de la transición, collector del worker y
   ajuste de carga. Estado en [STATUS](../../STATUS.md); operación en el [runbook](../deployment/README.md).
-- SRI real (PENDING): resoluciones reales del piloto y aceptación en `celcer` pendiente (04, 07, 01/04 con
-  `contribuyenteEspecial` y reenvío corregido). Requiere autorización. Evidencia en [STATUS](../../STATUS.md).
+- SRI — pendientes externos específicos (PENDING): aceptación básica real de 01/04/07 acreditada
+  documentalmente (04/11 y 07/12). Permanecen resoluciones reales del piloto, variantes fiscales
+  aplicables no acreditadas (R21/R22/R23) y obligaciones administrativas y tributarias existentes.
+  El reenvío corregido real es evidencia futura oportunista, no requisito de aceptación funcional V1
+  (ED-V1-CLOSE-07). Nuevas actuaciones externas requieren autorización. Se conservan incidentes SRI.
+  [Estado consolidado](../../STATUS.md#zh-sri-documentation-reconciliation-01--estado-vigente-de-facturación-electrónica-sri).
 - Logs de autenticación anteriores a la corrección (PENDING según cada entorno): revisión o depuración.
   [Riesgos](../../STATUS.md#riesgos-y-limitaciones-vigentes).
 

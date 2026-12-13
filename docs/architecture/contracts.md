@@ -191,9 +191,17 @@ Single centralized HTTP client: `frontend/src/modules/lib/api.ts`.
 | PATCH | `/api/v1/catalog/attribute-definitions/{id}/enable` | Bearer + `perm:catalog.manage` | — | — |
 | PATCH | `/api/v1/catalog/attribute-definitions/{id}/disable` | Bearer + `perm:catalog.manage` | — | — |
 
-> ⚠️ `/api/v1/catalog/sri-uom` — **NOT implemented** (no SRI UOM catalog endpoint exists).  
-> ⚠️ `/api/v1/catalog/sri-vat-rates` — **NOT implemented**.  
-> ⚠️ `/api/v1/catalogs/sri/id-types` — **NOT implemented** (note: wrong prefix `catalogs` vs `catalog`).
+SRI lookups implementados en `CatalogController.cs`:
+
+| Method | Path | Auth | Request | Response data |
+|---|---|---|---|---|
+| GET | `/api/v1/catalog/sri-uom` | Bearer + `perm:catalog.manage` | — | `SriUomDto[]` |
+| GET | `/api/v1/catalog/sri-vat-rates` | Bearer | — | `SriVatRateDto[]` |
+| GET | `/api/v1/catalog/sri-id-types` | Bearer + `perm:catalog.manage` | — | `SriIdTypeDto[]` |
+
+Consumidores directos verificados: `useItemCreationCatalogs.ts` usa `sriLookupService.uoms/vatRates`
+en `modules/items/catalog/api/catalogService.ts`; `useSriIdTypes.ts` usa `sriLookupFacade.idTypes`
+y el mismo service canónico. Las tres rutas están implementadas; no son ghost endpoints.
 
 ---
 
@@ -530,8 +538,6 @@ They will return 404. Frontend pages that use them will show empty state or erro
 | `kitService.ts` | `GET/POST /api/v1/kits/*` | Kits |
 | `pricingService.ts` | `GET/POST /api/v1/pricing/*` | Pricing |
 | `supplierCatalogService.ts` | `GET/POST /api/v1/supplier-catalog/*` | Supplier catalog |
-| `ItemFormTabs.tsx` (direct fetch) | `/api/v1/catalog/sri-uom`, `/api/v1/catalog/sri-vat-rates` | SRI catalog lookup |
-| `useSriIdTypes.ts` (direct fetch) | `/api/v1/catalogs/sri/id-types` | SRI catalog lookup |
 
 ---
 
