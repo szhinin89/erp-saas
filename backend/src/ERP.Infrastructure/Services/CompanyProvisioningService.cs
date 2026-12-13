@@ -1,11 +1,13 @@
 using ERP.Application.Common;
 using ERP.Application.Common.Interfaces;
+using ERP.Application.Modules.Integration.Entitlements;
 using ERP.Domain.Access.Entities;
 using ERP.Domain.Access.Interfaces;
 using ERP.Domain.Audit.Entities;
 using ERP.Domain.Audit.Interfaces;
 using ERP.Domain.Kernel.Security;
 using ERP.Domain.Branches.Interfaces;
+using ERP.Domain.CommercialEntitlements;
 using ERP.Domain.Exceptions;
 using ERP.Domain.Modules.Company.Entities;
 using ERP.Domain.Modules.Company.Enums;
@@ -37,6 +39,7 @@ public sealed class CompanyProvisioningService : ICompanyProvisioningService
     private readonly ICompanyUserBranchRepository _companyUserBranches;
     private readonly IUserActivityRepository _activity;
     private readonly ICurrentUser _currentUser;
+    private readonly ICommercialLimitGuard _limits;
 
     public CompanyProvisioningService(
         ICompanyRepository companies,
@@ -46,7 +49,8 @@ public sealed class CompanyProvisioningService : ICompanyProvisioningService
         IBranchRepository branches,
         ICompanyUserBranchRepository companyUserBranches,
         IUserActivityRepository activity,
-        ICurrentUser currentUser
+        ICurrentUser currentUser,
+        ICommercialLimitGuard limits
     )
     {
         _companies = companies;
@@ -57,6 +61,7 @@ public sealed class CompanyProvisioningService : ICompanyProvisioningService
         _companyUserBranches = companyUserBranches;
         _activity = activity;
         _currentUser = currentUser;
+        _limits = limits;
     }
 
     /// <summary>
@@ -118,6 +123,10 @@ public sealed class CompanyProvisioningService : ICompanyProvisioningService
             var current = await _companies.GetActiveByTenantIdAsync(tenant.Id, ct);
             if (current.Count > 0)
                 return current[0];
+
+            // ZH-PLATFORM-F4-A: la empresa automática (First Run y auto-sanación del login) consume cupo.
+            // Bajo el mismo lock y en la misma transacción; sin cupo o sin derechos se revierte todo.
+            await _limits.EnsureCanIncreaseAsync(tenant.Id, CommercialResource.Companies, ct);
 
             var company = await CreateDefaultCompanyForTenantAsync(tenant, cancellationToken: ct);
             await _companies.AddAsync(company, ct);
@@ -229,6 +238,13 @@ public sealed class CompanyProvisioningService : ICompanyProvisioningService
             await _companies.AcquireDefaultProvisioningLockAsync(tenantId, ct);
 
             await EnsureTaxIdAvailableGloballyAsync(normalized, ct);
+
+            // ZH-PLATFORM-F4-A: empresa y membresía del creador consumen cupo (el creador global o técnico,
+            // o que ya tiene otra membresía activa en el tenant, no incrementa usuarios). La sucursal y la
+            // bodega principales las controla OrganizationBootstrapStep al crearlas; el administrador
+            // inicial, CreateInitialAdministratorAsync. Cualquier rechazo revierte el aprovisionamiento.
+            await _limits.EnsureCanIncreaseAsync(tenantId, CommercialResource.Companies, ct);
+            await _limits.EnsureCanAddUserAsync(tenantId, createdByUserId, ct);
 
             var company = Company.CreateManaged(
                 tenantId,
@@ -349,6 +365,8 @@ public sealed class CompanyProvisioningService : ICompanyProvisioningService
             createdByUserId
         );
         user.MarkRequirePasswordReset(createdByUserId);
+        // ZH-PLATFORM-F4-A: identidad nueva = un usuario más del tenant.
+        await _limits.EnsureCanAddUserAsync(tenantId, user.Id, ct);
         var membership = CompanyUserMembership.Create(
             companyId,
             user.Id,

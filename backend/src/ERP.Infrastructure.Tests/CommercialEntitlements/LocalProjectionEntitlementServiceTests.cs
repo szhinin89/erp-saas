@@ -53,7 +53,7 @@ public sealed class LocalProjectionEntitlementServiceTests
 
     private static TenantEntitlementProjection Projection(CommercialStatus status, DateTime expires) =>
         TenantEntitlementProjection.Create(Tenant, 1, "1.0", "sha256:x", status, ["products.catalog"], ["products.catalog"],
-            Now.AddHours(-1), expires, Now, "sha256:c", "sha256:e", "platform", Guid.NewGuid(), null);
+            new CommercialLimits(null, null, null, null), Now.AddHours(-1), expires, Now, "sha256:c", "sha256:e", "platform", Guid.NewGuid(), null);
 
     private static LocalProjectionEntitlementService Service(
         IDeploymentModeProvider mode,

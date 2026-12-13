@@ -1,4 +1,6 @@
 using ERP.Application.Common;
+using ERP.Application.Modules.Integration.Entitlements;
+using ERP.Domain.CommercialEntitlements;
 using ERP.Application.Modules.Branches.DTOs;
 using ERP.Domain.Audit.Entities;
 using ERP.Domain.Audit.Interfaces;
@@ -21,6 +23,8 @@ public sealed class CreateBranchCommandHandler
     private readonly ICurrentTenant _currentTenant;
     private readonly ICurrentCompany _company;
     private readonly ICurrentUser _user;
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly ICommercialLimitGuard _limits;
 
     public CreateBranchCommandHandler(
         IBranchRepository repo,
@@ -29,7 +33,9 @@ public sealed class CreateBranchCommandHandler
         IConfigurationChangeLogger changeLogger,
         ICurrentTenant tenant,
         ICurrentCompany company,
-        ICurrentUser user
+        ICurrentUser user,
+        IUnitOfWork unitOfWork,
+        ICommercialLimitGuard limits
     )
     {
         _repo = repo;
@@ -39,6 +45,8 @@ public sealed class CreateBranchCommandHandler
         _currentTenant = tenant;
         _company = company;
         _user = user;
+        _unitOfWork = unitOfWork;
+        _limits = limits;
     }
 
     public async Task<Result<BranchListItemDto>> Handle(
@@ -57,6 +65,23 @@ public sealed class CreateBranchCommandHandler
         if (locErr is not null)
             return Result<BranchListItemDto>.Failure(locErr);
 
+        // ZH-PLATFORM-F4-A: una sucursal creada activa consume cupo; inactiva no.
+        if (!command.IsActive)
+            return await CreateAsync(command, cancellationToken);
+        return await _limits.IncreaseAsync(
+            _unitOfWork,
+            _currentTenant.TenantId,
+            CommercialResource.Branches,
+            ct => CreateAsync(command, ct),
+            cancellationToken
+        );
+    }
+
+    private async Task<Result<BranchListItemDto>> CreateAsync(
+        CreateBranchCommand command,
+        CancellationToken cancellationToken
+    )
+    {
         var tenantId = _currentTenant.TenantId;
         var userId = _user.UserId;
 

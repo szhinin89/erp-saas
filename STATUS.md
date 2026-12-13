@@ -1,6 +1,89 @@
-## ZH-PLATFORM-F3 — Cumplimiento comercial por tenant — IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI (2026-12-12)
+## ZH-PLATFORM-F4 — Límites y aprovisionamiento automatizado — IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI (2026-12-12)
 
-**IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI.** Base `main` `3ea9c7945` (F1 y F2 publicados), sin commit.
+**F4 completo (F4-A + F4-B) IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI.** Sin commit; sin cierre ni autorización de
+producción. F4-A se detalla en la sección siguiente.
+
+**ZH-PLATFORM-F4-B — Aprovisionamiento automatizado.** Autorizado por el propietario (orden ZH-PLATFORM-F4-B) conforme
+a ERP FIRST, D13, F0-D07, ADR-055 y ADR-056. Decisión: [ADR-057](docs/decisions/ADR-057-automated-tenant-provisioning.md);
+reglas en [Seguridad § Aprovisionamiento automatizado](docs/architecture/security.md#aprovisionamiento-automatizado-zh-platform-f4-b);
+contrato en [Contratos](docs/architecture/contracts.md#aprovisionamiento--apiintegrationv1provisioning-zh-platform-f4-b);
+operación en [Deployment](docs/deployment/README.md#aprovisionamiento-automatizado-de-clientes-zh-platform-f4-b).
+
+- **Orquestador persistente** (`tenant_provisionings`): etapas confirmadas por transacción propia bajo bloqueo de fila
+  (tenant inactivo → proyección F3 → empresa, bootstrap y administrador → invitación → credenciales → activación);
+  idempotencia por `(client_id, idempotency_key)` + hash canónico; recuperación desde la etapa confirmada; nunca
+  adopta recursos existentes ni elimina recursos.
+- **Bloqueo operativo:** tenant inactivo hasta la activación; `PUT …/tenants/{id}/activate` rechaza un tenant con
+  aprovisionamiento pendiente. Activación bajo el bloqueo comercial F4-A con verificación de credenciales,
+  membresía, empresa, derechos y límites; repetirla no rehabilita.
+- **Invitación** con finalidad propia (hash, un solo uso, 24 h, reemisión revoca, `no-store`) y
+  `POST /api/v1/auth/accept-invitation` sin sesión. **Auditoría persistente** `tenant_provisioning_events` que
+  sobrevive al rollback, sin secretos.
+- **Contrato:** 4 operaciones y 4 scopes `integration.provisioning.*`; 7 códigos `PROVISIONING_*` en catálogo y
+  matriz; baseline única ampliada de forma solo aditiva (3 tablas en Up/Down, Designer y snapshot).
+- **Evidencia local** (Release, PostgreSQL desechable de Testcontainers; sin suites completas):
+  `TenantProvisioningHttpTests` 23/23 (incluye F4B-01/F4B-02 de la auditoría: replay y recuperación tras el
+  vencimiento, ámbito excluido o protegido; integral, idempotencia y concurrencia, conflicto de clave, recuperación tras
+  las etapas 3 y 4, rollback por límite, SEC-06, bloqueo, invitaciones, activación idempotente, ámbito y secretos);
+  API focal 549/549 (F2, F3, F4-A, identidad, matriz de errores, OpenAPI 575 operaciones); Application focal 717/717
+  y 200/200 tras los ajustes (incluye `TenantProvisioningStandaloneTests`); Infrastructure focal 117/117 (First Run,
+  atomicidad, baseline SQL); `ERP.Architecture.Tests` 173/173; `architecture:check` PASS (0 nuevas);
+  `check-architecture-guardrails.ps1` y `check-identity-guardrails.ps1` OK; manifiesto `api-01` 397 PASS;
+  `git diff --check` OK.
+- **Pendiente:** auditoría independiente, commit autorizado y CI. F5 y F6 sin autorización. V1 **75/75**, núcleo
+  **43/43**, producción **NO-GO**, sin cambios.
+
+## ZH-PLATFORM-F4-A — Límites comerciales cuantitativos — IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI (2026-12-12)
+
+**IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI.** Base `main` `6d097f57b` (F3 publicado, CI #1311 SUCCESS), sin
+commit. Autorizado por el propietario (orden ZH-PLATFORM-F4-A; First Run: opción 2) conforme a ERP FIRST,
+F0-D06, D08, D12 y ADR-055. Decisión: [ADR-056](docs/decisions/ADR-056-commercial-quantitative-limits.md); reglas en
+[Seguridad § Límites comerciales](docs/architecture/security.md#límites-comerciales-por-tenant-zh-platform-f4-a);
+contrato en [Contratos](docs/architecture/contracts.md#consumo-comercial--apiintegrationv1tenantstenantidusage-zh-platform-f4-a);
+procedimiento en [Deployment](docs/deployment/README.md#instalación-inicial-y-paso-a-managedsaas-zh-platform-f4-a).
+
+- **Proyección (fuente única):** `limits` obligatorio (`companies`, `users`, `branches`, `warehouses`: entero ≥ 0
+  o `"unlimited"`; omitido/`null` → `missing_limit`, otro → `invalid_limit`) en validación, hash canónico y
+  efectivo, persistencia (`max_*`, `NULL` = ilimitado, `CHECK ≥ 0`), historial, snapshot y estado. Baseline
+  única editada de forma solo aditiva (columnas y `CHECK` en Up, Designer y snapshot).
+- **Conteo real:** empresas `is_active` (suspensión operativa cuenta), identidades distintas con membresía
+  activa sin globales ni técnicas, sucursales y bodegas activas; recursos obligatorios incluidos.
+- **Control único** `ICommercialLimitGuard` + `CommercialUsageStore`: bloqueo `pg_advisory_xact_lock` por tenant
+  de `AcquireDefaultProvisioningLockAsync`, lectura persistente bajo bloqueo en la transacción de la escritura;
+  publicación serializada con el mismo bloqueo (advisory → fila) y rechazo `limit_below_usage` sin aplicar.
+  Integrado en aprovisionamiento (empresa administrada/automática, creador, administrador inicial), bootstrap
+  (sucursal y bodega principales), reactivación de empresa, membresías (incluida la creación delegada),
+  sucursales y bodegas. Standalone y exentos sin cambios (sin bloqueo ni transacción adicional).
+- **Contrato:** `GET /api/integration/v1/tenants/{tenantId}/usage` (`integration.usage.read`, ámbito F2; solo
+  agregados); códigos `COMMERCIAL_LIMIT_EXCEEDED` (409) y `COMMERCIAL_LIMIT_UNAVAILABLE` (403) en catálogo y
+  matriz; OpenAPI +1 operación (570; documentadas 566; 2xx con envelope 562; Integraciones 70).
+- **First Run en ManagedSaaS:** rechazo controlado y rollback completo (sin bypass); procedimiento Standalone →
+  ManagedSaaS documentado con la advertencia de la marca irreversible.
+- **Evidencia local (Release, PostgreSQL desechable de Testcontainers; sin suites completas):**
+  `CommercialLimitsHttpTests` 16/16 (conteos y aislamiento, usuario compartido, alta y reactivación al límite de
+  sucursales/bodegas/usuarios, último cupo concurrente, reducción concurrente con creación, rollback del
+  aprovisionamiento por empresa/sucursal/bodega, validación, estados, contingencia y exención);
+  `FirstRunCommercialLimitsPostgreSqlTests` (ManagedSaaS: rechazo y rollback completo). Regresión: Application focal
+  285/285 (incluye `CommercialLimitGuardTests` y F3); Infrastructure focal 34/34 (First Run Standalone, atomicidad del
+  aprovisionamiento, caché F3); API focal 539/539 (F3 con `HasPendingModelChanges=false`, seguridad de integración,
+  identidad de empresa, matriz de errores, OpenAPI, sucursales, bodegas, membresías, usuarios); snapshots OpenAPI 6/6
+  sin cambios; `ERP.Architecture.Tests` 173/173; `architecture:check` PASS (0 nuevas);
+  `check-architecture-guardrails.ps1` y `check-identity-guardrails.ps1` OK; manifiesto `--verify-only` `api-01` 382 e
+  `infrastructure-06` 286 PASS; `git diff --check` OK.
+- **Riesgos residuales:** la auto-sanación del login de un tenant ManagedSaaS sin empresa activa queda sujeta al
+  cupo (rechazo controlado); los endpoints afectados no declaran en OpenAPI los dos códigos comerciales (mismo
+  criterio que F3); bases de desarrollo existentes no reciben las columnas `max_*` (misma baseline).
+- **Pendiente:** auditoría independiente, commit autorizado y CI (F4-B en la sección anterior). F5 y F6 sin autorización. V1 **75/75**,
+  núcleo **43/43**, producción **NO-GO**, sin cambios.
+
+## ZH-PLATFORM-F3 — Cumplimiento comercial por tenant — PUBLICADO / CERRADO TÉCNICAMENTE (CI #1311 SUCCESS, 2026-12-12)
+
+**Cierre técnico (2026-12-12, F4-A):** publicado en `main` como `b80963745` (`feat(platform): enforce local
+commercial entitlements`), `37aabf580` (`fix(platform): remove trailing blank line`) y `6d097f57b`
+(`fix(tests): align worker and initial load fixtures with F3`); CI #1311 SUCCESS sobre `6d097f57b`. La
+entrega F4-A amplía su proyección sin cambiar su mecanismo de seguridad ([ADR-056](docs/decisions/ADR-056-commercial-quantitative-limits.md)).
+
+**Registro original de la implementación** (base `main` `3ea9c7945`, F1 y F2 publicados).
 Autorizado por el propietario con las decisiones A–E
 ([ADR-055](docs/decisions/ADR-055-commercial-entitlements-local-enforcement.md)); reglas en
 [Seguridad § Cumplimiento comercial](docs/architecture/security.md#cumplimiento-comercial-por-tenant-zh-platform-f3),
@@ -55,8 +138,8 @@ despliegue en [Deployment](docs/deployment/README.md#modalidad-de-despliegue-y-d
   (correcto, más carga); acciones con acceso limitado muestran botones de creación que el backend rechaza con
   mensaje (no se rediseñaron pantallas); `AppLayout.test.tsx` falla desde `3e19e593b` (guard `useBlocker` con
   `MemoryRouter`, ajeno a F3). Bases de desarrollo existentes no reciben las tablas (mismo id de baseline).
-- **Pendiente:** auditoría independiente, commit autorizado y CI. F4–F6 sin autorización. V1 **75/75**,
-  núcleo **43/43**, producción **NO-GO**, sin cambios.
+- **Cierre:** publicado y validado por CI #1311 SUCCESS (ver arriba). V1 **75/75**, núcleo **43/43**, producción
+  **NO-GO**, sin cambios.
 
 ## ZH-PLATFORM-F2 — Seguridad de la integración ERP ↔ Platform — PUBLICADO (2026-12-12)
 

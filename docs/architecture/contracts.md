@@ -256,6 +256,11 @@ contra la pertenencia real del recurso.
 | PUT | `/api/integration/v1/companies/{id}/suspend` | `integration.companies.suspend` | — | `ApiResponse<IntegrationCompanyStatusDto>` | 404 inexistente o fuera de ámbito |
 | PUT | `/api/integration/v1/tenants/{tenantId}/entitlements` | `integration.entitlements.write` | `TenantEntitlementsPublishRequest` | `ApiResponse<TenantEntitlementsPublishResultDto>` | 404; 409 `ENTITLEMENT_VERSION_STALE`, `ENTITLEMENT_VERSION_CONFLICT`, `ENTITLEMENTS_NOT_APPLICABLE`; 422 `ENTITLEMENT_INVALID`; 503 invalidación no garantizada |
 | GET | `/api/integration/v1/tenants/{tenantId}/entitlements` | `integration.entitlements.read` | — | `ApiResponse<TenantEntitlementsStatusDto>` | 404 inexistente o fuera de ámbito |
+| GET | `/api/integration/v1/tenants/{tenantId}/usage` | `integration.usage.read` | — | `ApiResponse<TenantUsageDto>` | 404 inexistente o fuera de ámbito |
+| POST | `/api/integration/v1/provisioning` | `integration.provisioning.create` | `TenantProvisioningRequest` | `ApiResponse<TenantProvisioningStatusDto>` | 403 ámbito no comodín o `COMMERCIAL_LIMIT_UNAVAILABLE`; 409 `PROVISIONING_IDEMPOTENCY_CONFLICT`, `PROVISIONING_RESOURCE_CONFLICT`, `COMPANY_RUC_ALREADY_EXISTS`, `COMMERCIAL_LIMIT_EXCEEDED`, `PROVISIONING_NOT_APPLICABLE`, errores F3 de la proyección; 422 `PROVISIONING_INVALID`; 503 invalidación no garantizada |
+| GET | `/api/integration/v1/provisioning/{id}` | `integration.provisioning.read` | — | `ApiResponse<TenantProvisioningStatusDto>` | 404 inexistente, de otro cliente o fuera de ámbito |
+| POST | `/api/integration/v1/provisioning/{id}/invitation` | `integration.provisioning.invite` | — | `ApiResponse<TenantProvisioningInvitationDto>`; `Cache-Control: no-store` | 404; 409 `PROVISIONING_STAGE_CONFLICT` |
+| POST | `/api/integration/v1/provisioning/{id}/activate` | `integration.provisioning.activate` | — | `ApiResponse<TenantProvisioningStatusDto>` | 404; 409 `PROVISIONING_STAGE_CONFLICT`, `PROVISIONING_ACTIVATION_REJECTED`, `PROVISIONING_NOT_APPLICABLE` |
 
 Comunes a todas: 403 `INTEGRATION_HTTPS_REQUIRED` sin HTTPS (antes de leer credenciales, sin
 redirección); 401 sin token técnico válido (ausente, humano, firma/emisor/audiencia/algoritmo
@@ -279,6 +284,7 @@ decisión en [ADR-055](../decisions/ADR-055-commercial-entitlements-local-enforc
 | `commercialStatus` | `active`, `restricted` o `suspended` |
 | `capabilities` | Claves `commercial` del catálogo, sin repetir, con sus `requires` comerciales |
 | `issuedAtUtc`, `expiresAtUtc` | UTC con `Z`; `issuedAt ≤ ahora + 5 min`; `expiresAt > ahora`; vigencia 1–72 h (48 h ordinaria) |
+| `limits` (F4-A) | Objeto obligatorio con `companies`, `users`, `branches`, `warehouses`: entero ≥ 0 o `"unlimited"`; ninguno puede omitirse ni ser `null`; no inferior al consumo real |
 
 Respuesta 200 `TenantEntitlementsPublishResultDto`: `outcome` (`applied` | `duplicate`), `version`,
 `contentHash` (`sha256:` del contenido canónico; identifica, no autentica) y `status`. Misma versión y
@@ -287,12 +293,15 @@ contenido = `duplicate` (sin ampliar vigencia); misma versión con otro contenid
 `data.errors`); Standalone = 409 `ENTITLEMENTS_NOT_APPLICABLE`; inválida = 422 `ENTITLEMENT_INVALID` con
 motivos cerrados (`invalid_version`, `incompatible_contract`, `invalid_fingerprint`, `invalid_status`,
 `invalid_capabilities`, `unknown_capability:k`, `non_commercial_capability:k`, `missing_dependency:k->d`,
-`invalid_timestamp`, `issued_in_future`, `already_expired`, `invalid_validity`). 503
+`invalid_timestamp`, `issued_in_future`, `already_expired`, `invalid_validity`; F4-A: `missing_limit:r`,
+`invalid_limit:r`, `limit_below_usage:r`, con `r` = `companies`|`users`|`branches`|`warehouses`; el
+consumo se compara bajo el bloqueo por tenant y nada se aplica). Un cambio solo de límites es un cambio
+efectivo (historial). 503
 `PERMISSIONS_INVALIDATION_UNAVAILABLE` = no se aplicó; 503 `PERMISSIONS_INVALIDATION_INCOMPLETE` = aplicada
 sin confirmar la invalidación (los lectores usan la base de datos).
 
 **GET** — `TenantEntitlementsStatusDto`: `deploymentMode`, `commerciallyExempt`, `hasProjection`, `version`,
-`commercialStatus`, `capabilities`, `historicalCapabilities`, `issuedAtUtc`, `expiresAtUtc`,
+`commercialStatus`, `capabilities`, `historicalCapabilities`, `limits` (F4-A; `null` sin proyección), `issuedAtUtc`, `expiresAtUtc`,
 `contingencyUntilUtc`, `receivedAtUtc`, `effectiveState` (`active`, `contingency`, `restricted`, `suspended`,
 `expired`, `missing`, `unrestricted`), `contentHash`, `catalogContractVersion`, `catalogFingerprint`,
 `catalogFingerprintMatches`.
@@ -302,6 +311,57 @@ sin confirmar la invalidación (los lectores usan la base de datos).
 `GET /api/v1/session/context` añade `commercial` (`state`, `allowsNewOperations`); el catálogo de permisos
 añade `commercialAccess` por pantalla y `commerciallyAssignable` por acción; `GET /api/v1/dashboard/kpis`
 añade `hiddenSections`; la auditoría de perfil usa `CommerciallyRestricted`.
+
+### Consumo comercial — `/api/integration/v1/tenants/{tenantId}/usage` (ZH-PLATFORM-F4-A)
+
+Reglas en [Seguridad § Límites comerciales](security.md#límites-comerciales-por-tenant-zh-platform-f4-a);
+decisión en [ADR-056](../decisions/ADR-056-commercial-quantitative-limits.md). Solo agregados por recurso.
+
+**GET** — `TenantUsageDto`: `tenantId`, `deploymentMode`, `commerciallyExempt`, `enforced` (ManagedSaaS y
+no exento), `hasProjection`, `version`, `effectiveState`, `allowsIncrease` (`active` o `contingency`) y
+`resources` (`companies`, `users`, `branches`, `warehouses`), cada uno con `used` (consumo real),
+`limit` (entero o `"unlimited"`; `"unlimited"` si no se controla; `null` sin proyección) y `available`
+(unidades que pueden agregarse o reactivarse ahora; `null` = ilimitado; 0 sin derechos de incremento).
+
+**API funcional (ManagedSaaS, operaciones que crean o reactivan esos recursos, incluidos el aprovisionamiento
+por integración, la creación de usuarios y el First Run):** 409 `COMMERCIAL_LIMIT_EXCEEDED` (sin cupo) y 403
+`COMMERCIAL_LIMIT_UNAVAILABLE` (proyección ausente, restringida, suspendida o vencida); nada se persiste.
+
+### Aprovisionamiento — `/api/integration/v1/provisioning` (ZH-PLATFORM-F4-B)
+
+Reglas en [Seguridad § Aprovisionamiento automatizado](security.md#aprovisionamiento-automatizado-zh-platform-f4-b);
+decisión en [ADR-057](../decisions/ADR-057-automated-tenant-provisioning.md). Solo ManagedSaaS.
+
+**POST** — `TenantProvisioningRequest`: `idempotencyKey` (UUID ≠ vacío, de Platform), `tenant` (`name`, `slug`,
+`preferredLanguage`), `company` (`taxId` con las reglas de `POST /companies`, `legalName`, `mainAddress`, opcionales
+`tradeName`, `email`, `phone`, `countryCode`, `timezone`, `currencyCode`), `administrator` (`username`, `email`,
+`firstName`, `lastName`; reglas de la identidad; sin contraseña) y `entitlements` (mismo contrato que
+`PUT …/entitlements`, límites obligatorios). Motivos de 422 en `data.errors`: `missing_idempotency_key`,
+`invalid_tenant`, `invalid_company`, `invalid_company_tax_id`, `invalid_administrator`, `missing_entitlements`,
+`entitlements:<motivo F3>`. Ejecuta o continúa las etapas hasta `administrator_ready`; repetir la misma solicitud
+(hash canónico) devuelve el mismo proceso. La vigencia de `entitlements` solo se exige al registrar o al publicar: una solicitud
+existente con derechos vencidos sigue siendo identificable; sin la etapa 3 confirmada continúa solo con una
+proyección posterior no vencida publicada por F3, si no 409 `PROVISIONING_STAGE_CONFLICT` (`entitlements_expired`).
+Una solicitud existente cuyo tenant quedó fuera del ámbito del cliente responde 404 sin efectos. Conflictos de recurso en `data.errors`: `tenant_slug_unavailable`,
+`administrator_identity_unavailable`.
+
+**`TenantProvisioningStatusDto`:** `id`, `stage` (`registered`, `tenant_created`, `entitlements_published`,
+`administrator_ready`, `invitation_issued`, `credentials_established`, `activated`), `tenantId`, `companyId`,
+`administratorUserId`, `operationalAccessEnabled` (activado y tenant activo), `invitationStatus` (`none`, `pending`,
+`expired`, `revoked`, `accepted`), `invitationExpiresAtUtc`, `attemptCount`, `lastFailureCode`, `lastFailureAtUtc`,
+`credentialsEstablishedAtUtc`, `activatedAtUtc`, `createdAtUtc`, `updatedAtUtc`. Nunca el token.
+
+**POST `{id}/invitation`** — `TenantProvisioningInvitationDto`: `provisioningId`, `invitationId`,
+`administratorUserId`, `token`, `expiresAtUtc` (24 h). Único lugar donde viaja el token. Motivos 409:
+`administrator_not_ready`, `credentials_already_established`.
+
+**POST `{id}/activate`** — estado resultante. Motivos 409 en `data.errors`: `credentials_pending`
+(`PROVISIONING_STAGE_CONFLICT`); `tenant_missing`, `administrator_inactive`, `administrator_membership_invalid`,
+`company_inactive`, `entitlements_unavailable`, `limit_below_usage:{recurso}` (`PROVISIONING_ACTIVATION_REJECTED`).
+
+**Auth — `POST /api/v1/auth/accept-invitation`** (anónimo, límite por IP): `{ token, newPassword }` → 200
+`ApiResponse<bool>` sin sesión; 400 `PROVISIONING_INVITATION_INVALID` (inexistente, vencida, revocada o usada) o
+contraseña fuera de política; 429. `Cache-Control: no-store`.
 
 ### Catálogo funcional — `GET /api/integration/v1/catalog` (ZH-PLATFORM-F1)
 

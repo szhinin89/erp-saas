@@ -103,6 +103,11 @@ public static class DependencyInjection
             StandaloneEntitlementService
         >(services);
         services.AddSingleton<ERP.Application.Modules.Integration.Entitlements.CommercialOperationPolicyProvider>();
+        // ZH-PLATFORM-F4-A — único control cuantitativo (persistencia y bloqueo en Infrastructure).
+        services.AddScoped<
+            ERP.Application.Modules.Integration.Entitlements.ICommercialLimitGuard,
+            ERP.Application.Modules.Integration.Entitlements.CommercialLimitGuard
+        >();
         services.AddScoped<
             ERP.Application.Modules.Integration.Entitlements.ICommercialAccessEvaluator,
             ERP.Application.Modules.Integration.Entitlements.CommercialAccessEvaluator

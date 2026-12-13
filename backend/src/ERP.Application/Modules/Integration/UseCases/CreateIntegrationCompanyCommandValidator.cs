@@ -49,7 +49,7 @@ public sealed partial class CreateIntegrationCompanyCommandValidator
             .WithMessage(UnsupportedCreatorRoleMessage);
     }
 
-    private static bool IsAcceptedTaxId(string? taxId)
+    internal static bool IsAcceptedTaxId(string? taxId)
     {
         // Sin espacios iniciales ni finales: lo validado es exactamente lo que se persiste.
         if (string.IsNullOrWhiteSpace(taxId) || taxId != taxId.Trim())

@@ -4,6 +4,7 @@ using ERP.Application.Access.UseCases.CreateCompanyUserPreferences;
 using ERP.Application.Access.UseCases.GetCompanyUserPreferences;
 using ERP.Application.Access.UseCases.UpdateCompanyUserPreferences;
 using ERP.Application.Common;
+using ERP.Application.Modules.Integration.Entitlements;
 using ERP.Application.Navigation;
 using ERP.Domain.Access.Entities;
 using ERP.Domain.Access.Enums;
@@ -39,6 +40,7 @@ public class UpsertCompanyUserMembershipHandler
     private readonly ICompanyContextProvider _companyContext;
     private readonly IEffectivePermissionKeysProvider _effectivePermissionKeys;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly ICommercialLimitGuard _limits;
 
     public UpsertCompanyUserMembershipHandler(
         IAccessRepository accessRepository,
@@ -52,7 +54,8 @@ public class UpsertCompanyUserMembershipHandler
         IMediator mediator,
         ICompanyContextProvider companyContext,
         IEffectivePermissionKeysProvider effectivePermissionKeys,
-        IUnitOfWork unitOfWork
+        IUnitOfWork unitOfWork,
+        ICommercialLimitGuard limits
     )
     {
         _accessRepository = accessRepository;
@@ -67,6 +70,7 @@ public class UpsertCompanyUserMembershipHandler
         _companyContext = companyContext;
         _effectivePermissionKeys = effectivePermissionKeys;
         _unitOfWork = unitOfWork;
+        _limits = limits;
     }
 
     public Task<Result<object>> HandleAsync(
@@ -174,6 +178,12 @@ public class UpsertCompanyUserMembershipHandler
 
         try
         {
+            // ZH-PLATFORM-F4-A: alta o reactivación = posible usuario más del tenant (no si es global,
+            // técnico o ya tiene otra membresía activa en el tenant). Bajo el bloqueo por tenant y en esta
+            // misma transacción (o la ambiente de CreateSystemUserHandler); sin cupo se revierte todo.
+            if (existing is not { IsActive: true })
+                await _limits.EnsureCanAddUserAsync(tenantId, userId, cancellationToken);
+
             CompanyUserMembership membership;
             if (existing is null)
             {

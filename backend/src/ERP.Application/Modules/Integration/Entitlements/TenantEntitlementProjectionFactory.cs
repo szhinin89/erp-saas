@@ -42,6 +42,15 @@ public static class EntitlementRejectReasons
     public const string Stale = "version_stale";
     public const string Conflict = "version_conflict";
     public const string NotApplicable = "not_applicable";
+
+    /// <summary>F4-A — falta un límite (omitido o <c>null</c>): nunca equivale a ilimitado.</summary>
+    public const string MissingLimit = "missing_limit";
+
+    /// <summary>F4-A — límite que no es un entero no negativo ni <c>"unlimited"</c>.</summary>
+    public const string InvalidLimit = "invalid_limit";
+
+    /// <summary>F4-A — límite inferior al consumo real del tenant: exige regularizar antes (D12).</summary>
+    public const string LimitBelowUsage = "limit_below_usage";
 }
 
 /// <summary>
@@ -80,9 +89,33 @@ public static partial class TenantEntitlementProjectionFactory
             errors.Add(EntitlementRejectReasons.InvalidStatus);
 
         ValidateCapabilities(request.Capabilities, catalog, errors);
+        ValidateLimits(request.Limits, errors);
         ValidateDates(request, nowUtc, errors);
         return errors;
     }
+
+    /// <summary>F4-A — los cuatro límites son obligatorios: entero no negativo o <c>"unlimited"</c>.</summary>
+    private static void ValidateLimits(TenantEntitlementLimitsDto? limits, List<string> errors)
+    {
+        foreach (var resource in CommercialLimits.Resources)
+        {
+            var name = CommercialLimits.Name(resource);
+            var value = limits?.For(resource);
+            if (value is null)
+                errors.Add($"{EntitlementRejectReasons.MissingLimit}:{name}");
+            else if (value.Value.IsInvalid)
+                errors.Add($"{EntitlementRejectReasons.InvalidLimit}:{name}");
+        }
+    }
+
+    /// <summary>Límites de dominio de una solicitud ya validada (<c>null</c> = ilimitado).</summary>
+    public static CommercialLimits ToLimits(TenantEntitlementLimitsDto limits) =>
+        new(
+            limits.Companies!.Value.ToDomain(),
+            limits.Users!.Value.ToDomain(),
+            limits.Branches!.Value.ToDomain(),
+            limits.Warehouses!.Value.ToDomain()
+        );
 
     private static void ValidateCapabilities(
         IReadOnlyList<string>? capabilities,
@@ -183,6 +216,7 @@ public static partial class TenantEntitlementProjectionFactory
         var capabilities = request.Capabilities.Distinct(StringComparer.Ordinal).OrderBy(c => c, StringComparer.Ordinal).ToArray();
         var issued = ToMicroseconds(request.IssuedAtUtc);
         var expires = ToMicroseconds(request.ExpiresAtUtc);
+        var limits = ToLimits(request.Limits!);
 
         var content = new CanonicalContent(
             tenantId,
@@ -191,6 +225,7 @@ public static partial class TenantEntitlementProjectionFactory
             request.CatalogFingerprint,
             StatusName(status),
             capabilities,
+            CanonicalLimits(limits),
             issued,
             expires
         );
@@ -203,24 +238,46 @@ public static partial class TenantEntitlementProjectionFactory
             status,
             capabilities,
             capabilities,
+            limits,
             issued,
             expires,
             ToMicroseconds(receivedAtUtc),
             Hash(JsonSerializer.SerializeToUtf8Bytes(content, CanonicalJson)),
-            EntitlementHash(status, capabilities),
+            EntitlementHash(status, capabilities, limits),
             clientId,
             actorId,
             correlationId
         );
     }
 
-    /// <summary>Hash del contenido efectivo (estado + capacidades), sin vigencia.</summary>
-    public static string EntitlementHash(CommercialStatus status, IEnumerable<string> capabilities) =>
+    /// <summary>
+    /// Hash del contenido efectivo (estado + capacidades + límites F4-A), sin vigencia: un cambio de
+    /// límites es un cambio efectivo (historial e invalidación), una renovación no.
+    /// </summary>
+    public static string EntitlementHash(
+        CommercialStatus status,
+        IEnumerable<string> capabilities,
+        CommercialLimits limits
+    ) =>
         Hash(
             Encoding.UTF8.GetBytes(
-                StatusName(status) + "\n" + string.Join("\n", capabilities.OrderBy(c => c, StringComparer.Ordinal))
+                StatusName(status)
+                    + "\n"
+                    + string.Join("\n", capabilities.OrderBy(c => c, StringComparer.Ordinal))
+                    + "\nlimits:"
+                    + string.Join(";", CanonicalLimits(limits))
             )
         );
+
+    /// <summary>Forma canónica estable de los límites: <c>recurso=valor</c> en orden fijo.</summary>
+    private static string[] CanonicalLimits(CommercialLimits limits) =>
+        CommercialLimits
+            .Resources.Select(r =>
+                CommercialLimits.Name(r)
+                + "="
+                + (limits.For(r)?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? CommercialLimitValue.UnlimitedToken)
+            )
+            .ToArray();
 
     public static DateTime ToMicroseconds(DateTime value) =>
         new(value.Ticks - value.Ticks % 10, DateTimeKind.Utc);
@@ -234,6 +291,7 @@ public static partial class TenantEntitlementProjectionFactory
         string CatalogFingerprint,
         string CommercialStatus,
         string[] Capabilities,
+        string[] Limits,
         DateTime IssuedAtUtc,
         DateTime ExpiresAtUtc
     );

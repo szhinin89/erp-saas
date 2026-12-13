@@ -200,6 +200,60 @@ public static class MessageCatalog
             "Commercial access limited: only history, continuity and linked corrections are allowed.",
             ApiErrorCategory.Authorization
         ),
+        [ApiResponseCodes.Commercial.LimitExceeded] = new(
+            ApiSeverity.Error,
+            "Se alcanzó el límite contratado para este recurso. Desactive uno existente o amplíe los servicios contratados.",
+            "Commercial quantitative limit reached for the resource (companies, users, branches or warehouses).",
+            ApiErrorCategory.Duplicate
+        ),
+        [ApiResponseCodes.Commercial.LimitUnavailable] = new(
+            ApiSeverity.Error,
+            "Los servicios contratados no permiten agregar ni reactivar este recurso en este momento.",
+            "No commercial entitlements authorize increasing usage (projection missing, restricted, suspended or expired).",
+            ApiErrorCategory.Authorization
+        ),
+        [ApiResponseCodes.Provisioning.NotApplicable] = new(
+            ApiSeverity.Error,
+            "Esta instalación no admite el aprovisionamiento automatizado de clientes.",
+            "Standalone deployment: automated provisioning is not applicable.",
+            ApiErrorCategory.Duplicate
+        ),
+        [ApiResponseCodes.Provisioning.Invalid] = new(
+            ApiSeverity.Error,
+            "La solicitud de aprovisionamiento no es válida.",
+            "Provisioning request rejected; see data.errors for the closed reason.",
+            ApiErrorCategory.Validation
+        ),
+        [ApiResponseCodes.Provisioning.IdempotencyConflict] = new(
+            ApiSeverity.Error,
+            "La clave idempotente ya se utilizó con una solicitud distinta.",
+            "Idempotency key already used with a different request content.",
+            ApiErrorCategory.Duplicate
+        ),
+        [ApiResponseCodes.Provisioning.ResourceConflict] = new(
+            ApiSeverity.Error,
+            "Un recurso solicitado ya existe y no puede asociarse a este aprovisionamiento.",
+            "Requested resource already exists (tenant slug or administrator identity); existing resources are never adopted.",
+            ApiErrorCategory.Duplicate
+        ),
+        [ApiResponseCodes.Provisioning.StageConflict] = new(
+            ApiSeverity.Error,
+            "El aprovisionamiento no está en una etapa que permita esta operación.",
+            "Operation not allowed at the confirmed provisioning stage.",
+            ApiErrorCategory.Duplicate
+        ),
+        [ApiResponseCodes.Provisioning.ActivationRejected] = new(
+            ApiSeverity.Error,
+            "El aprovisionamiento no cumple las condiciones para activar el acceso operativo.",
+            "Provisioning activation preconditions not met; see data.errors for the closed reason.",
+            ApiErrorCategory.Duplicate
+        ),
+        [ApiResponseCodes.Provisioning.InvitationInvalid] = new(
+            ApiSeverity.Error,
+            "La invitación no es válida, ya fue utilizada o ha expirado.",
+            "Invitation token invalid, expired, revoked or already used.",
+            ApiErrorCategory.BusinessRule
+        ),
         [ApiResponseCodes.Access.PermissionsInvalidationUnavailable] = new(
             ApiSeverity.Error,
             "No se pudo garantizar la actualización de permisos. No se aplicó ningún cambio; reintente en unos segundos.",

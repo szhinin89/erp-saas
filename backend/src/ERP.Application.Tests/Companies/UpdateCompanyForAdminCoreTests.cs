@@ -35,7 +35,13 @@ public sealed class UpdateCompanyForAdminCoreTests
     }
 
     private Task<Result<CompanyDetailDto>> Update(string? ruc) =>
-        new UpdateCompanyForAdminCoreHandler(companies.Object, user.Object, tenant.Object).Handle(
+        new UpdateCompanyForAdminCoreHandler(
+            companies.Object,
+            user.Object,
+            tenant.Object,
+            new Mock<IUnitOfWork>().Object,
+            ERP.Application.Tests.TestSupport.CommercialAccessTestDoubles.UnenforcedLimits
+        ).Handle(
             new(entity.Id, "Nueva razon", "Comercial", false, ruc),
             CancellationToken.None
         );

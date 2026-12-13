@@ -110,7 +110,8 @@ public sealed class UpsertCompanyUserMembershipHandlerTests
                 Mediator.Object,
                 CompanyContext.Object,
                 EffectivePermissionKeys.Object,
-                UnitOfWork.Object
+                UnitOfWork.Object,
+                ERP.Application.Tests.TestSupport.CommercialAccessTestDoubles.UnenforcedLimits
             );
     }
 

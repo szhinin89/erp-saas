@@ -26,6 +26,11 @@ public static class IntegrationPolicies
     public const string CompaniesSuspend = Prefix + IntegrationScopes.CompaniesSuspend;
     public const string EntitlementsWrite = Prefix + IntegrationScopes.EntitlementsWrite;
     public const string EntitlementsRead = Prefix + IntegrationScopes.EntitlementsRead;
+    public const string UsageRead = Prefix + IntegrationScopes.UsageRead;
+    public const string ProvisioningCreate = Prefix + IntegrationScopes.ProvisioningCreate;
+    public const string ProvisioningRead = Prefix + IntegrationScopes.ProvisioningRead;
+    public const string ProvisioningInvite = Prefix + IntegrationScopes.ProvisioningInvite;
+    public const string ProvisioningActivate = Prefix + IntegrationScopes.ProvisioningActivate;
 
     public static string For(string scope) => Prefix + scope;
 

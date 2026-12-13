@@ -24,10 +24,25 @@ public static class IntegrationScopes
     /// <summary>ZH-PLATFORM-F3 — consultar la proyección de derechos comerciales de un tenant.</summary>
     public const string EntitlementsRead = "integration.entitlements.read";
 
+    /// <summary>ZH-PLATFORM-F4-A — consultar el consumo de los recursos con límite comercial de un tenant.</summary>
+    public const string UsageRead = "integration.usage.read";
+
+    /// <summary>ZH-PLATFORM-F4-B — registrar, recuperar o continuar un aprovisionamiento automatizado.</summary>
+    public const string ProvisioningCreate = "integration.provisioning.create";
+
+    /// <summary>ZH-PLATFORM-F4-B — consultar el estado de un aprovisionamiento.</summary>
+    public const string ProvisioningRead = "integration.provisioning.read";
+
+    /// <summary>ZH-PLATFORM-F4-B — emitir o reemitir la invitación del administrador inicial.</summary>
+    public const string ProvisioningInvite = "integration.provisioning.invite";
+
+    /// <summary>ZH-PLATFORM-F4-B — validar y activar el acceso operativo del cliente aprovisionado.</summary>
+    public const string ProvisioningActivate = "integration.provisioning.activate";
+
     /// <summary>Prefijo reservado de los futuros scopes financieros (F5). Ninguno vigente en F2.</summary>
     public const string FinancePrefix = "integration.finance.";
 
-    /// <summary>Los once scopes administrativos vigentes, en el orden de las operaciones.</summary>
+    /// <summary>Los dieciséis scopes administrativos vigentes, en el orden de las operaciones.</summary>
     public static readonly IReadOnlyList<string> Administrative =
     [
         CatalogRead,
@@ -41,6 +56,11 @@ public static class IntegrationScopes
         CompaniesSuspend,
         EntitlementsWrite,
         EntitlementsRead,
+        UsageRead,
+        ProvisioningCreate,
+        ProvisioningRead,
+        ProvisioningInvite,
+        ProvisioningActivate,
     ];
 
     /// <summary>Scopes financieros vigentes: ninguno hasta F5.</summary>

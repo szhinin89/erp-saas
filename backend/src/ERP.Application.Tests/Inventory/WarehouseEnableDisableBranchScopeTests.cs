@@ -74,7 +74,9 @@ public sealed class WarehouseEnableDisableBranchScopeTests
                 Tenant.Object,
                 Company.Object,
                 Branch.Object,
-                User.Object
+                User.Object,
+                new Mock<IUnitOfWork>().Object,
+                ERP.Application.Tests.TestSupport.CommercialAccessTestDoubles.UnenforcedLimits
             );
 
         public DisableWarehouseCommandHandler BuildDisableHandler() =>

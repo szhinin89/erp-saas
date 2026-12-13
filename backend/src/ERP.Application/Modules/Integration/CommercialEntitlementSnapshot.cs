@@ -70,9 +70,11 @@ public sealed class CommercialEntitlementSnapshot
         IReadOnlySet<string> contracted,
         IReadOnlySet<string> historical,
         DateTime? expiresAtUtc,
-        DateTime? contingencyUntilUtc
+        DateTime? contingencyUntilUtc,
+        CommercialLimits? limits = null
     )
     {
+        Limits = limits;
         State = state;
         Version = version;
         Contracted = contracted;
@@ -92,6 +94,13 @@ public sealed class CommercialEntitlementSnapshot
 
     public DateTime? ExpiresAtUtc { get; }
     public DateTime? ContingencyUntilUtc { get; }
+
+    /// <summary>
+    /// F4-A — límites cuantitativos de la proyección (<c>null</c> sin proyección o sin techo comercial).
+    /// Solo informativos: un incremento se autoriza SIEMPRE con la proyección persistente leída bajo el
+    /// bloqueo por tenant (<c>CommercialLimitGuard</c>), nunca con este snapshot cacheado.
+    /// </summary>
+    public CommercialLimits? Limits { get; }
 
     public bool IsUnrestricted => State == CommercialAccessState.Unrestricted;
 
@@ -156,7 +165,8 @@ public sealed class CommercialEntitlementSnapshot
             projection.Capabilities.ToHashSet(StringComparer.Ordinal),
             projection.HistoricalCapabilities.Concat(projection.Capabilities).ToHashSet(StringComparer.Ordinal),
             projection.ExpiresAtUtc,
-            contingencyUntil
+            contingencyUntil,
+            projection.Limits
         );
     }
 }

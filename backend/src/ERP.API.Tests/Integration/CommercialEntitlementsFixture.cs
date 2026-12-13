@@ -205,7 +205,8 @@ public sealed class CommercialEntitlementsFixture : IAsyncLifetime
         string status,
         IEnumerable<string> capabilities,
         DateTime? issued = null,
-        DateTime? expires = null
+        DateTime? expires = null,
+        object? limits = null
     )
     {
         var issuedAt = issued ?? DateTime.UtcNow;
@@ -218,8 +219,18 @@ public sealed class CommercialEntitlementsFixture : IAsyncLifetime
             capabilities = capabilities.ToArray(),
             issuedAtUtc = issuedAt,
             expiresAtUtc = expires ?? issuedAt.AddHours(48),
+            limits = limits ?? UnlimitedLimits,
         };
     }
+
+    /// <summary>ZH-PLATFORM-F4-A — los cuatro límites explícitamente ilimitados.</summary>
+    public static readonly object UnlimitedLimits = new
+    {
+        companies = "unlimited",
+        users = "unlimited",
+        branches = "unlimited",
+        warehouses = "unlimited",
+    };
 
     public async Task<(HttpStatusCode Status, string? Code, JsonElement Root)> PublishAsync(
         Guid tenantId,

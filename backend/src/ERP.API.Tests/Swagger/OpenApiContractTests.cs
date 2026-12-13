@@ -580,11 +580,13 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
         );
 
     [Fact]
-    public void Las_69_operaciones_de_Integraciones_Caja_y_Finanzas_estan_inventariadas()
+    public void Las_74_operaciones_de_Integraciones_Caja_y_Finanzas_estan_inventariadas()
     {
         // ZH-PLATFORM-F1: + GET /api/integration/v1/catalog. ZH-PLATFORM-F2: + POST /api/integration/v1/token.
         // ZH-PLATFORM-F3: + PUT y GET /api/integration/v1/tenants/{tenantId}/entitlements.
-        Phase2B1Operations().Should().HaveCount(69);
+        // ZH-PLATFORM-F4-A: + GET /api/integration/v1/tenants/{tenantId}/usage.
+        // ZH-PLATFORM-F4-B: + POST provisioning, GET provisioning/{id}, POST invitation y POST activate.
+        Phase2B1Operations().Should().HaveCount(74);
     }
 
     [Fact]
@@ -709,7 +711,7 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     }
 
     [Fact]
-    public void Las_235_operaciones_de_2B_5_estan_inventariadas()
+    public void Las_236_operaciones_de_2B_5_estan_inventariadas()
     {
         OperationsOf(Phase2B5LotD2).Should().HaveCount(20);
         OperationsOf(["ElectronicDocuments"]).Should().HaveCount(10);
@@ -718,9 +720,9 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
         OperationsOf(["Ride"]).Should().HaveCount(3);
         OperationsOf([.. Phase2B5LotA, .. Phase2B5LotB, .. Phase2B5LotC, .. Phase2B5LotD1, .. Phase2B5LotD2])
             .Should()
-            .HaveCount(235);
+            .HaveCount(236);
 
-        OperationsOf(Phase2B5LotA).Should().HaveCount(25);
+        OperationsOf(Phase2B5LotA).Should().HaveCount(26); // ZH-PLATFORM-F4-B: + POST /api/v1/auth/accept-invitation
         OperationsOf(Phase2B5LotB).Should().HaveCount(80);
         OperationsOf(Phase2B5LotC).Should().HaveCount(66);
         OperationsOf(Phase2B5LotD1).Should().HaveCount(44);
@@ -740,11 +742,11 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     public void El_inventario_total_no_omite_ni_duplica_operaciones()
     {
         var all = Operations().ToList();
-        all.Should().HaveCount(569); // ZH-PLATFORM-F1: + GET /api/integration/v1/catalog; F2: + POST /api/integration/v1/token; F3: + PUT/GET entitlements
+        all.Should().HaveCount(575); // ZH-PLATFORM-F1: + GET /api/integration/v1/catalog; F2: + POST /api/integration/v1/token; F3: + PUT/GET entitlements; F4-A: + GET usage; F4-B: + 4 provisioning y accept-invitation
         all.Select(o => o.Op["operationId"]!.GetValue<string>()).Should().OnlyHaveUniqueItems();
         all.Select(o => $"{o.Method} {o.Path}").Should().OnlyHaveUniqueItems();
 
-        DocumentedOperations().Should().HaveCount(565); // ZH-PLATFORM-F3: + PUT/GET entitlements
+        DocumentedOperations().Should().HaveCount(571); // ZH-PLATFORM-F3: + PUT/GET entitlements; F4-A: + GET usage; F4-B: + 5
         OperationsOf(Phase2B8SalesOrders).Should().HaveCount(15);
         OperationsOf(Phase2B7CustomerAdvances).Should().HaveCount(11);
         OperationsOf(Phase2B6Employees).Should().HaveCount(18);

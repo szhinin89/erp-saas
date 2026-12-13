@@ -117,7 +117,8 @@ CommercialEntitlements__ExemptTenantIds__0=<tenant propio de ZH; debe figurar en
   `dotnet ERP.API.dll deployment-mode-release` muestra servidor, base y entorno; con `--confirm` deja la
   fila en `Standalone` con quién y cuándo (no borra datos).
 - Sin proyección publicada, un tenant ManagedSaaS no tiene derechos comerciales: publicar antes de habilitar
-  el acceso. La integración (F2) debe tener los scopes `integration.entitlements.*`.
+  el acceso. La integración (F2) debe tener los scopes `integration.entitlements.*` y, para consultar el
+  consumo (F4-A), `integration.usage.read`.
 - **Bases de desarrollo existentes:** las tablas nuevas están en la baseline única
   (`InitialProductionBaseline`); una base ya migrada no las recibe (mismo id de migración). No se ejecuta
   nada sobre bases del propietario; para alinearla, crear una base nueva desde la baseline (instalación
@@ -125,6 +126,43 @@ CommercialEntitlements__ExemptTenantIds__0=<tenant propio de ZH; debe figurar en
   (`dotnet ef migrations script` desde una base vacía, filtrando `deployment_mode_state`,
   `tenant_entitlement_projections` y `tenant_entitlement_projection_changes`). En Standalone el ERP no lee
   esas tablas salvo la marca de modalidad al arrancar.
+
+## Instalación inicial y paso a ManagedSaaS (ZH-PLATFORM-F4-A)
+
+En ManagedSaaS el First Run no tiene excepción comercial ([ADR-056](../decisions/ADR-056-commercial-quantitative-limits.md) §9):
+su tenant nuevo no tiene proyección publicada ni puede figurar antes como exento, así que la instalación se
+rechaza (`COMMERCIAL_LIMIT_UNAVAILABLE`) y se revierte completa. Procedimiento soportado:
+
+1. Instalar en **Standalone** (sin `Erp__DeploymentMode` o con `Standalone`) y completar el First Run
+   manualmente (solo el propietario, [First Run](../architecture/first-run.md)).
+2. Registrar el id del tenant creado en `Integration__ProtectedTenantIds` y en
+   `CommercialEntitlements__ExemptTenantIds` (decisión D de F3: tenant propio de ZH).
+3. Configurar `Erp__DeploymentMode=ManagedSaaS` y arrancar: se escribe la marca `deployment_mode_state`.
+4. Publicar la proyección (con sus cuatro `limits`) de cada tenant de cliente antes de habilitar su acceso;
+   consultar el consumo con `GET …/usage` (`integration.usage.read`) antes de reducir límites.
+
+**Advertencia:** con la marca ManagedSaaS la base **no vuelve automáticamente a Standalone**: una clave
+ausente o inválida sigue en ManagedSaaS y `Standalone` explícito impide arrancar. Solo la libera
+`deployment-mode-release --confirm` (fuera de línea, propietario de infraestructura; ver sección anterior).
+Las bases de desarrollo existentes no reciben las columnas `max_*` (misma baseline): instalación limpia o,
+con autorización y respaldo, el SQL aditivo de esas columnas y sus `CHECK`.
+
+## Aprovisionamiento automatizado de clientes (ZH-PLATFORM-F4-B)
+
+Solo ManagedSaaS ([ADR-057](../decisions/ADR-057-automated-tenant-provisioning.md)). Requisitos y operación:
+
+- El cliente técnico de Platform necesita, de forma explícita, los scopes
+  `integration.provisioning.{create,read,invite,activate}` (nunca se conceden automáticamente) y ámbito comodín
+  de tenants y de empresas para crear.
+- Secuencia: `POST /provisioning` (repetible con la misma solicitud y clave hasta `administrator_ready`) →
+  `POST …/invitation` (entregar el token al administrador por un canal seguro; no almacenarlo ni registrarlo) →
+  el administrador establece su contraseña en `POST /api/v1/auth/accept-invitation` → `POST …/activate`.
+- Un aprovisionamiento fallido nunca se limpia automáticamente: el tenant queda inactivo y se reanuda con la misma
+  solicitud. No intervenir la base de datos; consultar `GET /provisioning/{id}` y la tabla de auditoría
+  `tenant_provisioning_events` (sin secretos).
+- **Bases de desarrollo existentes:** las tablas `tenant_provisionings`, `tenant_provisioning_invitations` y
+  `tenant_provisioning_events` están en la baseline única; una base ya migrada no las recibe (instalación limpia o,
+  con autorización expresa y respaldo, su SQL aditivo). Standalone no las usa.
 
 ## Integración ZH Platform (ZH-PLATFORM-F2)
 

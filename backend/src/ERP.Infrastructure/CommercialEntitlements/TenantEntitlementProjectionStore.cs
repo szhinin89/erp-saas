@@ -3,6 +3,7 @@ using ERP.Application.Modules.Integration.Entitlements;
 using ERP.Domain.CommercialEntitlements;
 using ERP.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace ERP.Infrastructure.CommercialEntitlements;
 
@@ -17,15 +18,25 @@ namespace ERP.Infrastructure.CommercialEntitlements;
 /// <item>Clasificación: versión menor → <c>Stale</c>; igual con el mismo hash → <c>Duplicate</c> (sin
 /// cambios ni ampliación de vigencia); igual con otro hash → <c>Conflict</c>; mayor → se aplica con
 /// <c>UPDATE … WHERE version &lt; nueva</c> (guarda de monotonía) acumulando las capacidades históricas.</item>
-/// <item>Si cambió el contenido efectivo (estado o capacidades) se inserta la fila del historial.</item>
+/// <item>Si cambió el contenido efectivo (estado, capacidades o límites) se inserta la fila del historial.</item>
 /// </list>
+/// F4-A: lo primero es el bloqueo por tenant de <see cref="ICommercialUsageStore"/> (el mismo
+/// <c>pg_advisory_xact_lock</c> del aprovisionamiento y de cada incremento de consumo; orden de bloqueo
+/// siempre: advisory → fila). Una versión nueva cuyo límite sea inferior al consumo real leído bajo ese
+/// bloqueo se rechaza (<see cref="EntitlementPublishOutcomeKind.LimitBelowUsage"/>) sin aplicar nada, de
+/// modo que una reducción concurrente con una creación nunca deja el consumo por encima del límite.
 /// Todo por SQL parametrizado: la proyección no es una entidad de tenant ni pasa por interceptores.
 /// </summary>
 public sealed class TenantEntitlementProjectionStore : ITenantEntitlementProjectionStore
 {
     private readonly ErpDbContext _db;
+    private readonly ICommercialUsageStore _usage;
 
-    public TenantEntitlementProjectionStore(ErpDbContext db) => _db = db;
+    public TenantEntitlementProjectionStore(ErpDbContext db, ICommercialUsageStore usage)
+    {
+        _db = db;
+        _usage = usage;
+    }
 
     public Task<TenantEntitlementProjection?> GetAsync(Guid tenantId, CancellationToken cancellationToken = default) =>
         _db.TenantEntitlementProjections.AsNoTracking().SingleOrDefaultAsync(p => p.TenantId == tenantId, cancellationToken);
@@ -39,9 +50,13 @@ public sealed class TenantEntitlementProjectionStore : ITenantEntitlementProject
         return await strategy.ExecuteAsync(async () =>
         {
             await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
+            await _usage.AcquireTenantLockAsync(candidate.TenantId, cancellationToken);
             var current = await LockAsync(candidate.TenantId, cancellationToken);
             if (current is null)
             {
+                if (await RejectBelowUsageAsync(tx, candidate, null, cancellationToken) is { } initialRejection)
+                    return initialRejection;
+
                 var inserted = await InsertAsync(candidate, cancellationToken);
                 if (inserted == 1)
                 {
@@ -72,6 +87,9 @@ public sealed class TenantEntitlementProjectionStore : ITenantEntitlementProject
                 );
             }
 
+            if (await RejectBelowUsageAsync(tx, candidate, current, cancellationToken) is { } rejection)
+                return rejection;
+
             var historical = current
                 .HistoricalCapabilities.Concat(current.Capabilities)
                 .Concat(candidate.Capabilities)
@@ -86,6 +104,7 @@ public sealed class TenantEntitlementProjectionStore : ITenantEntitlementProject
                 candidate.CommercialStatus,
                 candidate.Capabilities,
                 historical,
+                candidate.Limits,
                 candidate.IssuedAtUtc,
                 candidate.ExpiresAtUtc,
                 candidate.ReceivedAtUtc,
@@ -112,6 +131,22 @@ public sealed class TenantEntitlementProjectionStore : ITenantEntitlementProject
         });
     }
 
+    // F4-A — consumo real leído bajo el bloqueo por tenant (sin caché): ningún límite por debajo. Con
+    // algún límite inferior se revierte (nada aplicado) y se informa la proyección vigente.
+    private async Task<EntitlementPublishOutcome?> RejectBelowUsageAsync(
+        IDbContextTransaction tx,
+        TenantEntitlementProjection candidate,
+        TenantEntitlementProjection? current,
+        CancellationToken ct
+    )
+    {
+        var violations = (await _usage.CountAsync(candidate.TenantId, ct)).ViolationsOf(candidate.Limits);
+        if (violations.Count == 0)
+            return null;
+        await tx.RollbackAsync(ct);
+        return new EntitlementPublishOutcome(EntitlementPublishOutcomeKind.LimitBelowUsage, current, false, violations);
+    }
+
     // Sin operadores LINQ encima: EF ejecuta la sentencia tal cual (sin envolverla en una subconsulta).
     private async Task<TenantEntitlementProjection?> LockAsync(Guid tenantId, CancellationToken ct) =>
         (
@@ -126,11 +161,13 @@ public sealed class TenantEntitlementProjectionStore : ITenantEntitlementProject
             $"""
             INSERT INTO tenant_entitlement_projections (
                 tenant_id, version, catalog_contract_version, catalog_fingerprint, commercial_status,
-                capabilities, historical_capabilities, issued_at_utc, expires_at_utc, received_at_utc,
+                capabilities, historical_capabilities, max_companies, max_users, max_branches, max_warehouses,
+                issued_at_utc, expires_at_utc, received_at_utc,
                 content_hash, entitlement_hash, published_by_client_id, published_by_actor_id, correlation_id)
             VALUES (
                 {p.TenantId}, {p.Version}, {p.CatalogContractVersion}, {p.CatalogFingerprint},
-                {p.CommercialStatus.ToString()}, {p.Capabilities}, {p.HistoricalCapabilities}, {p.IssuedAtUtc},
+                {p.CommercialStatus.ToString()}, {p.Capabilities}, {p.HistoricalCapabilities},
+                {p.MaxCompanies}, {p.MaxUsers}, {p.MaxBranches}, {p.MaxWarehouses}, {p.IssuedAtUtc},
                 {p.ExpiresAtUtc}, {p.ReceivedAtUtc}, {p.ContentHash}, {p.EntitlementHash},
                 {p.PublishedByClientId}, {p.PublishedByActorId}, {p.CorrelationId})
             ON CONFLICT (tenant_id) DO NOTHING
@@ -148,6 +185,10 @@ public sealed class TenantEntitlementProjectionStore : ITenantEntitlementProject
                 commercial_status = {p.CommercialStatus.ToString()},
                 capabilities = {p.Capabilities},
                 historical_capabilities = {p.HistoricalCapabilities},
+                max_companies = {p.MaxCompanies},
+                max_users = {p.MaxUsers},
+                max_branches = {p.MaxBranches},
+                max_warehouses = {p.MaxWarehouses},
                 issued_at_utc = {p.IssuedAtUtc},
                 expires_at_utc = {p.ExpiresAtUtc},
                 received_at_utc = {p.ReceivedAtUtc},
@@ -166,11 +207,13 @@ public sealed class TenantEntitlementProjectionStore : ITenantEntitlementProject
             $"""
             INSERT INTO tenant_entitlement_projection_changes (
                 id, tenant_id, version, previous_version, commercial_status, capabilities,
+                max_companies, max_users, max_branches, max_warehouses,
                 previous_entitlement_hash, entitlement_hash, content_hash, issued_at_utc, expires_at_utc,
                 received_at_utc, published_by_client_id, published_by_actor_id, correlation_id)
             VALUES (
                 {c.Id}, {c.TenantId}, {c.Version}, {c.PreviousVersion}, {c.CommercialStatus.ToString()},
-                {c.Capabilities}, {c.PreviousEntitlementHash}, {c.EntitlementHash}, {c.ContentHash},
+                {c.Capabilities}, {c.MaxCompanies}, {c.MaxUsers}, {c.MaxBranches}, {c.MaxWarehouses},
+                {c.PreviousEntitlementHash}, {c.EntitlementHash}, {c.ContentHash},
                 {c.IssuedAtUtc}, {c.ExpiresAtUtc}, {c.ReceivedAtUtc}, {c.PublishedByClientId},
                 {c.PublishedByActorId}, {c.CorrelationId})
             """,

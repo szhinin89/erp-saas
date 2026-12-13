@@ -9,6 +9,7 @@ using ERP.Application.Auth.UseCases.ListMyCompanies;
 using ERP.Application.Auth.UseCases.Login;
 using ERP.Application.Auth.UseCases.Logout;
 using ERP.Application.Auth.UseCases.PasswordReset;
+using ERP.Application.Auth.UseCases.ProvisioningInvitation;
 using ERP.Application.Auth.UseCases.Reauthenticate;
 using ERP.Application.Auth.UseCases.RefreshToken;
 using ERP.Application.Auth.UseCases.SwitchCompany;
@@ -312,6 +313,37 @@ public sealed class AuthController : ControllerBase
         CancellationToken cancellationToken
     )
     {
+        var result = await _mediator.Send(command, cancellationToken);
+        return this.ToOkOrBadRequest(result);
+    }
+
+    /// <summary>
+    /// Acepta la invitación del administrador inicial de un cliente aprovisionado y establece su contraseña.
+    /// </summary>
+    /// <remarks>
+    /// ZH-PLATFORM-F4-B. Operación pública con finalidad propia (no es recuperación de contraseña): consume el
+    /// token de invitación de un solo uso que ZH Platform entregó al administrador y fija la contraseña en la
+    /// misma transacción. No inicia sesión: el acceso operativo se habilita solo cuando Platform activa el
+    /// aprovisionamiento. Una invitación inexistente, vencida, revocada o ya utilizada responde 400
+    /// <c>PROVISIONING_INVITATION_INVALID</c>, siempre igual.
+    /// </remarks>
+    /// <param name="command">Token de invitación y nueva contraseña (política de complejidad vigente).</param>
+    /// <param name="cancellationToken">Token de cancelación de la solicitud.</param>
+    /// <response code="200">Credenciales establecidas.</response>
+    /// <response code="400">Invitación no válida o contraseña que no cumple la política; el envelope detalla el motivo.</response>
+    /// <response code="429">Se superó el límite de solicitudes por dirección IP.</response>
+    [HttpPost("accept-invitation")]
+    [AllowAnonymous]
+    [EnableRateLimiting("auth-refresh-ip")]
+    [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> AcceptInvitation(
+        [FromBody] AcceptProvisioningInvitationCommand command,
+        CancellationToken cancellationToken
+    )
+    {
+        Response.Headers.CacheControl = "no-store";
         var result = await _mediator.Send(command, cancellationToken);
         return this.ToOkOrBadRequest(result);
     }

@@ -1,4 +1,6 @@
 using ERP.Application.Common;
+using ERP.Application.Modules.Integration.Entitlements;
+using ERP.Domain.CommercialEntitlements;
 using ERP.Application.Modules.Inventory.Warehouses.DTOs;
 using ERP.Application.Modules.Inventory.Warehouses.UseCases.GetWarehouses;
 using ERP.Domain.Audit.Entities;
@@ -17,6 +19,8 @@ public sealed class EnableWarehouseCommandHandler
     private readonly ICurrentCompany _currentCompany;
     private readonly ICurrentBranch _branch;
     private readonly ICurrentUser _user;
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly ICommercialLimitGuard _limits;
 
     public EnableWarehouseCommandHandler(
         IWarehouseRepository repo,
@@ -24,7 +28,9 @@ public sealed class EnableWarehouseCommandHandler
         ICurrentTenant currentTenant,
         ICurrentCompany currentCompany,
         ICurrentBranch branch,
-        ICurrentUser user
+        ICurrentUser user,
+        IUnitOfWork unitOfWork,
+        ICommercialLimitGuard limits
     )
     {
         _repo = repo;
@@ -33,6 +39,8 @@ public sealed class EnableWarehouseCommandHandler
         _currentCompany = currentCompany;
         _branch = branch;
         _user = user;
+        _unitOfWork = unitOfWork;
+        _limits = limits;
     }
 
     public async Task<Result<WarehouseListItemDto>> Handle(
@@ -51,6 +59,24 @@ public sealed class EnableWarehouseCommandHandler
         if (entity is null || entity.BranchId != _branch.BranchId)
             return Result<WarehouseListItemDto>.NotFound("Bodega no encontrada.");
 
+        // ZH-PLATFORM-F4-A: habilitar una bodega inactiva consume cupo; una ya activa no.
+        if (entity.IsActive)
+            return await EnableAsync(entity, cancellationToken);
+        return await _limits.IncreaseAsync(
+            _unitOfWork,
+            tenantId,
+            CommercialResource.Warehouses,
+            ct => EnableAsync(entity, ct),
+            cancellationToken
+        );
+    }
+
+    private async Task<Result<WarehouseListItemDto>> EnableAsync(
+        ERP.Domain.Modules.Inventory.Entities.Warehouse entity,
+        CancellationToken cancellationToken
+    )
+    {
+        var tenantId = _currentTenant.TenantId;
         entity.Enable(_user.UserId);
 
         await _activity.AddAsync(

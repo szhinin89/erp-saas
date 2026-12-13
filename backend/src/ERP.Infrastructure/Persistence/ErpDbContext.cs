@@ -565,6 +565,12 @@ public class ErpDbContext : DbContext
         Set<ERP.Domain.CommercialEntitlements.TenantEntitlementProjectionChange>();
     public DbSet<ERP.Domain.CommercialEntitlements.DeploymentModeState> DeploymentModeStates =>
         Set<ERP.Domain.CommercialEntitlements.DeploymentModeState>();
+    public DbSet<ERP.Domain.Provisioning.TenantProvisioning> TenantProvisionings =>
+        Set<ERP.Domain.Provisioning.TenantProvisioning>();
+    public DbSet<ERP.Domain.Provisioning.TenantProvisioningInvitation> TenantProvisioningInvitations =>
+        Set<ERP.Domain.Provisioning.TenantProvisioningInvitation>();
+    public DbSet<ERP.Domain.Provisioning.TenantProvisioningEvent> TenantProvisioningEvents =>
+        Set<ERP.Domain.Provisioning.TenantProvisioningEvent>();
 
     // ── Outbox (event-driven foundation) ─────────────────────────────────
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();

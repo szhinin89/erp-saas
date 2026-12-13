@@ -13,6 +13,11 @@ namespace ERP.Infrastructure.Persistence.Configurations.CommercialEntitlements;
 public sealed class TenantEntitlementProjectionConfiguration
     : IEntityTypeConfiguration<TenantEntitlementProjection>
 {
+    /// <summary>F4-A — límites no negativos; <c>NULL</c> = ilimitado explícito (la publicación exige los cuatro).</summary>
+    internal const string LimitsCheck =
+        "(max_companies IS NULL OR max_companies >= 0) AND (max_users IS NULL OR max_users >= 0) "
+        + "AND (max_branches IS NULL OR max_branches >= 0) AND (max_warehouses IS NULL OR max_warehouses >= 0)";
+
     public void Configure(EntityTypeBuilder<TenantEntitlementProjection> builder)
     {
         builder.ToTable(
@@ -28,6 +33,7 @@ public sealed class TenantEntitlementProjectionConfiguration
                     "ck_tenant_entitlement_projections_status",
                     "commercial_status IN ('Active', 'Restricted', 'Suspended')"
                 );
+                t.HasCheckConstraint("ck_tenant_entitlement_projections_limits", LimitsCheck);
             }
         );
         builder.HasKey(x => x.TenantId).HasName("pk_tenant_entitlement_projections");
@@ -55,6 +61,11 @@ public sealed class TenantEntitlementProjectionConfiguration
             .HasColumnName("historical_capabilities")
             .HasColumnType("text[]")
             .IsRequired();
+        builder.Property(x => x.MaxCompanies).HasColumnName("max_companies");
+        builder.Property(x => x.MaxUsers).HasColumnName("max_users");
+        builder.Property(x => x.MaxBranches).HasColumnName("max_branches");
+        builder.Property(x => x.MaxWarehouses).HasColumnName("max_warehouses");
+        builder.Ignore(x => x.Limits);
         builder.Property(x => x.IssuedAtUtc).HasColumnName("issued_at_utc").IsRequired();
         builder.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc").IsRequired();
         builder.Property(x => x.ReceivedAtUtc).HasColumnName("received_at_utc").IsRequired();
@@ -86,10 +97,16 @@ public sealed class TenantEntitlementProjectionChangeConfiguration
         builder.ToTable(
             "tenant_entitlement_projection_changes",
             t =>
+            {
                 t.HasCheckConstraint(
                     "ck_tenant_entitlement_projection_changes_status",
                     "commercial_status IN ('Active', 'Restricted', 'Suspended')"
-                )
+                );
+                t.HasCheckConstraint(
+                    "ck_tenant_entitlement_projection_changes_limits",
+                    TenantEntitlementProjectionConfiguration.LimitsCheck
+                );
+            }
         );
         builder.HasKey(x => x.Id).HasName("pk_tenant_entitlement_projection_changes");
         builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
@@ -103,6 +120,10 @@ public sealed class TenantEntitlementProjectionChangeConfiguration
             .HasMaxLength(16)
             .IsRequired();
         builder.Property(x => x.Capabilities).HasColumnName("capabilities").HasColumnType("text[]").IsRequired();
+        builder.Property(x => x.MaxCompanies).HasColumnName("max_companies");
+        builder.Property(x => x.MaxUsers).HasColumnName("max_users");
+        builder.Property(x => x.MaxBranches).HasColumnName("max_branches");
+        builder.Property(x => x.MaxWarehouses).HasColumnName("max_warehouses");
         builder.Property(x => x.PreviousEntitlementHash).HasColumnName("previous_entitlement_hash").HasMaxLength(80);
         builder.Property(x => x.EntitlementHash).HasColumnName("entitlement_hash").HasMaxLength(80).IsRequired();
         builder.Property(x => x.ContentHash).HasColumnName("content_hash").HasMaxLength(80).IsRequired();

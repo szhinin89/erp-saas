@@ -132,7 +132,21 @@ public sealed class PublishTenantEntitlementsHandler
     )
     {
         const string operation = IntegrationOperations.EntitlementsPublish;
-        var current = outcome.Current;
+        if (outcome.Kind == EntitlementPublishOutcomeKind.LimitBelowUsage)
+        {
+            // F4-A (D12): reducir por debajo del consumo exige regularizar antes; no se aplicó nada.
+            var reasons = (outcome.Violations ?? [])
+                .Select(v => $"{EntitlementRejectReasons.LimitBelowUsage}:{CommercialLimits.Name(v.Resource)}")
+                .ToList();
+            _audit.Rejected(operation, candidate.TenantId, null, string.Join(";", reasons));
+            return Result<TenantEntitlementsPublishResultDto>.Failure(
+                string.Join("; ", reasons),
+                ApiResponseCodes.Entitlements.Invalid
+            );
+        }
+
+        var current = outcome.Current
+            ?? throw new InvalidOperationException("El almacén no devolvió la proyección vigente.");
         switch (outcome.Kind)
         {
             case EntitlementPublishOutcomeKind.Stale:
@@ -254,6 +268,7 @@ internal static class TenantEntitlementStatusMapper
             projection is null ? null : TenantEntitlementProjectionFactory.StatusName(projection.CommercialStatus),
             projection?.Capabilities ?? [],
             projection?.HistoricalCapabilities ?? [],
+            projection is null ? null : TenantEntitlementLimitsDto.From(projection.Limits),
             projection?.IssuedAtUtc,
             projection?.ExpiresAtUtc,
             projection is null ? null : projection.ExpiresAtUtc + mode.Contingency,

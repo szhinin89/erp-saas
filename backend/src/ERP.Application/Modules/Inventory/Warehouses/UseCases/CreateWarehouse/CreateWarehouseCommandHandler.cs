@@ -1,4 +1,6 @@
 using ERP.Application.Common;
+using ERP.Application.Modules.Integration.Entitlements;
+using ERP.Domain.CommercialEntitlements;
 using ERP.Application.Modules.Inventory.Warehouses.DTOs;
 using ERP.Application.Modules.Inventory.Warehouses.UseCases.GetWarehouses;
 using ERP.Domain.Audit.Entities;
@@ -19,6 +21,8 @@ public sealed class CreateWarehouseCommandHandler
     private readonly ICurrentTenant _currentTenant;
     private readonly ICurrentCompany _company;
     private readonly ICurrentUser _user;
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly ICommercialLimitGuard _limits;
 
     public CreateWarehouseCommandHandler(
         IWarehouseRepository repo,
@@ -26,7 +30,9 @@ public sealed class CreateWarehouseCommandHandler
         IUserActivityRepository activity,
         ICurrentTenant currentTenant,
         ICurrentCompany company,
-        ICurrentUser user
+        ICurrentUser user,
+        IUnitOfWork unitOfWork,
+        ICommercialLimitGuard limits
     )
     {
         _repo = repo;
@@ -35,6 +41,8 @@ public sealed class CreateWarehouseCommandHandler
         _currentTenant = currentTenant;
         _company = company;
         _user = user;
+        _unitOfWork = unitOfWork;
+        _limits = limits;
     }
 
     public async Task<Result<WarehouseListItemDto>> Handle(
@@ -55,6 +63,24 @@ public sealed class CreateWarehouseCommandHandler
             return Result<WarehouseListItemDto>.ValidationFailure(
                 "La sucursal no existe o no pertenece a esta empresa."
             );
+
+        // ZH-PLATFORM-F4-A: toda bodega nueva nace activa y consume cupo.
+        return await _limits.IncreaseAsync(
+            _unitOfWork,
+            tenantId,
+            CommercialResource.Warehouses,
+            ct => CreateAsync(command, ct),
+            cancellationToken
+        );
+    }
+
+    private async Task<Result<WarehouseListItemDto>> CreateAsync(
+        CreateWarehouseCommand command,
+        CancellationToken cancellationToken
+    )
+    {
+        var tenantId = _currentTenant.TenantId;
+        var companyId = _company.CompanyId;
 
         var code = $"WH-{Guid.NewGuid():N}"[..Warehouse.CodeMaxLen];
 

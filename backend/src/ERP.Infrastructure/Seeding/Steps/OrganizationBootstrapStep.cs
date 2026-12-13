@@ -1,4 +1,6 @@
 using ERP.Application.Common.Interfaces;
+using ERP.Application.Modules.Integration.Entitlements;
+using ERP.Domain.CommercialEntitlements;
 using ERP.Domain.Branches.Entities;
 using ERP.Domain.Modules.Company.Entities;
 using ERP.Domain.Modules.Inventory.Entities;
@@ -13,6 +15,9 @@ namespace ERP.Infrastructure.Seeding.Steps;
 /// Establecimiento y Punto de Emisión (código 001). Debe ejecutarse antes que
 /// <see cref="ElectronicDocumentsBootstrapStep"/>, que consulta el punto de emisión creado aquí.
 /// Todos los pasos son idempotentes (verifican existencia antes de insertar).
+/// ZH-PLATFORM-F4-A: la sucursal y la bodega principales consumen cupo comercial SOLO cuando se crean de
+/// verdad (una existente no vuelve a contarse); el control usa la transacción del aprovisionamiento, de
+/// modo que sin cupo se revierte la empresa completa.
 /// </summary>
 public sealed partial class OrganizationBootstrapStep : ICompanyBootstrapStep
 {
@@ -34,11 +39,17 @@ public sealed partial class OrganizationBootstrapStep : ICompanyBootstrapStep
 
     private readonly ErpDbContext _db;
     private readonly ILogger<OrganizationBootstrapStep> _logger;
+    private readonly ICommercialLimitGuard _limits;
 
-    public OrganizationBootstrapStep(ErpDbContext db, ILogger<OrganizationBootstrapStep> logger)
+    public OrganizationBootstrapStep(
+        ErpDbContext db,
+        ILogger<OrganizationBootstrapStep> logger,
+        ICommercialLimitGuard limits
+    )
     {
         _db = db;
         _logger = logger;
+        _limits = limits;
     }
 
     public async Task ExecuteAsync(
@@ -87,6 +98,8 @@ public sealed partial class OrganizationBootstrapStep : ICompanyBootstrapStep
             LogBranchSkipped(branchCode, companyId);
             return existing.Value;
         }
+
+        await _limits.EnsureCanIncreaseAsync(tenantId, CommercialResource.Branches, cancellationToken);
 
         var branch = Branch.CreateSystemSeeded(
             tenantId: tenantId,
@@ -143,6 +156,8 @@ public sealed partial class OrganizationBootstrapStep : ICompanyBootstrapStep
             LogWarehouseSkipped(warehouseCode, companyId);
             return;
         }
+
+        await _limits.EnsureCanIncreaseAsync(tenantId, CommercialResource.Warehouses, cancellationToken);
 
         var warehouse = Warehouse.CreateSystemSeeded(
             tenantId: tenantId,

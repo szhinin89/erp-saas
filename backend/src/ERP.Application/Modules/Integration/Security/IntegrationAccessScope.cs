@@ -41,6 +41,12 @@ public sealed class IntegrationAccessScope
     /// <summary>Alta de tenants: solo un cliente con comodín de tenants.</summary>
     public bool CanCreateTenants => _allTenants;
 
+    /// <summary>
+    /// ZH-PLATFORM-F4-B — aprovisionamiento integral (tenant nuevo y su primera empresa): exige comodín de
+    /// tenants y de empresas, como crear un tenant y crear empresas en él.
+    /// </summary>
+    public bool CanProvisionTenants => _allTenants && _allCompanies;
+
     public bool CanAccessTenant(Guid tenantId) =>
         !_deniedTenantIds.Contains(tenantId) && (_allTenants || _tenantIds.Contains(tenantId));
 

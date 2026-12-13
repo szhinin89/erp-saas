@@ -179,11 +179,18 @@ todos sus requisitos obligatorios; el cierre funcional no acredita su cumplimien
 - ZH-PLATFORM-F2 — Seguridad de la integración (**PUBLICADO** en `main` `3ea9c7945`, auditado; CI #1308 con una
   única falla de la matriz de códigos de error, corregida en la entrega F3; [STATUS](../../STATUS.md)). Sin
   actuación abierta propia.
-- ZH-PLATFORM-F3 — Cumplimiento comercial por tenant (**IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI**; autorizado
-  por el propietario el 2026-12-12 con las decisiones A–E; sin commit; [STATUS](../../STATUS.md)): modalidad
-  Standalone/ManagedSaaS, proyección local publicada por Platform, cumplimiento backend/UI, RBAC y caché;
-  reglas en [Seguridad](../architecture/security.md#cumplimiento-comercial-por-tenant-zh-platform-f3) y
-  [ADR-055](../decisions/ADR-055-commercial-entitlements-local-enforcement.md). Pendiente: auditoría
-  independiente, commit autorizado y CI (incluye la corrección de CI #1308). No implementa límites ni
-  aprovisionamiento (F4) ni facturación/cobros SaaS (F5); F4–F6 sin autorización.
+- ZH-PLATFORM-F3 — Cumplimiento comercial por tenant (**PUBLICADO** en `main` `b80963745`, `37aabf580`,
+  `6d097f57b`; CI #1311 SUCCESS; [STATUS](../../STATUS.md)). Sin actuación abierta propia.
+- ZH-PLATFORM-F4-A — Límites comerciales cuantitativos (**IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI**;
+  autorizado por el propietario el 2026-12-12; sin commit; [STATUS](../../STATUS.md)): límites en la proyección
+  F3, control único bajo bloqueo por tenant, consulta `GET …/usage` y First Run en ManagedSaaS sin bypass;
+  reglas en [Seguridad](../architecture/security.md#límites-comerciales-por-tenant-zh-platform-f4-a) y
+  [ADR-056](../decisions/ADR-056-commercial-quantitative-limits.md). Pendiente: auditoría independiente, commit
+  autorizado y CI.
+- ZH-PLATFORM-F4-B — Aprovisionamiento automatizado (**IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI**; autorizado
+  por el propietario el 2026-12-12; sin commit; [STATUS](../../STATUS.md)): orquestador persistente por etapas,
+  invitación segura, activación verificada y auditoría persistente; reglas en
+  [Seguridad](../architecture/security.md#aprovisionamiento-automatizado-zh-platform-f4-b) y
+  [ADR-057](../decisions/ADR-057-automated-tenant-provisioning.md). F4 completo pendiente de auditoría independiente,
+  commit autorizado y CI. No implementa planes, precios, suscripciones ni facturación SaaS (F5); F5–F6 sin autorización.
 - Otras ampliaciones futuras: [ROADMAP](../ROADMAP.md#ampliaciones-trasladadas-desde-la-cola-v1).

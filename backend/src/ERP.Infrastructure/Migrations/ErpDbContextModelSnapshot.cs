@@ -1037,6 +1037,22 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("issued_at_utc");
 
+                    b.Property<int?>("MaxBranches")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_branches");
+
+                    b.Property<int?>("MaxCompanies")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_companies");
+
+                    b.Property<int?>("MaxUsers")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_users");
+
+                    b.Property<int?>("MaxWarehouses")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_warehouses");
+
                     b.Property<Guid>("PublishedByActorId")
                         .HasColumnType("uuid")
                         .HasColumnName("published_by_actor_id");
@@ -1060,6 +1076,8 @@ namespace ERP.Infrastructure.Migrations
 
                     b.ToTable("tenant_entitlement_projections", null, t =>
                         {
+                            t.HasCheckConstraint("ck_tenant_entitlement_projections_limits", "(max_companies IS NULL OR max_companies >= 0) AND (max_users IS NULL OR max_users >= 0) AND (max_branches IS NULL OR max_branches >= 0) AND (max_warehouses IS NULL OR max_warehouses >= 0)");
+
                             t.HasCheckConstraint("ck_tenant_entitlement_projections_status", "commercial_status IN ('Active', 'Restricted', 'Suspended')");
 
                             t.HasCheckConstraint("ck_tenant_entitlement_projections_validity", "expires_at_utc > issued_at_utc");
@@ -1110,6 +1128,22 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("issued_at_utc");
 
+                    b.Property<int?>("MaxBranches")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_branches");
+
+                    b.Property<int?>("MaxCompanies")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_companies");
+
+                    b.Property<int?>("MaxUsers")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_users");
+
+                    b.Property<int?>("MaxWarehouses")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_warehouses");
+
                     b.Property<string>("PreviousEntitlementHash")
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)")
@@ -1150,6 +1184,8 @@ namespace ERP.Infrastructure.Migrations
 
                     b.ToTable("tenant_entitlement_projection_changes", null, t =>
                         {
+                            t.HasCheckConstraint("ck_tenant_entitlement_projection_changes_limits", "(max_companies IS NULL OR max_companies >= 0) AND (max_users IS NULL OR max_users >= 0) AND (max_branches IS NULL OR max_branches >= 0) AND (max_warehouses IS NULL OR max_warehouses >= 0)");
+
                             t.HasCheckConstraint("ck_tenant_entitlement_projection_changes_status", "commercial_status IN ('Active', 'Restricted', 'Suspended')");
                         });
                 });
@@ -21584,6 +21620,249 @@ namespace ERP.Infrastructure.Migrations
                     b.ToTable("ui_nav_items", (string)null);
                 });
 
+            modelBuilder.Entity("ERP.Domain.Provisioning.TenantProvisioning", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("ActivatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("activated_at_utc");
+
+                    b.Property<Guid?>("AdministratorUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("administrator_user_id");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempt_count");
+
+                    b.Property<string>("ClientId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("client_id");
+
+                    b.Property<Guid?>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("CorrelationId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("correlation_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("CreatedByActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_actor_id");
+
+                    b.Property<DateTime?>("CredentialsEstablishedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("credentials_established_at_utc");
+
+                    b.Property<Guid>("IdempotencyKey")
+                        .HasColumnType("uuid")
+                        .HasColumnName("idempotency_key");
+
+                    b.Property<DateTime?>("LastFailureAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_failure_at_utc");
+
+                    b.Property<string>("LastFailureCode")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("last_failure_code");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("request_hash");
+
+                    b.Property<string>("Stage")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("stage");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tenant_provisionings");
+
+                    b.HasIndex("TenantId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_tenant_provisionings_tenant")
+                        .HasFilter("tenant_id IS NOT NULL");
+
+                    b.HasIndex("ClientId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_tenant_provisionings_client_key");
+
+                    b.ToTable("tenant_provisionings", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_tenant_provisionings_attempts", "attempt_count >= 1");
+
+                            t.HasCheckConstraint("ck_tenant_provisionings_stage", "stage IN ('Registered', 'TenantCreated', 'EntitlementsPublished', 'AdministratorReady', 'InvitationIssued', 'CredentialsEstablished', 'Activated')");
+                        });
+                });
+
+            modelBuilder.Entity("ERP.Domain.Provisioning.TenantProvisioningEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<string>("ActorKind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("actor_kind");
+
+                    b.Property<string>("ClientId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("client_id");
+
+                    b.Property<Guid?>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("CorrelationId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("correlation_id");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("event_type");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at_utc");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("outcome");
+
+                    b.Property<Guid>("ProvisioningId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("provisioning_id");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("Stage")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("stage");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tenant_provisioning_events");
+
+                    b.HasIndex("ProvisioningId", "OccurredAtUtc")
+                        .HasDatabaseName("ix_tenant_provisioning_events_provisioning");
+
+                    b.ToTable("tenant_provisioning_events", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_tenant_provisioning_events_actor", "actor_kind IN ('integration', 'user')");
+
+                            t.HasCheckConstraint("ck_tenant_provisioning_events_outcome", "outcome IN ('success', 'failure')");
+
+                            t.HasCheckConstraint("ck_tenant_provisioning_events_stage", "stage IN ('Registered', 'TenantCreated', 'EntitlementsPublished', 'AdministratorReady', 'InvitationIssued', 'CredentialsEstablished', 'Activated')");
+                        });
+                });
+
+            modelBuilder.Entity("ERP.Domain.Provisioning.TenantProvisioningInvitation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("ConsumedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consumed_at_utc");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at_utc");
+
+                    b.Property<Guid>("IssuedByActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("issued_by_actor_id");
+
+                    b.Property<string>("IssuedByClientId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("issued_by_client_id");
+
+                    b.Property<Guid>("ProvisioningId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("provisioning_id");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at_utc");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("token_hash");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tenant_provisioning_invitations");
+
+                    b.HasIndex("ProvisioningId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_tenant_provisioning_invitations_live")
+                        .HasFilter("consumed_at_utc IS NULL AND revoked_at_utc IS NULL");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ux_tenant_provisioning_invitations_token_hash");
+
+                    b.ToTable("tenant_provisioning_invitations", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_tenant_provisioning_invitations_validity", "expires_at_utc > created_at_utc");
+                        });
+                });
+
             modelBuilder.Entity("ERP.Domain.Setup.SystemSetupState", b =>
                 {
                     b.Property<int>("Id")
@@ -24604,6 +24883,35 @@ namespace ERP.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("ParentItemId")
                         .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("ERP.Domain.Provisioning.TenantProvisioning", b =>
+                {
+                    b.HasOne("ERP.Domain.Tenants.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_tenant_provisionings_tenant");
+                });
+
+            modelBuilder.Entity("ERP.Domain.Provisioning.TenantProvisioningEvent", b =>
+                {
+                    b.HasOne("ERP.Domain.Provisioning.TenantProvisioning", null)
+                        .WithMany()
+                        .HasForeignKey("ProvisioningId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tenant_provisioning_events_provisioning");
+                });
+
+            modelBuilder.Entity("ERP.Domain.Provisioning.TenantProvisioningInvitation", b =>
+                {
+                    b.HasOne("ERP.Domain.Provisioning.TenantProvisioning", null)
+                        .WithMany()
+                        .HasForeignKey("ProvisioningId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tenant_provisioning_invitations_provisioning");
                 });
 
             modelBuilder.Entity("ERP.Domain.Modules.Accounting.Entities.JournalEntry", b =>

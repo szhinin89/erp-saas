@@ -278,6 +278,15 @@ public static class DependencyInjection
             ERP.Infrastructure.CommercialEntitlements.TenantEntitlementProjectionStore
         >();
         services.AddScoped<
+            ERP.Application.Modules.Integration.Entitlements.ICommercialUsageStore,
+            ERP.Infrastructure.CommercialEntitlements.CommercialUsageStore
+        >();
+        // ZH-PLATFORM-F4-B — aprovisionamiento automatizado (solicitudes, invitaciones y auditoría).
+        services.AddScoped<
+            ERP.Application.Modules.Integration.Provisioning.ITenantProvisioningStore,
+            ERP.Infrastructure.Provisioning.TenantProvisioningStore
+        >();
+        services.AddScoped<
             ERP.Application.Modules.Integration.IExternalEntitlementService,
             ERP.Infrastructure.CommercialEntitlements.LocalProjectionEntitlementService
         >();

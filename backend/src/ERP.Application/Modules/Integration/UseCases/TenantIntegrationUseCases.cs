@@ -166,10 +166,16 @@ public sealed class GetIntegrationTenantStatusHandler
     }
 }
 
+/// <summary>
+/// Activa un tenant. ZH-PLATFORM-F4-B: un tenant con un aprovisionamiento automatizado sin activar no se
+/// activa por esta vía (409 <c>PROVISIONING_STAGE_CONFLICT</c>): solo la activación del aprovisionamiento,
+/// tras sus comprobaciones, habilita el acceso operativo.
+/// </summary>
 public sealed class ActivateIntegrationTenantHandler
     : IRequestHandler<ActivateIntegrationTenantCommand, Result<IntegrationTenantStatusDto>>
 {
     private readonly ITenantRepository _tenants;
+    private readonly ERP.Application.Modules.Integration.Provisioning.ITenantProvisioningStore _provisionings;
     private readonly IIntegrationCallerContext _caller;
     private readonly IntegrationTenantAccess _access;
     private readonly IntegrationOperationAudit _audit;
@@ -177,10 +183,12 @@ public sealed class ActivateIntegrationTenantHandler
     public ActivateIntegrationTenantHandler(
         ITenantRepository tenants,
         IIntegrationCallerContext caller,
-        ILoggerFactory loggerFactory
+        ILoggerFactory loggerFactory,
+        ERP.Application.Modules.Integration.Provisioning.ITenantProvisioningStore provisionings
     )
     {
         _tenants = tenants;
+        _provisionings = provisionings;
         _caller = caller;
         _audit = new IntegrationOperationAudit(loggerFactory, caller);
         _access = new IntegrationTenantAccess(tenants, caller, _audit);
@@ -195,6 +203,15 @@ public sealed class ActivateIntegrationTenantHandler
         var tenant = await _access.FindAsync(operation, command.Id, cancellationToken);
         if (tenant is null)
             return Result<IntegrationTenantStatusDto>.NotFound(IntegrationTenantMessages.NotFound);
+
+        if (await _provisionings.HasPendingForTenantAsync(tenant.Id, cancellationToken))
+        {
+            _audit.Rejected(operation, tenant.Id, null, ERP.Application.Modules.Integration.Provisioning.TenantProvisioningReasons.ProvisioningIncomplete);
+            return Result<IntegrationTenantStatusDto>.Failure(
+                ERP.Application.Modules.Integration.Provisioning.TenantProvisioningReasons.ProvisioningIncomplete,
+                ApiResponseCodes.Provisioning.StageConflict
+            );
+        }
 
         tenant.Activate(_caller.ActorId);
         await _tenants.SaveChangesAsync(cancellationToken);

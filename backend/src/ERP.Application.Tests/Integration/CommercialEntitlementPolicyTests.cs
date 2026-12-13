@@ -65,6 +65,7 @@ public sealed class CommercialEntitlementPolicyTests
             status,
             capabilities,
             historical ?? capabilities,
+            new CommercialLimits(null, null, null, null),
             Now.AddHours(-1),
             expiresAt ?? Now.AddHours(47),
             Now,
@@ -146,7 +147,14 @@ public sealed class CommercialEntitlementPolicyTests
             status,
             capabilities ?? [ErpCapabilities.ProductsCatalog, ErpCapabilities.CustomersManagement, ErpCapabilities.SalesInvoicing],
             issued ?? Now,
-            expires ?? Now.AddHours(48)
+            expires ?? Now.AddHours(48),
+            // ZH-PLATFORM-F4-A: los cuatro límites son obligatorios (ilimitados explícitos).
+            new TenantEntitlementLimitsDto(
+                CommercialLimitValue.Unlimited,
+                CommercialLimitValue.Unlimited,
+                CommercialLimitValue.Unlimited,
+                CommercialLimitValue.Unlimited
+            )
         );
 
     [Fact]

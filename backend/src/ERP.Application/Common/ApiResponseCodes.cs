@@ -76,6 +76,34 @@ public static class ApiResponseCodes
     }
 
     /// <summary>
+    /// ZH-PLATFORM-F4-B — aprovisionamiento automatizado de clientes ManagedSaaS e invitación del
+    /// administrador inicial.
+    /// </summary>
+    public static class Provisioning
+    {
+        /// <summary>Instalación Standalone: no admite aprovisionamiento automatizado.</summary>
+        public const string NotApplicable = "PROVISIONING_NOT_APPLICABLE";
+
+        /// <summary>Solicitud inválida (motivo cerrado en <c>data.errors</c>).</summary>
+        public const string Invalid = "PROVISIONING_INVALID";
+
+        /// <summary>Misma clave idempotente con un contenido distinto.</summary>
+        public const string IdempotencyConflict = "PROVISIONING_IDEMPOTENCY_CONFLICT";
+
+        /// <summary>Recurso solicitado ya existente (slug, identidad del administrador): nunca se adopta.</summary>
+        public const string ResourceConflict = "PROVISIONING_RESOURCE_CONFLICT";
+
+        /// <summary>Operación no admitida en la etapa confirmada (incompleta o ya superada).</summary>
+        public const string StageConflict = "PROVISIONING_STAGE_CONFLICT";
+
+        /// <summary>La activación no superó sus comprobaciones (motivo cerrado en <c>data.errors</c>).</summary>
+        public const string ActivationRejected = "PROVISIONING_ACTIVATION_REJECTED";
+
+        /// <summary>Invitación inexistente, vencida, revocada o ya utilizada (respuesta uniforme).</summary>
+        public const string InvitationInvalid = "PROVISIONING_INVITATION_INVALID";
+    }
+
+    /// <summary>
     /// ZH-PLATFORM-F3 — publicación de la proyección de derechos comerciales (Platform → ERP).
     /// </summary>
     public static class Entitlements
@@ -104,6 +132,15 @@ public static class ApiResponseCodes
 
         /// <summary>Capacidad limitada (retirada, restricción o suspensión): solo consulta, continuidad y correcciones.</summary>
         public const string AccessRestricted = "COMMERCIAL_ACCESS_RESTRICTED";
+
+        /// <summary>ZH-PLATFORM-F4-A — sin cupo disponible del recurso (empresas, usuarios, sucursales o bodegas).</summary>
+        public const string LimitExceeded = ERP.Domain.CommercialEntitlements.CommercialLimitExceededException.LimitExceededCode;
+
+        /// <summary>
+        /// ZH-PLATFORM-F4-A — sin derechos comerciales que autoricen incrementar el consumo (proyección
+        /// ausente, restringida, suspendida o vencida).
+        /// </summary>
+        public const string LimitUnavailable = ERP.Domain.CommercialEntitlements.CommercialLimitExceededException.UnavailableCode;
     }
 
     /// <summary>

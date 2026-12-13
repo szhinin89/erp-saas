@@ -57,4 +57,9 @@ public static class IntegrationOperations
     public const string CompaniesSuspend = "companies.suspend";
     public const string EntitlementsPublish = "entitlements.publish";
     public const string EntitlementsRead = "entitlements.read";
+    public const string UsageRead = "usage.read";
+    public const string ProvisioningCreate = "provisioning.create";
+    public const string ProvisioningRead = "provisioning.read";
+    public const string ProvisioningInvite = "provisioning.invite";
+    public const string ProvisioningActivate = "provisioning.activate";
 }

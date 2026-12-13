@@ -114,6 +114,7 @@ Platform establece el techo comercial del tenant. ERP mantiene su RBAC, roles, p
 - Preservar aislamiento, precondiciones operativas y tributarias. El aprovisionamiento exitoso no equivale a habilitación automática de facturación electrónica ni a autorización de producción.
 - Conservar el flujo manual existente para instalaciones independientes. En modalidad SaaS ninguna vía manual debe eludir el control comercial.
 - F4 concretará contratos, identidad del actor, invitaciones, correlaciones, transacciones, estados de preparación, recuperación y activación.
+- **F4-B (2026-12-12, IMPLEMENTADO, pendiente de auditoría y CI):** [ADR-057](../decisions/ADR-057-automated-tenant-provisioning.md) y [Seguridad § Aprovisionamiento automatizado](../architecture/security.md#aprovisionamiento-automatizado-zh-platform-f4-b).
 
 ### F0-D08 — Facturación y cobros integrados
 

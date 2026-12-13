@@ -34,6 +34,21 @@ public static class SwaggerExtensions
             options.MapType<ERP.Application.Common.ExactDecimal>(() =>
                 new OpenApiSchema { Type = "string", Format = "decimal" }
             );
+            // ZH-PLATFORM-F4-A — límite comercial: entero no negativo o "unlimited" (ilimitado explícito).
+            options.MapType<ERP.Application.Modules.Integration.Entitlements.CommercialLimitValue>(() =>
+                new OpenApiSchema
+                {
+                    OneOf =
+                    [
+                        new OpenApiSchema { Type = "integer", Format = "int32", Minimum = 0 },
+                        new OpenApiSchema
+                        {
+                            Type = "string",
+                            Enum = [new Microsoft.OpenApi.Any.OpenApiString("unlimited")],
+                        },
+                    ],
+                }
+            );
 
             options.SwaggerDoc(
                 "v1",

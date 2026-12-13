@@ -45,7 +45,7 @@ public sealed class IntegrationSecurityHttpTests : IClassFixture<IntegrationSecu
             creatorRole = role,
         };
 
-    /// <summary>Las once operaciones (F2 + derechos comerciales F3): método, ruta, scope exigido y cuerpo.</summary>
+    /// <summary>Las operaciones (F2, derechos comerciales F3, consumo F4-A y aprovisionamiento F4-B): método, ruta, scope exigido y cuerpo.</summary>
     private IEnumerable<(HttpMethod Method, string Path, string Scope, object? Body)> Operations()
     {
         yield return (HttpMethod.Get, $"{Base}/catalog", IntegrationScopes.CatalogRead, null);
@@ -61,8 +61,16 @@ public sealed class IntegrationSecurityHttpTests : IClassFixture<IntegrationSecu
         yield return (HttpMethod.Put, $"{Base}/tenants/{_f.TenantA}/entitlements", IntegrationScopes.EntitlementsWrite,
             new { version = 1, catalogContractVersion = "1.0", catalogFingerprint = "sha256:" + new string('a', 64),
                 commercialStatus = "active", capabilities = Array.Empty<string>(),
-                issuedAtUtc = DateTime.UtcNow, expiresAtUtc = DateTime.UtcNow.AddHours(48) });
+                issuedAtUtc = DateTime.UtcNow, expiresAtUtc = DateTime.UtcNow.AddHours(48),
+                limits = new { companies = "unlimited", users = "unlimited", branches = "unlimited", warehouses = "unlimited" } });
         yield return (HttpMethod.Get, $"{Base}/tenants/{_f.TenantA}/entitlements", IntegrationScopes.EntitlementsRead, null);
+        yield return (HttpMethod.Get, $"{Base}/tenants/{_f.TenantA}/usage", IntegrationScopes.UsageRead, null);
+        // ZH-PLATFORM-F4-B — aprovisionamiento automatizado.
+        var provisioningId = Guid.NewGuid();
+        yield return (HttpMethod.Post, $"{Base}/provisioning", IntegrationScopes.ProvisioningCreate, new { idempotencyKey = Guid.NewGuid() });
+        yield return (HttpMethod.Get, $"{Base}/provisioning/{provisioningId}", IntegrationScopes.ProvisioningRead, null);
+        yield return (HttpMethod.Post, $"{Base}/provisioning/{provisioningId}/invitation", IntegrationScopes.ProvisioningInvite, null);
+        yield return (HttpMethod.Post, $"{Base}/provisioning/{provisioningId}/activate", IntegrationScopes.ProvisioningActivate, null);
     }
 
     // ── Guardrail de la frontera ──────────────────────────────────────────────────────────────
@@ -93,7 +101,7 @@ public sealed class IntegrationSecurityHttpTests : IClassFixture<IntegrationSecu
             scoped.Add(scopePolicies[0]!["integration-scope:".Length..]);
         }
 
-        scoped.Should().BeEquivalentTo(IntegrationScopes.Administrative, "once operaciones, once scopes distintos");
+        scoped.Should().BeEquivalentTo(IntegrationScopes.Administrative, "una operación por scope, todos distintos");
     }
 
     // ── Emisión ───────────────────────────────────────────────────────────────────────────────

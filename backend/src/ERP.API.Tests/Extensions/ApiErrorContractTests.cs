@@ -99,6 +99,17 @@ public sealed class ApiErrorContractTests
         [ApiResponseCodes.Entitlements.NotApplicable] = 409,
         [ApiResponseCodes.Commercial.CapabilityUnavailable] = 403,
         [ApiResponseCodes.Commercial.AccessRestricted] = 403,
+        // ZH-PLATFORM-F4-A — límites comerciales cuantitativos.
+        [ApiResponseCodes.Commercial.LimitExceeded] = 409,
+        [ApiResponseCodes.Commercial.LimitUnavailable] = 403,
+        // ZH-PLATFORM-F4-B — aprovisionamiento automatizado e invitación.
+        [ApiResponseCodes.Provisioning.NotApplicable] = 409,
+        [ApiResponseCodes.Provisioning.Invalid] = 422,
+        [ApiResponseCodes.Provisioning.IdempotencyConflict] = 409,
+        [ApiResponseCodes.Provisioning.ResourceConflict] = 409,
+        [ApiResponseCodes.Provisioning.StageConflict] = 409,
+        [ApiResponseCodes.Provisioning.ActivationRejected] = 409,
+        [ApiResponseCodes.Provisioning.InvitationInvalid] = 400,
         [ApiResponseCodes.Access.PermissionsInvalidationIncomplete] = 503,
         [ApiResponseCodes.Common.SriCommunicationError] = 502,
         [ApiResponseCodes.Common.RateLimited] = 429,

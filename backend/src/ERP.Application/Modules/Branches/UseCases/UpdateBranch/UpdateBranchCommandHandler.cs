@@ -1,4 +1,6 @@
 using ERP.Application.Common;
+using ERP.Application.Modules.Integration.Entitlements;
+using ERP.Domain.CommercialEntitlements;
 using ERP.Application.Modules.Branches.DTOs;
 using ERP.Domain.Audit.Entities;
 using ERP.Domain.Audit.Interfaces;
@@ -20,6 +22,8 @@ public sealed class UpdateBranchCommandHandler
     private readonly ICurrentTenant _currentTenant;
     private readonly ICurrentCompany _company;
     private readonly ICurrentUser _user;
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly ICommercialLimitGuard _limits;
 
     public UpdateBranchCommandHandler(
         IBranchRepository repo,
@@ -28,7 +32,9 @@ public sealed class UpdateBranchCommandHandler
         IConfigurationChangeLogger changeLogger,
         ICurrentTenant tenant,
         ICurrentCompany company,
-        ICurrentUser user
+        ICurrentUser user,
+        IUnitOfWork unitOfWork,
+        ICommercialLimitGuard limits
     )
     {
         _repo = repo;
@@ -38,6 +44,8 @@ public sealed class UpdateBranchCommandHandler
         _currentTenant = tenant;
         _company = company;
         _user = user;
+        _unitOfWork = unitOfWork;
+        _limits = limits;
     }
 
     public async Task<Result<BranchListItemDto>> Handle(
@@ -71,6 +79,28 @@ public sealed class UpdateBranchCommandHandler
         );
         if (locErr is not null)
             return Result<BranchListItemDto>.Failure(locErr);
+
+        // ZH-PLATFORM-F4-A: reactivar una sucursal inactiva consume cupo; editar sin reactivar no.
+        if (!command.IsActive || entity.IsActive)
+            return await ApplyAsync(entity, command, cancellationToken);
+        return await _limits.IncreaseAsync(
+            _unitOfWork,
+            tenantId,
+            CommercialResource.Branches,
+            ct => ApplyAsync(entity, command, ct),
+            cancellationToken
+        );
+    }
+
+    private async Task<Result<BranchListItemDto>> ApplyAsync(
+        ERP.Domain.Branches.Entities.Branch entity,
+        UpdateBranchCommand command,
+        CancellationToken cancellationToken
+    )
+    {
+        var tenantId = _currentTenant.TenantId;
+        var companyId = _company.CompanyId;
+        var userId = _user.UserId;
 
         var wasMain = entity.IsMainBranch;
         if (command.IsMainBranch)

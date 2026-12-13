@@ -12256,6 +12256,10 @@ namespace ERP.Infrastructure.Migrations
                     previous_version = table.Column<long>(type: "bigint", nullable: true),
                     commercial_status = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
                     capabilities = table.Column<string[]>(type: "text[]", nullable: false),
+                    max_companies = table.Column<int>(type: "integer", nullable: true),
+                    max_users = table.Column<int>(type: "integer", nullable: true),
+                    max_branches = table.Column<int>(type: "integer", nullable: true),
+                    max_warehouses = table.Column<int>(type: "integer", nullable: true),
                     previous_entitlement_hash = table.Column<string>(type: "character varying(80)", maxLength: 80, nullable: true),
                     entitlement_hash = table.Column<string>(type: "character varying(80)", maxLength: 80, nullable: false),
                     content_hash = table.Column<string>(type: "character varying(80)", maxLength: 80, nullable: false),
@@ -12269,6 +12273,7 @@ namespace ERP.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_tenant_entitlement_projection_changes", x => x.id);
+                    table.CheckConstraint("ck_tenant_entitlement_projection_changes_limits", "(max_companies IS NULL OR max_companies >= 0) AND (max_users IS NULL OR max_users >= 0) AND (max_branches IS NULL OR max_branches >= 0) AND (max_warehouses IS NULL OR max_warehouses >= 0)");
                     table.CheckConstraint("ck_tenant_entitlement_projection_changes_status", "commercial_status IN ('Active', 'Restricted', 'Suspended')");
                     table.ForeignKey(
                         name: "fk_tenant_entitlement_projection_changes_tenant",
@@ -12289,6 +12294,10 @@ namespace ERP.Infrastructure.Migrations
                     commercial_status = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
                     capabilities = table.Column<string[]>(type: "text[]", nullable: false),
                     historical_capabilities = table.Column<string[]>(type: "text[]", nullable: false),
+                    max_companies = table.Column<int>(type: "integer", nullable: true),
+                    max_users = table.Column<int>(type: "integer", nullable: true),
+                    max_branches = table.Column<int>(type: "integer", nullable: true),
+                    max_warehouses = table.Column<int>(type: "integer", nullable: true),
                     issued_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     expires_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     received_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
@@ -12301,6 +12310,7 @@ namespace ERP.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_tenant_entitlement_projections", x => x.tenant_id);
+                    table.CheckConstraint("ck_tenant_entitlement_projections_limits", "(max_companies IS NULL OR max_companies >= 0) AND (max_users IS NULL OR max_users >= 0) AND (max_branches IS NULL OR max_branches >= 0) AND (max_warehouses IS NULL OR max_warehouses >= 0)");
                     table.CheckConstraint("ck_tenant_entitlement_projections_status", "commercial_status IN ('Active', 'Restricted', 'Suspended')");
                     table.CheckConstraint("ck_tenant_entitlement_projections_validity", "expires_at_utc > issued_at_utc");
                     table.CheckConstraint("ck_tenant_entitlement_projections_version", "version > 0");
@@ -12317,6 +12327,132 @@ namespace ERP.Infrastructure.Migrations
                 table: "tenant_entitlement_projection_changes",
                 columns: new[] { "tenant_id", "version" },
                 unique: true);
+
+            // ZH-PLATFORM-F4-B — aprovisionamiento automatizado (solicitudes, invitaciones y auditoría).
+            migrationBuilder.CreateTable(
+                name: "tenant_provisionings",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    client_id = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
+                    idempotency_key = table.Column<Guid>(type: "uuid", nullable: false),
+                    request_hash = table.Column<string>(type: "character varying(80)", maxLength: 80, nullable: false),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    company_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    administrator_user_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    stage = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
+                    attempt_count = table.Column<int>(type: "integer", nullable: false),
+                    last_failure_code = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    last_failure_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    credentials_established_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    activated_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    created_by_actor_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    correlation_id = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
+                    created_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    updated_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_tenant_provisionings", x => x.id);
+                    table.CheckConstraint("ck_tenant_provisionings_attempts", "attempt_count >= 1");
+                    table.CheckConstraint("ck_tenant_provisionings_stage", "stage IN ('Registered', 'TenantCreated', 'EntitlementsPublished', 'AdministratorReady', 'InvitationIssued', 'CredentialsEstablished', 'Activated')");
+                    table.ForeignKey(
+                        name: "fk_tenant_provisionings_tenant",
+                        column: x => x.tenant_id,
+                        principalTable: "tenants",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "tenant_provisioning_events",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    provisioning_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    event_type = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    stage = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
+                    outcome = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
+                    reason = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    actor_kind = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
+                    actor_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    client_id = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    company_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    correlation_id = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
+                    occurred_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_tenant_provisioning_events", x => x.id);
+                    table.CheckConstraint("ck_tenant_provisioning_events_actor", "actor_kind IN ('integration', 'user')");
+                    table.CheckConstraint("ck_tenant_provisioning_events_outcome", "outcome IN ('success', 'failure')");
+                    table.CheckConstraint("ck_tenant_provisioning_events_stage", "stage IN ('Registered', 'TenantCreated', 'EntitlementsPublished', 'AdministratorReady', 'InvitationIssued', 'CredentialsEstablished', 'Activated')");
+                    table.ForeignKey(
+                        name: "fk_tenant_provisioning_events_provisioning",
+                        column: x => x.provisioning_id,
+                        principalTable: "tenant_provisionings",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "tenant_provisioning_invitations",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    provisioning_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    user_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    token_hash = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
+                    created_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    expires_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    consumed_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    revoked_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    issued_by_client_id = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
+                    issued_by_actor_id = table.Column<Guid>(type: "uuid", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_tenant_provisioning_invitations", x => x.id);
+                    table.CheckConstraint("ck_tenant_provisioning_invitations_validity", "expires_at_utc > created_at_utc");
+                    table.ForeignKey(
+                        name: "fk_tenant_provisioning_invitations_provisioning",
+                        column: x => x.provisioning_id,
+                        principalTable: "tenant_provisionings",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_tenant_provisioning_events_provisioning",
+                table: "tenant_provisioning_events",
+                columns: new[] { "provisioning_id", "occurred_at_utc" });
+
+            migrationBuilder.CreateIndex(
+                name: "ux_tenant_provisioning_invitations_live",
+                table: "tenant_provisioning_invitations",
+                column: "provisioning_id",
+                unique: true,
+                filter: "consumed_at_utc IS NULL AND revoked_at_utc IS NULL");
+
+            migrationBuilder.CreateIndex(
+                name: "ux_tenant_provisioning_invitations_token_hash",
+                table: "tenant_provisioning_invitations",
+                column: "token_hash",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "ux_tenant_provisionings_client_key",
+                table: "tenant_provisionings",
+                columns: new[] { "client_id", "idempotency_key" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "ux_tenant_provisionings_tenant",
+                table: "tenant_provisionings",
+                column: "tenant_id",
+                unique: true,
+                filter: "tenant_id IS NOT NULL");
 
             migrationBuilder.Sql(
                 """
@@ -12505,6 +12641,16 @@ namespace ERP.Infrastructure.Migrations
                 DROP INDEX IF EXISTS uq_mbp_identification;
                 """
             );
+
+            // ZH-PLATFORM-F4-B
+            migrationBuilder.DropTable(
+                name: "tenant_provisioning_events");
+
+            migrationBuilder.DropTable(
+                name: "tenant_provisioning_invitations");
+
+            migrationBuilder.DropTable(
+                name: "tenant_provisionings");
 
             // ZH-PLATFORM-F3
             migrationBuilder.DropTable(

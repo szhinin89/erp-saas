@@ -34,6 +34,26 @@ public static class CommercialAccessTestDoubles
         ) => ValueTask.FromResult(snapshot);
     }
 
+    /// <summary>
+    /// ZH-PLATFORM-F4-A — control de límites de un tenant no controlado (Standalone o exento): no exige
+    /// cupo ni transacción; los casos de uso conservan su comportamiento previo.
+    /// </summary>
+    public static ICommercialLimitGuard UnenforcedLimits { get; } = new UnenforcedLimitGuard();
+
+    private sealed class UnenforcedLimitGuard : ICommercialLimitGuard
+    {
+        public bool IsEnforced(Guid tenantId) => false;
+
+        public Task EnsureCanIncreaseAsync(
+            Guid tenantId,
+            ERP.Domain.CommercialEntitlements.CommercialResource resource,
+            CancellationToken cancellationToken = default
+        ) => Task.CompletedTask;
+
+        public Task EnsureCanAddUserAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+    }
+
     public sealed class FixedOperations(
         IReadOnlyList<IntegrationOperationDescriptor> operations,
         IReadOnlyList<EndpointActionDescriptor> actions

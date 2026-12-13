@@ -152,7 +152,8 @@ hasta entonces esa instancia aplica la anterior. No es una revocación instantá
 | Cerrar toda la integración | `Integration:Enabled=false` | Todo 401 |
 
 **Scopes**: uno por operación (`IntegrationScopes`): `integration.catalog.read`, `integration.tenants.{create,read,activate,suspend}`,
-`integration.companies.{create,read,activate,suspend}`. Cada acción declara la política general
+`integration.companies.{create,read,activate,suspend}` (F3 añade `integration.entitlements.{write,read}`, F4-A
+`integration.usage.read` y F4-B `integration.provisioning.{create,read,invite,activate}`). Cada acción declara la política general
 `IntegrationApi` (identidad técnica vigente, nunca suficiente por sí sola) y la de su scope
 (`integration-scope:<scope>`); leer no autoriza escribir y crear no autoriza activar ni suspender.
 Familia financiera `integration.finance.*` reservada para F5: sin scopes vigentes.
@@ -172,7 +173,8 @@ recurso leído de la base de datos, nunca con datos de la petición):
   activo, sin `GlobalUserRole` activo (AdminGlobalCore) y con membresía activa en una empresa del mismo
   tenant. Todo rechazo ocurre antes de aprovisionar (422 uniforme, sin revelar la causa) y no deja
   efectos. El aprovisionamiento (`CompanyProvisioningService`) no cambia; la invitación del
-  administrador y el alta de la primera empresa de un tenant nuevo pertenecen a F4.
+  administrador y el alta de la primera empresa de un tenant nuevo las resuelve F4-B
+  ([Aprovisionamiento automatizado](#aprovisionamiento-automatizado-zh-platform-f4-b)).
 - **Separación administrativa/financiera**: `Kind` `Administrative` solo admite scopes
   administrativos; `Financial` solo financieros (ninguno en F2), con un único tenant que debe ser
   protegido (ZH) y lista explícita de empresas (la emisora), sin comodines. En F2 una identidad
@@ -189,7 +191,7 @@ inexistente, creador o tenant inválido) y completada, configuración inválida 
 con `client_id`, actor técnico, operación, tenant, empresa, resultado/motivo cerrado, instante UTC y la
 correlación del `LogContext`. Nunca secretos, verificadores, claves ni tokens. El actor técnico se
 persiste en `Tenant.CreatedBy/UpdatedBy` y `Company.UpdatedBy` (activar/suspender); `Company.CreatedBy`
-sigue siendo el usuario creador. Sin tabla nueva: la auditoría persistente del aprovisionamiento es F4.
+sigue siendo el usuario creador. Sin tabla nueva en F2: la auditoría persistente del aprovisionamiento es `tenant_provisioning_events` (F4-B).
 Almacenamiento y consulta: [despliegue](../deployment/README.md#integración-zh-platform-zh-platform-f2).
 
 **ERP autónomo**: sin la sección `Integration` el ERP arranca y opera igual; no hay llamadas salientes
@@ -199,7 +201,7 @@ a Platform ni servicios nuevos. Pruebas: `IntegrationSecurityHttpTests` (Postgre
 
 ## Cumplimiento comercial por tenant (ZH-PLATFORM-F3)
 
-**IMPLEMENTADO, pendiente de auditoría y CI.** Decisión: [ADR-055](../decisions/ADR-055-commercial-entitlements-local-enforcement.md)
+**PUBLICADO** en `main` (`b80963745`, `37aabf580`, `6d097f57b`; CI #1311 SUCCESS). Decisión: [ADR-055](../decisions/ADR-055-commercial-entitlements-local-enforcement.md)
 (decisiones A–E del propietario). Contrato: [contracts.md](contracts.md#derechos-comerciales--apiintegrationv1tenantstenantidentitlements-zh-platform-f3);
 despliegue: [deployment](../deployment/README.md#modalidad-de-despliegue-y-derechos-comerciales-zh-platform-f3).
 
@@ -264,6 +266,101 @@ El menú guarda el estado comercial con el que se construyó y se descarta si ca
 **Pruebas:** `CommercialEntitlementsHttpTests` (PostgreSQL real propio, 12), `CommercialEntitlementPolicyTests` (12),
 `LocalProjectionEntitlementServiceTests` (4), `KernelCapabilityCatalogTests` (F3), regresiones de sesión, perfiles,
 menú, catálogo e integración.
+
+## Límites comerciales por tenant (ZH-PLATFORM-F4-A)
+
+**IMPLEMENTADO, pendiente de auditoría y CI.** Decisión: [ADR-056](../decisions/ADR-056-commercial-quantitative-limits.md).
+Contrato: [contracts.md](contracts.md#consumo-comercial--apiintegrationv1tenantstenantidusage-zh-platform-f4-a);
+despliegue: [deployment](../deployment/README.md#instalación-inicial-y-paso-a-managedsaas-zh-platform-f4-a). Solo
+ManagedSaaS y tenants no exentos; Standalone, el tenant global y los exentos (decisión D de F3) no se controlan.
+
+**Fuente única.** Los límites viajan en la proyección F3 (`limits`: `companies`, `users`, `branches`,
+`warehouses`; entero ≥ 0 o `"unlimited"`; los cuatro obligatorios, nunca se infiere ilimitado) y se
+persisten en `max_*` (`NULL` = ilimitado) de la proyección y de su historial; entran en el hash canónico y en
+el hash efectivo (un cambio de límites genera historial e invalidación).
+
+**Consumo real (por tenant):** empresas con `is_active` (la suspensión operativa no libera cupo); identidades
+distintas con al menos una membresía activa en una empresa del tenant, sin globales (rol global activo) ni
+técnicas (`ActorId` de un cliente de integración); sucursales y bodegas activas. Los recursos obligatorios
+del aprovisionamiento consumen cupo.
+
+**Control** (`ICommercialLimitGuard`, único; persistencia y bloqueo en `CommercialUsageStore`): solo crear o
+reactivar exige cupo; editar sin incrementar no. Exige transacción activa; toma el `pg_advisory_xact_lock` por
+tenant de `AcquireDefaultProvisioningLockAsync` y lee proyección y consumo de PostgreSQL bajo ese bloqueo en la
+transacción que confirma la escritura (nunca la caché). Estado sin incrementos (proyección ausente,
+`restricted`, `suspended` o vencida tras la contingencia) → 403 `COMMERCIAL_LIMIT_UNAVAILABLE`; consumo + 1 >
+límite → 409 `COMMERCIAL_LIMIT_EXCEEDED`. La excepción (`CommercialLimitExceededException`) revierte la
+transacción; `DomainRuleBehavior` la convierte en el código. La publicación toma el mismo bloqueo antes del
+`FOR UPDATE` (orden advisory → fila) y rechaza un límite inferior al consumo (422 `limit_below_usage`) sin
+aplicar nada (D12): una reducción concurrente con una creación nunca deja el consumo sobre el límite.
+
+**Puntos:** `CompanyProvisioningService` (empresa administrada y automática, incluida la auto-sanación del
+login; membresía del creador; administrador inicial), `OrganizationBootstrapStep` (sucursal y bodega
+principales solo al crearlas, sin duplicar consumo), `UpdateCompanyForAdminCoreHandler` (reactivación),
+`UpsertCompanyUserMembershipHandler` (alta y reactivación, también desde `CreateSystemUserHandler`),
+`CreateBranch`/`UpdateBranch`/`EnableBranch` y `CreateWarehouse`/`EnableWarehouse` (envoltura
+`CommercialLimitGuardExtensions.IncreaseAsync`). Validaciones operativas, RBAC, aislamiento y bootstrap sin
+cambios; un rechazo revierte el aprovisionamiento completo.
+
+**First Run en ManagedSaaS:** sin bypass ni exención implícita. El tenant que crea no tiene proyección ni puede
+estar exento de antemano: responde `COMMERCIAL_LIMIT_UNAVAILABLE` y revierte la instalación completa (el token
+sigue vigente). Instalar en Standalone y pasar después a ManagedSaaS ([deployment](../deployment/README.md#instalación-inicial-y-paso-a-managedsaas-zh-platform-f4-a)).
+
+**Pruebas:** `CommercialLimitsHttpTests` (PostgreSQL desechable, 16), `FirstRunCommercialLimitsPostgreSqlTests`,
+`CommercialLimitGuardTests` (Application) y regresiones de F3, integración, OpenAPI y matriz de errores.
+
+## Aprovisionamiento automatizado (ZH-PLATFORM-F4-B)
+
+**IMPLEMENTADO, pendiente de auditoría y CI.** Decisión: [ADR-057](../decisions/ADR-057-automated-tenant-provisioning.md).
+Contrato: [contracts.md](contracts.md#aprovisionamiento--apiintegrationv1provisioning-zh-platform-f4-b). Solo ManagedSaaS;
+Standalone responde `PROVISIONING_NOT_APPLICABLE` y conserva First Run y el aprovisionamiento manual.
+
+**Etapas** (`tenant_provisionings`, única por `(client_id, idempotency_key)`; transacción propia por etapa bajo
+`SELECT … FOR UPDATE` de la fila, sin transacción global): solicitud → tenant (creado **inactivo**) → proyección
+(mismo `PublishTenantEntitlementsCommand` F3, protocolo SEC-06) → empresa + bootstrap + administrador
+(`CompanyProvisioningService`, H-16/H-25, límites F4-A) → invitación → credenciales → activación. Ante un fallo se
+conservan las etapas confirmadas, nada se elimina y el tenant sigue bloqueado. Orden de bloqueos: fila del
+aprovisionamiento → bloqueo comercial por tenant → proyección/invitación.
+
+**Vencimiento y recuperación (F4B-01):** forma y hash canónico sin reloj; la vigencia de los derechos de la
+solicitud solo se exige al registrar y al publicar su proyección. Completada → resultado idempotente sin cambios;
+incompleta → conserva sus etapas y, sin la etapa 3 confirmada, la satisface solo una proyección posterior no vencida
+publicada por F3 (si no, 409 `PROVISIONING_STAGE_CONFLICT` `entitlements_expired`). Etapa 4 y activación siguen
+sujetas a la proyección vigente (F4-A).
+
+**Bloqueo de acceso operativo:** el tenant inactivo (estado administrativo existente) impide login, refresh,
+reautenticación, modo operador, recuperación de contraseña y `POST /companies`; `PUT …/tenants/{id}/activate`
+rechaza un tenant con aprovisionamiento sin activar (409 `PROVISIONING_STAGE_CONFLICT`). Solo la activación del
+aprovisionamiento lo habilita.
+
+**Administrador inicial:** identidad nueva (nunca global, técnica ni adoptada por usuario o correo), creador de la
+primera empresa (membresía `Admin`, sucursal principal); hash de un secreto aleatorio descartado hasta aceptar la
+invitación. D2 se mantiene para `POST /companies`.
+
+**Invitación** (`tenant_provisioning_invitations`): finalidad propia (no es recuperación de contraseña); token de 256
+bits de un solo uso, 24 h, solo hash persistido (único), una viva por aprovisionamiento; solo en la respuesta de
+emisión con `Cache-Control: no-store`; reemitir revoca. `POST /api/v1/auth/accept-invitation` (anónimo, límite por
+IP `auth-refresh-ip`): consumo condicional y contraseña (política vigente) en una transacción, sin sesión; respuesta
+uniforme `PROVISIONING_INVITATION_INVALID`. El flujo de contraseña temporal de Admin Core y Standalone no cambia.
+
+**Activación:** bajo la fila y el bloqueo comercial F4-A: credenciales establecidas, administrador activo no global
+con membresía `Admin` activa, empresa activa del tenant, derechos que admiten operaciones nuevas y consumo ≤ límites
+(PostgreSQL). Repetirla no toca el tenant (nunca rehabilita una suspensión posterior). No habilita facturación
+electrónica.
+
+**Integración:** scopes `integration.provisioning.{create,read,invite,activate}`; crear exige comodín de tenants y de
+empresas; las demás exigen el mismo cliente técnico y el tenant en ámbito (404 uniforme). Ese ámbito (protegidos y
+excluidos incluidos) se comprueba antes de responder, registrar reintentos o ejecutar etapas de una solicitud existente
+(también en `POST /provisioning`) y se revalida bajo el bloqueo de la fila en cada frontera; el rechazo no deja efectos
+(F4B-02).
+
+**Auditoría:** `tenant_provisioning_events` (solo inserción): solicitudes, reintentos, etapas, fallos, invitaciones
+emitidas/revocadas/aceptadas/rechazadas y activación, con actor, tenant, empresa, correlación, motivo cerrado y
+fecha; los fallos se escriben tras el rollback. Además, logs `ERP.Integration.Security` por operación. Nunca
+contraseñas, tokens ni hashes.
+
+**Pruebas:** `TenantProvisioningHttpTests` (PostgreSQL desechable, 23), `TenantProvisioningStandaloneTests`
+(Application, 2) y regresiones de F2, F3, F4-A, identidad, OpenAPI y matriz de errores.
 
 ---
 

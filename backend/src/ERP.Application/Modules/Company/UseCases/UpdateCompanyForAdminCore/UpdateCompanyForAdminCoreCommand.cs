@@ -1,6 +1,8 @@
 using ERP.Application.Common;
 using ERP.Application.Modules.Companies.DTOs;
 using ERP.Application.Modules.Companies.UseCases.UpdateCompany;
+using ERP.Application.Modules.Integration.Entitlements;
+using ERP.Domain.CommercialEntitlements;
 using ERP.Domain.Modules.Company.Interfaces;
 using FluentValidation;
 using MediatR;
@@ -13,6 +15,10 @@ namespace ERP.Application.Modules.Company.UseCases.UpdateCompanyForAdminCore;
 /// nombre comercial comparten <c>CompanyNamesRules</c> con el perfil de la empresa activa; el RUC y el
 /// estado solo se editan por este comando.
 /// </summary>
+/// <remarks>
+/// ZH-PLATFORM-F4-A: reactivar una empresa inactiva consume cupo comercial de empresas de su tenant; el
+/// control y la escritura se confirman en la misma transacción. Editar sin reactivar no lo exige.
+/// </remarks>
 public sealed record UpdateCompanyForAdminCoreCommand(
     Guid Id,
     string LegalName,
@@ -34,7 +40,9 @@ public sealed class UpdateCompanyForAdminCoreCommandValidator
 public sealed class UpdateCompanyForAdminCoreHandler(
     ICompanyRepository companies,
     ICurrentUser user,
-    ICurrentTenant tenant
+    ICurrentTenant tenant,
+    IUnitOfWork unitOfWork,
+    ICommercialLimitGuard limits
 ) : IRequestHandler<UpdateCompanyForAdminCoreCommand, Result<CompanyDetailDto>>
 {
     public async Task<Result<CompanyDetailDto>> Handle(
@@ -52,12 +60,21 @@ public sealed class UpdateCompanyForAdminCoreHandler(
         if (entity is null)
             return Result<CompanyDetailDto>.NotFound("Empresa no encontrada.");
 
-        return await CompanyIdentityUpdate.ApplyAsync(
-            entity,
-            command,
-            command.IsActive,
-            companies,
-            user.UserId,
+        if (!command.IsActive || entity.IsActive)
+            return await CompanyIdentityUpdate.ApplyAsync(
+                entity,
+                command,
+                command.IsActive,
+                companies,
+                user.UserId,
+                cancellationToken
+            );
+
+        return await limits.IncreaseAsync(
+            unitOfWork,
+            entity.TenantId,
+            CommercialResource.Companies,
+            ct => CompanyIdentityUpdate.ApplyAsync(entity, command, isActive: true, companies, user.UserId, ct),
             cancellationToken
         );
     }

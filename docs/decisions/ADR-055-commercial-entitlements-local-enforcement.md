@@ -1,7 +1,9 @@
 # ADR-055 — Cumplimiento comercial local de derechos publicados por ZH Platform (ZH-PLATFORM-F3)
 
 **Fecha:** 2026-12-12
-**Estado:** Aceptado (decisiones A–E del propietario, 2026-12-12). Implementación F3 sin commit; pendiente de auditoría y CI.
+**Estado:** Aceptado (decisiones A–E del propietario, 2026-12-12). Implementado y publicado en `main`
+(`b80963745`, `37aabf580`, `6d097f57b`); cierre técnico con CI #1311 SUCCESS. Los límites cuantitativos
+(F4-A) amplían esta misma proyección: [ADR-056](ADR-056-commercial-quantitative-limits.md).
 **Relacionados:** [D01–D20](../future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md), [contrato F0](../future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md) (F0-D01, D02, D04, D05), [ADR-ERP-001](ADR-ERP-001-core-independence.md), [ADR-ERP-002](ADR-ERP-002-platform-separation.md).
 
 ## Contexto
@@ -66,7 +68,8 @@ debilitar RBAC, aislamiento ni procesos fiscales y contables.
 - Standalone conserva el comportamiento anterior (sin lecturas ni restricciones).
 - Los procesos internos (worker, cadenas de casos de uso) no atraviesan la frontera HTTP y nunca se
   restringen comercialmente.
-- F4 (límites, aprovisionamiento) y F5 (facturación y cobros) siguen sin autorizar.
+- F4-A (límites cuantitativos) decidido en [ADR-056](ADR-056-commercial-quantitative-limits.md); F4-B
+  (aprovisionamiento) en [ADR-057](ADR-057-automated-tenant-provisioning.md); F5 (facturación y cobros) sigue sin autorizar.
 
 ## Referencias
 

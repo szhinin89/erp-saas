@@ -90,7 +90,9 @@ public sealed class WarehouseBranchOwnershipTests
                 Activity.Object,
                 Tenant.Object,
                 Company.Object,
-                User.Object
+                User.Object,
+                new Mock<IUnitOfWork>().Object,
+                ERP.Application.Tests.TestSupport.CommercialAccessTestDoubles.UnenforcedLimits
             );
     }
 

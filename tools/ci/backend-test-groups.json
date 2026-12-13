@@ -36,10 +36,12 @@
         "ERP.API.Tests.Finance.SupplierCreditControllerTests",
         "ERP.API.Tests.Hosting.TrustedProxyForwardedHeadersTests",
         "ERP.API.Tests.Integration.CommercialEntitlementsHttpTests",
+        "ERP.API.Tests.Integration.CommercialLimitsHttpTests",
         "ERP.API.Tests.Integration.DomainRulePipelineIntegrationTests",
         "ERP.API.Tests.Integration.InternalCapabilitiesHttpTests",
         "ERP.API.Tests.Integration.MultiCompanyStaleBranchHttpTests",
         "ERP.API.Tests.Integration.OrganizationalConfigurationV1HttpTests",
+        "ERP.API.Tests.Integration.TenantProvisioningHttpTests",
         "ERP.API.Tests.Payables.PayablesLegacyCleanupTests",
         "ERP.API.Tests.Payables.SupplierPaymentsControllerTests",
         "ERP.API.Tests.Ride.RideControllerIntegrationTests",
@@ -394,6 +396,7 @@
         "ERP.Infrastructure.Tests.Services.CompanyProvisioningAtomicityPostgreSqlTests",
         "ERP.Infrastructure.Tests.Services.DistributedFixedWindowRateLimitRedisTests",
         "ERP.Infrastructure.Tests.Services.Sri.SriReceptionClientTests",
+        "ERP.Infrastructure.Tests.Setup.FirstRunCommercialLimitsPostgreSqlTests",
         "ERP.Infrastructure.Tests.Setup.FirstRunFullInstallationTests"
       ]
     },

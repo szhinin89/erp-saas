@@ -4,6 +4,7 @@ using ERP.API.Integration;
 using ERP.Application.Modules.Integration;
 using ERP.Application.Modules.Integration.Catalog;
 using ERP.Application.Modules.Integration.Entitlements;
+using ERP.Application.Modules.Integration.Provisioning;
 using ERP.Application.Modules.Integration.UseCases;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -316,6 +317,156 @@ public sealed class IntegrationController : ControllerBase
     public async Task<IActionResult> GetEntitlements(Guid tenantId, CancellationToken cancellationToken)
     {
         var result = await _mediator.Send(new GetTenantEntitlementsQuery(tenantId), cancellationToken);
+        return this.ToOkOrBadRequest(result);
+    }
+
+    /// <summary>Consulta el consumo de los recursos con límite comercial de un tenant (ZH-PLATFORM-F4-A).</summary>
+    /// <remarks>
+    /// Por recurso (<c>companies</c>, <c>users</c>, <c>branches</c>, <c>warehouses</c>): consumo real
+    /// (<c>used</c>), límite efectivo (<c>limit</c>: entero o <c>"unlimited"</c>; <c>null</c> sin proyección)
+    /// y disponibilidad (<c>available</c>: unidades que pueden agregarse o reactivarse ahora; <c>null</c> =
+    /// ilimitado). Empresas: administrativamente activas (la suspensión operativa no libera cupo). Usuarios:
+    /// identidades distintas con al menos una membresía activa en el tenant, sin globales ni técnicas.
+    /// Sucursales y bodegas: activas del tenant. <c>enforced</c> indica si el ERP aplica límites a este
+    /// tenant (ManagedSaaS y no exento); <c>allowsIncrease</c>, si el estado comercial efectivo admite
+    /// incrementos. Solo agregados: nunca datos operativos individuales. Un tenant protegido de ZH nunca
+    /// está en ámbito (404).
+    /// </remarks>
+    /// <param name="tenantId">Identificador del tenant.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <response code="200">Consumo, límites y disponibilidad por recurso.</response>
+    /// <response code="404">El tenant no existe o está fuera del ámbito del cliente técnico.</response>
+    [HttpGet("tenants/{tenantId:guid}/usage")]
+    [Authorize(Policy = IntegrationPolicies.UsageRead)]
+    [ProducesResponseType(typeof(ApiResponse<TenantUsageDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetUsage(Guid tenantId, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new GetTenantUsageQuery(tenantId), cancellationToken);
+        return this.ToOkOrBadRequest(result);
+    }
+
+    /// <summary>Registra, recupera o continúa el aprovisionamiento automatizado de un cliente (ZH-PLATFORM-F4-B).</summary>
+    /// <remarks>
+    /// Solo ManagedSaaS y solo un cliente con ámbito comodín de tenants y de empresas. Etapas confirmadas por
+    /// separado (sin transacción global): tenant nuevo creado INACTIVO (acceso operativo bloqueado),
+    /// proyección comercial (mismo caso de uso que <c>PUT …/entitlements</c>) y primera empresa con su
+    /// bootstrap oficial y el administrador inicial (identidad nueva sin contraseña utilizable), con los
+    /// límites comerciales aplicados. <c>idempotencyKey</c>: la misma clave con el mismo contenido canónico
+    /// devuelve el estado y continúa desde la última etapa confirmada; con otro contenido responde 409
+    /// <c>PROVISIONING_IDEMPOTENCY_CONFLICT</c>. Nunca adopta recursos existentes (slug, RUC, usuario o
+    /// correo): 409. Ante un fallo se conservan las etapas confirmadas, el tenant sigue bloqueado y el
+    /// fallo queda auditado; repetir la solicitud reanuda. La invitación y la activación tienen contratos
+    /// propios. No habilita la facturación electrónica.
+    /// </remarks>
+    /// <param name="request">Clave idempotente, tenant, primera empresa, administrador y proyección comercial.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <response code="200">Estado del aprovisionamiento (etapa confirmada <c>administrator_ready</c> o posterior).</response>
+    /// <response code="403">Scope ausente, ámbito no comodín o derechos comerciales que no admiten el alta.</response>
+    /// <response code="409">Conflicto de idempotencia, recurso existente, sin cupo o instalación Standalone.</response>
+    /// <response code="422">Solicitud inválida (motivo cerrado en <c>data.errors</c>).</response>
+    /// <response code="503">No pudo garantizarse la invalidación de la caché de derechos (reintentar).</response>
+    [HttpPost("provisioning")]
+    [Authorize(Policy = IntegrationPolicies.ProvisioningCreate)]
+    [ProducesResponseType(typeof(ApiResponse<TenantProvisioningStatusDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> StartProvisioning(
+        [FromBody] TenantProvisioningRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await _mediator.Send(
+            new StartTenantProvisioningCommand(
+                request,
+                ERP.API.Middleware.RequestCorrelationMiddleware.Resolve(HttpContext)
+            ),
+            cancellationToken
+        );
+        return this.ToOkOrBadRequest(result);
+    }
+
+    /// <summary>Consulta el estado de un aprovisionamiento (ZH-PLATFORM-F4-B).</summary>
+    /// <remarks>
+    /// Etapa confirmada, recursos asociados, intentos, último fallo, estado de la invitación
+    /// (<c>none</c>, <c>pending</c>, <c>expired</c>, <c>revoked</c>, <c>accepted</c>) y si el acceso operativo
+    /// está habilitado. Nunca devuelve el token de invitación. Solo el cliente técnico que lo registró.
+    /// </remarks>
+    /// <param name="id">Identificador del aprovisionamiento.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <response code="200">Estado del aprovisionamiento.</response>
+    /// <response code="404">No existe o está fuera del ámbito del cliente técnico.</response>
+    [HttpGet("provisioning/{id:guid}")]
+    [Authorize(Policy = IntegrationPolicies.ProvisioningRead)]
+    [ProducesResponseType(typeof(ApiResponse<TenantProvisioningStatusDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetProvisioning(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new GetTenantProvisioningQuery(id), cancellationToken);
+        return this.ToOkOrBadRequest(result);
+    }
+
+    /// <summary>Emite (o reemite) la invitación del administrador inicial (ZH-PLATFORM-F4-B).</summary>
+    /// <remarks>
+    /// Token criptográficamente seguro, de un solo uso, con caducidad de 24 horas; el ERP solo guarda su
+    /// hash. Esta respuesta (<c>Cache-Control: no-store</c>) es el ÚNICO lugar donde viaja: Platform lo
+    /// entrega al administrador, que establece su contraseña en <c>POST /api/v1/auth/accept-invitation</c>.
+    /// Reemitir revoca la invitación anterior. Requiere el administrador preparado y credenciales aún no
+    /// establecidas (409 <c>PROVISIONING_STAGE_CONFLICT</c>).
+    /// </remarks>
+    /// <param name="id">Identificador del aprovisionamiento.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <response code="200">Invitación emitida.</response>
+    /// <response code="404">No existe o está fuera del ámbito del cliente técnico.</response>
+    /// <response code="409">Etapa que no admite invitación.</response>
+    [HttpPost("provisioning/{id:guid}/invitation")]
+    [Authorize(Policy = IntegrationPolicies.ProvisioningInvite)]
+    [ProducesResponseType(typeof(ApiResponse<TenantProvisioningInvitationDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> IssueProvisioningInvitation(Guid id, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers.Pragma = "no-cache";
+        var result = await _mediator.Send(
+            new IssueTenantProvisioningInvitationCommand(
+                id,
+                ERP.API.Middleware.RequestCorrelationMiddleware.Resolve(HttpContext)
+            ),
+            cancellationToken
+        );
+        return this.ToOkOrBadRequest(result);
+    }
+
+    /// <summary>Valida el aprovisionamiento y habilita el acceso operativo del cliente (ZH-PLATFORM-F4-B).</summary>
+    /// <remarks>
+    /// Bajo el bloqueo comercial por tenant comprueba: credenciales del administrador establecidas,
+    /// administrador activo con membresía Admin activa, empresa activa, derechos comerciales que admiten
+    /// operaciones nuevas y consumo dentro de los límites. Solo entonces activa el tenant. Repetir una
+    /// activación exitosa devuelve el estado sin modificar el tenant (no rehabilita un tenant suspendido
+    /// después). No habilita la facturación electrónica.
+    /// </remarks>
+    /// <param name="id">Identificador del aprovisionamiento.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <response code="200">Acceso operativo habilitado (o activación previa).</response>
+    /// <response code="404">No existe o está fuera del ámbito del cliente técnico.</response>
+    /// <response code="409">Etapas pendientes o comprobaciones no superadas (motivo cerrado en <c>data.errors</c>).</response>
+    [HttpPost("provisioning/{id:guid}/activate")]
+    [Authorize(Policy = IntegrationPolicies.ProvisioningActivate)]
+    [ProducesResponseType(typeof(ApiResponse<TenantProvisioningStatusDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> ActivateProvisioning(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(
+            new ActivateTenantProvisioningCommand(
+                id,
+                ERP.API.Middleware.RequestCorrelationMiddleware.Resolve(HttpContext)
+            ),
+            cancellationToken
+        );
         return this.ToOkOrBadRequest(result);
     }
 }
