@@ -1,8 +1,11 @@
 # docs/archive — Documentos históricos
 
-Este directorio contiene documentos históricos. No son fuente normativa activa. Para reglas vigentes usar `/CLAUDE.md`, `/backend/CLAUDE.md`, `/frontend/CLAUDE.md`, `/STATUS.md` y `/FEATURES.md`.
+Este directorio contiene documentos históricos, no normativos ni ejecutables. La
+[jerarquía documental](../../CLAUDE.md#jerarquía-documental) rige su lectura; los contratos
+vigentes se consultan en el [índice canónico](../architecture/README.md) y el estado en
+[STATUS](../../STATUS.md).
 
-Nivel 4 de la jerarquía documental (ver `/CLAUDE.md § Jerarquía documental`): snapshots congelados, releases pasadas, auditorías ya ejecutadas, planes de ejecución completados. **No debe usarse para** implementar funcionalidades, tomar decisiones arquitectónicas, definir comportamiento, reglas de negocio, contratos, seguridad ni el modelo multiempresa. Solo tiene valor de registro/bitácora.
+Snapshots congelados, releases pasadas, auditorías ya ejecutadas y planes de ejecución completados. **No debe usarse para** implementar funcionalidades, tomar decisiones arquitectónicas, definir comportamiento, reglas de negocio, contratos, seguridad ni el modelo multiempresa. Solo tiene valor de registro/bitácora.
 
 ## Estructura
 
@@ -16,7 +19,29 @@ Nivel 4 de la jerarquía documental (ver `/CLAUDE.md § Jerarquía documental`):
 | [`security/`](./security/multi-tenant-hardening.md) | Endurecimiento de seguridad histórico; sin autoridad normativa ni autorización de ejecución |
 | [`event-catalog/`](./event-catalog/core-events-historical.md) | Catálogo original de eventos y propuestas; histórico, no normativo ni ejecutable |
 | [`platform/`](./platform/README.md) | Cinco diseños históricos de Platform, superados por las decisiones aprobadas en diciembre de 2026; no normativos ni ejecutables |
-| Resto de archivos en `docs/archive/` (sin subcarpeta) | Releases selladas, modelos de scope históricos y otros snapshots previos a esta reorganización (Bloque 16C, 2026-08-07) |
+| [`historical-decisions/`](./historical-decisions/) | Registros históricos de decisiones, aislamiento, identidad y flujos empresariales; no sustituyen ADR ni contratos vigentes |
+| [`sri/`](./sri/) | Diseño histórico de catálogos SRI y corrección histórica de la tabla de sustento tributario; fuentes actuales en el [índice SRI](../sri/README.md) |
+
+## Documentos históricos de raíz
+
+### Arquitectura y gobernanza frontend
+
+- [RELEASE-ARCHITECTURE-v1.0.md](./RELEASE-ARCHITECTURE-v1.0.md): registro de la baseline arquitectónica.
+- [RELEASE-FRONTEND-GOVERNANCE-v1.0.md](./RELEASE-FRONTEND-GOVERNANCE-v1.0.md): registro de gobernanza frontend.
+- [FRONTEND_MAINTAINABILITY.md](./FRONTEND_MAINTAINABILITY.md): mantenibilidad y deuda histórica de tamaño de archivos.
+
+### Modelo comercial y alcance SaaS
+
+- [ADR-008-saas-commercial-model.md](./ADR-008-saas-commercial-model.md): decisión histórica sustituida sobre planes y capacidades; no es el ADR-008 vigente del índice de decisiones.
+- [SAAS-COMMERCIAL.md](./SAAS-COMMERCIAL.md): diseño histórico comercial de planes y facturación.
+- [SUBSCRIBER-SCOPE-SEALED.md](./SUBSCRIBER-SCOPE-SEALED.md): registro histórico de alcance y congelamiento del modelo de suscriptor.
+
+### BusinessPartner y retirada de elementos legacy
+
+- [BUSINESSPARTNER-READINESS.md](./BUSINESSPARTNER-READINESS.md): registro histórico de preparación de BusinessPartner.
+- [BUSINESS_PARTNER_REWRITE_EXECUTION_PLAN.md](./BUSINESS_PARTNER_REWRITE_EXECUTION_PLAN.md): plan histórico de reescritura de BusinessPartner.
+- [LEGACY-DROP-READINESS.md](./LEGACY-DROP-READINESS.md): informe histórico de preparación para retirar tablas; no autoriza operaciones sobre datos.
+- [AUDIT-LEGACY-SWEEP.md](./AUDIT-LEGACY-SWEEP.md): auditoría y barrido históricos de elementos legacy.
 
 ## Contenido no reescrito
 

@@ -91,6 +91,15 @@ Fuentes especializadas: [persistencia](../DATABASE.md) (EF, baseline única, raw
 Documentación histórica especializada, sin autoridad normativa ni autorización de ejecución:
 [índice de MasterData](../archive/masterdata/README.md).
 
+### Decisiones, evidencias, planificación e históricos
+
+| Índice | Responsabilidad |
+|---|---|
+| [Decisiones](../decisions/README.md) | ADR agrupados por responsabilidad; diseños y planificación SPA separados de los contratos implementados |
+| [Evidencias](../evidence/README.md) | Navegación descriptiva de evidencias; resultados y aceptaciones conservan su alcance y se consultan en sus fuentes y STATUS |
+| [Planificación y agentes](../agent/README.md) | Actuaciones expresamente autorizadas, referencias de aceptación, planes y auditorías; el índice no autoriza trabajo |
+| [Históricos](../archive/README.md) | Familias y documentos históricos de raíz, no normativos ni ejecutables |
+
 ## Adaptadores (no duplicar reglas aquí)
 
 | Agente / entrada | Archivo |
