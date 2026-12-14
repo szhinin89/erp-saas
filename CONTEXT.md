@@ -19,7 +19,7 @@ Alcance congelado: [ERP_CORE_FREEZE](ERP_CORE_FREEZE.md). Reglas por dominio:
 | Qué necesito | Archivo | Contenido |
 |--------------|---------|-----------|
 | **Reglas de implementación (canónico)** | [`docs/architecture/README.md`](./docs/architecture/README.md) | Fuente única: arquitectura, FE/BE, SaaS, enforcement, PR |
-| **Arquitectura y acta de freeze** | [`ERP_CORE_FREEZE.md`](./ERP_CORE_FREEZE.md), [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) | Acta fechada del freeze, descripción arquitectónica vigente |
+| **Arquitectura y acta de freeze** | [`ERP_CORE_FREEZE.md`](./ERP_CORE_FREEZE.md), [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) | Acta fechada del freeze y mapa descriptivo; autoridad estructural en [architecture.md](docs/architecture/architecture.md) |
 | **Gates bloqueantes** | [`ARCHITECTURE_GATES.md`](./ARCHITECTURE_GATES.md) | Reglas prohibidas/obligatorias + CI |
 | **Baselines históricas** | [`RELEASES/`](./RELEASES/) | Tags `architecture-v1.0`, `frontend-governance-v1.0`; no definen comportamiento vigente |
 | **Frontend y consistencia visual** | [Arquitectura y contratos](./docs/architecture/frontend.md), [reglas visuales y auditoría](./docs/design-system/DS_RULES.md), [baseline: adaptador](./docs/FRONTEND_ARCHITECTURE_BASELINE.md) | Fuentes especializadas y entrada de compatibilidad |
@@ -32,10 +32,10 @@ Alcance congelado: [ERP_CORE_FREEZE](ERP_CORE_FREEZE.md). Reglas por dominio:
 | **Contribución** | [`CONTRIBUTING.md`](./CONTRIBUTING.md) | PR, tests, prohibiciones |
 | **Features** | [`FEATURES.md`](./FEATURES.md) | Módulos producto |
 | **Prioridades** | [`docs/ROADMAP.md`](./docs/ROADMAP.md) | Fases pendientes |
-| **Desarrollo** | [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md) | Arranque, stack, tests |
+| **Desarrollo** | [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md) | Guía de desarrollo, versiones oficiales del stack, configuración y comandos |
 | **Platform e integración opcional** | [`STATUS.md`](./STATUS.md), [decisiones aprobadas](./docs/future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md), [contrato de integración](./docs/future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md) | Estado vigente en STATUS; alcance y contrato en sus fuentes correspondientes |
 | **SaaS comercial (histórico)** | [`docs/archive/SAAS-COMMERCIAL.md`](./docs/archive/SAAS-COMMERCIAL.md) | Planes, billing — eliminado FASE 1, ver [`ERP_CORE_FREEZE.md`](./ERP_CORE_FREEZE.md) |
-| **Base de datos** | [`docs/DATABASE.md`](./docs/DATABASE.md) | EF, RLS |
+| **Base de datos** | [`docs/DATABASE.md`](./docs/DATABASE.md) | Persistencia: EF, baseline única, raw SQL, bootstrap y RLS no implementado |
 | **ADRs** | [`docs/decisions/`](./docs/decisions/) | Decisiones arquitectura |
 
 > Reglas completas en [`docs/architecture/`](docs/architecture/README.md);

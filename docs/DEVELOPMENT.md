@@ -14,7 +14,10 @@ Alcance de entidades: antes de crear tablas, declarar scope — ver [ARCHITECTUR
 
 Reglas multi-tenant (`IgnoreQueryFilters()`, `company_id` del body, `ICurrentTenant`/`ICurrentCompany`), migraciones EF, y billing/SaaS fuera de ERP Core: [`docs/architecture/security.md`](architecture/security.md), [`docs/architecture/backend.md`](architecture/backend.md).
 
-> **Fuera del ERP Core (histórico / futura Platform externa):** `ICommercialPlanLimitService`, `IBillingGovernanceService` e invalidación de cache de entitlements pertenecían al Control Plane SaaS eliminado en FASE 1 (ver [`ERP_CORE_FREEZE.md`](../ERP_CORE_FREEZE.md), [`STATUS.md`](../STATUS.md)). No son reglas vigentes del ERP Core — se conservan como referencia histórica y como posible contrato de una futura Platform externa, no como requisito de desarrollo actual.
+ERP FIRST: Standalone independiente e integración opcional con Platform. Estado oficial:
+[STATUS](../STATUS.md). Frontera estructural: [architecture.md](architecture/architecture.md#frontera-erp--platform-bloqueante--ver-adr-erp-002).
+Capacidades de integración vigentes y sus contratos: [security.md](architecture/security.md),
+con el estado y límites de entrega registrados en STATUS.
 
 ### Caso de uso ERP nuevo
 
@@ -189,11 +192,8 @@ dotnet test ERP.Application.Tests
 dotnet test ERP.API.Tests
 ```
 
-En CI, los cuatro proyectos Domain/Application/Architecture/API se ejecutan completos en
-jobs Ubuntu independientes. Infrastructure se distribuye mediante clases explícitas en
-ocho grupos Ubuntu y las seis pruebas golden RIDE se ejecutan en Windows. Cada grupo
-publica TRX, inventario, logs y tiempos; una prueba sin asignar o un resultado incompleto
-falla el gate. Distribución, comandos y validación pendiente: [Backend CI](ci/BACKEND_TESTS.md).
+Distribución y gates backend: [Enforcement — Suite backend agrupada](architecture/enforcement.md#suite-backend-agrupada).
+Matriz vigente, comandos y evidencia: [Backend CI](ci/BACKEND_TESTS.md).
 `build-and-deploy.yml` publica después de los gates de `ci.yml`, sin repetir la suite.
 
 ### E2E (Playwright)

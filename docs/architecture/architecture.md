@@ -6,26 +6,13 @@ Reglas estructurales del monorepo. Detalle PR bloqueante: [PR-RULES-CATALOG.md](
 
 ## Antes de actuar
 
-1. Lee [README.md](./README.md) y [`CONTEXT.md`](../../CONTEXT.md) (índice).
-2. Identifica si el archivo a crear/modificar **ya existe** → no regenerar; cambiar solo lo necesario.
-3. Define un plan breve antes de escribir código.
-4. Contexto descriptivo: `docs/ARCHITECTURE.md` (diagramas), `STATUS.md` (estado), `docs/DEVELOPMENT.md` (arranque).
+Reglas globales, rol y lecturas del agente: [CLAUDE.md](../../CLAUDE.md).
+Procedimiento general: [flujo obligatorio por fase](enforcement.md#flujo-obligatorio-del-agente-por-fase).
+Este documento mantiene la autoridad estructural sin otro procedimiento de agente.
 
 ### Rol del agente
 
-En este proyecto el agente actúa como arquitecto de software/dominio, revisor
-técnico, auditor de calidad y protector de la arquitectura — no solo como
-generador de código. Cada decisión prioriza arquitectura, consistencia,
-reutilización, escalabilidad y mantenibilidad sobre la velocidad de
-implementación. Sustancia de estas reglas ya vive, sin duplicar aquí, en:
-Clean Architecture/capas → este archivo, sección "Ámbito real del monorepo";
-CQRS/MediatR/FluentValidation → [BACKEND-RULES.md](./backend.md);
-multi-tenancy (Tenant→Company) → [SECURITY.md](./security.md); 1 concepto = 1 implementación / anti-duplicación →
-[Canonical Model Map, más abajo en este documento](#canonical-model-map); infraestructura
-CLOSED/FROZEN → `CLAUDE.md` (raíz); Design System / reutilización de UI →
-[FRONTEND-RULES.md](./frontend.md#reutilización-obligatoria--auditoría-previa-a-crear-ui);
-naming → [NAMING.md](./naming.md); gobernanza automática/checkers →
-[ENFORCEMENT.md](./enforcement.md).
+Aplicar [CLAUDE.md](../../CLAUDE.md) y [enforcement.md](enforcement.md#flujo-obligatorio-del-agente-por-fase).
 
 ### Checklist obligatorio antes de implementar
 
@@ -379,6 +366,9 @@ Si la feature es solo frontend o solo API, aplicar las capas que correspondan (p
 ---
 
 ## Flujo jerárquico (implementar una feature)
+
+Procedimiento general: [flujo obligatorio por fase](enforcement.md#flujo-obligatorio-del-agente-por-fase),
+bajo [CLAUDE.md](../../CLAUDE.md). La tabla es un mapa de lectura técnica por capa.
 
 | Paso | Qué revisar | Documento |
 |------|-------------|-----------|

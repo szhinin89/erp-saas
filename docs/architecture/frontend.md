@@ -616,9 +616,50 @@ Verbos de dominio en altas; **«Guardar cambios»** en edición (`common.saveCha
 
 **Alcance:** `frontend/src/nav/navConfig.ts`, `components/useAppLayoutNavigation.ts`, `components/zh/header/ZHAppLauncher.tsx`, `components/AppLayoutMainMenu.tsx`.
 
-- El menú se construye en backend (`GetSessionMenuQuery` → `GET /api/me/menu`) y se mapea a `NavGroup[]` con `mapSessionMenuToNavGroups`.
+- El menú se construye en backend (`GetSessionMenuQuery` → `GET /api/v1/me/menu`) y se mapea a `NavGroup[]` con `mapSessionMenuToNavGroups`.
 - Cada `to` **máximo una vez** entre grupos (excepción: Favoritos en `localStorage`, clave `zh-favorites`).
 - Alias de ruta legacy → ruta canónica: `MENU_ROUTE_ALIASES` en `navConfig.ts` (ej. `/logistica/bodegas` → `/inventory/warehouses`).
+
+
+### Organización visual y datos del Launcher
+
+El panel mantiene las tabs **Módulos** y **Favoritos**. Sus componentes en
+`frontend/src/components/zh/header/launcher/` se alimentan de
+`GET /api/v1/me/menu` (`NavMenuGroupDto[]`, ya filtrado por permisos).
+La organización funcional es Módulo → Categorías → Formularios; las categorías
+pueden anidarse recursivamente, sin límite fijo de profundidad funcional.
+
+| Elemento | Componente | Origen del dato |
+|----------|------------|----------------|
+| Favoritos | `LauncherFavoritesSection` | `NavItem.id` marcados como favorito (`zh-favorites`) |
+| Buscador | `LauncherSearchBar` | Filtra recursivamente por `NavItem.label` |
+| Módulos | `LauncherModuleGroup` | `MainMenuGroup` (= `NavGroup`, `id` = código de grupo del backend) |
+| Categorías | `LauncherCategoryGroup` | `NavItem` con `children`, anidables recursivamente |
+| Formularios | `LauncherMenuItem` + `FavoriteButton` | `NavItem` hoja (`to`, `label`, `icon`, `id`) |
+
+La indentación visual de `LauncherMenuItem` cubre depth 0–2
+(`zh-launcher__item--depth-{0,1,2}`). Los niveles más profundos siguen siendo
+funcionales y reutilizan la indentación de depth 2.
+
+### Identidad estable y preferencias
+
+Todo `NavItem` del backend trae `id: string` (= `NavMenuItemDto.id`, obligatorio).
+Es la única clave para el estado persistido: favoritos (`zh-favorites`, `string[]`
+de ids) y expansión/contracción (`zh-launcher-expanded`, claves
+`module:<groupId>` / `category:<NavItem.id>`). No se usan `to` ni `label` como
+identidad; las rutas y traducciones pueden cambiar sin alterar esas preferencias.
+Los `NavItem` sintéticos de `navConfig.ts`, como los de `ensureTenantHomeOverview`,
+declaran un `id` fijo con prefijo `synthetic-`.
+
+### Helpers existentes y extensión por datos
+
+Los módulos nuevos se incorporan mediante datos de navegación y permisos; los
+componentes del Launcher no comparan nombres ni códigos de módulo.
+`navConfig.ts` contiene `MAIN_NAV_GROUP_ORDER`, `flattenAccessIntoSecurity`,
+`flattenSaaSIntoHome` y `expandPlanCustomRootsToBarGroups`: compatibilidad existente
+para grupos específicos (`home`, `access`, `security`, `saas`, `plan-custom`).
+Estas adaptaciones no constituyen patrones para nuevas funcionalidades; los
+módulos nuevos usan el orden por defecto.
 
 ---
 

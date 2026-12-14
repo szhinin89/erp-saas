@@ -1,6 +1,7 @@
 # Base de datos — PostgreSQL
 
-PostgreSQL **15+**. ORM: **EF Core 10**. Schema único `public`, naming `snake_case`.
+PostgreSQL **16**, conforme al [stack oficial](DEVELOPMENT.md#stack-oficial). ORM: **EF Core 10**.
+Naming `snake_case`; esquema global y scopes: [Canonical Model Map](architecture/architecture.md#canonical-model-map).
 
 Relacionado: [ARCHITECTURE.md](./ARCHITECTURE.md), [IDENTITY.md](./IDENTITY.md), [DEVELOPMENT.md](./DEVELOPMENT.md).
 
@@ -10,20 +11,11 @@ Relacionado: [ARCHITECTURE.md](./ARCHITECTURE.md), [IDENTITY.md](./IDENTITY.md),
 
 | Principio | Implementación |
 |-----------|----------------|
-| Schema | `public` |
+| Esquemas y scopes | [Canonical Model Map](architecture/architecture.md#canonical-model-map), incluido `global` |
 | Clave Tenant | `tenant_id` |
-| Clave ERP (objetivo) | `company_id` |
+| Clave ERP | `company_id` |
 | Migraciones | Solo EF Core |
-| Seguridad fila | Filtros EF (RLS: futuro, no implementado — ver sección RLS) |
-
-```
-tenants
-  └── company (1:N)
-        ├── company_user_memberships
-        └── tablas ERP → company_id
-```
-
-> Ramas históricas eliminadas de este diagrama (`subscriber_subscriptions`, `subscriber_billing_accounts`, `saas_billing_*`/`commercial_plan_*`) — no existen en el esquema actual. Ver [Suscripciones y billing SaaS](#suscripciones-y-billing-saas-histórico-eliminado-fase-1) más abajo.
+| Seguridad fila | Filtros EF (RLS: no implementado — ver sección RLS) |
 
 ### EF Core
 
@@ -34,7 +26,7 @@ tenants
 | Interceptor | `PostgreSqlSessionContextInterceptor` |
 | Snapshot | `Migrations/ErpDbContextModelSnapshot.cs` |
 
-Filtros globales: `ITenantScopedEntity` (excepto raíz `Tenant`).
+Filtros y aislamiento: [security.md](architecture/security.md).
 
 Conexión: `ConnectionStrings:DefaultConnection`. En Development, `Database.MigrateAsync()` al arrancar API.
 
@@ -112,93 +104,57 @@ sobre `erp_zh_dev`; la conexión sale de los user-secrets de ERP.API).
 
 ### Naming schema
 
-- FK/index: `_tenant_` no `_subscriber_` (índices existentes con `_subscriber_` en su nombre son residuo legacy — la columna real ya es `tenant_id`, ver "Trampas de nombres")
+- FK/index: convenciones en [naming.md](architecture/naming.md#base-de-datos).
 - SRI empresa: `billing_settings` (no es billing SaaS)
 
 ---
 
 ## RLS
 
-> 🚧 **Futuro / no implementado (verificado 2026-07-23).** Row Level Security a nivel PostgreSQL **no existe** en el código actual: no hay `CREATE POLICY`, no hay `FORCE ROW LEVEL SECURITY`, y la clase `EnterpriseBaselineRowLevelSecurity` mencionada en revisiones anteriores de este documento **no existe** en el repositorio (verificado contra `ErpDbContextModelSnapshot.cs` y `InitialEnterpriseBaseline.cs`). El único mecanismo de aislamiento realmente activo hoy son los filtros globales de EF Core (`ITenantScopedEntity`/`ICompanyOperationalEntity`) — ver secciones "Principios" y "EF Core" arriba.
+Row Level Security de PostgreSQL **no está implementado**. Existe infraestructura
+para aplicar contexto de sesión por conexión: `ISessionContext`, `HttpSessionContext`,
+`DbSessionContextApplicator` y `PostgreSqlSessionContextInterceptor`. Las variables
+`app.tenant_id` y `app.company_id` transportan ese contexto, pero ninguna política
+RLS las consume; su existencia no constituye aislamiento mediante RLS.
+No se afirma que `app.is_platform_admin` esté operativo: no hay evidencia acreditada
+para hacerlo en esta documentación.
 
-Lo que sí existe hoy (confirmado en código) es la infraestructura de variables de sesión por conexión, aunque **ninguna política RLS las consume todavía**:
-
-| Variable | Propósito | Estado |
-|----------|-----------|--------|
-| `app.tenant_id` | Aislamiento tenant | ✅ Seteada en cada conexión (`DbSessionContextApplicator`) |
-| `app.company_id` | Aislamiento company | ✅ Seteada en cada conexión (`DbSessionContextApplicator`) |
-| `app.is_platform_admin` | Bypass operador platform (`'true'`) | No verificado en esta auditoría — no confirmar como implementado sin revisión adicional |
-
-Componentes reales confirmados: `ISessionContext`, `HttpSessionContext`, `DbSessionContextApplicator`, `PostgreSqlSessionContextInterceptor`.
-
-### Tablas con RLS (diseño futuro, no implementado)
-
-Diseño propuesto para cuando se implemente RLS — **no ejecutar como si existiera**:
-
-| Tabla | Lógica propuesta |
-|-------|--------|
-| `master_business_partners`, tablas de ventas/inventario | admin OR (`tenant_id` + `company_id` opcional) |
-| `sales_invoice` | admin OR `company_id` |
-
-### Jobs Hangfire
-
-Antes de acceso BD: `JobTenantContext`, `JobCompanyContext` (ERP por company).
-
-RLS (una vez implementado) **no reemplazaría** `CompanyScopeBehavior`, filtros EF, guards JWT — estos ya son el mecanismo real vigente.
-
-| Síntoma | Revisar |
-|---------|---------|
-| Resultado vacío tenant | `ICurrentTenant` / filtros EF (no RLS — aún no existe) |
-| Job sin filas | contexto job (`JobTenantContext`/`JobCompanyContext`) |
-| Operador platform bloqueado | `IPlatformQueryAccessor` / guards de autorización |
+Seguridad, filtros EF, guards y contexto tenant/company/branch:
+[security.md](architecture/security.md). Jobs: [backend.md](architecture/backend.md#background-processing).
 
 ---
 
 ## Referencia de tablas
 
-**Scope** = clave hoy. **Target** = post Phase 6.
+El modelo físico vigente se consulta en [ErpDbContext](../backend/src/ERP.Infrastructure/Persistence/ErpDbContext.cs),
+sus [configuraciones EF](../backend/src/ERP.Infrastructure/Persistence/Configurations/),
+el [snapshot](../backend/src/ERP.Infrastructure/Migrations/ErpDbContextModelSnapshot.cs)
+y la baseline única de [Migraciones](#migraciones). Scopes y catálogos:
+[Canonical Model Map](architecture/architecture.md#canonical-model-map).
+Estos artefactos sustituyen los inventarios históricos de tablas y columnas no verificados.
 
 ### Platform e IAM
 
-| Tabla | Propósito | Scope |
-|-------|-----------|-------|
-| `tenants` | Contenedor multiempresa (raíz) | tenant |
-| `company` | Empresa fiscal | `tenant_id` |
-| `company_user_memberships` | Usuario ↔ company | `company_id` |
-| `identity_users` | Identidad única | platform / hint tenant |
-| `refresh_tokens` | Refresh sesión | user |
-| `access_profiles` | Perfiles rol | `tenant_id` |
-| `user_activity` | Auditoría | `tenant_id` |
+Identidad y aislamiento: [security.md](architecture/security.md). Estructura: [architecture.md](architecture/architecture.md).
 
 ### Suscripciones y billing SaaS (histórico, eliminado FASE 1)
 
-Ver [`docs/archive/SAAS-COMMERCIAL.md`](./archive/SAAS-COMMERCIAL.md): `commercial_plans*`, `subscriber_subscriptions`, `saas_billing_*`, `payment_provider_*`. Tablas no presentes en el esquema actual.
+Registro histórico: [SAAS-COMMERCIAL](archive/SAAS-COMMERCIAL.md). Frontera vigente ERP FIRST:
+[architecture.md](architecture/architecture.md#frontera-erp--platform-bloqueante--ver-adr-erp-002).
+Estado oficial de integración: [STATUS](../STATUS.md).
 
 ### ERP — ventas, compras, inventario, contabilidad
 
-| Área | Tablas (ej.) | Scope hoy | Target |
-|------|--------------|-----------|--------|
-| Ventas | `master_business_partners`, `sales_bill`, `sales_invoice`, `sales_note` | `tenant_id` | `company_id` |
-| Compras | `purchase_order`, `purch_bill`, `suppliers` | `tenant_id` | `company_id` |
-| Inventario Wave 1 | items/warehouse/stock (nombres físicos reales no verificados en esta auditoría) | `tenant_id` + `company_id` (Wave 1 completada, ver `STATUS.md`) | `company_id` |
-| Contabilidad / caja | `accounts`, `journal_entries`, `bank_account` | `tenant_id` | `company_id` |
+Modelo EF y baseline indicados arriba; contratos de dominio en el [índice canónico](architecture/README.md).
 
 ### Configuración
 
-| Tabla | Nota |
-|-------|------|
-| `billing_settings` | SRI RIDE — **no** SaaS billing |
-| `tenant_custom_menus` | Menú JSON por tenant |
+Modelo EF y [Canonical Model Map](architecture/architecture.md#canonical-model-map).
 
 ### Trampas de nombres
 
-| Nombre | Significado |
-|--------|-------------|
-| `billing_settings` | Config FE empresa |
-| `saas_billing_invoices` | Facturas plataforma — **no existe** en el esquema actual (Control Plane SaaS eliminado FASE 1, ver [`docs/archive/SAAS-COMMERCIAL.md`](./archive/SAAS-COMMERCIAL.md)) |
-| `tenants` | Contenedor multiempresa vigente — **no** `subscribers` (nombre retirado) |
-
-Detalle columnas: `ErpDbContextModelSnapshot.cs` o `\d table` en psql.
+`billing_settings` es configuración fiscal de empresa, no billing SaaS. Terminología vigente:
+Tenant; convenciones en [naming.md](architecture/naming.md#base-de-datos).
 
 ## Excepción puntual ICE-CAPITALIZADO-TRAZABILIDAD-01 (2026-12-08)
 
