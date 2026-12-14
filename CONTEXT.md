@@ -33,7 +33,7 @@ Alcance congelado: [ERP_CORE_FREEZE](ERP_CORE_FREEZE.md). Reglas por dominio:
 | **Features** | [`FEATURES.md`](./FEATURES.md) | Módulos producto |
 | **Prioridades** | [`docs/ROADMAP.md`](./docs/ROADMAP.md) | Fases pendientes |
 | **Desarrollo** | [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md) | Arranque, stack, tests |
-| **Platform (futuro, no implementado)** | [`docs/future-platform/README.md`](./docs/future-platform/README.md) | Posible plataforma externa futura — no forma parte del ERP actual |
+| **Platform e integración opcional** | [`STATUS.md`](./STATUS.md), [decisiones aprobadas](./docs/future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md), [contrato de integración](./docs/future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md) | Estado vigente en STATUS; alcance y contrato en sus fuentes correspondientes |
 | **SaaS comercial (histórico)** | [`docs/archive/SAAS-COMMERCIAL.md`](./docs/archive/SAAS-COMMERCIAL.md) | Planes, billing — eliminado FASE 1, ver [`ERP_CORE_FREEZE.md`](./ERP_CORE_FREEZE.md) |
 | **Base de datos** | [`docs/DATABASE.md`](./docs/DATABASE.md) | EF, RLS |
 | **ADRs** | [`docs/decisions/`](./docs/decisions/) | Decisiones arquitectura |
@@ -50,11 +50,10 @@ Alcance congelado: [ERP_CORE_FREEZE](ERP_CORE_FREEZE.md). Reglas por dominio:
 erp-saas/
 ├── backend/          → backend/README.md
 ├── frontend/         → baseline UI: `docs/FRONTEND_ARCHITECTURE_BASELINE.md`, `docs/frontend-layout-conventions.md`
-├── infrastructure/   → Docker, postgres, deployment
+├── infrastructure/   → Docker, postgres, deployment; monitoring/ (observabilidad)
 ├── docs/             → architecture/ (reglas canónicas), decisions/, diagrams/, …
 ├── scripts/          → dev/, ci/, db/
 ├── tools/            → architecture/, quality/, generators/
-├── monitoring/       → preparación observabilidad
 ├── tests/            → índice suites
 └── .github/workflows/
 ```

@@ -27,8 +27,10 @@ Reglas estrictas:
 1. **SSOT único:** prohibida la documentación funcional paralela o duplicada de un módulo.
 2. **Solo funcionalidad actual:** documentar lo implementado y comprobado. Diseños antiguos,
    propuestas o funcionalidades pendientes no se presentan como operativos.
-3. **Sin documentación obsoleta:** eliminar documentos sustituidos, reglas antiguas y
-   contradicciones. En preproducción no se conservan reglas por compatibilidad histórica.
+3. **Documentación exclusivamente vigente:** retirar de la especificación activa los documentos
+   sustituidos y las reglas obsoletas; no conservar normativa paralela por compatibilidad histórica.
+   Esto no autoriza borrar decisiones, evidencias ni restricciones aprobadas: preservar su integridad,
+   alcance y trazabilidad en su categoría, sin presentarlas como otra especificación vigente.
 4. **Referencias, no duplicaciones:** los documentos generales enlazan a la SSOT.
 5. **Actualización obligatoria:** código, pruebas pertinentes y SSOT correspondiente
    se actualizan en el mismo ciclo de trabajo y fase; no posponer su sincronización.
@@ -38,10 +40,30 @@ Reglas estrictas:
    de compatibilidad ya reemplazados y sin dependencia vigente.
 8. **Sin documentos de entrega redundantes:** los informes temporales del agente no se
    convierten en otra fuente funcional permanente.
-9. **Una única verdad:** ante una contradicción entre documentos, contrastar con código y
-   pruebas vigentes, corregir la SSOT y eliminar la contradicción.
+9. **Una única verdad por materia:** identificar la SSOT y aplicar la jerarquía oficial antes de
+   intervenir. Ante contradicciones, contrastar la norma aplicable, el código y las pruebas vigentes;
+   distinguir documentación desactualizada de un incumplimiento real del código. No resolver mediante
+   suposiciones ni cambiar la documentación para legitimar un incumplimiento arquitectónico.
+   Corregir la fuente desactualizada con fundamento comprobado; si falta una decisión de dominio,
+   aplicar el flujo de decisiones del propietario.
 10. **Gate documental:** cada fase verifica unicidad de la SSOT, referencias vigentes,
-    ausencia de contradicciones y `git diff --check`.
+    ausencia de contradicciones y `git diff --check`. Complementar los controles automatizados con
+    revisión semántica de autoridad, alcance, coherencia y preservación de decisiones aprobadas.
+11. **Lectura focalizada:** identificar la materia y su fuente oficial antes de intervenir; leer las
+    fuentes pertinentes y sus dependencias necesarias, además de las lecturas obligatorias comunes,
+    sin convertir la tarea en una auditoría general.
+12. **Responsabilidades separadas:** la SSOT especifica; los ADRs justifican decisiones; las evidencias
+    acreditan resultados y aceptaciones con su alcance y fecha; la planificación describe trabajo futuro.
+    El historial de cambios corresponde a Git, no a copias de la norma ni a cronologías en la SSOT.
+13. **Referencias y consumidores:** antes de retirar, mover o renombrar un documento, comprobar enlaces,
+    anclas, índices y consumidores humanos o automatizados; actualizar las dependencias afectadas en
+    la misma entrega, sin perder identificadores ni evidencia aprobada.
+14. **Destinatarios y lenguaje:** separar especificación técnica, guías de desarrollo y agentes,
+    operación y documentación de usuario según su destinatario; enlazar la norma compartida en lugar
+    de copiarla. Usar terminología técnica consistente con los contratos y el código; aplicar la
+    [nomenclatura documental](./naming.md#nomenclatura-documental).
+15. **Información protegida:** no exponer secretos ni datos sensibles en documentos, ejemplos,
+    capturas o evidencias; usar valores ficticios o redactados que preserven el significado técnico.
 
 **Condición de cierre:** una fase no puede declararse CLOSED si deja documentación
 funcional duplicada, referencias rotas o reglas vigentes contradictorias.
@@ -57,6 +79,23 @@ historiales operativos innecesarios o especificaciones que ya no corresponden al
 
 Al añadir una regla: ampliar la SSOT existente o, si el dominio aún no tiene una,
 definir un único archivo canónico → actualizar sus referencias de entrada.
+
+### Protección contra retrocesos documentales
+
+La reorganización documental no autoriza cambios funcionales ni arquitectónicos. Las funcionalidades
+`CLOSED`, `ACCEPTED`, `APPROVED` y `FROZEN` conservan su estado y alcance aprobado conforme a
+[STATUS](../../STATUS.md) y al [vocabulario de estado](#vocabulario-de-estado).
+
+Una contradicción documental no constituye automáticamente un defecto funcional ni invalida aceptaciones
+existentes. No reabrir funcionalidades, repetir pruebas aprobadas, reclasificar pendientes ni introducir
+bloqueantes por motivos exclusivamente documentales. Los defectos funcionales demostrados se gestionan
+como actuaciones independientes y autorizadas según el [flujo por fase](#flujo-obligatorio-del-agente-por-fase);
+los riesgos críticos demostrados se comunican con su evidencia conforme a los protocolos vigentes.
+
+La reorganización documental no paraliza actuaciones independientes autorizadas ni modifica requisitos
+reales de producción. Preservar ERP FIRST, la independencia Standalone, las decisiones F0–F6, las
+aceptaciones 75/75 y 43/43 y el NO-GO de producción registrados en [STATUS](../../STATUS.md), sin
+reinterpretarlos ni declarar satisfechas sus condiciones.
 
 Ver [Compatibilidad multi-agente](#compatibilidad-multi-agente) más abajo en este documento.
 

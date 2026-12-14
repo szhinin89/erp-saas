@@ -62,6 +62,10 @@ Las reglas técnicas se mantienen únicamente en sus fuentes oficiales:
 | Valores numéricos de negocio o fechas/horas | [Precisión y contrato temporal](docs/architecture/data-standards.md); lectura previa obligatoria |
 | Pruebas, build, CI o documentación | [Enforcement](docs/architecture/enforcement.md) |
 
+Para toda intervención documental, es obligatorio aplicar la [política anti-drift y protección
+contra retrocesos](docs/architecture/enforcement.md#no-duplicar-reglas) y la
+[nomenclatura documental](docs/architecture/naming.md#nomenclatura-documental).
+
 Editar la fuente oficial y actualizar sus referencias; no copiar su normativa aquí.
 
 ---
