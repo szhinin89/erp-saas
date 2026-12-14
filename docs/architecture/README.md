@@ -77,6 +77,10 @@ rutas, contratos ni autoridad.
 
 ### Fuentes especializadas y adaptadores
 
+Índices especializados descriptivos, sin normativa independiente:
+[Contabilidad](../accounting/README.md) (contratos vigentes, decisiones, evidencia y adaptador) y
+[SRI](../sri/README.md) (arquitectura implementada, cumplimiento, evidencia y auditoría fechada).
+
 Fuentes especializadas: [persistencia](../DATABASE.md) (EF, baseline única, raw SQL y bootstrap),
 [desarrollo](../DEVELOPMENT.md) (operación y versiones oficiales del stack) y
 [entrada backend](../../backend/README.md) (acceso breve a procedimientos y reglas backend).
