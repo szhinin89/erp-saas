@@ -16,7 +16,7 @@
 # BusinessPartner Migration Roadmap — Fases 2–8
 
 **Fecha:** 2026-05-23  
-**Baseline audit:** [LEGACY-DEPENDENCY-AUDIT.md](legacy-dependency-audit.md)  
+**Baseline audit:** [LEGACY-DEPENDENCY-AUDIT.md](legacy-dependency-audit.md)
 **Restricciones absolutas:** NO DROP TABLE · NO eliminar CustomerId/SupplierId · NO romper historial · NO romper reportes
 
 ---
