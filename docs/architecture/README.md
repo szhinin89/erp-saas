@@ -10,40 +10,70 @@ Mapa descriptivo del producto (no normativo): [`../ARCHITECTURE.md`](../ARCHITEC
 
 ## Índice canónico
 
+Las rutas físicas de las SSOT se conservan como excepción técnica por sus consumidores
+existentes (guardrails, código, ADR, evidencias y Dashboard) y por la cobertura no recursiva
+del guardrail documental. La agrupación siguiente organiza responsabilidades sin cambiar
+rutas, contratos ni autoridad.
+
+### Gobernanza y arquitectura
+
 | Documento | Contenido |
 |-----------|-----------|
 | [enforcement.md](./enforcement.md) | Anti-drift, validación 4 capas, docs sync, CI, guardrails automatizados, **jerarquía y precedencia**, **compatibilidad multi-agente** |
 | [architecture.md](./architecture.md) | Monorepo, capas, Branch Ownership Rule, frontera ERP↔Platform, **Canonical Model Map** (scopes GLOBAL/COMPANY, B-08–B-11), mapa de lectura técnica por capa, patrón Accounting |
+| [pr-rules-catalog.md](./pr-rules-catalog.md) | Catálogo normativo B-xx / F-xx (bloqueante PR) |
+| [stack.md](./stack.md) | Herramientas permitidas (detalle en `docs/DEVELOPMENT.md`) |
+| [`docs/decisions/`](../decisions/README.md) | ADRs — rationale arquitectónico (no duplicar reglas de enforcement aquí) |
+
+### Contratos técnicos transversales
+
+| Documento | Contenido |
+|-----------|-----------|
+| [backend.md](./backend.md) | .NET, CQRS, API envelope, multi-tenant backend, AI/Analytics prohibiciones, tarifas SRI |
+| [contracts.md](./contracts.md) | Fuente de contratos API: registro parcial por dominio; operaciones ejecutables definidas por controllers, contratos Application y OpenAPI efectivos |
+| [data-standards.md](./data-standards.md) | Precisión numérica y contrato temporal único |
+| [naming.md](./naming.md) | Convenciones de nombres (BD, código, i18n, CSS) |
+| [error-handling.md](./error-handling.md) | Contrato único de errores Backend↔Frontend, categorías, mapeo HTTP, reglas E-B/E-F (ADR-027) |
+
+### Especificaciones funcionales por módulo
+
+| Documento | Contenido |
+|-----------|-----------|
 | [accounting.md](./accounting.md) | Core, uso por Company, obligaciones durables, continuidad, reproceso manual, reversos, períodos, reportes y matriz de atomicidad |
 | [items.md](./items.md) | SSOT funcional de Ítems: alcance Company, naturaleza, unicidad, configuración, variantes y empaques |
 | [inventory.md](./inventory.md) | SSOT funcional de Inventario: bodegas, Kardex, valoración, disponibilidad, ajustes, transferencias y saldo inicial |
 | [purchases.md](./purchases.md) | SSOT funcional de Compras: recepción, conciliación de ítems, compra, anulación, devolución, NC y saldo a favor |
 | [expenses.md](./expenses.md) | SSOT funcional de Gastos: catálogo de tres niveles, borrador, confirmación, anulación, permisos y formulario |
-| [sales-orders.md](./sales-orders.md) | SSOT de Órdenes de Pedido de venta: borrador, estados, cálculo referencial, existencia informativa, facturación completa, protección, liberación y trazabilidad |
 | [receivables.md](./receivables.md) | SSOT funcional de Cuentas por Cobrar: origen, cuotas, estado, cobro, reversa, devolución/anulación y contabilización |
 | [customer-advances.md](./customer-advances.md) | SSOT de Anticipos de clientes: registro, consultas, operaciones, pantallas, permisos, Caja, idempotencia y límites implementados |
 | [employees.md](./employees.md) | SSOT funcional de Empleados: ficha y catálogos, ciclo laboral, sucursales, usuarios, navegación e interfaz y contrato `IEmployeeDirectory` |
-| [backend.md](./backend.md) | .NET, CQRS, API envelope, multi-tenant backend, AI/Analytics prohibiciones, tarifas SRI |
+| [sales-orders.md](./sales-orders.md) | SSOT de Órdenes de Pedido de venta: borrador, estados, cálculo referencial, existencia informativa, facturación completa, protección, liberación y trazabilidad |
+| [company-readiness.md](./company-readiness.md) | Preparación operativa de empresa: matriz dato → propietario → validador → capacidades, estados y contrato del diagnóstico |
+
+### Seguridad, eventos e infraestructura
+
+| Documento | Contenido |
+|-----------|-----------|
+| [security.md](./security.md) | Auth, JWT, tokens, aislamiento tenant, **SaaS — IDs sensibles fuera de la URL** |
+| [first-run.md](./first-run.md) | Instalación inicial: token de un solo uso, propietario exclusivo, alta inicial, `/setup`, launcher y reset local |
+| [events.md](./events.md) | Domain Events, Outbox, naming, handlers, idempotencia, **versionado**, **retención** |
+| [frozen-infrastructure.md](./frozen-infrastructure.md) | Restricciones de infraestructura CLOSED/FROZEN |
+| [audit-infrastructure.md](./audit-infrastructure.md) | **FROZEN** — Entity Audit (contratos, dispatcher, extensión) + diseño de Process Audit futuro |
+| [ai-foundation.md](./ai-foundation.md) | Arquitectura IA futura (separación de capas) + **Analytics/read models** |
+
+### Estándares de interfaz
+
+| Documento | Contenido |
+|-----------|-----------|
 | [frontend.md](./frontend.md) | Fuente canónica de arquitectura y contratos frontend: shell, layout, plantillas, responsive, componentes, CSS y navegación |
 | [DS_RULES.md](../design-system/DS_RULES.md) | Fuente especializada de tipografía, apariencia base, consistencia visual y procedimientos de auditoría |
-| [security.md](./security.md) | Auth, JWT, tokens, aislamiento tenant, **SaaS — IDs sensibles fuera de la URL** |
-| [company-readiness.md](./company-readiness.md) | Preparación operativa de empresa: matriz dato → propietario → validador → capacidades, estados y contrato del diagnóstico |
-| [first-run.md](./first-run.md) | Instalación inicial: token de un solo uso, propietario exclusivo, alta inicial, `/setup`, launcher y reset local |
-| [data-standards.md](./data-standards.md) | Precisión numérica y contrato temporal único |
 | [form-validation.md](./form-validation.md) | Contrato de validación de formularios |
-| [frozen-infrastructure.md](./frozen-infrastructure.md) | Restricciones de infraestructura CLOSED/FROZEN |
-| [stack.md](./stack.md) | Herramientas permitidas (detalle en `docs/DEVELOPMENT.md`) |
-| [naming.md](./naming.md) | Convenciones de nombres (BD, código, i18n, CSS) |
-| [pr-rules-catalog.md](./pr-rules-catalog.md) | Catálogo normativo B-xx / F-xx (bloqueante PR) |
-| [events.md](./events.md) | Domain Events, Outbox, naming, handlers, idempotencia, **versionado**, **retención** |
-| [ai-foundation.md](./ai-foundation.md) | Arquitectura IA futura (separación de capas) + **Analytics/read models** |
-| [audit-infrastructure.md](./audit-infrastructure.md) | **FROZEN** — Entity Audit (contratos, dispatcher, extensión) + diseño de Process Audit futuro |
 | [visual-messages.md](./visual-messages.md) | **FROZEN** — API `message.*`, store encapsulado (ADR-018) |
 | [modal-standard.md](./modal-standard.md) | **FROZEN** — Componente oficial `ZHModal` |
-| [error-handling.md](./error-handling.md) | Contrato único de errores Backend↔Frontend, categorías, mapeo HTTP, reglas E-B/E-F (ADR-027) |
-| [`docs/decisions/`](../decisions/README.md) | ADRs — rationale arquitectónico (no duplicar reglas de enforcement aquí) |
 
 ---
+
+### Fuentes especializadas y adaptadores
 
 Fuentes especializadas: [persistencia](../DATABASE.md) (EF, baseline única, raw SQL y bootstrap),
 [desarrollo](../DEVELOPMENT.md) (operación y versiones oficiales del stack) y

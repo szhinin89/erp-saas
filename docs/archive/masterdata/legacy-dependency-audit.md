@@ -588,5 +588,5 @@ Target (Fase 4):
 
 ---
 
-**Próximo documento:** [BP-MIGRATION-ROADMAP.md](business-partner-migration-roadmap.md) — plan de implementación Fases 2–8.  
+**Próximo documento:** [BP-MIGRATION-ROADMAP.md](business-partner-migration-roadmap.md) — plan de implementación Fases 2–8.\
 **Relacionado:** [FRONTEND-MIGRATION-STATUS.md](frontend-migration-status.md) · [docs/archive/LEGACY-DROP-READINESS.md](../LEGACY-DROP-READINESS.md) (histórico)
