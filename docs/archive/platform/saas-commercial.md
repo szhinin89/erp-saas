@@ -6,7 +6,7 @@ Capa **Subscriber** (`subscriber_id`). Nunca usar `company_id` aquí.
 
 Distinto de facturación ERP (`sales_invoice`, `billing_settings` SRI/tirilla).
 
-Relacionado: [ARCHITECTURE.md](../../architecture/system-overview.md), [IDENTITY.md](../../security/identity.md), [ROADMAP.md](../../ROADMAP.md).
+Relacionado: [ARCHITECTURE.md](../../architecture/system-overview.md), [IDENTITY.md](../../security/identity.md), [roadmap.md](../../roadmap.md).
 
 ---
 
@@ -101,7 +101,7 @@ Scope: **`subscriber_id` only**.
 | GET | `/api/saas/billing/invoices` | `perm:saas.billing.view` |
 | GET | `/api/saas/billing/events` | `perm:saas.billing.view` |
 
-Sin Stripe SDK en handlers. Webhooks: [ROADMAP.md](../../ROADMAP.md).
+Sin Stripe SDK en handlers. Webhooks: [roadmap.md](../../roadmap.md).
 
 ### Entitlements + cache
 

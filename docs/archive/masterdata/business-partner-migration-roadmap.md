@@ -5,7 +5,7 @@
 > ni autorizan migraciones, compatibilidad legacy o implementación de deuda técnica.
 >
 > Estado oficial y aceptaciones: [STATUS.md](../../../STATUS.md). Actuaciones y alcance
-> de autorización: [WORK_QUEUE.md](../../agent/WORK_QUEUE.md); su inclusión no autoriza ejecutarlas.
+> de autorización: [work-queue.md](../../agent/work-queue.md); su inclusión no autoriza ejecutarlas.
 > BP-CONSOLIDATION-01 está CLOSED y aceptado según STATUS; BP-CONSOLIDATION-01-DEBT
 > es deuda no bloqueante, sin autorización de implementación según WORK_QUEUE.
 > Contratos vigentes: [seguridad](../../security/security.md) y

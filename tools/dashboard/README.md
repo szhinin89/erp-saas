@@ -1,15 +1,15 @@
 # ZH Engineering Dashboard
 
-**Estado: FROZEN v1.0** (Fase Dashboard 20.0). Este README es la guía operativa (comandos, tabla de analizadores). El contrato técnico completo — fuente de verdad de cada dataset, arquitectura de navegación, reglas y la sección **Mantenimiento** (qué cambios están permitidos a partir de FROZEN) — vive en [`docs/ProgressDashboard/DASHBOARD-CONTRACT.md`](../../docs/ProgressDashboard/DASHBOARD-CONTRACT.md). Ante cualquier contradicción entre este archivo y ese contrato, gana el contrato.
+**Estado: FROZEN v1.0** (Fase Dashboard 20.0). Este README es la guía operativa (comandos, tabla de analizadores). El contrato técnico completo — fuente de verdad de cada dataset, arquitectura de navegación, reglas y la sección **Mantenimiento** (qué cambios están permitidos a partir de FROZEN) — vive en [`docs/progress-dashboard/dashboard-contract.md`](../../docs/progress-dashboard/dashboard-contract.md). Ante cualquier contradicción entre este archivo y ese contrato, gana el contrato.
 
-Sistema de "Engineering Intelligence" que genera `docs/ProgressDashboard/index.html`: un reporte técnico que conecta arquitectura real, capacidades de negocio y métricas de ingeniería del ERP.
+Sistema de "Engineering Intelligence" que genera `docs/progress-dashboard/index.html`: un reporte técnico que conecta arquitectura real, capacidades de negocio y métricas de ingeniería del ERP.
 
-No confundir con `PROGRESS.html` (raíz del repo) — el mapa maestro visual/arquitectónico, no generado por estos scripts y que estos scripts nunca modifican. Desde Fase Dashboard 13.0, `PROGRESS.html` carga sus datos desde `docs/ProgressDashboard/data/architecture-progress-source.js` (ya no un array embebido a mano).
+No confundir con `PROGRESS.html` (raíz del repo) — el mapa maestro visual/arquitectónico, no generado por estos scripts y que estos scripts nunca modifican. Desde Fase Dashboard 13.0, `PROGRESS.html` carga sus datos desde `docs/progress-dashboard/data/architecture-progress-source.js` (ya no un array embebido a mano).
 
 El mantenimiento de rutas documentales sin recálculo usa el renderer existente:
 `powershell -NoProfile -ExecutionPolicy Bypass -File tools/dashboard/render-dashboard.ps1 -DocumentationReferenceMap <archivo.json>`.
 El mapa solo contiene rutas Markdown anteriores y destinos existentes; no se versionan adaptadores
-ni copias de las fuentes. Alcance: [contrato DOC-03R.5](../../docs/ProgressDashboard/DASHBOARD-CONTRACT.md#mantenimiento-de-referencias-documentales--doc-03r5).
+ni copias de las fuentes. Alcance: [contrato DOC-03R.5](../../docs/progress-dashboard/dashboard-contract.md#mantenimiento-de-referencias-documentales--doc-03r5).
 
 ## Archivo principal
 
@@ -31,23 +31,23 @@ build-dashboard-data.ps1 (orquestador de datos, Fase 9.0)
       corre el Quality Gate (validate-dashboard.ps1) al final
         |
         v
-Modelo JSON (docs/ProgressDashboard/data/*.json)
+Modelo JSON (docs/progress-dashboard/data/*.json)
         |
         v
 render-dashboard.ps1
         |
         v
-docs/ProgressDashboard/index.html
+docs/progress-dashboard/index.html
 ```
 
-`render-dashboard.ps1` invoca `build-dashboard-data.ps1` automáticamente solo si detecta datos faltantes/inválidos; si todo ya está al día, renderiza directo sin re-correr nada. Detalle completo de qué archivo es semilla/manual/generado/quality-gate: `DASHBOARD-CONTRACT.md` sección 3.
+`render-dashboard.ps1` invoca `build-dashboard-data.ps1` automáticamente solo si detecta datos faltantes/inválidos; si todo ya está al día, renderiza directo sin re-correr nada. Detalle completo de qué archivo es semilla/manual/generado/quality-gate: `dashboard-contract.md` sección 3.
 
 El renderer **nunca infiere ni inventa** relaciones o riesgos — solo agrega y presenta lo que los analizadores ya calcularon con evidencia real (rutas de archivo, conteos de código, coincidencias de grep). Si un dato no existe todavía, el HTML lo dice explícitamente ("No features mapped yet", "N/A - pending") en vez de rellenar con contenido ficticio.
 
 ## Población de fuentes
 
 Los analizadores solo leen archivos versionados mediante `source-population.ps1`; requieren Git. Reglas, registro de
-procedencia y límites: [DASHBOARD-CONTRACT § Población de fuentes](../../docs/ProgressDashboard/DASHBOARD-CONTRACT.md#población-de-fuentes--dh-006--dh-007-2026-11-26).
+procedencia y límites: [DASHBOARD-CONTRACT § Población de fuentes](../../docs/progress-dashboard/dashboard-contract.md#población-de-fuentes--dh-006--dh-007-2026-11-26).
 Para que un archivo nuevo entre en las métricas, debe estar en el índice de Git antes de regenerar.
 
 ```powershell
@@ -61,7 +61,7 @@ node --test tools/dashboard/validate-dashboard.test.mjs
 ## Archivo histórico (`archive/`)
 
 Los scripts de `archive/` **no pertenecen al pipeline activo** ni son herramientas vigentes: se conservan solo por
-trazabilidad. Varios leen o escriben rutas anteriores (entre ellas los JSON legado en `docs/ProgressDashboard/data/`),
+trazabilidad. Varios leen o escriben rutas anteriores (entre ellas los JSON legado en `docs/progress-dashboard/data/`),
 así que no deben ejecutarse, reactivarse ni adaptarse. El único flujo vigente es el descrito en este documento.
 `roadmap.json` no es legado: es una fuente manual activa.
 
@@ -90,7 +90,7 @@ Los 13 JSON legado se trasladaron sin cambios a `archive/data/` el 2026-11-26 (D
 | `analyze-backend.ps1`, `analyze-frontend.ps1`, `analyze-tests.ps1`, `analyze-architecture.ps1`, `analyze-dependencies.ps1`, `analyze-database.ps1`, `analyze-migrations.ps1`, `analyze-technical-debt.ps1`, `analyze-security.ps1` | fragmentos consumidos por `build-dashboard-v12.ps1` → `dashboard-model-v12.json` | escaneo directo de `backend/` y `frontend/` |
 | `analyze-module-health.ps1` | `module-health.json` | por módulo: cruza `backend-analysis.json` (capas Domain/Application presentes) + `frontend-analysis.json` (¿existe carpeta frontend homónima?) + `tests-analysis.json` para un score simple (40/25/25). **Requerido por `health-score.ps1`** — no es huérfano, debe ejecutarse siempre antes |
 | `calculate-engineering-score.ps1`, `quality-gate.ps1`, `health-score.ps1` | secciones `EngineeringScore`/`QualityGate`/`Health` de `dashboard-model-v12.json` | agregación de los analizadores anteriores |
-| `Manage-EngineeringHistory.ps1` | `docs/ProgressDashboard/history/dashboard-{timestamp}-v2.json` + `engineering-trend.json` | fusión de `snapshot-dashboard-v2.ps1` (escribe un snapshot por corrida) + `analyze-engineering-trend.ps1` (relee TODOS los snapshots del historial); ambos scripts originales fueron archivados tras validar una corrida completa con el script fusionado (ver "Auditoría de consolidación" más abajo) |
+| `Manage-EngineeringHistory.ps1` | `docs/progress-dashboard/history/dashboard-{timestamp}-v2.json` + `engineering-trend.json` | fusión de `snapshot-dashboard-v2.ps1` (escribe un snapshot por corrida) + `analyze-engineering-trend.ps1` (relee TODOS los snapshots del historial); ambos scripts originales fueron archivados tras validar una corrida completa con el script fusionado (ver "Auditoría de consolidación" más abajo) |
 | `analyze-progress-map.ps1` | `architecture-progress.json` | parsea el array `const D = [...]` embebido en `PROGRESS.html` (raíz del repo) y replica en PowerShell sus propias fórmulas (`calcPhase`/`calcStage`/`calcGlobal`/`findPhase`) — extrae, no inventa, el progreso ya curado a mano en el mapa maestro |
 | `validate-dashboard-model.ps1` | `model-health.json` | valida integridad referencial del modelo de conocimiento (modules/domains/features/processes/tasks): referencias rotas, evidencia faltante, ítems sin mapear. **No confundir con `module-health.json`** (ver nota más abajo) |
 | `analyze-modules.ps1` | `modules.json` | mapea los módulos reales de `Health.value` (dashboard-model-v12.json) a los dominios reales de `domains.json`, con tabla de mapeo explícita; módulos sin dominio de negocio modelado quedan `domainId: "unmapped"` |
@@ -117,7 +117,7 @@ Se movieron a `tools/dashboard/archive/` 19 scripts sin referencias reales en el
 Un análisis posterior, más profundo (verificando `LoadJson` real de cada script, no solo qué lo ejecuta), encontró que **la primera pasada archivó `analyze-module-health.ps1` por error**: `health-score.ps1` sí depende de su salida (`module-health.json`) y su propio `LoadJson` no tolera archivo faltante (`$ErrorActionPreference="Stop"` + sin `Test-Path`) — el pipeline solo seguía funcionando porque quedaba una copia vieja de `module-health.json` en disco desde antes de esa primera pasada. Correcciones aplicadas:
 
 1. **`analyze-module-health.ps1` restaurado** desde `archive/` a activo, y agregado a `run-dashboard-final.ps1` justo antes de `health-score.ps1`.
-2. **`snapshot-dashboard-v2.ps1` + `analyze-engineering-trend.ps1` fusionados en `Manage-EngineeringHistory.ps1`**: ambos leían/escribían el mismo directorio (`docs/ProgressDashboard/history/`), uno preparaba los datos del otro, y siempre se ejecutaban consecutivos — no representaban capacidades independientes, sino dos mitades de "registrar y resumir historial". Los dos originales se archivaron **solo después de** validar una corrida completa end-to-end con el script fusionado (snapshot #5 creado correctamente, `engineering-trend.json` con 7 snapshots).
+2. **`snapshot-dashboard-v2.ps1` + `analyze-engineering-trend.ps1` fusionados en `Manage-EngineeringHistory.ps1`**: ambos leían/escribían el mismo directorio (`docs/progress-dashboard/history/`), uno preparaba los datos del otro, y siempre se ejecutaban consecutivos — no representaban capacidades independientes, sino dos mitades de "registrar y resumir historial". Los dos originales se archivaron **solo después de** validar una corrida completa end-to-end con el script fusionado (snapshot #5 creado correctamente, `engineering-trend.json` con 7 snapshots).
 3. **`run-dashboard-final.ps1` ampliado** de 18 a 32 pasos: ahora orquesta también los analizadores de capacidad de negocio, Architecture Intelligence, `analyze-explorer-index.ps1` y `validate-dashboard-model.ps1` — antes había que correrlos manualmente siguiendo el orden documentado en este README. Ahora existe **un solo comando** (`run-dashboard-final.ps1`) que regenera todo el dashboard de punta a punta.
 
 Inventario final: **34 scripts activos**, cada uno con responsabilidad verificada por código (no por documentación), cero dependencias colgantes conocidas.
@@ -170,7 +170,7 @@ analyze-navigation-map -> analyze-dashboard-summary -> analyze-explorer-index ->
 
 Si solo cambiaste código de negocio y quieres una corrida más rápida sin volver a escanear `backend/`/`frontend/` desde cero, puedes ejecutar manualmente solo desde `build-dashboard-v12.ps1` en adelante — pero `run-dashboard-final.ps1` completo es la única forma **garantizada** de estar al día.
 
-## Modelo JSON (`docs/ProgressDashboard/data/`)
+## Modelo JSON (`docs/progress-dashboard/data/`)
 
 | Archivo | Contenido |
 |---|---|
@@ -193,18 +193,18 @@ Si solo cambiaste código de negocio y quieres una corrida más rápida sin volv
 
 ### Datasets manuales y de gobernanza (Fases Dashboard 3.0-14.0, no listados arriba)
 
-Agregados en fases posteriores a la tabla original de este README; contrato completo (campos, formato) en `DASHBOARD-CONTRACT.md` sección 3.2:
+Agregados en fases posteriores a la tabla original de este README; contrato completo (campos, formato) en `dashboard-contract.md` sección 3.2:
 
 | Archivo | Contenido | Origen |
 |---|---|---|
 | `modules-status.json` | Estado funcional/madurez/freeze por módulo | Manual, curado contra `STATUS.md`/ADRs |
-| `roadmap.json` | 7 etapas del Roadmap Maestro | Manual, curado contra `docs/ROADMAP.md` |
+| `roadmap.json` | 7 etapas del Roadmap Maestro | Manual, curado contra `docs/roadmap.md` |
 | `blockers.json` | Bloqueadores reales del proyecto | Manual |
 | `architecture-governance.json` | Estado de gobierno (freeze/accepted/draft) por módulo | Manual |
 | `architecture-dependencies.json` | Grafo de dependencias arquitectónicas + ciclos (DFS determinista desde Fase 19.0) | Manual (aristas) + `analyze-module-graph.ps1`-style derivación en `render-dashboard.ps1` |
 | `erp-closure.json` | Auditoría de cierre del ERP por módulo (Fase Dashboard 14.0) | Manual |
 | `architecture-progress-source.json` (+ espejo `.js`) | Progreso por etapas/fases/tareas — fuente que carga `PROGRESS.html` | Manual |
-| `module-coverage-audit.json` | Auditoría de cobertura de módulos reales vs. datasets nombrados (Fase Dashboard 10.0) | Manual — **sin generador ni validación en `build-dashboard-data.ps1`, gap conocido documentado en `DASHBOARD-CONTRACT.md` sección 3.2** |
+| `module-coverage-audit.json` | Auditoría de cobertura de módulos reales vs. datasets nombrados (Fase Dashboard 10.0) | Manual — **sin generador ni validación en `build-dashboard-data.ps1`, gap conocido documentado en `dashboard-contract.md` sección 3.2** |
 | `dashboard-validation.json` | Resultado del Quality Gate final | `validate-dashboard.ps1` |
 
 ## Generación del HTML
@@ -215,7 +215,7 @@ Agregados en fases posteriores a la tabla original de este README; contrato comp
 $html | Out-File $Output -Encoding utf8
 ```
 
-Desde Fase Dashboard 16.0/17.0, el HTML generado organiza sus 36 secciones en **6 categorías de navegación** (Estado General, Módulos y Negocio, Arquitectura, Calidad e Ingeniería, Seguridad y Riesgos, Roadmap), cada una con su propia sub-navegación — un panel visible a la vez. Detalle completo de qué sección vive en qué categoría/sub-categoría: `DASHBOARD-CONTRACT.md` sección 5. Esta navegación está **FROZEN** — no se agregan, mueven ni renombran secciones/categorías sin una decisión explícita (ver `DASHBOARD-CONTRACT.md` sección 9, Mantenimiento).
+Desde Fase Dashboard 16.0/17.0, el HTML generado organiza sus 36 secciones en **6 categorías de navegación** (Estado General, Módulos y Negocio, Arquitectura, Calidad e Ingeniería, Seguridad y Riesgos, Roadmap), cada una con su propia sub-navegación — un panel visible a la vez. Detalle completo de qué sección vive en qué categoría/sub-categoría: `dashboard-contract.md` sección 5. Esta navegación está **FROZEN** — no se agregan, mueven ni renombran secciones/categorías sin una decisión explícita (ver `dashboard-contract.md` sección 9, Mantenimiento).
 
 ## Validación
 
@@ -223,8 +223,8 @@ Desde Fase Dashboard 16.0/17.0, el HTML generado organiza sus 36 secciones en **
 powershell -ExecutionPolicy Bypass -File .\tools\dashboard\render-dashboard.ps1
 ```
 
-Debe terminar con `Dashboard generated successfully.` y escribir `docs\ProgressDashboard\index.html`.
+Debe terminar con `Dashboard generated successfully.` y escribir `docs\progress-dashboard\index.html`.
 
 ## Mantenimiento (FROZEN v1.0)
 
-Política completa en `DASHBOARD-CONTRACT.md` sección 9. Resumen: se permiten correcciones de bugs reales y datasets/módulos nuevos que reflejen crecimiento real del ERP; no se permiten métricas nuevas, secciones nuevas, cambios de navegación ni rediseños.
+Política completa en `dashboard-contract.md` sección 9. Resumen: se permiten correcciones de bugs reales y datasets/módulos nuevos que reflejen crecimiento real del ERP; no se permiten métricas nuevas, secciones nuevas, cambios de navegación ni rediseños.

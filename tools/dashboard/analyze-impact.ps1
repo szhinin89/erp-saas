@@ -2,7 +2,7 @@
 # ZH Technologies
 # analyze-impact.ps1
 #
-# Genera docs/ProgressDashboard/data/impact.json: conecta
+# Genera docs/progress-dashboard/data/impact.json: conecta
 # Domain -> Module -> Feature -> Process -> Risk usando exclusivamente datos
 # ya reales (modules.json/features.json/processes.json/dashboard-model-v12.json)
 # mas evidencia de codigo fuente calculada en el momento (conteo real de
@@ -25,7 +25,7 @@ $ProjectRoot =
 
 
 $DataRoot =
-Join-Path $ProjectRoot "docs\ProgressDashboard\data"
+Join-Path $ProjectRoot "docs\progress-dashboard\data"
 
 
 $AppModulesRoot =

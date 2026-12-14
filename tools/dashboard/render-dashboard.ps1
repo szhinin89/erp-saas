@@ -40,7 +40,7 @@ $ErrorActionPreference = "Stop"
 if ($DocumentationReferenceMap) {
     # Reference-only maintenance: do not run analyzers or recalculate the stored snapshot.
     $referenceRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-    $referenceOutput = Join-Path $referenceRoot 'docs/ProgressDashboard/index.html'
+    $referenceOutput = Join-Path $referenceRoot 'docs/progress-dashboard/index.html'
     $referenceBytes = [IO.File]::ReadAllBytes($referenceOutput)
     $referenceBom = $referenceBytes.Length -ge 3 -and $referenceBytes[0] -eq 239 -and
         $referenceBytes[1] -eq 187 -and $referenceBytes[2] -eq 191
@@ -63,11 +63,11 @@ $ProjectRoot =
 
 
 $DataRoot =
-Join-Path $ProjectRoot "docs\ProgressDashboard\data"
+Join-Path $ProjectRoot "docs\progress-dashboard\data"
 
 
 $Output =
-Join-Path $ProjectRoot "docs\ProgressDashboard\index.html"
+Join-Path $ProjectRoot "docs\progress-dashboard\index.html"
 
 
 
@@ -479,7 +479,7 @@ Write-Host "Model Health: Integrity=$($modelHealth.integrityScore)% Broken=$($mo
 
 # Lee architecture-progress.json (calculado por
 # tools/dashboard/analyze-progress-map.ps1 a partir de
-# docs/ProgressDashboard/data/architecture-progress-source.json -- FASE
+# docs/progress-dashboard/data/architecture-progress-source.json -- FASE
 # DASHBOARD 13.0: esa fuente estructurada reemplazo al antiguo parseo por
 # regex del array embebido en PROGRESS.html; PROGRESS.html es ahora solo una
 # vista que carga la misma fuente). El renderer no lee PROGRESS.html ni
@@ -2417,9 +2417,9 @@ Write-Host "Module Maturity Matrix built: $($moduleMaturityMatrix.Count) modulos
 # =============================================================================
 # FASE DASHBOARD 4.0 -- Roadmap Maestro del ERP
 #
-# Fuente unica: docs/ProgressDashboard/data/roadmap.json, espejo estructurado
-# de docs/ROADMAP.md (Nivel 1, canonico). Editar contenido siempre primero en
-# docs/ROADMAP.md, nunca directamente en el JSON ni en este script.
+# Fuente unica: docs/progress-dashboard/data/roadmap.json, espejo estructurado
+# de docs/roadmap.md (Nivel 1, canonico). Editar contenido siempre primero en
+# docs/roadmap.md, nunca directamente en el JSON ni en este script.
 #
 # 7 etapas ($roadmapData.stages) + un bloque aparte "sinEtapaAsignada" (CRM/
 # RRHH, que no encajan con precision en ninguna de las 7 etapas -- decision
@@ -2493,7 +2493,7 @@ $sinEtapaRowsHtml = (@($roadmapData.sinEtapaAsignada.modulos | ForEach-Object {
 $roadmapMaestroHtml = @"
 <section id='roadmap-maestro' class='panel' data-group='roadmap' data-subgroup='roadmap'>
 <h2>Roadmap Maestro</h2>
-<p class='muted-note'>Espejo estructurado de docs/ROADMAP.md (Nivel 1) -- $($roadmapData.stages.Count) etapas. Editar contenido siempre primero en docs/ROADMAP.md, nunca en este JSON directamente. $(if($roadmapModuleWarnings.Count -gt 0){"<span style='color:$colorPending'>&#9888; $($roadmapModuleWarnings.Count) referencia(s) a modulo(s) no trackeados por el pipeline -- ver consola de generacion.</span>"}else{"Todas las referencias a modulos fueron validadas contra explorer-index.json sin advertencias."})</p>
+<p class='muted-note'>Espejo estructurado de docs/roadmap.md (Nivel 1) -- $($roadmapData.stages.Count) etapas. Editar contenido siempre primero en docs/roadmap.md, nunca en este JSON directamente. $(if($roadmapModuleWarnings.Count -gt 0){"<span style='color:$colorPending'>&#9888; $($roadmapModuleWarnings.Count) referencia(s) a modulo(s) no trackeados por el pipeline -- ver consola de generacion.</span>"}else{"Todas las referencias a modulos fueron validadas contra explorer-index.json sin advertencias."})</p>
 <table class='sortable'>
 <tr><th>Etapa</th><th>Estado</th><th>Prioridad</th><th>Avance</th><th>Modulos involucrados</th><th>Dependencias</th><th>Bloqueadores</th><th>Detalle</th><th>Observaciones</th></tr>
 $roadmapStageRowsHtml
@@ -2530,7 +2530,7 @@ $proximasEtapas = @($roadmapData.stages | Where-Object { $_.id -ne $etapaActualI
 $nextPhasesHtml = @"
 <section id='next-phases' class='panel' data-group='roadmap' data-subgroup='ruta'>
 <h2>Proximas Fases</h2>
-<p class='muted-note'>Etapas siguientes a la etapa actual ($($etapaActual.nombre)), en el orden definido por docs/ROADMAP.md.</p>
+<p class='muted-note'>Etapas siguientes a la etapa actual ($($etapaActual.nombre)), en el orden definido por docs/roadmap.md.</p>
 <table class='sortable'>
 <tr><th>Etapa</th><th>Estado</th><th>Prioridad</th><th>Dependencias</th></tr>
 $((@($proximasEtapas | ForEach-Object { "<tr><td>$($_.nombre)</td><td>$($_.estado)</td><td>$($_.prioridad)</td><td>$($_.dependencias)</td></tr>" })) -join "`n")
@@ -2562,7 +2562,7 @@ $globalStatusHtml = @"
 <p>Modulos sin fila funcional en modules-status.json: <b>$($moduleStatusMissing.Count)</b></p>
 </div>
 </div>
-<p class='muted-note'>Estado Global combina el Roadmap Maestro (planificacion, docs/ROADMAP.md) con la Matriz de Madurez de Modulos (ejecucion, modules-status.json) -- ver secciones 'Roadmap Maestro' y 'Madurez por Modulo'.</p>
+<p class='muted-note'>Estado Global combina el Roadmap Maestro (planificacion, docs/roadmap.md) con la Matriz de Madurez de Modulos (ejecucion, modules-status.json) -- ver secciones 'Roadmap Maestro' y 'Madurez por Modulo'.</p>
 </section>
 "@
 
@@ -2629,7 +2629,7 @@ $acctRemaining = $erpClosureData.accountingIntegrationRemaining
 $erpClosureHtml = @"
 <section id='erp-closure' class='panel' data-group='business' data-subgroup='cierre-erp'>
 <h2>Cierre del ERP</h2>
-<p class='muted-note'>Fuente: docs/ProgressDashboard/data/erp-closure.json -- reestructuracion de FASE ERP 4.0 (Auditoria Tecnica) y FASE ERP 4.1 (Plan Maestro). Auditoria realizada: $($erpClosureData.auditDate). $(if($erpClosureModuleWarnings.Count -gt 0){"<span style='color:$colorPending'>&#9888; $($erpClosureModuleWarnings.Count) referencia(s) de modulo no trackeadas -- ver consola de generacion.</span>"}else{"Los 23 modulos referencian ids validos de explorer-index.json."})</p>
+<p class='muted-note'>Fuente: docs/progress-dashboard/data/erp-closure.json -- reestructuracion de FASE ERP 4.0 (Auditoria Tecnica) y FASE ERP 4.1 (Plan Maestro). Auditoria realizada: $($erpClosureData.auditDate). $(if($erpClosureModuleWarnings.Count -gt 0){"<span style='color:$colorPending'>&#9888; $($erpClosureModuleWarnings.Count) referencia(s) de modulo no trackeadas -- ver consola de generacion.</span>"}else{"Los 23 modulos referencian ids validos de explorer-index.json."})</p>
 <div class='panel-grid-2'>
 <div class='sub-card center'>
 $(Build-Gauge $erpClosureData.summary.erpCoreWeightedPct (Get-ScoreColor $erpClosureData.summary.erpCoreWeightedPct) 160 "%")
@@ -2726,7 +2726,7 @@ Write-Host "Fase Dashboard 14.0: Cierre del ERP construido ($($erpClosureData.mo
 #     curado es 'dependencyType', una clasificacion heuristica por dominio
 #     del modulo destino (documentada en architecture-dependencies.json.method).
 #   blockers.json -- 10 bloqueadores reales, cada uno trazable a un campo
-#     'bloqueadores' ya existente en roadmap.json / docs/ROADMAP.md.
+#     'bloqueadores' ya existente en roadmap.json / docs/roadmap.md.
 #
 # Validaciones (todas emiten advertencia en consola, ninguna detiene la
 # generacion):
@@ -2902,7 +2902,7 @@ $resolvedBlockers = @($blockersData.blockers | Where-Object { $_.estado -eq "Res
 $projectBlockersHtml = @"
 <section id='project-blockers' class='panel' data-group='security' data-subgroup='riesgos'>
 <h2>Bloqueadores del Proyecto</h2>
-<p class='muted-note'>$($blockersData.blockers.Count) bloqueadores, cada uno trazable a un campo 'bloqueadores' ya documentado en roadmap.json / docs/ROADMAP.md -- ninguno inventado.</p>
+<p class='muted-note'>$($blockersData.blockers.Count) bloqueadores, cada uno trazable a un campo 'bloqueadores' ya documentado en roadmap.json / docs/roadmap.md -- ninguno inventado.</p>
 <table class='sortable'>
 <tr><th>ID</th><th>Titulo</th><th>Severidad</th><th>Etapa</th><th>Modulos afectados</th><th>Estado</th><th>Accion requerida</th></tr>
 $blockerRowsHtml
@@ -3427,7 +3427,7 @@ Write-Host "Fase Dashboard 7.0: KPIs del ERP Core + Salud del ERP (Estado genera
 # Diseno deliberado: los checks se apoyan en las fuentes JSON YA
 # INVESTIGADAS Y CITADAS en Fases 3.0/4.0/5.0/6.0 (modules-status.json en
 # particular ya es el resultado de una investigacion manual contra CLAUDE.md/
-# STATUS.md/docs/ROADMAP.md/docs/decisions/*.md/FEATURES.md) en vez de volver a
+# STATUS.md/docs/roadmap.md/docs/decisions/*.md/FEATURES.md) en vez de volver a
 # interpretar el texto de esos documentos con reglas nuevas -- evita que dos
 # mecanismos distintos den una segunda opinion divergente sobre el mismo
 # hecho. La UNICA lectura de texto nueva (FEATURES.md/STATUS.md) es una
@@ -3581,7 +3581,7 @@ foreach($ms in $moduleStatusById.Values)
 {
     if($ms.functionalStatus -eq "Pendiente de evaluacion")
     {
-        Add-ConsistencyFinding $ms.id "modules-status.json" "CLAUDE.md / STATUS.md / docs/ROADMAP.md / docs/decisions/*" "Pendiente de evaluacion" "Sin cita textual encontrada (Fase 3.0)" "Informativa" "Modulo sin documentacion"
+        Add-ConsistencyFinding $ms.id "modules-status.json" "CLAUDE.md / STATUS.md / docs/roadmap.md / docs/decisions/*" "Pendiente de evaluacion" "Sin cita textual encontrada (Fase 3.0)" "Informativa" "Modulo sin documentacion"
     }
 }
 
@@ -3628,12 +3628,12 @@ $architectureConsistencyScore = [math]::Max(0, [math]::Round(100 - $totalPenalty
 
 # "Documentos sincronizados/desactualizados": para cada uno de los 5
 # documentos fuente, cuenta cuantos findings lo implican como docA o docB.
-$docImplicationCounts = @{ "docs/ROADMAP.md (roadmap.json)" = 0; "STATUS.md (modules-status.json/architecture-governance.json)" = 0; "FEATURES.md" = 0; "docs/decisions/*.md (architecture-governance.json)" = 0; "explorer-index.json (Dashboard)" = 0 }
+$docImplicationCounts = @{ "docs/roadmap.md (roadmap.json)" = 0; "STATUS.md (modules-status.json/architecture-governance.json)" = 0; "FEATURES.md" = 0; "docs/decisions/*.md (architecture-governance.json)" = 0; "explorer-index.json (Dashboard)" = 0 }
 foreach($f in $consistencyFindings)
 {
     foreach($docKey in @($f.docA, $f.docB))
     {
-        if($docKey -match "roadmap") { $docImplicationCounts["docs/ROADMAP.md (roadmap.json)"]++ }
+        if($docKey -match "roadmap") { $docImplicationCounts["docs/roadmap.md (roadmap.json)"]++ }
         elseif($docKey -match "modules-status|architecture-governance") { $docImplicationCounts["STATUS.md (modules-status.json/architecture-governance.json)"]++ }
         elseif($docKey -match "FEATURES") { $docImplicationCounts["FEATURES.md"]++ }
         elseif($docKey -match "decisions") { $docImplicationCounts["docs/decisions/*.md (architecture-governance.json)"]++ }
@@ -3693,7 +3693,7 @@ Write-Host "Fase Dashboard 8.0: Consistencia Arquitectonica -- Score $architectu
 # =============================================================================
 # FASE DASHBOARD 10.0 -- Cobertura de Modulos (READ ONLY)
 #
-# Lee unicamente docs/ProgressDashboard/data/module-coverage-audit.json,
+# Lee unicamente docs/progress-dashboard/data/module-coverage-audit.json,
 # generado aparte (fuente de verdad: carpetas reales de
 # backend/src/ERP.Domain/Modules/, comparadas mecanicamente contra
 # modules-status.json/architecture-governance.json/roadmap.json/
@@ -3780,7 +3780,7 @@ $sidebarHtml = @"
 <a href='#' class='nav-link' data-nav='roadmap' onclick="showGroup('roadmap');return false;">Roadmap</a>
 <div class='sidebar-footer'>
 <a href='../../PROGRESS.html' class='ext-link'>&#8599; PROGRESS.html</a>
-<a href='DASHBOARD-CONTRACT.md' class='ext-link'>&#8599; DASHBOARD-CONTRACT</a>
+<a href='dashboard-contract.md' class='ext-link'>&#8599; DASHBOARD-CONTRACT</a>
 </div>
 </nav>
 "@

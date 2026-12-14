@@ -85,7 +85,7 @@ Una empresa no consulta, modifica, usa ni afecta datos operativos de otra, aunqu
 
 ## Identidad técnica de integración (ZH-PLATFORM-F2 — IMPLEMENTADO, PENDIENTE DE AUDITORÍA Y CI)
 
-Autenticación entre aplicaciones para `/api/integration/v1/*` ([F0-D03](../platform/erp-platform-integration-architecture-01.md#f0-d03--seguridad-de-integración)).
+Autenticación entre aplicaciones para `/api/integration/v1/*` ([F0-D03](../platform/erp-platform-integration-architecture.md#f0-d03--seguridad-de-integración)).
 Separada de la autenticación humana: no usa usuarios, sesiones, `AdminGlobalCore` ni RBAC `perm:*`, y
 no los modifica. Contrato HTTP: [contracts.md § Integration API](../integration/contracts.md#integration-api--apiintegrationv1).
 
@@ -406,7 +406,7 @@ Decisión: [ADR-058](../decisions/ADR-058-financial-integration-security-boundar
 
 ### Identidad operativa de servicio y contexto de ejecución (ZH-PLATFORM-F5-B1)
 
-Principio en F5-D13 ([contrato F0](../platform/erp-platform-integration-architecture-01.md#decisiones-complementarias-f5-f5-decisions-01));
+Principio en F5-D13 ([contrato F0](../platform/erp-platform-integration-architecture.md#decisiones-complementarias-f5-f5-decisions-01));
 modelo de identidad en [IDENTITY.md](identity.md#modelo-backend-identity_users).
 
 - **Identidad de servicio** (`IdentityUserKind.Service`): persistente, auditable, sin credenciales interactivas ni

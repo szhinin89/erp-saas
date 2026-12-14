@@ -7,7 +7,7 @@ namespace ERP.Domain.Modules.Retentions.Entities;
 
 /// <summary>
 /// Agregado raíz del módulo transversal <c>Retentions</c> (ver
-/// <c>docs/specifications/retentions-module-design-01.md</c>). Se relaciona con su documento origen de
+/// <c>docs/specifications/retentions-module-design.md</c>). Se relaciona con su documento origen de
 /// forma genérica (<see cref="SourceDocumentType"/> + <see cref="SourceDocumentId"/>), replicando
 /// el patrón ya probado de <c>AccountsPayable.OriginType</c>/<c>OriginId</c> — nunca una FK fuerte
 /// por tipo de documento.
@@ -37,7 +37,7 @@ public sealed class RetentionDocument
 
     // ── Periodo fiscal (RETENTIONS-TAX-COMPONENT-MODEL-02B) ──────────────────
     // Se deriva SIEMPRE de IssueDate en el momento de Issue() — nunca es un dato
-    // independiente que el usuario ingresa (ver docs/specifications/retentions-module-design-01.md,
+    // independiente que el usuario ingresa (ver docs/specifications/retentions-module-design.md,
     // el período fiscal de una retención es el mes/año de su fecha de emisión). Se persiste como
     // dos componentes (Month/Year) en vez de un string libre "mm/aaaa" para evitar bugs de
     // parsing/formato — FiscalPeriod expone el string compatible con el XML SRI solo cuando se

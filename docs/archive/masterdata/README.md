@@ -16,5 +16,5 @@ este índice no mantiene contratos funcionales ni estados paralelos.
 Estado oficial, cierres y aceptaciones: [STATUS.md](../../../STATUS.md).
 Contratos vigentes: [seguridad](../../security/security.md) y
 [frontend](../../frontend/frontend.md).
-Actuaciones abiertas y autorización de su alcance: [WORK_QUEUE.md](../../agent/WORK_QUEUE.md).
+Actuaciones abiertas y autorización de su alcance: [work-queue.md](../../agent/work-queue.md).
 Figurar en esa cola o en estos documentos históricos no autoriza una implementación.

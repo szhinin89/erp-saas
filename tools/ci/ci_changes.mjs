@@ -9,18 +9,18 @@ const SHA = /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/;
 const ROOT_DOCS = new Set(['STATUS.md', 'FEATURES.md', 'README.md', 'CONTEXT.md',
   'CONTRIBUTING.md', 'ARCHITECTURE_GATES.md', 'ERP_CORE_FREEZE.md']);
 // Informative docs only: no tool, test, build or runtime reads them (verified with git ls-files
-// and code search). Agent entries (docs/ARCHITECTURE-RULES.md, docs/prompts/) and non-Markdown
-// data next to docs (docs/future-platform/API_USAGE_GRAPH.json, dashboard html/json) stay full.
+// and code search). Agent entries (docs/architecture-rules.md, docs/prompts/) and non-Markdown
+// data next to docs (docs/future-platform/api-usage-graph.json, dashboard html/json) stay full.
 // Retain former root paths so --no-renames also classifies deletions in this relocation.
 const DOC_FILES = new Set(['docs/README.md', 'docs/ARCHITECTURE.md', 'docs/DATABASE.md', 'docs/DEVELOPMENT.md',
   'docs/FRONTEND_ARCHITECTURE_BASELINE.md', 'docs/FRONTEND_QA_CHECKLIST.md', 'docs/IDENTITY.md',
-  'docs/ROADMAP.md', 'docs/frontend-layout-conventions.md']);
+  'docs/roadmap.md', 'docs/ROADMAP.md', 'docs/frontend-layout-conventions.md']);
 const DOC_DIRS = ['docs/architecture/', 'docs/functional/', 'docs/decisions/', 'docs/specifications/', 'docs/platform/', 'docs/agent/', 'docs/QA/',
   'docs/development/', 'docs/testing/', 'docs/evidence/', 'docs/ci/', 'docs/future-platform/', 'docs/archive/', 'docs/accounting/',
   'docs/database/', 'docs/integration/', 'docs/communications/', 'docs/deployment/', 'docs/design-system/', 'docs/diagrams/',
   'docs/event-catalog/', 'docs/frontend/', 'docs/masterdata/', 'docs/navigation/',
   'docs/observability/', 'docs/operations/', 'docs/security/', 'docs/sri/', 'docs/user-guide/',
-  'docs/ProgressDashboard/', 'RELEASES/'];
+  'docs/progress-dashboard/', 'docs/ProgressDashboard/', 'RELEASES/'];
 // Captured evidence (test summaries, logs, screenshots) is written by people/tests, never read.
 const EVIDENCE_EXT = /^docs\/evidence\/.+\.(?:txt|log|png)$/;
 const SOURCE_EXT = /\.(?:cs|ts|tsx|js|jsx|css|json|svg|png|jpg|jpeg|webp|ico)$/;

@@ -13,7 +13,7 @@ Mapa descriptivo del producto (no normativo): [`system-overview.md`](system-over
 Los contratos técnicos se organizan por dominio: [Frontend](../frontend/README.md),
 [Seguridad](../security/README.md), [Persistencia](../database/README.md) e
 [Integraciones](../integration/README.md); la arquitectura general permanece en `docs/architecture/`.
-Las nueve SSOT funcionales
+Las dieciséis SSOT funcionales
 se encuentran en [docs/functional/](../functional/README.md), con la misma autoridad normativa
 bajo la jerarquía global y la misma cobertura del guardrail documental.
 
@@ -48,10 +48,17 @@ bajo la jerarquía global y la misma cobertura del guardrail documental.
 | [inventory.md](../functional/inventory.md) | SSOT funcional de Inventario: bodegas, Kardex, valoración, disponibilidad, ajustes, transferencias y saldo inicial |
 | [purchases.md](../functional/purchases.md) | SSOT funcional de Compras: recepción, conciliación de ítems, compra, anulación, devolución, NC y saldo a favor |
 | [expenses.md](../functional/expenses.md) | SSOT funcional de Gastos: catálogo de tres niveles, borrador, confirmación, anulación, permisos y formulario |
+| [sales.md](../functional/sales.md) | SSOT de Ventas: POS, facturas, precios, descuentos, emisión, anulación, devoluciones y reembolsos |
+| [cash-banks.md](../functional/cash-banks.md) | SSOT de Caja y bancos: configuración, turnos, movimientos, motivos, disponibilidad, depósitos, solicitudes y catálogos bancarios |
+| [payables.md](../functional/payables.md) | SSOT de Cuentas por pagar: obligaciones, saldo, pagos, anticipos, aplicaciones, reembolsos y reversas |
 | [receivables.md](../functional/receivables.md) | SSOT funcional de Cuentas por Cobrar: origen, cuotas, estado, cobro, reversa, devolución/anulación y contabilización |
 | [customer-advances.md](../functional/customer-advances.md) | SSOT de Anticipos de clientes: registro, consultas, operaciones, pantallas, permisos, Caja, idempotencia y límites implementados |
 | [employees.md](../functional/employees.md) | SSOT funcional de Empleados: ficha y catálogos, ciclo laboral, sucursales, usuarios, navegación e interfaz y contrato `IEmployeeDirectory` |
 | [sales-orders.md](../functional/sales-orders.md) | SSOT de Órdenes de Pedido de venta: borrador, estados, cálculo referencial, existencia informativa, facturación completa, protección, liberación y trazabilidad |
+| [business-partners.md](../functional/business-partners.md) | SSOT de Clientes y proveedores: identidad, unicidad, identificación tributaria, roles, activación, ubicaciones, contactos y configuración por empresa |
+| [company-configuration.md](../functional/company-configuration.md) | SSOT de Configuración empresarial: identidad, perfil, identidad visual, sucursales, establecimientos, puntos de emisión y configuración organizacional |
+| [initial-load.md](../functional/initial-load.md) | SSOT de Carga inicial: importaciones, lotes, validación, confirmación, cancelación, saldos iniciales, fecha de apertura y cierre |
+| [retentions.md](../functional/retentions.md) | SSOT de Retenciones: elegibilidad, emisión con el origen, estados, configuración del proveedor, registro electrónico, anulación y verificación SRI |
 | [company-readiness.md](./company-readiness.md) | Preparación operativa de empresa: matriz dato → propietario → validador → capacidades, estados y contrato del diagnóstico |
 
 ### Seguridad, eventos e infraestructura

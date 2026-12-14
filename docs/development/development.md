@@ -236,5 +236,5 @@ Primer usuario del sistema: ver [First Run](../architecture/first-run.md).
 
 ## Planificación
 
-Consultar [ROADMAP](../ROADMAP.md). El comportamiento vigente de Domain Events y
+Consultar [ROADMAP](../roadmap.md). El comportamiento vigente de Domain Events y
 Outbox se define en [events.md](../integration/events.md).

@@ -13,7 +13,7 @@ $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 
 $InfrastructureRoot = Join-Path $ProjectRoot "backend\src\ERP.Infrastructure"
 
-$DataRoot = Join-Path $ProjectRoot "docs\ProgressDashboard\data"
+$DataRoot = Join-Path $ProjectRoot "docs\progress-dashboard\data"
 
 
 Write-Host ""

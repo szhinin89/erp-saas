@@ -17,7 +17,7 @@ del propietario para la tarea tienen prioridad.
 | Procedimiento de revisión y cierre de agentes | [Flujo por fase](docs/architecture/enforcement.md#flujo-obligatorio-del-agente-por-fase) | Común a todos los agentes |
 | Desarrollo y Git | [CONTRIBUTING.md](CONTRIBUTING.md) (contribución/Git), [docs/development/development.md](docs/development/development.md) (operación y stack) | Validación técnica en [enforcement](docs/architecture/enforcement.md); roles de ramas en [Arquitectura](docs/architecture/architecture.md#ci-y-ramas) |
 | Alcance funcional del producto | [FEATURES.md](FEATURES.md) | Catálogo de capacidades; enlaza las SSOT, no prescribe contratos técnicos |
-| Estado de entregas, gates, cierres y riesgos | [STATUS.md](STATUS.md) | [WORK_QUEUE](docs/agent/WORK_QUEUE.md): solo actuaciones abiertas (figurar no autoriza); [ROADMAP](docs/ROADMAP.md): planificación futura |
+| Estado de entregas, gates, cierres y riesgos | [STATUS.md](STATUS.md) | [WORK_QUEUE](docs/agent/work-queue.md): solo actuaciones abiertas (figurar no autoriza); [ROADMAP](docs/roadmap.md): planificación futura |
 | Navegación y descripción | [CONTEXT.md](CONTEXT.md), [README.md](README.md), [docs/architecture/system-overview.md](docs/architecture/system-overview.md), [ARCHITECTURE_GATES.md](ARCHITECTURE_GATES.md) | Índices/descripciones, sin normativa independiente |
 | Justificación de decisiones | [ADRs](docs/decisions/README.md) | Explican el porqué; no reemplazan la SSOT ni los gates |
 | Actas y evidencia fechada | [ERP_CORE_FREEZE.md](ERP_CORE_FREEZE.md), `RELEASES/`, `docs/archive/**` | Conservan aceptaciones y evidencia; el alcance congelado se consulta en ERP_CORE_FREEZE.md y el comportamiento en las SSOT |
@@ -37,7 +37,7 @@ ni autorizan omitirlas. Una contradicción de negocio se resuelve según el
 2. Seguir el [flujo jerárquico de implementación](docs/architecture/architecture.md#flujo-jerárquico-implementar-una-feature).
 3. **No inventar reglas** fuera de `docs/architecture/*` y `docs/functional/*` sin confirmación del usuario.
 4. Aplicar el [flujo obligatorio del agente por fase](docs/architecture/enforcement.md#flujo-obligatorio-del-agente-por-fase), incluidas sus restricciones CLOSED, clasificación, PostgreSQL real, decisiones del propietario y responsabilidades de staging/commit. No hacer push sin autorización expresa.
-5. Leer `STATUS.md`, `FEATURES.md`, `docs/agent/WORK_QUEUE.md` y los ADRs vigentes relevantes (mínimos: [ADR-040](docs/decisions/ADR-040-item-company-scope-inventory-nature.md), [ADR-041](docs/decisions/ADR-041-negative-sale-inventory-cost-obligations.md)) antes de modificar código. Codex entra por `AGENTS.md`; Claude aplica estas mismas lecturas.
+5. Leer `STATUS.md`, `FEATURES.md`, `docs/agent/work-queue.md` y los ADRs vigentes relevantes (mínimos: [ADR-040](docs/decisions/ADR-040-item-company-scope-inventory-nature.md), [ADR-041](docs/decisions/ADR-041-negative-sale-inventory-cost-obligations.md)) antes de modificar código. Codex entra por `AGENTS.md`; Claude aplica estas mismas lecturas.
 6. Mantener respuestas compactas.
 
 ## Al terminar una tarea

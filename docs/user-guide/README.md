@@ -5,8 +5,8 @@ consulta operativa y elaboración posterior de ayuda. Este índice navega el man
 otro manual ni sustituye los contratos funcionales. Solo se describen capacidades implementadas.
 
 **Producción NO-GO**, conforme a [STATUS](../../STATUS.md#requisitos-previos-a-producción).
-ERP FIRST y Standalone independiente de Platform. Las ampliaciones entregadas se distinguen
-del alcance base V1; los diseños futuros no se presentan como disponibles.
+ERP FIRST y Standalone independiente de Platform. Las ampliaciones futuras no se presentan como
+disponibles; el comportamiento funcional se rige por las [SSOT funcionales](../functional/README.md).
 
 | Capítulo | Consulta |
 |---|---|
@@ -26,12 +26,13 @@ del alcance base V1; los diseños futuros no se presentan como disponibles.
 | 14 | [Configuración, administración y carga inicial](./user-manual.md#14-configuración-administración-y-carga-inicial) |
 | 15 | [Procesos frecuentes, errores y contingencias](./user-manual.md#15-procesos-frecuentes-errores-operativos-y-contingencias) |
 
-Cada proceso indica finalidad, ubicación en el menú, requisitos, pasos, resultado y advertencias.
+Cada proceso indica finalidad, ubicación en el menú, requisitos previos, instrucciones, resultado y
+restricciones aplicables.
 Las ubicaciones dependen del [menú autorizado](../navigation/menu-map.md) de la sesión.
 
 | Necesidad relacionada | Fuente |
 |---|---|
-| Administración empresarial y responsabilidades técnicas | [Manual de administración](../operations/administration-guide.md) |
+| Configuración, permisos, preparación operativa y administración | [Manual de administración](../operations/administration-guide.md) |
 | Instalación y preparación del entorno | [Guía de instalación](../deployment/installation-guide.md) |
 | Operación y contingencias de jornada | [Runbook diario](../operations/daily-runbook.md) |
 | Capacidades y estado vigente | [FEATURES](../../FEATURES.md) y [STATUS](../../STATUS.md) |

@@ -13,7 +13,7 @@ function Update-CuratedDocumentationReferences([string]$Html, [string]$Reference
             $from -match '(^|/)\.\.?(/|$)' -or $to -match '(^|/)\.\.?(/|$)') {
             throw 'Expected explicit local Markdown relocation paths'
         }
-        # Root paths occur in datasets; hrefs resolve from ProgressDashboard/index.html.
+        # Root paths occur in datasets; hrefs resolve from progress-dashboard/index.html.
         $Html = $Html.Replace($from, $to)
         # Evidence quotations are immutable, even if they contain a former path.
         $functionalText = $functionalText.Replace('"path":"' + $from + '"', '"path":"' + $to + '"')
@@ -29,7 +29,7 @@ function Update-CuratedDocumentationReferences([string]$Html, [string]$Reference
 }
 
 function Merge-CuratedDashboard([string]$GeneratedHtml, [string]$ProjectRoot) {
-    $templateRoot = Join-Path $ProjectRoot 'docs/ProgressDashboard/templates'
+    $templateRoot = Join-Path $ProjectRoot 'docs/progress-dashboard/templates'
     $template = Get-Content (Join-Path $templateRoot 'dashboard-curated.html') -Raw -Encoding UTF8
     $manifest = Get-Content (Join-Path $templateRoot 'dashboard-curated.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     foreach ($id in $manifest.dynamicSections) {
@@ -64,7 +64,7 @@ function Merge-CuratedDashboard([string]$GeneratedHtml, [string]$ProjectRoot) {
         }
         $template = $template.Replace('{{DATA:' + $name + '}}', $json)
     }
-    $functional = Get-Content (Join-Path $ProjectRoot 'docs/ProgressDashboard/data/functional-v1.json') -Raw -Encoding UTF8 | ConvertFrom-Json | ConvertTo-Json -Depth 30 -Compress
+    $functional = Get-Content (Join-Path $ProjectRoot 'docs/progress-dashboard/data/functional-v1.json') -Raw -Encoding UTF8 | ConvertFrom-Json | ConvertTo-Json -Depth 30 -Compress
     # Escape HTML script terminators in evidence; retain JSON semantics.
     $functional = $functional.Replace('<', '\u003c').Replace('>', '\u003e').Replace('&', '\u0026')
     $template = $template.Replace('{{DATA:FUNCTIONAL_V1}}', $functional)

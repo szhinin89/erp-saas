@@ -1,6 +1,6 @@
 # Compras — SSOT funcional
 
-Única fuente funcional del módulo Compras: recepción electrónica, conciliación de ítems, compra, nota de crédito del proveedor y saldo a favor. Efectos de stock y costo: [inventory.md](./inventory.md). Asientos: [accounting.md](./accounting.md). Retenciones: [backend.md § Retenciones](../architecture/backend.md#retenciones-una-capacidad-una-política-de-emisión-zh-retention-emission-ssot-01-zh-purchase-retention-confirm-01). Rationale de anulación de compras: [ADR-044](../decisions/ADR-044-purchase-cancellation-and-global-sri-policy.md).
+Única fuente funcional del módulo Compras: recepción electrónica, conciliación de ítems, compra, nota de crédito del proveedor y origen comercial del saldo a favor. Operación financiera del crédito: [payables.md](./payables.md). Efectos de stock y costo: [inventory.md](./inventory.md). Asientos: [accounting.md](./accounting.md). Retenciones: [Retenciones](./retentions.md). Rationale de anulación de compras: [ADR-044](../decisions/ADR-044-purchase-cancellation-and-global-sri-policy.md).
 
 Código: `ERP.Domain/Modules/Purchases`, `ERP.Application/Modules/Purchases`, `ERP.Application/Modules/Inventory/ItemMatching`. API operativa: `/api/v1/purchases`, `/api/v1/purchases/{reception,credit-notes}`, `/api/v1/finance/supplier-credits`. `/api/v1/purchases/returns` conserva exclusivamente consultas del historial y de líneas devolvibles.
 
@@ -469,7 +469,7 @@ pruebas ni validación visual. Fundamento y cierre documental en [STATUS](../../
     cero; costo nulo o negativo continúa bloqueado. La promoción conserva su línea, cantidad,
     procedencia y costo conocido cero, sin ajustes ni costos artificiales.
   - CxP (`AccountsPayable`) si el total > 0. El total incluye los costos externos distribuidos; el transporte XML distribuido ya está en el total y no se suma otra vez.
-  - Retención opcional ([backend.md § Retenciones](../architecture/backend.md#retenciones-una-capacidad-una-política-de-emisión-zh-retention-emission-ssot-01-zh-purchase-retention-confirm-01)).
+  - Retención opcional ([Retenciones](./retentions.md#documentos-de-origen-y-emisión)).
   - Actualiza `Item.BaseSalePrice` con el PVP de la línea cuando difiere.
   - Obligaciones contables durables. La transmisión de la retención ocurre después del commit.
 
@@ -484,7 +484,7 @@ pruebas ni validación visual. Fundamento y cierre documental en [STATUS](../../
   - Existe cualquier salida de inventario posterior a la entrada original del mismo Item + Bodega, aunque esa salida se haya revertido (`CancellationSubsequentInventoryExit`). Las entradas posteriores solas no bloquean.
 - La comprobación y el reverso ocurren bajo los mismos advisory locks de inventario. Efectos: anula la retención emitida (si requiere anulación SRI, sigue el flujo de Retenciones), cancela la CxP, registra `PurchaseCancelled` por línea Product (`ParticipatesInInventory`, mismo criterio que Confirmar; un Service con bodega global no se revierte) con el importe exacto de su entrada original (`TotalCost`; identificación inequívoca o falla cerrada, ver [inventory.md](./inventory.md#4-valoración-promedio-ponderado)) y la fecha de la empresa y libera la recepción de origen.
 - El saldo pendiente vigente de la CxP anulada es cero, conservando sus cuotas e importes históricos
-  ([contrato de CxP](../architecture/backend.md#cuentas-por-pagar--saldo-pendiente-vigente)).
+  ([contrato de CxP](./payables.md#cuentas-por-pagar--saldo-pendiente-vigente)).
 - Cancelar localmente una compra no anula ante el SRI la factura del proveedor. La política global de anulación SRI se resuelve por fecha de emisión desde `sri_annulment_policy_version`, con su fuente normativa (0 o varias versiones vigentes fallan cerrado). Solo se carga vía HasData + migraciones EF. La solicitud de anulación de la retención guarda el plazo ordinario como snapshot (`OrdinaryDeadline`).
 
 ## 6. Nota de crédito del proveedor — entrada única
@@ -502,7 +502,7 @@ pruebas ni validación visual. Fundamento y cierre documental en [STATUS](../../
 - El mismo comprobante puede reprocesarse únicamente después de cancelación interna con **reversa íntegra verificable**. Se comprueban todas las NC canceladas de esa identidad antes de crear, editar o autorizar un nuevo borrador. Bajo los locks financieros se concilian CxP contra los créditos que siguen autorizados; cantidad, bodega y costo de cada salida/reingreso deben coincidir; `SupplierCredit` debe quedar en cero con su movimiento de cancelación y las aplicaciones/reembolsos revertidos. Un asiento publicado requiere su espejo publicado, sin obligación pendiente/fallida ni reversa del reverso. Una obligación que nunca se publicó debe estar cancelada sin asiento. La ausencia de obligación/asiento de un origen autorizado solo se acepta cuando la política contable canónica demuestra que no aplicaba.
 - Para reprocesar documentos electrónicos se consulta **ConsultaComprobante**, fuera de la transacción financiera. Solo `AUTORIZADO`, con clave y tipo NC coincidentes, confirma vigencia. `ANULADO` bloquea; `PENDIENTE DE ANULAR`, estado desconocido, falta de configuración o fallo de consulta también bloquean. No se infiere vigencia tributaria desde la cancelación local ni desde un XML descargado anteriormente. Los comprobantes manuales sin clave conservan su identidad por emisor/tipo/serie/secuencial.
 - Si falta evidencia o hay inconsistencias, se bloquea el reproceso y se informa qué NC y qué reversa requieren revisión; nunca se reparan saldos, se fabrican asientos o se borran históricos en ese intento. La nueva NC tiene identidad interna propia; la cancelada y sus relaciones permanecen consultables. Los vínculos fiscales históricos del mecanismo anterior que no puedan verificarse no se reutilizan automáticamente.
-- `SupplierCredit` se origina en una devolución o en el remanente no aplicado de un pago (exactamente uno). Su saldo es la suma de sus movimientos: aplicación a CxP, reembolso, sus reversas y los movimientos de sistema por cancelación del origen.
+- El libro de saldo a favor, su origen exclusivo, aplicaciones, reembolsos y reversas se definen en [CxP](./payables.md#aplicaciones-y-reembolsos-del-saldo-a-favor). Compras conserva las condiciones comerciales de cancelación del origen descritas arriba.
 
 ## 8. Pendiente (no operativo)
 

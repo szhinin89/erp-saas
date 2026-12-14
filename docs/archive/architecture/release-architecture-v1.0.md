@@ -248,7 +248,7 @@ Ubicación: `frontend/src/modules/`. Patrón: `api/`, `schemas/`, `hooks/`, `pag
 | [`SYSTEM_TRUTH.md`](../../SYSTEM_TRUTH.md) | Fuente única verdad arquitectónica |
 | [`ARCHITECTURE_GATES.md`](../../ARCHITECTURE_GATES.md) | Gates bloqueantes PR/CI/AI |
 | [`CLAUDE.md`](../../CLAUDE.md) | Reglas implementación agentes |
-| [`docs/ARCHITECTURE-RULES.md`](../../docs/ARCHITECTURE-RULES.md) | Reglas detalladas PR |
+| [`docs/architecture-rules.md`](../../docs/architecture-rules.md) | Reglas detalladas PR |
 | [`.cursor/rules/`](../../.cursor/rules/) | Enforcement IDE (tenant URL, stack, CQRS) |
 | [`docs/HERRAMIENTAS-ERP-SAAS.md`](../../docs/HERRAMIENTAS-ERP-SAAS.md) | Stack permitido |
 

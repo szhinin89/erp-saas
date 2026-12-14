@@ -32,7 +32,7 @@ const runOk = (script) => {
   const result = run(script);
   assert.equal(result.status, 0, `${script}\n${result.stdout}\n${result.stderr}`);
 };
-const read = (name) => JSON.parse(fs.readFileSync(path.join(root, 'docs/ProgressDashboard/data', `${name}.json`), 'utf8').replace(/^﻿/, ''));
+const read = (name) => JSON.parse(fs.readFileSync(path.join(root, 'docs/progress-dashboard/data', `${name}.json`), 'utf8').replace(/^﻿/, ''));
 const outputs = () => Object.fromEntries([
   'backend-analysis', 'frontend-analysis', 'tests-analysis', 'architecture-analysis', 'dependency-analysis',
   'database-analysis', 'migration-analysis', 'technical-debt', 'security-analysis', 'features', 'processes',
@@ -80,7 +80,7 @@ before(() => {
   write('backend/src/ERP.Domain.Tests/Modules/SaleTests.cs', 'class SaleTests { }\n');
   write('frontend/src/modules/sales/SalesPage.tsx', 'export const SalesPage = 1; // TODO\n');
   write('frontend/src/modules/sales/SalesPage.test.tsx', 'test();\n');
-  write('docs/ProgressDashboard/data/modules.json', '[{"id":"Sales","domainId":"sales"},{"id":"Ghost","domainId":"sales"}]\n');
+  write('docs/progress-dashboard/data/modules.json', '[{"id":"Sales","domainId":"sales"},{"id":"Ghost","domainId":"sales"}]\n');
   git('init', '-q');
   git('config', 'core.autocrlf', 'false');
   git('add', '-A');
@@ -175,7 +175,7 @@ test('modificaciones y eliminaciones de fuentes versionadas cambian el resultado
 });
 
 test('sin población determinable falla sin escribir ni escanear el disco', () => {
-  const output = path.join(root, 'docs/ProgressDashboard/data/technical-debt.json');
+  const output = path.join(root, 'docs/progress-dashboard/data/technical-debt.json');
   const previous = hash(output);
   fs.renameSync(path.join(root, '.git'), path.join(root, '.git-off'));
   try {
@@ -190,15 +190,15 @@ test('sin población determinable falla sin escribir ni escanear el disco', () =
 });
 
 test('el historial anterior se conserva y el cambio de método es visible', () => {
-  const history = path.join(root, 'docs/ProgressDashboard/history');
+  const history = path.join(root, 'docs/progress-dashboard/history');
   fs.mkdirSync(history, { recursive: true });
   const legacy = path.join(history, 'dashboard-2026-01-01-0000-v2.json');
   fs.writeFileSync(legacy, '{"Generated":"2026-01-01 00:00:00","EngineeringScore":{"Overall":50}}');
   const previous = hash(legacy);
-  const data = path.join(root, 'docs/ProgressDashboard/data');
+  const data = path.join(root, 'docs/progress-dashboard/data');
   // Insumos del resumen: copia de las salidas reales; el historial es el del fixture.
-  for (const file of fs.readdirSync(path.join(repo, 'docs/ProgressDashboard/data'))) {
-    if (!fs.existsSync(path.join(data, file))) fs.copyFileSync(path.join(repo, 'docs/ProgressDashboard/data', file), path.join(data, file));
+  for (const file of fs.readdirSync(path.join(repo, 'docs/progress-dashboard/data'))) {
+    if (!fs.existsSync(path.join(data, file))) fs.copyFileSync(path.join(repo, 'docs/progress-dashboard/data', file), path.join(data, file));
   }
   fs.writeFileSync(path.join(data, 'health-score.json'), '[]');
   fs.writeFileSync(path.join(data, 'engineering-score.json'), '{"Overall":70}');

@@ -5,7 +5,7 @@
 > implementar o reabrir hallazgos históricos.
 > Seguridad vigente: [security.md](../../security/security.md).
 > Estado oficial y aceptaciones: [STATUS.md](../../../STATUS.md).
-> Actuaciones y autorización de alcance: [WORK_QUEUE.md](../../agent/WORK_QUEUE.md);
+> Actuaciones y autorización de alcance: [work-queue.md](../../agent/work-queue.md);
 > figurar en esa cola no autoriza su ejecución.
 
 ---

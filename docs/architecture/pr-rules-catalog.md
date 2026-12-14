@@ -1,6 +1,6 @@
 # Reglas de arquitectura enterprise — ERP SaaS ZH Technologies
 
-> **Fuente canónica PR (B-xx / F-xx).** Adaptador de entrada: [`docs/ARCHITECTURE-RULES.md`](../ARCHITECTURE-RULES.md). Índice general: [README.md](./README.md).
+> **Fuente canónica PR (B-xx / F-xx).** Adaptador de entrada: [`docs/architecture-rules.md`](../architecture-rules.md). Índice general: [README.md](./README.md).
 
 **Autoridad:** documento normativo. Prevalece sobre convenciones informales, comentarios sueltos y preferencias personales cuando hay conflicto con seguridad, tenant o capas.
 

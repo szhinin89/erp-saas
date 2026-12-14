@@ -10,8 +10,8 @@ normativa tributaria ni sustituye las fuentes enlazadas. Se aplica la
 | Fuente | Clasificación y alcance |
 |---|---|
 | [electronic-compliance-architecture.md](./electronic-compliance-architecture.md) | Arquitectura fiscal implementada de ElectronicDocuments; describe el funcionamiento técnico vigente |
-| [SRI-2.34-COMPLIANCE-CLOSURE.md](./SRI-2.34-COMPLIANCE-CLOSURE.md) | Requisitos, evidencias acreditadas y limitaciones fiscales; no declara conformidad tributaria definitiva |
-| [SRI-ATS-INCOME-RETENTION-MATRIX-2026-08-06.md](./SRI-ATS-INCOME-RETENTION-MATRIX-2026-08-06.md) | Auditoría fechada y registro de decisiones no normativo, referido al bloque ATS del 06/08/2026; conserva su trazabilidad, sin sustituir el contrato vigente |
+| [sri-2.34-compliance-closure.md](./sri-2.34-compliance-closure.md) | Requisitos, evidencias acreditadas y limitaciones fiscales; no declara conformidad tributaria definitiva |
+| [ats-income-retention-matrix.md](./ats-income-retention-matrix.md) | Auditoría fechada y registro de decisiones no normativo, referido al bloque ATS del 06/08/2026; conserva su trazabilidad, sin sustituir el contrato vigente |
 
 ## Decisiones y contratos relacionados
 
@@ -22,6 +22,7 @@ normativa tributaria ni sustituye las fuentes enlazadas. Se aplica la
 | [ADR-038](../decisions/ADR-038-sri-electronic-compliance-architecture.md) | Decisiones de arquitectura de cumplimiento electrónico; no sustituye los cierres previos |
 | [ElectronicDocuments FROZEN](../architecture/frozen-infrastructure.md#electronicdocuments-v10-facturación-electrónica-sri) | Restricciones vigentes de la infraestructura protegida |
 | [Backend — límites y finalización](../architecture/backend.md#límites-y-finalización) | Contrato operativo de comprobantes electrónicos |
+| [Retenciones](../functional/retentions.md) | Emisión, anulación y verificación fiscal de retenciones |
 | [STATUS](../../STATUS.md) | Estado vigente de entregas, aceptaciones, limitaciones y producción |
 
 ## Lectura del estado

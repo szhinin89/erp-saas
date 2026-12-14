@@ -10,6 +10,19 @@ definitiva ni autorización de producción:** la autorización del SRI en el amb
 Trabajo: SALES-PRICE-TAX-ROUNDING-CONSISTENCY-01. Precisión: [data-standards.md](../architecture/data-standards.md#estándar-de-precisión-numérica).
 Configuración tributaria: [frozen-infrastructure.md](../architecture/frozen-infrastructure.md) y [ADR-032](ADR-032-tax-line-ssot-ice-irbpnr.md).
 
+## Guía de vigencia
+
+Esta guía clasifica el contenido sin modificar ninguna decisión, fórmula ni cálculo. Cuando una sección
+posterior sustituye expresamente a otra, prevalece la posterior; lo no sustituido conserva su vigencia.
+
+| Categoría | Secciones | Alcance |
+|---|---|---|
+| Estado y decisiones de cierre | §23 (D1–D5 y niveles de autorización) | Sustituye como estado vigente la cabecera histórica de etapas |
+| Criterio vigente de cálculo y precisión | §19 (criterio monetario, conservado como proyección), §20 (importes exactos persistidos), §21 (unidades base exactas), §22 (integridad monetaria financiera) | §20 sustituye en §19 la persistencia de importes declarados por línea y `DeclareLine` |
+| Decisiones vigentes por materia | §2, §3 (solo capa interna), §4, §5 (ICE específico fuera del alcance operativo, D2), §6, §7 y §8 (conservadas por D4), §9, §12, §14 a §18 | Salvo sustitución expresa por §19–§23 |
+| Antecedentes | §1, capa declarada de §3 (sustituida por §19), §13 (organización por etapas) | Trazabilidad; no son contrato vigente |
+| Evidencias y limitaciones | §10 (L1–L7), §11 (validación en Pruebas), limitaciones de §20 y §21; evidencia de cierre en [STATUS](../../STATUS.md#cierre-documental-conjunto-2026-12-09) | Evidencia técnica; no es autorización tributaria ni de producción |
+
 ## 1. Contexto
 
 El IVA de venta se calcula y redondea por línea y luego se suma; el descuento se redondea a 6 decimales antes del
@@ -381,7 +394,7 @@ operable en una configuración nueva; la configuración ya guardada del producto
 operable o ya no esté activa (histórica), y el backend la acepta solo si no cambia. Al crear un producto desde Compras,
 un ICE del XML no operable en venta (p. ej. específico por cigarrillo) se conserva en la compra con su importe y no se
 configura como impuesto de venta del producto. Alcance futuro (ICE específicos con base física y mixtos):
-[ROADMAP](../ROADMAP.md#ampliaciones-trasladadas-desde-la-cola-v1).
+[ROADMAP](../roadmap.md#ampliaciones-trasladadas-desde-la-cola-v1).
 **Comportamiento superado:** el registro anterior de Pedidos en [STATUS](../../STATUS.md) («los códigos de ICE
 específico sin valor unitario en el catálogo calculan 0.00») describe un comportamiento ya reemplazado: un ICE sin su
 porcentaje o valor unitario se rechaza siempre, tanto al configurar el producto como al calcular la venta
@@ -680,7 +693,7 @@ del sandbox; fuera de él: 2/2 PASS. Los dos rechazos nuevos de reembolso fallar
 de Caja pese a la apertura sembrada; corregida la aserción a conservación del conteo: 2/2 PASS. Se corrigieron
 además errores de compilación del test nuevo y encadenamiento Zod antes de las ejecuciones finales. Sin fallos
 finales ni pruebas omitidas; no se repitieron suites completas ajenas. Los checks/build oficiales regeneraron
-las marcas de tiempo de `PLATFORM_GUARD_REPORT.md` y `API_USAGE_GRAPH.json` (su diff final solo cambia timestamps);
+las marcas de tiempo de `platform-guard-report.md` y `api-usage-graph.json` (su diff final solo cambia timestamps);
 los timestamps previos del árbol no se conservaron. Dashboard y `erp_zh_dev` sin regenerar.
 
 **Gate del propietario (2026-12-06): PASS.** Ejecución manual: Domain `FinancialMonetaryIntegrityTests`
@@ -716,6 +729,6 @@ conformidad tributaria. Esta conciliación de referencias vigentes no modifica l
 Se conservan las limitaciones L1–L7 (§10), las limitaciones de §20 y §21 y la retransmisión corregida de históricos
 rechazados como limitación documentada. RIDE-V1-RECONCILIATION-01 (RIDE-OBS-01 a 04) está CLOSED técnico y funcional
 por decisión del propietario del 2026-12-09; COR-02 tributario sigue siendo requisito obligatorio previo al GO de
-producción. Solo las condiciones abiertas permanecen en [WORK_QUEUE](../agent/WORK_QUEUE.md); decisiones y evidencia
+producción. Solo las condiciones abiertas permanecen en [WORK_QUEUE](../agent/work-queue.md); decisiones y evidencia
 de cierre en [STATUS](../../STATUS.md#cierre-documental-conjunto-2026-12-09).
 Producción ERP V1 permanece NO-GO.

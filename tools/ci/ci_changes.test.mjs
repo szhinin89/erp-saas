@@ -45,8 +45,8 @@ for (const [name, files, profile] of [
   ['SDK', ['global.json'], 'full'],
   ['dependency', ['frontend/package-lock.json'], 'full'],
   ['unknown', ['new-subsystem/file.txt'], 'full'],
-  ['executable docs', ['docs/ProgressDashboard/index.html'], 'full'],
-  ['dashboard data', ['docs/ProgressDashboard/data/production.json'], 'full'],
+  ['executable docs', ['docs/progress-dashboard/index.html'], 'full'],
+  ['dashboard data', ['docs/progress-dashboard/data/production.json'], 'full'],
   ['runtime help', ['frontend/src/help/content.md'], 'full'],
   ['agent policy', ['CLAUDE.md'], 'full'],
   ['empty diff', [], 'full'],
@@ -330,9 +330,9 @@ test('every newly admitted documentation path is documentation alone and combine
 test('agent instructions, executable data and unlisted docs keep full validation', () => {
   for (const file of ['AGENTS.md', 'CLAUDE.md', 'backend/CLAUDE.md', 'frontend/CLAUDE.md',
     '.github/INSTRUCCIONES-COPILOT.md', '.github/pull_request_template.md', '.cursor/rules/erp-unified-rules.mdc',
-    'docs/ARCHITECTURE-RULES.md', 'docs/prompts/refactor-3tabs-simple.md',
-    'docs/future-platform/API_USAGE_GRAPH.json', 'docs/ProgressDashboard/index.html',
-    'docs/ProgressDashboard/data/roadmap.json', 'docs/ProgressDashboard/templates/dashboard-curated.html',
+    'docs/architecture-rules.md', 'docs/prompts/refactor-3tabs-simple.md',
+    'docs/future-platform/api-usage-graph.json', 'docs/progress-dashboard/index.html',
+    'docs/progress-dashboard/data/roadmap.json', 'docs/progress-dashboard/templates/dashboard-curated.html',
     'docs/evidence/run/results.trx', 'docs/evidence/run/data.json', 'docs/evidence/run/page.html',
     'docs/future-platform/script.mjs', 'docs/future-platform/README.MD', 'docs/new-folder/NOTES.md',
     'docs/FICHA TECNICA COMPROBANTES ELECTRONICOS ESQUEMA OFFLINE Versio232.pdf', 'docs/UNLISTED.md',
@@ -345,7 +345,7 @@ test('documentation combined with code, sensitive or unknown paths never stays d
   for (const [extra, profile] of [[[BACKEND], 'backend'], [[FRONTEND], 'frontend'],
     [[BACKEND, FRONTEND], 'mixed'], [['backend/src/ERP.Infrastructure/Identity/TokenService.cs'], 'full'],
     [['frontend/src/access/permissionUi.ts'], 'full'], [['scripts/dev-launcher.ps1'], 'full'],
-    [['new-subsystem/file.txt'], 'full'], [['docs/future-platform/API_USAGE_GRAPH.json'], 'full'],
+    [['new-subsystem/file.txt'], 'full'], [['docs/future-platform/api-usage-graph.json'], 'full'],
     [['tools/ci/ci_changes.mjs'], 'full'], [['.github/workflows/ci.yml'], 'full']]) {
     const p = plan([...CI_1301, ...extra]);
     assert.equal(p.profile, profile, extra.join());
@@ -483,7 +483,7 @@ test('specifications and platform relocation preserves CI profiles and graph cla
     }
   }
   for (const file of ['docs/specifications/data.json', 'docs/platform/data.json',
-    'docs/future-platform/API_USAGE_GRAPH.json']) {
+    'docs/future-platform/api-usage-graph.json']) {
     assert.deepEqual(classifyFiles([file]), ['full'], file);
   }
 });

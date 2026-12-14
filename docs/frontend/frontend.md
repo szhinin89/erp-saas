@@ -72,7 +72,7 @@ AppLayout
 - **`AppLayout`** (`components/AppLayout.tsx`): obtiene el menú de sesión (`useAppLayoutNavigation`), resuelve logout y monta `LayoutFrame`.
 - **`LayoutFrame`** (`components/layout/LayoutFrame.tsx`): frame de contenido compartido — padding, max-width y scroll (`--shell-content-*`). No contiene navegación.
 - **`ZHAppTenantHeader`** (`components/zh/ZHAppTenantHeader.tsx`): cabecera fija, orquesta los subcomponentes de `components/zh/header/`: identidad de empresa, App Launcher, selector de idioma (`LanguageSwitcher`), selector condicional de empresa y menú de usuario.
-- **`ZHAppLauncher`** (`components/zh/header/ZHAppLauncher.tsx`): reemplaza la barra horizontal de módulos; botón "apps" que abre un panel con tabs **Módulos** (todos los grupos de `useAppLayoutNavigation` + `nav/navConfig.ts`) y **Favoritos** (`localStorage` `zh-favorites`), reutilizando `MainMenuList`/`navSubtreeMatchesPath`/`NavIcon` de `components/AppLayoutMainMenu.tsx`.
+- **`ZHAppLauncher`** (`components/zh/header/ZHAppLauncher.tsx`): botón "apps" que abre un panel con tabs **Módulos** (todos los grupos de `useAppLayoutNavigation` + `nav/navConfig.ts`) y **Favoritos** (`localStorage` `zh-favorites`), reutilizando `MainMenuList`/`navSubtreeMatchesPath`/`NavIcon` de `components/AppLayoutMainMenu.tsx`.
 - **Páginas de módulo** (`modules/{dominio}/pages/**`): **no** montan `LayoutFrame` ni navegación; solo renderizan contenido dentro del `<Outlet />`.
 
 ---
@@ -222,7 +222,7 @@ y debe migrarse al tocar el archivo.
 | Necesidad | Estándar único | Deprecado |
 |-----------|-----------------|-----------|
 | Botón | `ZHBtn` (`variant` opcional, default `'secondary'`; `size?`; `icon?`; `expanded?` = modo disclosure, ver [Acción expandible](#acción-expandible-disclosure-zh-ds-disclosure-01)) | `<button className="zh-btn ...">` crudo — excepción única: `<Link>` de navegación estilizado como botón (`ZHBtn` solo renderiza `<button>`) |
-| Campo de formulario | `ZHField` (`label?`, `required?`, `fieldError`/`error`, `hint`/`hintType`, `density?: 'default'\|'compact'`) | `.pf-field`/`.pf-field__*`/`.pf-label` (eliminado, ADR Fase 3B) — usar `density="compact"` para grillas densas de líneas, nunca un segundo sistema |
+| Campo de formulario | `ZHField` (`label?`, `required?`, `fieldError`/`error`, `hint`/`hintType`, `density?: 'default'\|'compact'`) | `.pf-field`/`.pf-field__*`/`.pf-label` (sin soporte) — usar `density="compact"` para grillas densas de líneas, nunca un segundo sistema |
 | Badge / etiqueta de estado corta | `Badge` (`components/PageShell.tsx`; `label`, `variant: 'green'\|'gray'\|'red'\|'blue'\|'orange'`, `size?: 'md'`, `upper?`, resto de atributos de `<span>`) | `<span className="badge badge--...">` crudo |
 | Grid de campos en formularios | `<ZHGrid cols={1\|2\|3}>` | `.pg-form-grid`, `.pg-form-grid--N` |
 | Checkbox / switch (incluye tablas y matrices) | `ZHToggle` (`label`, `description`, `value`, `onChange`, `disabled?`) para configuración booleana con descripción; `ZhCheckbox` (`components/zh/inputs/`; `forwardRef`, compatible con RHF `register`, `label?`/`labelClassName?`; sin `label` renderiza solo el input) para selección de filas, filtros y opciones en línea | `.zh-inline-check`, `.companies-checkbox-label`, `.toggle`/`.toggle-ui`, `.md-page-check`, `<input type="checkbox">` crudo |
@@ -791,7 +791,7 @@ Solicitudes de efectivo (tres pestañas solo con `caja.funding-requests.view` y
 `supplier-payments.create`; con una o dos, estándar), Listas de precios (tres sin
 editar; seis al editar, estándar; el desborde preexistente de seis pestañas en móvil y
 tablet está registrado en STATUS como UIUX-PRICELISTS-TABS-OVERFLOW) y Detalle de sucursal
-(`BranchDetailPage`, migrada desde botones locales `prd-tabs`; `mobileLabel` «Establ.» y
+(`BranchDetailPage`; `mobileLabel` «Establ.» y
 «Config.», `branches.detail.tabs.establishmentsShort` / `configurationsShort`, con nombres
 accesibles «Establecimientos» y «Configuraciones») y Monitor SRI (`mobileLabel` «Servicios»,
 `electronicDocuments.monitor.tabs.servicesShort`, nombre accesible «Servicios SRI»). Ninguno declara `variant`. No quedan reglas locales
@@ -852,7 +852,7 @@ No se admiten overrides locales del grid para replicar estas reglas. Conservan s
 propia, documentada en su CSS: `.cfg-opreadiness-capabilities` (Preparación operativa, cantidad
 variable con `auto-fit`), `.kdx-summary-row` (Kardex, fila flexible) y `.pur-reception-kpis`
 (Recepción de compras, junto a la carga de archivos). Sus tarjetas usan igualmente el default horizontal.
-Las props `layout="horizontal"` explícitas de consumidores anteriores son redundantes y equivalentes.
+Una prop `layout="horizontal"` explícita es redundante y equivale al default.
 
 ### Monitor de documentos electrónicos SRI (SRI-MONITOR-UX-01)
 
@@ -1035,8 +1035,7 @@ presentación compartida con la etiqueta completa. Usa el
 grid oficial `.pg-kpis`. Solo para `role="supplier"` es exclusivamente de consulta: Actividad
 reciente, sin botones ni panel de acciones rápidas. Listado y Nuevo proveedor se
 abren desde sus pestañas existentes, con los mismos permisos de la página. Clientes
-conserva su panel de actividad y sus acciones rápidas anteriores (su retirada requiere
-validación propia).
+conserva su panel de actividad y sus acciones rápidas.
 
 Los indicadores mantienen sus cálculos: total devuelto por el servidor y activos e
 inactivos de los registros de la página actual. Actividad reciente continúa leyendo
@@ -1044,7 +1043,7 @@ exclusivamente `recentActivity` del store de la sesión, con los mismos eventos,
 orden y textos temporales. No se agregan consultas ni eventos. En Proveedores usa
 `ZHCard` sin acciones de cabecera, con estado vacío compacto.
 
-Los tres indicadores siguen el grid de `.pg-kpis` (tres columnas iguales; una hasta 640 px);
-el antiguo override local de tres/dos/una columnas a 1024/580 px se retiró. La altura de los
+Los tres indicadores siguen el grid de `.pg-kpis` (tres columnas iguales; una hasta 640 px),
+sin overrides locales de columnas. La altura de los
 indicadores sigue su contenido y `.md-supplier-summary` limita la actividad a 56 rem. Los nombres largos de la
 actividad admiten saltos de línea sin superponerse con el tipo de evento o el tiempo.

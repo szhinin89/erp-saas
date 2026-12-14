@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 
 export const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const sourceFile = 'docs/ProgressDashboard/data/functional-v1-source.json';
+const sourceFile = 'docs/progress-dashboard/data/functional-v1-source.json';
 export function calculate(root = projectRoot, source = JSON.parse(fs.readFileSync(path.join(root, sourceFile), 'utf8').replace(/^\uFEFF/, '')), readFile = file => fs.readFileSync(file, 'utf8')) {
   const inputs = new Map();
   function read(file) {
@@ -33,7 +33,7 @@ export function calculate(root = projectRoot, source = JSON.parse(fs.readFileSyn
     if (at < 0 && required) throw new Error(`Evidence no longer matches ${ref.path}: ${ref.contains}`);
     return { ...ref, found: at >= 0, line: at < 0 ? line : line + text.slice(0, at).split('\n').length - 1 };
   }
-  for (const file of ['FEATURES.md', 'STATUS.md', 'docs/agent/WORK_QUEUE.md']) read(file);
+  for (const file of ['FEATURES.md', 'STATUS.md', 'docs/agent/work-queue.md']) read(file);
   read(sourceFile);
   const catalogRows = read('FEATURES.md').split('\n').filter(line => /^\| /.test(line))
     .map(line => line.split('|')[1].trim()).filter(label => !['Dominio','Feature'].includes(label));
@@ -97,10 +97,10 @@ export function relocateDocumentationReferences(dataset, moves) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
   && process.argv[2] === '--documentation-reference-map') {
   const moves = JSON.parse(fs.readFileSync(process.argv[3], 'utf8').replace(/^\uFEFF/, ''));
-  const output = path.join(projectRoot, 'docs/ProgressDashboard/data/functional-v1.json');
+  const output = path.join(projectRoot, 'docs/progress-dashboard/data/functional-v1.json');
   const dataset = JSON.parse(fs.readFileSync(output, 'utf8').replace(/^\uFEFF/, ''));
   const result = relocateDocumentationReferences(dataset, moves);
-  const html = fs.readFileSync(path.join(projectRoot, 'docs/ProgressDashboard/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(projectRoot, 'docs/progress-dashboard/index.html'), 'utf8');
   const embedded = html.match(/^var FUNCTIONAL_V1 = (.*);\r?$/m);
   if (!embedded || !isDeepStrictEqual(result,
     relocateDocumentationReferences(JSON.parse(embedded[1]), moves))) {
@@ -113,6 +113,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   console.log('Dashboard documentation references relocated; snapshot evidence and metrics retained.');
 } else if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const result = calculate();
-  fs.writeFileSync(path.join(projectRoot, 'docs/ProgressDashboard/data/functional-v1.json'), JSON.stringify(result, null, 2) + '\n');
+  fs.writeFileSync(path.join(projectRoot, 'docs/progress-dashboard/data/functional-v1.json'), JSON.stringify(result, null, 2) + '\n');
   console.log(`V1: ${result.global.approved}/${result.global.total} = ${result.global.pct}%; Core: ${result.core.approved}/${result.core.total} = ${result.core.pct}%`);
 }

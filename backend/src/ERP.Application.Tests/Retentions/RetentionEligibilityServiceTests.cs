@@ -13,7 +13,7 @@ namespace ERP.Application.Tests.Retentions;
 
 /// <summary>
 /// RETENTIONS-ELIGIBILITY-01 — cubre las reglas de "Comportamiento esperado" de
-/// docs/specifications/retentions-module-design-01.md § Elegibilidad para emitir retenciones. Solo
+/// docs/specifications/retentions-module-design.md § Elegibilidad para emitir retenciones. Solo
 /// lectura: ningún test de este archivo persiste nada ni toca AccountsPayable/contabilidad — el
 /// servicio bajo prueba no depende de IUnitOfWork ni de ningún repositorio de escritura.
 ///

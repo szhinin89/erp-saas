@@ -71,7 +71,7 @@ propietario; son específicas y no abren la frontera a otros cambios.
 
 Concilia este ADR con D01–D20, F0-D01–F0-D09 y **ERP FIRST**, aprobados por el propietario
 ([registro D01–D20](../platform/platform-v1-approved-decisions.md),
-[contrato F0](../platform/erp-platform-integration-architecture-01.md)). Las secciones
+[contrato F0](../platform/erp-platform-integration-architecture.md)). Las secciones
 anteriores se conservan; donde difieren, prevalece este addendum. No autoriza implementación ni
 nuevas rutas.
 

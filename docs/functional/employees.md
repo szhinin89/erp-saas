@@ -2,7 +2,7 @@
 
 **SSOT** del módulo Empleados: comportamiento implementado y comprobado. Otros documentos solo enlazan aquí. La decisión y su
 justificación están en [ADR-050](../decisions/ADR-050-employees-v1-architecture.md) y el diseño aprobado en la
-[especificación](../specifications/employees-v1-contract-spec-01.md); el estado de entregas, en [STATUS](../../STATUS.md).
+[especificación](../specifications/employees-contract-spec.md); el estado de entregas, en [STATUS](../../STATUS.md).
 
 ---
 

@@ -5,7 +5,7 @@ namespace ERP.Domain.Modules.Retentions.Entities;
 
 /// <summary>
 /// Línea hija de <c>RetentionDocument</c> — un rubro retenido (IVA o Renta) sobre el documento
-/// origen (ver <c>docs/specifications/retentions-module-design-01.md</c>), con <c>TaxType</c> como
+/// origen (ver <c>docs/specifications/retentions-module-design.md</c>), con <c>TaxType</c> como
 /// enum (<see cref="RetentionTaxType"/>) en vez de <c>string</c>.
 ///
 /// No hardcodea ningún código/porcentaje SRI — <c>RetentionCode</c>/<c>RetentionRate</c> llegan

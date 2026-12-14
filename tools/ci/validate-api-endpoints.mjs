@@ -9,7 +9,7 @@ import { REPO_ROOT, loadConfig, walkSourceFiles, matchesForbidden } from './plat
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FRONTEND_SRC = path.join(REPO_ROOT, 'frontend/src');
-const GRAPH_OUT = path.join(REPO_ROOT, 'docs/future-platform/API_USAGE_GRAPH.json');
+const GRAPH_OUT = path.join(REPO_ROOT, 'docs/future-platform/api-usage-graph.json');
 
 const API_LITERAL = /(['"`])(\/api\/[^'"`\s$]+)\1/g;
 

@@ -87,4 +87,4 @@ No introducir un remitente alternativo, una cola sensible o un nuevo transporte 
 No se expone un monitor futuro ni otros canales como capacidades entregadas.
 Diseños pendientes de vencimiento, payload sensible y UI requieren fase autorizada;
 no se crean columnas, contratos ni procesos por esta consolidación.
-Planificación: [ROADMAP](../ROADMAP.md). Instalación: [GLOBAL](../architecture/architecture.md#global-immutable-schema-global).
+Planificación: [ROADMAP](../roadmap.md). Instalación: [GLOBAL](../architecture/architecture.md#global-immutable-schema-global).

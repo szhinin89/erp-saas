@@ -2,7 +2,7 @@
 # ZH Technologies
 # analyze-tasks.ps1
 #
-# Genera docs/ProgressDashboard/data/tasks.json (hoy vacio: "{}") a partir de
+# Genera docs/progress-dashboard/data/tasks.json (hoy vacio: "{}") a partir de
 # señales YA calculadas por los analizadores existentes en
 # dashboard-model-v12.json:
 #   - QualityGate.Warnings   (mensajes reales generados por quality-gate.ps1)
@@ -23,7 +23,7 @@ $ProjectRoot =
 
 
 $DataRoot =
-Join-Path $ProjectRoot "docs\ProgressDashboard\data"
+Join-Path $ProjectRoot "docs\progress-dashboard\data"
 
 
 $OutputFile =

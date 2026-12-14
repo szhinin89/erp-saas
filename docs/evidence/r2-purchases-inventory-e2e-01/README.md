@@ -3,7 +3,7 @@
 Fecha: 2026-10-28. Clasificación: **PASS 5/5 con un BUG REAL corregido** (#16); aprobado por el
 propietario (R2 CLOSED, 2026-10-28), con la corrección H-1 autorizada al cierre. Escenarios #14, #31, #16, #10 y #11 del plan de validación V1, sobre la empresa B y los
 datos de [R1](../r1-initial-load-e2e-01/README.md). Comportamiento: [Compras](../../functional/purchases.md),
-[Inventario](../../functional/inventory.md), [Retenciones](../../architecture/backend.md#retenciones-una-capacidad-una-política-de-emisión-zh-retention-emission-ssot-01-zh-purchase-retention-confirm-01),
+[Inventario](../../functional/inventory.md), [Retenciones](../../functional/retentions.md),
 [Accounting](../../functional/accounting.md). Sin commit, push ni deploy; sin migraciones ni cambios de
 contrato API.
 

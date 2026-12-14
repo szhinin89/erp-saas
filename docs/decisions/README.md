@@ -1,7 +1,7 @@
 # Decisiones arquitectónicas vigentes
 
 Cada ADR conserva una decisión y su justificación; el comportamiento se define en su SSOT.
-Gates/cierres: [STATUS](../../STATUS.md). Futuro: [ROADMAP](../ROADMAP.md).
+Gates/cierres: [STATUS](../../STATUS.md). Futuro: [ROADMAP](../roadmap.md).
 
 ## Arquitectura base y gobernanza
 
@@ -98,6 +98,6 @@ Gates/cierres: [STATUS](../../STATUS.md). Futuro: [ROADMAP](../ROADMAP.md).
 
 ZH Platform V1: decisiones aprobadas por el propietario; estado de implementación y autorizaciones por alcance en [STATUS](../../STATUS.md) —
 [D01–D20](../platform/platform-v1-approved-decisions.md) y
-[F0-D01–F0-D09 + ERP FIRST](../platform/erp-platform-integration-architecture-01.md).
+[F0-D01–F0-D09 + ERP FIRST](../platform/erp-platform-integration-architecture.md).
 
 Especificaciones y diseños con consumidores y planificación SPA: [índice especializado](../specifications/README.md).

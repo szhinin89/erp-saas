@@ -613,7 +613,7 @@ public sealed class AccountingBootstrapStepTests
     /// <summary>
     /// RETENTIONS-POSTING-RULE-SEED-01H / RETENTIONS-TAX-COMPONENT-POSTING-02C — el seed crea la
     /// PostingRule de Retentions con las 3 líneas exactas del ejemplo conceptual de
-    /// docs/specifications/retentions-module-design-01.md § "Impacto contable" separado por componente
+    /// docs/specifications/retentions-module-design.md § "Impacto contable" separado por componente
     /// tributario: Debe CxP proveedor (total, <see cref="PostingAmountKind.Retention"/>), Haber
     /// Retenciones IVA por pagar (<see cref="PostingAmountKind.RetentionVat"/>), Haber Retenciones
     /// Renta por pagar (<see cref="PostingAmountKind.RetentionIncome"/>) — 01H sembraba solo 2

@@ -6,7 +6,7 @@ ERP FIRST: ERP ZH V1 independiente en Standalone; integración opcional con Plat
 Estado y aceptaciones: [STATUS](STATUS.md). Capacidades: [FEATURES](FEATURES.md).
 Alcance congelado: [ERP_CORE_FREEZE](ERP_CORE_FREEZE.md). Reglas por dominio:
 [índice canónico](docs/architecture/README.md). Cumplimiento y pendientes fiscales:
-[SRI 2.34](docs/sri/SRI-2.34-COMPLIANCE-CLOSURE.md).
+[SRI 2.34](docs/sri/sri-2.34-compliance-closure.md).
 
 
 Índice maestro de navegación. La jerarquía y las lecturas obligatorias están en
@@ -33,9 +33,9 @@ Entrada general por responsabilidad: [docs/README.md](docs/README.md).
 | **Backend / Frontend / Auth / DB** | [`docs/architecture/backend.md`](./docs/architecture/backend.md), [`docs/frontend/frontend.md`](./docs/frontend/frontend.md), [`docs/security/security.md`](./docs/security/security.md), [`docs/database/database.md`](./docs/database/database.md) | Reglas canónicas por dominio |
 | **Contribución** | [`CONTRIBUTING.md`](./CONTRIBUTING.md) | PR, tests, prohibiciones |
 | **Features** | [`FEATURES.md`](./FEATURES.md) | Módulos producto |
-| **Prioridades** | [`docs/ROADMAP.md`](./docs/ROADMAP.md) | Fases pendientes |
+| **Prioridades** | [`docs/roadmap.md`](./docs/roadmap.md) | Fases pendientes |
 | **Desarrollo** | [`docs/development/development.md`](./docs/development/development.md) | Guía de desarrollo, versiones oficiales del stack, configuración y comandos |
-| **Platform e integración opcional** | [`STATUS.md`](./STATUS.md), [decisiones aprobadas](./docs/platform/platform-v1-approved-decisions.md), [contrato de integración](./docs/platform/erp-platform-integration-architecture-01.md) | Estado vigente en STATUS; alcance y contrato en sus fuentes correspondientes |
+| **Platform e integración opcional** | [`STATUS.md`](./STATUS.md), [decisiones aprobadas](./docs/platform/platform-v1-approved-decisions.md), [contrato de integración](./docs/platform/erp-platform-integration-architecture.md) | Estado vigente en STATUS; alcance y contrato en sus fuentes correspondientes |
 | **SaaS comercial (histórico)** | [`docs/archive/platform/saas-commercial.md`](./docs/archive/platform/saas-commercial.md) | Planes, billing — eliminado FASE 1, ver [`ERP_CORE_FREEZE.md`](./ERP_CORE_FREEZE.md) |
 | **Base de datos** | [`docs/database/database.md`](./docs/database/database.md) | Persistencia: EF, baseline única, raw SQL, bootstrap y RLS no implementado |
 | **ADRs** | [`docs/decisions/`](./docs/decisions/) | Decisiones arquitectura |
@@ -105,7 +105,7 @@ Orquestador: [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) → `archi
 ## Reglas para agentes
 
 1. **`CLAUDE.md`** + **`docs/development/development.md`** antes de implementar.
-2. PR bloqueantes → **`docs/architecture/pr-rules-catalog.md`** / **`docs/ARCHITECTURE-RULES.md`**.
+2. PR bloqueantes → **`docs/architecture/pr-rules-catalog.md`** / **`docs/architecture-rules.md`**.
 3. Avance → [sincronización documental](docs/architecture/enforcement.md#sincronización-docs-de-avance); estado y cierres en **`STATUS.md`**.
 4. Stack → **`docs/development/development.md#stack-oficial`** + allowlist.
 

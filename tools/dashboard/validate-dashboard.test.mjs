@@ -22,7 +22,7 @@ const write = (relative, content) => {
   fs.writeFileSync(file(relative), content);
 };
 const git = (...args) => execFileSync('git', ['-C', root, '-c', 'user.name=t', '-c', 'user.email=t@t.invalid', ...args]);
-const data = (name) => `docs/ProgressDashboard/data/${name}.json`;
+const data = (name) => `docs/progress-dashboard/data/${name}.json`;
 const read = (name) => JSON.parse(fs.readFileSync(file(data(name)), 'utf8').replace(/^﻿/, ''));
 const save = (name, value) => write(data(name), JSON.stringify(value));
 
@@ -57,7 +57,7 @@ before(() => {
   for (const name of fs.readdirSync(tools).filter((n) => n.endsWith('.ps1'))) {
     fs.copyFileSync(path.join(tools, name), file(`tools/dashboard/${name}`));
   }
-  fs.cpSync(path.join(repo, 'docs/ProgressDashboard/data'), file('docs/ProgressDashboard/data'), { recursive: true });
+  fs.cpSync(path.join(repo, 'docs/progress-dashboard/data'), file('docs/progress-dashboard/data'), { recursive: true });
   fs.cpSync(path.join(repo, 'docs/decisions'), file('docs/decisions'), { recursive: true });
   original = { dependencies: read('architecture-dependencies'), roadmap: read('roadmap') };
   assert.ok(original.roadmap.stages.some((s) => s.modulos.includes('Security')), 'el roadmap sigue citando Security');

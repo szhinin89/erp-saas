@@ -4,8 +4,8 @@ Fecha: 2026-10-28. Clasificación: **PASS 6/6 con tres BUG REAL corregidos**; ap
 CLOSED, 2026-10-28). Escenarios #17, #19, #22, #23, #21 y #39 del plan de validación V1, sobre la empresa B y los
 datos de [R1](../r1-initial-load-e2e-01/README.md) y [R2](../r2-purchases-inventory-e2e-01/README.md).
 Comportamiento: [Caja contable §25](../../functional/accounting.md#25-caja-contable-accounting-12c),
-[turnos de caja](../../architecture/backend.md#turnos-de-caja-uno-por-empresa-y-sin-sobregiro),
-[efectivo entregado](../../architecture/backend.md#efectivo-entregado-dato-operacional-del-settlement-pos-cash-tendered-01),
+[turnos de caja](../../functional/cash-banks.md#turnos-de-caja-uno-por-empresa-y-sin-sobregiro),
+[efectivo entregado](../../functional/sales.md#efectivo-entregado-dato-operacional-del-settlement-pos-cash-tendered-01),
 [CxC § Devolución](../../functional/receivables.md#devolución-y-anulación). Sin commit, push ni deploy; sin
 cambios de contrato API.
 
@@ -163,7 +163,7 @@ requiere crear o restablecer credenciales, lo cual no está autorizado.
   (nuevo), `RecordCashMovementHandlerTests.cs`, `frontend/src/modules/caja/hooks/useCajaPage.test.tsx`;
   comentarios del índice actualizados en `OpenCashSessionUseCases.cs`, `OpenCashSessionHandlerTests.cs`,
   `CashSessionRepositoryBranchScopeTests.cs` y `NewChildEntityTrackingInterceptorTests.cs`.
-- SSOT: [backend.md § Turnos de caja](../../architecture/backend.md#turnos-de-caja-uno-por-empresa-y-sin-sobregiro)
+- SSOT: [Caja: turnos](../../functional/cash-banks.md#turnos-de-caja-uno-por-empresa-y-sin-sobregiro)
   (nuevo) y [accounting.md §25](../../functional/accounting.md#25-caja-contable-accounting-12c) (depósito).
 
 ## Gates

@@ -23,7 +23,7 @@ namespace ERP.Application.Modules.Retentions.Services;
 /// <see cref="IRetentionDocumentRepository.AddAsync"/> (staging). Quien invoca esta operación decide
 /// cuándo persistir, para poder incluir la retención en su propia transacción/SaveChanges (evita el
 /// doble SaveChanges que rompería la atomicidad de la confirmación de gastos — ver
-/// <c>docs/specifications/retentions-module-design-01.md</c> § "Flujo desde Gastos").
+/// <c>docs/specifications/retentions-module-design.md</c> § "Flujo desde Gastos").
 ///
 /// PURCHASES-RETENTIONS-BRIDGE-05B: el núcleo de emisión (<see cref="IssueAsync"/>) es agnóstico del
 /// tipo de documento origen — nunca conoce <c>ExpenseDocument</c> ni <c>PurchaseInvoice</c>
@@ -175,7 +175,7 @@ public sealed class RetentionIssuer : IRetentionIssuer
     )
     {
         // Unicidad por origen — nunca crear una segunda retención activa sobre el mismo origen
-        // (ver docs/specifications/retentions-module-design-01.md § "Agregado raíz").
+        // (ver docs/specifications/retentions-module-design.md § "Agregado raíz").
         var alreadyExists = await _retentionRepo.ExistsActiveBySourceAsync(
             request.TenantId,
             request.CompanyId,

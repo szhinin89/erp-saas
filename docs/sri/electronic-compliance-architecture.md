@@ -3,7 +3,7 @@
 Arquitectura implementada de ElectronicDocuments para 01/04/07. Decisiones, fundamento y restricciones:
 [ADR-038](../decisions/ADR-038-sri-electronic-compliance-architecture.md), sin sustituir los cierres de ADR-023,
 ADR-024, ADR-025, ADR-031 y ADR-036. Cumplimiento, evidencias y limitaciones fiscales:
-[SRI 2.34](SRI-2.34-COMPLIANCE-CLOSURE.md). Entrega y producción: [STATUS](../../STATUS.md).
+[SRI 2.34](sri-2.34-compliance-closure.md). Entrega y producción: [STATUS](../../STATUS.md).
 
 ## A. Mapa de la arquitectura actual
 
@@ -75,7 +75,7 @@ Incluye identidad, régimen, contabilidad, contribuyente especial y designacione
 
 Las designaciones se evalúan contra la fecha de emisión. Número y vigencia deben estar ambos o ninguno;
 no se deducen de `WithholdsRenta`, `WithholdsVat` o `SpecialTaxpayerNo`. R21/R22/R23, sus formatos,
-Readiness y pendientes externos están en el [cumplimiento SRI](SRI-2.34-COMPLIANCE-CLOSURE.md).
+Readiness y pendientes externos están en el [cumplimiento SRI](sri-2.34-compliance-closure.md).
 La leyenda RIMPE está centralizada en la proyección. RIMPE Negocio Popular se bloquea antes del
 secuencial por la incompatibilidad oficial ficha/XSD; no se sustituye la leyenda ni se relaja el esquema.
 
@@ -182,7 +182,7 @@ Reglas complementarias:
 Se conservan los tres builders específicos y los XSD embebidos. El preflight es obligatorio y
 fail-closed. Firma, SOAP, algoritmos de clave y estados pertenecen a la infraestructura protegida:
 [ElectronicDocuments](../architecture/frozen-infrastructure.md#electronicdocuments-v10-facturación-electrónica-sri).
-Los límites de tamaño y la incertidumbre de la unidad se registran en [cumplimiento §5](SRI-2.34-COMPLIANCE-CLOSURE.md#5-limitaciones-externas-y-puntos-blocked).
+Los límites de tamaño y la incertidumbre de la unidad se registran en [cumplimiento §5](sri-2.34-compliance-closure.md#5-limitaciones-externas-y-puntos-blocked).
 
 ## L. SRI Gateway
 
@@ -196,7 +196,7 @@ prevista en ADR-038 no está implementada y no autoriza modificar esta infraestr
 ## M. Semántica de estado y de errores SRI
 
 Contrato operativo único: [Backend — límites y finalización](../architecture/backend.md#límites-y-finalización).
-Trazabilidad de los requisitos R10–R14/R32: [cumplimiento SRI](SRI-2.34-COMPLIANCE-CLOSURE.md).
+Trazabilidad de los requisitos R10–R14/R32: [cumplimiento SRI](sri-2.34-compliance-closure.md).
 Se conservan las distinciones entre estado fiscal, respuesta técnica y mensajes estructurados `SriMessage`.
 Timeout, consulta no exitosa y RECHAZADA 99 no acreditan un rechazo fiscal ni autorizan otra clave.
 El código 45 distingue colisión inicial de retransmisión; no se reduce a «siempre consultar».
@@ -228,7 +228,7 @@ ni modifica estados fiscales, firma o SOAP. Contrato:
 El mecanismo aprobado en ADR-038 D15 usa contributors de `infoAdicional`, datos estándar de línea
 o cuerpos tipados opcionales, con política explícita de aplicabilidad. Ningún campo sectorial
 se hace obligatorio universalmente. Límites sectoriales y tipos 03/05/06:
-[cumplimiento](SRI-2.34-COMPLIANCE-CLOSURE.md) y [ROADMAP](../ROADMAP.md).
+[cumplimiento](sri-2.34-compliance-closure.md) y [ROADMAP](../roadmap.md).
 
 ## Q. Tipos documentales futuros (03, 05, 06)
 
@@ -257,7 +257,7 @@ de generalización de ADR-038 D3/D8/D16 permanecen aplicables; no se ejecuta un 
 | Inmutabilidad y autorización de infraestructura | [Frozen infrastructure](../architecture/frozen-infrastructure.md) |
 | Precisión y fecha de negocio | [Data standards](../architecture/data-standards.md) |
 | Catálogos fiscales | [GLOBAL](../architecture/architecture.md#global-immutable-schema-global) |
-| Cumplimiento, evidencia y excepciones fiscales | [SRI 2.34](SRI-2.34-COMPLIANCE-CLOSURE.md) |
+| Cumplimiento, evidencia y excepciones fiscales | [SRI 2.34](sri-2.34-compliance-closure.md) |
 | Entregas, aceptaciones y producción | [STATUS](../../STATUS.md) |
 
 ## Decisiones abiertas
@@ -268,4 +268,4 @@ DA-4: evolución de la leyenda RIMPE como catálogo y compatibilidad con XSD ofi
 DA-5: clasificación de códigos SRI como atributo de catálogo.
 DA-6: evolución de retención 1.0.0 a ATS 2.0.0, sin presentar esta última como implementada.
 Las decisiones futuras no reabren V1 ni autorizan código. Pendientes fiscales concretos en
-[cumplimiento §5](SRI-2.34-COMPLIANCE-CLOSURE.md#5-limitaciones-externas-y-puntos-blocked).
+[cumplimiento §5](sri-2.34-compliance-closure.md#5-limitaciones-externas-y-puntos-blocked).

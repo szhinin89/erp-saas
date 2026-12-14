@@ -2,7 +2,7 @@ namespace ERP.Domain.Modules.Retentions.Enums;
 
 /// <summary>
 /// Tipo de documento origen de una retención. Primera pieza real del módulo transversal
-/// <c>Retentions</c> (ver <c>docs/specifications/retentions-module-design-01.md</c>) — definida antes
+/// <c>Retentions</c> (ver <c>docs/specifications/retentions-module-design.md</c>) — definida antes
 /// que <c>RetentionDocument</c> porque ya es consumida por la subfase
 /// <c>RETENTIONS-ELIGIBILITY-01</c>. La relación con el documento origen es genérica
 /// (<c>SourceDocumentType</c> + <c>SourceDocumentId</c>), replicando el patrón ya probado de

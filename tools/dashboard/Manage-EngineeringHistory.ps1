@@ -3,7 +3,7 @@
 # Manage Engineering History
 #
 # Fusion de snapshot-dashboard-v2.ps1 + analyze-engineering-trend.ps1 -- ambos
-# scripts comparten el mismo directorio (docs/ProgressDashboard/history/):
+# scripts comparten el mismo directorio (docs/progress-dashboard/history/):
 # uno escribe un snapshot por corrida, el otro relee TODOS los snapshots para
 # calcular la tendencia. Nunca se ejecutaban por separado en la practica (el
 # segundo no tiene sentido sin el primero) y no representan capacidades de
@@ -21,8 +21,8 @@
 $ErrorActionPreference = "Stop"
 
 $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
-$DataRoot = Join-Path $ProjectRoot "docs\ProgressDashboard\data"
-$HistoryRoot = Join-Path $ProjectRoot "docs\ProgressDashboard\history"
+$DataRoot = Join-Path $ProjectRoot "docs\progress-dashboard\data"
+$HistoryRoot = Join-Path $ProjectRoot "docs\progress-dashboard\history"
 
 Write-Host ""
 Write-Host "==============================================" -ForegroundColor Cyan

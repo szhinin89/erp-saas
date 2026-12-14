@@ -11,13 +11,13 @@ Decisiones arquitectónicas: [ADRs](../decisions/README.md).
 
 Los siguientes conservan decisiones referenciadas y no sustituyen las SSOT:
 
-- [document-sequences-design-02.md](document-sequences-design-02.md).
-- [retentions-module-design-01.md](retentions-module-design-01.md).
-- [expense-supplier-subcategories-design-01.md](expense-supplier-subcategories-design-01.md) (decisiones aplicables; comportamiento implementado en [Gastos](../functional/expenses.md)).
-- [sales-orders-v1-functional-spec-01.md](sales-orders-v1-functional-spec-01.md) (diseño funcional de ADR-049, implementado solo en F1 y F1-B; no es SSOT: ver [sales-orders.md](../functional/sales-orders.md)).
-- [employees-v1-contract-spec-01.md](employees-v1-contract-spec-01.md) (especificación contractual de ADR-050, implementada; no es SSOT: ver [employees.md](../functional/employees.md)).
-- [retentions-sri-authorization-wiring-design-04b.md](retentions-sri-authorization-wiring-design-04b.md).
-- [customer-advances-v1-design-01.md](customer-advances-v1-design-01.md) (diseño de ADR-052, con decisiones funcionales aprobadas; capacidad CLOSED; no es SSOT: [Anticipos](../functional/customer-advances.md); [referencias de aceptación](../agent/CUSTOMER-ADVANCES-V1-IMPLEMENTATION-PLAN-01.md)).
+- [document-sequences-design.md](document-sequences-design.md).
+- [retentions-module-design.md](retentions-module-design.md).
+- [expense-supplier-subcategories-design.md](expense-supplier-subcategories-design.md) (decisiones aplicables; comportamiento implementado en [Gastos](../functional/expenses.md)).
+- [sales-orders-functional-spec.md](sales-orders-functional-spec.md) (diseño funcional de ADR-049, implementado solo en F1 y F1-B; no es SSOT: ver [sales-orders.md](../functional/sales-orders.md)).
+- [employees-contract-spec.md](employees-contract-spec.md) (especificación contractual de ADR-050, implementada; no es SSOT: ver [employees.md](../functional/employees.md)).
+- [retentions-sri-authorization-wiring-design.md](retentions-sri-authorization-wiring-design.md).
+- [customer-advances-design.md](customer-advances-design.md) (diseño de ADR-052, con decisiones funcionales aprobadas; capacidad CLOSED; no es SSOT: [Anticipos](../functional/customer-advances.md); [referencias de aceptación](../archive/plans/customer-advances-implementation-plan.md)).
 
 ## SPA V1.1 — Módulo de Gestión de Spa y Tratamientos Estéticos: planificado, no implementado
 
@@ -25,9 +25,9 @@ Los siguientes conservan decisiones referenciadas y no sustituyen las SSOT:
 
 | Documento | Responsabilidad | Estado |
 |---|---|---|
-| [Contrato funcional](spa-v1.1-contract-spec-01.md) | Planificación histórica, reglas, pantallas, datos, integraciones, estados y aceptación | Alcance funcional APROBADO; consolidación sin aprobación técnica integral ni autorización de implementación |
+| [Contrato funcional](spa-v1.1-contract-spec.md) | Planificación histórica, reglas, pantallas, datos, integraciones, estados y aceptación | Alcance funcional APROBADO; consolidación sin aprobación técnica integral ni autorización de implementación |
 | Arquitectura de referencia y condiciones | [ADR-051](../decisions/ADR-051-spa-v1.1-architecture.md), indexado en Frontend y experiencia de usuario | ACCEPTED / APROBADO (2026-11-19); no implementada |
-| [Plan de implementación](spa-v1.1-implementation-plan-01.md) | Fases, dependencias, pruebas y cierre | Documentado; ninguna fase autorizada |
-| [Registro de decisiones](spa-v1.1-approved-decisions-01.md) | SPA-DEC-115/116 históricas recuperadas, O-25/O-15 literales, Empleados aplicable y DIR-SSOT-01 | Evidencia de alcance limitado; no aprobación global |
+| [Plan de implementación](spa-v1.1-implementation-plan.md) | Fases, dependencias, pruebas y cierre | Documentado; ninguna fase autorizada |
+| [Registro de decisiones](spa-v1.1-approved-decisions.md) | SPA-DEC-115/116 históricas recuperadas, O-25/O-15 literales, Empleados aplicable y DIR-SSOT-01 | Evidencia de alcance limitado; no aprobación global |
 
 Los seis antecedentes previos (RECOVERY-01, OPERATIONS-SPEC-DRAFT-01, CARE-PRIVACY-SPEC-DRAFT-01, SECURITY-COMPLIANCE-DRAFT-01, matriz de consolidación y normalización) se retiraron tras consolidar su contenido en estos cuatro documentos; sus versiones previas están en el historial Git.

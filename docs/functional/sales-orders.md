@@ -7,13 +7,13 @@ Decisiones y diseño conservado para la siguiente versión:
 [ADR-049](../decisions/ADR-049-sales-order-v1-architecture.md) (alcance vigente en
 [§17](../decisions/ADR-049-sales-order-v1-architecture.md#17-alcance-simplificado-de-la-versión-actual-28112026)).
 Precisión y fechas: [data-standards.md](../architecture/data-standards.md). Seguridad: [security.md](../security/security.md).
-Ampliaciones pendientes: [ROADMAP](../ROADMAP.md). Entrega y evidencia: [STATUS](../../STATUS.md).
+Ampliaciones pendientes: [ROADMAP](../roadmap.md). Entrega y evidencia: [STATUS](../../STATUS.md).
 
 ## 1. Alcance
 
 El pedido registra un acuerdo comercial y permite facturarlo completo por el proceso oficial de Facturación.
 **No** genera reservas, movimientos de inventario (Kardex), facturas por sí mismo, CxC, Caja, contabilidad ni
-comprobantes electrónicos. Fuera de alcance (siguiente versión, [ROADMAP](../ROADMAP.md)): reservas y protección de
+comprobantes electrónicos. Fuera de alcance (siguiente versión, [ROADMAP](../roadmap.md)): reservas y protección de
 existencias, vencimiento, facturación parcial, preparación, entregas, conciliación avanzada y regularización.
 
 ## 2. Modelo y estados

@@ -11,7 +11,7 @@ $ErrorActionPreference = "Stop"
 $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 
 $FrontendRoot = Join-Path $ProjectRoot "frontend\src"
-$DashboardData = Join-Path $ProjectRoot "docs\ProgressDashboard\data"
+$DashboardData = Join-Path $ProjectRoot "docs\progress-dashboard\data"
 
 
 Write-Host ""

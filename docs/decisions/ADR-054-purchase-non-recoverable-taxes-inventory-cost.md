@@ -70,7 +70,7 @@ requisitos obligatorios previos a producción V1 y **no se han obtenido**. Estad
 - **DEBT obligatoria antes de producción:** las líneas de servicio no distribuidas a productos se contabilizan hoy en
   Inventario (`CostSubtotal` incluye todas las líneas) sin entrada de Kardex; su corrección (servicios capitalizables frente
   a gasto del período, cuentas `5.1.01.002`/`5.1.01.003` existentes sin regla) es una fase propia
-  ([WORK_QUEUE](../agent/WORK_QUEUE.md)). Incluye la vista previa de una línea origen de transporte XML distribuida
+  ([WORK_QUEUE](../agent/work-queue.md)). Incluye la vista previa de una línea origen de transporte XML distribuida
   (Service): muestra su costo de compra previo a la distribución (`DistributedSourceAmount` no forma parte del contrato
   de la vista previa) mientras su costo congelado es 0; no afecta al costo inventariable ni al Kardex.
 

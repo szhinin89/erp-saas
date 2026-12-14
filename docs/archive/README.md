@@ -48,6 +48,14 @@ Snapshots congelados, releases pasadas, auditorías ya ejecutadas y planes de ej
 ### Planes cerrados
 
 - [ds-massive-cleanup-plan.md](plans/ds-massive-cleanup-plan.md): plan de limpieza del Design System con cierre fechado del 2026-08-17; decisiones futuras conservadas en su alcance original.
+- [customer-advances-implementation-plan.md](plans/customer-advances-implementation-plan.md): plan y referencias de aceptación de Anticipos de clientes (CUSTOMER-ADVANCES-V1-IMPLEMENTATION-PLAN-01), capacidad CLOSED; comportamiento en la [SSOT](../functional/customer-advances.md).
+- [employees-implementation-plan.md](plans/employees-implementation-plan.md): plan, evidencias y referencias de aceptación de Empleados V1 (EMPLOYEES-V1-IMPLEMENTATION-PLAN-01), CLOSED; comportamiento en la [SSOT](../functional/employees.md).
+- [sales-orders-implementation-plan.md](plans/sales-orders-implementation-plan.md): plan y referencias de aceptación de Pedidos de venta (PEDIDOS-VENTA-V1-IMPLEMENTATION-PLAN-01); versión actual CLOSED y fases posteriores sin autorización, con alcance futuro en el [ROADMAP](../roadmap.md#ampliaciones-trasladadas-desde-la-cola-v1); comportamiento en la [SSOT](../functional/sales-orders.md).
+
+### Auditorías cerradas
+
+- [uiux-row-actions-audit.md](audits/uiux-row-actions-audit.md): auditoría de acciones de fila en listados (UIUX-GLOBAL-ACTIONS-AUDIT-01) y su seguimiento.
+- [frontend-ci-debt-baseline-2026-08-04.md](audits/frontend-ci-debt-baseline-2026-08-04.md): línea base de CI frontend y estabilización de Playwright (GLOBAL_DEBT_REMEDIATION_05).
 
 ## Contenido no reescrito
 

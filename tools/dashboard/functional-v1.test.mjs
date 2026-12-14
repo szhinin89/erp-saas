@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { calculate, projectRoot } from './analyze-functional-v1.mjs';
-const source=()=>JSON.parse(fs.readFileSync(path.join(projectRoot,'docs/ProgressDashboard/data/functional-v1-source.json'),'utf8'));
+const source=()=>JSON.parse(fs.readFileSync(path.join(projectRoot,'docs/progress-dashboard/data/functional-v1-source.json'),'utf8'));
 test('unique global denominator, exact module union and Core membership',()=>{
  const d=calculate();
  assert.deepEqual([d.global.approved,d.global.total,d.global.pct],[75,75,100]);

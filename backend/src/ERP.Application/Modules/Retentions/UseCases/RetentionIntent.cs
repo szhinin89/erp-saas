@@ -48,7 +48,7 @@ public sealed class IssueRetentionLineValidator : AbstractValidator<IssueRetenti
 /// <summary>
 /// Intención OPCIONAL de emitir la retención dentro de la confirmación del documento origen —
 /// contrato único para Gastos (<c>ConfirmExpenseDocumentCommand</c>/<c>CreateConfirmedExpenseCommand</c>)
-/// y Compras (<c>ConfirmPurchaseCommand</c>), <c>docs/specifications/retentions-module-design-01.md</c>
+/// y Compras (<c>ConfirmPurchaseCommand</c>), <c>docs/specifications/retentions-module-design.md</c>
 /// decisión 15 (ZH-PURCHASE-RETENTION-CONFIRM-01). <see cref="AppliesRetention"/> es solo la
 /// intención, nunca prueba de que aplica: <c>RetentionIssuer</c> revalida la elegibilidad contra el
 /// documento real antes de emitir. Nunca incluye Tenant/Company/Branch (salen del contexto

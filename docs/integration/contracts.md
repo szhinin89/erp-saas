@@ -219,40 +219,8 @@ y el mismo service canónico. Las tres rutas están implementadas; no son ghost 
 
 ## Master Data — Business Partners — `api/v1/master/business-partners`
 
-| Method | Route | Auth | Request | Response |
-|--------|-------|------|---------|----------|
-| GET | `/api/v1/master/business-partners` | Session + `perm:masterdata.business_partner.view` | q, isActive, roles[], skip, take | `PagedResult<BusinessPartnerSummaryDto>` |
-| GET | `/api/v1/master/business-partners/{id}` | Session + `perm:masterdata.business_partner.view` | — | `BusinessPartnerDetailDto` |
-| POST | `/api/v1/master/business-partners` | Session + `perm:masterdata.business_partner.create` | `CreateBusinessPartnerRequest` | `BusinessPartnerSummaryDto` |
-| PUT | `/api/v1/master/business-partners/{id}` | Session + `perm:masterdata.business_partner.update` | `UpdateBusinessPartnerRequest` | `BusinessPartnerSummaryDto` |
-| PATCH | `/api/v1/master/business-partners/{id}/identification` | Session + `perm:masterdata.business_partner.update` | `UpdateIdentificationRequest` | `BusinessPartnerSummaryDto` |
-| PATCH | `/api/v1/master/business-partners/{id}/activate` | Session + `perm:masterdata.business_partner.update` | — | `bool` |
-| DELETE | `/api/v1/master/business-partners/{id}` | Session + `perm:masterdata.business_partner.disable` | — | `bool` |
-| GET | `/api/v1/master/business-partners/{bpId}/roles` | Session + view | `onlyActive?` | `BusinessPartnerRoleDto[]` |
-| POST | `/api/v1/master/business-partners/{bpId}/roles` | Session + update | `AssignRoleRequest` | `BusinessPartnerRoleDto` |
-| DELETE | `/api/v1/master/business-partners/{bpId}/roles/{roleId}` | Session + update | — | `bool` |
-| PATCH | `/api/v1/master/business-partners/{bpId}/roles/{roleId}/supplier-config` | Session + update | `SupplierConfigRequest` | `BusinessPartnerRoleDto` |
-| PATCH | `/api/v1/master/business-partners/{bpId}/roles/{roleId}/carrier-config` | Session + update | `CarrierConfigRequest` | `BusinessPartnerRoleDto` |
-| PATCH | `/api/v1/master/business-partners/{bpId}/roles/{roleId}/customer-config` | Session + update | `CustomerConfigRequest` | `BusinessPartnerRoleDto` |
-| PATCH | `/api/v1/master/business-partners/{bpId}/roles/{roleId}/notes` | Session + update | `UpdateRoleNotesRequest` | `bool` |
-| GET | `/api/v1/master/business-partners/{bpId}/locations` | Session + view | `onlyActive?` | `BpLocationDto[]` |
-| GET | `/api/v1/master/business-partners/{bpId}/locations/{locationId}` | Session + view | — | `BpLocationDto` |
-| POST | `/api/v1/master/business-partners/{bpId}/locations` | Session + update | `CreateLocationRequest` | `BpLocationDto` |
-| PUT | `/api/v1/master/business-partners/{bpId}/locations/{locationId}` | Session + update | `UpdateLocationRequest` | `BpLocationDto` |
-| PATCH | `/api/v1/master/business-partners/{bpId}/locations/{locationId}/set-primary` | Session + update | — | `bool` |
-| PATCH | `/api/v1/master/business-partners/{bpId}/locations/{locationId}/activate` | Session + update | — | `bool` |
-| DELETE | `/api/v1/master/business-partners/{bpId}/locations/{locationId}` | Session + update | — | `bool` |
-| GET | `/api/v1/master/business-partners/{bpId}/contacts` | Session + view | `onlyActive?` | `BpContactDto[]` |
-| GET | `/api/v1/master/business-partners/{bpId}/contacts/{contactId}` | Session + view | — | `BpContactDto` |
-| POST | `/api/v1/master/business-partners/{bpId}/contacts` | Session + update | `CreateContactRequest` | `BpContactDto` |
-| PUT | `/api/v1/master/business-partners/{bpId}/contacts/{contactId}` | Session + update | `UpdateContactRequest` | `BpContactDto` |
-| PATCH | `/api/v1/master/business-partners/{bpId}/contacts/{contactId}/set-primary` | Session + update | — | `bool` |
-| PATCH | `/api/v1/master/business-partners/{bpId}/contacts/{contactId}/activate` | Session + update | — | `bool` |
-| DELETE | `/api/v1/master/business-partners/{bpId}/contacts/{contactId}` | Session + update | — | `bool` |
-| GET | `/api/v1/master/business-partners/{bpId}/trading-settings` | Session + view | — | `CompanyBpTradingSettingsDto` |
-| PUT | `/api/v1/master/business-partners/{bpId}/trading-settings` | Session + `configure_company` | `UpsertTradingSettingsRequest` | `CompanyBpTradingSettingsDto` |
-| PATCH | `/api/v1/master/business-partners/{bpId}/trading-settings/block` | Session + `configure_company` | `BlockRequest` | `bool` |
-| PATCH | `/api/v1/master/business-partners/{bpId}/trading-settings/unblock` | Session + `configure_company` | — | `bool` |
+Rutas, permisos y responsables de terceros, roles, ubicaciones, contactos y configuración por
+empresa: [Clientes y proveedores](../functional/business-partners.md#permisos-implementación-responsable-y-referencias-api).
 
 ---
 
@@ -525,12 +493,15 @@ HTTPS (ZH-PLATFORM-F2).
 | Inventario, stock, Kardex, ajustes, transferencias y bodegas | Controladores de Inventory | [Inventario](../functional/inventory.md) |
 | Contabilidad | `AccountingController` y controladores de Accounting | [Accounting](../functional/accounting.md) |
 | Cobros, pagos y anticipos | Controladores de Finance | [CxC](../functional/receivables.md), [Anticipos](../functional/customer-advances.md) |
+| Clientes y proveedores | Controladores de MasterData (`BusinessPartner*`, `CompanyBp*Settings`, `SupplierRetentionDefaults`) | [Clientes y proveedores](../functional/business-partners.md) |
+| Perfil, sucursales, establecimientos, puntos de emisión y configuración organizacional | `CompanyProfileController`, `BranchesController`, `EstablishmentsController`, `EmissionPointsController`, `OrgConfigController` | [Configuración empresarial](../functional/company-configuration.md) |
+| Carga inicial | `InitialLoadController` | [Carga inicial](../functional/initial-load.md) |
 | Gastos | Controladores de Expenses | [Gastos](../functional/expenses.md) |
 | Pricing | `PricingController`, `ItemPricingController` | [Pricing congelado](../architecture/frozen-infrastructure.md) |
-| SRI, XML y RIDE | Controladores de ElectronicDocuments, ElectronicInvoicing, Retentions y Ride | [Backend](../architecture/backend.md), [arquitectura SRI](../sri/electronic-compliance-architecture.md) |
+| SRI, XML y RIDE | Controladores de ElectronicDocuments, ElectronicInvoicing, Retentions y Ride | [Backend](../architecture/backend.md), [Retenciones](../functional/retentions.md), [arquitectura SRI](../sri/electronic-compliance-architecture.md) |
 
 La ausencia de una operación en las tablas parciales de este registro no implica un 404 ni
-un módulo pendiente. Los tipos futuros y ampliaciones se registran en [ROADMAP](../ROADMAP.md).
+un módulo pendiente. Los tipos futuros y ampliaciones se registran en [ROADMAP](../roadmap.md).
 
 ## Rules
 

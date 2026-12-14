@@ -1,4 +1,0 @@
-﻿# DashboardNavigation.md
-
-Status: Draft
-

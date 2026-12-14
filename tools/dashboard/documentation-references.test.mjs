@@ -46,8 +46,8 @@ function fixture(t, { missing = false, inconsistent = false } = {}) {
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.copyFileSync(path.join(projectRoot, 'tools/dashboard', name), target);
   }
-  const output = path.join(root, 'docs/ProgressDashboard/index.html');
-  const data = path.join(root, 'docs/ProgressDashboard/data/functional-v1.json');
+  const output = path.join(root, 'docs/progress-dashboard/index.html');
+  const data = path.join(root, 'docs/progress-dashboard/data/functional-v1.json');
   fs.mkdirSync(path.dirname(data), { recursive: true });
   const stored = snapshot();
   const embedded = structuredClone(stored);

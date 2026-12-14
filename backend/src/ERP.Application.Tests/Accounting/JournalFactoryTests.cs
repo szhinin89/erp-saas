@@ -426,7 +426,7 @@ public sealed class JournalFactoryTests
     }
 
     /// <summary>
-    /// Reproduce el ejemplo conceptual del ticket (docs/specifications/retentions-module-design-01.md §
+    /// Reproduce el ejemplo conceptual del ticket (docs/specifications/retentions-module-design.md §
     /// "Impacto contable"): Gasto 100 + IVA 15 = 115; Retención IVA 4.50 → el asiento de la
     /// RETENCIÓN (separado del asiento del gasto, que no cambia) es Debe CxP proveedor 4.50, Haber
     /// Retención IVA por pagar 4.50 — reclasificación, nunca modifica el asiento del gasto ya

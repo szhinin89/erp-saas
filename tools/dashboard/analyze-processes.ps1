@@ -2,7 +2,7 @@
 # ZH Technologies
 # analyze-processes.ps1
 #
-# Genera docs/ProgressDashboard/data/processes.json (hoy vacio: "{}").
+# Genera docs/progress-dashboard/data/processes.json (hoy vacio: "{}").
 #
 # Un proceso de negocio (Venta, Compra) se declara como una secuencia de pasos
 # ordenada. Cada paso NO se asume verdadero solo por describirlo: el script
@@ -21,7 +21,7 @@ $ProjectRoot =
 
 
 $DataRoot =
-Join-Path $ProjectRoot "docs\ProgressDashboard\data"
+Join-Path $ProjectRoot "docs\progress-dashboard\data"
 
 
 $AppModulesRoot =

@@ -47,7 +47,7 @@ sin tabla ni contador paralelo por Branch/ambiente. HasBeenUsed representa captu
 no se infiere de CurrentSeq > 1. El valor inicial válido está entre 1 y 999999999;
 tras uso real ConfigureNextNumber rechaza cambios (Conflict); no existe ajuste restringido
 operativo en ese comando ni permiso que lo habilite desde documentación. No se captura en Draft ni se libera un número al anular.
-Rationale: [diseño de configuración](../specifications/document-sequences-design-02.md).
+Rationale: [diseño de configuración](../specifications/document-sequences-design.md).
 
 ### Reglas de evolución
 
@@ -233,7 +233,7 @@ Decisión arquitectónica congelada 2026-07-04. Reemplaza el enum C# fijo `ItemT
 
 Decisión arquitectónica congelada 2026-07-01. **Migrado a org_settings 2026-07-01 (Phase 8).**
 
-Infraestructura transversal del ERP. Gestiona los valores que se precargan al crear una factura de venta. `SriSettings` no almacena defaults de factura. Mecánica común de `org_settings` (catálogo, guardrail de escritura, resolvers, historial): [Backend § Configuración organizacional](./backend.md#configuración-organizacional).
+Infraestructura transversal del ERP. Gestiona los valores que se precargan al crear una factura de venta. `SriSettings` no almacena defaults de factura. Mecánica común de `org_settings` (catálogo, guardrail de escritura, resolvers, historial): [Configuración empresarial § Configuración organizacional](../functional/company-configuration.md#configuración-organizacional).
 
 ### Parámetros congelados
 

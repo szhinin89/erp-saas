@@ -59,7 +59,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: platform-guard-report
-          path: docs/ci/PLATFORM_GUARD_REPORT.md
+          path: docs/ci/platform-guard-report.md
           if-no-files-found: error
       - name: Frontend + backend architecture checks (Node)
         if: inputs.profile == 'full'

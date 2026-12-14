@@ -192,9 +192,9 @@ Contrato: [Backend § Límites y finalización](../architecture/backend.md#lími
 
 ## Addendum (2026-10-31): cierre de conformidad SRI 2.34 — cambios focales (causas 1 y 2)
 
-Requisitos y evidencias de [cumplimiento 2.34](../sri/SRI-2.34-COMPLIANCE-CLOSURE.md), con fuente en la
+Requisitos y evidencias de [cumplimiento 2.34](../sri/sri-2.34-compliance-closure.md), con fuente en la
 Ficha Técnica Offline (tabla de errores y notas 1–2, §7.5, Anexos 1 y 3). Informe:
-[SRI-2.34-COMPLIANCE-CLOSURE](../sri/SRI-2.34-COMPLIANCE-CLOSURE.md).
+[SRI-2.34-COMPLIANCE-CLOSURE](../sri/sri-2.34-compliance-closure.md).
 
 - **R14 (causa 2):** `SriSoapClient.ParseAutorizacionResponse` elige la `<autorizacion>` AUTORIZADO si la
   respuesta trae varias (el SRI conserva los NO AUTORIZADO previos de la misma clave); si ninguna lo es, la primera.
@@ -219,7 +219,7 @@ Ficha Técnica Offline (tabla de errores y notas 1–2, §7.5, Anexos 1 y 3). In
 ## Addendum (2026-10-31): perfil fiscal del emisor — R21/R22 (causa 1)
 
 Ficha Técnica Offline 2.34, Anexos 21 y 24 (contrastados con la 2.32: mismo contenido y ejemplos). Detalle y
-evidencia: [SRI-2.34-COMPLIANCE-CLOSURE §3.1](../sri/SRI-2.34-COMPLIANCE-CLOSURE.md).
+evidencia: [SRI-2.34-COMPLIANCE-CLOSURE §3.1](../sri/sri-2.34-compliance-closure.md).
 
 - **R21:** `<agenteRetencion>` entre `dirMatriz` y `contribuyenteRimpe` en Factura, NC y Retención, desde
   `Company.RetentionAgentResolutionNo` cuando `RetentionAgentEffectiveFrom` ≤ fecha de emisión. El bloque
@@ -253,7 +253,7 @@ bajo lock: una anulación concurrente podía terminar con el XML de una venta an
   incierto → bloquea hasta resolverlo.
 
 **Sin cambios:** estados, transiciones, firma, XML, SOAP, clave de acceso, secuenciales, política de reintentos,
-jobs, migraciones y la anulación de retenciones. Contrato: [backend.md § Revertir una venta](../architecture/backend.md#revertir-una-venta-un-solo-camino-por-factura-zh-sales-cancel-authorized-return-rule-01).
+jobs, migraciones y la anulación de retenciones. Contrato: [Ventas § Revertir una venta](../functional/sales.md#revertir-una-venta-un-solo-camino-por-factura-zh-sales-cancel-authorized-return-rule-01).
 
 ## Addendum (2026-10-31): R12 Fase B — corrección y retransmisión desde Rejected (causa 1)
 

@@ -1,4 +1,0 @@
-﻿# DashboardStates.md
-
-Status: Draft
-

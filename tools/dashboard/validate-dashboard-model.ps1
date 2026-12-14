@@ -3,11 +3,11 @@
 # validate-dashboard-model.ps1
 #
 # Valida la integridad referencial y completitud del modelo de conocimiento
-# (docs/ProgressDashboard/data/*.json) generado por los analizadores. Es un
+# (docs/progress-dashboard/data/*.json) generado por los analizadores. Es un
 # validador puro: no modifica ningun JSON existente, no toca codigo del ERP,
 # no toca PROGRESS.html ni render-dashboard.ps1. Solo lee y reporta.
 #
-# Genera: docs/ProgressDashboard/data/model-health.json
+# Genera: docs/progress-dashboard/data/model-health.json
 #
 # Chequeos:
 #   1) Referencias entre JSON:
@@ -31,7 +31,7 @@ $ProjectRoot =
 
 
 $DataRoot =
-Join-Path $ProjectRoot "docs\ProgressDashboard\data"
+Join-Path $ProjectRoot "docs\progress-dashboard\data"
 
 
 $OutputFile =
@@ -197,7 +197,7 @@ foreach($process in $processesData)
 # -----------------------------------------------------------------------
 # 1d. tasks[].evidence -> la propiedad debe existir (estructural). Un
 #     array vacio es valido cuando el "source" es un conteo agregado sin
-#     desglose por archivo (ver AI-RULES / DASHBOARD-CONTRACT.md) -- solo
+#     desglose por archivo (ver AI-RULES / dashboard-contract.md) -- solo
 #     la AUSENCIA de la propiedad es una referencia rota.
 # -----------------------------------------------------------------------
 

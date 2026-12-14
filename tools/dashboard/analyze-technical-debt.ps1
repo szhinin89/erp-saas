@@ -22,7 +22,7 @@ Join-Path $ProjectRoot "frontend"
 
 
 $DataRoot =
-Join-Path $ProjectRoot "docs\ProgressDashboard\data"
+Join-Path $ProjectRoot "docs\progress-dashboard\data"
 
 
 

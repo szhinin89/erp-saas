@@ -192,7 +192,7 @@ function Get-SourceRelativePath([string]$ProjectRoot, [string]$FullName)
 function Register-SourcePopulation([string]$ProjectRoot, [string]$Analyzer, [string[]]$Scope, [string[]]$Include, $Files)
 {
     $population = Get-SourcePopulation $ProjectRoot
-    $output = Join-Path $ProjectRoot "docs\ProgressDashboard\data\source-population.json"
+    $output = Join-Path $ProjectRoot "docs\progress-dashboard\data\source-population.json"
 
     function ConvertTo-LocalList($Paths) { return @($Paths | Where-Object { $_ } | ForEach-Object { $_.Replace("/", "\") } | Sort-Object) }
 
@@ -220,7 +220,7 @@ function Register-SourcePopulation([string]$ProjectRoot, [string]$Analyzer, [str
     foreach($name in (@($entries.Keys) | Sort-Object)) { $sorted[$name] = $entries[$name] }
 
     # El estado del arbol excluye las salidas del propio Dashboard.
-    $treeModified = @($population.Modified | Where-Object { -not $_.StartsWith("docs/ProgressDashboard/") })
+    $treeModified = @($population.Modified | Where-Object { -not $_.StartsWith("docs/progress-dashboard/") })
 
     [ordered]@{
         Method           = $SourcePopulationMethod

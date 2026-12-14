@@ -80,7 +80,7 @@ public sealed class ElectronicEmissionRequirementsValidator
             Add(RequirementCodes.IssuerTaxId, ReadinessActionTarget.CompanyProfile);
         if (string.IsNullOrWhiteSpace(company.LegalName))
             Add(RequirementCodes.IssuerLegalName, ReadinessActionTarget.CompanyProfile);
-        // R20 (docs/sri/SRI-2.34-COMPLIANCE-CLOSURE.md): la leyenda de Negocio Popular del Anexo 22
+        // R20 (docs/sri/sri-2.34-compliance-closure.md): la leyenda de Negocio Popular del Anexo 22
         // no pasa el XSD oficial de 01/04/07 y la de Emprendedor no es la exigida. Sin acción del
         // usuario posible: se levanta solo con un XSD oficial que la admita.
         if (string.Equals(

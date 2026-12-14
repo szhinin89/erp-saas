@@ -4,7 +4,7 @@
 **Estado:** Aceptado (orden ZH-PLATFORM-F4-B del propietario, 2026-12-12). Implementación sin commit; pendiente de
 auditoría y CI.
 **Relacionados:** [ADR-055](ADR-055-commercial-entitlements-local-enforcement.md) (F3),
-[ADR-056](ADR-056-commercial-quantitative-limits.md) (F4-A), [contrato F0](../platform/erp-platform-integration-architecture-01.md)
+[ADR-056](ADR-056-commercial-quantitative-limits.md) (F4-A), [contrato F0](../platform/erp-platform-integration-architecture.md)
 (F0-D03, F0-D07), [D13](../platform/platform-v1-approved-decisions.md).
 
 ## Contexto

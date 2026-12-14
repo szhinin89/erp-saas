@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Extrae endpoints HTTP referenciados en frontend/src → API_USAGE_GRAPH.json
+ * Extrae endpoints HTTP referenciados en frontend/src → api-usage-graph.json
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '../..');
 const SCAN_ROOT = path.join(REPO_ROOT, 'frontend/src');
-const OUT_PATH = path.join(REPO_ROOT, 'docs/future-platform/API_USAGE_GRAPH.json');
+const OUT_PATH = path.join(REPO_ROOT, 'docs/future-platform/api-usage-graph.json');
 
 const LEGACY_PATTERNS = [
   /\/api\/superadmin\//,

@@ -23,7 +23,7 @@
 #     su propio campo "method" interno ya declara "Revision manual, no
 #     analizador automatizado". Escribir un generador automatico para estos
 #     violaria el proposito explicito de esas fases (evitar que una heuristica
-#     reinvente investigacion ya citada contra CLAUDE.md/STATUS.md/ROADMAP.md/
+#     reinvente investigacion ya citada contra CLAUDE.md/STATUS.md/roadmap.md/
 #     ADRs). Se validan, nunca se regeneran aqui -- si falta alguno, el
 #     pipeline lo reporta como error y exige creacion manual.
 #   - 2 scripts obsoletos detectados: analyze-api.ps1 y analyze-docs.ps1 (ya
@@ -41,7 +41,7 @@
 $ErrorActionPreference = "Stop"
 
 $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
-$DataRoot = Join-Path $ProjectRoot "docs\ProgressDashboard\data"
+$DataRoot = Join-Path $ProjectRoot "docs\progress-dashboard\data"
 
 Write-Host ""
 Write-Host "==============================================" -ForegroundColor Cyan
@@ -53,7 +53,7 @@ $pipelineStopwatch = [System.Diagnostics.Stopwatch]::StartNew()
 
 # -----------------------------------------------------------------------------
 # 0) Fuente manual requerida por analyze-progress-map.ps1 (FASE DASHBOARD 13.0)
-#    -- docs/ProgressDashboard/data/architecture-progress-source.json es el
+#    -- docs/progress-dashboard/data/architecture-progress-source.json es el
 #    unico lugar donde se mantiene a mano el progreso manual (reemplaza al
 #    antiguo array embebido en PROGRESS.html). analyze-progress-map.ps1 ya no
 #    parsea PROGRESS.html: lee este JSON. Se valida ANTES de correr los

@@ -1,7 +1,7 @@
 # Gastos — SSOT funcional
 
 Única especificación del comportamiento **implementado y comprobado** de Gastos. Las reglas
-transversales no se repiten aquí: retención ([Backend](../architecture/backend.md#retenciones-una-capacidad-una-política-de-emisión-zh-retention-emission-ssot-01-zh-purchase-retention-confirm-01)),
+transversales no se repiten aquí: retención ([Retenciones](./retentions.md)),
 asientos ([Accounting](./accounting.md)), recepción XML ([Purchases](./purchases.md)), permisos y
 aislamiento ([Seguridad](../security/security.md)), precisión y fechas ([Data standards](../architecture/data-standards.md)).
 Estado y gates: [STATUS](../../STATUS.md). Capacidades: [FEATURES](../../FEATURES.md).
@@ -99,4 +99,4 @@ empresa vigente. El backend revalida siempre.
 ## 6. Pendiente (no operativo)
 
 Adjuntos, reportes operativos, filtros, exportación y aprobación: planificación en
-[ROADMAP](../ROADMAP.md#etapa-1--completar-erp-core).
+[ROADMAP](../roadmap.md#etapa-1--ampliaciones-futuras-del-erp-core).

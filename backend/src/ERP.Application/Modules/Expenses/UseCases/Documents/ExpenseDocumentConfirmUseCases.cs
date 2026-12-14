@@ -280,7 +280,7 @@ public sealed class ConfirmExpenseDocumentHandler
                     // la confirmación ya persistida), aquí SÍ debe fallar toda la operación: el
                     // usuario pidió explícitamente retención, y una retención emitida sin su CxP
                     // neta aplicada dejaría el saldo del proveedor bruto (incorrecto) — nunca un
-                    // estado intermedio (ver docs/specifications/retentions-module-design-01.md § "Flujo
+                    // estado intermedio (ver docs/specifications/retentions-module-design.md § "Flujo
                     // funcional integrado de retenciones", punto 8).
                     return Result<ExpenseDocumentDetailDto>.ValidationFailure(ex.Message);
                 }
@@ -388,7 +388,7 @@ public sealed record CreateConfirmedExpenseCommand(
 /// incluye tanto confirmar un borrador existente (<see cref="ConfirmExpenseDocumentCommand"/>) como
 /// crearlo ya confirmado (este command) — ambos caminos terminan en <c>ExpenseStatus.Confirmed</c> y
 /// ambos ya comparten el mismo bloque de creación de CxP (ver
-/// <c>docs/specifications/retentions-module-design-01.md</c> § "Hallazgos técnicos", líneas 178-216/446-484
+/// <c>docs/specifications/retentions-module-design.md</c> § "Hallazgos técnicos", líneas 178-216/446-484
 /// antes de esta fase). Por eso <see cref="RetentionIntent"/> se extiende simétricamente a ambos
 /// commands, reutilizando el mismo <see cref="IRetentionIssuer"/>.
 /// </summary>

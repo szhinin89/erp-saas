@@ -1,20 +1,23 @@
 # Backend — reglas de implementación
 
-Contabilidad: [accounting.md](../functional/accounting.md).
-
 Canónico para .NET 10 / Clean Architecture. Catálogo PR B-xx: [PR-RULES-CATALOG.md](./pr-rules-catalog.md). Seguridad tenant: [SECURITY.md](../security/security.md).
+Este documento contiene solo reglas técnicas transversales; el comportamiento de cada dominio
+pertenece a su SSOT funcional.
 
-## Cuentas por pagar — saldo pendiente vigente
+## Reglas funcionales por dominio
 
-`AccountsPayableInstallment.OutstandingAmount` representa el saldo pendiente vigente: una cuota
-`Cancelled` devuelve cero; las cuotas activas restan de `Amount` los pagos, retenciones y créditos
-aplicados. `AccountsPayable.OutstandingAmount` suma exclusivamente los getters de sus cuotas;
-no existe un acumulador persistido de cabecera. Anular conserva los importes originales, aplicaciones,
-identificadores y vencimientos, y marca cabecera y cuotas `Cancelled`; no simula un pago.
-Listado y detalle exponen ese saldo, incluso al consultar anuladas. Las consultas SQL/LINQ que
-proyectan la fórmula respetan también el estado de la cuota. Cartera pendiente/vencida y selectores
-operativos excluyen obligaciones anuladas; pagos y créditos siguen rechazándolas en servidor.
-Este contrato no modifica CxC ni la reversión de asientos publicados ([Contabilidad](../functional/accounting.md)).
+| Dominio | SSOT |
+|---|---|
+| Contabilidad | [accounting.md](../functional/accounting.md) |
+| Ítems, Inventario | [items.md](../functional/items.md), [inventory.md](../functional/inventory.md) |
+| Compras, Gastos | [purchases.md](../functional/purchases.md), [expenses.md](../functional/expenses.md) |
+| Ventas, Órdenes de Pedido | [sales.md](../functional/sales.md), [sales-orders.md](../functional/sales-orders.md) |
+| Caja y bancos | [cash-banks.md](../functional/cash-banks.md) |
+| Cuentas por pagar, Cuentas por cobrar, Anticipos de clientes | [payables.md](../functional/payables.md), [receivables.md](../functional/receivables.md), [customer-advances.md](../functional/customer-advances.md) |
+| Retenciones | [retentions.md](../functional/retentions.md) |
+| Clientes y proveedores, Empleados | [business-partners.md](../functional/business-partners.md), [employees.md](../functional/employees.md) |
+| Identidad, perfil y configuración de empresa | [company-configuration.md](../functional/company-configuration.md) |
+| Carga inicial | [initial-load.md](../functional/initial-load.md) |
 
 ---
 
@@ -320,135 +323,7 @@ Orden canónico de locks (evita deadlocks; cada flujo toma solo un subconjunto, 
 
 **Aplicación de anticipo y su reversa** ([SSOT](../functional/customer-advances.md)): `CustomerAdvance FOR UPDATE` → `SalesReceivable FOR UPDATE` en Id ascendente → locks contables. El anticipo se toma antes de la posición 4 y ningún flujo de Ventas lo toma; no se toma `Payment`, factura ni `CashSession`. El reintento se resuelve bajo el lock del anticipo y los saldos se deciden con lo recargado tras bloquear.
 
-### Revertir una venta: un solo camino por factura (ZH-SALES-CANCEL-AUTHORIZED-RETURN-RULE-01)
-
-Una venta autorizada se revierte por **uno** de dos caminos excluyentes, decididos bajo el lock de la `SalesInvoice`:
-
-| Situación de la factura `Authorized` | Anular (`CancelSalesInvoice`) | Devolver (`AuthorizeSalesReturn`, sujeto a elegibilidad fiscal abajo) |
-|---|---|---|
-| Sin devoluciones, CxC sin cobros | Permitido: revierte el núcleo de la factura (CxC, Kardex) | Permitido |
-| Con devolución `Draft` (o `Cancelled`) | Permitido; el Draft no tiene efectos, queda Draft y ya no puede autorizarse | Permitido mientras la factura siga `Authorized` |
-| Con devolución `Authorized` (parcial o total, efectivo o crédito a CxC) | **Rechazado** — `SalesInvoiceCancellationPolicy` (422 `DOMAIN_RULE_VIOLATION`) | Permitido por el remanente |
-| CxC con cobros | Rechazado (`SalesReceivable.Cancel`) | Permitido |
-| Factura `Cancelled` | Rechazado (ya anulada) | **Rechazado** — `SalesReturnInvoiceEligibility` |
-| Comprobante electrónico `Authorized` | **Rechazado** — `ELECTRONIC_DOCUMENT_REQUIRES_SRI_ANNULMENT` | Permitido (la Nota de Crédito es la corrección fiscal) |
-| Comprobante con resultado SRI incierto (`Signed`/`Sent`/`Received`/DeadLetter de ellos) | **Rechazado** — `ELECTRONIC_DOCUMENT_IN_PROCESS` | Permitido |
-| Comprobante `Draft`/`Failed` (o DeadLetter de ellos) o `Rejected` | Permitido; el `Draft`/`Failed` queda `Discarded` en la misma transacción | Permitido |
-
-**Elegibilidad fiscal de devoluciones (SALES-RETURN-CONSUMER-FINAL-NC-01, F1):**
-`SalesReturnInvoiceEligibility`, en `SalesReturnDraftUseCases.cs`, es la única autoridad compartida por
-Create, Update y Authorize. Exige factura internamente `Authorized` y rechaza notas de crédito sobre
-facturas a Consumidor Final emitidas desde el **2026-01-01** que salieron o pudieron salir al SRI.
-El receptor proviene exclusivamente de `SalesInvoice.Customer` (snapshot original), mediante
-`TaxIdentification.IsConsumidorFinal()`; nunca del nombre ni del maestro vigente. La autorización
-interna no acredita transmisión: se consulta y recarga el `ElectronicDocument` por origen `Sales`,
-con el scope vigente de tenant/empresa. Se reutilizan sus estados y `CanBeDiscarded`: sin documento,
-`Draft`, `Failed`, `XmlGenerated`, `Discarded` y DeadLetter de esos estados no activan la restricción;
-`Signed` (ambiguo según ADR-036), `Dispatching`, `Sent`, `Received`, `Authorized`, `Rejected`,
-`AnnulmentPending`, `Cancelled` y DeadLetter sin certeza de ausencia de intento externo la activan.
-Authorize revalida después de adquirir el advisory lock y `SalesInvoice FOR UPDATE`, antes de
-asignaciones, Kardex, Caja, CxC, Contabilidad, secuencias y emisión electrónica. El mensaje normativo
-es distinto del de factura no autorizada. Cancelar un borrador sigue permitido; clientes identificados
-y facturas anteriores a la vigencia conservan el comportamiento existente. Frontend informa en el
-formulario de devolución y advierte en la confirmación de emisión electrónica a Consumidor Final con
-`ZHPageNotice` dentro del `SalesIssueModal` oficial.
-Fundamento: [NAC-DGERCGC25-00000014, art. 3, último inciso](https://www.sri.gob.ec/o/sri-portlet-biblioteca-alfresco-internet/descargar?id=137046a6-787c-47fb-a2d7-176595d292dc&nombre=NAC-DGERCGC25-00000014.pdf),
-con vigencia diferida por [NAC-DGERCGC25-00000017, art. 1.f](https://www.sri.gob.ec/o/sri-portlet-biblioteca-alfresco-internet/descargar?id=e98fc8a6-299e-4ea9-8de7-2f6c70dbb4f5&nombre=NAC-DGERCGC25-00000017.pdf).
-F1 no implementa recuperación de rechazos con efectos internos ni regulariza documentos históricos.
-
-Una devolución autorizada es terminal y ya reingresó Kardex, reembolsó, emitió su Nota de Crédito; la anulación revierte la factura completa, así que nunca se combinan: Σ devuelto + Σ anulado ≤ vendido en cantidad, costo, reembolso/CxC e impuestos. Mismo criterio que Compras (PI-CANC-01). Ambas reglas se evalúan bajo el lock de la factura antes de cualquier efecto, por lo que la anulación y la autorización concurrentes se serializan y la segunda ve el resultado de la primera. La UI muestra "Anular" en toda factura autorizada; el servidor es la autoridad (ocultarlo requeriría exponer las devoluciones en el DTO — mejora de UX opcional, no implementada). Las filas del comprobante electrónico (R12 Fase A) las decide `IElectronicDocumentSourceCancellation` bajo ese mismo lock de la factura, que es también el que toma el reclamo de envío de su comprobante (guard `Sales`, [ADR-023](../decisions/ADR-023-electronic-documents-v1-closure.md)): anular y enviar se serializan, y un envío nunca sale después de la anulación.
-
-`SalesInvoice` y `Payment` nunca se toman en el mismo flujo; ningún flujo que tenga la CxC vuelve a pedir factura, pago o advisory. El cobro no toma `CashSession`. Sin `advisory lock` adicional ni migración: la fila existente es el recurso compartido.
-
-### Búsqueda por barcode de presentación (A5)
-
-La búsqueda de productos para facturar incluye el barcode exacto de una presentación
-activa entre los candidatos de la empresa y tenant solicitados, dentro del contexto
-autenticado. Conserva la prioridad de barcode exacto sobre coincidencias textuales y
-devuelve `MatchedPackagingLevelId` junto con las presentaciones activas para la
-autoselección existente del POS. No requiere coincidencia adicional por SKU o nombre.
-
-### Tipo de emisión de una venta: snapshot inmutable (POS-EMISSION-TYPE-SNAPSHOT-01)
-
-`SalesInvoice.EmissionPointId` y `SalesInvoice.EmissionType` son **snapshots inmutables** fijados al crear el borrador (`CreateSalesDraftHandler`, desde `ICurrentCashSession` → `EmissionPoint.EmissionType`) y gobiernan **todo** el lifecycle de la factura: estrategia de emisión al autorizar (`ISalesInvoiceEmissionStrategyResolver`), XML/provider electrónico, RIDE, tirilla y DTO.
-
-- Un cambio posterior de `EmissionPoint.EmissionType` solo afecta **ventas nuevas**. `AuthorizeSalesInvoiceHandler` resuelve la estrategia desde `inv.EmissionType`, nunca desde el EP vivo (si divergen, solo registra un warning).
-- **Fail-closed al crear**: si la caja no tiene punto de emisión, el punto no existe para la empresa o está desactivado → `ValidationFailure` claro. Prohibido el fallback silencioso a `Electronic` en cualquier capa: `SalesInvoice.CreateDraft` exige `emissionType` explícito (sin parámetro por defecto; un valor no definido lanza) y `sales_invoices.emission_type` no tiene default de BD.
-- El frontend deriva el tipo efectivo igual: venta nueva = caja abierta; venta existente = snapshot de la factura (`resolveSalesEmissionType`). La UI electrónica (SRI, clave de acceso, RIDE, XML, diagnóstico, Forma de pago SRI) depende de ese tipo, nunca de la caja actual.
-
-### Estado comercial vs. estado SRI de una venta (SALES-ELECTRONIC-STATUS-CLARITY-01)
-
-`SalesInvoice.Status` (comercial) y `ElectronicDocument.CurrentState` (tributario) son estados independientes; ninguno se infiere del otro.
-
-- Detalle (`SalesInvoiceDto.ElectronicStatus`) y listado (`SalesListDto.ElectronicStatus`) exponen el estado real del documento electrónico, o `"None"` si la factura no lo tiene. El listado lo resuelve con una sola lectura en lote por página (`IElectronicDocumentRepository.GetCurrentStatesBySourcesAsync`, sin tracking), nunca una consulta por factura.
-- UI de Ventas (solo presentación, `salesStatusPresentation.ts`): comercial `Authorized` = «Confirmada»; electrónico `Draft` = «Sin emitir» (sin XML firmado ni autorización SRI); «Autorizada por SRI» solo para `Authorized`; venta física = «No aplica»; dato ausente = «No disponible». El Monitor conserva sus etiquetas y explica los estados confundibles (Borrador, Firmado, en trámite).
-
-### Efectivo entregado: dato operacional del settlement (POS-CASH-TENDERED-01)
-
-El efectivo entregado es dato operacional del settlement y **no modifica el importe aplicado ni el total financiero**.
-
-- `SalesInvoicePayment.Amount` = importe aplicado (único valor financiero: total cobrado, caja, CxC, contabilidad, conciliación).
-- `SalesInvoicePayment.TenderedAmount` (`numeric(18,2)`, nullable) = efectivo físico entregado para ESE pago. Solo en formas de cobro con `PaymentMethod.AffectsPhysicalCash`; ≥ `Amount`; > 0; 2 decimales. Lo valida `SalesPaymentHelper` (contrato `SalesPaymentInput.TenderedAmount`), el dominio (`SetTenderedAmount`) y un CHECK de BD.
-- `ChangeAmount` = `TenderedAmount − Amount`, derivado (no persistido). En multipago solo la porción efectivo lo tiene.
-- La tirilla (`receipt-print-payload`) reconstruye "Efectivo recibido / Vuelto" desde los pagos persistidos, así que la tirilla inicial y cualquier reimpresión muestran lo mismo. Las ventas anteriores a este dato no lo muestran (no se infiere).
-
-### Turnos de caja: uno por empresa y sin sobregiro
-
-- Los turnos son independientes por TenantId + CompanyId: un usuario tiene como máximo un turno abierto en cada empresa (puede tener uno en la empresa A y otro en la B) y cada caja registradora, como máximo uno. Lo valida `OpenCashSessionHandler` con el alcance de la empresa activa y lo garantizan los índices únicos parciales `ux_cash_sessions_open_per_company_user` (tenant, empresa, usuario) y `ux_cash_sessions_open_per_register`.
-- Sin sobregiro: una salida de efectivo que elige el cajero (egreso manual, retiro, depósito bancario y pago a proveedor en efectivo) no puede superar el efectivo esperado del turno (`CashSession.CurrentBalance`, el mismo valor del arqueo). Se valida con la sesión bloqueada, sin override, y se rechaza con «La caja dispone de $X y se intenta registrar…». Los reembolsos que registra el sistema (devolución de venta, saldo a favor) no pasan por esta regla.
-
 ---
-
-## Identidad de empresa: quién edita qué (ZH-COMPANY-IDENTITY-SSOT-01)
-
-La administración empresarial tiene una sola fuente por actor, sin pantallas ni endpoints paralelos:
-
-| Dato | Actor | Endpoint | Autorización | Alcance |
-|---|---|---|---|---|
-| Razón social, nombre comercial, contacto, representante legal, moneda y zona horaria | Administrador de la empresa activa | `PUT /api/v1/companies/profile` (`UpdateCompanyProfileCommand`) | `perm:erp.companies.update` | Solo la empresa activa del contexto (`RequireCurrentCompanyAsync` + tenant resuelto server-side); el comando no lleva id, RUC ni estado |
-| RUC, razón social, nombre comercial, activo/inactivo | Admin Global | `PUT /api/v1/admin-core/companies/{id}` (`UpdateCompanyForAdminCoreCommand`) | policy `PlatformAdmin` (token sin tenant + Admin) + chequeo en el handler | Empresa explícita de cualquier tenant (`GetTrackedByIdForAdminCoreAsync`) |
-| Alta de empresa y administrador inicial | Admin Global | `POST /api/v1/companies` | policy `CompanyProvisioning` | Tenant destino explícito |
-
-Una sola implementación de la regla: `CompanyNamesRules` (razón social obligatoria, longitudes) la incluyen (`Include`) los validators de ambos comandos; `CompanyIdentityRules` suma el RUC oficial ecuatoriano para Admin Global; la persistencia de nombres es `Company.UpdateAdminIdentity` (el perfil conserva el estado vigente) y la del RUC `CompanyIdentityUpdate.ApplyAsync` (unicidad global → 409 `COMPANY_RUC_ALREADY_EXISTS`). Nunca Controller → Controller, ni un handler que construye el comando del otro. El RUC y el estado nunca viajan en el comando empresarial: un cuerpo manipulado con `taxId`, `isActive` o un id ajeno no los modifica. No existen listado ni detalle de empresas por id para el operador del tenant: la empresa activa se consulta con `GET /api/v1/companies/current` y el selector usa `/api/v1/auth/my-companies`.
-
-## Retenciones: una capacidad, una política de emisión (ZH-RETENTION-EMISSION-SSOT-01, ZH-PURCHASE-RETENTION-CONFIRM-01)
-
-Capacidad única (módulo `Retentions`, compartida por todo origen): `RetentionIssuer.IssueAsync` (unicidad por origen + revalidación server-side de elegibilidad con `IRetentionEligibilityService` + secuencia SRI "07" vía `CaptureNextAsync` + `RetentionDocument.Issue`, solo staging), `RetentionCanceller` (anula y revierte `AccountsPayable.ApplyRetention`, bloquea si la CxP tiene pagos), integración contable según [Accounting](../functional/accounting.md). Invariante 1:1: a lo sumo una retención no anulada por origen (`ExistsActiveBySourceAsync` + índice único parcial `uq_retention_documents_active_source`).
-
-**Política única (RETENTIONS-MODULE-DESIGN-01, decisión 15):** la retención de una Compra o un Gasto se define ANTES de confirmar el documento origen y, si hay `RetentionIntent` (`Retentions/UseCases/RetentionIntent.cs`, contrato único con `RetentionIntentValidator`), se emite DENTRO de la misma unidad de trabajo de la confirmación: documento confirmado + CxP creada con la retención aplicada + `RetentionDocument` emitido, en la misma transacción. Si falla el núcleo operativo/tributario (elegibilidad, punto de emisión, saldo de CxP), falla toda la confirmación y el documento sigue en borrador. Integración contable: [Accounting](../functional/accounting.md). Sin intención, la confirmación es exactamente la de siempre. No existe emisión posterior sobre un documento ya confirmado (`IssueRetentionCommand` y `POST /purchases/{id}/retention` fueron retirados).
-
-Ciclo de vida: `Draft` (solo en memoria, dentro de la emisión) → `Issued` (nace, recibe número "07", aplica a la CxP) → `Cancelled`. La parte SRI es otro agregado (`ElectronicDocument`): su transmisión inicial se dispara después del commit para ambos orígenes por la capacidad única de Retentions. Desde que existe el documento, ElectronicDocuments posee su recuperación. XML y RIDE se consultan bajo demanda; detalle fiscal en [verificación de anulación](#verificación-fiscal-de-anulación-de-retenciones).
-
-| | Gastos | Compras |
-|---|---|---|
-| Vista previa (borrador) | `GET /expenses/{id}/retention-eligibility` — elegibilidad; montos los escribe el usuario | `GET /purchases/{id}/retention-preview` (`CalculateRetentionHandler`) — misma `IRetentionEligibilityService` sobre las mismas bases que la emisión (`PurchaseRetentionSource`: IVA total / suma de bases imponibles) + `RetentionCalculator` para los montos propuestos (precargados, no editables). Solo sobre borradores |
-| Emisión | `RetentionIntent` en `ConfirmExpenseDocumentCommand`/`CreateConfirmedExpenseCommand` | `RetentionIntent` en `ConfirmPurchaseCommand` (`POST /purchases/{id}/confirm`, campo `retention`) |
-| Orden de efectos | confirmar gasto → emitir retención → CxP staged con `ApplyRetention` → `SaveChanges` del núcleo | precondiciones → recalcular impuestos → `Confirm` (congela costos) → cronograma → inventario/Kardex → CxP staged → **emitir retención + `ApplyRetention` (paso 4b)** → PVP → comunicación → persistencia del núcleo |
-| Concurrencia | `xmin` del gasto + índice 1:1 | `xmin` de la compra + índice único de CxP por origen + índice 1:1 (sin lock nuevo) |
-| Anular | Solo anulando el gasto (cascada `RetentionCanceller`) | Solo anulando la compra (cascada `RetentionCanceller`) |
-| Permisos | `expenses.documents.confirm` | `purchases.update` (confirmar) / `purchases.view` (vista previa); ningún permiso de Gastos |
-
-**Anulación (ZH-RETENTION-CANCELLATION-LIFECYCLE-01) — una sola semántica para todo origen:** la retención forma parte de la confirmación de su documento origen, así que solo se anula como consecuencia de anular ese origen (`CancelPurchaseHandler`/`CancelExpenseDocumentHandler` → `RetentionCanceller`: anula la retención, `ReverseRetention` en la CxP exactamente una vez, bloquea si la CxP tiene pagos, todo en la transacción operativa de anulación del origen; integración contable en [Accounting](../functional/accounting.md)). `Cancelled` es terminal: no hay reemisión ni reemplazo, y una retención anulada no se registra ante el SRI. Corregir una retención = anular el documento origen y registrarlo de nuevo. No existe anulación aislada (`CancelRetentionCommand` y `POST /purchases/{id}/retention/{rid}/cancel` fueron retirados); el gate `RetentionCancellationLifecycleTests` impide reintroducirla. Concurrencia: la anulación del origen serializa (Compras: Lock A + `xmin`; Gastos: `xmin`) y un reintento sobre el origen ya anulado se rechaza sin segundo reverso.
-
-**Ciclo electrónico (ZH-RETENTION-ELECTRONIC-LIFECYCLE-01A, [ADR-036](../decisions/ADR-036-retention-electronic-document-cancellation.md)):**
-- **Transmisión automática:** confirmar Compra/Gasto con retención inicia su transmisión DESPUÉS del commit, vía `IRetentionElectronicTransmission.StartAsync` → `IElectronicDocumentIssuer.RegisterAsync` (único pipeline). `RetentionElectronicRecoveryJob` (cada minuto) retoma retenciones `Issued` sin comprobante o con uno en `Draft` (gracia de 2 min). Ambos entran por el mismo `StartAsync`; un solo comprobante por origen (`uq_electronic_document_source`). `POST /retentions/{id}/electronic/register` queda solo como recuperación (`electronic-documents.retry` + permiso de acción del origen).
-- **Gate SSOT:** `IElectronicDocumentSourceLifecycleGuard` (resuelto por `SourceModule`; Retentions = solo `Issued`) dentro de `ElectronicDocumentIssuer`: antes de registrar, de generar XML, de reactivar y de cada consulta externa. Jobs, controllers y handlers no repiten la regla. Un origen sin guard (Ventas/NC) conserva el comportamiento v1.0.
-- **Despacho:** para orígenes con guard, `XmlGenerated→Signed→Dispatching` se persisten en una transacción corta bajo `SELECT … FOR UPDATE` de la retención (revalidando `Issued`); la llamada SOAP ocurre después del commit. `Dispatching`, `Signed` histórico y `Received` nunca se reenvían: solo se consulta la autorización; una respuesta no concluyente deja el estado intacto (estado compacto "Requiere conciliación").
-- **Anulación del origen:** `RetentionCanceller` consulta `IElectronicDocumentSourceCancellation` (mismo lock). Sin intento externo (sin comprobante, `Draft`, `Failed`, `DeadLetter` de un fallo previo a la firma) → se permite y el comprobante queda `Discarded` en el mismo `SaveChanges`. `Signed`/`Dispatching`/`Sent`/`Received`/`DeadLetter` de envío → 422 `ELECTRONIC_DOCUMENT_IN_PROCESS`. `Authorized` → 422 `ELECTRONIC_DOCUMENT_REQUIRES_SRI_ANNULMENT`. En ambos bloqueos no hay `Cancelled` ni reverso de CxP, asientos o Kardex. Con `requestSriAnnulment: true` el `Authorized` inicia la anulación asistida (ver siguiente punto).
-- **Anulación ante el SRI de una retención AUTORIZADA (ZH-RETENTION-SRI-ANNULMENT-01/01B, ADR-036 §24–§25):** no existe WS para SOLICITAR la anulación (solicitud asistida en SRI en Línea); ConsultaComprobante (Ficha Técnica v2.34 §8) existe para CONSULTARLA, y el SRI es la fuente de verdad del estado fiscal (AUTORIZADO / PENDIENTE DE ANULAR / ANULADO).
-  - `CancelPurchase`/`CancelExpense` con `requestSriAnnulment` crea una `RetentionAnnulmentRequest` (a lo sumo una abierta por retención). El comprobante pasa a `AnnulmentPending` y la CxP queda retenida; el origen sigue Confirmed y no hay reversos.
-  - "Ya presenté la solicitud" (`/retentions/annulments/{id}/submission`) registra la presentación y verifica enseguida; luego verifica a demanda (`…/sri-verification`) y por polling (`RetentionElectronicRecoveryJob`, intervalo 30 min por solicitud).
-  - Consulta tipada `ISriDocumentStatusQuery` sobre el mismo `SriSoapClient` (no hay segundo cliente SOAP). El resultado técnico (`SriStatusQueryOutcome`) es distinto del estado fiscal (`SriFiscalStatus`). Siempre se consulta sin transacción y se aplica bajo el lock de la retención.
-  - ANULADO informado por el SRI: solicitud `Accepted` con evidencia técnica, y comprobante → `Cancelled` (`ConfirmExternalAnnulment`, el único camino; `MarkCancelled` se eliminó). Después, `FinalizeAsync` anula el origen por su flujo oficial (`IRetentionOriginCancellation`) exactamente una vez.
-  - AUTORIZADO / PENDIENTE DE ANULAR / NO AUTORIZADO / consulta fallida: sin cambio fiscal ni reversos. El usuario **nunca** declara ANULADO: no existe resolución manual.
-  - Desistir: antes de presentar, o con el SRI confirmando AUTORIZADO (`CanBeAbandoned`). El comprobante vuelve a `Authorized` y la CxP se libera.
-  - CxP retenida: la regla vive en `AccountsPayable` (pagos, créditos de proveedor, notas de crédito y devoluciones → 422 `RETENTION_ANNULMENT_PENDING`).
-  - Permisos: anular el origen (`purchases.update` / `expenses.documents.cancel`).
-  - Plazo ordinario: política versionada GLOBAL por fecha de emisión; detalle en [Compras](../functional/purchases.md#5-anulación-confirmed--cancelled). Sin calendario oficial, es informativo.
-- **XML/RIDE:** autorizados por el origen, server-side (`IRetentionSourceAccess`): Compra → `purchases.view`, Gasto → `expenses.documents.view`; sin acceso → 404.
-  - `GET /retentions/{id}/electronic/xml` usa, si `ElectronicDocument` está `Authorized`, exclusivamente el `comprobante` devuelto por el SRI, conservado en `AuthorizedXmlPath` (incluida su firma), mediante `IElectronicDocumentInternalReader`. No lo regenera ni lo reserializa. Sin autorización conserva la vista previa generada, que no se presenta como evidencia autorizada.
-  - El parámetro opcional `variant=Draft|Signed|Authorized` selecciona la variante almacenada exacta. Si falta su ruta o archivo devuelve 404, sin sustituirla por otra variante ni regenerarla; lo mismo aplica a la descarga automática y al RIDE de una retención `Authorized` sin archivo fiscal.
-  - `GET /retentions/{id}/ride/pdf` usa ese mismo XML fiscal para una retención `Authorized` y recibe por separado `ElectronicDocument.AuthorizationDate` (UTC oficial). El servicio RIDE conserva el parser existente y compone la fecha fuera de él, con `CompanyTimeZone` en `Company.Timezone`, segundos incluidos. Una retención sin autorización conserva su vista previa sin fecha inventada. Solo lectura: sin firma, transmisión, escrituras ni caché nuevos.
 
 ## Estructura por módulo
 
@@ -510,11 +385,6 @@ dotnet test src/ERP.Application.Tests/ERP.Application.Tests.csproj
 ```
 
 Guardrails: [ENFORCEMENT.md](./enforcement.md).
-
-
-## Compras, Inventario e Ítems
-
-Reglas funcionales: [purchases.md](../functional/purchases.md), [inventory.md](../functional/inventory.md), [items.md](../functional/items.md).
 
 
 ## Background Processing
@@ -684,80 +554,12 @@ contrato legacy, sin conservar claves ni variantes legacy.
 No hay alias ni segunda ruta; Communications conserva su guard y perfil SMTP.
 
 
-## Verificación fiscal de anulación de retenciones
+## Ciclo SRI de comprobantes electrónicos
 
-Contrato vigente de consulta; sin segundo cliente SOAP ni resolución manual.
-
-### Contrato oficial (Ficha Técnica Comprobantes Electrónicos Esquema Offline v2.34, julio 2026, §8; idéntico en v2.32)
-
-| Elemento | Valor |
-|---|---|
-| WSDL pruebas | `https://celcer.sri.gob.ec/comprobantes-electronicos-ws/ConsultaComprobante?wsdl` |
-| WSDL producción | `https://cel.sri.gob.ec/comprobantes-electronicos-ws/ConsultaComprobante?wsdl` |
-| Namespace | `http://ec.gob.sri.ws.consultas` |
-| Operación | `consultarEstadoAutorizacionComprobante(claveAcceso: String)` → `EstadoAutorizacionComprobante` (`RespuestaConsultaComprobante`) |
-| Respuesta exitosa | `claveAcceso`, `mensajes`, `estadoAutorizacion`, `tipoComprobante`, `rucEmisor`, `fechaAutorizacion` (con offset, p.ej. `2024-12-12T10:49:37-05:00`) |
-| Estados (§8.4) | `AUTORIZADO`, `NO AUTORIZADO`, `PENDIENTE DE ANULAR`, `ANULADO` |
-| Respuesta de error | `estadoConsulta = RECHAZADA` + `mensaje` con `identificador = 99` ("ERROR AL CONSULTAR DATOS DEL SERVICIO WEB"); casos documentados: fecha de emisión fuera del rango permitido, y "No existen datos para los parámetros ingresados" |
-
-La prosa de la ficha llama "estadoAutorizacion = RECHAZADA" al caso de error, pero sus ejemplos XML usan `estadoConsulta`. El cliente trata `RECHAZADA` en cualquiera de los dos elementos como **consulta rechazada**, nunca como estado fiscal. La ficha **no** documenta un WS para solicitar la anulación.
-
-### Abstracción (sin duplicar SOAP)
-
-- **`ISriDocumentStatusQuery`** (Application, `Common/Interfaces/SRI`) → `SriDocumentStatusResult`. Es el SSOT tipado del estado fiscal.
-- Implementación: `SriDocumentStatusQuery` (Infrastructure). Es un adaptador sobre el **mismo** `SriSoapClient` de recepción y autorización: comparte HTTP, reintentos, SOAP Fault, parsing de `<mensajes>` y `SriSettings.WsdlUrl`. `QueryDocumentStatusAsync` agrega solo el envelope y el parser. El endpoint se deriva del `WsdlUrl` de Recepción de la empresa (mismo ambiente celcer/cel). Si el `WsdlUrl` no apunta a `RecepcionComprobantesOffline`, la consulta devuelve `Unavailable` y no se postea a ningún otro servicio.
-- `PostSoapAsync` se generalizó internamente (`PostSoapCoreAsync`) para distinguir timeout de red caída. Recepción y autorización no cambian.
-
-### Estados tipados (Domain, `ElectronicDocuments/Enums`)
-
-| `SriStatusQueryOutcome` (técnico) | `SriFiscalStatus` (fiscal, solo con `Success`) |
-|---|---|
-| `Success`, `Rejected` (RECHAZADA / 99), `Timeout`, `Unavailable` (red, HTTP, SOAP Fault, sin configuración), `Unknown` (no XML, literal no oficial, otra clave de acceso) | `Authorized`, `NotAuthorized`, `PendingAnnulment`, `Annulled`; `Unknown` si la consulta no fue exitosa |
-
-Invariantes, aplicadas por cliente, servicio y dominio:
-- una consulta no exitosa **nunca** trae estado fiscal;
-- `RECHAZADA` **nunca** se mapea a `NotAuthorized`;
-- un timeout **nunca** es `Annulled`.
-
-### Flujo
-
-1. **Solicitar:** crear la solicitud asistida por el flujo del origen, sin reversos locales ni envío automático de anulación a SRI.
-2. **"Ya presenté la solicitud"** (`POST /retentions/annulments/{id}/submission`): registra la presentación y **consulta enseguida** ConsultaComprobante. Si la verificación no se puede aplicar, la presentación queda registrada igual y la respuesta informa `RETENTION_ANNULMENT_SRI_VERIFICATION_FAILED`.
-3. **Verificar** (`IRetentionAnnulmentService.VerifyWithSriAsync`, `POST /retentions/annulments/{id}/sri-verification`, sin body). Solo con la solicitud `PendingSriResolution`.
-   - La consulta SOAP corre **sin transacción ni lock**.
-   - Después se toma el lock de la retención, se relee la solicitud y, si sigue pendiente, se registra la consulta (`RecordSriCheck`: fecha, resultado, estado fiscal, literal crudo, contador).
-   - La consulta se audita (`SriChecked`) **solo cuando cambia lo informado**, para que el polling no inunde la auditoría.
-
-| SRI informa | Efecto | Código (200) |
-|---|---|---|
-| `AUTORIZADO` | Sigue vigente: sin finalización, sin reversos. El usuario puede **desistir**  | `RETENTION_ANNULMENT_SRI_STILL_AUTHORIZED` — "El SRI todavía mantiene vigente el comprobante" |
-| `PENDIENTE DE ANULAR` | Comprobante `AnnulmentPending`, retención `Issued`, origen `Confirmed`, CxP retenida; se re-consulta | `RETENTION_ANNULMENT_SRI_PENDING` — "Pendiente de anulación en SRI" |
-| `ANULADO` | `AcceptSriAnnulment` (solo si la última consulta registrada es ese ANULADO). Evidencia: fecha de verificación (empresa), referencia `ConsultaComprobante ANULADO <UTC>` y respuesta SOAP cruda (`sri_annulment_evidence`). Comprobante `Cancelled`. Solicitud `Accepted`. Después, **fuera de la transacción**, la finalización idempotente existente (`FinalizeAsync`), una vez | `RETENTION_ANNULMENT_FINALIZED` (o `…_FINALIZATION_PENDING`) |
-| `NO AUTORIZADO` | **Sin acción automática** — Decision Required  | `RETENTION_ANNULMENT_SRI_NOT_AUTHORIZED` |
-| Rechazada (99) / timeout / red / desconocido | Solo se registra el fallo técnico; sin cambio fiscal ni finalización | `RETENTION_ANNULMENT_SRI_VERIFICATION_FAILED` — "No fue posible verificar el estado en SRI" |
-
-4. **Sin resolución manual de ANULADO.** No existen `ResolveRetentionAnnulmentCommand`, `POST …/resolution`, `RetentionAnnulmentResult`, `RetentionAnnulmentRequest.Resolve` y el modal de resolución. No queda contingencia manual (preferencia del ticket: no tener fallback hasta justificarlo con un caso real). Si se justifica, deberá ser un flujo separado, con permiso fuerte y evidencia, y con su propio ADR. El dominio impide aceptar sin un ANULADO consultado.
-
-### Desistimiento
-
-`RetentionAnnulmentRequest.CanBeAbandoned` es la regla única para el agregado y para la UI (`canAbandon` en el DTO). Permite desistir:
-- antes de presentar; o
-- ya presentada, **solo** si la última consulta exitosa informa **AUTORIZADO** (el SRI no anuló; p.ej. el receptor no aceptó).
-
-Con PENDIENTE DE ANULAR, NO AUTORIZADO o sin una consulta exitosa no se puede, porque el SRI todavía podría anularlo. Desistir revierte el comprobante a `Authorized` y libera la CxP.
-
+Verificación fiscal de la anulación de retenciones (ConsultaComprobante, estados tipados, flujo,
+desistimiento y finalización): [retentions.md](../functional/retentions.md#verificación-fiscal-de-la-anulación-ante-el-sri).
 
 ### Límites y finalización
-
-NO AUTORIZADO sobre un comprobante previamente autorizado no causa reversos ni
-finalización automática; no se inventa una decisión fiscal. Una consulta no exitosa
-no confirma ANULADO. Rejected/Expired no tienen transición operativa en este flujo.
-El polling, lotes y ownership de recuperación se definen solo en
-[Background Processing](#background-processing), no en una política paralela de Retentions.
-`FinalizeAsync` usa el flujo oficial del origen, idempotente. Después del commit,
-`IAccountingPostingDispatcher.DispatchPendingAsync` da el intento inicial a sus reversos
-antes de marcar la finalización; un fallo contable conserva la obligación Failed sin
-revertir la anulación ni generar reintento contable automático. Contrato: [Accounting](../functional/accounting.md).
 
 **Respuestas inciertas del SRI (Caso #32, todos los orígenes).** Un comprobante que salió o
 pudo salir al SRI sin resultado conocido (`Signed`, `Dispatching`, `Sent`, `Received`, o
@@ -910,110 +712,18 @@ sus servicios. Resultados, evidencias y estado de entrega exclusivamente en
 [STATUS — Caso #32](../../STATUS.md#caso-32--implementado--v1-aprobado-2026-11-04).
 
 
-## Configuración organizacional
-
-Contrato implementado de configuración persistida por empresa y scope. Defaults de factura
-de venta: [Valores por Defecto de Facturación](./frozen-infrastructure.md#valores-por-defecto-de-facturación).
-La precisión numérica no es un setting: [CompanyPrecisionPolicy](./data-standards.md#estándar-de-precisión-numérica).
-
-### Almacenamiento y escritura
-
-- `OrgSetting` (`org_settings`) guarda un valor por `(TenantId, CompanyId, Scope, ScopeId, Key)`
-  (`uq_org_settings_scope_key`). `OrgScope` persistido: Company, Branch, Establishment,
-  EmissionPoint, Warehouse. La columna de sistema `xmin` es el token de concurrencia optimista.
-- `ConfigurationDefinitionCatalog` (Domain) es el registro único de keys: módulo, tipo
-  semántico (`ConfigurationDataType` y su tipo persistido), scopes permitidos, scope por
-  defecto, `FallbackStrategy`, validador y flags `RequiresAudit`/`IsSensitive`/
-  `RequiresSnapshot`/`IsUserEditable`. Falla al construirse ante keys duplicadas, sin scopes
-  o con `DefaultScope` fuera de `AllowedScopes`. No existen metadatos de presentación ni de acceso.
-- `OrgSettingsRepository.UpsertAsync` es el único punto de escritura: rechaza key desconocida,
-  scope no permitido, `DataType` distinto del declarado o valor inválido
-  (`ConfigurationDefinitionViolationException`), sin corregir ni guardar parcialmente.
-  Null o vacío significa "sin configurar". `FallbackStrategy` declara la estrategia; la aplica
-  el resolver tipado que consume la key. `RequiresSnapshot` no tiene consumidor: no hay
-  snapshots de configuración en documentos.
-
-### Lectura
-
-Application no depende de `IOrgSettingsRepository` para decidir comportamiento: lee mediante
-resolvers tipados (`IInvoiceDefaultsResolver`, `ICompanyBrandingResolver`,
-`ICatalogConfigurationResolver`, `ISalesFiscalPolicyResolver`, `IOrgConfigResolver`,
-`IOperationalPreferencesResolver`). Solo los handlers administrativos de la configuración
-enumerados en `OrgSettingsAccessGuardrailTests` leen o escriben el repositorio; el test falla
-si otro tipo de Application lo referencia o si una entrada del allowlist deja de existir.
-La marca pertenece a Company (`company.branding.*`, `ICompanyBrandingResolver`); RIDE la consume.
-
-### Diagnóstico de configuración SRI
-
-`ValidateSriConfigurationQueryHandler` diagnostica la configuración de la empresa activa.
-Si el certificado está instalado pero falta su contraseña, agrega explícitamente
-`certificatePassword=false` y el resultado global es `IsValid=false`; omitir ese control
-no equivale a aprobarlo. Conserva los controles existentes para certificados con contraseña
-(correcta o incorrecta), vencidos y no instalados. Este diagnóstico no acredita firma ni
-autorización de un comprobante. Evidencia y estado de entrega: [STATUS](../../STATUS.md).
-
-`SriWsdlUrl` es la regla única de `SriSettings.WsdlUrl`: formato absoluto http/https y coherencia con el
-ambiente. Si el host es uno de los oficiales de la Ficha Técnica (§7.1/§8.1: `celcer.sri.gob.ec` = Pruebas,
-`cel.sri.gob.ec` = Producción) debe corresponder al ambiente configurado; un host no oficial (simulador de
-pruebas automatizadas, cambio futuro del SRI) no se juzga. Se aplica al guardar (422), en el gate preventivo de
-emisión (`electronicEmission.sriWsdlUrl`, antes de capturar el secuencial), en el estado y en este diagnóstico.
-El endpoint efectivo sigue saliendo del `WsdlUrl` configurado; los hosts no se usan para transmitir.
-
-### Principal y default únicos
-
-Índices únicos filtrados: una sucursal principal por empresa (`uq_branches_tenant_company_main`),
-un establecimiento principal por empresa (`uq_establishment_tenant_company_main`), un punto de
-emisión default por establecimiento (`uq_emission_point_establishment_default`), una bodega
-principal por sucursal (`uq_warehouses_tenant_branch_main`) y una lista de precios default por
-empresa (`uq_price_lists_tenant_company_default`). Sucursal, establecimiento, punto de emisión
-y lista de precios desmarcan el anterior al marcar uno nuevo (la lista, vía `IPriceListDefaultAssigner`:
-[Valores por Defecto de Facturación](./frozen-infrastructure.md#valores-por-defecto-de-facturación)). Ningún caso de uso cambia la
-bodega principal; el índice es su protección.
-
-### Historial
-
-`ConfigurationChangeLog` es append-only y se escribe solo por `IConfigurationChangeLogger`.
-`UpsertAsync` registra las keys `RequiresAudit=true` cuando el valor cambia; también se
-registran los cambios de principal/default anteriores y los campos críticos de `SriSettings`
-(sin certificado binario ni contraseña). `ConfigurationChangeLogGuardrailTests` exige que el
-repositorio dependa del logger. Consulta de solo lectura: `GET /api/v1/configuration/change-log`
-(`erp.companies.update`). No existe UI de historial.
-
-
 ## Condiciones de pago y cronogramas
 
 PaymentTerm es el catálogo tenant-wide de plazos; el default del tercero pertenece a
-Company y rol (`CompanyBpPurchaseSettings` / `CompanyBpSalesSettings`).
+Company y rol (`CompanyBpPurchaseSettings` / `CompanyBpSalesSettings`,
+[Clientes y proveedores](../functional/business-partners.md#configuración-comercial-por-empresa)).
 `PaymentTermDefaultResolver` resuelve documento explícito activo → default activo del
 tercero → exigir selección explícita. No elige el primer registro ni infiere por días.
 La colección de cuotas pertenece al documento y se conserva al generar CxC/CxP;
 un cambio de catálogo/default no recalcula documentos confirmados. Sales conserva su
 `SalesPaymentSchedule`; Compras y Gastos sus colecciones propias, sin entidad compartida.
-**Condición efectiva de Facturación (SALES-PAYMENT-CONDITION-01).** En ventas directas,
-la condición habitual del cliente propone el plazo, sin obligar a comprar a crédito.
-Al crear o editar el borrador, `SalesSettlementPolicy` determina el saldo excluyendo el
-método Crédito de los pagos reales. Si está totalmente cubierto, se congela el snapshot
-Contado resuelto por `ISalesCreditRequirementPolicy.GetCashFallbackAsync` (código oficial,
-activo), sin cuotas ni vencimiento pendiente. Una condición explícita inexistente o inactiva
-se rechaza incluso si el pago es completo y aunque su ID coincida con el snapshot anterior.
-Con saldo, el plazo de crédito y las cuotas se conservan por ese saldo; al volver de pago
-completo a parcial se puede seleccionar una condición activa, o recuperar el default de
-crédito del cliente si no se envió condición explícita. La ficha del cliente no se modifica.
-La UI conserva esa selección durante la edición y muestra Contado efectivo cuando todos los
-pagos son inmediatos y cuadran; la autoridad del snapshot permanece en backend.
-
-Autorizar conserva `SalesPaymentModality` y el rechazo de combinaciones inconsistentes:
-Crédito como medio nunca se trata como dinero recibido ni se autoriza sin CxC legítima.
-Un borrador previo con snapshot inconsistente debe guardarse antes de autorizar; la UI lo
-hace en el flujo de emisión. Consumidor Final mantiene sus restricciones. CxC y cuotas:
-[receivables.md](../functional/receivables.md); destinos reales del cobro y contabilización:
-[accounting.md §10](../functional/accounting.md#10-integración-y-matriz-de-atomicidad).
-
-**Excepción protegida de Pedidos:** una factura vinculada no normaliza automáticamente su
-condición comercial congelada; conserva los guards y rechazos de
-[sales-orders.md §7](../functional/sales-orders.md#7-protección-comercial). Pagar totalmente con medios
-inmediatos una factura de pedido con condición Crédito sigue siendo incompatible: admitirlo
-requiere una decisión específica del propietario sobre ese contrato, fuera de esta corrección.
+Condición efectiva, liquidación y excepción protegida de facturas de pedido:
+[sales.md](../functional/sales.md#condición-de-pago-y-liquidación).
 
 Rationale: [ADR-033](../decisions/ADR-033-payment-term-ssot-and-document-schedules.md).
 
@@ -1116,36 +826,3 @@ contrato interno de ElectronicDocuments; Ride no referencia Sales ni sus reposit
 Adjuntos de Communications conservan PendingSource reintentable y omisión opcional;
 fallos registran etapa/tipo de excepción, nunca XML, tokens, destinatarios ni rutas sensibles.
 Rationale: [ADR-025](../decisions/ADR-025-ride-design-freeze.md).
-
-## Carga inicial
-
-### Alcance V1 de InitialLoad-05
-
-«Contrato uniforme» designa la aplicación de la política operativa común a la apertura,
-conservando `OpeningBalancePosting`/ASI como autoridad propia; no exige migrarla a
-`AccountingPosting`. Alcance confirmado por el propietario el 2026-11-04. La decisión
-por fecha y modo, conciliación y precondiciones contables se especifican únicamente en
-[Accounting §20](../functional/accounting.md#20-costos-apertura-y-disabled-accounting-continuity-05).
-
-El cierre existente (`POST /api/v1/initial-load/close`, permisos `initialload.batches.confirm`
-y `accounting.create`) persiste
-actor e instante en Company, es definitivo e idempotente y conserva el historial.
-`InitialLoadClosedGuard` rechaza con `INITIAL_LOAD_CLOSED` crear/subir/validar/confirmar
-lotes de saldos de inventario/CxC/CxP, contabilizarlos y publicar/reversar el ASI;
-la fecha de apertura queda bloqueada con el mismo mensaje. Los catálogos de
-productos/clientes/proveedores siguen disponibles. No existe operación de reapertura.
-Evidencia y aprobación: [STATUS](../../STATUS.md#v1-configuration-initialload-01--capacidades-aprobadas-commit-98f7eae11-cubierto-por-ci-1094-success-2026-11-04).
-
-Contrato vigente trasladado desde el catálogo de capacidades de `FEATURES.md`;
-no cambia el comportamiento ni acredita nuevas pruebas. Estado: [STATUS](../../STATUS.md).
-Contabilización: [Accounting](../functional/accounting.md). Reglas de ítems e inventario:
-[Ítems](../functional/items.md) e [Inventario](../functional/inventory.md).
-
-| Capacidad | Rutas / API | Contrato |
-|---|---|---|
-| Carga inicial — Productos (IL-1) | `/initial-load/products`, `/api/v1/initial-load/*` | Catálogo de productos desde plantilla Excel: crea naturaleza Product; tipo de ítem, unidad base, IVA venta/compra y tipo de barcode por código de catálogo vigente, sin valores asumidos; categoría y marca por nombre (creación automática opcional); hasta 3 barcodes; PVP obligatorio si Disponible POS=SI; proveedor y código de proveedor opcionales; el costo no se aplica y el stock se carga en IL-4; lote todo-o-nada en una transacción. Estado de entrega en `STATUS.md` |
-| Carga inicial — Clientes (IL-2) | `/initial-load/customers`, `/api/v1/initial-load/*` | Plantilla Excel validada con las mismas reglas que la confirmación; lote todo-o-nada en una transacción; reutiliza BP existente (asigna rol Cliente o idempotente, nunca duplica); condición de pago obligatoria por Company (`CompanyBpSalesSettings`); idempotente y seguro ante concurrencia/retry/cancelación. Estado de entrega en `STATUS.md` |
-| Carga inicial — Proveedores (IL-3) | `/initial-load/suppliers`, `/api/v1/initial-load/*` | Solo RUC (04) y Exterior (08); validación con las mismas reglas que la confirmación; datos fiscales SI/NO explícitos sin default; reutiliza BP existente (asigna o reactiva rol Proveedor, idempotente, nunca duplica ni sobrescribe datos fiscales); condición de pago obligatoria por Company (`CompanyBpPurchaseSettings`); lote todo-o-nada, idempotente y seguro ante concurrencia/retry/cancelación. Estado de entrega en `STATUS.md` |
-| Carga inicial — Inventario (IL-4) | `/initial-load/initial-stock`, `/api/v1/initial-load/*` | Saldo inicial al corte (nunca compras ficticias): un documento de apertura por bodega con movimiento propio `InitialBalance` ("Saldo Inicial") y la Fecha de Corte como fecha efectiva; solo ítem+bodega sin historia, sucursal activa y bodega por código; decimales invariantes sin redondeo; lote todo-o-nada, idempotente y seguro ante concurrencia/retry/cancelación; el documento no se anula desde Ajustes. Estado de entrega en `STATUS.md` |
-| Carga inicial — Cuentas por pagar (IL-6) | `/initial-load/initial-payables`, `/api/v1/initial-load/*` | Saldos NETOS pendientes al corte, nunca compras/gastos/pagos/retenciones históricas: `AccountsPayable` con origen `InitialBalance` (tipo SRI real del documento, número normalizado y lote propios, una cuota por el saldo, `OriginId` = fila del lote). IL-6A: modelo + migración, plantilla, validación y preview (proveedor existente con rol Proveedor, tipo SRI activo y de deuda, duplicados normalizados contra CxP de cualquier origen, emisión ≤ corte ≤ hoy, solo USD, corte = `Company.OpeningBalanceDate`, sucursal activa). IL-6B: confirmación todo-o-nada en una transacción con revalidación; saldo a favor de proveedor aplicable a la CxP inicial; la CxP inicial confirmada protege la fecha de apertura; listado/detalle muestran "Saldo inicial". IL-6C: idempotente y seguro ante concurrencia/retry/cancelación. Sin retención |
-| Carga inicial — Cuentas por cobrar (IL-5) | `/initial-load/initial-receivables`, `/api/v1/initial-load/*` | Saldos pendientes al corte, nunca ventas históricas: `SalesReceivable` con origen `InitialBalance` (sin factura; número, emisión, sucursal y lote propios; una cuota por el saldo). IL-5A: plantilla, validación y preview (cliente existente con rol Cliente, duplicados normalizados contra CxC de factura y saldo inicial, emisión ≤ corte ≤ hoy, moneda obligatoria solo USD, corte único e igual a `Company.OpeningBalanceDate`). IL-5B: confirmación todo-o-nada en una transacción con revalidación; listado CxC muestra el saldo inicial con número, cliente, sucursal y emisión propios. IL-5C: idempotente y seguro ante concurrencia/retry/cancelación. |

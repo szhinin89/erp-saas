@@ -7,7 +7,7 @@
 > Estado oficial y aceptaciones: [STATUS.md](../../../STATUS.md).
 > Contratos actuales: [frontend.md](../../frontend/frontend.md) y
 > [security.md](../../security/security.md). Actuaciones y autorizaciones:
-> [WORK_QUEUE.md](../../agent/WORK_QUEUE.md); su inclusión no autoriza ejecutarlas.
+> [work-queue.md](../../agent/work-queue.md); su inclusión no autoriza ejecutarlas.
 > Clasificación documental: [índice MasterData](README.md).
 
 ---

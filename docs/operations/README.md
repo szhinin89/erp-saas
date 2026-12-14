@@ -10,7 +10,7 @@ local no equivalen a autorización de producción ni a conformidad tributaria de
 
 | Necesidad | Fuente |
 |---|---|
-| Administración empresarial y responsabilidades técnicas | [Manual de administración](./administration-guide.md) |
+| Configuración, permisos, preparación operativa y administración | [Manual de administración](./administration-guide.md) |
 | Instalación secuencial y preparación del entorno | [Guía de instalación](../deployment/installation-guide.md) |
 | Configuración, arranque y supervisión del stack | [Despliegue API + Worker](../deployment/README.md) |
 | Inicio, seguimiento y cierre de jornada; contingencias | [Runbook diario](./daily-runbook.md) |

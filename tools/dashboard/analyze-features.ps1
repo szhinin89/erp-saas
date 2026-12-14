@@ -2,7 +2,7 @@
 # ZH Technologies
 # analyze-features.ps1
 #
-# Genera docs/ProgressDashboard/data/features.json (hoy vacio: "{}") escaneando
+# Genera docs/progress-dashboard/data/features.json (hoy vacio: "{}") escaneando
 # el CODIGO REAL del backend, no inventando features.
 #
 # Para cada modulo real de modules.json:
@@ -28,7 +28,7 @@ $ProjectRoot =
 
 
 $DataRoot =
-Join-Path $ProjectRoot "docs\ProgressDashboard\data"
+Join-Path $ProjectRoot "docs\progress-dashboard\data"
 
 
 $AppModulesRoot =

@@ -9,8 +9,8 @@ de datos ni cambios en módulos FROZEN/CLOSED.** Cada fase requirió después au
 **Estado vigente (2026-11-26): Empleados V1 implementado y CLOSED** (EMP-E1 a EMP-E7).
 
 El comportamiento implementado se define en la SSOT [employees.md](../functional/employees.md), que prevalece. El diseño
-contractual está en la [especificación](../specifications/employees-v1-contract-spec-01.md) (no SSOT) y las evidencias de aceptación, en las
-[referencias de aceptación](../agent/EMPLOYEES-V1-IMPLEMENTATION-PLAN-01.md). Estado de entrega: [STATUS](../../STATUS.md).
+contractual está en la [especificación](../specifications/employees-contract-spec.md) (no SSOT) y las evidencias de aceptación, en las
+[referencias de aceptación](../archive/plans/employees-implementation-plan.md). Estado de entrega: [STATUS](../../STATUS.md).
 
 **Convención de etiquetas** (estado de cada mecanismo al aceptarse este ADR, 2026-11-24):
 
@@ -239,7 +239,7 @@ verificar el contrato.
 
 ## 17. Pendientes antes de implementar
 
-- Verificaciones técnicas de EMP-E1 (lista en el [plan](../agent/EMPLOYEES-V1-IMPLEMENTATION-PLAN-01.md)).
+- Verificaciones técnicas de EMP-E1 (lista en el [plan](../archive/plans/employees-implementation-plan.md)).
 - Definición del propietario del procedimiento de regularización o cancelación de asignaciones futuras (§8), antes de implementar el
   comportamiento afectado (baja con asignaciones posteriores, EMP-E5). Hasta entonces solo existe el bloqueo preventivo PROPUESTO
   (EMP-BR-23); el mecanismo de regularización no está aprobado.
@@ -266,6 +266,6 @@ verificar el contrato.
 ## Referencias
 
 [ADR-017](ADR-017-business-partner-scope.md) · [ADR-034](ADR-034-temporal-contract-single-source.md) ·
-[ADR-049](ADR-049-sales-order-v1-architecture.md) · [Especificación](../specifications/employees-v1-contract-spec-01.md) ·
-[Aceptación](../agent/EMPLOYEES-V1-IMPLEMENTATION-PLAN-01.md) · [Auditoría](../security/audit-infrastructure.md) ·
+[ADR-049](ADR-049-sales-order-v1-architecture.md) · [Especificación](../specifications/employees-contract-spec.md) ·
+[Aceptación](../archive/plans/employees-implementation-plan.md) · [Auditoría](../security/audit-infrastructure.md) ·
 [Seguridad](../security/security.md) · [Enforcement](../architecture/enforcement.md)

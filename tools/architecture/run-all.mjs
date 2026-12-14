@@ -41,7 +41,7 @@ const DOCUMENT_ENTRIES = [
   'AGENTS.md', 'CLAUDE.md', 'ARCHITECTURE_GATES.md', 'CONTEXT.md', 'CONTRIBUTING.md',
   'ERP_CORE_FREEZE.md', 'README.md', 'FEATURES.md', 'STATUS.md',
   'backend/CLAUDE.md', 'frontend/CLAUDE.md', '.github/INSTRUCCIONES-COPILOT.md',
-  'docs/ARCHITECTURE-RULES.md', 'docs/development/development.md', 'docs/agent/WORK_QUEUE.md',
+  'docs/architecture-rules.md', 'docs/development/development.md', 'docs/agent/work-queue.md',
   'tools/architecture/README.md',
   'docs/README.md',
   'docs/design-system/README.md',
@@ -136,7 +136,7 @@ export function runCheckDocumentation({ root = REPO_ROOT, files, adapters } = {}
     ...list('docs/specifications', '.md'), ...list('docs/platform', '.md'),
     ...list('docs/development', '.md'), ...list('docs/testing', '.md'), ...cursor];
   adapters ??= ['AGENTS.md', 'backend/CLAUDE.md', 'frontend/CLAUDE.md', '.github/INSTRUCCIONES-COPILOT.md',
-    'docs/ARCHITECTURE-RULES.md', 'docs/architecture/pr-rules-catalog.md', ...cursor];
+    'docs/architecture-rules.md', 'docs/architecture/pr-rules-catalog.md', ...cursor];
   const anchors = new Map();
   for (const file of new Set(files)) {
     const fail = (rule, message, line = 1) => addViolation(result, { rule, file, line, message });
@@ -175,7 +175,7 @@ export function runCheckDocumentation({ root = REPO_ROOT, files, adapters } = {}
     }
     if (file === 'CLAUDE.md') {
       for (const target of ['AGENTS.md', 'docs/architecture/README.md', 'docs/architecture/enforcement.md',
-        'CONTRIBUTING.md', 'docs/development/development.md', 'FEATURES.md', 'STATUS.md', 'docs/agent/WORK_QUEUE.md']) {
+        'CONTRIBUTING.md', 'docs/development/development.md', 'FEATURES.md', 'STATUS.md', 'docs/agent/work-queue.md']) {
         if (!targets.has(target)) fail('DOC-authority', `Falta referencia a la fuente oficial: ${target}`);
       }
     }
