@@ -4,6 +4,10 @@ Documento único del stack de aplicación (ensayo local y producción). Backups:
 [`docs/operations/BACKUP_RESTORE.md`](../operations/BACKUP_RESTORE.md). Operación diaria:
 [`docs/operations/DAILY_RUNBOOK.md`](../operations/DAILY_RUNBOOK.md).
 
+Recorrido secuencial: [Guía de instalación del ERP ZH V1](./installation-guide.md),
+con objetivos, procedimientos canónicos, resultados esperados y condiciones de parada por etapa.
+Producción [NO-GO](../../STATUS.md#requisitos-previos-a-producción).
+
 ## Topología única
 
 `docker-compose.app.yml` (raíz) incluye `infrastructure/docker/compose.app.yml`: API HTTP y Worker

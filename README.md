@@ -19,6 +19,7 @@ ERP **multi-tenant** para Ecuador, independiente en modalidad Standalone y con i
 | Estado delivery | [`STATUS.md`](STATUS.md) |
 | Módulos del producto | [`FEATURES.md`](FEATURES.md) |
 | Arranque, stack, tests | [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) |
+| Instalación secuencial, ensayo local y preparación de producción (NO-GO) | [Guía de instalación](docs/deployment/installation-guide.md) |
 | Contribución (PR, tests, estándares) | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
 | Decisiones de arquitectura (ADRs) | [`docs/decisions/`](docs/decisions/) |
 
