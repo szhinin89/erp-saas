@@ -65,7 +65,7 @@ Nivel EMPRESA (operación diaria, scoped a una Company)
 | Término | Por qué se descarta |
 |---|---|
 | `SuperAdmin` | Prohibido textualmente por `PlatformControlPlaneGuardTests.cs:21-22,47-50` y por la regla congelada *"ERP never depends on Platform"* (`ERP_CORE_FREEZE.md`) |
-| `PlatformOperator` | Es un concepto **documentado pero perteneciente al bounded context `Platform`** (`docs/IDENTITY.md:14,28`, `IdentityUserType.Platform`). Usarlo dentro del ERP violaría la separación de fronteras certificada en el acta de congelamiento (`commit 2e51c72e`) — el ERP no debe depender ni implementar conceptos de `Platform` |
+| `PlatformOperator` | Es un concepto **documentado pero perteneciente al bounded context `Platform`** (`docs/security/identity.md:14,28`, `IdentityUserType.Platform`). Usarlo dentro del ERP violaría la separación de fronteras certificada en el acta de congelamiento (`commit 2e51c72e`) — el ERP no debe depender ni implementar conceptos de `Platform` |
 | `TenantOwner` | Recomendación inicial de este auditor; el usuario eligió proponer su propio nombre |
 | **`SystemOwner`** ✅ | Término ERP-nativo, sin colisión textual verificada con código ni con reglas congeladas; comunica correctamente la semántica "máxima autoridad de gobernanza del sistema, fuera del ciclo operativo" sin invocar conceptos de `Platform` |
 

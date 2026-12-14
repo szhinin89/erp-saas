@@ -10,7 +10,10 @@ Mapa descriptivo del producto (no normativo): [`../ARCHITECTURE.md`](../ARCHITEC
 
 ## Índice canónico
 
-Los contratos técnicos se mantienen en `docs/architecture/`. Las nueve SSOT funcionales
+Los contratos técnicos se organizan por dominio: [Frontend](../frontend/README.md),
+[Seguridad](../security/README.md), [Persistencia](../database/README.md) e
+[Integraciones](../integration/README.md); la arquitectura general permanece en `docs/architecture/`.
+Las nueve SSOT funcionales
 se encuentran en [docs/functional/](../functional/README.md), con la misma autoridad normativa
 bajo la jerarquía global y la misma cobertura del guardrail documental.
 
@@ -29,10 +32,10 @@ bajo la jerarquía global y la misma cobertura del guardrail documental.
 | Documento | Contenido |
 |-----------|-----------|
 | [backend.md](./backend.md) | .NET, CQRS, API envelope, multi-tenant backend, AI/Analytics prohibiciones, tarifas SRI |
-| [contracts.md](./contracts.md) | Fuente de contratos API: registro parcial por dominio; operaciones ejecutables definidas por controllers, contratos Application y OpenAPI efectivos |
+| [contracts.md](../integration/contracts.md) | Fuente de contratos API: registro parcial por dominio; operaciones ejecutables definidas por controllers, contratos Application y OpenAPI efectivos |
 | [data-standards.md](./data-standards.md) | Precisión numérica y contrato temporal único |
 | [naming.md](./naming.md) | Convenciones de nombres (BD, código, i18n, CSS) |
-| [error-handling.md](./error-handling.md) | Contrato único de errores Backend↔Frontend, categorías, mapeo HTTP, reglas E-B/E-F (ADR-027) |
+| [error-handling.md](../integration/error-handling.md) | Contrato único de errores Backend↔Frontend, categorías, mapeo HTTP, reglas E-B/E-F (ADR-027) |
 
 ### Especificaciones funcionales por módulo
 
@@ -55,24 +58,24 @@ bajo la jerarquía global y la misma cobertura del guardrail documental.
 
 | Documento | Contenido |
 |-----------|-----------|
-| [security.md](./security.md) | Auth, JWT, tokens, aislamiento tenant, **SaaS — IDs sensibles fuera de la URL** |
+| [security.md](../security/security.md) | Auth, JWT, tokens, aislamiento tenant, **SaaS — IDs sensibles fuera de la URL** |
 | [first-run.md](./first-run.md) | Instalación inicial: token de un solo uso, propietario exclusivo, alta inicial, `/setup`, launcher y reset local |
-| [events.md](./events.md) | Domain Events, Outbox, naming, handlers, idempotencia, **versionado**, **retención** |
-| [Catálogo vigente de eventos](../event-catalog/core-events.md) | Inventario descriptivo de definiciones en código; sin autoridad normativa ni acreditación de emisión, Outbox o consumidores |
+| [events.md](../integration/events.md) | Domain Events, Outbox, naming, handlers, idempotencia, **versionado**, **retención** |
+| [Catálogo vigente de eventos](../integration/event-catalog/core-events.md) | Inventario descriptivo de definiciones en código; sin autoridad normativa ni acreditación de emisión, Outbox o consumidores |
 | [Catálogo histórico de eventos](../archive/event-catalog/core-events-historical.md) | Registro histórico y propuestas; no normativo ni ejecutable |
 | [frozen-infrastructure.md](./frozen-infrastructure.md) | Restricciones de infraestructura CLOSED/FROZEN |
-| [audit-infrastructure.md](./audit-infrastructure.md) | **FROZEN** — Entity Audit (contratos, dispatcher, extensión) + diseño de Process Audit futuro |
+| [audit-infrastructure.md](../security/audit-infrastructure.md) | **FROZEN** — Entity Audit (contratos, dispatcher, extensión) + diseño de Process Audit futuro |
 | [ai-foundation.md](./ai-foundation.md) | Arquitectura IA futura (separación de capas) + **Analytics/read models** |
 
 ### Estándares de interfaz
 
 | Documento | Contenido |
 |-----------|-----------|
-| [frontend.md](./frontend.md) | Fuente canónica de arquitectura y contratos frontend: shell, layout, plantillas, responsive, componentes, CSS y navegación |
+| [frontend.md](../frontend/frontend.md) | Fuente canónica de arquitectura y contratos frontend: shell, layout, plantillas, responsive, componentes, CSS y navegación |
 | [DS_RULES.md](../design-system/DS_RULES.md) | Fuente especializada de tipografía, apariencia base, consistencia visual y procedimientos de auditoría |
-| [form-validation.md](./form-validation.md) | Contrato de validación de formularios |
-| [visual-messages.md](./visual-messages.md) | **FROZEN** — API `message.*`, store encapsulado (ADR-018) |
-| [modal-standard.md](./modal-standard.md) | **FROZEN** — Componente oficial `ZHModal` |
+| [form-validation.md](../frontend/form-validation.md) | Contrato de validación de formularios |
+| [visual-messages.md](../frontend/visual-messages.md) | **FROZEN** — API `message.*`, store encapsulado (ADR-018) |
+| [modal-standard.md](../frontend/modal-standard.md) | **FROZEN** — Componente oficial `ZHModal` |
 
 ---
 
@@ -85,7 +88,7 @@ bajo la jerarquía global y la misma cobertura del guardrail documental.
 [Integración ERP–Platform](../future-platform/README.md): índice especializado de decisiones
 aprobadas, contratos implementados, fuentes de estado y documentación histórica; sin normativa independiente.
 
-Fuentes especializadas: [persistencia](../DATABASE.md) (EF, baseline única, raw SQL y bootstrap),
+Fuentes especializadas: [persistencia](../database/database.md) (EF, baseline única, raw SQL y bootstrap),
 [desarrollo](../DEVELOPMENT.md) (operación y versiones oficiales del stack) y
 [entrada backend](../../backend/README.md) (acceso breve a procedimientos y reglas backend).
 
@@ -121,4 +124,4 @@ Política completa: [SSOT por módulo](enforcement.md#ssot-por-módulo). Reglas 
 
 Al cambiar una regla: editar el archivo canónico correspondiente → actualizar adaptadores si cambia la ruta o el índice → no copiar el cuerpo completo a `CLAUDE.md`, `backend/CLAUDE.md`, `frontend/CLAUDE.md` ni a `.mdc`.
 
-Adaptadores de consulta frontend (sin normativa independiente): [baseline](../FRONTEND_ARCHITECTURE_BASELINE.md), [layout](../frontend-layout-conventions.md) y [Design System](../frontend/DESIGN_SYSTEM_RULES.md).
+Adaptadores de consulta frontend (sin normativa independiente): [baseline](../frontend/architecture-baseline.md), [layout](../frontend/layout-conventions.md) y [Design System](../frontend/design-system-rules.md).

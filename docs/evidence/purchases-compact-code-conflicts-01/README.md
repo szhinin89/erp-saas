@@ -17,7 +17,7 @@ Sin validadores nuevos, cambios de backend, contratos, datos, impuestos o códig
 Los cambios previos del workspace se conservaron. Sin commit, push ni deploy.
 
 SSOT: [Compras](../../functional/purchases.md#productos-pendientes-compactos),
-[patrón de incidencias](../../architecture/frontend.md#incidencias-flotantes-de-linea-zh-ds-line-issues-01).
+[patrón de incidencias](../../frontend/frontend.md#incidencias-flotantes-de-linea-zh-ds-line-issues-01).
 
 ## Pruebas
 

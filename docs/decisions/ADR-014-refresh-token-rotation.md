@@ -18,5 +18,5 @@ SPA con cookie httpOnly, multi-tab, multi-dispositivo. Riesgo de replay y logout
 - ⚠️ Requiere migración `family_id` en `refresh_tokens`
 
 ## Referencias
-- [`docs/architecture/security.md`](../../docs/architecture/security.md)
+- [`docs/security/security.md`](../security/security.md)
 - [`docs/security/auth/refresh-rotation.md`](../security/auth/refresh-rotation.md)

@@ -183,7 +183,7 @@ Toda validación que afecte datos guardados se refleja en **4 capas**. Prohibido
 | Domain | `DomainException` vía middleware |
 | API | `ApiResponse<T>` (envelope `code/severity/message{user,dev}/data/meta`, `code` es la fuente única de verdad vía `MessageCatalog`; `meta.correlationId` viene siempre de `RequestCorrelationMiddleware`); `Result<T>` fallido → **400** — contrato **LOCKED**, ver BACKEND-RULES.md §"API Response Contract V1 — LOCKED" |
 
-Detalle backend/frontend: [BACKEND-RULES.md](./backend.md), [FRONTEND-RULES.md](./frontend.md).
+Detalle backend/frontend: [BACKEND-RULES.md](./backend.md), [FRONTEND-RULES.md](../frontend/frontend.md).
 
 ---
 
@@ -199,7 +199,7 @@ Entrada raíz PR: `docs/ARCHITECTURE-RULES.md` (adaptador).
 
 Fuente única de roles (`SecurityRoles` backend / `isAdminRole()` frontend) y modelo de
 gating de páginas (server-driven menu + `isAdminRole`, deny-by-default): ver
-[SECURITY.md — Security & Access Contract V1 — LOCKED](./security.md#security--access-contract-v1--locked)
+[SECURITY.md — Security & Access Contract V1 — LOCKED](../security/security.md#security--access-contract-v1--locked)
 y regla [SEC-01b / PR-18](./pr-rules-catalog.md#sec-01b--roles-fuente-única-securityroles--isadminrole).
 
 ---

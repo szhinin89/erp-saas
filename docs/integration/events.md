@@ -1,12 +1,12 @@
 # Event-Driven Rules — ERP SaaS ZH Technologies
 
 Reglas canónicas para Domain Events, Outbox y patrones event-driven.
-Complementa [BACKEND-RULES.md](./backend.md) y [CORE-ARCHITECTURE.md](./architecture.md).
+Complementa [BACKEND-RULES.md](../architecture/backend.md) y [CORE-ARCHITECTURE.md](../architecture/architecture.md).
 
 Los nombres, fragmentos de código y árboles de archivos usados como ejemplos en
 este documento son ilustrativos de las reglas; no constituyen un inventario de
 implementación ni acreditan la existencia o emisión de cada evento citado.
-Definiciones existentes en código: [catálogo descriptivo vigente](../event-catalog/core-events.md).
+Definiciones existentes en código: [catálogo descriptivo vigente](event-catalog/core-events.md).
 La inclusión en ese catálogo no acredita emisión efectiva, persistencia en Outbox
 ni consumidores activos.
 
@@ -448,9 +448,9 @@ Integrar en Health Check endpoint cuando la tabla supere ~100k filas.
 
 | Documento | Tema |
 |-----------|------|
-| [AI-FOUNDATION.md](./ai-foundation.md) | Cómo la IA futura consume eventos |
-| [BACKEND-RULES.md](./backend.md) | Reglas generales backend |
-| [CORE-ARCHITECTURE.md](./architecture.md) | Arquitectura y capas |
+| [AI-FOUNDATION.md](../architecture/ai-foundation.md) | Cómo la IA futura consume eventos |
+| [BACKEND-RULES.md](../architecture/backend.md) | Reglas generales backend |
+| [CORE-ARCHITECTURE.md](../architecture/architecture.md) | Arquitectura y capas |
 | [ADR-007](../decisions/ADR-007-domain-events-foundation.md) | Decisión: domain events foundation |
 | [ADR-008](../decisions/ADR-008-outbox-pattern-foundation.md) | Decisión: outbox pattern |
 | [ADR-010](../decisions/ADR-010-event-versioning.md) | Decisión: versioning strategy |

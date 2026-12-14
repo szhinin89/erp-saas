@@ -11,12 +11,13 @@ const ROOT_DOCS = new Set(['STATUS.md', 'FEATURES.md', 'README.md', 'CONTEXT.md'
 // Informative docs only: no tool, test, build or runtime reads them (verified with git ls-files
 // and code search). Agent entries (docs/ARCHITECTURE-RULES.md, docs/prompts/) and non-Markdown
 // data next to docs (docs/future-platform/API_USAGE_GRAPH.json, dashboard html/json) stay full.
+// Retain former root paths so --no-renames also classifies deletions in this relocation.
 const DOC_FILES = new Set(['docs/ARCHITECTURE.md', 'docs/DATABASE.md', 'docs/DEVELOPMENT.md',
   'docs/FRONTEND_ARCHITECTURE_BASELINE.md', 'docs/FRONTEND_QA_CHECKLIST.md', 'docs/IDENTITY.md',
   'docs/ROADMAP.md', 'docs/frontend-layout-conventions.md']);
 const DOC_DIRS = ['docs/architecture/', 'docs/functional/', 'docs/decisions/', 'docs/agent/', 'docs/QA/',
   'docs/evidence/', 'docs/ci/', 'docs/future-platform/', 'docs/archive/', 'docs/accounting/',
-  'docs/communications/', 'docs/deployment/', 'docs/design-system/', 'docs/diagrams/',
+  'docs/database/', 'docs/integration/', 'docs/communications/', 'docs/deployment/', 'docs/design-system/', 'docs/diagrams/',
   'docs/event-catalog/', 'docs/frontend/', 'docs/masterdata/', 'docs/navigation/',
   'docs/observability/', 'docs/operations/', 'docs/security/', 'docs/sri/', 'docs/user-guide/',
   'docs/ProgressDashboard/', 'RELEASES/'];

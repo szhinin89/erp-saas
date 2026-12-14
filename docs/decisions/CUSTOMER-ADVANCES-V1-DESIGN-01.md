@@ -132,7 +132,7 @@ Verificación técnica realizada (§13.3, §14.4): el patrón del reembolso de p
 | Cuenta contable **`2.1.01.002 Anticipos de clientes`** (pasivo, acreedora, imputable) | `AccountingBootstrapStep` | Ya sembrada. **Ninguna regla ni traductor la usa hoy** (verificado: única aparición en el bootstrap). |
 | Permisos `finance.view`, `finance.create`, `finance.update`, `finance.collections.reverse` | `FinancePermissions` | Base de permisos; ver §7. |
 | Entity Audit append-only por agregado | [ADR-022](ADR-022-audit-infrastructure-entity-vs-process.md), `SupplierCreditAuditHandler` | Mismo patrón de auditoría. |
-| Aislamiento `TenantId` + `CompanyId` (`ITenantScopedEntity`, `ICompanyOperationalEntity`) y fail-closed 404 | [Seguridad](../architecture/security.md) | Obligatorio en las entidades nuevas. |
+| Aislamiento `TenantId` + `CompanyId` (`ITenantScopedEntity`, `ICompanyOperationalEntity`) y fail-closed 404 | [Seguridad](../security/security.md) | Obligatorio en las entidades nuevas. |
 | Precisión `numeric(18,2)`, `DateOnly` de negocio, UTC para instantes | [data-standards](../architecture/data-standards.md) | Sin reglas nuevas. |
 | Pantalla `/finance/receivables` con `RegisterCollectionModal` y «Consultar / anular cobro»; patrón `ApplySupplierCreditModal`, `RegisterSupplierCreditRefundModal` | `frontend/src/modules/finance` | Plantillas de UI (§9). |
 
@@ -365,7 +365,7 @@ Reglas de UI aplicables: formularios con `useForm` + `zodResolver` + `FormProvid
 | Seguridad | cada operación sin su permiso → 403; aislamiento tenant/empresa; auditoría con actor y fecha UTC; nada se borra. |
 | UI | modal, confirmación, errores del servidor en campo, permisos, un solo envío con doble clic (`saving` no cuenta como garantía). |
 
-**Catálogo de errores (PROPUESTO)** con el envelope `ApiResponse<T>` y `code` vigentes ([backend.md](../architecture/backend.md#api-response-contract-v1--locked), [errores](../architecture/error-handling.md)):
+**Catálogo de errores (PROPUESTO)** con el envelope `ApiResponse<T>` y `code` vigentes ([backend.md](../architecture/backend.md#api-response-contract-v1--locked), [errores](../integration/error-handling.md)):
 
 | Situación | HTTP | Nota |
 |---|---|---|
@@ -440,7 +440,7 @@ Alcance: solo lectura de código, pruebas y SSOT vigentes. No se programó, no s
 **Evidencia (verificado).**
 - `FinancePermissions` (`ERP.Domain/Kernel/Permissions/FinancePermissions.cs`): `finance.view`, `.create`, `.update`, `.delete`, `finance.collections.reverse`. `FinancePaymentsController` usa `perm:{FinancePermissions.Create}` y `perm:{FinancePermissions.ReverseCollection}`.
 - [architecture.md](../architecture/architecture.md) («Platform Kernel»): un permiso nuevo es un `const string` en `Kernel/Permissions/<Modulo>Permissions.cs`; se usa siempre como `perm:{...}`; los tests `KernelRegistryTests` y `KernelControllerPolicyTests` exigen que toda policy exista en el registro.
-- [security.md](../architecture/security.md) («Security & Access Contract V1 — LOCKED»): «Agregar nuevos permission keys al catálogo backend (`ERP.Domain/Kernel/Permissions/*.cs`)» figura como **Permitido** (no requiere revisión arquitectónica). Los permisos nuevos se conceden por perfil/rol; `InitialProfileBundles` otorga solo `finance.view` por defecto y `finance.create` se asigna aparte.
+- [security.md](../security/security.md) («Security & Access Contract V1 — LOCKED»): «Agregar nuevos permission keys al catálogo backend (`ERP.Domain/Kernel/Permissions/*.cs`)» figura como **Permitido** (no requiere revisión arquitectónica). Los permisos nuevos se conceden por perfil/rol; `InitialProfileBundles` otorga solo `finance.view` por defecto y `finance.create` se asigna aparte.
 - Menú/rutas: ítems con `[NavItem]` en `Kernel/Modules/*Module.cs`; el menú es server-driven.
 
 **Conclusión técnica.** Sin barrera técnica ni documental para agregar `finance.customer-advances.{create,apply,reverse,refund}` al catálogo existente; es el mecanismo previsto. La exigencia de **autorización técnica separada para tocar Kernel** es una condición del propietario (D-04, §0.1) y se mantiene: **requiere autorización**, tanto para los cuatro permisos como para cualquier `[NavItem]` o ruta nueva de menú. Los nombres siguen PROPUESTOS. No verificado: la ubicación exacta del ítem de menú (módulo Kernel de Finance).

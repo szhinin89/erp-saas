@@ -45,7 +45,7 @@ a Compras o a Contabilidad.
   `expenses.catalog.view` y `expenses.documents.*`. El buscador de proveedores del formulario de Gastos ya
   consulta `GET /master/business-partners` (`…view`): un perfil que captura gastos ya posee `…view`. No se crea
   ningún permiso.
-- Baseline única `20261101012214_InitialProductionBaseline` sin upgrade-path ([DATABASE](../DATABASE.md#migraciones)).
+- Baseline única `20261101012214_InitialProductionBaseline` sin upgrade-path ([DATABASE](../database/database.md#migraciones)).
 - ADR-022 (Entity Audit, FROZEN): toda auditoría tipada nace de un evento levantado por un `AggregateRoot`
   (`AuditableEntity` ya lo es), con su propia tabla `AuditRecordBase`. Precedente exacto: `PriceListItem`
   (asignación ítem↔lista) levanta `Assigned`/`Enabled`/`Disabled`; `PriceListItemAuditHandler` los traduce a
@@ -248,7 +248,7 @@ requiere autorización expresa.
 2. **Ficha del proveedor** (`f99332051`): sección, servicio/facade, i18n y `catalog` en el `GET` (solo `configure-company`).
 3. **Formulario de Gastos** (`f4a0bc483`): hook, filtro, autoselección, cambio de proveedor, XML y autorización de lectura del `GET`.
 4. **Cierre documental** (este cambio): comportamiento en [expenses.md](../functional/expenses.md), estado en STATUS; este diseño
-   queda como justificación. Corrección CI-1196 (`e8c067146`) registrada en STATUS y en [Seguridad](../architecture/security.md#refresh-rotation).
+   queda como justificación. Corrección CI-1196 (`e8c067146`) registrada en STATUS y en [Seguridad](../security/security.md#refresh-rotation).
 
 ## Criterios de aceptación
 

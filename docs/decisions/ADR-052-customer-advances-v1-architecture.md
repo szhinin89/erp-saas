@@ -213,7 +213,7 @@ Estados: **RESUELTA** (confirmada por el propietario; no se vuelve a pedir mient
 | TA-08 | Motivo, referencia, usuario, fecha y Entity Audit obligatorios; sin adjuntos ni doble aprobación; la anulación administrativa conserva la declaración «el dinero no fue recibido» (§6) | APROBADA |
 | TA-09 | Tres hechos `Finance/*` con identidad por movimiento, reversas por espejo y completitud; empresas existentes por «Configurar», sin backfill (§10) | APROBADA |
 | TA-10 | `finance.view` y `finance.customer-advances.{create,apply,reverse,refund}`; contrato API (§11–§12) | APROBADA |
-| TA-11 | El ERP nunca se desplegó en producción y todas las BD son de desarrollo y pruebas: el esquema se incorpora a la [baseline única](../DATABASE.md#baseline-ef-erp-zh-v1-greenfield), sin migraciones incrementales. Vigente mientras no cambien las condiciones de despliegue. No autoriza eliminar bases de datos | **RESUELTA** |
+| TA-11 | El ERP nunca se desplegó en producción y todas las BD son de desarrollo y pruebas: el esquema se incorpora a la [baseline única](../database/database.md#baseline-ef-erp-zh-v1-greenfield), sin migraciones incrementales. Vigente mientras no cambien las condiciones de despliegue. No autoriza eliminar bases de datos | **RESUELTA** |
 | TA-12 | Regla compartida de validación cliente/cuota/saldo extraída de `PaymentUseCases`, sin cambiar su comportamiento | APROBADA |
 | TA-13 | `CashSession.IsControlledBy`: solo el titular del turno abierto opera efectivo (§9) | APROBADA |
 
@@ -258,5 +258,5 @@ Instruida por el propietario; complementa §5 y §7 sin modificar decisiones ant
 
 [SSOT](../functional/customer-advances.md) · [Diseño](CUSTOMER-ADVANCES-V1-DESIGN-01.md) · [Aceptación](../agent/CUSTOMER-ADVANCES-V1-IMPLEMENTATION-PLAN-01.md) ·
 [CxC](../functional/receivables.md) · [Accounting](../functional/accounting.md) · [Backend](../architecture/backend.md) ·
-[Seguridad](../architecture/security.md) · [Estándares de datos](../architecture/data-standards.md) ·
-[Auditoría](../architecture/audit-infrastructure.md) · [Enforcement](../architecture/enforcement.md)
+[Seguridad](../security/security.md) · [Estándares de datos](../architecture/data-standards.md) ·
+[Auditoría](../security/audit-infrastructure.md) · [Enforcement](../architecture/enforcement.md)

@@ -4,7 +4,7 @@
 **Fecha de cierre:** 2026-07-07
 **ADR:** [docs/decisions/ADR-022-audit-infrastructure-entity-vs-process.md](../decisions/ADR-022-audit-infrastructure-entity-vs-process.md)
 
-Complementa [EVENT-DRIVEN-RULES.md](./events.md) (de donde esta infraestructura consume el pipeline de domain events/Outbox ya congelado) y [CORE-ARCHITECTURE.md](./architecture.md).
+Complementa [EVENT-DRIVEN-RULES.md](../integration/events.md) (de donde esta infraestructura consume el pipeline de domain events/Outbox ya congelado) y [CORE-ARCHITECTURE.md](../architecture/architecture.md).
 
 > **FROZEN:** Los contratos `IAuditWriter<T>`, `IAuditReader<T>`, `IAuditService`,
 > `IAuditContext`, `AuditRecordBase`, `AuditActor`, `AuditSource`, `IAuditEvent` y el
@@ -262,7 +262,7 @@ cambiaron ninguna firma. Domain Events y CQRS no se tocaron.
 
 | Documento | Tema |
 |---|---|
-| [EVENT-DRIVEN-RULES.md](./events.md) | Domain Events / Outbox que esta infraestructura consume |
+| [EVENT-DRIVEN-RULES.md](../integration/events.md) | Domain Events / Outbox que esta infraestructura consume |
 | [ADR-007](../decisions/ADR-007-domain-events-foundation.md) | Domain Events Foundation |
 | [ADR-008](../decisions/ADR-008-outbox-pattern-foundation.md) | Outbox Pattern Foundation |
 | [ADR-022](../decisions/ADR-022-audit-infrastructure-entity-vs-process.md) | Decisión de cierre Entity Audit + diseño Process Audit |

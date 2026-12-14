@@ -73,7 +73,7 @@ Nota técnica: `SystemSetupState.IsFirstRun` permanece en el modelo y se escribe
 | GET | `/api/v1/setup/status` | Anónimo | — | `SetupStatusDto` (`isInitialized`, `adminEmail`) |
 | POST | `/api/v1/setup/admin` | Anónimo + token | `CreateInitialAdminCommand` (`username`, `firstName`, `lastName`, `email?`, `password`, `setupToken`) | `string` |
 
-Resultados de `POST admin`, todos con el envelope oficial de [error-handling.md](./error-handling.md):
+Resultados de `POST admin`, todos con el envelope oficial de [error-handling.md](../integration/error-handling.md):
 
 | Caso | HTTP |
 |------|------|

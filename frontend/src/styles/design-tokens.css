@@ -2,7 +2,7 @@
    ZH Technologies — Design Tokens
    Fuente: ZH Material Design System + ZH-DS-SYSTEMIC-SCALES-01
 
-   CAPAS (ver docs/architecture/frontend.md § Design System)
+   CAPAS (ver docs/frontend/frontend.md § Design System)
      1. Primitivas   — escalas cerradas (neutral, tamaños, pesos, espacio,
                        radio, sombra, movimiento). Solo se consumen aquí, para
                        construir tokens semánticos, salvo que no exista una

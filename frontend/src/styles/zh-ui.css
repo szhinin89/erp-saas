@@ -1874,7 +1874,7 @@ select.zh-input--compact {
 /* ── 11. BADGES ──────────────────────────────────────────── */
 /* ESTADO DOCUMENTAL — una sola disciplina (fondo --*-soft, borde --*-border,
    texto --*-strong, pill). Mapeo canónico estado → familia en
-   docs/architecture/frontend.md § Patrones visuales ERP. <Badge> para estado
+   docs/frontend/frontend.md § Patrones visuales ERP. <Badge> para estado
    de documento; .zh-status (con punto) para estado de entidad/maestro. */
 .badge {
   display: inline-flex;

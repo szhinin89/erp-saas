@@ -1,5 +1,5 @@
 {
-  "$schemaNote": "Reglas F-PREC (ZH-DESIGN-SYSTEM-PRECISION-05/06). Canónico: docs/architecture/frontend.md § Precision guard. Checks Node: tools/architecture/README.md. Arquitectura final (06): sin deuda legacy tolerada. `exceptions` = casos auditados que NO deciden presentación de negocio (cálculo, métrica técnica, payload externo): archivo + regla + conteo exacto + reason; nunca wildcard.",
+  "$schemaNote": "Reglas F-PREC (ZH-DESIGN-SYSTEM-PRECISION-05/06). Canónico: docs/frontend/frontend.md § Precision guard. Checks Node: tools/architecture/README.md. Arquitectura final (06): sin deuda legacy tolerada. `exceptions` = casos auditados que NO deciden presentación de negocio (cálculo, métrica técnica, payload externo): archivo + regla + conteo exacto + reason; nunca wildcard.",
   "scanGlobs": [
     "frontend/src/**/*.ts",
     "frontend/src/**/*.tsx"

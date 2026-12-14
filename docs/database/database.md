@@ -1,9 +1,9 @@
 # Base de datos — PostgreSQL
 
-PostgreSQL **16**, conforme al [stack oficial](DEVELOPMENT.md#stack-oficial). ORM: **EF Core 10**.
-Naming `snake_case`; esquema global y scopes: [Canonical Model Map](architecture/architecture.md#canonical-model-map).
+PostgreSQL **16**, conforme al [stack oficial](../DEVELOPMENT.md#stack-oficial). ORM: **EF Core 10**.
+Naming `snake_case`; esquema global y scopes: [Canonical Model Map](../architecture/architecture.md#canonical-model-map).
 
-Relacionado: [ARCHITECTURE.md](./ARCHITECTURE.md), [IDENTITY.md](./IDENTITY.md), [DEVELOPMENT.md](./DEVELOPMENT.md).
+Relacionado: [ARCHITECTURE.md](../ARCHITECTURE.md), [IDENTITY.md](../security/identity.md), [DEVELOPMENT.md](../DEVELOPMENT.md).
 
 ---
 
@@ -11,7 +11,7 @@ Relacionado: [ARCHITECTURE.md](./ARCHITECTURE.md), [IDENTITY.md](./IDENTITY.md),
 
 | Principio | Implementación |
 |-----------|----------------|
-| Esquemas y scopes | [Canonical Model Map](architecture/architecture.md#canonical-model-map), incluido `global` |
+| Esquemas y scopes | [Canonical Model Map](../architecture/architecture.md#canonical-model-map), incluido `global` |
 | Clave Tenant | `tenant_id` |
 | Clave ERP | `company_id` |
 | Migraciones | Solo EF Core |
@@ -26,7 +26,7 @@ Relacionado: [ARCHITECTURE.md](./ARCHITECTURE.md), [IDENTITY.md](./IDENTITY.md),
 | Interceptor | `PostgreSqlSessionContextInterceptor` |
 | Snapshot | `Migrations/ErpDbContextModelSnapshot.cs` |
 
-Filtros y aislamiento: [security.md](architecture/security.md).
+Filtros y aislamiento: [security.md](../security/security.md).
 
 Conexión: `ConnectionStrings:DefaultConnection`. En Development, `Database.MigrateAsync()` al arrancar API.
 
@@ -100,11 +100,11 @@ sobre `erp_zh_dev`; la conexión sale de los user-secrets de ERP.API).
 |-----------|-----|
 | `Migrations/*.cs` | Schema oficial (incluye `HasData()` de catálogos SRI globales) |
 | `Seeding/Global/GlobalBootstrapOrchestrator.cs` + `Seeding/Global/Steps/*BootstrapStep.cs` | Único orquestador del bootstrap global (una vez por instalación, en cada arranque): `NavigationBootstrapStep` (navegación/permisos del Platform Kernel desde `KernelRegistry.cs`) e `InstallDataBootstrapStep` (geografía INEC CGE 2026, `Seeding/InstallData/001_inec_cge_2026_geography.sql`) |
-| `Seeding/CompanyBootstrapOrchestrator.cs` + `Seeding/Steps/*BootstrapStep.cs` | Único orquestador del bootstrap por empresa nueva, un step por dominio (13 steps; inventario y atomicidad en [`Seeding/README.md`](../backend/src/ERP.Infrastructure/Seeding/README.md)) |
+| `Seeding/CompanyBootstrapOrchestrator.cs` + `Seeding/Steps/*BootstrapStep.cs` | Único orquestador del bootstrap por empresa nueva, un step por dominio (13 steps; inventario y atomicidad en [`Seeding/README.md`](../../backend/src/ERP.Infrastructure/Seeding/README.md)) |
 
 ### Naming schema
 
-- FK/index: convenciones en [naming.md](architecture/naming.md#base-de-datos).
+- FK/index: convenciones en [naming.md](../architecture/naming.md#base-de-datos).
 - SRI empresa: `billing_settings` (no es billing SaaS)
 
 ---
@@ -120,41 +120,41 @@ No se afirma que `app.is_platform_admin` esté operativo: no hay evidencia acred
 para hacerlo en esta documentación.
 
 Seguridad, filtros EF, guards y contexto tenant/company/branch:
-[security.md](architecture/security.md). Jobs: [backend.md](architecture/backend.md#background-processing).
+[security.md](../security/security.md). Jobs: [backend.md](../architecture/backend.md#background-processing).
 
 ---
 
 ## Referencia de tablas
 
-El modelo físico vigente se consulta en [ErpDbContext](../backend/src/ERP.Infrastructure/Persistence/ErpDbContext.cs),
-sus [configuraciones EF](../backend/src/ERP.Infrastructure/Persistence/Configurations/),
-el [snapshot](../backend/src/ERP.Infrastructure/Migrations/ErpDbContextModelSnapshot.cs)
+El modelo físico vigente se consulta en [ErpDbContext](../../backend/src/ERP.Infrastructure/Persistence/ErpDbContext.cs),
+sus [configuraciones EF](../../backend/src/ERP.Infrastructure/Persistence/Configurations),
+el [snapshot](../../backend/src/ERP.Infrastructure/Migrations/ErpDbContextModelSnapshot.cs)
 y la baseline única de [Migraciones](#migraciones). Scopes y catálogos:
-[Canonical Model Map](architecture/architecture.md#canonical-model-map).
+[Canonical Model Map](../architecture/architecture.md#canonical-model-map).
 Estos artefactos sustituyen los inventarios históricos de tablas y columnas no verificados.
 
 ### Platform e IAM
 
-Identidad y aislamiento: [security.md](architecture/security.md). Estructura: [architecture.md](architecture/architecture.md).
+Identidad y aislamiento: [security.md](../security/security.md). Estructura: [architecture.md](../architecture/architecture.md).
 
 ### Suscripciones y billing SaaS (histórico, eliminado FASE 1)
 
-Registro histórico: [SAAS-COMMERCIAL](archive/SAAS-COMMERCIAL.md). Frontera vigente ERP FIRST:
-[architecture.md](architecture/architecture.md#frontera-erp--platform-bloqueante--ver-adr-erp-002).
-Estado oficial de integración: [STATUS](../STATUS.md).
+Registro histórico: [SAAS-COMMERCIAL](../archive/SAAS-COMMERCIAL.md). Frontera vigente ERP FIRST:
+[architecture.md](../architecture/architecture.md#frontera-erp--platform-bloqueante--ver-adr-erp-002).
+Estado oficial de integración: [STATUS](../../STATUS.md).
 
 ### ERP — ventas, compras, inventario, contabilidad
 
-Modelo EF y baseline indicados arriba; contratos de dominio en el [índice canónico](architecture/README.md).
+Modelo EF y baseline indicados arriba; contratos de dominio en el [índice canónico](../architecture/README.md).
 
 ### Configuración
 
-Modelo EF y [Canonical Model Map](architecture/architecture.md#canonical-model-map).
+Modelo EF y [Canonical Model Map](../architecture/architecture.md#canonical-model-map).
 
 ### Trampas de nombres
 
 `billing_settings` es configuración fiscal de empresa, no billing SaaS. Terminología vigente:
-Tenant; convenciones en [naming.md](architecture/naming.md#base-de-datos).
+Tenant; convenciones en [naming.md](../architecture/naming.md#base-de-datos).
 
 ## Excepción puntual ICE-CAPITALIZADO-TRAZABILIDAD-01 (2026-12-08)
 
@@ -165,7 +165,7 @@ El propietario confirma la actualización de `erp_zh_dev` mediante el SQL puntua
 `amount_kind integer` nullable, sin default; 110 líneas históricas conservadas, cero reclasificadas
 e historial de migraciones intacto. Baseline inicial consolidada validada y revalidación PostgreSQL
 1/1 PASS. CLOSED técnico autorizado; evidencia completa en
-[entrega focal](evidence/ICE-CAPITALIZADO-TRAZABILIDAD-01.md).
+[entrega focal](../evidence/ICE-CAPITALIZADO-TRAZABILIDAD-01.md).
 El archivo temporal local `scripts/sql/ICE-CAPITALIZADO-TRAZABILIDAD-01.sql` permanece disponible
 exclusivamente para el propietario y excluido del commit mediante `.gitignore`. No es un recurso
 versionado ni dependencia de las pruebas: la prueba incorpora SQL equivalente y conserva las

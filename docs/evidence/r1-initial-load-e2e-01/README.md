@@ -5,7 +5,7 @@ propietario (R1 CLOSED, 2026-10-28). Escenarios #37, #6, #7, #8 y #3 del
 plan de validación V1. Comportamiento: [FEATURES § Carga Inicial](../../../FEATURES.md),
 [Inventario §7](../../functional/inventory.md#7-transferencias-y-saldo-inicial),
 [Accounting § Importes de apertura](../../functional/accounting.md#importes-de-pagos-costos-y-apertura),
-[CxC](../../functional/receivables.md), [Seguridad](../../architecture/security.md). No repite los
+[CxC](../../functional/receivables.md), [Seguridad](../../security/security.md). No repite los
 E2E de cobros y pagos ya aprobados. Sin commit, push ni deploy; sin migraciones ni cambios de
 contrato API.
 

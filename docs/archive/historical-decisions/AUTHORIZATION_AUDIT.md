@@ -52,9 +52,9 @@ El claim `ClaimTypes.Role` del JWT se genera en `AccessTokenService.GenerateToke
 
 ---
 
-## 2. Contradicción con la documentación oficial (Nivel 3 — `docs/IDENTITY.md`)
+## 2. Contradicción con la documentación oficial (Nivel 3 — `docs/security/identity.md`)
 
-`docs/IDENTITY.md:28` documenta explícitamente el modelo **pretendido**:
+`docs/security/identity.md:28` documenta explícitamente el modelo **pretendido**:
 
 > *"Bypass ERP solo operador platform global (`tenant_id=Guid.Empty`, rol JWT `PlatformOperator`)."*
 
@@ -91,9 +91,9 @@ Y `IdentityUserType.cs` documenta:
 Platform = 0,
 ```
 
-**Conclusión:** "SuperAdmin" tal como lo planteó la auditoría original **no es el término correcto para este ERP** — el concepto equivalente y correcto es **`PlatformOperator`** (`IdentityUserType.Platform`, `tenant_id = Guid.Empty`), que **según `docs/IDENTITY.md` debería ser el único bypass**, pero que **no está implementado en `RuntimePermissionAuthorizer`** (ni en ningún punto del flujo de creación de empresas).
+**Conclusión:** "SuperAdmin" tal como lo planteó la auditoría original **no es el término correcto para este ERP** — el concepto equivalente y correcto es **`PlatformOperator`** (`IdentityUserType.Platform`, `tenant_id = Guid.Empty`), que **según `docs/security/identity.md` debería ser el único bypass**, pero que **no está implementado en `RuntimePermissionAuthorizer`** (ni en ningún punto del flujo de creación de empresas).
 
-Esto reencuadra el hallazgo: no se trata de "falta una validación de SuperAdmin", sino de que **el bypass documentado para `PlatformOperator` fue, en algún punto, sustituido/simplificado por un bypass genérico a `role == "Admin"`** — probablemente como atajo durante el desarrollo del modo "ERP no-SaaS, single-tenant", sin actualizar ni el código ni alinear con `docs/IDENTITY.md`.
+Esto reencuadra el hallazgo: no se trata de "falta una validación de SuperAdmin", sino de que **el bypass documentado para `PlatformOperator` fue, en algún punto, sustituido/simplificado por un bypass genérico a `role == "Admin"`** — probablemente como atajo durante el desarrollo del modo "ERP no-SaaS, single-tenant", sin actualizar ni el código ni alinear con `docs/security/identity.md`.
 
 ---
 
@@ -115,9 +115,9 @@ Adicionalmente: `CreateCompanyHandler.cs:41` asigna `creatorRole: "Admin"` de fo
 
 ## 5. ¿Quién DEBERÍA poder crear empresas?
 
-Basado en la documentación oficial vigente y el modelo de capas (`docs/IDENTITY.md`, `ERP_CORE_FREEZE.md`, arquitectura tests):
+Basado en la documentación oficial vigente y el modelo de capas (`docs/security/identity.md`, `ERP_CORE_FREEZE.md`, arquitectura tests):
 
-- **Modelo documentado (`docs/IDENTITY.md:28`)**: el bypass — y por extensión, las operaciones de alcance de plataforma como crear nuevas empresas/tenants — debería reservarse a `PlatformOperator` (`tenant_id = Guid.Empty`).
+- **Modelo documentado (`docs/security/identity.md:28`)**: el bypass — y por extensión, las operaciones de alcance de plataforma como crear nuevas empresas/tenants — debería reservarse a `PlatformOperator` (`tenant_id = Guid.Empty`).
 - **Pero**: el ERP actual opera en **modo no-SaaS, single-tenant** (confirmado en el prompt del usuario y en `ERP_CORE_FREEZE.md`), y `PlatformOperator` pertenece a un **bounded context futuro** (`Platform`) que el ERP **no debe implementar** (test bloqueante `PlatformControlPlaneGuardTests`).
 - **Esto crea una tensión real**: si solo `PlatformOperator` puede crear empresas, pero `PlatformOperator` no debe existir en el ERP puro, **¿quién crea la segunda, tercera, etc. empresa de un Tenant operativo?**
 
@@ -125,10 +125,10 @@ Basado en la documentación oficial vigente y el modelo de capas (`docs/IDENTITY
 
 | Opción | Descripción | Implicación |
 |---|---|---|
-| **(a)** Mantener la creación de empresas como capacidad **del Tenant** (rol "Admin" de cualquier empresa del mismo Tenant, validado explícitamente — no por bypass genérico) | Coherente con "ERP single-tenant, sin Platform" | Requiere reescribir el chequeo para que sea una policy explícita y auditable (`erp.companies.create` resuelta por permisos de perfil reales, no por bypass de rol) — eliminando la contradicción con `docs/IDENTITY.md` (que quedaría desactualizado y debería corregirse para reflejar esta decisión) |
-| **(b)** Reservar la creación de empresas/tenants para un futuro `PlatformOperator` | Coherente con `docs/IDENTITY.md:28` tal como está redactado hoy | Bloquea la creación de nuevas empresas hasta que exista la plataforma SaaS — probablemente **no deseable** para el modo operativo actual descrito por el usuario (`SuperAdmin → Crear Empresa → Crear Admin → Operar`) |
+| **(a)** Mantener la creación de empresas como capacidad **del Tenant** (rol "Admin" de cualquier empresa del mismo Tenant, validado explícitamente — no por bypass genérico) | Coherente con "ERP single-tenant, sin Platform" | Requiere reescribir el chequeo para que sea una policy explícita y auditable (`erp.companies.create` resuelta por permisos de perfil reales, no por bypass de rol) — eliminando la contradicción con `docs/security/identity.md` (que quedaría desactualizado y debería corregirse para reflejar esta decisión) |
+| **(b)** Reservar la creación de empresas/tenants para un futuro `PlatformOperator` | Coherente con `docs/security/identity.md:28` tal como está redactado hoy | Bloquea la creación de nuevas empresas hasta que exista la plataforma SaaS — probablemente **no deseable** para el modo operativo actual descrito por el usuario (`SuperAdmin → Crear Empresa → Crear Admin → Operar`) |
 
-**Recomendación de este auditor (no vinculante, requiere aprobación):** Opción (a), pero **eliminando el bypass genérico por nombre de rol** y sustituyéndolo por una verificación explícita y con alcance correcto (p. ej., "Admin de *cualquier* empresa activa del Tenant actual" validado contra el repositorio de membresías — no un `string.Equals` ciego), dejando además una nota de actualización pendiente en `docs/IDENTITY.md:28` para alinear la documentación con la decisión tomada.
+**Recomendación de este auditor (no vinculante, requiere aprobación):** Opción (a), pero **eliminando el bypass genérico por nombre de rol** y sustituyéndolo por una verificación explícita y con alcance correcto (p. ej., "Admin de *cualquier* empresa activa del Tenant actual" validado contra el repositorio de membresías — no un `string.Equals` ciego), dejando además una nota de actualización pendiente en `docs/security/identity.md:28` para alinear la documentación con la decisión tomada.
 
 ---
 
@@ -137,7 +137,7 @@ Basado en la documentación oficial vigente y el modelo de capas (`docs/IDENTITY
 | Aspecto | Evaluación |
 |---|---|
 | ¿Existe el bypass? | ✅ Confirmado (`RuntimePermissionAuthorizer.cs:37-38`) |
-| ¿Contradice la documentación de seguridad vigente? | ✅ Sí (`docs/IDENTITY.md:28` documenta bypass solo para `PlatformOperator`) |
+| ¿Contradice la documentación de seguridad vigente? | ✅ Sí (`docs/security/identity.md:28` documenta bypass solo para `PlatformOperator`) |
 | ¿Es explotable hoy de forma anómala? | ⚠️ Parcialmente — en el modo single-tenant actual, "Admin" suele ser efectivamente el rol más alto disponible, por lo que el impacto práctico inmediato es menor; el riesgo crece si el Tenant tiene múltiples empresas con Admins independientes (cualquiera podría crear empresas adicionales sin que el sistema lo distinga de una decisión "del Tenant") |
 | ¿Bloquea la migración a SaaS? | ✅ Sí — sin corregirlo, introducir `PlatformOperator`/`Subscriber` heredaría un modelo de autorización inconsistente con su propia documentación |
 

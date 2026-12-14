@@ -3,7 +3,7 @@ import { REPO_ROOT, loadConfig, toRepoRel, walkFiles, readText, matchGlob } from
 import { createCheckResult, addViolation, addWarning } from './shared/report-utils.mjs';
 
 /**
- * F-PREC — ZH-DESIGN-SYSTEM-PRECISION-05/06. Canónico: docs/architecture/frontend.md § Precision guard.
+ * F-PREC — ZH-DESIGN-SYSTEM-PRECISION-05/06. Canónico: docs/frontend/frontend.md § Precision guard.
  *
  * Arquitectura FINAL (06): una sola ruta de precisión — Backend SSOT → EffectivePrecisionPolicyDto
  * → PrecisionPolicy → PrecisionKind → resolvePrecisionDecimals → Design System → consumidor. El

@@ -33,7 +33,7 @@ ejecutables ni instrucciones para reabrir los módulos cerrados.
 ## UIUX: estándares propuestos, arquitectura y auditoría
 
 Estos documentos conservan propuestas, decisiones y evidencia de su alcance. No constituyen
-normativa paralela: el contrato vigente se consulta en [Frontend](../architecture/frontend.md)
+normativa paralela: el contrato vigente se consulta en [Frontend](../frontend/frontend.md)
 y en el [Design System](../design-system/DS_RULES.md).
 
 | Documento | Responsabilidad |

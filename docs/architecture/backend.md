@@ -2,7 +2,7 @@
 
 Contabilidad: [accounting.md](../functional/accounting.md).
 
-Canónico para .NET 10 / Clean Architecture. Catálogo PR B-xx: [PR-RULES-CATALOG.md](./pr-rules-catalog.md). Seguridad tenant: [SECURITY.md](./security.md).
+Canónico para .NET 10 / Clean Architecture. Catálogo PR B-xx: [PR-RULES-CATALOG.md](./pr-rules-catalog.md). Seguridad tenant: [SECURITY.md](../security/security.md).
 
 ## Cuentas por pagar — saldo pendiente vigente
 
@@ -36,13 +36,13 @@ ERP.API → ERP.Application → ERP.Domain ← ERP.Infrastructure
 ## Persistencia
 
 - Cambios estructurales mediante EF migrations (`dotnet ef migrations add`), nunca
-  SQL manual; política de instalación vigente: [DATABASE](../DATABASE.md#migraciones).
+  SQL manual; política de instalación vigente: [DATABASE](../database/database.md#migraciones).
 - Repositorios en Infrastructure, implementando interfaces de Domain.
 - `IUnitOfWork` cuando la operación requiere una transacción de varios pasos;
   nunca en el controller.
 
 Registro seguro (regla conservada del adaptador backend): no secretos en logs;
-no JWT, email ni password en logs o métricas. Autorización y roles: [Seguridad](security.md).
+no JWT, email ni password en logs o métricas. Autorización y roles: [Seguridad](../security/security.md).
 
 ---
 
@@ -265,7 +265,7 @@ tests de `ApiResponseContractTests.cs`,
 
 Declarar `[ProducesResponseType]` por cada status que aplique.
 
-**Tabla canónica completa (categorías, `Result<T>.Code` obligatorio desde `ApiResponseCodes`, reglas E-B1..E-B8):** ver [`error-handling.md`](./error-handling.md) (ADR-027). Ningún handler/controller decide su propio status a mano — se deriva de la categoría del código.
+**Tabla canónica completa (categorías, `Result<T>.Code` obligatorio desde `ApiResponseCodes`, reglas E-B1..E-B8):** ver [`error-handling.md`](../integration/error-handling.md) (ADR-027). Ningún handler/controller decide su propio status a mano — se deriva de la categoría del código.
 
 ---
 
@@ -481,7 +481,7 @@ Read models / analytics: [ai-foundation.md](./ai-foundation.md)
 
 ## Domain Events — reglas de implementación
 
-Ver detalle completo en [EVENT-DRIVEN-RULES.md](./events.md).
+Ver detalle completo en [EVENT-DRIVEN-RULES.md](../integration/events.md).
 
 Resumen obligatorio:
 
@@ -578,7 +578,7 @@ solo con `ErpHostRegistration` (fuentes de configuración, Serilog, caché Redis
 Infrastructure/Application, Data Protection y opciones) más el registro único de
 Background Processing; lo exclusivo de HTTP queda en `Program.cs`. Con más de una instancia de
 API, Redis es obligatorio: el despliegue declara `Redis:Required=true` y el host no arranca sin
-conexión Redis ([security.md, SEC-06](security.md)). El despliegue aplica migraciones antes
+conexión Redis ([security.md, SEC-06](../security/security.md)). El despliegue aplica migraciones antes
 de arrancar workers separados; API conserva su migración previa al bootstrap.
 Ambos requieren misma base ERP, storage Hangfire y volumen FileStorage/keyring.
 No hay Dashboard de Hangfire. Se eliminan las claves antiguas del entorno, incluidos
@@ -593,7 +593,7 @@ el presupuesto total B entre floor(B/3) finalizaciones, B−2×floor(B/3) transm
 y floor(B/3) verificaciones. B mínimo=3; cada stream tiene progreso independiente.
 
 La tabla `background_job_progress` (raw SQL de la baseline única `20261101012214_InitialProductionBaseline`;
-ver [DATABASE.md § Objetos raw SQL](../DATABASE.md#objetos-raw-sql-fuera-del-modelo-ef)) guarda checkpoints técnicos en
+ver [DATABASE.md § Objetos raw SQL](../database/database.md#objetos-raw-sql-fuera-del-modelo-ef)) guarda checkpoints técnicos en
 PostgreSQL, sin datos de negocio ni preferencias por empresa. Reintentos, Sales y
 Retentions rotan por UUID estable después del último lote descubierto, incluyendo
 los candidatos fallidos. Guardar antes de procesar evita que un poison item acapare

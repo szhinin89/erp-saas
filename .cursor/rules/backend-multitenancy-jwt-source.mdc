@@ -7,7 +7,7 @@ alwaysApply: false
 # Aislamiento backend (adaptador Cursor)
 
 - [Reglas globales](../../CLAUDE.md).
-- [Seguridad y contexto autenticado](../../docs/architecture/security.md).
+- [Seguridad y contexto autenticado](../../docs/security/security.md).
 - [Backend multi-tenant](../../docs/architecture/backend.md#multi-tenant-backend).
 
 Este adaptador conserva su activación y remite a las fuentes oficiales; no define reglas propias.

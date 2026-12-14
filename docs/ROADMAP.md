@@ -59,7 +59,7 @@ de menú e i18n; ayuda contextual fiscal; consumidores de pickers; accesibilidad
 de página. Antes de cada fase comprobar vigencia del hallazgo y autorización sobre CLOSED.
 Cada intención requiere comprobar su aplicabilidad al alcance solicitado.
 Idempotencia financiera, identidad de empresa, clientes HTTP y emisión de retenciones
-ya tienen reglas vigentes en [Backend](architecture/backend.md) y [Frontend](architecture/frontend.md);
+ya tienen reglas vigentes en [Backend](architecture/backend.md) y [Frontend](frontend/frontend.md);
 no se vuelven a abrir como defectos por aparecer en la auditoría anterior.
 GOV-002 está CLOSED; su aceptación permanece en [STATUS](../STATUS.md).
 

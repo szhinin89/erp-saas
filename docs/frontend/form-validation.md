@@ -78,4 +78,4 @@ Un módulo **no puede considerarse cerrado** si incumple cualquiera de los sigui
 | B-V4 | No se devuelven errores de validación como texto plano | ❌ prohibido |
 | B-V5 | No se exponen excepciones técnicas al usuario | ❌ prohibido |
 
-Ver también: [error-handling.md](./error-handling.md) (contrato de errores backend↔frontend, reglas E-B/E-F).
+Ver también: [error-handling.md](../integration/error-handling.md) (contrato de errores backend↔frontend, reglas E-B/E-F).

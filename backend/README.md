@@ -17,7 +17,7 @@ backend/src/
 ## Comandos
 
 Arranque, configuración por entorno, migraciones y comandos: [DEVELOPMENT](../docs/DEVELOPMENT.md).
-Persistencia y baseline: [DATABASE](../docs/DATABASE.md). Aplicar las autorizaciones de esos procedimientos.
+Persistencia y baseline: [DATABASE](../docs/database/database.md). Aplicar las autorizaciones de esos procedimientos.
 
 ## A2: pendientes de costo de inventario
 

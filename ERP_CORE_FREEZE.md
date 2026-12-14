@@ -36,7 +36,7 @@ Los módulos comerciales de Platform no pertenecen al ERP Core.
 
 La única frontera ERP ↔ Platform es `/api/integration/v1/*`, definida en
 [Arquitectura](docs/architecture/architecture.md#reglas-de-arquitectura-que-no-se-rompen) y
-[Contratos](docs/architecture/contracts.md#integration-api--apiintegrationv1).
+[Contratos](docs/integration/contracts.md#integration-api--apiintegrationv1).
 Clean Architecture, CQRS, aislamiento tenant/company, persistencia independiente y separación de
 repositorios se mantienen conforme a [ADR-ERP-001](docs/decisions/ADR-ERP-001-core-independence.md)
 y [ADR-ERP-002](docs/decisions/ADR-ERP-002-platform-separation.md).

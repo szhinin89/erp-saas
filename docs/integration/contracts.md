@@ -3,8 +3,8 @@
 Registro de contratos HTTP por dominio. Es un índice parcial, no un inventario de funcionalidades
 faltantes ni una lista de rutas permitidas para el frontend. Los controladores, sus contratos de
 Application y los esquemas OpenAPI efectivos definen las operaciones ejecutables.
-Capacidades: [FEATURES](../../FEATURES.md). Reglas: [índice canónico](README.md).
-Autenticación, permisos y aislamiento: [Seguridad](security.md).
+Capacidades: [FEATURES](../../FEATURES.md). Reglas: [índice canónico](../architecture/README.md).
+Autenticación, permisos y aislamiento: [Seguridad](../security/security.md).
 
 ## Base URL
 
@@ -258,7 +258,7 @@ y el mismo service canónico. Las tres rutas están implementadas; no son ghost 
 
 ## Integration API — `api/integration/v1`
 
-Solo HTTPS y solo token técnico `IntegrationBearer` (ZH-PLATFORM-F2, [Seguridad § Identidad técnica de integración](security.md#identidad-técnica-de-integración-zh-platform-f2--implementado-pendiente-de-auditoría-y-ci)).
+Solo HTTPS y solo token técnico `IntegrationBearer` (ZH-PLATFORM-F2, [Seguridad § Identidad técnica de integración](../security/security.md#identidad-técnica-de-integración-zh-platform-f2--implementado-pendiente-de-auditoría-y-ci)).
 Cada operación exige la política `IntegrationApi` **y** su scope; el ámbito tenant/empresa se valida
 contra la pertenencia real del recurso.
 
@@ -296,7 +296,7 @@ Las operaciones de creación, activación y suspensión registran el actor técn
 ### Derechos comerciales — `/api/integration/v1/tenants/{tenantId}/entitlements` (ZH-PLATFORM-F3)
 
 Proyección local de derechos efectivos que Platform publica (solo ManagedSaaS; reglas en
-[Seguridad § Cumplimiento comercial](security.md#cumplimiento-comercial-por-tenant-zh-platform-f3),
+[Seguridad § Cumplimiento comercial](../security/security.md#cumplimiento-comercial-por-tenant-zh-platform-f3),
 decisión en [ADR-055](../decisions/ADR-055-commercial-entitlements-local-enforcement.md)).
 
 **PUT** — cuerpo `TenantEntitlementsPublishRequest`:
@@ -339,7 +339,7 @@ añade `hiddenSections`; la auditoría de perfil usa `CommerciallyRestricted`.
 
 ### Consumo comercial — `/api/integration/v1/tenants/{tenantId}/usage` (ZH-PLATFORM-F4-A)
 
-Reglas en [Seguridad § Límites comerciales](security.md#límites-comerciales-por-tenant-zh-platform-f4-a);
+Reglas en [Seguridad § Límites comerciales](../security/security.md#límites-comerciales-por-tenant-zh-platform-f4-a);
 decisión en [ADR-056](../decisions/ADR-056-commercial-quantitative-limits.md). Solo agregados por recurso.
 
 **GET** — `TenantUsageDto`: `tenantId`, `deploymentMode`, `commerciallyExempt`, `enforced` (ManagedSaaS y
@@ -354,7 +354,7 @@ por integración, la creación de usuarios y el First Run):** 409 `COMMERCIAL_LI
 
 ### Aprovisionamiento — `/api/integration/v1/provisioning` (ZH-PLATFORM-F4-B)
 
-Reglas en [Seguridad § Aprovisionamiento automatizado](security.md#aprovisionamiento-automatizado-zh-platform-f4-b);
+Reglas en [Seguridad § Aprovisionamiento automatizado](../security/security.md#aprovisionamiento-automatizado-zh-platform-f4-b);
 decisión en [ADR-057](../decisions/ADR-057-automated-tenant-provisioning.md). Solo ManagedSaaS.
 
 **POST** — `TenantProvisioningRequest`: `idempotencyKey` (UUID ≠ vacío, de Platform), `tenant` (`name`, `slug`,
@@ -390,7 +390,7 @@ contraseña fuera de política; 429. `Cache-Control: no-store`.
 
 ### Frontera financiera — `/api/integration/v1/finance` (ZH-PLATFORM-F5-A)
 
-Reglas en [Seguridad § Frontera financiera](security.md#frontera-financiera-zh-platform-f5-a); decisión en
+Reglas en [Seguridad § Frontera financiera](../security/security.md#frontera-financiera-zh-platform-f5-a); decisión en
 [ADR-058](../decisions/ADR-058-financial-integration-security-boundary.md). Solo la identidad técnica `Financial`,
 sobre el único contexto facturador de ZH de su configuración; `X-Company-Id`/`X-Branch-Id` se ignoran.
 `integration.finance.invoices.{create,read}` habilitan la facturación (F5-B2) e `integration.finance.collections.{create,read}`
@@ -466,7 +466,7 @@ financieros; 404 si no existe o pertenece a otra empresa emisora.
 ### Catálogo funcional — `GET /api/integration/v1/catalog` (ZH-PLATFORM-F1)
 
 Consulta de solo lectura (`GetIntegrationCatalogQuery`, `IPlatformScopedRequest`) del catálogo
-funcional definido en [Arquitectura § Catálogo funcional y capacidades](architecture.md#catálogo-funcional-y-capacidades-zh-platform-f1).
+funcional definido en [Arquitectura § Catálogo funcional y capacidades](../architecture/architecture.md#catálogo-funcional-y-capacidades-zh-platform-f1).
 No lee ni escribe datos de tenants, empresas o usuarios, no consulta estados comerciales y no
 depende de ZH Platform.
 
@@ -519,22 +519,22 @@ HTTPS (ZH-PLATFORM-F2).
 
 | Dominio | Controladores / fuente de contrato | Especificación vigente |
 |---|---|---|
-| Ventas y devoluciones | `SalesController`, `SalesReturnController` | [Backend](backend.md) |
+| Ventas y devoluciones | `SalesController`, `SalesReturnController` | [Backend](../architecture/backend.md) |
 | Pedidos de venta | `SalesOrdersController` | [Pedidos](../functional/sales-orders.md) |
 | Compras, recepción y NC de proveedor | Controladores de Purchases | [Compras](../functional/purchases.md) |
 | Inventario, stock, Kardex, ajustes, transferencias y bodegas | Controladores de Inventory | [Inventario](../functional/inventory.md) |
 | Contabilidad | `AccountingController` y controladores de Accounting | [Accounting](../functional/accounting.md) |
 | Cobros, pagos y anticipos | Controladores de Finance | [CxC](../functional/receivables.md), [Anticipos](../functional/customer-advances.md) |
 | Gastos | Controladores de Expenses | [Gastos](../functional/expenses.md) |
-| Pricing | `PricingController`, `ItemPricingController` | [Pricing congelado](frozen-infrastructure.md) |
-| SRI, XML y RIDE | Controladores de ElectronicDocuments, ElectronicInvoicing, Retentions y Ride | [Backend](backend.md), [arquitectura SRI](../sri/SRI-ELECTRONIC-COMPLIANCE-ARCHITECTURE.md) |
+| Pricing | `PricingController`, `ItemPricingController` | [Pricing congelado](../architecture/frozen-infrastructure.md) |
+| SRI, XML y RIDE | Controladores de ElectronicDocuments, ElectronicInvoicing, Retentions y Ride | [Backend](../architecture/backend.md), [arquitectura SRI](../sri/SRI-ELECTRONIC-COMPLIANCE-ARCHITECTURE.md) |
 
 La ausencia de una operación en las tablas parciales de este registro no implica un 404 ni
 un módulo pendiente. Los tipos futuros y ampliaciones se registran en [ROADMAP](../ROADMAP.md).
 
 ## Rules
 
-El formato de rutas, el envelope y los errores se definen en [Backend](backend.md),
-[Arquitectura](architecture.md#api-versionada-apiv1) y [Error handling](error-handling.md).
+El formato de rutas, el envelope y los errores se definen en [Backend](../architecture/backend.md),
+[Arquitectura](../architecture/architecture.md#api-versionada-apiv1) y [Error handling](error-handling.md).
 Al modificar una entrada se contrasta con el controlador, comando/DTO, permisos y respuestas efectivos.
 No se habilitan aliases ni implementaciones por una omisión documental.

@@ -73,6 +73,6 @@ debilitar RBAC, aislamiento ni procesos fiscales y contables.
 
 ## Referencias
 
-- [Seguridad § Cumplimiento comercial](../architecture/security.md#cumplimiento-comercial-por-tenant-zh-platform-f3)
-- [Contratos § Derechos comerciales](../architecture/contracts.md#derechos-comerciales--apiintegrationv1tenantstenantidentitlements-zh-platform-f3)
+- [Seguridad § Cumplimiento comercial](../security/security.md#cumplimiento-comercial-por-tenant-zh-platform-f3)
+- [Contratos § Derechos comerciales](../integration/contracts.md#derechos-comerciales--apiintegrationv1tenantstenantidentitlements-zh-platform-f3)
 - [Arquitectura § Catálogo funcional](../architecture/architecture.md#catálogo-funcional-y-capacidades-zh-platform-f1)

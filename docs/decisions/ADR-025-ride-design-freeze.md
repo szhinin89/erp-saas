@@ -20,7 +20,7 @@ Resolución jerárquica avanzada y otros diseños pendientes requieren fase prop
 ## SSOT y dependencias
 
 [Backend — RIDE](../architecture/backend.md#ride), IFileStorage y lectura interna de
-ElectronicDocuments. Orquestación de adjuntos: [Communications](../communications/COMMUNICATIONS-ARCHITECTURE.md).
+ElectronicDocuments. Orquestación de adjuntos: [Communications](../integration/communications.md).
 Capacidades y gates: [FEATURES](../../FEATURES.md), [STATUS](../../STATUS.md).
 
 ## Addendum 2026-12-09 — RIDE-V1-RECONCILIATION-01

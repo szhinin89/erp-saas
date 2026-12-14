@@ -56,7 +56,7 @@ caja en B, con un conflicto genérico. El propietario confirmó la regla: turnos
 TenantId + CompanyId. Corrección: índice único parcial `ux_cash_sessions_open_per_company_user`
 (tenant, empresa, usuario) en la configuración EF y en la migración forward
 `20261028210143_CashSessionOpenPerCompanyUser`, autorizada para que el índice llegue a las bases existentes sin
-recrearlas (la API la aplica al arrancar; [DATABASE.md](../../DATABASE.md)). La baseline no cambia. Durante el
+recrearlas (la API la aplica al arrancar; [DATABASE.md](../../database/database.md)). La baseline no cambia. Durante el
 E2E el cambio se probó primero como DDL manual en `erp_zh_test`; al cerrar se volvió al estado de la baseline
 y se aplicó la migración con `dotnet ef database update` sobre los datos existentes (3 turnos, uno abierto en
 A), sin tocar filas. El turno de A no se tocó y sigue abierto.
@@ -154,7 +154,7 @@ requiere crear o restablecer credenciales, lo cual no está autorizado.
 - `backend/src/ERP.Infrastructure/Persistence/Configurations/Caja/CashSessionConfiguration.cs`, migración forward
   `20261028210143_CashSessionOpenPerCompanyUser` (+ `.Designer.cs`) y `ErpDbContextModelSnapshot.cs`: índice
   `ux_cash_sessions_open_per_company_user`. `FirstRunFullInstallationTests` acepta la baseline seguida de
-  migraciones forward; [DATABASE.md](../../DATABASE.md) registra la excepción autorizada.
+  migraciones forward; [DATABASE.md](../../database/database.md) registra la excepción autorizada.
 - `backend/src/ERP.Application/Modules/Caja/CashSessionAvailability.cs` (nuevo),
   `UseCases/RecordCashBankDepositUseCases.cs`, `UseCases/RecordCashMovementUseCases.cs`: sin sobregiro.
 - `frontend/src/modules/caja/hooks/useCajaPage.tsx`: total contado.

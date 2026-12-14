@@ -2,7 +2,7 @@
 
 IAM único sobre `identity_users`. No existe tabla `users` en el estado final.
 
-Relacionado: [ARCHITECTURE.md](./ARCHITECTURE.md), [DATABASE.md](./DATABASE.md#rls).
+Relacionado: [ARCHITECTURE.md](../ARCHITECTURE.md), [DATABASE.md](../database/database.md#rls).
 
 ---
 
@@ -24,7 +24,7 @@ Entidad `IdentityUser` (`ERP.Domain.Access.Entities`):
 - Factories: `IdentityUser.Create(username, firstName, lastName, email, passwordHash, createdBy)` (humana) e
   `IdentityUser.CreateService(username, firstName, lastName, createdBy)` (servicio, solo desde el aprovisionamiento
   protegido de infraestructura).
-- **Identidad de servicio (ZH-PLATFORM-F5-B1, [ADR-058](decisions/ADR-058-financial-integration-security-boundary.md)):**
+- **Identidad de servicio (ZH-PLATFORM-F5-B1, [ADR-058](../decisions/ADR-058-financial-integration-security-boundary.md)):**
   identidad operativa no interactiva de la integración financiera (F5-D13). Sin correo, sin contraseña utilizable
   (`ServicePasswordHashMarker`, nunca verifica) y sin `require_password_reset`; el dominio rechaza toda mutación de
   contraseña. Exclusiones centrales: las búsquedas interactivas `GetUserByUsernameAsync`/`GetUserByEmailAsync`
@@ -34,9 +34,9 @@ Entidad `IdentityUser` (`ERP.Domain.Access.Entities`):
   (`InteractiveIdentityGuard`); `IamIdentityScope` la trata como no administrable (invisible en el listado IAM,
   sin cambio de rol, perfil, sucursales, preferencias ni contraseña). Su actividad sigue visible en la auditoría.
   Membresía `User` exclusiva de la empresa facturadora, perfil opcional y una sucursal autorizada; se aprovisiona y
-  revoca solo con `financial-service-identity-provision`/`-deactivate` ([despliegue](deployment/README.md#integración-zh-platform-zh-platform-f2)).
+  revoca solo con `financial-service-identity-provision`/`-deactivate` ([despliegue](../deployment/README.md#integración-zh-platform-zh-platform-f2)).
 - Acceso ERP vía `company_user_memberships` (`IdentityUser` → `CompanyUserMembership` → `Company` → tenant/subscriber).
-- `IdentityUserType` (enum `Platform=0`, `Tenant=1`, `Company=2`) existe en el dominio pero **no es columna de `identity_users`** y no se usa en guards/policies — reservado para una futura plataforma externa (ver [`docs/future-platform/`](./future-platform/)).
+- `IdentityUserType` (enum `Platform=0`, `Tenant=1`, `Company=2`) existe en el dominio pero **no es columna de `identity_users`** y no se usa en guards/policies — reservado para una futura plataforma externa (ver [`docs/future-platform/`](../future-platform)).
 
 ---
 
@@ -46,7 +46,7 @@ Entidad `IdentityUser` (`ERP.Domain.Access.Entities`):
 |-----------|---------|
 | Sesión | JWT (`sub`, `tenant_id`, `role`, opcional `tenant_ids`) |
 | Refresh | `refresh_tokens`, `POST /api/v1/auth/refresh` |
-| First-run | `GET /api/v1/setup/status` + `POST /api/v1/setup/admin` — ver [first-run.md](architecture/first-run.md) |
+| First-run | `GET /api/v1/setup/status` + `POST /api/v1/setup/admin` — ver [first-run.md](../architecture/first-run.md) |
 | Login ERP | `POST /api/v1/auth/login` → membership + `companyId` en `AuthResponseDto` (no en el JWT) |
 
 <a id="endpoints-authcontroller-base-apiauth"></a>
@@ -145,19 +145,19 @@ Interceptor / applicator: `DbSessionContextApplicator` (`ISessionContext`).
 ### Rate limiting
 
 Política `per-tenant` (`Program.cs`). `login` y `global-login`: límites de intentos y concurrencia
-(SEC-A01) — contrato en [Seguridad — Límites de intentos de login](architecture/security.md#límites-de-intentos-de-login-sec-a01--implementación-v1-closed--verificaciones-de-despliegue-pendientes).
+(SEC-A01) — contrato en [Seguridad — Límites de intentos de login](security.md#límites-de-intentos-de-login-sec-a01--implementación-v1-closed--verificaciones-de-despliegue-pendientes).
 
 ### Observabilidad
 
 - `EnterpriseDiagnosticMiddleware`: tenant, company, user, correlation
 - `ForbiddenAccessLoggingMiddleware`: audit 401/403
-- Integración técnica (ZH-PLATFORM-F2): esquema `IntegrationBearer` separado del humano y eventos `ERP.Integration.Security` — contrato en [Seguridad § Identidad técnica de integración](architecture/security.md#identidad-técnica-de-integración-zh-platform-f2--implementado-pendiente-de-auditoría-y-ci).
+- Integración técnica (ZH-PLATFORM-F2): esquema `IntegrationBearer` separado del humano y eventos `ERP.Integration.Security` — contrato en [Seguridad § Identidad técnica de integración](security.md#identidad-técnica-de-integración-zh-platform-f2--implementado-pendiente-de-auditoría-y-ci).
 
 ---
 
 ## Prohibido
 
-Cuerpo normativo único de estas 4 prohibiciones: [`docs/architecture/security.md`](architecture/security.md) (multi-tenant/`company_id`/`IgnoreQueryFilters()`) y [`docs/architecture/backend.md`](architecture/backend.md) (migraciones EF, SDK de pagos fuera de Infrastructure). No repetido aquí para evitar duplicación — ver Bloque 16A/16B.
+Cuerpo normativo único de estas 4 prohibiciones: [`docs/security/security.md`](security.md) (multi-tenant/`company_id`/`IgnoreQueryFilters()`) y [`docs/architecture/backend.md`](../architecture/backend.md) (migraciones EF, SDK de pagos fuera de Infrastructure). No repetido aquí para evitar duplicación — ver Bloque 16A/16B.
 
 ---
 
@@ -183,7 +183,7 @@ Login
 - `GET /api/v1/me/menu` (navegación server-driven) implementa `IRequiresCompanyContext`: `CompanyScopeBehavior` valida `X-Company-Id` contra la membresía activa del usuario (`ICompanyAccessGuard.RequireCurrentCompanyAsync`) **antes** de que el handler construya el menú.
 - La navegación server-driven (menú lateral) solo está disponible con una empresa activa y validada (post `switch-company`); no existe un "menú limitado" para sesiones pendientes de selección.
 
-Smoke post-cambios: [DEVELOPMENT.md](./DEVELOPMENT.md#verificación-manual).
+Smoke post-cambios: [DEVELOPMENT.md](../DEVELOPMENT.md#verificación-manual).
 
 ---
 

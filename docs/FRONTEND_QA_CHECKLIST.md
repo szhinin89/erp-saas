@@ -1,6 +1,6 @@
 # Frontend QA — Checklist de validación manual
 
-**Arquitectura:** [`FRONTEND_ARCHITECTURE_BASELINE.md`](./FRONTEND_ARCHITECTURE_BASELINE.md)
+**Arquitectura:** [`architecture-baseline.md`](./frontend/architecture-baseline.md)
 
 **Compras / Gastos / CxP / Pagos proveedor:** cierre funcional LISTO / CERRADO registrado el 2026-09-12. Consultar la [matriz de protección y regresión](QA/PURCHASES-EXPENSES-PAYABLES-CLOSEOUT.md) y el [SSOT de estado](../STATUS.md). Las casillas de este checklist son una plantilla de ejecución, no evidencia de pruebas realizadas ni bloqueos del cierre.
 

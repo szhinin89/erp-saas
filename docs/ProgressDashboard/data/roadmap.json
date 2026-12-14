@@ -52,7 +52,7 @@
         "Variables/indices SQL renombrados a tenant_id",
         "Politica de retencion de Outbox en produccion"
       ],
-      "observaciones": "RLS/Outbox son transversales a todo el ERP, no propiedad de un modulo unico -- 'modulos' lista solo Access/Security por ser los mas directamente relacionados (Permissions cache). Ver docs/DATABASE.md#rls."
+      "observaciones": "RLS/Outbox son transversales a todo el ERP, no propiedad de un modulo unico -- 'modulos' lista solo Access/Security por ser los mas directamente relacionados (Permissions cache). Ver docs/database/database.md#rls."
     },
     {
       "id": "etapa-3",

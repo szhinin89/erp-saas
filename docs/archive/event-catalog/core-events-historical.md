@@ -3,8 +3,8 @@
 > Se conserva el catálogo original, incluidas sus clasificaciones, propuestas y
 > referencias futuras. No acredita el inventario vigente, emisión efectiva,
 > persistencia en Outbox ni consumidores activos, y no autoriza implementación.
-> Inventario descriptivo vigente: [core-events.md](../../event-catalog/core-events.md).
-> Normativa: [events.md](../../architecture/events.md).
+> Inventario descriptivo vigente: [core-events.md](../../integration/event-catalog/core-events.md).
+> Normativa: [events.md](../../integration/events.md).
 
 ---
 

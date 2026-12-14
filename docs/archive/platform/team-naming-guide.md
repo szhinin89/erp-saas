@@ -24,7 +24,7 @@
 |------------------------------------------------|---------------|
 | **platform**, **operador platform**, **PlatformOperator** | `SuperAdmin`, `superadmin`, `superAdmin*`, `isSuperAdmin`, `SuperAdminController` |
 
-**Zero legacy en código (2026-05-25):** no hay aliases wire, redirects `/superadmin/*` ni `/companies/*`, ni lectura de JWT `SuperAdmin`. Schema greenfield: baseline única vigente en [DATABASE.md § Migraciones](../../DATABASE.md#migraciones) (sin valores wire legacy).
+**Zero legacy en código (2026-05-25):** no hay aliases wire, redirects `/superadmin/*` ni `/companies/*`, ni lectura de JWT `SuperAdmin`. Schema greenfield: baseline única vigente en [DATABASE.md § Migraciones](../../database/database.md#migraciones) (sin valores wire legacy).
 
 ---
 
@@ -34,7 +34,7 @@
 |---|-----------|----------|
 | 1 | [CANONICAL-ROUTES.md](./canonical-routes.md) | Rutas API `/api/platform/*` y UI `/platform/*` |
 | 2 | [CLEAN_TARGET_MODEL.md](./clean-target-model.md) | Mapa entidad → tabla → API → frontend |
-| 3 | [docs/IDENTITY.md](../../IDENTITY.md) | JWT, login, first-run |
+| 3 | [docs/security/identity.md](../../security/identity.md) | JWT, login, first-run |
 | 4 | `backend/.../PlatformAuthConstants.cs` | Contrato auth backend |
 | 5 | `frontend/src/constants/platformAuth.ts` | Contrato auth frontend |
 

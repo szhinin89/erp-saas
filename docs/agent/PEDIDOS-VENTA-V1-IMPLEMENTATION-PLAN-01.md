@@ -139,7 +139,7 @@ candidatos no se conviertan en una lista cerrada.
 
 El propietario exige **una sola migración inicial consolidada**; el ERP aún no está en producción. **Ninguna fase deja una
 migración incremental permanente**; donde antes se decía «una migración» por fase, aplica esta estrategia
-([DATABASE.md § Migraciones](../DATABASE.md)). Cada fase con cambios de esquema distingue:
+([DATABASE.md § Migraciones](../database/database.md)). Cada fase con cambios de esquema distingue:
 
 | Paso | Contenido |
 |---|---|

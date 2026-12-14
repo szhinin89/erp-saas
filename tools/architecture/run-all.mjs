@@ -116,7 +116,10 @@ export function runCheckDocumentation({ root = REPO_ROOT, files, adapters } = {}
   const list = (dir, extension) => fs.existsSync(path.join(root, dir))
     ? fs.readdirSync(path.join(root, dir)).filter((name) => name.endsWith(extension)).map((name) => `${dir}/${name}`) : [];
   const cursor = list('.cursor/rules', '.mdc');
-  files ??= [...DOCUMENT_ENTRIES, ...list('docs/architecture', '.md'), ...list('docs/functional', '.md'), ...cursor];
+  files ??= [...DOCUMENT_ENTRIES, ...list('docs/architecture', '.md'), ...list('docs/functional', '.md'),
+    ...list('docs/frontend', '.md'), ...list('docs/security', '.md'),
+    ...list('docs/database', '.md'), ...list('docs/integration', '.md'),
+    ...list('docs/integration/event-catalog', '.md'), ...cursor];
   adapters ??= ['AGENTS.md', 'backend/CLAUDE.md', 'frontend/CLAUDE.md', '.github/INSTRUCCIONES-COPILOT.md',
     'docs/ARCHITECTURE-RULES.md', 'docs/architecture/pr-rules-catalog.md', ...cursor];
   const anchors = new Map();

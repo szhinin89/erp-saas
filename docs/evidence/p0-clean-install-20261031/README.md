@@ -123,7 +123,7 @@ Clasificación: **KEEP** cadena EF, bootstrap, First Run y política física blo
 **DEBT documental** de estados históricos corregida mediante actualización aditiva
 en STATUS y descripción de la cadena actual. Sin nuevos frentes ni reparación amplia.
 
-Archivos documentales modificados: `STATUS.md`, `docs/DATABASE.md`,
+Archivos documentales modificados: `STATUS.md`, `docs/database/database.md`,
 `docs/architecture/architecture.md` y esta carpeta de evidencia (`README.md`,
 `database.txt`, `migrations.txt`, `model.txt`, `tests.json`). Historial conservado.
 `git diff --check` PASS. Sin staging, commit ni push.

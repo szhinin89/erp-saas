@@ -181,4 +181,4 @@ Excepciones intencionales (documentadas y cubiertas por tests):
 
 - Un dominio nuevo (Inventory, Accounting, CRM, …) agrega su propia clase anidada en `ApiResponseCodes` y sus entradas en `MessageCatalog` — nunca modifica `Result<T>`, `ApiResultExtensions`, `ExceptionMiddleware` ni `MessageCatalog` como clase.
 - Un canal de presentación nuevo (ej. un tipo de banner adicional) requiere actualizar la tabla de UX de ADR-027 §12, no improvisarse por módulo.
-- Cualquier cambio a la tabla categoría→HTTP, al envelope oficial, o a los componentes de presentación (`ZHToast`/`ZHFormAlert`/`ZHPageNotice`, `lib/messages`) sigue las reglas de evolución de su propia infraestructura FROZEN ([`visual-messages.md`](./visual-messages.md) para presentación) o requiere una nueva ADR si toca el contrato del envelope.
+- Cualquier cambio a la tabla categoría→HTTP, al envelope oficial, o a los componentes de presentación (`ZHToast`/`ZHFormAlert`/`ZHPageNotice`, `lib/messages`) sigue las reglas de evolución de su propia infraestructura FROZEN ([`visual-messages.md`](../frontend/visual-messages.md) para presentación) o requiere una nueva ADR si toca el contrato del envelope.

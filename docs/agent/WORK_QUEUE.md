@@ -185,7 +185,7 @@ todos sus requisitos obligatorios; el cierre funcional no acredita su cumplimien
 - ZH-PLATFORM-F5-A — Frontera de seguridad financiera (**IMPLEMENTADA / PENDIENTE DE AUDITORÍA**; autorizada por el
   propietario; versionada en `18383da5e`, sin CI acreditado; [STATUS](../../STATUS.md)): identidad técnica `Financial` limitada a la empresa
   facturadora de ZH, scopes `integration.finance.*` y `GET /api/integration/v1/finance/context` de solo lectura;
-  reglas en [Seguridad](../architecture/security.md#frontera-financiera-zh-platform-f5-a) y
+  reglas en [Seguridad](../security/security.md#frontera-financiera-zh-platform-f5-a) y
   [ADR-058](../decisions/ADR-058-financial-integration-security-boundary.md). F4 publicado (`ac1394616`, CI #1312
   SUCCESS, verificado en GitHub). Decisiones F5-D01–F5-D16 en el
   [contrato F0](../future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md#decisiones-complementarias-f5-f5-decisions-01).
@@ -195,13 +195,13 @@ todos sus requisitos obligatorios; el cierre funcional no acredita su cumplimien
   autorizada por el propietario; versionada en `18383da5e`, sin CI acreditado; [STATUS](../../STATUS.md)): identidad `Service` persistente sin
   credenciales interactivas, exclusión IAM central, `Finance:OperatorUserId`, contexto de ejecución validado con lista
   cerrada (scope técnico por operación + permiso operativo, F5B1-01), perfil operativo validado (F5B1-02) y caja
-  dedicada; reglas en [Seguridad](../architecture/security.md#identidad-operativa-de-servicio-y-contexto-de-ejecución-zh-platform-f5-b1)
+  dedicada; reglas en [Seguridad](../security/security.md#identidad-operativa-de-servicio-y-contexto-de-ejecución-zh-platform-f5-b1)
   y [ADR-058](../decisions/ADR-058-financial-integration-security-boundary.md). Columna `identity_users.kind` en la
   baseline: bases ya migradas requieren instalación limpia o SQL aditivo autorizado.
 - ZH-PLATFORM-F5-B2 — Facturación electrónica integrada (**IMPLEMENTADA / PENDIENTE DE AUDITORÍA**; autorizada por el
   propietario; versionada en `18383da5e`, sin CI acreditado; [STATUS](../../STATUS.md)): `POST/GET /api/integration/v1/finance/invoices`, correlación
   idempotente `financial_invoice_correlations`, motores existentes de Caja/Ventas/contabilidad/comprobante electrónico;
-  reglas en [Seguridad](../architecture/security.md#facturación-electrónica-integrada-zh-platform-f5-b2) y
+  reglas en [Seguridad](../security/security.md#facturación-electrónica-integrada-zh-platform-f5-b2) y
   [ADR-058](../decisions/ADR-058-financial-integration-security-boundary.md); correcciones F5B2-01/02/03 (vínculo
   persistente borrador ↔ correlación) y alcance V1 manual, individual y supervisado (F5-DECISIONS-02, F5-D10)
   aplicados. Pendientes: F6, cierre de la
@@ -210,7 +210,7 @@ todos sus requisitos obligatorios; el cierre funcional no acredita su cumplimien
   propietario; versionada en `18383da5e`, sin CI acreditado; [STATUS](../../STATUS.md)): `POST/GET /api/integration/v1/finance/collections`, cobro
   bancario por `RegisterCollectionCommand` vía el ejecutor financiero, correlación mínima
   `financial_collection_correlations` (intención estable del motor, sin arrendamientos); reglas en
-  [Seguridad](../architecture/security.md#cobros-integrados-zh-platform-f5-c) y
+  [Seguridad](../security/security.md#cobros-integrados-zh-platform-f5-c) y
   [ADR-058](../decisions/ADR-058-financial-integration-security-boundary.md). Pruebas creadas sin ejecutar: el
   propietario ejecuta suites, compilación, Architecture Tests, guardrails y `git diff --check`. Pendientes fuera del
   contrato: reversas, anticipos, retenciones, conciliación bancaria y lista de cuentas bancarias autorizadas por

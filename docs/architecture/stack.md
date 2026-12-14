@@ -20,7 +20,7 @@ Cursor adapter: `.cursor/rules/stack-tools-source-of-truth.mdc`
 ## Referencias por responsabilidad
 
 Lista y versiones: [DEVELOPMENT](../DEVELOPMENT.md#stack-oficial).
-Migraciones: [DATABASE](../DATABASE.md#migraciones).
+Migraciones: [DATABASE](../database/database.md#migraciones).
 Frontera ERP ↔ Platform: [Arquitectura](architecture.md#reglas-de-arquitectura-que-no-se-rompen).
 
 ---

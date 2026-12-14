@@ -43,7 +43,7 @@ import "./ReportPageTemplate.css";
  * `document.title` sí delega en el mismo mecanismo único que usa `PageShell`
  * (`useDocumentTitle`, ver `hooks/useDocumentTitle.ts`) — no existe una
  * segunda fuente de verdad para el título de pestaña. Ver
- * docs/FRONTEND_ARCHITECTURE_BASELINE.md § Criterio ErpPageTemplate vs
+ * docs/frontend/architecture-baseline.md § Criterio ErpPageTemplate vs
  * PageShell directo.
  */
 

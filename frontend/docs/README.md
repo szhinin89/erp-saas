@@ -2,8 +2,8 @@
 
 | Tema                   | Ubicación                                                                                     |
 | ---------------------- | --------------------------------------------------------------------------------------------- |
-| Reglas                 | [`docs/architecture/frontend.md`](../../docs/architecture/frontend.md)                         |
-| Auth refresh multi-tab | [`docs/architecture/security.md`](../../docs/architecture/security.md#refresh-rotation)        |
+| Reglas                 | [`docs/frontend/frontend.md`](../../docs/frontend/frontend.md)                         |
+| Auth refresh multi-tab | [`docs/security/security.md`](../../docs/security/security.md#refresh-rotation)        |
 | E2E                    | [`e2e/`](../e2e/)                                                                             |
 | Architecture checks    | [`tools/architecture/`](../../tools/architecture/)                                            |
 

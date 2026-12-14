@@ -74,7 +74,7 @@
       "dependencias": "Ninguna",
       "accionRequerida": "Extender politicas RLS a tablas de sales/purchasing/accounting",
       "estado": "Abierto",
-      "observaciones": "docs/ROADMAP.md lo marca explicitamente como 'no bloquea el MVP' -- hardening de defensa en profundidad, no un riesgo activo de produccion. Ver docs/DATABASE.md#rls."
+      "observaciones": "docs/ROADMAP.md lo marca explicitamente como 'no bloquea el MVP' -- hardening de defensa en profundidad, no un riesgo activo de produccion. Ver docs/database/database.md#rls."
     },
     {
       "id": "BLK-006",

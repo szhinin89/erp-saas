@@ -24,7 +24,7 @@ Una sola política de precisión, leída siempre como `EffectivePrecisionPolicyD
 - Backend: `ICompanyPrecisionPolicyProvider.GetEffectiveAsync()` (empresa activa; fail-closed: sin
   contexto de empresa o sin política lanza excepción, nunca un default silencioso).
 - Frontend: `GET /api/v1/config/precision-policy` y `/precision-policy/metadata` →
-  `precisionPolicy.config.ts`; ruta y guard en [frontend.md § Presentación numérica](frontend.md).
+  `precisionPolicy.config.ts`; ruta y guard en [frontend.md § Presentación numérica](../frontend/frontend.md).
   Ambos GET solo exigen sesión; `PUT /api/v1/config/precision-policy` exige `erp.companies.update`.
 - Asignaciones internas del prorrateo de Compras: `EffectivePrecisionPolicyDto.CostAllocationDecimals`
   publica la escala fija existente `FiscalPrecision.UnitCost` (6), compatible con
@@ -66,7 +66,7 @@ Una sola política de precisión, leída siempre como `EffectivePrecisionPolicyD
   porcentaje ≤ `PrecisionPolicyDefinitions.MaxSalesExactInputDecimals` (14) para que ninguna combinación admitida
   exceda esa capacidad. Los detalles de línea de Facturación y Pedidos exponen los exactos;
   `EffectivePrecisionPolicyDto.ExactAmountDecimals` publica la escala para la semántica de presentación `exactAmount`
-  ([frontend.md § Presentación numérica](frontend.md)).
+  ([frontend.md § Presentación numérica](../frontend/frontend.md)).
 - Validación de escala: predicado único `DecimalScale.Fits(valor, dígitos)` (`ERP.Domain/Common`); los dígitos
   vienen de la fuente oficial del campo y un valor fuera de escala se rechaza, nunca se redondea. Cada consumidor
   conserva su propio rechazo (mensaje, excepción o resultado). Gate: `DecimalScalePredicateGuardrailTests` rechaza

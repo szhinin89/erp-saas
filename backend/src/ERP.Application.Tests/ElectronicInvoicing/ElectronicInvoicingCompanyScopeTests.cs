@@ -26,7 +26,7 @@ namespace ERP.Application.Tests.ElectronicInvoicing;
 /// resuelven exclusivamente vía ICurrentCompany.CompanyId (contexto autenticado). Estos tests
 /// prueban que, con dos empresas seedeadas en el repo (la activa y "otra"), el handler nunca
 /// lee/expone la configuración SRI de la otra empresa — solo la de la empresa activa,
-/// exactamente el criterio "fail-closed" de docs/architecture/security.md.
+/// exactamente el criterio "fail-closed" de docs/security/security.md.
 /// </summary>
 public sealed class ElectronicInvoicingCompanyScopeTests
 {

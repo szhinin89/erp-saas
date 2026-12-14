@@ -18,7 +18,7 @@ La auditoría de julio no es evidencia del código de hoy.
 
 ## SSOT y dependencias
 
-Contrato: [error-handling.md](../architecture/error-handling.md).
-Presentación: [visual-messages.md](../architecture/visual-messages.md) y
-[form-validation.md](../architecture/form-validation.md).
-Deudas conocidas de adopción: [error-handling.md](../architecture/error-handling.md#deudas-conocidas-y-límite-del-cierre).
+Contrato: [error-handling.md](../integration/error-handling.md).
+Presentación: [visual-messages.md](../frontend/visual-messages.md) y
+[form-validation.md](../frontend/form-validation.md).
+Deudas conocidas de adopción: [error-handling.md](../integration/error-handling.md#deudas-conocidas-y-límite-del-cierre).

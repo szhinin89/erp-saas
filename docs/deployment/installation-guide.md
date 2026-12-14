@@ -46,7 +46,7 @@ independientemente de Platform; sus pendientes no son requisitos automáticos de
 - **Procedimiento canónico:** seguir [Preparación](./README.md#preparación),
   [Redis de autorización](./README.md#redis-de-autorización-requisito-de-seguridad-sec-06) y
   [Configuración compartida y específica](./README.md#configuración-compartida-y-específica).
-  Consultar [Migraciones](../DATABASE.md#migraciones) para la instalación nueva y
+  Consultar [Migraciones](../database/database.md#migraciones) para la instalación nueva y
   [Requisitos operativos de First Run](../architecture/first-run.md#requisitos-operativos-y-límites).
 - **Resultado esperado:** conexiones del entorno previsto, red accesible y almacenamiento
   durable compartido; esquema de instalación definido por la baseline vigente.
@@ -145,7 +145,7 @@ independientemente de Platform; sus pendientes no son requisitos automáticos de
 
 - **Objetivo:** utilizar los procedimientos existentes ante un cambio de versión o una recuperación.
 - **Procedimiento canónico:** seguir [Apagar, respaldar y rollback](./README.md#apagar-respaldar-y-rollback)
-  y [Migraciones](../DATABASE.md#migraciones). Para recuperación real, aplicar
+  y [Migraciones](../database/database.md#migraciones). Para recuperación real, aplicar
   [Restaurar sobre el sistema real](../operations/BACKUP_RESTORE.md#8-restaurar-sobre-el-sistema-real-solo-con-confirmación-explícita)
   y [Validar después de un restore](../operations/BACKUP_RESTORE.md#9-validar-después-de-un-restore).
 - **Resultado esperado:** versión y esquema compatibles, datos y archivos preservados y

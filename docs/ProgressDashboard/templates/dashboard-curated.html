@@ -2855,7 +2855,7 @@ Overall: <b style='color:#dc2626'>HIGH</b></p>
 <td>Ninguna bloqueante -- transversal a cualquier etapa</td>
 <td>RLS PostgreSQL wave 2+ no implementado (aislamiento multi-tenant hoy 100% a nivel de aplicacion via CompanyScopeBehavior + EF query filters, FROZEN); Caché de permisos integrada: RuntimePermissionAuthorizer consume EffectivePermissionKeysProvider, que lee y escribe IPermissionsCacheService</td>
 <td><details class='card-section'><summary>Hitos (4) / Entregables (4)</summary><h5>Hitos</h5><ul><li>RLS PostgreSQL wave 2+ (extender politicas a sales/purchasing/accounting)</li><li>Wire IPermissionsCacheService en RuntimePermissionAuthorizer hot path</li><li>Limpieza mecanica de naming legacy subscriber_*</li><li>Outbox retention / event versioning en produccion (ADR-010/011 aceptados, implementacion diferida)</li></ul><h5>Entregables</h5><ul><li>Politicas RLS en tablas sales/purchasing/accounting</li><li>Permissions cache activo en el hot path de autorizacion</li><li>Variables/indices SQL renombrados a tenant_id</li><li>Politica de retencion de Outbox en produccion</li></ul></details></td>
-<td>RLS/Outbox son transversales a todo el ERP, no propiedad de un modulo unico -- 'modulos' lista solo Access/Security por ser los mas directamente relacionados (Permissions cache). Ver docs/DATABASE.md#rls.</td>
+<td>RLS/Outbox son transversales a todo el ERP, no propiedad de un modulo unico -- 'modulos' lista solo Access/Security por ser los mas directamente relacionados (Permissions cache). Ver docs/database/database.md#rls.</td>
 </tr>
 <tr>
 <td>Completar Accounting</td>

@@ -1,6 +1,6 @@
 # InstallData
 
-Datos de instalación cargados al iniciar la API. Política general: **[docs/DATABASE.md](../../../../../docs/DATABASE.md)**.
+Datos de instalación cargados al iniciar la API. Política general: **[docs/database/database.md](../../../../../docs/database/database.md)**.
 
 ## Archivos
 

@@ -156,7 +156,7 @@ especialidades.
 
 ## 10. Auditoría
 
-APROBADO: Entity Audit oficial ([audit-infrastructure](../architecture/audit-infrastructure.md)). PROPUESTO: entidades
+APROBADO: Entity Audit oficial ([audit-infrastructure](../security/audit-infrastructure.md)). PROPUESTO: entidades
 `EmployeeAudit` y `EmployeeCatalogAudit` (una tabla común para los tres catálogos, EMP-T-07), eventos de dominio levantados desde
 el agregado, `*AuditHandler` en Application y configuración EF propia. Prohibido modificar la infraestructura de auditoría o
 añadir columnas de actor. El motivo de baja se registra con el período y la auditoría.
@@ -267,5 +267,5 @@ verificar el contrato.
 
 [ADR-017](ADR-017-business-partner-scope.md) · [ADR-034](ADR-034-temporal-contract-single-source.md) ·
 [ADR-049](ADR-049-sales-order-v1-architecture.md) · [Especificación](EMPLOYEES-V1-CONTRACT-SPEC-01.md) ·
-[Aceptación](../agent/EMPLOYEES-V1-IMPLEMENTATION-PLAN-01.md) · [Auditoría](../architecture/audit-infrastructure.md) ·
-[Seguridad](../architecture/security.md) · [Enforcement](../architecture/enforcement.md)
+[Aceptación](../agent/EMPLOYEES-V1-IMPLEMENTATION-PLAN-01.md) · [Auditoría](../security/audit-infrastructure.md) ·
+[Seguridad](../security/security.md) · [Enforcement](../architecture/enforcement.md)

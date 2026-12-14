@@ -187,5 +187,5 @@ Pruebas `FinancialIntegrationContextHttpTests` (PostgreSQL real), `FinancialInte
 `IntegrationClientRegistryTests` (identidad financiera) y el guardrail de un scope por operación de
 `IntegrationSecurityHttpTests`. F5-B1: `FinancialServiceIdentityHttpTests` (PostgreSQL real), `IdentityUserKindTests`,
 `AccessTokenServiceTests`. F5-B2: `FinancialInvoiceIntegrationHttpTests` (PostgreSQL real, SRI simulado en firma, certificado y SOAP).
-F5-C: `FinancialCollectionIntegrationHttpTests` (PostgreSQL real) y `FinancialCollectionIntegrationTests`. Contrato: [contracts.md](../architecture/contracts.md#frontera-financiera--apiintegrationv1finance-zh-platform-f5-a);
-seguridad: [security.md](../architecture/security.md#frontera-financiera-zh-platform-f5-a).
+F5-C: `FinancialCollectionIntegrationHttpTests` (PostgreSQL real) y `FinancialCollectionIntegrationTests`. Contrato: [contracts.md](../integration/contracts.md#frontera-financiera--apiintegrationv1finance-zh-platform-f5-a);
+seguridad: [security.md](../security/security.md#frontera-financiera-zh-platform-f5-a).

@@ -18,7 +18,7 @@ export type LayoutFrameProps = {
  * Navigation, sidebars and auth stay in AppLayout.
  *
  * @architecture Do not import from route pages — only AppLayout.
- * @see docs/frontend-layout-conventions.md
+ * @see docs/frontend/layout-conventions.md
  */
 export function LayoutFrame({
   children,

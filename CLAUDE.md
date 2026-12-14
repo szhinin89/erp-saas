@@ -55,10 +55,10 @@ Las reglas técnicas se mantienen únicamente en sus fuentes oficiales:
 | Antes de trabajar en… | Leer y aplicar |
 |---|---|
 | Capas, scopes, unicidad, catálogos o frontera ERP ↔ Platform | [Arquitectura](docs/architecture/architecture.md), [backend](docs/architecture/backend.md) |
-| Auth, permisos, flujo documental o aislamiento tenant/company/branch | [Seguridad](docs/architecture/security.md) |
+| Auth, permisos, flujo documental o aislamiento tenant/company/branch | [Seguridad](docs/security/security.md) |
 | Infraestructura CLOSED/FROZEN, SRI, tracking, secuencias o auditoría | [Infraestructura congelada](docs/architecture/frozen-infrastructure.md) |
-| UI, componentes, CSS o reutilización | [Frontend](docs/architecture/frontend.md) |
-| Formularios o mensajes | [Validación](docs/architecture/form-validation.md), [mensajes](docs/architecture/visual-messages.md) |
+| UI, componentes, CSS o reutilización | [Frontend](docs/frontend/frontend.md) |
+| Formularios o mensajes | [Validación](docs/frontend/form-validation.md), [mensajes](docs/frontend/visual-messages.md) |
 | Valores numéricos de negocio o fechas/horas | [Precisión y contrato temporal](docs/architecture/data-standards.md); lectura previa obligatoria |
 | Pruebas, build, CI o documentación | [Enforcement](docs/architecture/enforcement.md) |
 

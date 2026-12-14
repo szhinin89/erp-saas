@@ -5,8 +5,8 @@
 > El contenido original se conserva como registro histórico.
 >
 > Estado oficial y aceptaciones: [STATUS.md](../../../STATUS.md).
-> Contratos actuales: [frontend.md](../../architecture/frontend.md) y
-> [security.md](../../architecture/security.md). Actuaciones y autorizaciones:
+> Contratos actuales: [frontend.md](../../frontend/frontend.md) y
+> [security.md](../../security/security.md). Actuaciones y autorizaciones:
 > [WORK_QUEUE.md](../../agent/WORK_QUEUE.md); su inclusión no autoriza ejecutarlas.
 > Clasificación documental: [índice MasterData](README.md).
 

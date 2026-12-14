@@ -5,8 +5,8 @@ Autoridad estructural: [architecture.md](architecture/architecture.md); este map
 
 ERP FIRST: ERP ZH V1 independiente en Standalone, con integración opcional con Platform.
 Estado oficial y fases F0–F6: [STATUS](../STATUS.md). Alcance congelado: [ERP_CORE_FREEZE](../ERP_CORE_FREEZE.md).
-Capacidades: [FEATURES](../FEATURES.md). Fuentes especializadas: [persistencia](DATABASE.md),
-[desarrollo](DEVELOPMENT.md), [seguridad](architecture/security.md) e [índice canónico](architecture/README.md).
+Capacidades: [FEATURES](../FEATURES.md). Fuentes especializadas: [persistencia](database/database.md),
+[desarrollo](DEVELOPMENT.md), [seguridad](security/security.md) e [índice canónico](architecture/README.md).
 
 ## Capas
 
@@ -18,7 +18,7 @@ Tenant agrupa empresas; Company opera el ERP. Branch identifica la sucursal conf
 
 ## Capas IAM vs ERP runtime
 
-IAM gestiona identidad y acceso; ERP ejecuta los procesos operativos. Contratos: [security.md](architecture/security.md).
+IAM gestiona identidad y acceso; ERP ejecuta los procesos operativos. Contratos: [security.md](security/security.md).
 
 ### Ownership matrix
 
@@ -26,35 +26,35 @@ Propiedad de datos: [Canonical Model Map](architecture/architecture.md#canonical
 
 ## Scopes
 
-Declaración de scope: [Canonical Model Map](architecture/architecture.md#canonical-model-map). Aislamiento: [security.md](architecture/security.md).
+Declaración de scope: [Canonical Model Map](architecture/architecture.md#canonical-model-map). Aislamiento: [security.md](security/security.md).
 
 ### Tenant (`tenant_id`)
 
-Contexto de tenant: [security.md](architecture/security.md).
+Contexto de tenant: [security.md](security/security.md).
 
 ### ERP operativo (`company_id`)
 
-Contexto de empresa: [security.md](architecture/security.md). PostgreSQL RLS no implementado: [DATABASE](DATABASE.md#rls).
+Contexto de empresa: [security.md](security/security.md). PostgreSQL RLS no implementado: [DATABASE](database/database.md#rls).
 
 ### IAM
 
-Identidad y permisos: [security.md](architecture/security.md).
+Identidad y permisos: [security.md](security/security.md).
 
 ## Multiempresa — aislamiento
 
-Fuente normativa de aislamiento tenant/company/branch: [security.md](architecture/security.md). Persistencia: [DATABASE](DATABASE.md).
+Fuente normativa de aislamiento tenant/company/branch: [security.md](security/security.md). Persistencia: [DATABASE](database/database.md).
 
 ### Cambio de contexto
 
-Sesión y contexto operativo: [security.md](architecture/security.md).
+Sesión y contexto operativo: [security.md](security/security.md).
 
 ### Background jobs
 
-Contexto y ejecución: [Backend — Background Processing](architecture/backend.md#background-processing) y [seguridad](architecture/security.md).
+Contexto y ejecución: [Backend — Background Processing](architecture/backend.md#background-processing) y [seguridad](security/security.md).
 
 ## Bounded contexts
 
-Catálogo de módulos y capacidades: [FEATURES](../FEATURES.md), con enlaces a las SSOT. Frontera ERP FIRST: [arquitectura](architecture/architecture.md#frontera-erp--platform-bloqueante--ver-adr-erp-002). Integración vigente: [security.md](architecture/security.md); estado oficial: [STATUS](../STATUS.md).
+Catálogo de módulos y capacidades: [FEATURES](../FEATURES.md), con enlaces a las SSOT. Frontera ERP FIRST: [arquitectura](architecture/architecture.md#frontera-erp--platform-bloqueante--ver-adr-erp-002). Integración vigente: [security.md](security/security.md); estado oficial: [STATUS](../STATUS.md).
 
 ## Pipeline MediatR
 
@@ -62,7 +62,7 @@ CQRS y pipeline: [backend.md](architecture/backend.md#cqrs-y-validación-applica
 
 ## Servicios core
 
-Contratos backend y de contexto: [backend.md](architecture/backend.md) y [security.md](architecture/security.md).
+Contratos backend y de contexto: [backend.md](architecture/backend.md) y [security.md](security/security.md).
 
 ## CQRS
 
@@ -70,16 +70,16 @@ Commands, queries y validación: [backend.md](architecture/backend.md#cqrs-y-val
 
 ## API (rutas reales)
 
-Inventario completo: OpenAPI de la API mediante Swagger en `/swagger` ([stack oficial](DEVELOPMENT.md#stack-oficial)), derivado de los [controllers](../backend/src/ERP.API/Controllers/). Versionado y excepciones: [arquitectura](architecture/architecture.md#api-versionada-apiv1). Integración: [security.md](architecture/security.md).
+Inventario completo: OpenAPI de la API mediante Swagger en `/swagger` ([stack oficial](DEVELOPMENT.md#stack-oficial)), derivado de los [controllers](../backend/src/ERP.API/Controllers/). Versionado y excepciones: [arquitectura](architecture/architecture.md#api-versionada-apiv1). Integración: [security.md](security/security.md).
 
 ## Frontend
 
-Arquitectura, shell y navegación: [frontend.md](architecture/frontend.md). Capacidades: [FEATURES](../FEATURES.md).
+Arquitectura, shell y navegación: [frontend.md](frontend/frontend.md). Capacidades: [FEATURES](../FEATURES.md).
 
 ### App Launcher
 
 Contrato de navegación y App Launcher:
-[Frontend — Menú principal (ZHAppLauncher)](architecture/frontend.md#menú-principal-zhapplauncher).
+[Frontend — Menú principal (ZHAppLauncher)](frontend/frontend.md#menú-principal-zhapplauncher).
 
 ---
 

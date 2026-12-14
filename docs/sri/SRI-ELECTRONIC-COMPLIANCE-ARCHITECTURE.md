@@ -221,7 +221,7 @@ Sales (01/04) y Retentions (07). Dentro de la transacción se inserta idempotent
 XML autorizado y RIDE se resuelven al enviar. La reconciliación recupera comunicaciones ausentes.
 ElectronicDocuments no implementa SMTP ni reintentos de entrega; Communications no genera XML
 ni modifica estados fiscales, firma o SOAP. Contrato:
-[Communications](../communications/COMMUNICATIONS-ARCHITECTURE.md).
+[Communications](../integration/communications.md).
 
 ## P. Extensiones sectoriales
 

@@ -2,9 +2,9 @@
 
 Fuente canónica de arquitectura y contratos React 19 + TypeScript + Vite.
 Consistencia visual, tipografía, apariencia base y procedimientos de auditoría:
-[DS_RULES.md](../design-system/DS_RULES.md). Nomenclatura: [naming.md](./naming.md).
-Controles: [enforcement.md](./enforcement.md#tests-pre-merge).
-Catálogo PR F-xx: [PR-RULES-CATALOG.md](./pr-rules-catalog.md).
+[DS_RULES.md](../design-system/DS_RULES.md). Nomenclatura: [naming.md](../architecture/naming.md).
+Controles: [enforcement.md](../architecture/enforcement.md#tests-pre-merge).
+Catálogo PR F-xx: [PR-RULES-CATALOG.md](../architecture/pr-rules-catalog.md).
 
 ---
 
@@ -130,7 +130,7 @@ La regla estructural se aplica en `src/modules/**/pages/**`, `src/templates/**` 
 Se preservan las props `style` permitidas en `Modal` / `ZHConfirmModal` y la indentación dinámica
 de `AccountTreeSelect`. Los valores dinámicos siguen la
 [regla general vigente](#uso-y-mantenimiento-de-los-estándares-existentes).
-Los controles y sus gates se consultan en [enforcement.md](./enforcement.md#tests-pre-merge).
+Los controles y sus gates se consultan en [enforcement.md](../architecture/enforcement.md#tests-pre-merge).
 
 ---
 
@@ -159,7 +159,7 @@ frontend/src/modules/{dominio}/
 - Antes de crear una facade, reutilizar/extender la del owner que ya cubre el concepto (p. ej. lecturas → `…LookupFacade`). Prohibido: facade duplicada, service proxy que solo renombra, `index.ts` que oculte el owner, mover al `shared` algo que tiene owner de dominio.
 - Utilidades genéricas sin dominio (p. ej. descarga de archivos `src/lib/download.ts`) viven en `src/lib/`, no en un módulo de dominio.
 - `modules/lib` y `modules/config` son shared (`architecture-rules.json` → `moduleBoundaries.sharedModules`); no dependen de módulos de dominio.
-- Naming: [naming.md § Frontend](./naming.md#frontend). Enforcement: `frontend-subscriber-naming` (`F-subscriber-internal-import`, `F-subscriber-facade-naming`); la dirección de dependencias prohibidas entre pares la valida `module-boundaries`.
+- Naming: [naming.md § Frontend](../architecture/naming.md#frontend). Enforcement: `frontend-subscriber-naming` (`F-subscriber-internal-import`, `F-subscriber-facade-naming`); la dirección de dependencias prohibidas entre pares la valida `module-boundaries`.
 - CSS: un módulo nunca importa la hoja de estilos de otro módulo (`F-subscriber-css-import`). Un patrón visual compartido pertenece al Design System (`src/styles/`, CSS del componente en `src/components/zh/`); uno propio del consumidor lleva clases del consumidor. Prohibido copiar el bloque CSS para "resolver" el import. Una clase usada sin importar su hoja (depende de que otro chunk ya la cargó) es deuda, no reutilización.
 - Fuera de alcance del guard: assets no-estilo (imágenes/fuentes) y rutas en `vi.mock()` (arnés de test). Un test de subscriber mockea la facade que su código consume.
 
@@ -167,7 +167,7 @@ frontend/src/modules/{dominio}/
 
 ## Permisos en UI (conveniencia — autorización real en backend)
 
-Navegación 100% server-driven (`GET /api/v1/me/menu`). Único gate de página por rol permitido: `isAdminRole()` de `access/permissionUi.ts`. **Prohibido** `role === 'Admin'` ad-hoc o nuevas comparaciones de string. Contrato completo: [SECURITY.md#security--access-contract-v1--locked](./security.md#security--access-contract-v1--locked).
+Navegación 100% server-driven (`GET /api/v1/me/menu`). Único gate de página por rol permitido: `isAdminRole()` de `access/permissionUi.ts`. **Prohibido** `role === 'Admin'` ad-hoc o nuevas comparaciones de string. Contrato completo: [SECURITY.md#security--access-contract-v1--locked](../security/security.md#security--access-contract-v1--locked).
 
 ```typescript
 import { isAdminRole } from '../../../access/permissionUi';
@@ -495,11 +495,11 @@ con equivalente oficial; excepciones por archivo en `config/design-system.json#n
 conteo exacto y motivo, solo pueden bajar) y `F-04-css-reach` (`npm run architecture:css-deps`; línea base vacía
 en `config/css-reachability.json`: una pantalla debe cargar por sí sola las hojas de sus clases). Las tablas
 editables de varias columnas se envuelven en `.table-scroll` para no desbordar el documento en móvil. Detalle de
-reglas: [`pr-rules-catalog.md#f-04`](./pr-rules-catalog.md#f-04--design-system-único-ui).
+reglas: [`pr-rules-catalog.md#f-04`](../architecture/pr-rules-catalog.md#f-04--design-system-único-ui).
 
 ### Alineación de datos numéricos (F-05 / NUM-001)
 
-Todo dato numérico (montos, cantidades, porcentajes, stock, impuestos, totales, secuenciales, valores calculados) se alinea a la **derecha** en inputs, tablas, cards, KPIs, labels, dashboards, reportes y cualquier componente reutilizable — nunca centrado ni a la izquierda, salvo excepción documentada y aprobada por arquitectura. Si un componente base no lo soporta, se corrige el componente, nunca una excepción local. Detalle completo, ejemplos y excepciones: [`pr-rules-catalog.md#f-05`](./pr-rules-catalog.md#f-05--alineación-de-datos-numéricos-num-001).
+Todo dato numérico (montos, cantidades, porcentajes, stock, impuestos, totales, secuenciales, valores calculados) se alinea a la **derecha** en inputs, tablas, cards, KPIs, labels, dashboards, reportes y cualquier componente reutilizable — nunca centrado ni a la izquierda, salvo excepción documentada y aprobada por arquitectura. Si un componente base no lo soporta, se corrige el componente, nunca una excepción local. Detalle completo, ejemplos y excepciones: [`pr-rules-catalog.md#f-05`](../architecture/pr-rules-catalog.md#f-05--alineación-de-datos-numéricos-num-001).
 
 ### Presentación numérica read-only con precisión semántica (ZH-DESIGN-SYSTEM-PRECISION-02)
 
@@ -690,7 +690,7 @@ El único punto de entrada global es `frontend/src/index.css`.
 Las migraciones exclusivamente visuales se limitan a CSS/clases, sin cambiar handlers, APIs
 ni hooks de negocio. No proponer shells, routers ni stores nuevos sin petición explícita.
 
-Prefijos por página: ver [NAMING.md](./naming.md#prefijos-css-por-página).
+Prefijos por página: ver [NAMING.md](../architecture/naming.md#prefijos-css-por-página).
 
 Clases frecuentes (no recrear): `.pg-page`, `.table`, `.badge`, `.zh-status`, `.zh-btn`, `.zh-form-tabs`, `.zh-input`, `.pg-kpi-icon--*`.
 
@@ -720,25 +720,25 @@ Clases frecuentes (no recrear): `.pg-page`, `.table`, `.badge`, `.zh-status`, `.
 
 ## Auth refresh (frontend)
 
-Solo `authRefreshManager` (Web Locks + BroadcastChannel). Detalle tokens: [SECURITY.md](./security.md).
+Solo `authRefreshManager` (Web Locks + BroadcastChannel). Detalle tokens: [SECURITY.md](../security/security.md).
 
 ---
 
 ## Validación formularios
 
-Zod + `zodResolver` + react-hook-form. Schema en `schemas/{modulo}/`. Ver [enforcement](./enforcement.md).
+Zod + `zodResolver` + react-hook-form. Schema en `schemas/{modulo}/`. Ver [enforcement](../architecture/enforcement.md).
 
 ---
 
 ## Manejo de errores API
 
-Ningún componente/página interpreta `error.response.data` directamente. Pipeline obligatorio: `normalizeApiError`/`apiError.ts` → `applyServerErrors<T>()` (errores de campo) → `formatApiRequestError()` (fallback general) → `ZHFormAlert`/`ZHToast`/`ZHPageNotice`/modal según contexto (nunca `catch` vacío en una mutación). Reglas E-F1..E-F7 y tabla de canal de presentación: [`error-handling.md`](./error-handling.md) (ADR-027).
+Ningún componente/página interpreta `error.response.data` directamente. Pipeline obligatorio: `normalizeApiError`/`apiError.ts` → `applyServerErrors<T>()` (errores de campo) → `formatApiRequestError()` (fallback general) → `ZHFormAlert`/`ZHToast`/`ZHPageNotice`/modal según contexto (nunca `catch` vacío en una mutación). Reglas E-F1..E-F7 y tabla de canal de presentación: [`error-handling.md`](../integration/error-handling.md) (ADR-027).
 
 ---
 
 ## CI frontend
 
-Checks según el cambio y distribución CI/E2E: [enforcement](enforcement.md#tests-pre-merge)
+Checks según el cambio y distribución CI/E2E: [enforcement](../architecture/enforcement.md#tests-pre-merge)
 y [Desarrollo](../DEVELOPMENT.md#e2e-playwright). El workflow frontend no ejecuta Playwright.
 
 

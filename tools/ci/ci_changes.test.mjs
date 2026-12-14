@@ -268,7 +268,7 @@ test('active CLI: push/PR selection matrix, gate outcomes and publication eligib
 
 test('valid admitted documentation never automatically publishes on any eligible event', () => {
   const docs = ['STATUS.md', 'README.md', 'FEATURES.md', 'CONTEXT.md', 'CONTRIBUTING.md',
-    'ARCHITECTURE_GATES.md', 'ERP_CORE_FREEZE.md', 'docs/architecture/security.md',
+    'ARCHITECTURE_GATES.md', 'ERP_CORE_FREEZE.md', 'docs/security/security.md',
     'docs/functional/accounting.md', 'docs/functional/README.md',
     'docs/decisions/ADR-example.md', 'docs/agent/note.md', 'docs/QA/check.md',
     'docs/evidence/check.md', 'docs/ci/BACKEND_TESTS.md'];
@@ -290,13 +290,13 @@ const CI_1301 = ['ERP_CORE_FREEZE.md', 'STATUS.md', 'docs/agent/WORK_QUEUE.md',
   'docs/decisions/ADR-ERP-002-platform-separation.md', 'docs/decisions/README.md',
   'docs/future-platform/README.md', 'docs/future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md',
   'docs/future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md'];
-const NEW_DOCS = ['docs/ARCHITECTURE.md', 'docs/DATABASE.md', 'docs/DEVELOPMENT.md',
-  'docs/FRONTEND_ARCHITECTURE_BASELINE.md', 'docs/FRONTEND_QA_CHECKLIST.md', 'docs/IDENTITY.md',
-  'docs/ROADMAP.md', 'docs/frontend-layout-conventions.md', 'docs/future-platform/CLEAN_TARGET_MODEL.md',
+const NEW_DOCS = ['docs/ARCHITECTURE.md', 'docs/database/database.md', 'docs/DEVELOPMENT.md',
+  'docs/frontend/architecture-baseline.md', 'docs/FRONTEND_QA_CHECKLIST.md', 'docs/security/identity.md',
+  'docs/ROADMAP.md', 'docs/frontend/layout-conventions.md', 'docs/future-platform/CLEAN_TARGET_MODEL.md',
   'docs/archive/AUDIT-LEGACY-SWEEP.md', 'docs/accounting/SALES_COLLECTION_ACCOUNT_ROUTING.md',
-  'docs/communications/COMMUNICATIONS-ARCHITECTURE.md', 'docs/deployment/README.md',
-  'docs/design-system/DS_RULES.md', 'docs/diagrams/README.md', 'docs/event-catalog/core-events.md',
-  'docs/frontend/DESIGN_SYSTEM_RULES.md', 'docs/masterdata/BP-MIGRATION-ROADMAP.md',
+  'docs/integration/communications.md', 'docs/deployment/README.md',
+  'docs/design-system/DS_RULES.md', 'docs/diagrams/README.md', 'docs/integration/event-catalog/core-events.md',
+  'docs/frontend/design-system-rules.md', 'docs/masterdata/BP-MIGRATION-ROADMAP.md',
   'docs/navigation/MENU_MAP.md', 'docs/observability/METRICS.md', 'docs/operations/GO_LIVE_CHECKLIST.md',
   'docs/security/auth/refresh-rotation.md', 'docs/sri/SRI-ELECTRONIC-COMPLIANCE-ARCHITECTURE.md',
   'docs/user-guide/USER_MANUAL_SOURCE.md', 'docs/ProgressDashboard/DASHBOARD_HEALTH.md',
@@ -419,4 +419,39 @@ test('real Git: documentation renames and deletions across admitted folders stay
   const moved = commit({ 'docs/archive/OLD.md': null, 'docs/new-folder/OLD.md': 'same content\n' });
   assert.equal(createPlan({ ...options, ...detectChanges({ cwd, eventName: 'push', sha: moved,
     event: { before: head } }) }).profile, 'full');
+});
+
+// DOC-03R.2: all destination families and the complete authorized rename set stay documentation.
+test('technical documentation relocation retains CI classification without publication', () => {
+  const moves = {
+      "docs/architecture/frontend.md": "docs/frontend/frontend.md",
+      "docs/architecture/form-validation.md": "docs/frontend/form-validation.md",
+      "docs/architecture/modal-standard.md": "docs/frontend/modal-standard.md",
+      "docs/architecture/visual-messages.md": "docs/frontend/visual-messages.md",
+      "docs/FRONTEND_ARCHITECTURE_BASELINE.md": "docs/frontend/architecture-baseline.md",
+      "docs/frontend-layout-conventions.md": "docs/frontend/layout-conventions.md",
+      "docs/frontend/DESIGN_SYSTEM_RULES.md": "docs/frontend/design-system-rules.md",
+      "docs/frontend/ELECTRONIC_ENVIRONMENT_BANNER.md": "docs/frontend/electronic-environment-banner.md",
+      "docs/architecture/security.md": "docs/security/security.md",
+      "docs/IDENTITY.md": "docs/security/identity.md",
+      "docs/architecture/audit-infrastructure.md": "docs/security/audit-infrastructure.md",
+      "docs/DATABASE.md": "docs/database/database.md",
+      "docs/architecture/contracts.md": "docs/integration/contracts.md",
+      "docs/architecture/events.md": "docs/integration/events.md",
+      "docs/architecture/error-handling.md": "docs/integration/error-handling.md",
+      "docs/communications/COMMUNICATIONS-ARCHITECTURE.md": "docs/integration/communications.md",
+      "docs/event-catalog/README.md": "docs/integration/event-catalog/README.md",
+      "docs/event-catalog/core-events.md": "docs/integration/event-catalog/core-events.md"
+  };
+  const destinations = [...Object.values(moves), 'docs/frontend/README.md',
+    'docs/database/README.md', 'docs/integration/README.md', 'docs/security/README.md'];
+  for (const file of destinations) assert.deepEqual(classifyFiles([file]), ['documentation'], file);
+  for (const event of eligible) {
+    for (const files of [destinations, [...Object.keys(moves), ...destinations]]) {
+      assert.deepEqual(docOnly(createPlan({ ...event, sha: sha, files })), DOC_RESULT);
+    }
+  }
+  for (const file of ['docs/database/unknown.json', 'docs/integration/unknown.json']) {
+    assert.deepEqual(classifyFiles([file]), ['full'], file);
+  }
 });

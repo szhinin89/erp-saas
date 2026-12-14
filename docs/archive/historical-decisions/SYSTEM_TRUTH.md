@@ -215,7 +215,7 @@ Detalle: [`AUTH_RULES.md`](AUTH_RULES.md), ADR-003.
 
 > Snapshot histórico de `architecture-v1.0`: este documento describía originalmente una capa SaaS (`Subscriber`, billing, commercial plans) eliminada por completo en FASE 1 — ERP Kernel Cleanup (2026-06-05). El estado vigente vive en [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) y [`docs/STATUS.md`](docs/STATUS.md).
 
-Detalle: ADR-004, [`docs/DATABASE.md`](docs/DATABASE.md).
+Detalle: ADR-004, [`docs/database/database.md`](../../database/database.md).
 
 ---
 

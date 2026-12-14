@@ -8,8 +8,8 @@
 > de autorización: [WORK_QUEUE.md](../../agent/WORK_QUEUE.md); su inclusión no autoriza ejecutarlas.
 > BP-CONSOLIDATION-01 está CLOSED y aceptado según STATUS; BP-CONSOLIDATION-01-DEBT
 > es deuda no bloqueante, sin autorización de implementación según WORK_QUEUE.
-> Contratos vigentes: [seguridad](../../architecture/security.md) y
-> [frontend](../../architecture/frontend.md). Clasificación documental: [índice MasterData](README.md).
+> Contratos vigentes: [seguridad](../../security/security.md) y
+> [frontend](../../frontend/frontend.md). Clasificación documental: [índice MasterData](README.md).
 
 ---
 

@@ -6,7 +6,7 @@ import { useElectronicInvoicingStatusStore } from "../../store/electronicInvoici
 
 /**
  * Indicador transversal del estado operativo de facturación electrónica — infraestructura
- * cerrada del ERP (ver `docs/frontend/ELECTRONIC_ENVIRONMENT_BANNER.md`). Sin props: se
+ * cerrada del ERP (ver `docs/frontend/electronic-environment-banner.md`). Sin props: se
  * autoabastece del store cacheado `useElectronicInvoicingStatusStore` (poblado una vez al
  * iniciar sesión, cambiar de empresa, o guardar la configuración SRI — nunca por pantalla).
  *

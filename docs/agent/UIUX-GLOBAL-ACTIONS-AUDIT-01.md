@@ -9,7 +9,7 @@ UIUX-GLOBAL-ACTIONS-CLIENTS-01 (§ 11), que además resuelve AA-D2 y AA-D3; publ
 (CI #1106) y **superado por BP-CONSOLIDATION-01** según decisión del propietario del 2026-11-26, sin
 aceptación visual de la interfaz original; los demás hallazgos siguen pendientes.
 
-Referencia normativa: [Frontend § Proveedores](../architecture/frontend.md) (fila «Ver» +
+Referencia normativa: [Frontend § Proveedores](../frontend/frontend.md) (fila «Ver» +
 «Más acciones», `portal` opcional), [UIUX-GLOBAL-STANDARD-01](UIUX-GLOBAL-STANDARD-01.md) y
 el Bloque 5 de [UIUX-GLOBAL-ARCHITECTURE-02](UIUX-GLOBAL-ARCHITECTURE-02.md) («`portal` por
 defecto en `ZHLineAction kind="menu"` — validar Compras»), que esta auditoría reevalúa.
@@ -188,7 +188,7 @@ Consumidores reales de `kind="menu"`: **dos** — Proveedores (`portal`) y Compr
 
 Cada bloque: `npx tsc -b`, ESLint focal, `architecture:check`,
 `check-architecture-guardrails.ps1 -SkipFrontendChunk`, `git diff --check`, capturas y gate del
-propietario. Actualizar la SSOT [Frontend](../architecture/frontend.md) en la misma entrega.
+propietario. Actualizar la SSOT [Frontend](../frontend/frontend.md) en la misma entrega.
 
 ---
 
@@ -302,7 +302,7 @@ Implementa el diseño aprobado por el propietario, que difiere de la propuesta d
 **Editar** (con `update`) permanecen visibles; «Más acciones» agrupa Empresa, Clasificación,
 Agregar como proveedor y Activar/Desactivar. Sin `ZHRowActions` (Bloque 1 diferido), sin cambiar
 el valor por defecto de `portal` ni Proveedores/Compras. Contrato vigente en la SSOT
-[Frontend § Listado de Clientes](../architecture/frontend.md#listado-de-clientes).
+[Frontend § Listado de Clientes](../frontend/frontend.md#listado-de-clientes).
 
 | Acción | Condición (idéntica a la previa) | Callback / confirmación |
 |---|---|---|

@@ -11,7 +11,7 @@ este índice no mantiene contratos funcionales ni estados paralelos.
 | [LEGACY-DEPENDENCY-AUDIT.md](legacy-dependency-audit.md) | Auditoría histórica de dependencias legacy del 23 de mayo de 2026; no describe el esquema vigente |
 
 Estado oficial, cierres y aceptaciones: [STATUS.md](../../../STATUS.md).
-Contratos vigentes: [seguridad](../../architecture/security.md) y
-[frontend](../../architecture/frontend.md).
+Contratos vigentes: [seguridad](../../security/security.md) y
+[frontend](../../frontend/frontend.md).
 Actuaciones abiertas y autorización de su alcance: [WORK_QUEUE.md](../../agent/WORK_QUEUE.md).
 Figurar en esa cola o en estos documentos históricos no autoriza una implementación.

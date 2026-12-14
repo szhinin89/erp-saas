@@ -45,7 +45,7 @@ Estructura **real** (prevalece sobre diagramas desactualizados):
 | Frontend | `frontend/` — Vite + React |
 | i18n | `frontend/src/i18n/locales/` (`es`, `en`) |
 | Reglas de implementación | `docs/architecture/*` (canónico) |
-| Docs humanas | `CONTEXT.md`, `docs/ARCHITECTURE.md`, `STATUS.md`, `docs/DEVELOPMENT.md`, `docs/DATABASE.md` |
+| Docs humanas | `CONTEXT.md`, `docs/ARCHITECTURE.md`, `STATUS.md`, `docs/DEVELOPMENT.md`, `docs/database/database.md` |
 
 ---
 
@@ -65,7 +65,7 @@ Estructura **real** (prevalece sobre diagramas desactualizados):
 ### Frontera ERP ↔ Platform (BLOQUEANTE — ver [ADR-ERP-002](../decisions/ADR-ERP-002-platform-separation.md))
 
 - **ERP NEVER DEPENDS ON PLATFORM**: ningún proyecto `ERP.*` referencia, importa ni compila contra código `Platform.*` / `ZH.Platform.*`. Prohibido en `ProjectReference`, `using`, DbContext, repositorios o entidades.
-- **PLATFORM MAY CONSUME ERP APIs ONLY**: una futura Platform solo puede integrarse contra `/api/integration/v1/*` (solo HTTPS, token técnico `IntegrationBearer` con política `IntegrationApi` más un scope por operación y ámbito tenant/empresa; [Seguridad § Identidad técnica de integración](security.md#identidad-técnica-de-integración-zh-platform-f2--implementado-pendiente-de-auditoría-y-ci), ZH-PLATFORM-F2). Prohibido el acceso directo a `ErpDbContext`, repositorios ERP, entidades de dominio ERP o query filters ERP. Cualquier necesidad nueva se resuelve extendiendo `/api/integration/v{n}/*`, no abriendo accesos internos.
+- **PLATFORM MAY CONSUME ERP APIs ONLY**: una futura Platform solo puede integrarse contra `/api/integration/v1/*` (solo HTTPS, token técnico `IntegrationBearer` con política `IntegrationApi` más un scope por operación y ámbito tenant/empresa; [Seguridad § Identidad técnica de integración](../security/security.md#identidad-técnica-de-integración-zh-platform-f2--implementado-pendiente-de-auditoría-y-ci), ZH-PLATFORM-F2). Prohibido el acceso directo a `ErpDbContext`, repositorios ERP, entidades de dominio ERP o query filters ERP. Cualquier necesidad nueva se resuelve extendiendo `/api/integration/v{n}/*`, no abriendo accesos internos.
 - **Integración ZH Platform V1 (aprobada, no implementada):** D01–D20, F0-D01–F0-D09 y ERP FIRST en el [registro](../future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md) y el [contrato F0](../future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md); conciliación en los addenda de [ADR-ERP-001](../decisions/ADR-ERP-001-core-independence.md) y [ADR-ERP-002](../decisions/ADR-ERP-002-platform-separation.md). Hasta implementar y cerrar cada fase autorizada, rige la frontera anterior y el ERP opera sin restricciones comerciales.
 
 ---
@@ -234,7 +234,7 @@ Reglas:
   `IntegrationCatalogTests`; no es un motor de planes.
 - Las relaciones operación ↔ capacidad y permiso ↔ capacidad del contrato son descriptivas. ZH-PLATFORM-F3
   deriva de ellas, una sola vez, la política comercial canónica (`CommercialOperationPolicy`): solo en
-  ManagedSaaS y con las reglas de [Seguridad § Cumplimiento comercial](security.md#cumplimiento-comercial-por-tenant-zh-platform-f3).
+  ManagedSaaS y con las reglas de [Seguridad § Cumplimiento comercial](../security/security.md#cumplimiento-comercial-por-tenant-zh-platform-f3).
 - Metadata F3 en `[Capability]` (solo capacidades comerciales, `Controlador` o `Controlador.Accion`):
   `SessionHandlersCsv` (acciones sin `perm:` que pertenecen a la capacidad; varias capacidades pueden
   compartirla), `HistoryHandlersCsv`, `ContinuityHandlersCsv` y `CorrectionHandlersCsv` (excepciones con acceso
@@ -253,7 +253,7 @@ Reglas:
 - Integridad: `CapabilityCatalogValidator` (función pura, solo en pruebas) — convención de clave,
   módulo existente, unicidad, cobertura de pantallas, coherencia tipo/`RequiresExternalEntitlement`,
   dependencias existentes y acíclicas, permisos de operación existentes, evidencias obligatorias.
-- Exposición: `GET /api/integration/v1/catalog` ([contrato](contracts.md#catálogo-funcional--get-apiintegrationv1catalog-zh-platform-f1)),
+- Exposición: `GET /api/integration/v1/catalog` ([contrato](../integration/contracts.md#catálogo-funcional--get-apiintegrationv1catalog-zh-platform-f1)),
   con las operaciones reales leídas de los metadatos de enrutamiento (`ActionDescriptorIntegrationOperationSource`).
 - Tests: `ERP.Domain.Tests/Kernel/KernelCapabilityCatalogTests.cs`,
   `ERP.Application.Tests/Integration/IntegrationCatalogTests.cs`,
@@ -377,12 +377,12 @@ bajo [CLAUDE.md](../../CLAUDE.md). La tabla es un mapa de lectura técnica por c
 | 2 | Capas, tenant, DTOs, soft delete | [BACKEND-RULES.md](./backend.md) |
 | 3 | Vertical por módulo | [Patrón Accounting](#patrón-de-referencia-módulo-accounting) |
 | 4 | Validación extremo a extremo | [ENFORCEMENT.md](./enforcement.md) |
-| 5 | Tokens y ZH Form | [FRONTEND-RULES.md](./frontend.md) |
-| 6 | Tabs Datos vs listado | [FRONTEND-RULES.md#formularios-de-entidad-zh-form-tabs](./frontend.md) |
-| 7 | Copy UX, PageShell | [FRONTEND-RULES.md#copy-ux](./frontend.md) |
-| 8 | Menú sin duplicar `to` | [FRONTEND-RULES.md#menú-estático](./frontend.md) |
-| 9 | IDs sensibles fuera de la URL | [security.md](./security.md) |
-| 10 | Claves i18n nuevas | [FRONTEND-RULES.md#i18n](./frontend.md) |
+| 5 | Tokens y ZH Form | [FRONTEND-RULES.md](../frontend/frontend.md) |
+| 6 | Tabs Datos vs listado | [FRONTEND-RULES.md#formularios-de-entidad-zh-form-tabs](../frontend/frontend.md) |
+| 7 | Copy UX, PageShell | [FRONTEND-RULES.md#copy-ux](../frontend/frontend.md) |
+| 8 | Menú sin duplicar `to` | [FRONTEND-RULES.md#menú-estático](../frontend/frontend.md) |
+| 9 | IDs sensibles fuera de la URL | [security.md](../security/security.md) |
+| 10 | Claves i18n nuevas | [FRONTEND-RULES.md#i18n](../frontend/frontend.md) |
 
 **Regla práctica:** en frontend, no bajar a Copy UX sin alinear ZH Form + orden de tabs. En backend, no exponer endpoints sin Validator + reglas dominio/EF.
 
@@ -423,7 +423,7 @@ propio, DTOs de eventos exportables (`ProductCreatedIntegrationEvent`,
 `/api/integration/v1/*`). Es la base para una futura Platform externa — no
 agregar lógica de negocio ni referencias cruzadas.
 
-Reglas detalladas: [EVENT-DRIVEN-RULES.md](./events.md)
+Reglas detalladas: [EVENT-DRIVEN-RULES.md](../integration/events.md)
 Arquitectura IA futura: [AI-FOUNDATION.md](./ai-foundation.md)
 
 ---
@@ -457,7 +457,7 @@ documentos de `docs/sri/` son auditorías fechadas y las decisiones de origen es
 
 - Un catálogo = una tabla y una entidad tipadas. Canal único de datos: `HasData` materializado por la baseline EF
   única de ERP ZH V1 (`20261101012214_InitialProductionBaseline`, GREENFIELD: incluye todas las correcciones SRI;
-  [migración vigente](../DATABASE.md#migraciones)), salvo la geografía INEC, que llega por el único
+  [migración vigente](../database/database.md#migraciones)), salvo la geografía INEC, que llega por el único
   script `Seeding/InstallData` (ver § Geografía INEC). Tras la
   primera instalación publicada, cada cambio es una migración incremental. Sin CRUD, UI de edición ni escrituras
   desde Application/API.

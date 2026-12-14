@@ -2,7 +2,7 @@
 /**
  * CI guard `frontend-http-access` — el HTTP del frontend vive solo en la capa `api/` del owner.
  *
- * Regla (docs/architecture/frontend.md § Estructura de módulo, ZH-FRONTEND-HTTP-CLIENT-SSOT-01):
+ * Regla (docs/frontend/frontend.md § Estructura de módulo, ZH-FRONTEND-HTTP-CLIENT-SSOT-01):
  *  - F-http-outside-api: un archivo de `frontend/src` que no está en una carpeta `api/` ni en la
  *    infraestructura HTTP oficial (`src/lib/`, `src/modules/lib/`) no puede hacer HTTP:
  *      · importar los primitivos `apiGet/apiPost/apiPut/apiPatch/apiDelete` (`lib/apiEnvelope`);

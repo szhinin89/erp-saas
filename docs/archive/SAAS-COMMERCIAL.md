@@ -6,7 +6,7 @@ Capa **Subscriber** (`subscriber_id`). Nunca usar `company_id` aquí.
 
 Distinto de facturación ERP (`sales_invoice`, `billing_settings` SRI/tirilla).
 
-Relacionado: [ARCHITECTURE.md](../ARCHITECTURE.md), [IDENTITY.md](../IDENTITY.md), [ROADMAP.md](../ROADMAP.md).
+Relacionado: [ARCHITECTURE.md](../ARCHITECTURE.md), [IDENTITY.md](../security/identity.md), [ROADMAP.md](../ROADMAP.md).
 
 ---
 

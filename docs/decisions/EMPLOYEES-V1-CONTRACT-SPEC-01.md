@@ -276,7 +276,7 @@ altera las fichas que ya lo usan; no se puede asignar un valor inactivo a una fi
 Eventos de dominio levantados desde el agregado y procesados por `*AuditHandler` hacia `EmployeeAudit` y `EmployeeCatalogAudit`.
 Se auditan: alta, cambio de cargo o profesión, cambio de especialidades, baja (con motivo), reincorporación, creación y cierre de
 asignaciones, vinculación, desvinculación y cambios de catálogo. No se modifica la infraestructura de auditoría; el actor se
-obtiene de `AuditActor` ([audit-infrastructure](../architecture/audit-infrastructure.md)).
+obtiene de `AuditActor` ([audit-infrastructure](../security/audit-infrastructure.md)).
 
 ## 18. Frontend, navegación y responsive
 
@@ -293,7 +293,7 @@ el resto:
 - Reutilizar `ErpPageTemplate`, `ZHTabBar`, `ZHDataTable`, formularios RHF + Zod, componentes ZH, mensajes y guard de cambios sin
   guardar; sin estilos en línea; sin formularios de identificación duplicados. Declarar la auditoría de reutilización de UI antes
   de implementar.
-- Responsive según [frontend](../architecture/frontend.md) (verificar en EMP-E7). i18n bajo `app.nav.item.employees.*`; icono en
+- Responsive según [frontend](../frontend/frontend.md) (verificar en EMP-E7). i18n bajo `app.nav.item.employees.*`; icono en
   `MODULE_ICON_BY_ID`.
 - NO VERIFICADO: si el wizard de BP admite el rol Employee; si no, la extensión mínima requiere autorización propia.
 - `MENU_MAP.md` solo se actualiza cuando el módulo exista en código.

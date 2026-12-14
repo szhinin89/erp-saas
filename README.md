@@ -61,7 +61,7 @@ Config: user-secrets de ERP.API (`erp_zh_dev`) — ver [`docs/DEVELOPMENT.md`](d
 
 ## Auth
 
-Access token en memoria · refresh en cookie httpOnly · rotación por familia · multi-tab (Web Locks + BroadcastChannel). Ver [`docs/architecture/security.md`](docs/architecture/security.md) · [`docs/IDENTITY.md`](docs/IDENTITY.md).
+Access token en memoria · refresh en cookie httpOnly · rotación por familia · multi-tab (Web Locks + BroadcastChannel). Ver [`docs/security/security.md`](docs/security/security.md) · [`docs/security/identity.md`](docs/security/identity.md).
 
 ## CI/CD
 
@@ -87,7 +87,7 @@ Tag Git: **`architecture-v1.0`** — estructura y gobernanza congeladas. Evoluci
 |----------|--------|
 | Puerto 5435 ocupado | `docker compose down` o cambiar puerto en compose |
 | Migraciones EF | `dotnet ef migrations list --project ERP.Infrastructure --startup-project ERP.API` (en `backend/src`) |
-| Refresh 401 tras F5 | Verificar cookie `Path=/api`; ver [`docs/IDENTITY.md`](docs/IDENTITY.md) |
+| Refresh 401 tras F5 | Verificar cookie `Path=/api`; ver [`docs/security/identity.md`](docs/security/identity.md) |
 | CI stack audit falla | Revisar `scripts/stack-allowlist.json` |
 
 Detalle: [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).

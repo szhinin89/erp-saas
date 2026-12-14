@@ -84,7 +84,7 @@ Registrados sin autorización de implementación; no constituyen trabajo abierto
 
 - **Aprobación documental:** elegir `SingleStep`/`MultiStep` en Políticas de documentos bloquea la
   confirmación de Gastos, porque no existe flujo de aprobación
-  ([security.md](docs/architecture/security.md#permisos-vs-política-de-flujo-documental-document-flow-policy-01));
+  ([security.md](docs/security/security.md#permisos-vs-política-de-flujo-documental-document-flow-policy-01));
   la aprobación es intención futura en [ROADMAP](docs/ROADMAP.md#etapa-1--completar-erp-core).
 - **Comprobantes sin respuesta concluyente (Caso #32, límites V1 aceptados el 2026-11-04):** se consultan
   durante las 24 h del SRI y nunca se reenvían; un comprobante que no consta recibido permanece en «Requiere
@@ -97,7 +97,7 @@ Registrados sin autorización de implementación; no constituyen trabajo abierto
 - **Logs de autenticación anteriores a AUTH sensitive logging:** pueden contener `successorHash` de la
   rotación de refresh token. No se acredita exposición; su revisión depende de la operación de cada entorno.
 - **Aislamiento entre empresas tras SEC-03/SEC-04**
-  ([contrato](docs/architecture/security.md#aislamiento-entre-empresas-del-mismo-tenant)):
+  ([contrato](docs/security/security.md#aislamiento-entre-empresas-del-mismo-tenant)):
   `CreateCompanyUserPreferences` es consumidor interno sin marcador de empresa; `INV_E2` no cubre todos los
   módulos ni detecta un marcador TENANT puesto por error, y no impide que un request nuevo omita marcador y
   guard; `IRuntimePermissionAuthorizer.IsAuthorizedAsync` conserva el parámetro `role` sin efecto.
@@ -121,7 +121,7 @@ Registrados sin autorización de implementación; no constituyen trabajo abierto
 - **Estado:** First Run cerrado; baseline única `20261101012214_InitialProductionBaseline` (GREENFIELD);
   Background Processing implementado y aceptado en aislamiento; despliegue real pendiente.
 - **Fuente:** [First Run](docs/architecture/first-run.md), [GLOBAL](docs/architecture/architecture.md#global-immutable-schema-global),
-  [DATABASE](docs/DATABASE.md), [ADR-043](docs/decisions/ADR-043-background-processing-ssot.md),
+  [DATABASE](docs/database/database.md), [ADR-043](docs/decisions/ADR-043-background-processing-ssot.md),
   [runbook](docs/deployment/README.md).
 - **Aceptación:** instalación única validada manualmente por el propietario en `erp_zh_dev` (INEC 2026
   25/224/1048 y SRI cargados); oráculo PostgreSQL de 212 tablas equivalentes; Infrastructure focal 256/256.
@@ -137,7 +137,7 @@ Registrados sin autorización de implementación; no constituyen trabajo abierto
 
 **Gobierno de errores (GOV-002, CLOSED 2026-10-27):** cierre documental del contrato central; dos deudas no
 bloqueantes (códigos de módulo sin catalogar y formateador frontend alternativo) en
-[error-handling.md](docs/architecture/error-handling.md#deudas-conocidas-y-límite-del-cierre). No certifica
+[error-handling.md](docs/integration/error-handling.md#deudas-conocidas-y-límite-del-cierre). No certifica
 cumplimiento exhaustivo de todos los módulos.
 
 <a id="identidad-seguridad-y-sesión"></a>
@@ -147,7 +147,7 @@ cumplimiento exhaustivo de todos los módulos.
 - **Estado:** CLOSED: login/JWT/refresh, SEC-03 a SEC-06, SEC-A01 (implementación), SEC-SUSP-01/02b,
   IAM-V1-F1 y F3, AUTH-INTERCEPTOR-FIX-01, SECURITY-PRECISION-POLICY-01 (gate de protección). IAM-V1-F2
   implementado (CI #1144 SUCCESS), pendiente solo de la aceptación del propietario.
-- **Fuente:** [Seguridad](docs/architecture/security.md); administración real por `perm:`.
+- **Fuente:** [Seguridad](docs/security/security.md); administración real por `perm:`.
 - **Aceptación:** capacidades Security-01/02 y Session-01/02/03 aprobadas
   ([evidencia](#evidencia-de-aceptación-v1)); SEC-06 en `bbaa708cd`, CI #1011; SEC-A01 con CI #1071 y #1072;
   IAM-V1-F3 con CI #1146 y aceptación del 2026-11-11; SEC-SUSP con CI #1183/#1184.
@@ -169,7 +169,7 @@ cumplimiento exhaustivo de todos los módulos.
   administración empresarial única (COMPANY-ADMIN-CONSOLIDATION-01); sucursales y bodegas; navegación por
   permisos e idioma es/en; Design System consolidado (UIUX-DS-CONSOLIDATION-V1); ajustes de cabecera,
   navegación y condiciones de pago publicados con CI #1299.
-- **Fuente:** [Frontend](docs/architecture/frontend.md), [Arquitectura](docs/architecture/architecture.md),
+- **Fuente:** [Frontend](docs/frontend/frontend.md), [Arquitectura](docs/architecture/architecture.md),
   [preparación de empresa](docs/architecture/company-readiness.md), [precisión](docs/architecture/data-standards.md).
 - **Aceptación:** Companies-01, Configuration-01 y Navigation-01/02/03 aprobadas
   ([evidencia](#evidencia-de-aceptación-v1)).
@@ -188,7 +188,7 @@ cumplimiento exhaustivo de todos los módulos.
 - **Estado:** BP-CONSOLIDATION-01 CLOSED (2026-11-15) y aceptado (2026-11-26); BP-NAV-GUARD-01 CLOSED con
   limitaciones aceptadas (`9761470e8`, CI #1202). Empleados V1 **CLOSED** (EMP-E1 a EMP-E7, CI #1244 SUCCESS,
   2026-11-26).
-- **Fuente:** [Seguridad / Business Partners](docs/architecture/security.md), [Empleados](docs/functional/employees.md),
+- **Fuente:** [Seguridad / Business Partners](docs/security/security.md), [Empleados](docs/functional/employees.md),
   [ADR-050](docs/decisions/ADR-050-employees-v1-architecture.md).
 - **Aceptación:** Employees-01 a 05 aprobadas ([evidencia](#evidencia-de-aceptación-v1)); aceptación visual y
   funcional del propietario de Empleados (2026-11-25).
@@ -405,12 +405,12 @@ ERP FIRST y Standalone independiente se mantienen; Platform no añade requisitos
 | Fase | Estado | Fuente | Pendiente |
 |---|---|---|---|
 | F0 | CLOSED / APROBADO (2026-12-11); registro D01–D20 y contrato F0-D01–F0-D09 incorporados sin alterar su texto | [contrato F0](docs/future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md) | — |
-| F1 | PUBLICADO (`11d00fe74`, `b5e1de94d`, `a06fe2e01`); catálogo funcional | [Contratos](docs/architecture/contracts.md#catálogo-funcional--get-apiintegrationv1catalog-zh-platform-f1) | Limitación RBAC: nombres Contador/Facturador no expuestos, sin autorización de cambio |
-| F2 | AUDITADO Y PUBLICADO (`3ea9c7945`); falla de matriz de CI #1308 corregida en F3 | [Seguridad](docs/architecture/security.md#identidad-técnica-de-integración-zh-platform-f2--implementado-pendiente-de-auditoría-y-ci) | Revocación por variables exige reiniciar instancias; límite por identidad distribuido solo con Redis |
+| F1 | PUBLICADO (`11d00fe74`, `b5e1de94d`, `a06fe2e01`); catálogo funcional | [Contratos](docs/integration/contracts.md#catálogo-funcional--get-apiintegrationv1catalog-zh-platform-f1) | Limitación RBAC: nombres Contador/Facturador no expuestos, sin autorización de cambio |
+| F2 | AUDITADO Y PUBLICADO (`3ea9c7945`); falla de matriz de CI #1308 corregida en F3 | [Seguridad](docs/security/security.md#identidad-técnica-de-integración-zh-platform-f2--implementado-pendiente-de-auditoría-y-ci) | Revocación por variables exige reiniciar instancias; límite por identidad distribuido solo con Redis |
 | F3 | PUBLICADO / CERRADO TÉCNICAMENTE (`b80963745`, `37aabf580`, `6d097f57b`; CI #1311) | [ADR-055](docs/decisions/ADR-055-commercial-entitlements-local-enforcement.md) | Revocación entre instancias depende de Redis; `AppLayout.test.tsx` falla desde `3e19e593b` (ajeno a F3) |
 | F4 (A y B) | PUBLICADO (`ac1394616`, CI #1312 SUCCESS) | [ADR-056](docs/decisions/ADR-056-commercial-quantitative-limits.md), [ADR-057](docs/decisions/ADR-057-automated-tenant-provisioning.md) | Auditoría independiente y aceptación no acreditadas; códigos comerciales no declarados en OpenAPI |
-| F5-A, F5-B1, F5-B2 | IMPLEMENTADAS, versionadas en `18383da5e`; verificación local del agente acreditada | [ADR-058](docs/decisions/ADR-058-financial-integration-security-boundary.md), [Seguridad](docs/architecture/security.md#frontera-financiera-zh-platform-f5-a) | Auditoría, aceptación y CI; cierre de la caja dedicada; comprobación normativa del momento de emisión en servicios recurrentes |
-| F5-C | IMPLEMENTADA, versionada en `18383da5e`; pruebas creadas sin ejecución acreditada (API 12, Application 5) | [Seguridad](docs/architecture/security.md#cobros-integrados-zh-platform-f5-c) | Verificación, auditoría y CI; reversas, anticipos, retenciones, conciliación bancaria y cuentas autorizadas fuera del contrato |
+| F5-A, F5-B1, F5-B2 | IMPLEMENTADAS, versionadas en `18383da5e`; verificación local del agente acreditada | [ADR-058](docs/decisions/ADR-058-financial-integration-security-boundary.md), [Seguridad](docs/security/security.md#frontera-financiera-zh-platform-f5-a) | Auditoría, aceptación y CI; cierre de la caja dedicada; comprobación normativa del momento de emisión en servicios recurrentes |
+| F5-C | IMPLEMENTADA, versionada en `18383da5e`; pruebas creadas sin ejecución acreditada (API 12, Application 5) | [Seguridad](docs/security/security.md#cobros-integrados-zh-platform-f5-c) | Verificación, auditoría y CI; reversas, anticipos, retenciones, conciliación bancaria y cuentas autorizadas fuera del contrato |
 | F6 | Pendiente, sin autorización | — | Validación integral |
 
 Bases ya migradas no reciben `identity_users.kind`, las columnas `max_*` ni las tablas de F3 (misma baseline);
@@ -537,7 +537,7 @@ Admisión previa al handler en `login` y `global-login` con reservas atómicas p
 SUCCESS; identity guardrails PASS. Cierre de la implementación aprobado expresamente por el propietario.
 Despliegue: PRODUCCIÓN NO-GO solo hasta completar las comprobaciones de configuración del servidor productivo
 listadas en [Identidad](#identidad-seguridad-y-sesión).
-[Contrato](docs/architecture/security.md#límites-de-intentos-de-login-sec-a01--implementación-v1-closed--verificaciones-de-despliegue-pendientes).
+[Contrato](docs/security/security.md#límites-de-intentos-de-login-sec-a01--implementación-v1-closed--verificaciones-de-despliegue-pendientes).
 
 ## DOC-CLEANUP-COMPRAS-01 — Compras V1 aprobado y CLOSED (2026-11-03)
 

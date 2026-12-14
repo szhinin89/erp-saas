@@ -30,8 +30,8 @@ La aprobación de una decisión no autoriza por sí sola su implementación.
 
 | Fuente | Responsabilidad |
 |---|---|
-| [Contratos API](../architecture/contracts.md) | Registro vigente de contratos de integración ERP–Platform |
-| [Seguridad](../architecture/security.md) | Modalidades de operación, identidad técnica, controles comerciales, aprovisionamiento e integración financiera implementados |
+| [Contratos API](../integration/contracts.md) | Registro vigente de contratos de integración ERP–Platform |
+| [Seguridad](../security/security.md) | Modalidades de operación, identidad técnica, controles comerciales, aprovisionamiento e integración financiera implementados |
 | [Arquitectura](../architecture/architecture.md) | Frontera ERP–Platform y arquitectura vigente del ERP |
 
 ## Decisiones arquitectónicas y fundamento

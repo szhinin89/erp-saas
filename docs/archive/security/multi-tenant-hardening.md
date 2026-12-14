@@ -3,7 +3,7 @@
 > Registro de endurecimiento con las fechas y hallazgos originales conservados.
 > Sus descripciones y pendientes no representan contratos vigentes ni autorizan
 > implementar o reabrir hallazgos históricos.
-> Seguridad vigente: [security.md](../../architecture/security.md).
+> Seguridad vigente: [security.md](../../security/security.md).
 > Estado oficial y aceptaciones: [STATUS.md](../../../STATUS.md).
 > Actuaciones y autorización de alcance: [WORK_QUEUE.md](../../agent/WORK_QUEUE.md);
 > figurar en esa cola no autoriza su ejecución.

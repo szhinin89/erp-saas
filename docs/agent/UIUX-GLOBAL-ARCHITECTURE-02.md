@@ -8,7 +8,7 @@ componente oficial (la prop se conserva temporalmente, sin efecto) (reemplaza «
 contrato vigente en Frontend). Bloques 2–5 sin implementar ni autorizar.
 
 Documento de planificación, no normativa ni segunda SSOT. El comportamiento vigente sigue en
-[Frontend](../architecture/frontend.md); estado de entrega exclusivamente en
+[Frontend](../frontend/frontend.md); estado de entrega exclusivamente en
 [STATUS](../../STATUS.md). Continúa [UIUX-GLOBAL-STANDARD-01](UIUX-GLOBAL-STANDARD-01.md),
 que conserva su evidencia; su fila «C — defaults globales: no recomendados» queda reemplazada
 por las decisiones del propietario registradas aquí.
@@ -201,7 +201,7 @@ visual del propietario; staging y commit los hace el propietario.
 
 ## Reglas documentales aplicables
 
-- La SSOT ([Frontend](../architecture/frontend.md)) describe solo lo implementado y probado. Hasta
+- La SSOT ([Frontend](../frontend/frontend.md)) describe solo lo implementado y probado. Hasta
   cerrar cada bloque conserva los contratos opt-in vigentes («Pestañas responsive opcionales», «Resumen de Proveedores», «Encabezado y pestañas de Clientes»).
 - Al implementar cada bloque, en la misma entrega: reescribir el contrato afectado como default
   con su lista de excepciones; actualizar las secciones de Proveedores y Clientes que mencionan

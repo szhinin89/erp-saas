@@ -26,7 +26,7 @@ orientan a la pantalla propietaria; no conceden autorización para editarla.
   desde Admin Core, no desde la administración empresarial.
 - **Resultado esperado:** cada tarea se deriva al responsable con el alcance adecuado y los
   usuarios operativos trabajan con sus cuentas, sin usar al administrador inicial a diario.
-- **Fuente vigente:** [Seguridad](../architecture/security.md), [Identidad](../IDENTITY.md),
+- **Fuente vigente:** [Seguridad](../security/security.md), [Identidad](../security/identity.md),
   [First Run](../architecture/first-run.md) y [seguridad de puesta en marcha](./GO_LIVE_CHECKLIST.md#2-seguridad).
 
 ## 2. Configuración inicial de empresa
@@ -55,7 +55,7 @@ orientan a la pantalla propietaria; no conceden autorización para editarla.
   requisitos de caja, bodega y emisión visibles en Preparación.
 - **Fuente vigente:** [Mapa de menú](../navigation/MENU_MAP.md),
   [ámbito de Readiness](../architecture/company-readiness.md#ámbito-empresa-y-sucursal-activa),
-  [Seguridad](../architecture/security.md) e [Inventario](../functional/inventory.md).
+  [Seguridad](../security/security.md) e [Inventario](../functional/inventory.md).
 
 ## 4. Usuarios, perfiles, permisos y contexto operativo
 
@@ -69,7 +69,7 @@ orientan a la pantalla propietaria; no conceden autorización para editarla.
   su administración cuando se disponga del permiso correspondiente.
 - **Resultado esperado:** acceso coherente con la membresía y el perfil; las preferencias de
   ingreso no se interpretan como autorización a otra sucursal.
-- **Fuente vigente:** [Seguridad](../architecture/security.md), [Identidad y contexto operativo](../IDENTITY.md)
+- **Fuente vigente:** [Seguridad](../security/security.md), [Identidad y contexto operativo](../security/identity.md)
   y [navegación](../navigation/MENU_MAP.md).
 
 ## 5. Configuración fiscal, certificados y secuencias documentales
@@ -100,7 +100,7 @@ orientan a la pantalla propietaria; no conceden autorización para editarla.
 - **Resultado esperado:** configuración aplicable a las operaciones y su fecha de negocio;
   permisos, políticas documentales y estado contable se revisan en sus fuentes respectivas.
 - **Fuente vigente:** [Accounting](../functional/accounting.md),
-  [Permisos y política documental](../architecture/security.md#permisos-vs-política-de-flujo-documental-document-flow-policy-01)
+  [Permisos y política documental](../security/security.md#permisos-vs-política-de-flujo-documental-document-flow-policy-01)
   y [Mapa de menú](../navigation/MENU_MAP.md).
 
 ## 7. Catálogos, clientes, proveedores e ítems
@@ -190,5 +190,5 @@ orientan a la pantalla propietaria; no conceden autorización para editarla.
   trazables dentro del alcance autorizado. Los pendientes externos conservan su estado; este
   manual no los declara resueltos ni añade condiciones de producción.
 - **Fuente vigente:** [Backup / Restore](./BACKUP_RESTORE.md), [Despliegue](../deployment/README.md),
-  [Seguridad](../architecture/security.md), [Métricas](../observability/METRICS.md)
+  [Seguridad](../security/security.md), [Métricas](../observability/METRICS.md)
   y [requisitos previos a producción](../../STATUS.md#requisitos-previos-a-producción).

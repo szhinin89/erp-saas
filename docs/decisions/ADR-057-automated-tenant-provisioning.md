@@ -84,5 +84,5 @@ empresa de un tenant nuevo.
 
 ## Referencias
 
-- [Seguridad § Aprovisionamiento automatizado](../architecture/security.md#aprovisionamiento-automatizado-zh-platform-f4-b)
-- [Contratos § Aprovisionamiento](../architecture/contracts.md#aprovisionamiento--apiintegrationv1provisioning-zh-platform-f4-b)
+- [Seguridad § Aprovisionamiento automatizado](../security/security.md#aprovisionamiento-automatizado-zh-platform-f4-b)
+- [Contratos § Aprovisionamiento](../integration/contracts.md#aprovisionamiento--apiintegrationv1provisioning-zh-platform-f4-b)

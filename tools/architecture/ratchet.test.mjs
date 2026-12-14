@@ -131,6 +131,23 @@ test('documentation: default enumeration validates functional SSOT links and anc
     .filter((v) => v.file.startsWith('docs/functional/')), []);
 });
 
+test('documentation: relocated technical families retain default link and anchor validation', (t) => {
+  const sources = ['docs/frontend/frontend.md', 'docs/security/security.md',
+    'docs/security/audit-infrastructure.md', 'docs/database/database.md',
+    'docs/integration/contracts.md', 'docs/integration/events.md',
+    'docs/integration/error-handling.md', 'docs/integration/event-catalog/core-events.md'];
+  const root = documentationFixture(t, Object.fromEntries(sources.map(file =>
+    [file, '# Source\n[missing anchor](#absent)\n[missing file](absent.md)\n'])));
+  const findings = () => runCheckDocumentation({ root, adapters: [] }).violations
+    .filter(v => sources.includes(v.file));
+  for (const file of sources) {
+    assert.deepEqual(findings().filter(v => v.file === file).map(v => v.rule).sort(),
+      ['DOC-anchor', 'DOC-link'], file);
+    fs.writeFileSync(path.join(root, file), '# Source\n[valid](#source)\n');
+  }
+  assert.deepEqual(findings(), []);
+});
+
 test('documentation: fuentes y entradas reales del repositorio pasan', () => {
   assert.ok(CHECKS.some((check) => check.name === 'documentation' && check.run === runCheckDocumentation));
   const result = runCheckDocumentation();

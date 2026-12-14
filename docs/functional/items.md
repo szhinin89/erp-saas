@@ -62,7 +62,7 @@ Código: `ERP.Domain/Modules/Items`, `ERP.Application/Modules/Items`, `ERP.Infra
 - Respuesta: envelope oficial `ApiResponse<ItemImageDto>` (`OK`); validación de IDs por
   FluentValidation (`VALIDATION_ERROR`, 422), recurso no visible/inexistente (`NOT_FOUND`,
   404), autenticación/permisos y errores técnicos según el contrato central de
-  [errores](../architecture/error-handling.md). La pertenencia se verifica dentro del Item bloqueado.
+  [errores](../integration/error-handling.md). La pertenencia se verifica dentro del Item bloqueado.
 - Reactivar, desactivar y reemplazar abren una transacción propia con `IUnitOfWork`;
   adquieren `FOR UPDATE` sobre la fila del Item con tenant/company antes de cargar sus
   imágenes y mantienen el lock hasta commit/rollback. Se rechaza entrar con Item/imágenes

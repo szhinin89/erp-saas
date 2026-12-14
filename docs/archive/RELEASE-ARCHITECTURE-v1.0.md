@@ -108,7 +108,7 @@ Ubicación: `frontend/src/modules/`. Patrón: `api/`, `schemas/`, `hooks/`, `pag
 | Soft delete | `IsActive = false` — sin DELETE físico de negocio |
 | Contexto JWT | Claims subscriber + company; empresa vía `ICurrentCompany` |
 
-**ADR:** [ADR-004](../docs/decisions/ADR-004-multi-tenant.md) · Detalle: [`docs/DATABASE.md`](../docs/DATABASE.md).
+**ADR:** [ADR-004](../docs/decisions/ADR-004-multi-tenant.md) · Detalle: [`docs/database/database.md`](../database/database.md).
 
 ---
 

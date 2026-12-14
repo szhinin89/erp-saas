@@ -19,7 +19,7 @@ Enforcement: `check-backend-tenant-rules.mjs`, identity guardrails PS, tests.
 
 ## Consequences
 
-- ✅ Aislamiento por capa app (query filters EF + `CompanyScopeBehavior`) — RLS a nivel PostgreSQL no implementado, ver [DATABASE.md#rls](../DATABASE.md#rls)
+- ✅ Aislamiento por capa app (query filters EF + `CompanyScopeBehavior`) — RLS a nivel PostgreSQL no implementado, ver [DATABASE.md#rls](../database/database.md#rls)
 - ⚠️ Catálogos globales (SRI, geografía, SaaS plans) exentos explícitos en config
 
 ## Alternatives Considered

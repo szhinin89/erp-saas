@@ -51,14 +51,14 @@ Este release **no** cambia contratos API ni comportamiento de negocio; formaliza
 
 ### Gobernanza
 
-- `docs/frontend-layout-conventions.md` sincronizado.
+- `docs/frontend/layout-conventions.md` sincronizado.
 - `frontend/src/templates/PAGE-AUDIT.md` inventario clase A/B/C.
 - ESLint: `error` en `style` para `src/modules/**/pages/**` (excepción auth).
 - Breakpoint oficial documentado: **980px**.
 
 ### Documentación baseline (este milestone)
 
-- [`docs/FRONTEND_ARCHITECTURE_BASELINE.md`](../docs/FRONTEND_ARCHITECTURE_BASELINE.md)
+- [`docs/frontend/architecture-baseline.md`](../frontend/architecture-baseline.md)
 - [`docs/FRONTEND_MAINTAINABILITY.md`](../docs/FRONTEND_MAINTAINABILITY.md)
 - [`docs/FRONTEND_QA_CHECKLIST.md`](../docs/FRONTEND_QA_CHECKLIST.md)
 - [`frontend/CHANGELOG.md`](../frontend/CHANGELOG.md)
@@ -108,4 +108,4 @@ npm run build  # OK
 ## Referencias
 
 - Arquitectura monorepo: [`RELEASE-ARCHITECTURE-v1.0.md`](./RELEASE-ARCHITECTURE-v1.0.md)
-- Convenciones layout: [`docs/frontend-layout-conventions.md`](../docs/frontend-layout-conventions.md)
+- Convenciones layout: [`docs/frontend/layout-conventions.md`](../frontend/layout-conventions.md)

@@ -12,17 +12,17 @@ Naming (tablas, índices, FKs, tipos): [`docs/architecture/naming.md`](architect
 
 Alcance de entidades: antes de crear tablas, declarar scope — ver [ARCHITECTURE.md](./ARCHITECTURE.md#scopes) y [`docs/architecture/architecture.md § Canonical Model Map`](architecture/architecture.md#canonical-model-map).
 
-Reglas multi-tenant (`IgnoreQueryFilters()`, `company_id` del body, `ICurrentTenant`/`ICurrentCompany`), migraciones EF, y billing/SaaS fuera de ERP Core: [`docs/architecture/security.md`](architecture/security.md), [`docs/architecture/backend.md`](architecture/backend.md).
+Reglas multi-tenant (`IgnoreQueryFilters()`, `company_id` del body, `ICurrentTenant`/`ICurrentCompany`), migraciones EF, y billing/SaaS fuera de ERP Core: [`docs/security/security.md`](security/security.md), [`docs/architecture/backend.md`](architecture/backend.md).
 
 ERP FIRST: Standalone independiente e integración opcional con Platform. Estado oficial:
 [STATUS](../STATUS.md). Frontera estructural: [architecture.md](architecture/architecture.md#frontera-erp--platform-bloqueante--ver-adr-erp-002).
-Capacidades de integración vigentes y sus contratos: [security.md](architecture/security.md),
+Capacidades de integración vigentes y sus contratos: [security.md](security/security.md),
 con el estado y límites de entrega registrados en STATUS.
 
 ### Caso de uso ERP nuevo
 
 Aplicar el [flujo por fase](architecture/enforcement.md#flujo-obligatorio-del-agente-por-fase)
-y los contratos de [scope y seguridad](architecture/security.md).
+y los contratos de [scope y seguridad](security/security.md).
 Contribución y Git: [CONTRIBUTING](../CONTRIBUTING.md).
 
 ---
@@ -114,7 +114,7 @@ Los artefactos no versionados de `/.local/` (directorio ignorado por Git) quedan
 | `-SkipMigrations` | Omite `dotnet ef database update` |
 | `-PlaywrightArgs` | P. ej. `"e2e/smoke.spec.ts"` |
 
-Datos de instalación: `InstallData/*.sql` — ver [DATABASE.md](./DATABASE.md).
+Datos de instalación: `InstallData/*.sql` — ver [DATABASE.md](./database/database.md).
 
 **Regla:** no crear `.ps1` adicionales sin ampliar `scriptsAllowed`, este mapa y [`CONTEXT.md`](../CONTEXT.md).
 
@@ -175,7 +175,7 @@ Kubernetes, Terraform, RabbitMQ, Kafka, Prometheus, Datadog, SQL Server — bloq
 
 ## Migraciones (dev)
 
-Política completa: [DATABASE.md](./DATABASE.md#migraciones).
+Política completa: [DATABASE.md](./database/database.md#migraciones).
 
 Reset local y sus autorizaciones: [First Run](architecture/first-run.md#reset-local).
 No mantener procedimientos SQL alternativos al launcher oficial.
@@ -230,11 +230,11 @@ Primer usuario del sistema: ver [First Run](architecture/first-run.md).
 | 3 | Login → JWT con `tenant_id` |
 | 4 | Switch company → `AuthResponseDto.CompanyId` actualizado |
 | 5 | ERP sin header `X-Company-Id` → 403 |
-| 6 | Validar permisos de creación de empresa según [Seguridad](architecture/security.md) |
+| 6 | Validar permisos de creación de empresa según [Seguridad](security/security.md) |
 
 ---
 
 ## Planificación
 
 Consultar [ROADMAP](ROADMAP.md). El comportamiento vigente de Domain Events y
-Outbox se define en [events.md](architecture/events.md).
+Outbox se define en [events.md](integration/events.md).

@@ -110,7 +110,7 @@ Resultado:
   Una pantalla ausente puede deberse a permisos; cambiar de URL no los sustituye. Ante problemas
   de acceso, contacte al administrador sin compartir contraseñas.
 
-Fuentes: [Identidad](../IDENTITY.md), [Seguridad](../architecture/security.md) y
+Fuentes: [Identidad](../security/identity.md), [Seguridad](../security/security.md) y
 [Mapa de menú](../navigation/MENU_MAP.md).
 
 # 3. Clientes, cuentas por cobrar y anticipos
@@ -657,7 +657,7 @@ y [runbook diario](../operations/DAILY_RUNBOOK.md).
   disponibles, pero no se habilitan nuevos lotes de saldos por cambiar de pantalla.
 
 Fuentes: [administración](../operations/administration-guide.md),
-[Company Readiness](../architecture/company-readiness.md), [Seguridad](../architecture/security.md),
+[Company Readiness](../architecture/company-readiness.md), [Seguridad](../security/security.md),
 [Carga inicial](../architecture/backend.md#carga-inicial) y [Accounting](../functional/accounting.md).
 
 # 15. Procesos frecuentes, errores operativos y contingencias

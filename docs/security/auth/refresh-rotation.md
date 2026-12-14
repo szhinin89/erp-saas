@@ -1,7 +1,7 @@
 # Refresh token rotation — security model
 
 Resumen descriptivo especializado, subordinado a la
-[SSOT de seguridad — Refresh rotation](../../architecture/security.md#refresh-rotation).
+[SSOT de seguridad — Refresh rotation](../security.md#refresh-rotation).
 Conserva el modelo de amenazas y sus mitigaciones; no establece políticas de tokens
 independientes. Justificación: [ADR-014](../../decisions/ADR-014-refresh-token-rotation.md).
 
@@ -30,6 +30,6 @@ independientes. Justificación: [ADR-014](../../decisions/ADR-014-refresh-token-
 
 ## Referencias
 
-- [`docs/architecture/security.md`](../../architecture/security.md#refresh-rotation)
+- [`docs/security/security.md`](../security.md#refresh-rotation)
 - [`docs/decisions/ADR-014-refresh-token-rotation.md`](../../decisions/ADR-014-refresh-token-rotation.md)
 - Código: `RefreshTokenService`, `authRefreshManager.ts`

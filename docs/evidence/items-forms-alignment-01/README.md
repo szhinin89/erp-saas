@@ -1,7 +1,7 @@
 # Ítems — auditoría y alineación de formularios
 
 Fecha: 2026-10-24. Clasificación: **BUG REAL**. SSOT: [Ítems](../../functional/items.md),
-[Compras](../../functional/purchases.md), [Frontend/Design System](../../architecture/frontend.md).
+[Compras](../../functional/purchases.md), [Frontend/Design System](../../frontend/frontend.md).
 ADRs 040/041 preservados. Sin cambios de datos, migraciones, contratos API, reglas fiscales,
 inventario o contabilidad; sin commit, push ni deploy.
 

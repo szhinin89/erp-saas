@@ -19,7 +19,7 @@ El ERP ya tiene Domain Events con Outbox Pattern (ADR-007/008). A medida que cre
 3. `EventName` almacena el nombre limpio del evento (sin namespace ni assembly) para routing estable.
 4. Cuando un cambio es truly breaking: crear `EventoNombreV2Event` como clase separada.
 5. El campo `Type` (AssemblyQualifiedName) se usa para deserialización interna; `EventName` para routing/analytics.
-6. Documentar todos los eventos en `docs/event-catalog/core-events.md`.
+6. Documentar todos los eventos en `docs/integration/event-catalog/core-events.md`.
 
 ## Consequences
 

@@ -68,7 +68,7 @@ Facturación. La pantalla de Factura de Venta (`/sales`) sigue siendo la existen
 ## 2. Usuarios y permisos (PV-SEC-01)
 
 Autorización real en backend con `[Authorize(Policy = "perm:...")]` y los controles tenant/empresa/sucursal vigentes
-([Seguridad](../architecture/security.md#security--access-contract-v1--locked)); la UI solo oculta por conveniencia.
+([Seguridad](../security/security.md#security--access-contract-v1--locked)); la UI solo oculta por conveniencia.
 
 | Capacidad [APROBADO] | Clave técnica **[PROPUESTA TP-12]** | Operaciones que habilita |
 |---|---|---|
@@ -114,7 +114,7 @@ se mueven `Facturas y punto de venta` (`/sales`) ni `Devoluciones de venta` (`/s
 [VERIFICADO: `SalesModule.cs`]. Se agrega un `[NavItem]` con `Id` explícito nuevo, `Permission =
 sales.orders.view`, `LabelKey = app.nav.item.sales.orders` y las demás claves como acciones relacionadas.
 Detalle/alta/edición (`/sales/orders/new`, `/sales/orders/:id`) heredan el permiso del padre
-(`RouteAccessGuard`, [Seguridad](../architecture/security.md#security--access-contract-v1--locked)).
+(`RouteAccessGuard`, [Seguridad](../security/security.md#security--access-contract-v1--locked)).
 No se crean pantallas ni ítems de menú vacíos o deshabilitados para documentos futuros (PV-FUT-01).
 
 ### 3.2 Listado — `/sales/orders`
@@ -136,7 +136,7 @@ Cabecera + líneas. Reutiliza `CustomerPicker`/`customerPickerFacade` y la búsq
 (`GET /api/v1/sales/item-search`: barcode/SKU, stock por bodega, precio resuelto)
 [VERIFICADO: `SalesController.cs` `SearchItems`; `frontend.md` § Selección manual de Item]. Patrón canónico de formularios:
 `useForm` + `zodResolver` + `FormProvider` + `applyServerErrors`
-([Validación de formularios](../architecture/form-validation.md)). Decimales con `ZhDecimalInput` y punto decimal.
+([Validación de formularios](../frontend/form-validation.md)). Decimales con `ZhDecimalInput` y punto decimal.
 
 ### 3.4 Detalle — pedido Confirmado / Cerrado / Cancelado
 
@@ -144,7 +144,7 @@ Pestañas (patrón de más de dos pestañas, `frontend.md` § Formularios de ent
 **Preparación y entrega**, **Facturación**, **Historial**. Barra de acciones según estado y permiso (§5). Solo
 lectura en Cerrado y Cancelado.
 
-### 3.5 Modales (modal estándar `ZHModal`, [modal-standard](../architecture/modal-standard.md))
+### 3.5 Modales (modal estándar `ZHModal`, [modal-standard](../frontend/modal-standard.md))
 
 Confirmar pedido · Motivo (modificar, liberar, cancelar, revertir preparación) · Completar reserva · Extender
 vencimiento · Preparar · Registrar entrega · Seleccionar cantidades a facturar. Reutilización de un componente de
@@ -787,7 +787,7 @@ Mientras no exista una modalidad verificable aplicable, la incidencia **permanec
 ## 17. Mensajes y errores
 
 Códigos **[PROPUESTOS]** (se registran en el catálogo de mensajes al implementar; contrato de errores:
-[error-handling](../architecture/error-handling.md)). Formato `ApiResponse` con `code`; **422** para reglas de dominio y
+[error-handling](../integration/error-handling.md)). Formato `ApiResponse` con `code`; **422** para reglas de dominio y
 validación, **404** fuera de alcance, **409** conflicto de `RowVersion`, **403** sin permiso.
 
 | Código | Cuándo | HTTP |

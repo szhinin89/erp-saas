@@ -1,6 +1,6 @@
 # Seguridad — auth, tokens y multi-tenant
 
-Canónico para identidad y aislamiento. Detalle descriptivo: `docs/IDENTITY.md`, `docs/security/auth/refresh-rotation.md`. Reglas PR: [PR-RULES-CATALOG.md](./pr-rules-catalog.md).
+Canónico para identidad y aislamiento. Detalle descriptivo: `docs/security/identity.md`, `docs/security/auth/refresh-rotation.md`. Reglas PR: [PR-RULES-CATALOG.md](../architecture/pr-rules-catalog.md).
 
 ---
 
@@ -87,7 +87,7 @@ Una empresa no consulta, modifica, usa ni afecta datos operativos de otra, aunqu
 
 Autenticación entre aplicaciones para `/api/integration/v1/*` ([F0-D03](../future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md#f0-d03--seguridad-de-integración)).
 Separada de la autenticación humana: no usa usuarios, sesiones, `AdminGlobalCore` ni RBAC `perm:*`, y
-no los modifica. Contrato HTTP: [contracts.md § Integration API](contracts.md#integration-api--apiintegrationv1).
+no los modifica. Contrato HTTP: [contracts.md § Integration API](../integration/contracts.md#integration-api--apiintegrationv1).
 
 **Esquema `IntegrationBearer`** (`ERP.API/Integration/IntegrationAuthentication.cs`), JWT HS256 con la
 biblioteca existente:
@@ -205,7 +205,7 @@ a Platform ni servicios nuevos. Pruebas: `IntegrationSecurityHttpTests` (Postgre
 ## Cumplimiento comercial por tenant (ZH-PLATFORM-F3)
 
 **PUBLICADO** en `main` (`b80963745`, `37aabf580`, `6d097f57b`; CI #1311 SUCCESS). Decisión: [ADR-055](../decisions/ADR-055-commercial-entitlements-local-enforcement.md)
-(decisiones A–E del propietario). Contrato: [contracts.md](contracts.md#derechos-comerciales--apiintegrationv1tenantstenantidentitlements-zh-platform-f3);
+(decisiones A–E del propietario). Contrato: [contracts.md](../integration/contracts.md#derechos-comerciales--apiintegrationv1tenantstenantidentitlements-zh-platform-f3);
 despliegue: [deployment](../deployment/README.md#modalidad-de-despliegue-y-derechos-comerciales-zh-platform-f3).
 
 **Modalidad.** `Erp:DeploymentMode` (`Standalone` por defecto, `ManagedSaaS`) + marca persistente
@@ -273,7 +273,7 @@ menú, catálogo e integración.
 ## Límites comerciales por tenant (ZH-PLATFORM-F4-A)
 
 **IMPLEMENTADO, pendiente de auditoría y CI.** Decisión: [ADR-056](../decisions/ADR-056-commercial-quantitative-limits.md).
-Contrato: [contracts.md](contracts.md#consumo-comercial--apiintegrationv1tenantstenantidusage-zh-platform-f4-a);
+Contrato: [contracts.md](../integration/contracts.md#consumo-comercial--apiintegrationv1tenantstenantidusage-zh-platform-f4-a);
 despliegue: [deployment](../deployment/README.md#instalación-inicial-y-paso-a-managedsaas-zh-platform-f4-a). Solo
 ManagedSaaS y tenants no exentos; Standalone, el tenant global y los exentos (decisión D de F3) no se controlan.
 
@@ -315,7 +315,7 @@ sigue vigente). Instalar en Standalone y pasar después a ManagedSaaS ([deployme
 ## Aprovisionamiento automatizado (ZH-PLATFORM-F4-B)
 
 **IMPLEMENTADO, pendiente de auditoría y CI.** Decisión: [ADR-057](../decisions/ADR-057-automated-tenant-provisioning.md).
-Contrato: [contracts.md](contracts.md#aprovisionamiento--apiintegrationv1provisioning-zh-platform-f4-b). Solo ManagedSaaS;
+Contrato: [contracts.md](../integration/contracts.md#aprovisionamiento--apiintegrationv1provisioning-zh-platform-f4-b). Solo ManagedSaaS;
 Standalone responde `PROVISIONING_NOT_APPLICABLE` y conserva First Run y el aprovisionamiento manual.
 
 **Etapas** (`tenant_provisionings`, única por `(client_id, idempotency_key)`; transacción propia por etapa bajo
@@ -372,7 +372,7 @@ contraseñas, tokens ni hashes.
 Estado: F5-A, F5-B1, F5-B2 y F5-C **implementadas, pendientes de auditoría**; F5 no completada (auditoría de F5-B2/F5-C
 y F6 pendientes).
 Decisión: [ADR-058](../decisions/ADR-058-financial-integration-security-boundary.md). Contrato:
-[contracts.md § Frontera financiera](contracts.md#frontera-financiera--apiintegrationv1finance-zh-platform-f5-a).
+[contracts.md § Frontera financiera](../integration/contracts.md#frontera-financiera--apiintegrationv1finance-zh-platform-f5-a).
 
 - **Identidad `Financial`** (configuración protegida del despliegue, sin tablas): `TenantScope` con un único tenant
   de `ProtectedTenantIds`, `CompanyScope` con una única empresa explícita, sin comodines ni `ExcludedTenantIds`, y
@@ -407,12 +407,12 @@ Decisión: [ADR-058](../decisions/ADR-058-financial-integration-security-boundar
 ### Identidad operativa de servicio y contexto de ejecución (ZH-PLATFORM-F5-B1)
 
 Principio en F5-D13 ([contrato F0](../future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md#decisiones-complementarias-f5-f5-decisions-01));
-modelo de identidad en [IDENTITY.md](../IDENTITY.md#modelo-backend-identity_users).
+modelo de identidad en [IDENTITY.md](identity.md#modelo-backend-identity_users).
 
 - **Identidad de servicio** (`IdentityUserKind.Service`): persistente, auditable, sin credenciales interactivas ni
   rol global; excluida de login, login global, refresh, reautenticación, recuperación/asignación/cambio de
   contraseña, invitaciones, tokens humanos, `UserSession` y de la administración IAM (puntos centrales en
-  [IDENTITY.md](../IDENTITY.md#modelo-backend-identity_users)). La crea y revoca solo el comando protegido
+  [IDENTITY.md](identity.md#modelo-backend-identity_users)). La crea y revoca solo el comando protegido
   `financial-service-identity-provision`/`-deactivate` (tenant protegido, actor humano AdminGlobalCore, `--confirm`).
 - **Revalidación por ejecución** (`FinancialContextValidator`, compartido con la consulta F5-A): identidad técnica
   `Financial` vigente; contexto F5-A coherente; identidad operativa existente, de servicio, sin rol global, con
@@ -442,7 +442,7 @@ modelo de identidad en [IDENTITY.md](../IDENTITY.md#modelo-backend-identity_user
 ### Facturación electrónica integrada (ZH-PLATFORM-F5-B2)
 
 Decisión: [ADR-058 § F5-B2](../decisions/ADR-058-financial-integration-security-boundary.md); contrato en
-[contracts.md § Frontera financiera](contracts.md#frontera-financiera--apiintegrationv1finance-zh-platform-f5-a).
+[contracts.md § Frontera financiera](../integration/contracts.md#frontera-financiera--apiintegrationv1finance-zh-platform-f5-a).
 
 - **Autorización:** política del scope (`invoices.create`/`invoices.read`) + identidad `Financial`; cada operación
   interna pasa por el ejecutor (scope técnico, revalidación de contexto e identidad operativa, permiso `perm:*` de la
@@ -470,7 +470,7 @@ Decisión: [ADR-058 § F5-B2](../decisions/ADR-058-financial-integration-securit
 ### Cobros integrados (ZH-PLATFORM-F5-C)
 
 Decisión: [ADR-058 § F5-C](../decisions/ADR-058-financial-integration-security-boundary.md); contrato en
-[contracts.md § Frontera financiera](contracts.md#frontera-financiera--apiintegrationv1finance-zh-platform-f5-a).
+[contracts.md § Frontera financiera](../integration/contracts.md#frontera-financiera--apiintegrationv1finance-zh-platform-f5-a).
 
 - **Autorización:** política del scope (`collections.create`/`collections.read`) + identidad `Financial`. El cobro y la
   lectura del resultado pasan por el ejecutor: lista cerrada ampliada solo con `RegisterCollectionCommand` (scope
@@ -524,7 +524,7 @@ Decisión: [ADR-058 § F5-C](../decisions/ADR-058-financial-integration-security
 - Login unificado tenant vía `/api/v1/auth/login` (incluye operador platform cuando aplica).
 - Logout: `fullLogout()` — stores, sessionStorage, BC `logout`, cookie vía API.
 
-Detalle endpoints y claims: `docs/IDENTITY.md`.
+Detalle endpoints y claims: `docs/security/identity.md`.
 
 ### Límites de intentos de login (SEC-A01 — IMPLEMENTACIÓN V1 CLOSED / VERIFICACIONES DE DESPLIEGUE PENDIENTES)
 
@@ -631,7 +631,7 @@ Modelo de autorización UI vigente, congelado para esta pasada (Security & Acces
 
 ## Guardrails CI
 
-`tools/architecture/check-identity-guardrails.ps1` — ver [ENFORCEMENT.md](./enforcement.md).
+`tools/architecture/check-identity-guardrails.ps1` — ver [ENFORCEMENT.md](../architecture/enforcement.md).
 
 ---
 
@@ -656,7 +656,7 @@ Producto multi-tenant. Detalle billing/planes: [`docs/archive/SAAS-COMMERCIAL.md
 
 Cursor hint operativo: `.cursor/rules/saas-navigation-no-sensitive-url.mdc`.
 
-Tarifas SRI: ver [backend.md#tarifas-sri](./backend.md).
+Tarifas SRI: ver [backend.md#tarifas-sri](../architecture/backend.md).
 
 ### Items: alcance Tenant + Company (A1)
 
@@ -664,4 +664,4 @@ Item exige empresa del contexto autenticado y no tiene BranchId. Sin empresa vá
 
 ## First Run
 
-Instalación inicial (token de un solo uso, propietario exclusivo por base, alta inicial, launcher y reset local): SSOT en [first-run.md](./first-run.md).
+Instalación inicial (token de un solo uso, propietario exclusivo por base, alta inicial, launcher y reset local): SSOT en [first-run.md](../architecture/first-run.md).

@@ -65,6 +65,6 @@ cuenta, el control concurrente y el tratamiento de los cambios de límites.
 
 ## Referencias
 
-- [Seguridad § Límites comerciales](../architecture/security.md#límites-comerciales-por-tenant-zh-platform-f4-a)
-- [Contratos § Consumo comercial](../architecture/contracts.md#consumo-comercial--apiintegrationv1tenantstenantidusage-zh-platform-f4-a)
+- [Seguridad § Límites comerciales](../security/security.md#límites-comerciales-por-tenant-zh-platform-f4-a)
+- [Contratos § Consumo comercial](../integration/contracts.md#consumo-comercial--apiintegrationv1tenantstenantidusage-zh-platform-f4-a)
 - [Despliegue § Instalación inicial y paso a ManagedSaaS](../deployment/README.md#instalación-inicial-y-paso-a-managedsaas-zh-platform-f4-a)

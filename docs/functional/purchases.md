@@ -147,7 +147,7 @@ su tratamiento sin inventario y sin exigencia de bodega.
 
 ## Incidencias de linea
 
-Compras utiliza [ZH-DS-LINE-ISSUES-01](../architecture/frontend.md#incidencias-flotantes-de-linea-zh-ds-line-issues-01)
+Compras utiliza [ZH-DS-LINE-ISSUES-01](../frontend/frontend.md#incidencias-flotantes-de-linea-zh-ds-line-issues-01)
 mediante `ZHLineIssuesTag`. `PurchaseLineIssuesTag` es solo el adaptador de traducciones;
 la construccion de incidencias, prioridad y callbacks correctivos permanece en Compras.
 El DS es la fuente unica de presentacion, apertura, accesibilidad, posicionamiento y cierre.
