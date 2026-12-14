@@ -2,7 +2,7 @@
 
 **Status:** Decisión arquitectónica conservada; implementación vigente en GLOBAL · **Fecha:** 2026-10-02 · **Ticket:** ZH-SRI-GLOBAL-CATALOG-ARCHITECTURE-01
 **Evidencia y diseño detallado:** [`docs/archive/sri/SRI-GLOBAL-CATALOG-ARCHITECTURE.md`](../archive/sri/SRI-GLOBAL-CATALOG-ARCHITECTURE.md) (histórico; vigente: [architecture.md § GLOBAL IMMUTABLE](../architecture/architecture.md#global-immutable-schema-global))
-**Base:** [`docs/sri/SRI-2.34-COMPLIANCE-CLOSURE.md`](../sri/SRI-2.34-COMPLIANCE-CLOSURE.md) (hallazgo P0 R24)
+**Base:** [`docs/sri/sri-2.34-compliance-closure.md`](../sri/sri-2.34-compliance-closure.md) (hallazgo P0 R24)
 **Complementa:** `docs/architecture/architecture.md § Catálogos y datos configurables (SSOT dinámico)`; ADR-034 (fecha de negocio); ADR-023/ADR-036 (no los modifica).
 
 ## Contexto

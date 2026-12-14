@@ -47,7 +47,7 @@ public sealed record AccountingPostingExecution(
 /// transacción: lock de la fila → hecho reconstruido → <see cref="IPostingEngine"/> → resultado
 /// Posted/Failed + historial, todo atómico con el asiento. Un error contable nunca afecta al
 /// núcleo operativo ya comiteado; una excepción interna se registra como Failed INTERNAL en una
-/// transacción nueva y limpia (docs/architecture/accounting.md §4–§6).
+/// transacción nueva y limpia (docs/functional/accounting.md §4–§6).
 /// </summary>
 public sealed partial class AccountingPostingExecutor : IAccountingPostingDispatcher
 {

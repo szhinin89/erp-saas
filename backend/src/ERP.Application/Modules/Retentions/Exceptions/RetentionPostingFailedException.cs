@@ -9,7 +9,7 @@ namespace ERP.Application.Modules.Retentions.Exceptions;
 /// interno de <c>ErpDbContext.SaveChangesAsync</c>, que hace rollback completo de la transacción
 /// ANTES de que el handler que confirma el documento origen (Gasto) la capture — el resultado es
 /// que ni el documento origen, ni el <c>AccountsPayable</c>, ni el <c>RetentionDocument</c> llegan
-/// a persistirse (docs/decisions/RETENTIONS-MODULE-DESIGN-01.md § "Impacto contable": "una
+/// a persistirse (docs/specifications/retentions-module-design.md § "Impacto contable": "una
 /// retención sin asiento sería un pasivo fiscal fantasma").
 /// </summary>
 public sealed class RetentionPostingFailedException

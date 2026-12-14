@@ -1,0 +1,358 @@
+﻿{
+    "Method":  "git-tracked-v1",
+    "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
+    "TreeDirty":  true,
+    "TreeModified":  [
+                         ".github\\INSTRUCCIONES-COPILOT.md",
+                         ".github\\instructions\\erp-saas-context.instructions.md",
+                         "ARCHITECTURE_GATES.md",
+                         "backend\\src\\ERP.Domain.Tests\\Kernel\\KernelRegistryTests.cs",
+                         "backend\\src\\Platform.Contracts\\README.md",
+                         "backend\\tests\\README.md",
+                         "CLAUDE.md",
+                         "CONTEXT.md",
+                         "docs\\architecture\\architecture.md",
+                         "docs\\architecture\\pr-rules-catalog.md",
+                         "docs\\architecture\\system-overview.md",
+                         "docs\\ARCHITECTURE-RULES.md",
+                         "docs\\archive\\architecture\\release-architecture-v1.0.md",
+                         "docs\\archive\\audits\\audit-legacy-sweep.md",
+                         "docs\\archive\\event-catalog\\core-events-historical.md",
+                         "docs\\archive\\frontend\\release-frontend-governance-v1.0.md",
+                         "docs\\archive\\historical-decisions\\AUTHORIZATION_AUDIT.md",
+                         "docs\\archive\\historical-decisions\\COMPANY_CREATION_FLOW.md",
+                         "docs\\archive\\historical-decisions\\ERP_FLOW_CURRENT_STATE.md",
+                         "docs\\archive\\historical-decisions\\QA-AUDIT-ENTERPRISE.md",
+                         "docs\\archive\\historical-decisions\\ROLES_CANONICOS.md",
+                         "docs\\archive\\historical-decisions\\SAAS-FREEZE.md",
+                         "docs\\archive\\historical-decisions\\SYSTEM_TRUTH.md",
+                         "docs\\archive\\historical-decisions\\TENANCY_BASELINE.md",
+                         "docs\\archive\\platform\\ADR-008-saas-commercial-model.md",
+                         "docs\\archive\\platform\\subscriber-scope-sealed.md",
+                         "docs\\ci\\platform-guard-rules.md",
+                         "docs\\decisions\\ADR-005-multi-tenant-query-filters.md",
+                         "docs\\decisions\\ADR-021-pricing-engine-ssot.md",
+                         "docs\\evidence\\RIDE-V1-RECONCILIATION-01.md",
+                         "docs\\integration\\events.md",
+                         "docs\\platform\\erp-platform-integration-architecture.md",
+                         "docs\\platform\\platform-v1-approved-decisions.md",
+                         "docs\\README.md",
+                         "docs\\roadmap.md",
+                         "docs\\security\\security.md",
+                         "ERP_CORE_FREEZE.md",
+                         "FEATURES.md",
+                         "README.md",
+                         "STATUS.md",
+                         "tools\\architecture\\run-all.mjs",
+                         "tools\\ci\\ci_changes.mjs",
+                         "tools\\ci\\ci_changes.test.mjs",
+                         "tools\\ci\\validate-frontend-routes.mjs"
+                     ],
+    "Analyzers":  {
+                      "analyze-architecture":  {
+                                                   "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
+                                                   "Scope":  [
+                                                                 "backend/src/ERP.Domain",
+                                                                 "backend/src/ERP.Application",
+                                                                 "backend/src/ERP.Infrastructure",
+                                                                 "backend/src/ERP.API"
+                                                             ],
+                                                   "Include":  [
+                                                                   "*.cs"
+                                                               ],
+                                                   "FilesAnalyzed":  2781,
+                                                   "MissingTracked":  [
+
+                                                                      ],
+                                                   "ExcludedUntracked":  [
+
+                                                                         ],
+                                                   "ModifiedInScope":  [
+
+                                                                       ]
+                                               },
+                      "analyze-backend":  {
+                                              "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
+                                              "Scope":  [
+                                                            "backend/src"
+                                                        ],
+                                              "Include":  [
+                                                              "*"
+                                                          ],
+                                              "FilesAnalyzed":  3986,
+                                              "MissingTracked":  [
+
+                                                                 ],
+                                              "ExcludedUntracked":  [
+
+                                                                    ],
+                                              "ModifiedInScope":  [
+                                                                      "backend\\src\\ERP.Domain.Tests\\Kernel\\KernelRegistryTests.cs",
+                                                                      "backend\\src\\Platform.Contracts\\README.md"
+                                                                  ]
+                                          },
+                      "analyze-database":  {
+                                               "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
+                                               "Scope":  [
+                                                             "backend/src/ERP.Infrastructure"
+                                                         ],
+                                               "Include":  [
+                                                               "*.cs"
+                                                           ],
+                                               "FilesAnalyzed":  559,
+                                               "MissingTracked":  [
+
+                                                                  ],
+                                               "ExcludedUntracked":  [
+
+                                                                     ],
+                                               "ModifiedInScope":  [
+
+                                                                   ]
+                                           },
+                      "analyze-dependencies":  {
+                                                   "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
+                                                   "Scope":  [
+                                                                 "backend/src/ERP.Domain",
+                                                                 "backend/src/ERP.Application"
+                                                             ],
+                                                   "Include":  [
+                                                                   "*.cs"
+                                                               ],
+                                                   "FilesAnalyzed":  2052,
+                                                   "MissingTracked":  [
+
+                                                                      ],
+                                                   "ExcludedUntracked":  [
+
+                                                                         ],
+                                                   "ModifiedInScope":  [
+
+                                                                       ]
+                                               },
+                      "analyze-features":  {
+                                               "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
+                                               "Scope":  [
+                                                             "backend/src/ERP.Application/Modules",
+                                                             "backend/src/ERP.Domain/Modules"
+                                                         ],
+                                               "Include":  [
+                                                               "*"
+                                                           ],
+                                               "FilesAnalyzed":  1720,
+                                               "MissingTracked":  [
+
+                                                                  ],
+                                               "ExcludedUntracked":  [
+
+                                                                     ],
+                                               "ModifiedInScope":  [
+
+                                                                   ]
+                                           },
+                      "analyze-frontend":  {
+                                               "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
+                                               "Scope":  [
+                                                             "frontend/src"
+                                                         ],
+                                               "Include":  [
+                                                               "*.ts",
+                                                               "*.tsx"
+                                                           ],
+                                               "FilesAnalyzed":  1429,
+                                               "MissingTracked":  [
+
+                                                                  ],
+                                               "ExcludedUntracked":  [
+
+                                                                     ],
+                                               "ModifiedInScope":  [
+
+                                                                   ]
+                                           },
+                      "analyze-impact":  {
+                                             "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
+                                             "Scope":  [
+                                                           "backend/src/ERP.Application/Modules"
+                                                       ],
+                                             "Include":  [
+                                                             "*.cs"
+                                                         ],
+                                             "FilesAnalyzed":  1110,
+                                             "MissingTracked":  [
+
+                                                                ],
+                                             "ExcludedUntracked":  [
+
+                                                                   ],
+                                             "ModifiedInScope":  [
+
+                                                                 ]
+                                         },
+                      "analyze-migrations":  {
+                                                 "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
+                                                 "Scope":  [
+                                                               "backend/src/ERP.Infrastructure/Migrations"
+                                                           ],
+                                                 "Include":  [
+                                                                 "*.cs"
+                                                             ],
+                                                 "FilesAnalyzed":  3,
+                                                 "MissingTracked":  [
+
+                                                                    ],
+                                                 "ExcludedUntracked":  [
+
+                                                                       ],
+                                                 "ModifiedInScope":  [
+
+                                                                     ]
+                                             },
+                      "analyze-module-graph":  {
+                                                   "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
+                                                   "Scope":  [
+                                                                 "backend/src/ERP.Application/Modules",
+                                                                 "backend/src/ERP.Domain/Modules",
+                                                                 "backend/src/ERP.Infrastructure"
+                                                             ],
+                                                   "Include":  [
+                                                                   "*.cs"
+                                                               ],
+                                                   "FilesAnalyzed":  2278,
+                                                   "MissingTracked":  [
+
+                                                                      ],
+                                                   "ExcludedUntracked":  [
+
+                                                                         ],
+                                                   "ModifiedInScope":  [
+
+                                                                       ]
+                                               },
+                      "analyze-processes":  {
+                                                "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
+                                                "Scope":  [
+                                                              "backend/src/ERP.Application/Modules"
+                                                          ],
+                                                "Include":  [
+                                                                "*.cs"
+                                                            ],
+                                                "FilesAnalyzed":  1110,
+                                                "MissingTracked":  [
+
+                                                                   ],
+                                                "ExcludedUntracked":  [
+
+                                                                      ],
+                                                "ModifiedInScope":  [
+
+                                                                    ]
+                                            },
+                      "analyze-security:backend":  {
+                                                       "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
+                                                       "Scope":  [
+                                                                     "backend"
+                                                                 ],
+                                                       "Include":  [
+                                                                       "*.cs",
+                                                                       "*.json",
+                                                                       "*.config"
+                                                                   ],
+                                                       "FilesAnalyzed":  3908,
+                                                       "MissingTracked":  [
+
+                                                                          ],
+                                                       "ExcludedUntracked":  [
+
+                                                                             ],
+                                                       "ModifiedInScope":  [
+                                                                               "backend\\src\\ERP.Domain.Tests\\Kernel\\KernelRegistryTests.cs"
+                                                                           ]
+                                                   },
+                      "analyze-security:frontend":  {
+                                                        "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
+                                                        "Scope":  [
+                                                                      "frontend"
+                                                                  ],
+                                                        "Include":  [
+                                                                        "*.ts",
+                                                                        "*.tsx",
+                                                                        "*.js",
+                                                                        "*.jsx"
+                                                                    ],
+                                                        "FilesAnalyzed":  1466,
+                                                        "MissingTracked":  [
+
+                                                                           ],
+                                                        "ExcludedUntracked":  [
+
+                                                                              ],
+                                                        "ModifiedInScope":  [
+
+                                                                            ]
+                                                    },
+                      "analyze-technical-debt:backend":  {
+                                                             "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
+                                                             "Scope":  [
+                                                                           "backend"
+                                                                       ],
+                                                             "Include":  [
+                                                                             "*.cs"
+                                                                         ],
+                                                             "FilesAnalyzed":  3901,
+                                                             "MissingTracked":  [
+
+                                                                                ],
+                                                             "ExcludedUntracked":  [
+
+                                                                                   ],
+                                                             "ModifiedInScope":  [
+                                                                                     "backend\\src\\ERP.Domain.Tests\\Kernel\\KernelRegistryTests.cs"
+                                                                                 ]
+                                                         },
+                      "analyze-technical-debt:frontend":  {
+                                                              "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
+                                                              "Scope":  [
+                                                                            "frontend"
+                                                                        ],
+                                                              "Include":  [
+                                                                              "*.ts",
+                                                                              "*.tsx",
+                                                                              "*.js",
+                                                                              "*.jsx"
+                                                                          ],
+                                                              "FilesAnalyzed":  1466,
+                                                              "MissingTracked":  [
+
+                                                                                 ],
+                                                              "ExcludedUntracked":  [
+
+                                                                                    ],
+                                                              "ModifiedInScope":  [
+
+                                                                                  ]
+                                                          },
+                      "analyze-tests":  {
+                                            "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
+                                            "Scope":  [
+                                                          "backend/src",
+                                                          "frontend"
+                                                      ],
+                                            "Include":  [
+                                                            "*.cs",
+                                                            "*.ts",
+                                                            "*.tsx"
+                                                        ],
+                                            "FilesAnalyzed":  1559,
+                                            "MissingTracked":  [
+
+                                                               ],
+                                            "ExcludedUntracked":  [
+
+                                                                  ],
+                                            "ModifiedInScope":  [
+                                                                    "backend\\src\\ERP.Domain.Tests\\Kernel\\KernelRegistryTests.cs"
+                                                                ]
+                                        }
+                  }
+}

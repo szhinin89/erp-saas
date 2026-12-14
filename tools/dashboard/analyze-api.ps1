@@ -11,7 +11,7 @@ $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 
 $ApiRoot = Join-Path $ProjectRoot "backend\src\ERP.API"
 
-$DataRoot = Join-Path $ProjectRoot "docs\ProgressDashboard\data"
+$DataRoot = Join-Path $ProjectRoot "docs\progress-dashboard\data"
 
 
 Write-Host ""

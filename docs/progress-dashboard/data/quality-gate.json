@@ -1,0 +1,14 @@
+﻿{
+    "Generated":  "2026-12-14 16:19:52",
+    "Status":  "RED",
+    "EngineeringScore":  66.31,
+    "Warnings":  [
+                     "Engineering score needs improvement",
+                     "High number of possible secrets detected",
+                     "Not implemented code detected"
+                 ],
+    "Strengths":  [
+                      "Dependency rules respected",
+                      "Module health above 75%"
+                  ]
+}

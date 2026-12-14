@@ -5,7 +5,7 @@
  * Owner = módulo dueño de una funcionalidad (`frontend/src/modules/<owner>/`).
  * Subscriber = cualquier otro módulo que la consume.
  *
- * Reglas (docs/architecture/frontend.md § Contratos públicos entre módulos):
+ * Reglas (docs/frontend/frontend.md § Contratos públicos entre módulos):
  *  - F-subscriber-internal-import: un subscriber solo importa del owner archivos ubicados
  *    directamente en una carpeta `facades/` del owner (`modules/<owner>/[<área>/]facades/<x>Facade.ts`).
  *    Nunca api/services, pages, hooks, components, store, types, utils, constants ni barrels.

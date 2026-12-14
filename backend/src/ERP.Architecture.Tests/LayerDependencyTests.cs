@@ -4,7 +4,7 @@ using NetArchTest.Rules;
 namespace ERP.Architecture.Tests;
 
 /// <summary>
-/// Reglas de capas (docs/ARCHITECTURE-RULES.md B-01, B-03, B-05).
+/// Reglas de capas (docs/architecture-rules.md B-01, B-03, B-05).
 /// </summary>
 public sealed class LayerDependencyTests
 {

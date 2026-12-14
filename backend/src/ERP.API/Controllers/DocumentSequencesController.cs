@@ -19,7 +19,7 @@ namespace ERP.API.Controllers;
 /// para configurar el número inicial por establecimiento/punto de emisión/tipo de documento SRI;
 /// <c>IsVisibleInMenu</c> pasa a <c>true</c> para que el ítem aparezca en el menú server-driven de
 /// Settings (antes registraba el permiso en el catálogo sin ítem de navegación real, ver
-/// docs/decisions/DOCUMENT-SEQUENCES-DESIGN-02.md). Se agrega un único endpoint de lectura
+/// docs/specifications/document-sequences-design.md). Se agrega un único endpoint de lectura
 /// (<see cref="GetAll"/>) — gap detectado al revisar esta fase: no existía ninguna forma de listar
 /// el estado de las secuencias ya configuradas/usadas, solo el PUT de configuración. No cambia
 /// ninguna regla de dominio.

@@ -137,7 +137,7 @@ Todos los listados en §24 del diseño sin equivalente existente: `PurchaseRetur
 
 | Elemento | Nombre lógico aprobado | Ubicación arquitectónica | Ruta final a verificar antes de crear | Patrón de referencia |
 |---|---|---|---|---|
-| Solución .NET | — | Raíz de `backend/` | **No se encontró ningún archivo `.sln`** en el repositorio (verificado con búsqueda recursiva) — los proyectos se compilan/testean individualmente por carpeta de proyecto (`dotnet test <Proyecto>` desde `backend/src/<Proyecto>`, confirmado en `docs/DEVELOPMENT.md` líneas 191-194). Este plan usa esa misma convención en todos los "Comandos de validación" — no asume un `.sln` inexistente | `docs/DEVELOPMENT.md` |
+| Solución .NET | — | Raíz de `backend/` | **No se encontró ningún archivo `.sln`** en el repositorio (verificado con búsqueda recursiva) — los proyectos se compilan/testean individualmente por carpeta de proyecto (`dotnet test <Proyecto>` desde `backend/src/<Proyecto>`, confirmado en `docs/development/development.md` líneas 191-194). Este plan usa esa misma convención en todos los "Comandos de validación" — no asume un `.sln` inexistente | `docs/development/development.md` |
 | `ERP.Domain/Modules/Purchases/Interfaces/IPurchaseReturnSequenceRepository.cs` | `IPurchaseReturnSequenceRepository` | `ERP.Domain/Modules/Purchases/Interfaces/` | A verificar que la carpeta `Interfaces/` de `Modules/Purchases` sigue el mismo patrón que `Modules/Finance/Interfaces/` (confirmado existente) antes de crear el archivo | `ERP.Domain/Modules/Finance/Interfaces/IPaymentRepository.cs` |
 | `ERP.Application/Modules/Finance/UseCases/` (para `SupplierCredit`) | `ApplySupplierCreditUseCases`, `RegisterSupplierCreditRefundUseCases`, etc. | `ERP.Application/Modules/Finance/UseCases/` | Carpeta ya existe (`Payments/` confirmado) — verificar convención de subcarpeta antes de agregar `SupplierCredit/` | `ERP.Application/Modules/Finance/UseCases/Payments/PaymentUseCases.cs` |
 
@@ -149,7 +149,7 @@ Todos los listados en §24 del diseño sin equivalente existente: `PurchaseRetur
 
 | Comando | Fuente verificada |
 |---|---|
-| `dotnet test ERP.Domain.Tests` (desde `backend/src/ERP.Domain.Tests`) | `docs/DEVELOPMENT.md` líneas 191-194 |
+| `dotnet test ERP.Domain.Tests` (desde `backend/src/ERP.Domain.Tests`) | `docs/development/development.md` líneas 191-194 |
 | `dotnet test ERP.Infrastructure.Tests` | Ídem |
 | `dotnet test ERP.Application.Tests` | Ídem |
 | `dotnet test ERP.API.Tests` | Ídem |
@@ -160,7 +160,7 @@ Todos los listados en §24 del diseño sin equivalente existente: `PurchaseRetur
 | `npm run test:e2e` (playwright) | `frontend/package.json` |
 | `npm run architecture:check` / `architecture:backend` / `architecture:design-system` | `frontend/package.json` |
 | PostgreSQL real para pruebas de integración: `Testcontainers.PostgreSql` (paquete ya referenciado en `ERP.Infrastructure.Tests.csproj`, mismo patrón que `DocumentSequenceConcurrencyTests.cs`/`StockMovementBranchOwnershipIntegrationTests.cs`) — único prerrequisito real: Docker Desktop activo | Verificado empíricamente en Fase 0 — `.\scripts\dev-restart.ps1`, citado en una versión anterior de este plan, no existe en el repositorio y no es necesario |
-| `dotnet ef migrations add <Name>` (desde `ERP.Infrastructure`, `--startup-project ../ERP.API/ERP.API.csproj`) | `docs/DEVELOPMENT.md` |
+| `dotnet ef migrations add <Name>` (desde `ERP.Infrastructure`, `--startup-project ../ERP.API/ERP.API.csproj`) | `docs/development/development.md` |
 
 Ningún comando de este plan se inventa — todos están verificados contra el repositorio real.
 
@@ -1349,11 +1349,11 @@ cd frontend && npm run lint && npm run build && npm run test:unit && npm run arc
 ## 12. Estrategia de migración y persistencia
 
 - **Una única migración EF** (Fase 2, `AddPurchaseReturnAndSupplierCredit`) agrupa las 10 tablas nuevas (`purchase_returns`, `purchase_return_details`, `purchase_return_audit`, `supplier_credits`, `supplier_credit_movements`, `supplier_credit_audit`, `purchase_return_sequence`, `company_financial_destinations`, `supplier_credit_refund_transactions`, `company_financial_destination_audit`) y las 3 modificaciones a tablas existentes (`purchase_payables` +`xmin`+2 columnas, `stock_movements` +1 columna, `purchase_reception_documents` +1 columna) — evita migraciones fragmentadas que dejarían el modelo EF inconsistente con la BD en un estado intermedio.
-- Naming: `snake_case` para tablas/columnas, `ix_*`/`ux_*`/`uq_*` para índices, `fk_*` con `_tenant_` (nunca `_subscriber_`) — regla ya vigente de `docs/DEVELOPMENT.md`.
+- Naming: `snake_case` para tablas/columnas, `ix_*`/`ux_*`/`uq_*` para índices, `fk_*` con `_tenant_` (nunca `_subscriber_`) — regla ya vigente de `docs/development/development.md`.
 - Todas las columnas decimales nuevas siguen el Estándar de Precisión Numérica INMUTABLE de `CLAUDE.md`: `numeric(18,2)` para montos (`GrandTotal`, `Amount` de movimientos, `AvailableAmount`, `HistoricalCostTotal`, `CostVarianceTotal`, `ReturnAppliedAmount`, `SupplierCreditAppliedAmount`), `numeric(18,4)` para cantidades (`Quantity` de `PurchaseReturnDetail`), `numeric(18,6)` para `UnitCost` (= `LandedUnitCost` congelado), `numeric(5,2)` para `VatRate`/`IceRate`. Ninguna columna decimal de este plan se desvía de estas 4 escalas — no se requiere revisión arquitectónica formal adicional porque cada una ya está justificada por tipo/precisión/escala/motivo en §7 del diseño.
 - `PurchaseReturnSequence.CurrentSeq` es `int`, no decimal — sin ambigüedad de escala.
 - Verificación obligatoria tras cada migración: `dotnet ef migrations has-pending-model-changes` → `No changes` (Fase 2, criterio de aceptación explícito).
-- `ErpDbContextModelSnapshot.cs` se actualiza automáticamente por `dotnet ef migrations add` — no se edita a mano (prohibido por `docs/DEVELOPMENT.md`, "Migraciones `.cs` a mano sin `dotnet ef migrations add`").
+- `ErpDbContextModelSnapshot.cs` se actualiza automáticamente por `dotnet ef migrations add` — no se edita a mano (prohibido por `docs/development/development.md`, "Migraciones `.cs` a mano sin `dotnet ef migrations add`").
 - Sin `DELETE` físico en ninguna tabla nueva — todas las entidades usan `IsActive`/estados terminales (`Cancelled`, `Closed` derivado) consistente con la regla absoluta del proyecto (`feedback_no_delete`).
 
 ---
@@ -1428,7 +1428,7 @@ La implementación completa de P0-02 solo puede declararse terminada cuando los 
 | Auditoría de reutilización de frontend omitida antes de crear componentes nuevos | Fases 12, 13 | Condición de detención explícita — la fase no puede iniciar sin la declaración de auditoría entregada |
 | Endpoint de `CompanyFinancialDestination` expone update estructural genérico o delete físico | Fase 4, Fase 11 | Condición de detención explícita — solo los 4 casos de uso limitados |
 | Gates CI (`SEQ-GATE-01..04`, `ATT-GATE-01`) se relajan indirectamente por la nueva infraestructura `PurchaseReturnSequence` | Fase 14 | Verificación explícita de que ambos gates permanecen en verde sin cambios — `PurchaseReturnSequence` es deliberadamente independiente (§7.1bis), nunca debe tocar el código de esos gates |
-| Ausencia de archivo `.sln` provoque comandos de build inventados | Toda fase | Resuelto — este plan usa `dotnet test <Proyecto>` por carpeta, verificado contra `docs/DEVELOPMENT.md`, nunca un comando `dotnet build <archivo.sln inexistente>` |
+| Ausencia de archivo `.sln` provoque comandos de build inventados | Toda fase | Resuelto — este plan usa `dotnet test <Proyecto>` por carpeta, verificado contra `docs/development/development.md`, nunca un comando `dotnet build <archivo.sln inexistente>` |
 
 ---
 

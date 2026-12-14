@@ -3,10 +3,10 @@
 Fecha: 2026-10-28. Clasificación: **PASS 6/6 con tres BUG REAL corregidos**; aprobado por el propietario (R3
 CLOSED, 2026-10-28). Escenarios #17, #19, #22, #23, #21 y #39 del plan de validación V1, sobre la empresa B y los
 datos de [R1](../r1-initial-load-e2e-01/README.md) y [R2](../r2-purchases-inventory-e2e-01/README.md).
-Comportamiento: [Caja contable §25](../../architecture/accounting.md#25-caja-contable-accounting-12c),
-[turnos de caja](../../architecture/backend.md#turnos-de-caja-uno-por-empresa-y-sin-sobregiro),
-[efectivo entregado](../../architecture/backend.md#efectivo-entregado-dato-operacional-del-settlement-pos-cash-tendered-01),
-[CxC § Devolución](../../architecture/receivables.md#devolución-y-anulación). Sin commit, push ni deploy; sin
+Comportamiento: [Caja contable §25](../../functional/accounting.md#25-caja-contable-accounting-12c),
+[turnos de caja](../../functional/cash-banks.md#turnos-de-caja-uno-por-empresa-y-sin-sobregiro),
+[efectivo entregado](../../functional/sales.md#efectivo-entregado-dato-operacional-del-settlement-pos-cash-tendered-01),
+[CxC § Devolución](../../functional/receivables.md#devolución-y-anulación). Sin commit, push ni deploy; sin
 cambios de contrato API.
 
 ## Entorno
@@ -56,7 +56,7 @@ caja en B, con un conflicto genérico. El propietario confirmó la regla: turnos
 TenantId + CompanyId. Corrección: índice único parcial `ux_cash_sessions_open_per_company_user`
 (tenant, empresa, usuario) en la configuración EF y en la migración forward
 `20261028210143_CashSessionOpenPerCompanyUser`, autorizada para que el índice llegue a las bases existentes sin
-recrearlas (la API la aplica al arrancar; [DATABASE.md](../../DATABASE.md)). La baseline no cambia. Durante el
+recrearlas (la API la aplica al arrancar; [DATABASE.md](../../database/database.md)). La baseline no cambia. Durante el
 E2E el cambio se probó primero como DDL manual en `erp_zh_test`; al cerrar se volvió al estado de la baseline
 y se aplicó la migración con `dotnet ef database update` sobre los datos existentes (3 turnos, uno abierto en
 A), sin tocar filas. El turno de A no se tocó y sigue abierto.
@@ -154,7 +154,7 @@ requiere crear o restablecer credenciales, lo cual no está autorizado.
 - `backend/src/ERP.Infrastructure/Persistence/Configurations/Caja/CashSessionConfiguration.cs`, migración forward
   `20261028210143_CashSessionOpenPerCompanyUser` (+ `.Designer.cs`) y `ErpDbContextModelSnapshot.cs`: índice
   `ux_cash_sessions_open_per_company_user`. `FirstRunFullInstallationTests` acepta la baseline seguida de
-  migraciones forward; [DATABASE.md](../../DATABASE.md) registra la excepción autorizada.
+  migraciones forward; [DATABASE.md](../../database/database.md) registra la excepción autorizada.
 - `backend/src/ERP.Application/Modules/Caja/CashSessionAvailability.cs` (nuevo),
   `UseCases/RecordCashBankDepositUseCases.cs`, `UseCases/RecordCashMovementUseCases.cs`: sin sobregiro.
 - `frontend/src/modules/caja/hooks/useCajaPage.tsx`: total contado.
@@ -163,8 +163,8 @@ requiere crear o restablecer credenciales, lo cual no está autorizado.
   (nuevo), `RecordCashMovementHandlerTests.cs`, `frontend/src/modules/caja/hooks/useCajaPage.test.tsx`;
   comentarios del índice actualizados en `OpenCashSessionUseCases.cs`, `OpenCashSessionHandlerTests.cs`,
   `CashSessionRepositoryBranchScopeTests.cs` y `NewChildEntityTrackingInterceptorTests.cs`.
-- SSOT: [backend.md § Turnos de caja](../../architecture/backend.md#turnos-de-caja-uno-por-empresa-y-sin-sobregiro)
-  (nuevo) y [accounting.md §25](../../architecture/accounting.md#25-caja-contable-accounting-12c) (depósito).
+- SSOT: [Caja: turnos](../../functional/cash-banks.md#turnos-de-caja-uno-por-empresa-y-sin-sobregiro)
+  (nuevo) y [accounting.md §25](../../functional/accounting.md#25-caja-contable-accounting-12c) (depósito).
 
 ## Gates
 

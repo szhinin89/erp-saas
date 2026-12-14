@@ -1,0 +1,289 @@
+# Ventas — SSOT funcional
+
+## Propósito, alcance y autoridad
+
+Fuente única del comportamiento comercial de Ventas: POS, facturas, precios y descuentos aplicados,
+contexto operativo, autorización, anulación, devoluciones y reembolsos. Describe el producto vigente bajo
+[CLAUDE.md](../../CLAUDE.md#jerarquía-documental) y la [política anti-drift](../architecture/enforcement.md#no-duplicar-reglas).
+
+| Materia relacionada | Autoridad |
+|---|---|
+| Órdenes de Pedido y protección comercial de la factura vinculada | [sales-orders.md](./sales-orders.md) |
+| Obligaciones, cuotas, cobros y movimientos de CxC | [receivables.md](./receivables.md) |
+| Turno, efectivo y destinos bancarios | [cash-banks.md](./cash-banks.md) |
+| Naturaleza del ítem; stock, valoración, costos y obligaciones de costo | [items.md](./items.md), [inventory.md](./inventory.md) |
+| Posting, reversos y continuidad contable | [accounting.md](./accounting.md#10-integración-y-matriz-de-atomicidad) |
+| Precisión y fechas; seguridad y aislamiento | [data-standards.md](../architecture/data-standards.md), [security.md](../security/security.md) |
+| Fiscalidad, emisión electrónica y RIDE | [SRI](../sri/README.md), [RIDE](../architecture/backend.md#ride) |
+| Contratos API y transporte | [Contratos](../integration/contracts.md), controllers y OpenAPI efectivos |
+
+Las decisiones [ADR-031](../decisions/ADR-031-credit-note-v1-activation.md),
+[ADR-033](../decisions/ADR-033-payment-term-ssot-and-document-schedules.md),
+[ADR-041](../decisions/ADR-041-negative-sale-inventory-cost-obligations.md) y
+[ADR-053](../decisions/ADR-053-sales-fiscal-calculation-engine.md) conservan su alcance y justificación;
+esta SSOT no las reinterpreta ni amplía.
+
+## Modelo de dominio y contexto operativo
+
+- `SalesInvoice` contiene cliente y datos comerciales/fiscales de origen, fecha de emisión, líneas,
+  pagos (`SalesInvoicePayment`), cronograma (`SalesPaymentSchedule`), sesión de caja y snapshots de emisión.
+  Los importes autorizados congelan el documento; el cliente vigente no sustituye su snapshot.
+- `SalesInvoiceDetail` identifica ítem, presentación, factor, cantidad capturada y en unidad base,
+  bodega cuando aplica, precio, descuento e impuestos. Conversión y valores exactos/declarados
+  obedecen exclusivamente a [data-standards.md](../architecture/data-standards.md).
+- `SalesReturn` referencia una factura; sus detalles apuntan a las líneas originales y sus
+  `SalesReturnRefundAllocation` expresan la distribución confirmada del reembolso.
+- El contexto autenticado aporta tenant, empresa, sucursal y actor. Crear exige turno abierto del usuario;
+  punto y tipo de emisión provienen del servidor, no del cuerpo. La bodega informada debe pertenecer a
+  la sucursal activa y ser admisible para la naturaleza del ítem.
+- `invoice-defaults` propone configuración y advertencias; `runtime-context` reúne defaults y política
+  fiscal de Consumidor Final. Son lecturas de apoyo: las escrituras revalidan sus requisitos.
+- El encabezado POS usa la caja abierta para una venta nueva o de esa sesión. Para una factura de otra
+  sesión usa su número definitivo para establecimiento/punto; no le atribuye la caja actual. Un borrador
+  de otra sesión sin número definitivo no inventa esos códigos (`salesOperationalContext.ts`).
+
+## Operaciones y estados de factura
+
+| Operación | Precondiciones y resultado |
+|---|---|
+| Crear borrador | Cliente existente, activo y con rol Cliente; líneas y pagos válidos; caja/punto utilizables. Número provisional `DRAFT-…`. No consume secuencial definitivo ni genera stock, CxC o posting. |
+| Editar | Solo `Draft`; reemplaza cliente, fecha, líneas, pagos y cronograma de forma atómica. Ruta y cuerpo deben coincidir. Cambiar condición regenera el cronograma y descarta su personalización anterior. |
+| Aplicar descuento | Solo `Draft`; aplica el porcentaje a todas las líneas y recalcula desde la configuración tributaria vigente. |
+| Autorizar | `Draft` → `Authorized` (UI: Confirmada). Repetir sobre `Authorized` devuelve el estado vigente sin duplicar efectos; `Cancelled` se rechaza. |
+| Anular | Solo `Authorized`, con motivo, sujeto a los caminos excluyentes detallados abajo; termina en `Cancelled`. |
+| Consultar/imprimir | Detalle y tirilla acotados a sucursal activa; tirilla solo de `Authorized`. El listado exige sucursal activa autorizada, pero consulta la empresa sin restringirse a esa sucursal. |
+| Reportar | Fechas de negocio, por defecto hoy de la empresa. Las filas incluyen todos los estados; los totales suman únicamente facturas autorizadas. |
+
+Antes de autorizar se comprueban condición activa, fecha no futura ni anterior a 90 días respecto a hoy
+de la empresa, códigos tributarios, consistencia de cobros/condición, política fiscal de Consumidor Final,
+ítems de empresa, bodegas, disponibilidad cuando la política la exige y requisitos de emisión efectivos.
+La venta sin existencia solo opera bajo su política vigente; no permite inventar costo ni inferirlo del precio
+([Inventario](./inventory.md), ADR-041).
+
+La autorización asigna secuencial, congela líneas/totales, registra salidas de inventario y CxC por el saldo
+legítimo, y registra la obligación contable durable en el núcleo transaccional. Caja integra los cobros físicos
+a través de `SalesInvoiceAuthorizedHandler`, por `Amount`, no por efectivo entregado. El procesamiento contable
+y sus fallos conservan [Accounting](./accounting.md#19-integraciones-durables-accounting-continuity-04).
+La estrategia física/electrónica se ejecuta después del commit; un fallo de emisión no desautoriza la venta
+ni repite sus efectos, y se informa mediante `electronicIssueError`.
+
+## Precios y descuentos
+
+El POS consume `IPricingResolver` para el precio del ítem/cliente. El precio por presentación lo publica
+Application mediante `SalesLineCommercialRules.PresentationUnitPrice`; el cliente no convierte precios por
+su cuenta. `preview-repricing` compara en lote precios del cliente anterior y nuevo, sin persistir cambios;
+distingue presentaciones y omite ítems sin precio resoluble. La cotización de precio unitario admite precio
+sin impuestos o total objetivo (excluyentes), no modifica el maestro y señala si el objetivo es representable.
+
+Los descuentos manuales de línea y globales están sujetos a `sales.pos.allow_manual_discount` y
+`max_discount_percent`; cero no queda bloqueado por deshabilitar descuentos. Un máximo positivo limita
+el porcentaje; el rango es 0–100. El descuento por pricing ya forma parte del precio resuelto y no es el
+porcentaje manual. El piso de precio del ítem es una validación distinta: `PriceFloorError` comprueba el
+precio contra el precio resuelto y `MaxDiscountPercent` del producto, escalado a su presentación.
+Todas las entradas respetan la precisión publicada; no se redondea una entrada inválida para aceptarla.
+
+## Condición de pago y liquidación
+
+Catálogo y defaults compartidos: [Backend](../architecture/backend.md#condiciones-de-pago-y-cronogramas).
+
+**Condición efectiva de Facturación (SALES-PAYMENT-CONDITION-01).** En ventas directas,
+la condición habitual del cliente propone el plazo, sin obligar a comprar a crédito.
+Al crear o editar el borrador, `SalesSettlementPolicy` determina el saldo excluyendo el
+método Crédito de los pagos reales. Si está totalmente cubierto, se congela el snapshot
+Contado resuelto por `ISalesCreditRequirementPolicy.GetCashFallbackAsync` (código oficial,
+activo), sin cuotas ni vencimiento pendiente. Una condición explícita inexistente o inactiva
+se rechaza incluso si el pago es completo y aunque su ID coincida con el snapshot anterior.
+Con saldo, el plazo de crédito y las cuotas se conservan por ese saldo; al volver de pago
+completo a parcial se puede seleccionar una condición activa, o recuperar el default de
+crédito del cliente si no se envió condición explícita. La ficha del cliente no se modifica.
+La UI conserva esa selección durante la edición y muestra Contado efectivo cuando todos los
+pagos son inmediatos y cuadran; la autoridad del snapshot permanece en backend.
+
+Autorizar conserva `SalesPaymentModality` y el rechazo de combinaciones inconsistentes:
+Crédito como medio nunca se trata como dinero recibido ni se autoriza sin CxC legítima.
+Un borrador previo con snapshot inconsistente debe guardarse antes de autorizar; la UI lo
+hace en el flujo de emisión. Consumidor Final mantiene sus restricciones. CxC y cuotas:
+[receivables.md](./receivables.md); destinos reales del cobro y contabilización:
+[accounting.md §10](./accounting.md#10-integración-y-matriz-de-atomicidad).
+
+**Excepción protegida de Pedidos:** una factura vinculada no normaliza automáticamente su
+condición comercial congelada; conserva los guards y rechazos de
+[sales-orders.md §7](./sales-orders.md#7-protección-comercial). Pagar totalmente con medios
+inmediatos una factura de pedido con condición Crédito sigue siendo incompatible: admitirlo
+requiere una decisión específica del propietario sobre ese contrato, fuera de esta corrección.
+
+## Emisión, estados y efectivo entregado
+
+### Revertir una venta: un solo camino por factura (ZH-SALES-CANCEL-AUTHORIZED-RETURN-RULE-01)
+
+Una venta autorizada se revierte por **uno** de dos caminos excluyentes, decididos bajo el lock de la `SalesInvoice`:
+
+| Situación de la factura `Authorized` | Anular (`CancelSalesInvoice`) | Devolver (`AuthorizeSalesReturn`, sujeto a elegibilidad fiscal abajo) |
+|---|---|---|
+| Sin devoluciones, CxC sin cobros | Permitido: revierte el núcleo de la factura (CxC, Kardex) | Permitido |
+| Con devolución `Draft` (o `Cancelled`) | Permitido; el Draft no tiene efectos, queda Draft y ya no puede autorizarse | Permitido mientras la factura siga `Authorized` |
+| Con devolución `Authorized` (parcial o total, efectivo o crédito a CxC) | **Rechazado** — `SalesInvoiceCancellationPolicy` (422 `DOMAIN_RULE_VIOLATION`) | Permitido por el remanente |
+| CxC con cobros | Rechazado (`SalesReceivable.Cancel`) | Permitido |
+| Factura `Cancelled` | Rechazado (ya anulada) | **Rechazado** — `SalesReturnInvoiceEligibility` |
+| Comprobante electrónico `Authorized` | **Rechazado** — `ELECTRONIC_DOCUMENT_REQUIRES_SRI_ANNULMENT` | Permitido (la Nota de Crédito es la corrección fiscal) |
+| Comprobante con resultado SRI incierto (`Signed`/`Sent`/`Received`/DeadLetter de ellos) | **Rechazado** — `ELECTRONIC_DOCUMENT_IN_PROCESS` | Permitido |
+| Comprobante `Draft`/`Failed` (o DeadLetter de ellos) o `Rejected` | Permitido; el `Draft`/`Failed` queda `Discarded` en la misma transacción | Permitido |
+
+**Elegibilidad fiscal de devoluciones (SALES-RETURN-CONSUMER-FINAL-NC-01, F1):**
+`SalesReturnInvoiceEligibility`, en `SalesReturnDraftUseCases.cs`, es la única autoridad compartida por
+Create, Update y Authorize. Exige factura internamente `Authorized` y rechaza notas de crédito sobre
+facturas a Consumidor Final emitidas desde el **2026-01-01** que salieron o pudieron salir al SRI.
+El receptor proviene exclusivamente de `SalesInvoice.Customer` (snapshot original), mediante
+`TaxIdentification.IsConsumidorFinal()`; nunca del nombre ni del maestro vigente. La autorización
+interna no acredita transmisión: se consulta y recarga el `ElectronicDocument` por origen `Sales`,
+con el scope vigente de tenant/empresa. Se reutilizan sus estados y `CanBeDiscarded`: sin documento,
+`Draft`, `Failed`, `XmlGenerated`, `Discarded` y DeadLetter de esos estados no activan la restricción;
+`Signed` (ambiguo según ADR-036), `Dispatching`, `Sent`, `Received`, `Authorized`, `Rejected`,
+`AnnulmentPending`, `Cancelled` y DeadLetter sin certeza de ausencia de intento externo la activan.
+Authorize revalida después de adquirir el advisory lock y `SalesInvoice FOR UPDATE`, antes de
+asignaciones, Kardex, Caja, CxC, Contabilidad, secuencias y emisión electrónica. El mensaje normativo
+es distinto del de factura no autorizada. Cancelar un borrador sigue permitido; clientes identificados
+y facturas anteriores a la vigencia conservan el comportamiento existente. Frontend informa en el
+formulario de devolución y advierte en la confirmación de emisión electrónica a Consumidor Final con
+`ZHPageNotice` dentro del `SalesIssueModal` oficial.
+Fundamento: [NAC-DGERCGC25-00000014, art. 3, último inciso](https://www.sri.gob.ec/o/sri-portlet-biblioteca-alfresco-internet/descargar?id=137046a6-787c-47fb-a2d7-176595d292dc&nombre=NAC-DGERCGC25-00000014.pdf),
+con vigencia diferida por [NAC-DGERCGC25-00000017, art. 1.f](https://www.sri.gob.ec/o/sri-portlet-biblioteca-alfresco-internet/descargar?id=e98fc8a6-299e-4ea9-8de7-2f6c70dbb4f5&nombre=NAC-DGERCGC25-00000017.pdf).
+F1 no implementa recuperación de rechazos con efectos internos ni regulariza documentos históricos.
+
+Una devolución autorizada es terminal y ya reingresó Kardex, reembolsó, emitió su Nota de Crédito; la anulación revierte la factura completa, así que nunca se combinan: Σ devuelto + Σ anulado ≤ vendido en cantidad, costo, reembolso/CxC e impuestos. Mismo criterio que Compras (PI-CANC-01). Ambas reglas se evalúan bajo el lock de la factura antes de cualquier efecto, por lo que la anulación y la autorización concurrentes se serializan y la segunda ve el resultado de la primera. La UI muestra "Anular" en toda factura autorizada; el servidor es la autoridad (ocultarlo requeriría exponer las devoluciones en el DTO — mejora de UX opcional, no implementada). Las filas del comprobante electrónico (R12 Fase A) las decide `IElectronicDocumentSourceCancellation` bajo ese mismo lock de la factura, que es también el que toma el reclamo de envío de su comprobante (guard `Sales`, [ADR-023](../decisions/ADR-023-electronic-documents-v1-closure.md)): anular y enviar se serializan, y un envío nunca sale después de la anulación.
+
+`SalesInvoice` y `Payment` nunca se toman en el mismo flujo; ningún flujo que tenga la CxC vuelve a pedir factura, pago o advisory. El cobro no toma `CashSession`. Sin `advisory lock` adicional ni migración: la fila existente es el recurso compartido.
+
+### Búsqueda por barcode de presentación (A5)
+
+La búsqueda de productos para facturar incluye el barcode exacto de una presentación
+activa entre los candidatos de la empresa y tenant solicitados, dentro del contexto
+autenticado. Conserva la prioridad de barcode exacto sobre coincidencias textuales y
+devuelve `MatchedPackagingLevelId` junto con las presentaciones activas para la
+autoselección existente del POS. No requiere coincidencia adicional por SKU o nombre.
+
+### Tipo de emisión de una venta: snapshot inmutable (POS-EMISSION-TYPE-SNAPSHOT-01)
+
+`SalesInvoice.EmissionPointId` y `SalesInvoice.EmissionType` son **snapshots inmutables** fijados al crear el borrador (`CreateSalesDraftHandler`, desde `ICurrentCashSession` → `EmissionPoint.EmissionType`) y gobiernan **todo** el lifecycle de la factura: estrategia de emisión al autorizar (`ISalesInvoiceEmissionStrategyResolver`), XML/provider electrónico, RIDE, tirilla y DTO.
+
+- Un cambio posterior de `EmissionPoint.EmissionType` solo afecta **ventas nuevas**. `AuthorizeSalesInvoiceHandler` resuelve la estrategia desde `inv.EmissionType`, nunca desde el EP vivo (si divergen, solo registra un warning).
+- **Fail-closed al crear**: si la caja no tiene punto de emisión, el punto no existe para la empresa o está desactivado → `ValidationFailure` claro. Prohibido el fallback silencioso a `Electronic` en cualquier capa: `SalesInvoice.CreateDraft` exige `emissionType` explícito (sin parámetro por defecto; un valor no definido lanza) y `sales_invoices.emission_type` no tiene default de BD.
+- El frontend deriva el tipo efectivo igual: venta nueva = caja abierta; venta existente = snapshot de la factura (`resolveSalesEmissionType`). La UI electrónica (SRI, clave de acceso, RIDE, XML, diagnóstico, Forma de pago SRI) depende de ese tipo, nunca de la caja actual.
+
+### Estado comercial vs. estado SRI de una venta (SALES-ELECTRONIC-STATUS-CLARITY-01)
+
+`SalesInvoice.Status` (comercial) y `ElectronicDocument.CurrentState` (tributario) son estados independientes; ninguno se infiere del otro.
+
+- Detalle (`SalesInvoiceDto.ElectronicStatus`) y listado (`SalesListDto.ElectronicStatus`) exponen el estado real del documento electrónico, o `"None"` si la factura no lo tiene. El listado lo resuelve con una sola lectura en lote por página (`IElectronicDocumentRepository.GetCurrentStatesBySourcesAsync`, sin tracking), nunca una consulta por factura.
+- UI de Ventas (solo presentación, `salesStatusPresentation.ts`): comercial `Authorized` = «Confirmada»; electrónico `Draft` = «Sin emitir» (sin XML firmado ni autorización SRI); «Autorizada por SRI» solo para `Authorized`; venta física = «No aplica»; dato ausente = «No disponible». El Monitor conserva sus etiquetas y explica los estados confundibles (Borrador, Firmado, en trámite).
+
+### Efectivo entregado: dato operacional del settlement (POS-CASH-TENDERED-01)
+
+El efectivo entregado es dato operacional del settlement y **no modifica el importe aplicado ni el total financiero**.
+
+- `SalesInvoicePayment.Amount` = importe aplicado (único valor financiero: total cobrado, caja, CxC, contabilidad, conciliación).
+- `SalesInvoicePayment.TenderedAmount` (`numeric(18,2)`, nullable) = efectivo físico entregado para ESE pago. Solo en formas de cobro con `PaymentMethod.AffectsPhysicalCash`; ≥ `Amount`; > 0; 2 decimales. Lo valida `SalesPaymentHelper` (contrato `SalesPaymentInput.TenderedAmount`), el dominio (`SetTenderedAmount`) y un CHECK de BD.
+- `ChangeAmount` = `TenderedAmount − Amount`, derivado (no persistido). En multipago solo la porción efectivo lo tiene.
+- La tirilla (`receipt-print-payload`) reconstruye "Efectivo recibido / Vuelto" desde los pagos persistidos, así que la tirilla inicial y cualquier reimpresión muestran lo mismo. Las ventas anteriores a este dato no lo muestran (no se infiere).
+
+## Devoluciones, remanentes y reembolsos
+
+Crear una devolución exige factura elegible, motivo y líneas de origen con cantidades positivas dentro del
+remanente. Hereda cliente, precio, descuento, códigos, tarifas y presentación originales; no toma impuestos
+del catálogo actual. Editar reemplaza líneas solo en `Draft`; el motivo queda fijado al crear. Cancelar un
+borrador lo conserva en `Cancelled`, sin efectos. Autorizar solo admite `Draft`; no es un endpoint idempotente:
+un segundo intento sobre una devolución autorizada se rechaza.
+
+El remanente excluye las devoluciones canceladas y descuenta las autorizadas, más las líneas ya asignadas
+del mismo borrador. La asignación monetaria consume el saldo **declarado** de la línea original mediante
+`SalesInvoice.DeclaredBalance` y `SalesReturnDetail.Allocate`/`SriTaxCalculator.AllocatePending`.
+La devolución de toda la cantidad pendiente liquida su saldo; una parcial puede tener una base que difiera
+en un centavo de cantidad × precio menos descuento. Rige ADR-053, sin recalcular históricos ni alterar su precio.
+Bajo lock se compara cada componente del borrador contra la asignación vigente: si otra devolución consumió
+saldo, se rechaza sin efectos y sin recalcular silenciosamente el importe que el operador confirmó.
+
+El operador confirma `Cash`, `ReceivableCredit` o ambos: importes positivos y suma exactamente igual al total
+de la devolución, sin tolerancia ni reparto ejecutado automáticamente. El crédito exige CxC elegible y saldo
+suficiente; sus efectos propios están en [CxC](./receivables.md#devolución-y-anulación). Efectivo requiere la
+sesión abierta de quien procesa la devolución, nunca el turno histórico de la venta. Genera `SaleRefund`;
+la excepción al control de sobregiro pertenece a [Caja](./cash-banks.md#turnos-de-caja-uno-por-empresa-y-sin-sobregiro).
+
+Autorizar conserva en una transacción estado, asignaciones, reingreso físico, reembolso Caja/CxC y obligación
+contable, además de la numeración NC cuando corresponde. Cualquier rechazo revierte el núcleo completo.
+El registro/emisión electrónica posterior al commit puede fallar sin revertir la devolución autorizada;
+la corrección fiscal no se presume completada por el éxito comercial (ADR-031 y [SRI](../sri/README.md)).
+
+### Propuesta de reembolso de venta
+
+`AuthorizeSalesReturnModal` consulta en cada apertura `GET /api/v1/sales-receivables/by-invoice/{invoiceId}`
+mediante el service de Finance y su facade pública. Este endpoint exige `sales.view` y sucursal activa;
+responde 200 con el saldo vigente del ámbito tenant/empresa, o 404 `NOT_FOUND` si no existe CxC en ese
+ámbito. Otros errores y respuestas inválidas bloquean la autorización y ofrecen reintento.
+
+La propuesta inicial editable asigna crédito a CxC por el menor entre devolución y saldo pendiente,
+y efectivo por el remanente, omitiendo importes cero. Sin CxC o con CxC pagada propone efectivo;
+una CxC anulada se informa y bloquea, aunque su saldo sea cero. Muestra saldo, total y asignaciones.
+El operador puede modificar los importes y debe pulsar Autorizar: solo se envía su asignación confirmada.
+Los cálculos usan Decimal.js y la validación monetaria existente, sin redondear para forzar el cuadre.
+
+Durante la consulta no se puede editar ni autorizar. Cerrar, reabrir o cambiar de documento invalida
+la respuesta anterior. Actualizar el saldo después de obtener la propuesta conserva las asignaciones
+editadas. Un rechazo de autorización exige actualizar y volver a confirmar; nunca convierte crédito
+rechazado en efectivo. El backend conserva su revalidación bajo lock y rollback transaccional
+([contrato de concurrencia](../architecture/backend.md#saldos-compartidos-lock-pesimista-antes-de-decidir-zh-collections-receivable-concurrency-01)).
+
+Decisión del propietario SALES-RETURN-REFUND-DEFAULT-01: se permite esta propuesta inicial editable;
+se conserva la asignación explícita y se prohíbe ejecutar una distribución sin confirmación del operador.
+
+## Permisos e integridad transaccional
+
+| Capacidad | Permiso efectivo |
+|---|---|
+| Consultar factura/devolución, líneas devolvibles, reporte y tirilla | `sales.view` |
+| Crear factura/devolución | `sales.create` |
+| Editar, aplicar descuento, autorizar o anular factura; editar/cancelar/autorizar devolución | `sales.update` |
+| Defaults y contexto operativo | Sesión autenticada; guards del contexto aplicables |
+
+Las consultas de precios/cálculo conservan las políticas específicas de `SalesController`; no se deduce un
+permiso de escritura del acceso a estas ayudas. Aislamiento y autorización transversal: [Seguridad](../security/security.md).
+Idempotencia y orden de locks compartidos con cobros/anticipos: [Backend](../architecture/backend.md#saldos-compartidos-lock-pesimista-antes-de-decidir-zh-collections-receivable-concurrency-01).
+La devolución toma transacción → advisory por factura → factura `FOR UPDATE` → CxC cuando aplica → secuencias;
+la anulación toma factura y CxC antes de decidir. La protección de saldo y estado no depende de ocultar botones.
+El cuadre del settlement exige cobros aplicados + crédito = total declarado, sin tolerancia habilitante
+([ADR-053 §20](../decisions/ADR-053-sales-fiscal-calculation-engine.md#20-arquitectura-de-precisión-corregida-importes-exactos-persistidos-2026-12-04));
+precisión y contrato de transporte: [data-standards.md](../architecture/data-standards.md).
+
+## Implementación responsable y referencias API
+
+Los contratos ejecutables y OpenAPI prevalecen sobre esta orientación de rutas; no se reproduce su esquema.
+
+| API / responsabilidad | Implementación |
+|---|---|
+| `/api/v1/sales`: alta, listado, detalle, edición, `apply-discount`, `authorize`, `cancel`, `report`, `invoice-defaults`, `runtime-context`, cálculo y precios; tirilla en `invoices/{invoiceId}/receipt-print-payload` | [SalesController](../../backend/src/ERP.API/Controllers/SalesController.cs) |
+| `/api/v1/sales/returns`: alta, edición, cancelación de Draft, consulta y autorización; `/api/v1/sales/invoices/{invoiceId}/returnable-lines` | [SalesReturnController](../../backend/src/ERP.API/Controllers/SalesReturnController.cs) |
+| Borradores, precio y validación comercial | [SalesDraftUseCases](../../backend/src/ERP.Application/Modules/Sales/UseCases/SalesDraftUseCases.cs), [SalesLineCommercialRules](../../backend/src/ERP.Application/Modules/Sales/Services/SalesLineCommercialRules.cs) |
+| Autorización y anulación de factura | [AuthorizeSalesUseCases](../../backend/src/ERP.Application/Modules/Sales/UseCases/AuthorizeSalesUseCases.cs), [CancelSalesUseCases](../../backend/src/ERP.Application/Modules/Sales/UseCases/CancelSalesUseCases.cs) |
+| Elegibilidad, remanente, autorización y reembolso de devolución | [SalesReturnDraftUseCases](../../backend/src/ERP.Application/Modules/Sales/UseCases/SalesReturnDraftUseCases.cs), [AuthorizeSalesReturnUseCases](../../backend/src/ERP.Application/Modules/Sales/UseCases/AuthorizeSalesReturnUseCases.cs), [SalesReturnRefundHandler](../../backend/src/ERP.Application/Modules/Sales/UseCases/SalesReturnRefundHandler.cs) |
+
+## Evidencias y limitaciones aplicables
+
+Evidencia conservada: [Caja/POS](../evidence/r3-cash-sales-e2e-01/README.md),
+[Devoluciones y CxC](../evidence/sales-return-receivable-e2e-01/README.md).
+Cobertura ejecutable existente: [SalesReturnEndToEndTests](../../backend/src/ERP.API.Tests/Integration/SalesReturnEndToEndTests.cs),
+[SalesReturnInvoiceStateConcurrencyTests](../../backend/src/ERP.API.Tests/Integration/SalesReturnInvoiceStateConcurrencyTests.cs),
+[SalesCancelAuthorizedReturnRuleTests](../../backend/src/ERP.API.Tests/Integration/SalesCancelAuthorizedReturnRuleTests.cs),
+[SalesCancelCollectionConcurrencyTests](../../backend/src/ERP.API.Tests/Integration/SalesCancelCollectionConcurrencyTests.cs).
+Son referencias de cobertura y evidencia con su alcance; esta consolidación no acredita nuevas ejecuciones funcionales.
+
+- La devolución autorizada es terminal; no se ofrece cancelación comercial posterior ni recuperación general
+  de efectos internos ante rechazo fiscal definitivo. F1 previene NC no elegibles; F2 general está diferida.
+  La excepción NC-003 y la obligación de definir su procedimiento previo a producción se conservan en
+  [STATUS](../../STATUS.md#cierre-documental-conjunto-2026-12-09), sin regularización ejecutada.
+- ICE específico (D2) está excluido del alcance operativo aprobado. D3 requiere confirmación tributaria
+  definitiva; el extremo de 80 líneas mantiene su riesgo residual aceptado sin emisión electrónica real.
+  Siguen las limitaciones matemáticas, de históricos rechazados y descuentos históricos de seis decimales
+  de [ADR-053 §23](../decisions/ADR-053-sales-fiscal-calculation-engine.md#23-cierre-técnico-condicionado-2026-12-07),
+  incluidas sus referencias a L1–L7 y §§20–21.
+- El tamaño máximo de comprobante R16 no se resuelve limitando líneas en Ventas; restricciones y requisitos
+  tributarios de RIDE/COR-02 siguen en [SRI](../sri/README.md) y [STATUS](../../STATUS.md).
+- Aceptaciones y producción corresponden exclusivamente a [STATUS](../../STATUS.md); esta SSOT no cambia estados.

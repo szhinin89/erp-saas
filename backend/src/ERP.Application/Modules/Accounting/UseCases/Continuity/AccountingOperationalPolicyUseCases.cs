@@ -11,7 +11,7 @@ using MediatR;
 namespace ERP.Application.Modules.Accounting.UseCases.Continuity;
 
 // ACCOUNTING-CONTINUITY-01 — modo operativo de Accounting por Company, versionado con vigencia
-// (docs/architecture/accounting.md §3). La obligación fiscal sigue siendo Company.IsAccountingReq.
+// (docs/functional/accounting.md §3). La obligación fiscal sigue siendo Company.IsAccountingReq.
 
 public sealed record GetAccountingOperationalPolicyQuery()
     : IRequest<Result<AccountingOperationalPolicyDto>>,

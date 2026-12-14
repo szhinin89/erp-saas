@@ -2,10 +2,10 @@
 # ZH Technologies
 # analyze-progress-map.ps1
 #
-# Lee docs/ProgressDashboard/data/architecture-progress-source.json (la fuente
+# Lee docs/progress-dashboard/data/architecture-progress-source.json (la fuente
 # oficial y estructurada del progreso manual, extraida 1:1 desde el antiguo
 # array embebido `const D = [...]` de PROGRESS.html) EN MODO SOLO LECTURA y
-# calcula hacia docs/ProgressDashboard/data/architecture-progress.json.
+# calcula hacia docs/progress-dashboard/data/architecture-progress.json.
 #
 # PROGRESS.html ya NO es la fuente de datos de este pipeline (FASE DASHBOARD
 # 13.0): es unicamente una vista que carga el mismo
@@ -18,7 +18,7 @@
 # la fuente.
 #
 # NO modifica PROGRESS.html. NO modifica el ERP. NO modifica ningun otro
-# JSON existente en docs/ProgressDashboard/data/ salvo el output propio de
+# JSON existente en docs/progress-dashboard/data/ salvo el output propio de
 # este script (architecture-progress.json).
 # =============================================================================
 
@@ -30,15 +30,15 @@ $ProjectRoot =
 
 
 $SourceJsonPath =
-Join-Path $ProjectRoot "docs\ProgressDashboard\data\architecture-progress-source.json"
+Join-Path $ProjectRoot "docs\progress-dashboard\data\architecture-progress-source.json"
 
 
 $SourceJsMirrorPath =
-Join-Path $ProjectRoot "docs\ProgressDashboard\data\architecture-progress-source.js"
+Join-Path $ProjectRoot "docs\progress-dashboard\data\architecture-progress-source.js"
 
 
 $OutputFile =
-Join-Path $ProjectRoot "docs\ProgressDashboard\data\architecture-progress.json"
+Join-Path $ProjectRoot "docs\progress-dashboard\data\architecture-progress.json"
 
 
 
@@ -92,7 +92,7 @@ $sourceRawJson = $sourceRawJson -replace "^\xEF\xBB\xBF", ""
 
 $jsMirrorContent =
 "// AUTO-GENERADO por tools/dashboard/analyze-progress-map.ps1`n" +
-"// desde docs/ProgressDashboard/data/architecture-progress-source.json.`n" +
+"// desde docs/progress-dashboard/data/architecture-progress-source.json.`n" +
 "// NO editar a mano -- editar el .json fuente y volver a correr el script.`n" +
 "window.__ARCHITECTURE_PROGRESS_SOURCE__ = $sourceRawJson;`n"
 
@@ -485,7 +485,7 @@ foreach($stage in $stages)
 
 $output =
 [PSCustomObject]@{
-    source            = "docs/ProgressDashboard/data/architecture-progress-source.json"
+    source            = "docs/progress-dashboard/data/architecture-progress-source.json"
     generated         = (Get-Date -Format "yyyy-MM-dd HH:mm:ss")
     extractionMethod  = "Direct load of architecture-progress-source.json (structured data, no HTML parsing), replicating PROGRESS.html's own calcPhase/calcStage/calcGlobal/countByStatus/findPhase formulas. No JavaScript executed; no data fabricated."
     global            = [PSCustomObject]@{ totalTasks = $globalTotal; done = $globalDone; pct = $globalPct }

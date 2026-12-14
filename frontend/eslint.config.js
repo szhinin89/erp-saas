@@ -51,7 +51,7 @@ const inlineStylePageRules = {
     {
       selector: 'JSXAttribute[name.name="style"]',
       message:
-        "No uses style={{...}} en pantallas. Usa pg-* / prefijo de dominio. Ver docs/frontend-layout-conventions.md",
+        "No uses style={{...}} en pantallas. Usa pg-* / prefijo de dominio. Ver docs/frontend/layout-conventions.md",
     },
   ],
 };
@@ -139,7 +139,7 @@ export default defineConfig([
         {
           selector: 'JSXAttribute[name.name="style"]',
           message:
-            "No uses style inline en plantillas/layout. Ver docs/frontend-layout-conventions.md",
+            "No uses style inline en plantillas/layout. Ver docs/frontend/layout-conventions.md",
         },
       ],
     },

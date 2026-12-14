@@ -1,0 +1,124 @@
+# Backend CI: distribución y resultados
+
+Vigente desde `161128d3f` (CI-BACKEND-API-OPTIMIZATION-01), validado con CI #1303 SUCCESS. Las reglas
+(agrupación, cobertura fail-closed, precarga y diagnóstico de bloqueos) se mantienen en
+[Enforcement — Suite backend agrupada](../architecture/enforcement.md#suite-backend-agrupada); este
+documento recoge la matriz, los conteos de referencia, la evidencia y los comandos.
+
+`ci.yml` llama una sola vez a `backend-ci.yml`. El manifiesto
+[`backend-test-groups.json`](../../tools/ci/backend-test-groups.json) es la fuente de la matriz:
+**16 grupos**, como máximo **8 jobs simultáneos**, **25 minutos por job** y `fail-fast: false`.
+
+| Grupo | Runner | Selección | Casos descubiertos (referencia) | PASS en CI #1303 |
+|---|---|---|---:|---:|
+| domain | Ubuntu | ERP.Domain.Tests completo | Sin filtro | PASS |
+| application | Ubuntu | ERP.Application.Tests completo | Sin filtro | PASS |
+| architecture | Ubuntu | ERP.Architecture.Tests completo | Sin filtro | PASS |
+| api-01 | Ubuntu | 25 clases explícitas | 350 | 350 |
+| api-02 | Ubuntu | 39 clases explícitas | 510 | 527 |
+| api-03 | Ubuntu | 28 clases explícitas | 758 | 793 |
+| api-04 | Ubuntu | 42 clases explícitas | 595 | 595 |
+| infrastructure-01 | Ubuntu | 30 clases explícitas | 457 | PASS |
+| infrastructure-02 | Ubuntu | 30 clases explícitas | 338 | PASS |
+| infrastructure-03 | Ubuntu | 31 clases explícitas | 307 | PASS |
+| infrastructure-04 | Ubuntu | 25 clases explícitas | 193 | PASS |
+| infrastructure-05 | Ubuntu | 24 clases explícitas | 202 | PASS |
+| infrastructure-06 | Ubuntu | 35 clases explícitas | 284 | PASS |
+| infrastructure-07 | Ubuntu | 37 clases explícitas | 401 | PASS |
+| infrastructure-08 | Ubuntu | 37 clases explícitas | 384 | PASS |
+| ride-golden | Windows | RideGoldenFileTests completo | 6 | PASS |
+
+Descubrimiento de referencia (Release local de `4b4e620f5`, mismo código de pruebas que `161128d3f`,
+sin ejecutar pruebas): **API 2213 casos / 134 clases** y **Infrastructure 2572 casos / 250 clases**
+(incluidos los seis golden), sin solapamiento. Ejecución en CI #1303: **2265 PASS en API**, cero
+fallidas u omitidas; los casos adicionales provienen de teorías expandidas durante la ejecución.
+Los conteos por grupo Infrastructure y de los proyectos sin filtro constan en los artefactos de
+CI #1303. Las cantidades son una observación, no una allowlist: nuevos métodos de clases existentes
+se incluyen automáticamente; clases nuevas de API o Infrastructure requieren asignación explícita.
+
+Los grupos API se equilibraron por coste observado en CI #1302 (instalaciones de ERP por caso o por
+fixture y duraciones entre resultados), no por número de casos; `OpenApiContractTests` y
+`PurchaseReturnEndToEndTests` quedan en grupos distintos. Infrastructure conserva
+`maxParallelThreads: 2` / `conservative`; API usa la configuración por defecto de xUnit. No se usa
+`Category=PostgreSql`: los traits no cubren todas las clases con contenedores. PostgreSQL/Redis de
+integración siguen siendo recursos efímeros de Testcontainers; no se suministran conexiones de
+desarrollo o producción.
+
+Duración de los grupos API en CI #1303: api-01 9 min 07 s, api-02 6 min 14 s, api-03 6 min 46 s,
+api-04 5 min 09 s. Es una observación de esa ejecución, no una garantía de rendimiento futuro.
+
+## Cobertura verificable
+
+[`backend_tests.py`](../../tools/ci/backend_tests.py), sin paquetes Python externos:
+
+1. Comprueba que todos los proyectos `.Tests` de `ERP.slnx` figuren en el manifiesto; API e
+   Infrastructure se reparten por clases con un único grupo por clase y el resto se ejecuta sin filtro
+   una sola vez. Solo los seis golden se asignan a Windows.
+2. Precarga las imágenes de los builders de Testcontainers del proyecto y la de Ryuk de su versión
+   (`testcontainers/ryuk:0.9.0` para 4.3.0; Ryuk activo): 5 intentos de 120 s como máximo y 300 s en
+   total. Agotarlos falla el job como error externo antes de ejecutar pruebas.
+3. Restaura y compila únicamente el proyecto del job en Release.
+4. Descubre todas las pruebas del ensamblado sin ejecutarlas. API e Infrastructure fallan ante clases
+   sin asignar u obsoletas; Infrastructure, además, ante un número de golden distinto de seis.
+5. Contrasta el filtro real de VSTest con el inventario esperado del grupo antes de ejecutarlo.
+6. Ejecuta el grupo; solo los grupos API añaden `--blame-hang` con 5 minutos por prueba.
+7. Contrasta los métodos/casos del TRX con el descubrimiento; teorías expandidas durante ejecución
+   pueden añadir casos, pero ningún caso descubierto puede desaparecer. Resultados vacíos,
+   ausentes, fallidos, omitidos o incompletos fallan el reporte. Un fallo de test conserva su exit code.
+
+Los golden existentes se conservan byte a byte. Diagnóstico CI #972: Windows 6/6 PASS y Linux 6/6
+FAIL con el mismo ensamblado; las diferencias son de métricas de fuentes/posiciones de glifos del
+render nativo, reproducibles por plataforma, no de fechas normalizadas ni texto documental.
+
+## CI #978 — BUG REAL (2026-10-21)
+
+Reproducido el inventario con nueve clases SriCatalogs sin asignar y ninguna obsoleta.
+Asignadas en el manifiesto existente a los grupos 01–06; 07–08 conservan su carga.
+La clase `SriIceTable18CatalogTests` aporta 40 casos y permanece indivisible en 03.
+Validación focal: 17/17 pruebas del distribuidor y descubrimiento/filtros de los ocho
+grupos Infrastructure, sin ejecutar pruebas funcionales; `unassigned=[]`, `obsolete=[]`.
+
+## Evidencia por job
+
+El artefacto `backend-<grupo>` (14 días) contiene `tests.trx`, `inventory.json`, logs de
+restore/build/discovery/test, `timings.json` y `summary.md`; en API, también el volcado de
+`--blame-hang` si una prueba se bloquea. El resumen de Actions publica tiempos de pared por etapa,
+outcomes y las 20 pruebas más lentas según TRX. Se intenta publicar incluso si el job falla; una
+cancelación puede dejar solo logs parciales y nunca representa PASS.
+
+Los tiempos por prueba del adaptador no sustituyen el tiempo de pared de fixtures, Docker y build.
+Contexto anterior: [705 pruebas Testcontainers en 55 min 56 s](../evidence/testing/testcontainers-full-regression-stability.md).
+
+## Publicación única tras los gates
+
+`build-and-deploy.yml` es exclusivamente reutilizable. `ci.yml` lo llama después de backend,
+frontend y seguridad (arquitectura ya es dependencia); conserva las ramas de publicación
+main/develop y PR hacia main. También puede alcanzarse con el dispatch manual de CI.
+Publica la API sin volver a ejecutar pruebas. El contrato de plan, gate final, perfiles
+selectivos y autorización manual de publicación se mantiene únicamente
+en [Enforcement — Plan de CI](../architecture/enforcement.md#plan-de-ci-y-activación-selectiva).
+La llamada exige validación completa del mismo SHA; documentación o frontend ordinario
+no generan un artefacto API. Azure sigue condicionado a push en main y
+`AZURE_WEBAPP_NAME`; se pasa únicamente el secret de publicación existente.
+Los controles de arquitectura/seguridad permanecen en sus workflows; el guard Platform continúa
+en arquitectura y frontend, sin la tercera repetición del antiguo backend monolítico.
+
+## Validación local
+
+```powershell
+python -m unittest discover -s tools/ci -p test_backend_tests.py -v
+python tools/ci/backend_tests.py --matrix
+# Descubrimiento únicamente, con un ensamblado Release ya compilado:
+python tools/ci/backend_tests.py --group api-01 --no-build --verify-only
+python tools/ci/backend_tests.py --group infrastructure-01 --no-build --verify-only
+# Precarga de imágenes de un grupo (requiere Docker):
+python tools/ci/backend_tests.py --group api-01 --pull-images
+# Ejecución focal Windows, sin reconstruir:
+python tools/ci/backend_tests.py --group ride-golden --configuration Debug --no-build
+python tools/ci/backend_tests.py --group ride-golden --report
+```
+
+Validado localmente para `161128d3f`: 39/39 pruebas del ejecutor (CPython 3.14 y 3.12);
+descubrimiento real y filtros de los cuatro grupos API y de los nueve grupos Infrastructure
+(incluido `ride-golden`); sintaxis YAML de los workflows con PyYAML y `git diff --check`. No se
+ejecutó la suite completa localmente; la ejecución de los 16 grupos consta en CI #1303.

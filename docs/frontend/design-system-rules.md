@@ -1,0 +1,34 @@
+# Design System SSOT — Frontend ERP
+
+Adaptador para desarrolladores y agentes. La arquitectura, componentes, layout e inline styles se
+consultan en [frontend.md](frontend.md); tipografía, apariencia base y procedimientos
+de auditoría visual, en [rules.md](../design-system/rules.md).
+
+## Objetivo
+
+Orientar hacia las fuentes oficiales sin duplicar sus contratos.
+
+## Fuentes oficiales
+
+### 1. `frontend/src/styles/design-tokens.css`
+
+Consultar [disciplina visual y tokens](frontend.md#zh-visual-discipline-principio).
+
+### 2. `frontend/src/styles/zh-ui.css`
+
+Consultar [componentes oficiales](frontend.md#design-system--estándares-únicos-obligatorios).
+
+### 3. CSS local de módulo o página
+
+Consultar [jerarquía CSS](frontend.md#css--jerarquía-de-3-niveles) y
+[consistencia visual global/local](../design-system/rules.md#1-qué-va-global-vs-qué-puede-quedar-local).
+
+## CSS legacy
+
+Consultar las restricciones de compatibilidad, la reutilización de utilidades globales vigentes
+y las excepciones aprobadas en [frontend.md](frontend.md#css--jerarquía-de-3-niveles).
+
+## Orden global de carga
+
+Consultar el punto de entrada global y la composición de las capas en
+[frontend.md](frontend.md#css--jerarquía-de-3-niveles).

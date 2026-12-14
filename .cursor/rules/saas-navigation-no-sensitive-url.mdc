@@ -8,6 +8,6 @@ alwaysApply: true
 # Navegación sin IDs sensibles (adaptador Cursor)
 
 - [Reglas globales](../../CLAUDE.md).
-- [Contrato de navegación](../../docs/architecture/security.md#saas--ids-sensibles-fuera-de-la-url).
+- [Contrato de navegación](../../docs/security/security.md#saas--ids-sensibles-fuera-de-la-url).
 
 Este adaptador conserva su activación y remite a las fuentes oficiales; no define reglas propias.

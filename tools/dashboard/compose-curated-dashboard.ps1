@@ -1,7 +1,35 @@
 ﻿# Curated presentation recovered from c395ec6c. No Git dependency at runtime.
 # The generated HTML supplies live evidence; this template owns historical UI.
+function Update-CuratedDocumentationReferences([string]$Html, [string]$ReferenceMap) {
+    $moves = Get-Content -LiteralPath $ReferenceMap -Raw -Encoding UTF8 | ConvertFrom-Json
+    $functional = [regex]::Match($Html, '(?m)^var FUNCTIONAL_V1 = (.*);\r?$')
+    if (!$functional.Success) { throw 'Missing functional snapshot in HTML' }
+    $functionalText = $functional.Value
+    $Html = $Html.Replace($functional.Value, '{{DOCUMENTATION_REFERENCE_SNAPSHOT}}')
+    foreach ($entry in $moves.PSObject.Properties) {
+        $from = $entry.Name
+        $to = [string]$entry.Value
+        if ($from -notmatch '^docs/[\w./-]+\.md$' -or $to -notmatch '^docs/[\w./-]+\.md$' -or
+            $from -match '(^|/)\.\.?(/|$)' -or $to -match '(^|/)\.\.?(/|$)') {
+            throw 'Expected explicit local Markdown relocation paths'
+        }
+        # Root paths occur in datasets; hrefs resolve from progress-dashboard/index.html.
+        $Html = $Html.Replace($from, $to)
+        # Evidence quotations are immutable, even if they contain a former path.
+        $functionalText = $functionalText.Replace('"path":"' + $from + '"', '"path":"' + $to + '"')
+        $functionalText = $functionalText.Replace('"' + $from + '":', '"' + $to + '":')
+        foreach ($quote in @("'", '"')) {
+            $Html = $Html.Replace('href=' + $quote + '../' + $from.Substring(5) + $quote,
+                'href=' + $quote + '../' + $to.Substring(5) + $quote)
+            $Html = $Html.Replace('href=' + $quote + '../' + $from.Substring(5) + '#',
+                'href=' + $quote + '../' + $to.Substring(5) + '#')
+        }
+    }
+    return $Html.Replace('{{DOCUMENTATION_REFERENCE_SNAPSHOT}}', $functionalText)
+}
+
 function Merge-CuratedDashboard([string]$GeneratedHtml, [string]$ProjectRoot) {
-    $templateRoot = Join-Path $ProjectRoot 'docs/ProgressDashboard/templates'
+    $templateRoot = Join-Path $ProjectRoot 'docs/progress-dashboard/templates'
     $template = Get-Content (Join-Path $templateRoot 'dashboard-curated.html') -Raw -Encoding UTF8
     $manifest = Get-Content (Join-Path $templateRoot 'dashboard-curated.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     foreach ($id in $manifest.dynamicSections) {
@@ -36,7 +64,7 @@ function Merge-CuratedDashboard([string]$GeneratedHtml, [string]$ProjectRoot) {
         }
         $template = $template.Replace('{{DATA:' + $name + '}}', $json)
     }
-    $functional = Get-Content (Join-Path $ProjectRoot 'docs/ProgressDashboard/data/functional-v1.json') -Raw -Encoding UTF8 | ConvertFrom-Json | ConvertTo-Json -Depth 30 -Compress
+    $functional = Get-Content (Join-Path $ProjectRoot 'docs/progress-dashboard/data/functional-v1.json') -Raw -Encoding UTF8 | ConvertFrom-Json | ConvertTo-Json -Depth 30 -Compress
     # Escape HTML script terminators in evidence; retain JSON semantics.
     $functional = $functional.Replace('<', '\u003c').Replace('>', '\u003e').Replace('&', '\u0026')
     $template = $template.Replace('{{DATA:FUNCTIONAL_V1}}', $functional)

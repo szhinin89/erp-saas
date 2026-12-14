@@ -1,8 +1,12 @@
 # Deployment — API + Worker separados
 
 Documento único del stack de aplicación (ensayo local y producción). Backups:
-[`docs/operations/BACKUP_RESTORE.md`](../operations/BACKUP_RESTORE.md). Operación diaria:
-[`docs/operations/DAILY_RUNBOOK.md`](../operations/DAILY_RUNBOOK.md).
+[`docs/operations/backup-restore.md`](../operations/backup-restore.md). Operación diaria:
+[`docs/operations/daily-runbook.md`](../operations/daily-runbook.md).
+
+Recorrido secuencial: [Guía de instalación del ERP ZH V1](./installation-guide.md),
+con objetivos, procedimientos canónicos, resultados esperados y condiciones de parada por etapa.
+Producción [NO-GO](../../STATUS.md#requisitos-previos-a-producción).
 
 ## Topología única
 
@@ -54,7 +58,7 @@ ERP. No usar localhost ni multiplexing. Nunca mostrar la salida interpolada de
 ## Redis de autorización (requisito de seguridad, SEC-06)
 
 Todo Redis configurado es el de la caché de permisos. API y worker **no arrancan** si no cumple o si
-no se puede verificar (contrato en [security.md](../architecture/security.md)):
+no se puede verificar (contrato en [security.md](../security/security.md)):
 
 - `maxmemory-policy noeviction`, `save ""`, `appendonly no`; nodo primario sin réplicas conectadas.
 - El usuario de conexión debe poder ejecutar `CONFIG GET` e `INFO` (la verificación abre una conexión
@@ -76,7 +80,7 @@ Fuera de Development/Testing, `login` y `global-login` responden 503 `LOGIN_THRO
 si Redis no está configurado o no responde. `LoginThrottle__*` trae valores candidatos (K2 por IP
 desactivado). `ForwardedHeaders__KnownProxies__N`/`ForwardedHeaders__KnownNetworks__N` están vacíos:
 no declarar proxies sin haber verificado la IP/red real del proxy del despliegue. Contrato y gates:
-[Seguridad — Límites de intentos de login](../architecture/security.md#límites-de-intentos-de-login-sec-a01--implementación-v1-closed--verificaciones-de-despliegue-pendientes).
+[Seguridad — Límites de intentos de login](../security/security.md#límites-de-intentos-de-login-sec-a01--implementación-v1-closed--verificaciones-de-despliegue-pendientes).
 
 ### Variables SEC-A01 (`.env.app`) y obligaciones de despliegue
 
@@ -168,7 +172,7 @@ Solo ManagedSaaS ([ADR-057](../decisions/ADR-057-automated-tenant-provisioning.m
 
 Deshabilitada por defecto (`Integration:Enabled=false` en `appsettings.json`). Una instalación
 independiente no define nada: el ERP arranca y opera sin Platform. Contrato y reglas:
-[Seguridad § Identidad técnica de integración](../architecture/security.md#identidad-técnica-de-integración-zh-platform-f2--implementado-pendiente-de-auditoría-y-ci).
+[Seguridad § Identidad técnica de integración](../security/security.md#identidad-técnica-de-integración-zh-platform-f2--implementado-pendiente-de-auditoría-y-ci).
 
 Habilitar solo en el despliegue SaaS, con el mecanismo de secretos del despliegue (variables de
 entorno o secret store; nunca archivos versionados):
@@ -370,7 +374,7 @@ garantizan ejecución exactamente una vez.
 PostgreSQL/Redis externos. **No usar `down -v`**: destruye los volúmenes de archivos/keyring y logs.
 
 Backup y restore drill: `.\scripts\backup-restore.ps1 -Action Backup|RestoreCheck -Database <DB>`
-(detalle en [`BACKUP_RESTORE.md`](../operations/BACKUP_RESTORE.md)).
+(detalle en [`BACKUP_RESTORE.md`](../operations/backup-restore.md)).
 
 Rollback de aplicación: detener Worker, seleccionar el tag anterior compatible en `ERP_IMAGE` (ambos
 procesos), desplegar API, esperar ready y desplegar Worker. API no revierte migraciones

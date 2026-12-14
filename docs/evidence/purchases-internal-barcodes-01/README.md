@@ -2,7 +2,7 @@
 
 Fecha: 2026-10-24. Clasificación: EXTEND. Alcance: Resolver productos pendientes y dependencias necesarias de Ítems.
 
-Reglas vigentes: [Compras](../../architecture/purchases.md#ausencia-de-barcode-en-productos-pendientes) e [Ítems](../../architecture/items.md#2-identidad-y-unicidad).
+Reglas vigentes: [Compras](../../functional/purchases.md#ausencia-de-barcode-en-productos-pendientes) e [Ítems](../../functional/items.md#2-identidad-y-unicidad).
 
 ## Validación
 
@@ -56,8 +56,8 @@ Frontend:
 
 Documentación:
 
-- `docs/architecture/purchases.md`
-- `docs/architecture/items.md`
+- `docs/functional/purchases.md`
+- `docs/functional/items.md`
 - `STATUS.md`
 - Este informe de evidencia (nuevo).
 

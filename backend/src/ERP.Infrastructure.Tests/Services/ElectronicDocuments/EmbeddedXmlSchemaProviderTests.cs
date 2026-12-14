@@ -74,7 +74,7 @@ public sealed class EmbeddedXmlSchemaProviderTests
         result!.Count.Should().Be(2); // XSD principal + Common/xmldsig-core-schema.xsd
     }
 
-    // ── R20 (docs/sri/SRI-2.34-COMPLIANCE-CLOSURE.md): leyenda RIMPE frente a los XSD activos ──
+    // ── R20 (docs/sri/sri-2.34-compliance-closure.md): leyenda RIMPE frente a los XSD activos ──
     // Los XSD embebidos de las versiones activas coinciden con los publicados por el SRI (paquetes
     // de febrero 2022) y solo admiten la leyenda de RIMPE Emprendedor. La ficha 2.34 (Anexo 22,
     // cambio 2.22 del 01/09/2022) exige además la de Negocio Popular. Si el SRI publica un XSD que

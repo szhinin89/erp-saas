@@ -1,6 +1,6 @@
 # Reglas de arquitectura enterprise — ERP SaaS ZH Technologies
 
-> **Fuente canónica PR (B-xx / F-xx).** Adaptador de entrada: [`docs/ARCHITECTURE-RULES.md`](../ARCHITECTURE-RULES.md). Índice general: [README.md](./README.md).
+> **Fuente canónica PR (B-xx / F-xx).** Adaptador de entrada: [`docs/architecture-rules.md`](../architecture-rules.md). Índice general: [README.md](./README.md).
 
 **Autoridad:** documento normativo. Prevalece sobre convenciones informales, comentarios sueltos y preferencias personales cuando hay conflicto con seguridad, tenant o capas.
 
@@ -8,7 +8,7 @@
 
 **Violación:** cualquier incumplimiento de regla marcada **BLOQUEANTE** impide merge hasta corrección o excepción documentada en el PR (issue link + fecha + responsable).
 
-**Relacionados (descriptivos, no sustitutos):** [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md), [`docs/DEVELOPMENT.md`](../DEVELOPMENT.md), [`docs/IDENTITY.md`](../IDENTITY.md), [`docs/DATABASE.md`](../DATABASE.md), [`CLAUDE.md`](../../CLAUDE.md), [`docs/architecture/`](./README.md), `.cursor/rules/`.
+**Relacionados (descriptivos, no sustitutos):** [`docs/architecture/system-overview.md`](system-overview.md), [`docs/development/development.md`](../development/development.md), [`docs/security/identity.md`](../security/identity.md), [`docs/database/database.md`](../database/database.md), [`CLAUDE.md`](../../CLAUDE.md), [`docs/architecture/`](./README.md), `.cursor/rules/`.
 
 ---
 
@@ -305,7 +305,7 @@ ProductDetailDto   // ✅ campos para detalle completo + children (barcodes, con
 
 ## B-10 — Scope Boundary Enforcement
 
-Regla completa (cuerpo normativo único): [architecture.md § B-10](./architecture.md#b-10--scope-boundary-enforcement-bloqueante). **SUBSCRIBER** es histórico — Control Plane SaaS eliminado permanentemente del ERP Core (ver [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md)); el boundary se conserva como guardrail preventivo.
+Regla completa (cuerpo normativo único): [architecture.md § B-10](./architecture.md#b-10--scope-boundary-enforcement-bloqueante). **SUBSCRIBER** es histórico — Control Plane SaaS eliminado permanentemente del ERP Core (ver [`erp-core-freeze.md`](../../erp-core-freeze.md)); el boundary se conserva como guardrail preventivo.
 
 ### BAD
 ```csharp
@@ -473,7 +473,7 @@ return await _db.Products.Where(p => p.TenantId == _tenant.Id).ToListAsync();
 
 ### ENFORCEMENT
 - **BLOQUEANTE PR:** entidad nueva en `ERP.Domain` sin configuración EF + registro de filter.
-- Revisión: `docs/DATABASE.md` actualizado si cambia scope.
+- Revisión: `docs/database/database.md` actualizado si cambia scope.
 
 ---
 
@@ -548,7 +548,7 @@ builder.HasIndex(x => new { x.TenantId, x.Code }).IsUnique();
 
 ### ENFORCEMENT
 - **BLOQUEANTE PR:** migración EF con índice único sin scope.
-- Revisión DBA en `docs/DATABASE.md`.
+- Revisión DBA en `docs/database/database.md`.
 
 ---
 
@@ -638,7 +638,7 @@ Producto trilingüe es requisito comercial y legal interno.
 ## F-04 — Design System único (UI)
 
 ### RULE
-Toda pantalla/componente de `frontend/src/modules/**`, `frontend/src/pages/**` y `frontend/src/templates/**` usa los componentes/clases únicos del Design System documentados en [`frontend.md`](./frontend.md#design-system--estándares-únicos-obligatorios): `ZHGrid` (grids de formulario), `ZHToggle` (checkboxes/switches), `.zh-icon-sm/md/lg/xl` (tamaño de íconos, nunca `style={{fontSize}}`), `ZHModal` con prop `footer` (headers/footers de modal — `ZHModalHeader` fue **eliminado**, ver [MODAL-STANDARD](./modal-standard.md), no reintroducir su import), `.prd-tabs`/`.prd-tab-btn` (tabs), `.table` + `.table-scroll` (tablas — `.prd-table-wrap` fue **eliminada** en el bloque 15A, verificado contra `frontend/src/styles/zh-ui.css`, no reintroducir), `.prd-activity__*` (timeline de actividad). **Prohibido** reintroducir los patrones deprecados de esa tabla (`.pg-form-grid*`, `.zh-inline-check`, `.companies-checkbox-label`, `.toggle-ui`, `.md-page-check`, `.prd-icon-sm`, `.md-modal*`, `.prf-modal-header-main`, `ZHModalHeader`, `.prd-table-wrap`, `.zh-form-tabs`, `.md-table*`, `.bod-activity__*`, `style={{fontSize}}` en íconos).
+Toda pantalla/componente de `frontend/src/modules/**`, `frontend/src/pages/**` y `frontend/src/templates/**` usa los componentes/clases únicos del Design System documentados en [`frontend.md`](../frontend/frontend.md#design-system--estándares-únicos-obligatorios): `ZHGrid` (grids de formulario), `ZHToggle` (checkboxes/switches), `.zh-icon-sm/md/lg/xl` (tamaño de íconos, nunca `style={{fontSize}}`), `ZHModal` con prop `footer` (headers/footers de modal — `ZHModalHeader` fue **eliminado**, ver [MODAL-STANDARD](../frontend/modal-standard.md), no reintroducir su import), `.prd-tabs`/`.prd-tab-btn` (tabs), `.table` + `.table-scroll` (tablas — `.prd-table-wrap` fue **eliminada** en el bloque 15A, verificado contra `frontend/src/styles/zh-ui.css`, no reintroducir), `.prd-activity__*` (timeline de actividad). **Prohibido** reintroducir los patrones deprecados de esa tabla (`.pg-form-grid*`, `.zh-inline-check`, `.companies-checkbox-label`, `.toggle-ui`, `.md-page-check`, `.prd-icon-sm`, `.md-modal*`, `.prf-modal-header-main`, `ZHModalHeader`, `.prd-table-wrap`, `.zh-form-tabs`, `.md-table*`, `.bod-activity__*`, `style={{fontSize}}` en íconos).
 
 ### WHY
 Fragmentación del Design System (grids, toggles, modales y tabs duplicados con variantes visuales sutiles) dificultó mantenimiento y QA visual; ver Fase 0-7 de la reescritura de UI (histórico en `docs/archive/`).
@@ -660,7 +660,7 @@ Fragmentación del Design System (grids, toggles, modales y tabs duplicados con 
 ```
 
 ### ENFORCEMENT
-- **BLOQUEANTE PR:** `npm run architecture:design-system` (`tools/architecture/check-design-system.mjs`) — incluido en `npm run architecture:check` (CI). Reglas `F-04-grid`, `F-04-toggle`, `F-04-icon`, `F-04-modal`, `F-04-tabs`, `F-04-table`, `F-04-activity`, `F-04-btn`, `F-04-badge`, `F-04-pf-field`, `F-04-pf-table` (clase y selector retirados), `F-04-tabs-manual` y `F-04-native-select/-textarea/-input/-checkbox` (excepciones por archivo, conteo y motivo en `config/design-system.json#nativeControlAllowances`, solo bajan); además `F-04-css-reach` (`npm run architecture:css-deps`, `tools/architecture/check-css-reachability.mjs`; línea base vacía en `config/css-reachability.json`: toda pantalla carga por sí sola las hojas de las clases que usa); en CSS: `F-04-color`, `F-04-token`, `F-04-primitive`, `F-04-rgb`, `F-04-motion` (ZH Visual Discipline — deuda histórica congelada por conteo en `config/design-system.json#cssLiteralAllowances`; ver [frontend.md § Enforcement (F-04)](./frontend.md#enforcement-f-04)).
+- **BLOQUEANTE PR:** `npm run architecture:design-system` (`tools/architecture/check-design-system.mjs`) — incluido en `npm run architecture:check` (CI). Reglas `F-04-grid`, `F-04-toggle`, `F-04-icon`, `F-04-modal`, `F-04-tabs`, `F-04-table`, `F-04-activity`, `F-04-btn`, `F-04-badge`, `F-04-pf-field`, `F-04-pf-table` (clase y selector retirados), `F-04-tabs-manual` y `F-04-native-select/-textarea/-input/-checkbox` (excepciones por archivo, conteo y motivo en `config/design-system.json#nativeControlAllowances`, solo bajan); además `F-04-css-reach` (`npm run architecture:css-deps`, `tools/architecture/check-css-reachability.mjs`; línea base vacía en `config/css-reachability.json`: toda pantalla carga por sí sola las hojas de las clases que usa); en CSS: `F-04-color`, `F-04-token`, `F-04-primitive`, `F-04-rgb`, `F-04-motion` (ZH Visual Discipline — deuda histórica congelada por conteo en `config/design-system.json#cssLiteralAllowances`; ver [frontend.md § Enforcement (F-04)](../frontend/frontend.md#enforcement-f-04)).
 - Legacy permitido temporalmente vía `tools/architecture/architecture-grandfather.json#designSystemGrandfathered` (lista `{file, rules}`). Archivos nuevos o reglas no listadas para un archivo existente → falla CI. Refactors deben reducir esta lista, no ampliarla.
 - ESLint (`frontend/eslint.config.js`, `no-restricted-syntax`) bloquea `style={{...}}` en `src/modules/**/components/**`, `src/modules/**/pages/**`, `src/pages/**`, `src/templates/**` (excepción documentada: `src/modules/auth/**`).
 
@@ -873,7 +873,7 @@ persist({ name: 'full-session', partialize: (s) => s }) // incluye refresh
 
 ### ENFORCEMENT
 - **BLOQUEANTE PR:** nuevo `persist(` sin revisión de seguridad en PR template.
-- Revisión contra [IDENTITY.md](../IDENTITY.md).
+- Revisión contra [IDENTITY.md](../security/identity.md).
 
 ---
 
@@ -905,7 +905,7 @@ Sesión vía patrón existente + refresh en interceptor Axios; secretos solo bac
 ## SEC-01b — Roles: fuente única `SecurityRoles` / `isAdminRole`
 
 ### RULE
-Comparaciones de rol Admin **solo** vía `ERP.Domain.Kernel.Security.SecurityRoles.Admin` (backend) o `isAdminRole(role)` de `frontend/src/access/permissionUi.ts` (frontend). **Prohibido** literal `"Admin"`/`"admin"`/`role === 'Admin'`/`role.toLowerCase() === 'admin'` ad-hoc fuera de esos puntos únicos. Contrato completo: [Seguridad — Security & Access Contract V1 — LOCKED](security.md#security--access-contract-v1--locked).
+Comparaciones de rol Admin **solo** vía `ERP.Domain.Kernel.Security.SecurityRoles.Admin` (backend) o `isAdminRole(role)` de `frontend/src/access/permissionUi.ts` (frontend). **Prohibido** literal `"Admin"`/`"admin"`/`role === 'Admin'`/`role.toLowerCase() === 'admin'` ad-hoc fuera de esos puntos únicos. Contrato completo: [Seguridad — Security & Access Contract V1 — LOCKED](../security/security.md#security--access-contract-v1--locked).
 
 ### WHY
 Comparaciones de rol duplicadas divergen (ej. `ConfigContext` comparaba `role.toLowerCase() === 'admin'` mientras `isAdminRole` usaba `'Admin'` exacto) y generan accesos inconsistentes entre pantallas.
@@ -937,7 +937,7 @@ if (string.Equals(role, SecurityRoles.Admin, StringComparison.OrdinalIgnoreCase)
 ### RULE
 **Prohibido** UUID de tenant/company en query string o path compartible cuando el diseño SaaS lo evita. Contexto entre pantallas: `sessionStorage` clave `erp.saas.*` o store. Ver `.cursor/rules/saas-navigation-no-sensitive-url.mdc`.
 
-> **Nota de dominio:** `Subscriber` es terminología exclusiva del Control Plane Platform (gestión de clientes SaaS, fuera del ERP Core — ver [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md)). Dentro del ERP Core el scope equivalente es `Tenant`/`Company`. No mezclar ambos vocabularios en un mismo ejemplo.
+> **Nota de dominio:** `Subscriber` es terminología exclusiva del Control Plane Platform (gestión de clientes SaaS, fuera del ERP Core — ver [`erp-core-freeze.md`](../../erp-core-freeze.md)). Dentro del ERP Core el scope equivalente es `Tenant`/`Company`. No mezclar ambos vocabularios en un mismo ejemplo.
 
 ### WHY
 URLs filtran por historial, analytics y referrers.
@@ -1081,7 +1081,7 @@ Un PR **falla** si contiene cualquiera de:
 | PR-12 | Endpoint mutante sin autorización backend |
 | PR-13 | Validación solo frontend para dato persistido |
 | PR-14 | AutoMapper introducido o dependencia cruzada Application↔Application entre módulos |
-| PR-15 | Herramienta fuera de `docs/DEVELOPMENT.md#stack-oficial` / `stack-allowlist.json` |
+| PR-15 | Herramienta fuera de `docs/development/development.md#stack-oficial` / `stack-allowlist.json` |
 | PR-16 | `new ApiResponse<T>`/mensaje hardcodeado en controller, handler con `MessageCatalog.*`, o `code` nuevo sin entrada en `MessageCatalog` |
 | PR-17 | `correlationId` generado fuera de `RequestCorrelationMiddleware` (`Guid.NewGuid()` para este fin, `context.TraceIdentifier` leído directo fuera del middleware, o header `X-Correlation-Id` escrito en otro archivo); cambio a la forma de `ApiResponse<T>`/`ApiResponseMessage`/`ApiResponseMeta` o a los nombres JSON del envelope sin revisión arquitectónica (ver "API Response Contract V1 — LOCKED" en BACKEND-RULES.md) |
 | PR-18 | Comparación de rol Admin ad-hoc (`"Admin"`/`"admin"` literal, `role.toLowerCase() === 'admin'`) fuera de `SecurityRoles` (backend) / `isAdminRole()` (frontend); nueva fuente de verdad de autorización UI fuera del modelo descrito en "Security & Access Contract V1 — LOCKED" (SECURITY.md) |

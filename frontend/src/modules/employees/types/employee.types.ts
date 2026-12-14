@@ -1,4 +1,4 @@
-/** Contratos de `api/v1/employees` (docs/architecture/employees.md). Fechas "YYYY-MM-DD". */
+/** Contratos de `api/v1/employees` (docs/functional/employees.md). Fechas "YYYY-MM-DD". */
 
 export type PagedResult<T> = {
   items: T[];

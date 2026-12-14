@@ -4,7 +4,7 @@
 
 ### Decisiones de arquitectura (si aplica)
 
-- [ ] Si esta PR cambia arquitectura, scopes o BD, actualizá el doc en [`docs/`](../docs/) (`ARCHITECTURE.md`, `DATABASE.md`, `IDENTITY.md`, etc.) y [`STATUS.md`](../STATUS.md) si afecta delivery.
+- [ ] Si esta PR cambia arquitectura, scopes o BD, actualizá el doc en [`docs/`](../docs/) (`architecture/system-overview.md`, `database/database.md`, `security/identity.md`, etc.) y [`STATUS.md`](../STATUS.md) si afecta delivery.
 
 ## Checklist (definición de hecho sugerida)
 

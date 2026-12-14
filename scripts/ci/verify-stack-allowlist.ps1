@@ -183,7 +183,7 @@ if ($null -eq $allowedScripts -or $allowedScripts.Count -eq 0) {
         $rel = $ps1.FullName.Replace($root + [IO.Path]::DirectorySeparatorChar, "").Replace('\', '/')
         $underRoot = @($allowedRoots | Where-Object { $rel.StartsWith($_.Replace('\', '/'), [StringComparison]::OrdinalIgnoreCase) }).Count -gt 0
         if (-not $allowedSet.Contains($rel) -and -not $underRoot) {
-            Add-Violation -List $violations -File $rel -Line 1 -Detected $rel -Reason "Script .ps1 fuera del mapa canónico (scriptsAllowed)." -Suggestion "Eliminar el script o añadirlo a scripts/stack-allowlist.json y docs/DEVELOPMENT.md."
+            Add-Violation -List $violations -File $rel -Line 1 -Detected $rel -Reason "Script .ps1 fuera del mapa canónico (scriptsAllowed)." -Suggestion "Eliminar el script o añadirlo a scripts/stack-allowlist.json y docs/development/development.md."
         }
     }
 

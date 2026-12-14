@@ -27,7 +27,7 @@ public sealed record AccountingPostingRequest(
 /// <c>ErpDbContext.SaveChangesAsync</c>). Nunca invoca el Posting Engine: el intento ocurre después
 /// del commit (<see cref="AccountingPostingExecutor"/>). Fail-closed si la Company no eligió modo
 /// operativo: sin decisión no puede saberse si la obligación es exigible, así que la operación no
-/// se confirma (docs/architecture/accounting.md §4). ACCOUNTING-CONTINUITY-06: único gate para
+/// se confirma (docs/functional/accounting.md §4). ACCOUNTING-CONTINUITY-06: único gate para
 /// hechos sujetos cuya fecha contable cae en un período Closed/Locked — la operación se rechaza antes
 /// de crear una obligación imposible de resolver (no se mueve la fecha ni se reabre el período).
 /// </summary>

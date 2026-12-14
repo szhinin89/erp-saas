@@ -5,7 +5,7 @@ using ERP.Domain.Modules.Accounting.Enums;
 namespace ERP.Domain.Modules.Accounting.Entities;
 
 /// <summary>
-/// ACCOUNTING-CONTINUITY-01 — obligación contable durable común (docs/architecture/accounting.md
+/// ACCOUNTING-CONTINUITY-01 — obligación contable durable común (docs/functional/accounting.md
 /// §4–§6). Nace en la misma transacción que el núcleo operativo cuando Accounting aplica al hecho y
 /// se resuelve solo mediante intentos explícitos (inicial tras el commit o reproceso manual), nunca
 /// por reintento automático. Su identidad
@@ -229,7 +229,7 @@ public sealed class AccountingPosting : AuditableEntity, ITenantScopedEntity, IC
     }
 
     /// <summary>
-    /// Un reproceso manual exige motivo (docs/architecture/accounting.md §14); el intento inicial es
+    /// Un reproceso manual exige motivo (docs/functional/accounting.md §14); el intento inicial es
     /// del sistema y no lo lleva.
     /// </summary>
     public static string? NormalizeReason(AccountingPostingAttemptTrigger trigger, string? reason)

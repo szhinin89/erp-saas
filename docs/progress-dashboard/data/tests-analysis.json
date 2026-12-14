@@ -1,0 +1,37 @@
+﻿{
+    "Generated":  "2026-12-14 16:19:10",
+    "Backend":  {
+                    "TestProjects":  5,
+                    "TestFiles":  1077,
+                    "Projects":  [
+                                     {
+                                         "Project":  "ERP.API.Tests",
+                                         "Path":  "backend\\src\\ERP.API.Tests",
+                                         "TestFiles":  161
+                                     },
+                                     {
+                                         "Project":  "ERP.Application.Tests",
+                                         "Path":  "backend\\src\\ERP.Application.Tests",
+                                         "TestFiles":  406
+                                     },
+                                     {
+                                         "Project":  "ERP.Architecture.Tests",
+                                         "Path":  "backend\\src\\ERP.Architecture.Tests",
+                                         "TestFiles":  36
+                                     },
+                                     {
+                                         "Project":  "ERP.Domain.Tests",
+                                         "Path":  "backend\\src\\ERP.Domain.Tests",
+                                         "TestFiles":  152
+                                     },
+                                     {
+                                         "Project":  "ERP.Infrastructure.Tests",
+                                         "Path":  "backend\\src\\ERP.Infrastructure.Tests",
+                                         "TestFiles":  322
+                                     }
+                                 ]
+                },
+    "Frontend":  {
+                     "TestFiles":  482
+                 }
+}

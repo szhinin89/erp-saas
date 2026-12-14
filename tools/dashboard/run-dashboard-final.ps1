@@ -127,4 +127,4 @@ Write-Host "==============================================" -ForegroundColor Gre
 Write-Host ""
 
 Write-Host "Open:"
-Write-Host "docs\ProgressDashboard\index.html"
+Write-Host "docs\progress-dashboard\index.html"

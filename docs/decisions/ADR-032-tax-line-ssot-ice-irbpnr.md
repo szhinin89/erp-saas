@@ -31,5 +31,5 @@ defecto. `ItemTaxConfig` es solo IVA: la columna `excise_tax_code` se eliminó d
 
 [Configuración tributaria](../architecture/frozen-infrastructure.md),
 [GLOBAL](../architecture/architecture.md#global-immutable-schema-global),
-[Compras](../architecture/purchases.md), [Accounting](../architecture/accounting.md).
+[Compras](../functional/purchases.md), [Accounting](../functional/accounting.md).
 Estado y gates: [STATUS](../../STATUS.md).

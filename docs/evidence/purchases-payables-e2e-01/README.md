@@ -3,7 +3,7 @@
 Fecha: 2026-10-27. Clasificación: **BUG REAL corregido → PASS**; 40/40 comprobaciones (flujo, asientos y
 aislamiento) tras las correcciones, aprobado expresamente por el propietario (gate PASS, 2026-10-27).
 Alcance: casilla «Origen compra: pagar parcialmente y totalmente» de la
-[matriz QA](../../QA/PURCHASES-EXPENSES-PAYABLES-CLOSEOUT.md). Sin commit, push ni deploy; sin
+[matriz QA](../closeouts/purchases-expenses-payables-closeout.md). Sin commit, push ni deploy; sin
 migraciones ni cambios de contrato API ni de backend.
 
 ## Entorno

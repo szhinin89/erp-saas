@@ -7,7 +7,7 @@
 > **NO representa la arquitectura actual del ERP.**
 >
 > La fuente de verdad actual es:
-> - [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md)
+> - [`erp-core-freeze.md`](../../erp-core-freeze.md)
 > - [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md)
 > - El código fuente actual (`frontend/src`, `backend/src`)
 
@@ -54,7 +54,7 @@ ERP Operativo
 ### 2.2 Roles (SuperAdmin, Admin)
 - **`SuperAdmin` no existe en ningún punto del código backend** (`grep -rln "SuperAdmin" backend/src/ERP.Application backend/src/ERP.Domain backend/src/ERP.Infrastructure backend/src/ERP.API` → 0 resultados de producción; única coincidencia es el test que **prohíbe** su existencia, ver §4.1).
 - `IdentityUserType` (`ERP.Domain/Modules/Access/Enums/IdentityUserType.cs`) define: `Platform = 0`, `Tenant = 1` (*"Reservado — no implementado. No usar..."*), `Company = 2`.
-- `docs/IDENTITY.md:14,28` documenta `platform_role: PlatformOperator | Support | BillingAdmin` y dice *"Bypass ERP solo operador platform global... rol JWT `PlatformOperator`"* — pero **`PlatformOperator` no aparece implementado en ningún flujo de creación de empresas ni en `RuntimePermissionAuthorizer`** (`grep` → 0 resultados en `ERP.Application/Modules/Companies`).
+- `docs/security/identity.md:14,28` documenta `platform_role: PlatformOperator | Support | BillingAdmin` y dice *"Bypass ERP solo operador platform global... rol JWT `PlatformOperator`"* — pero **`PlatformOperator` no aparece implementado en ningún flujo de creación de empresas ni en `RuntimePermissionAuthorizer`** (`grep` → 0 resultados en `ERP.Application/Modules/Companies`).
 - `Admin` **sí existe**, pero es el **`Role` de una `CompanyUserMembership`** — un string libre asociado a una empresa concreta, no un rol de sistema/plataforma.
 
 ### 2.3 Tenant / Company
@@ -100,7 +100,7 @@ Resuelto por: `RuntimePermissionAuthorizer.IsAuthorizedAsync` → **`if (role ==
 
 | Paso del flujo objetivo | Estado real | Brecha |
 |---|---|---|
-| **`SuperAdmin (solo sistema)`** | No existe. El bootstrap (`CreateInitialAdminHandler`) es **anónimo + token-gated**, no requiere ni produce un rol "SuperAdmin". El bypass de permisos lo otorga el rol de empresa `"Admin"`, no un rol de sistema | 🔴 El concepto "SuperAdmin (solo sistema)" **no tiene contraparte en el código**. Lo más cercano documentado es `PlatformOperator` (Nivel 3, `docs/IDENTITY.md`), que **no está implementado** y que, además, las reglas congeladas de Nivel 1 prohíben ubicar dentro del ERP (ver §4.1) |
+| **`SuperAdmin (solo sistema)`** | No existe. El bootstrap (`CreateInitialAdminHandler`) es **anónimo + token-gated**, no requiere ni produce un rol "SuperAdmin". El bypass de permisos lo otorga el rol de empresa `"Admin"`, no un rol de sistema | 🔴 El concepto "SuperAdmin (solo sistema)" **no tiene contraparte en el código**. Lo más cercano documentado es `PlatformOperator` (Nivel 3, `docs/security/identity.md`), que **no está implementado** y que, además, las reglas congeladas de Nivel 1 prohíben ubicar dentro del ERP (ver §4.1) |
 | **`Crear Empresa (Tenant + Company)`** | Existe, pero por **dos caminos paralelos** (bootstrap token-gated vs `POST /api/companies` con bypass de rol `"Admin"`) — exactamente la "ruta paralela" que el flujo objetivo prohíbe | 🟠 Hay 2 entradas productivas al mismo resultado (creación de Tenant+Company), con guardas de autorización **distintas e inconsistentes entre sí** |
 | **`Crear Admin de Empresa`** | No es un paso independiente: está **fusionado** dentro de la creación de empresa (`creatorRole: "Admin"` fijo) | 🟡 No hay separación de responsabilidades CQRS entre "crear empresa" y "asignar/crear su administrador" — el flujo objetivo los plantea como pasos distintos y así debería modelarse para eliminar ambigüedad |
 | **`Login Admin`** | Implementado (`LoginHandler`) y emite JWT con `role = membership.Role` | ✅ Compatible — sin brecha relevante, salvo que el claim `role` es ambiguo (ver §5) |
@@ -112,7 +112,7 @@ Resuelto por: `RuntimePermissionAuthorizer.IsAuthorizedAsync` → **`if (role ==
 
 ### 4.1 🔴 Choque directo entre el flujo objetivo solicitado y reglas congeladas (Nivel 1)
 El flujo objetivo nombra explícitamente un rol **"SuperAdmin"**. Esto colisiona con:
-- `ERP_CORE_FREEZE.md` — regla *"ERP never depends on Platform"*
+- `erp-core-freeze.md` — regla *"ERP never depends on Platform"*
 - Test arquitectónico **bloqueante en CI** `PlatformControlPlaneGuardTests.cs`:
   ```csharp
   // línea 21-22
@@ -146,7 +146,7 @@ Marcado `[Obsolete]` (`IdentityUser.cs:23`), siempre `null` — no es un riesgo 
 | Concepto | ¿Existe en código? | ¿Dónde? | Ambigüedad |
 |---|---|---|---|
 | `SuperAdmin` | ❌ No | — | Es el término que pide el flujo objetivo, pero **no tiene contraparte real** y su nombre literal está prohibido en el ERP por reglas de Nivel 1 |
-| `PlatformOperator` | ⚠️ Solo documentado | `docs/IDENTITY.md:14,28`, `IdentityUserType.Platform` | Documentado como "el" rol con bypass de permisos, pero **no implementado** en `RuntimePermissionAuthorizer` ni en ningún flujo de creación de empresa — la documentación (Nivel 3) está desalineada con el código |
+| `PlatformOperator` | ⚠️ Solo documentado | `docs/security/identity.md:14,28`, `IdentityUserType.Platform` | Documentado como "el" rol con bypass de permisos, pero **no implementado** en `RuntimePermissionAuthorizer` ni en ningún flujo de creación de empresa — la documentación (Nivel 3) está desalineada con el código |
 | `Admin` (rol de empresa) | ✅ Sí | `CompanyUserMembership.Role = "Admin"` | Es un **string libre por empresa**, pero el código lo trata como si fuera un **rol de sistema** (bypass total en `RuntimePermissionAuthorizer.cs:37-38`) — mezcla dos niveles de autoridad (empresa vs sistema) en un solo concepto |
 | `User` | ✅ Sí | `LoginHandler.cs:80` (constante para sesión sin empresa) | Rol "placeholder" para sesiones sin empresa activa — no documentado como rol canónico en ningún lugar |
 | `Manager` | ❌ No | — | Mencionado en el flujo objetivo (Fase 1 del plan), pero no existe ninguna referencia en el código actual |

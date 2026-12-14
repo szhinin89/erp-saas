@@ -22,8 +22,8 @@ importes fiscales de origen; su salida física y la anulación completa no son l
 
 ## SSOT y dependencias
 
-Comportamiento: [inventory.md](../architecture/inventory.md).
-Integración contable: [Accounting](../architecture/accounting.md).
+Comportamiento: [inventory.md](../functional/inventory.md).
+Integración contable: [Accounting](../functional/accounting.md).
 Instalación vigente: [GLOBAL](../architecture/architecture.md#global-immutable-schema-global).
 Gates/cierres: [STATUS](../../STATUS.md). PostgreSQL real es obligatorio para validar persistencia,
 concurrencia y aislamiento; este ADR no acredita nuevas ejecuciones.

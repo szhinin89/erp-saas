@@ -29,7 +29,8 @@ test('stage 2 enables selection by default and preserves explicit full validatio
 
 for (const [name, files, profile] of [
   ['STATUS only', ['STATUS.md'], 'documentation'],
-  ['document references', ['docs/architecture/enforcement.md', 'docs/ci/BACKEND_TESTS.md'], 'documentation'],
+  ['document references', ['docs/architecture/enforcement.md', 'docs/testing/backend-tests.md'], 'documentation'],
+  ['functional SSOT relocation', ['docs/architecture/items.md', 'docs/functional/items.md', 'docs/functional/README.md'], 'documentation'],
   ['frontend', ['frontend/src/modules/purchases/Invoice.tsx'], 'frontend'],
   ['backend', ['backend/src/ERP.Application/Modules/Sales/Invoice.cs'], 'backend'],
   ['mixed', ['frontend/src/main.tsx', 'backend/src/ERP.Domain/Invoice.cs', 'STATUS.md'], 'mixed'],
@@ -44,8 +45,8 @@ for (const [name, files, profile] of [
   ['SDK', ['global.json'], 'full'],
   ['dependency', ['frontend/package-lock.json'], 'full'],
   ['unknown', ['new-subsystem/file.txt'], 'full'],
-  ['executable docs', ['docs/ProgressDashboard/index.html'], 'full'],
-  ['dashboard data', ['docs/ProgressDashboard/data/production.json'], 'full'],
+  ['executable docs', ['docs/progress-dashboard/index.html'], 'full'],
+  ['dashboard data', ['docs/progress-dashboard/data/production.json'], 'full'],
   ['runtime help', ['frontend/src/help/content.md'], 'full'],
   ['agent policy', ['CLAUDE.md'], 'full'],
   ['empty diff', [], 'full'],
@@ -234,7 +235,7 @@ test('active CLI: push/PR selection matrix, gate outcomes and publication eligib
   const eventPath = join(cwd, 'event.json');
   const cases = [
     [['STATUS.md'], 'documentation', false],
-    [['docs/ci/BACKEND_TESTS.md'], 'documentation', false],
+    [['docs/testing/backend-tests.md'], 'documentation', false],
     [['frontend/src/main.tsx'], 'frontend', false],
     [['backend/src/ERP.Domain/Invoice.cs'], 'full', true],
     [['frontend/src/main.tsx', 'backend/src/ERP.Domain/Invoice.cs'], 'full', true],
@@ -267,9 +268,10 @@ test('active CLI: push/PR selection matrix, gate outcomes and publication eligib
 
 test('valid admitted documentation never automatically publishes on any eligible event', () => {
   const docs = ['STATUS.md', 'README.md', 'FEATURES.md', 'CONTEXT.md', 'CONTRIBUTING.md',
-    'ARCHITECTURE_GATES.md', 'ERP_CORE_FREEZE.md', 'docs/architecture/security.md',
+    'architecture-gates.md', 'erp-core-freeze.md', 'docs/security/security.md',
+    'docs/functional/accounting.md', 'docs/functional/README.md',
     'docs/decisions/ADR-example.md', 'docs/agent/note.md', 'docs/QA/check.md',
-    'docs/evidence/check.md', 'docs/ci/BACKEND_TESTS.md'];
+    'docs/evidence/check.md', 'docs/testing/backend-tests.md'];
   for (const event of [{ eventName: 'push', ref: 'refs/heads/main' },
     { eventName: 'push', ref: 'refs/heads/develop' },
     { eventName: 'pull_request', ref: 'refs/pull/1/merge', baseRef: 'main' }]) {
@@ -286,18 +288,18 @@ test('valid admitted documentation never automatically publishes on any eligible
 const CI_1301 = ['ERP_CORE_FREEZE.md', 'STATUS.md', 'docs/agent/WORK_QUEUE.md',
   'docs/architecture/architecture.md', 'docs/decisions/ADR-ERP-001-core-independence.md',
   'docs/decisions/ADR-ERP-002-platform-separation.md', 'docs/decisions/README.md',
-  'docs/future-platform/README.md', 'docs/future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md',
-  'docs/future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md'];
-const NEW_DOCS = ['docs/ARCHITECTURE.md', 'docs/DATABASE.md', 'docs/DEVELOPMENT.md',
-  'docs/FRONTEND_ARCHITECTURE_BASELINE.md', 'docs/FRONTEND_QA_CHECKLIST.md', 'docs/IDENTITY.md',
-  'docs/ROADMAP.md', 'docs/frontend-layout-conventions.md', 'docs/future-platform/CLEAN_TARGET_MODEL.md',
-  'docs/archive/AUDIT-LEGACY-SWEEP.md', 'docs/accounting/SALES_COLLECTION_ACCOUNT_ROUTING.md',
-  'docs/communications/COMMUNICATIONS-ARCHITECTURE.md', 'docs/deployment/README.md',
-  'docs/design-system/DS_RULES.md', 'docs/diagrams/README.md', 'docs/event-catalog/core-events.md',
-  'docs/frontend/DESIGN_SYSTEM_RULES.md', 'docs/masterdata/BP-MIGRATION-ROADMAP.md',
-  'docs/navigation/MENU_MAP.md', 'docs/observability/METRICS.md', 'docs/operations/GO_LIVE_CHECKLIST.md',
-  'docs/security/auth/refresh-rotation.md', 'docs/sri/SRI-ELECTRONIC-COMPLIANCE-ARCHITECTURE.md',
-  'docs/user-guide/USER_MANUAL_SOURCE.md', 'docs/ProgressDashboard/DASHBOARD_HEALTH.md',
+  'docs/platform/README.md', 'docs/platform/erp-platform-integration-architecture-01.md',
+  'docs/platform/platform-v1-approved-decisions.md'];
+const NEW_DOCS = ['docs/architecture/system-overview.md', 'docs/database/database.md', 'docs/development/development.md',
+  'docs/frontend/architecture-baseline.md', 'docs/testing/frontend-qa-checklist.md', 'docs/security/identity.md',
+  'docs/ROADMAP.md', 'docs/frontend/layout-conventions.md', 'docs/future-platform/CLEAN_TARGET_MODEL.md',
+  'docs/archive/audits/audit-legacy-sweep.md', 'docs/accounting/sales-collection-account-routing.md',
+  'docs/integration/communications.md', 'docs/deployment/README.md',
+  'docs/design-system/rules.md', 'docs/diagrams/README.md', 'docs/integration/event-catalog/core-events.md',
+  'docs/frontend/design-system-rules.md', 'docs/masterdata/BP-MIGRATION-ROADMAP.md',
+  'docs/navigation/menu-map.md', 'docs/observability/metrics.md', 'docs/operations/go-live-checklist.md',
+  'docs/security/auth/refresh-rotation.md', 'docs/sri/electronic-compliance-architecture.md',
+  'docs/user-guide/user-manual.md', 'docs/ProgressDashboard/DASHBOARD_HEALTH.md',
   'docs/ProgressDashboard/specs/DashboardModel.md', 'RELEASES/README.md',
   'docs/evidence/p0-clean-install-20261031/database.txt', 'docs/evidence/run/output.log',
   'docs/evidence/kardex-ux-01/capture.png'];
@@ -327,13 +329,13 @@ test('every newly admitted documentation path is documentation alone and combine
 
 test('agent instructions, executable data and unlisted docs keep full validation', () => {
   for (const file of ['AGENTS.md', 'CLAUDE.md', 'backend/CLAUDE.md', 'frontend/CLAUDE.md',
-    '.github/INSTRUCCIONES-COPILOT.md', '.github/pull_request_template.md', '.cursor/rules/erp-unified-rules.mdc',
-    'docs/ARCHITECTURE-RULES.md', 'docs/prompts/refactor-3tabs-simple.md',
-    'docs/future-platform/API_USAGE_GRAPH.json', 'docs/ProgressDashboard/index.html',
-    'docs/ProgressDashboard/data/roadmap.json', 'docs/ProgressDashboard/templates/dashboard-curated.html',
+    '.github/copilot-instructions.md', '.github/pull_request_template.md', '.cursor/rules/erp-unified-rules.mdc',
+    'docs/architecture-rules.md', 'docs/prompts/refactor-3tabs-simple.md',
+    'docs/future-platform/api-usage-graph.json', 'docs/progress-dashboard/index.html',
+    'docs/progress-dashboard/data/roadmap.json', 'docs/progress-dashboard/templates/dashboard-curated.html',
     'docs/evidence/run/results.trx', 'docs/evidence/run/data.json', 'docs/evidence/run/page.html',
     'docs/future-platform/script.mjs', 'docs/future-platform/README.MD', 'docs/new-folder/NOTES.md',
-    'docs/FICHA TECNICA COMPROBANTES ELECTRONICOS ESQUEMA OFFLINE Versio232.pdf', 'docs/README.md',
+    'docs/FICHA TECNICA COMPROBANTES ELECTRONICOS ESQUEMA OFFLINE Versio232.pdf', 'docs/UNLISTED.md',
     'RELEASES/v1/artifact.zip', 'backend/README.md', 'frontend/src/help/content.md', 'tools/README.md']) {
     assert.deepEqual(classifyFiles([file]), ['full'], file);
   }
@@ -343,7 +345,7 @@ test('documentation combined with code, sensitive or unknown paths never stays d
   for (const [extra, profile] of [[[BACKEND], 'backend'], [[FRONTEND], 'frontend'],
     [[BACKEND, FRONTEND], 'mixed'], [['backend/src/ERP.Infrastructure/Identity/TokenService.cs'], 'full'],
     [['frontend/src/access/permissionUi.ts'], 'full'], [['scripts/dev-launcher.ps1'], 'full'],
-    [['new-subsystem/file.txt'], 'full'], [['docs/future-platform/API_USAGE_GRAPH.json'], 'full'],
+    [['new-subsystem/file.txt'], 'full'], [['docs/future-platform/api-usage-graph.json'], 'full'],
     [['tools/ci/ci_changes.mjs'], 'full'], [['.github/workflows/ci.yml'], 'full']]) {
     const p = plan([...CI_1301, ...extra]);
     assert.equal(p.profile, profile, extra.join());
@@ -417,4 +419,147 @@ test('real Git: documentation renames and deletions across admitted folders stay
   const moved = commit({ 'docs/archive/OLD.md': null, 'docs/new-folder/OLD.md': 'same content\n' });
   assert.equal(createPlan({ ...options, ...detectChanges({ cwd, eventName: 'push', sha: moved,
     event: { before: head } }) }).profile, 'full');
+});
+
+// DOC-03R.2: all destination families and the complete authorized rename set stay documentation.
+test('technical documentation relocation retains CI classification without publication', () => {
+  const moves = {
+      "docs/architecture/frontend.md": "docs/frontend/frontend.md",
+      "docs/architecture/form-validation.md": "docs/frontend/form-validation.md",
+      "docs/architecture/modal-standard.md": "docs/frontend/modal-standard.md",
+      "docs/architecture/visual-messages.md": "docs/frontend/visual-messages.md",
+      "docs/FRONTEND_ARCHITECTURE_BASELINE.md": "docs/frontend/architecture-baseline.md",
+      "docs/frontend-layout-conventions.md": "docs/frontend/layout-conventions.md",
+      "docs/frontend/DESIGN_SYSTEM_RULES.md": "docs/frontend/design-system-rules.md",
+      "docs/frontend/ELECTRONIC_ENVIRONMENT_BANNER.md": "docs/frontend/electronic-environment-banner.md",
+      "docs/architecture/security.md": "docs/security/security.md",
+      "docs/IDENTITY.md": "docs/security/identity.md",
+      "docs/architecture/audit-infrastructure.md": "docs/security/audit-infrastructure.md",
+      "docs/DATABASE.md": "docs/database/database.md",
+      "docs/architecture/contracts.md": "docs/integration/contracts.md",
+      "docs/architecture/events.md": "docs/integration/events.md",
+      "docs/architecture/error-handling.md": "docs/integration/error-handling.md",
+      "docs/communications/COMMUNICATIONS-ARCHITECTURE.md": "docs/integration/communications.md",
+      "docs/event-catalog/README.md": "docs/integration/event-catalog/README.md",
+      "docs/event-catalog/core-events.md": "docs/integration/event-catalog/core-events.md"
+  };
+  const destinations = [...Object.values(moves), 'docs/frontend/README.md',
+    'docs/database/README.md', 'docs/integration/README.md', 'docs/security/README.md'];
+  for (const file of destinations) assert.deepEqual(classifyFiles([file]), ['documentation'], file);
+  for (const event of eligible) {
+    for (const files of [destinations, [...Object.keys(moves), ...destinations]]) {
+      assert.deepEqual(docOnly(createPlan({ ...event, sha: sha, files })), DOC_RESULT);
+    }
+  }
+  for (const file of ['docs/database/unknown.json', 'docs/integration/unknown.json']) {
+    assert.deepEqual(classifyFiles([file]), ['full'], file);
+  }
+});
+
+// DOC-03R.3: recognized families preserve the documentation plan for both sides of moves.
+test('specifications and platform relocation preserves CI profiles and graph classification', () => {
+  const moves = {
+      "docs/decisions/CUSTOMER-ADVANCES-V1-DESIGN-01.md": "docs/specifications/customer-advances-v1-design-01.md",
+      "docs/decisions/DOCUMENT-SEQUENCES-DESIGN-02.md": "docs/specifications/document-sequences-design-02.md",
+      "docs/decisions/EMPLOYEES-V1-CONTRACT-SPEC-01.md": "docs/specifications/employees-v1-contract-spec-01.md",
+      "docs/decisions/EXPENSE-SUPPLIER-SUBCATEGORIES-DESIGN-01.md": "docs/specifications/expense-supplier-subcategories-design-01.md",
+      "docs/decisions/PEDIDOS-VENTA-V1-FUNCTIONAL-SPEC-01.md": "docs/specifications/sales-orders-v1-functional-spec-01.md",
+      "docs/decisions/RETENTIONS-MODULE-DESIGN-01.md": "docs/specifications/retentions-module-design-01.md",
+      "docs/decisions/RETENTIONS-SRI-AUTHORIZATION-WIRING-DESIGN-04B.md": "docs/specifications/retentions-sri-authorization-wiring-design-04b.md",
+      "docs/decisions/SPA-V1.1-CONTRACT-SPEC-01.md": "docs/specifications/spa-v1.1-contract-spec-01.md",
+      "docs/decisions/SPA-V1.1-APPROVED-DECISIONS-01.md": "docs/specifications/spa-v1.1-approved-decisions-01.md",
+      "docs/decisions/SPA-V1.1-IMPLEMENTATION-PLAN-01.md": "docs/specifications/spa-v1.1-implementation-plan-01.md",
+      "docs/future-platform/README.md": "docs/platform/README.md",
+      "docs/future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md": "docs/platform/erp-platform-integration-architecture-01.md",
+      "docs/future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md": "docs/platform/platform-v1-approved-decisions.md"
+  };
+  const destinations = [...Object.values(moves), 'docs/specifications/README.md'];
+  for (const file of destinations) assert.deepEqual(classifyFiles([file]), ['documentation'], file);
+  for (const event of eligible) {
+    for (const files of [destinations, [...Object.keys(moves), ...destinations]]) {
+      const p = createPlan({ ...options, ...event, files });
+      assert.deepEqual(docOnly(p), DOC_RESULT);
+      assert.deepEqual(evaluateGate(p, outcomes(p), sha), []);
+    }
+  }
+  for (const file of ['docs/specifications/data.json', 'docs/platform/data.json',
+    'docs/future-platform/api-usage-graph.json']) {
+    assert.deepEqual(classifyFiles([file]), ['full'], file);
+  }
+});
+
+// DOC-03R.4: documentation relocation must retain CI plans without changing publication rules.
+test('development testing evidence and archive relocation preserves CI classification', () => {
+  const moves = {
+      "docs/DEVELOPMENT.md": "docs/development/development.md",
+      "docs/FRONTEND_QA_CHECKLIST.md": "docs/testing/frontend-qa-checklist.md",
+      "docs/ci/BACKEND_TESTS.md": "docs/testing/backend-tests.md",
+      "docs/QA/PURCHASES-EXPENSES-PAYABLES-CLOSEOUT.md": "docs/evidence/closeouts/purchases-expenses-payables-closeout.md",
+      "docs/QA/RECEIVABLES-COLLECTIONS-CLOSEOUT.md": "docs/evidence/closeouts/receivables-collections-closeout.md",
+      "docs/QA/TESTCONTAINERS-FULL-REGRESSION-STABILITY.md": "docs/evidence/testing/testcontainers-full-regression-stability.md",
+      "docs/QA/TREASURY-CASH-ARCHITECTURE-I18N-AUDIT-04A.md": "docs/evidence/audits/treasury-cash-architecture-i18n-audit-04a.md",
+      "docs/design-system/DS_MASSIVE_CLEANUP_PLAN.md": "docs/archive/plans/ds-massive-cleanup-plan.md",
+      "docs/design-system/DS_AUDIT_access.md": "docs/evidence/design-system/ds-audit-access.md",
+      "docs/design-system/DS_AUDIT_admin.md": "docs/evidence/design-system/ds-audit-admin.md",
+      "docs/design-system/DS_AUDIT_auth.md": "docs/evidence/design-system/ds-audit-auth.md",
+      "docs/design-system/DS_AUDIT_cashRegisters.md": "docs/evidence/design-system/ds-audit-cash-registers.md",
+      "docs/design-system/DS_AUDIT_company-management.md": "docs/evidence/design-system/ds-audit-company-management.md",
+      "docs/design-system/DS_AUDIT_dashboard.md": "docs/evidence/design-system/ds-audit-dashboard.md",
+      "docs/design-system/DS_AUDIT_electronicDocuments.md": "docs/evidence/design-system/ds-audit-electronic-documents.md",
+      "docs/design-system/DS_AUDIT_inventory.md": "docs/evidence/design-system/ds-audit-inventory.md",
+      "docs/design-system/DS_AUDIT_items.md": "docs/evidence/design-system/ds-audit-items.md",
+      "docs/design-system/DS_AUDIT_logistica.md": "docs/evidence/design-system/ds-audit-logistica.md",
+      "docs/design-system/DS_AUDIT_masterData.md": "docs/evidence/design-system/ds-audit-master-data.md",
+      "docs/design-system/DS_AUDIT_REPORT.md": "docs/evidence/design-system/ds-audit-report.md",
+      "docs/design-system/DS_AUDIT_settings.md": "docs/evidence/design-system/ds-audit-settings.md",
+      "docs/archive/RELEASE-ARCHITECTURE-v1.0.md": "docs/archive/architecture/release-architecture-v1.0.md",
+      "docs/archive/RELEASE-FRONTEND-GOVERNANCE-v1.0.md": "docs/archive/frontend/release-frontend-governance-v1.0.md",
+      "docs/archive/FRONTEND_MAINTAINABILITY.md": "docs/archive/frontend/frontend-maintainability.md",
+      "docs/archive/ADR-008-saas-commercial-model.md": "docs/archive/platform/ADR-008-saas-commercial-model.md",
+      "docs/archive/SAAS-COMMERCIAL.md": "docs/archive/platform/saas-commercial.md",
+      "docs/archive/SUBSCRIBER-SCOPE-SEALED.md": "docs/archive/platform/subscriber-scope-sealed.md",
+      "docs/archive/BUSINESSPARTNER-READINESS.md": "docs/archive/masterdata/business-partner-readiness.md",
+      "docs/archive/BUSINESS_PARTNER_REWRITE_EXECUTION_PLAN.md": "docs/archive/masterdata/business-partner-rewrite-execution-plan.md",
+      "docs/archive/LEGACY-DROP-READINESS.md": "docs/archive/audits/legacy-drop-readiness.md",
+      "docs/archive/AUDIT-LEGACY-SWEEP.md": "docs/archive/audits/audit-legacy-sweep.md"
+  };
+  const destinations = [...Object.values(moves), 'docs/development/README.md', 'docs/testing/README.md'];
+  for (const file of destinations) assert.deepEqual(classifyFiles([file]), ['documentation'], file);
+  for (const event of eligible) {
+    for (const files of [destinations, [...Object.keys(moves), ...destinations]]) {
+      const p = createPlan({ ...options, ...event, files });
+      assert.deepEqual(docOnly(p), DOC_RESULT);
+      assert.deepEqual(evaluateGate(p, outcomes(p), sha), []);
+    }
+  }
+  for (const file of ['docs/development/data.json', 'docs/testing/results.trx', 'docs/testing/script.mjs']) {
+    assert.deepEqual(classifyFiles([file]), ['full'], file);
+  }
+});
+
+// DOC-03R.5: preserve classification for current entries and both sides of final document moves.
+test('final permanent documentation moves and general index retain safe CI plans', () => {
+  const moves = {
+      "docs/ARCHITECTURE.md": "docs/architecture/system-overview.md",
+      "docs/design-system/DS_RULES.md": "docs/design-system/rules.md",
+      "docs/accounting/SALES_COLLECTION_ACCOUNT_ROUTING.md": "docs/accounting/sales-collection-account-routing.md",
+      "docs/navigation/MENU_MAP.md": "docs/navigation/menu-map.md",
+      "docs/observability/METRICS.md": "docs/observability/metrics.md",
+      "docs/operations/BACKUP_RESTORE.md": "docs/operations/backup-restore.md",
+      "docs/operations/DAILY_RUNBOOK.md": "docs/operations/daily-runbook.md",
+      "docs/operations/GO_LIVE_CHECKLIST.md": "docs/operations/go-live-checklist.md",
+      "docs/sri/SRI-ELECTRONIC-COMPLIANCE-ARCHITECTURE.md": "docs/sri/electronic-compliance-architecture.md",
+      "docs/user-guide/USER_MANUAL_SOURCE.md": "docs/user-guide/user-manual.md"
+  };
+  const files = [...Object.values(moves), 'docs/README.md', 'docs/design-system/README.md',
+    'docs/navigation/README.md', 'docs/observability/README.md'];
+  for (const file of files) assert.deepEqual(classifyFiles([file]), ['documentation'], file);
+  for (const event of eligible) {
+    for (const changed of [files, [...Object.keys(moves), ...files], Object.keys(moves)]) {
+      const p = createPlan({ ...options, ...event, files: changed });
+      assert.deepEqual(docOnly(p), DOC_RESULT);
+      assert.deepEqual(evaluateGate(p, outcomes(p), sha), []);
+    }
+  }
+  assert.deepEqual(classifyFiles(['docs/README.json']), ['full']);
 });

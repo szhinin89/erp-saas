@@ -15,5 +15,5 @@ la transmisión inicial previa a su registro. Sales recovery permanece create-on
 No cambia reglas fiscales, estados, entrega SMTP ni contratos de negocio de ADR-036/039.
 Sin Dashboard ni UI/AdminCore. No autoriza operar workers ni aplicar migraciones sustituidas.
 Contrato implementado único: [Backend](../architecture/backend.md#background-processing).
-Operación: [deployment](../deployment/README.md); métricas: [METRICS](../observability/METRICS.md).
+Operación: [deployment](../deployment/README.md); métricas: [METRICS](../observability/metrics.md).
 Gates y límites de aceptación: [STATUS](../../STATUS.md#background-processing-y-despliegue).

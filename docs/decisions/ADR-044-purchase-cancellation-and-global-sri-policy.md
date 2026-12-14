@@ -23,8 +23,8 @@ Company; el plazo ordinario informativo no se convierte en bloqueo fiscal autom�
 
 ## SSOT y dependencias
 
-Comportamiento: [purchases.md](../architecture/purchases.md).
-Integración contable: [Accounting](../architecture/accounting.md).
+Comportamiento: [purchases.md](../functional/purchases.md).
+Integración contable: [Accounting](../functional/accounting.md).
 Instalación vigente: [GLOBAL](../architecture/architecture.md#global-immutable-schema-global).
 Gates/cierres: [STATUS](../../STATUS.md). PostgreSQL real es obligatorio para validar persistencia,
 concurrencia y aislamiento; este ADR no acredita nuevas ejecuciones.

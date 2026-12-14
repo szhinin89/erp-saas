@@ -12,7 +12,7 @@
     - deteccion de hallazgos (Get-DsFindings), comun a audit y guard.
 
   Es deteccion basada en lineas (regex), no un parser real de CSS/TSX:
-  clasifica por heuristica (ver DS_RULES.md). Los NEEDS_DECISION siempre
+  clasifica por heuristica (ver docs/design-system/rules.md). Los NEEDS_DECISION siempre
   requieren revision humana; nunca se auto-corrigen.
 #>
 
@@ -82,7 +82,7 @@ function Get-DsPatternDefs {
 
 # true si la linea, ya recortada, es claramente el inicio/cuerpo de un comentario
 # de una sola linea. No detecta continuaciones de comentarios multilinea sin '*'
-# inicial (limitacion conocida y documentada en DS_RULES.md).
+# inicial (limitacion conocida y documentada en docs/design-system/rules.md).
 function Test-DsCommentLine {
     param([string]$Line)
     $t = $Line.Trim()

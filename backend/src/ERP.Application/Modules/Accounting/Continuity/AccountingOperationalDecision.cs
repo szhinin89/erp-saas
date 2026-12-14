@@ -18,7 +18,7 @@ public enum AccountingApplicability
 /// <summary>
 /// ACCOUNTING-CONTINUITY-01 — única decisión de si un hecho operativo está sujeto a Accounting:
 /// versión de <c>AccountingOperationalPolicy</c> de la Company que cubre la fecha de negocio del
-/// hecho (docs/architecture/accounting.md §3). <c>Company.IsAccountingReq</c> no se consulta aquí:
+/// hecho (docs/functional/accounting.md §3). <c>Company.IsAccountingReq</c> no se consulta aquí:
 /// sus invariantes (Required ⇒ Enabled abierto) se aseguran al cambiar la política o el dato fiscal.
 /// </summary>
 public sealed class AccountingOperationalDecision

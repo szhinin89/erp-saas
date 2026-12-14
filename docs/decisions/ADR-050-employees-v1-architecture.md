@@ -8,9 +8,9 @@ cumplidas las verificaciones técnicas pendientes.
 de datos ni cambios en módulos FROZEN/CLOSED.** Cada fase requirió después autorización expresa del propietario.
 **Estado vigente (2026-11-26): Empleados V1 implementado y CLOSED** (EMP-E1 a EMP-E7).
 
-El comportamiento implementado se define en la SSOT [employees.md](../architecture/employees.md), que prevalece. El diseño
-contractual está en la [especificación](EMPLOYEES-V1-CONTRACT-SPEC-01.md) (no SSOT) y las evidencias de aceptación, en las
-[referencias de aceptación](../agent/EMPLOYEES-V1-IMPLEMENTATION-PLAN-01.md). Estado de entrega: [STATUS](../../STATUS.md).
+El comportamiento implementado se define en la SSOT [employees.md](../functional/employees.md), que prevalece. El diseño
+contractual está en la [especificación](../specifications/employees-contract-spec.md) (no SSOT) y las evidencias de aceptación, en las
+[referencias de aceptación](../archive/plans/employees-implementation-plan.md). Estado de entrega: [STATUS](../../STATUS.md).
 
 **Convención de etiquetas** (estado de cada mecanismo al aceptarse este ADR, 2026-11-24):
 
@@ -144,7 +144,7 @@ quedar sin sucursal; mientras tanto el empleado no es elegible para operaciones 
 
 **Baja con asignaciones posteriores a su fecha:** la baja se bloquea de forma preventiva y no elimina ni modifica
 silenciosamente esas asignaciones. El procedimiento de regularización o cancelación de asignaciones futuras **permanece
-pendiente de definición por el propietario** (limitación vigente en la [SSOT](../architecture/employees.md)); este ADR no
+pendiente de definición por el propietario** (limitación vigente en la [SSOT](../functional/employees.md)); este ADR no
 inventa un flujo adicional.
 
 ## 9. Catálogos
@@ -156,7 +156,7 @@ especialidades.
 
 ## 10. Auditoría
 
-APROBADO: Entity Audit oficial ([audit-infrastructure](../architecture/audit-infrastructure.md)). PROPUESTO: entidades
+APROBADO: Entity Audit oficial ([audit-infrastructure](../security/audit-infrastructure.md)). PROPUESTO: entidades
 `EmployeeAudit` y `EmployeeCatalogAudit` (una tabla común para los tres catálogos, EMP-T-07), eventos de dominio levantados desde
 el agregado, `*AuditHandler` en Application y configuración EF propia. Prohibido modificar la infraestructura de auditoría o
 añadir columnas de actor. El motivo de baja se registra con el período y la auditoría.
@@ -164,7 +164,7 @@ añadir columnas de actor. El motivo de baja se registra con el período y la au
 ## 11. Frontend y launcher
 
 APROBADO: módulo `[Module("employees")]` en Kernel, al nivel de Clientes y Proveedores. No existe módulo ni tile «Datos
-Maestros». Pantallas propias con ficha de tres secciones (General, Sucursales, Acceso ERP). `MENU_MAP.md` no se actualiza hasta
+Maestros». Pantallas propias con ficha de tres secciones (General, Sucursales, Acceso ERP). `docs/navigation/menu-map.md` no se actualiza hasta
 que el módulo exista en código (su fuente ejecutable es `Kernel/Modules/*.cs`). NO VERIFICADO: si el wizard de BP admite el rol
 Employee; si no, la extensión mínima requiere autorización propia.
 
@@ -239,7 +239,7 @@ verificar el contrato.
 
 ## 17. Pendientes antes de implementar
 
-- Verificaciones técnicas de EMP-E1 (lista en el [plan](../agent/EMPLOYEES-V1-IMPLEMENTATION-PLAN-01.md)).
+- Verificaciones técnicas de EMP-E1 (lista en el [plan](../archive/plans/employees-implementation-plan.md)).
 - Definición del propietario del procedimiento de regularización o cancelación de asignaciones futuras (§8), antes de implementar el
   comportamiento afectado (baja con asignaciones posteriores, EMP-E5). Hasta entonces solo existe el bloqueo preventivo PROPUESTO
   (EMP-BR-23); el mecanismo de regularización no está aprobado.
@@ -266,6 +266,6 @@ verificar el contrato.
 ## Referencias
 
 [ADR-017](ADR-017-business-partner-scope.md) · [ADR-034](ADR-034-temporal-contract-single-source.md) ·
-[ADR-049](ADR-049-sales-order-v1-architecture.md) · [Especificación](EMPLOYEES-V1-CONTRACT-SPEC-01.md) ·
-[Aceptación](../agent/EMPLOYEES-V1-IMPLEMENTATION-PLAN-01.md) · [Auditoría](../architecture/audit-infrastructure.md) ·
-[Seguridad](../architecture/security.md) · [Enforcement](../architecture/enforcement.md)
+[ADR-049](ADR-049-sales-order-v1-architecture.md) · [Especificación](../specifications/employees-contract-spec.md) ·
+[Aceptación](../archive/plans/employees-implementation-plan.md) · [Auditoría](../security/audit-infrastructure.md) ·
+[Seguridad](../security/security.md) · [Enforcement](../architecture/enforcement.md)

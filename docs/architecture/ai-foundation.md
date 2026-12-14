@@ -318,7 +318,7 @@ class PredictPaymentDelayHandler
 
 | Documento | Tema |
 |-----------|------|
-| [events.md](./events.md) | Reglas de domain events y outbox |
+| [events.md](../integration/events.md) | Reglas de domain events y outbox |
 | [backend.md](./backend.md) | Reglas generales backend |
 | [ADR-009](../decisions/ADR-009-ai-layer-separation.md) | Decisión: separación capa IA |
 | [ADR-012](../decisions/ADR-012-ai-read-model-strategy.md) | Decisión: read model strategy |

@@ -1,0 +1,124 @@
+# Ítems — SSOT funcional
+
+Única fuente funcional del módulo Ítems. Describe solo el comportamiento implementado y cubierto por tests vigentes. Precio de venta: Motor de Pricing (CLOSED, ADR-021). Stock y costo: [inventory.md](./inventory.md). Rationale: [ADR-040](../decisions/ADR-040-item-company-scope-inventory-nature.md).
+
+Código: `ERP.Domain/Modules/Items`, `ERP.Application/Modules/Items`, `ERP.Infrastructure/Persistence/{Configurations,Repositories}/Items`. API: `/api/v1/items`, `/api/v1/catalog`, `/api/v1/catalog/classifications`, `/api/v1/item-types`.
+
+## 1. Alcance y aislamiento
+
+- `Item` pertenece a Tenant + Company, sin BranchId; las sucursales comparten el catálogo de su empresa. La empresa sale del contexto autenticado, es inmutable y sin contexto válido las lecturas devuelven vacío.
+- Hijos (variantes, barcodes, imágenes, conversiones, empaques, códigos de proveedor, impuestos especiales, sustitutos) heredan el alcance de su Item mediante el filtro global.
+- Catálogos de clasificación (Brand, ItemCategoryNode, AttributeGroup, AttributeDefinition, ItemTypeDefinition) son Tenant-wide. BarcodeTypeDefinition e ItemMarginStatusDefinition son catálogos globales.
+- Pricing y sustitutos solo aceptan Items de la misma empresa.
+
+## 2. Identidad y unicidad
+
+- SKU: obligatorio, ≤ 50 caracteres, `[A-Za-z0-9-_.]`; se normaliza a mayúsculas; editable (el Id es la identidad relacional). Único por empresa: el handler responde `SKU_DUPLICATE` y lo garantiza el índice `uq_items_tenant_company_sku`. El SKU de variante también es único por empresa (`(TenantId, CompanyId, SKU)` en variantes).
+- Nombre corto ≤ 50, descripción ≤ 254, observaciones ≤ 500.
+- Barcode: ≥ 1 al crear, exactamente uno principal, sin repetidos en la solicitud, tipo existente y activo en el catálogo. Único por empresa entre variantes y empaques (trigger `a1_item_barcode_unique`).
+- Desde Resolver productos pendientes de Compras, sin barcode comercial de unidad se crea un `Internal` principal `INT-` + GUID; nunca deriva del proveedor ni modifica SKU. El EAN real se añade con `AddBarcodeCommand` al mismo Item/variante, conservando relaciones e historial. Generación y reintentos: [Compras](./purchases.md#ausencia-de-barcode-en-productos-pendientes).
+- Código de proveedor: único por Tenant + Company + Supplier + Code; ≤ 100 caracteres; a lo sumo uno principal; puede asociarse a un nivel de empaque activo del mismo Item.
+- El mismo SKU, barcode, variante o código de proveedor puede repetirse en otra empresa.
+- Diagnóstico de conflictos (solo lectura): `POST /api/v1/items/code-conflicts` (`items.view`, Tenant + Company autenticados; el proveedor del body solo filtra dentro de la empresa) devuelve, por SKU/SKU de variante/barcode/código de proveedor, el Item propietario (Id + nombre) o el duplicado entre líneas del lote sin guardar. `ExcludeId` evita el falso duplicado del propio registro al editar. Usa las mismas claves de unicidad; no las reemplaza: la persistencia sigue siendo la autoridad (incluida la concurrencia). Frontend: `ItemCodeConflicts` (adaptador) sobre `ZHCodeConflicts`, con «Ver ítem» → `/products/items?view={id}` en otra pestaña. Integrado en alta/edición de Ítems, editor compartido, barcodes, variantes, presentaciones, Resolver productos pendientes e importador inicial.
+
+## 3. Naturaleza operativa (`ItemNature`)
+
+- Valores: `Product` y `Service`. Se fija al crear; `UpdateItem` no la modifica.
+- `Product` participa en Inventory (`ParticipatesInInventory`). `Service` no usa bodega ni genera stock, Kardex ni costo; su `StockControlEnabled` se fuerza a OFF.
+- `ItemTypeDefinition` es solo clasificación (catálogo tenant-editable, existente y activo al crear); no determina comportamiento.
+
+## 4. Configuración
+
+- Obligatorios al crear: tipo de ítem, unidad base (≤ 10, mayúsculas), categoría, marca, IVA de venta e IVA de compra. El IVA se valida contra el catálogo SRI vigente al día de la empresa. ICE e IRBPNR opcionales: cada código debe existir activo en su catálogo SRI y habilitar cálculo operativo (porcentual con porcentaje o específico con valor unitario); si no, se rechaza.
+- Categoría: debe existir, estar activa, ser hoja (sin hijos activos) y no pertenecer a una rama deshabilitada. La profundidad máxima del árbol se resuelve por empresa (`ResolveMaxCategoryDepthAsync`).
+- Marca: debe existir y estar activa.
+- Venta (`ItemSaleConfig`): vendible, descuento máximo 0–100, disponibilidad Web/POS/Mobile, e-commerce, favorito.
+- Stock (`ItemStockConfig`): `StockControlEnabled`, decimales en cantidad/venta, stock mínimo/máximo ≥ 0 con mínimo ≤ máximo.
+- `BaseSalePrice` ≥ 0 o null; es el precio base SSOT que consume Pricing. Cambiarlo genera `ItemPriceChangedEvent` solo si el valor cambia. La confirmación de una compra puede actualizarlo ([purchases.md § 4](./purchases.md#4-confirmación)).
+- Impuestos especiales (ICE/IRBPNR): fuente única `ItemSpecialTaxConfiguration` (ADR-032), a lo sumo una fila por categoría tributaria SRI. Crear y editar el ítem (formulario, editor rápido, alta desde Compras) fija el conjunto completo: cambiar la tarifa reutiliza la fila, quitar el impuesto la desactiva (nunca se borra). `ItemTaxConfig` contiene solo IVA de venta y de compra (la columna heredada `excise_tax_code` se eliminó de la baseline). Solo se aceptan tarifas operables en venta (los catálogos informan `saleOperationalError` y los selectores marcan y deshabilitan las no operables); una tarifa ya guardada que no cambia se conserva y se muestra aunque sea histórica o no operable; las ICE específicas sin base física por producto se rechazan ([architecture.md § ICE](../architecture/architecture.md#ice-definición-oficial-y-corrección-de-referencias)). La venta aplica la configuración solo si la empresa es responsable del impuesto ([frozen-infrastructure.md § CompanySpecialTaxResponsibility](../architecture/frozen-infrastructure.md#excepción-acotada--companyspecialtaxresponsibility-adr-032)).
+
+## 5. Variantes, empaques y conversiones
+
+- Al crear un Item se crea su variante por defecto con el SKU del Item. Variantes adicionales: SKU (override ≤ 80 o derivado de los atributos de eje) y combinación de atributos únicos entre activas.
+- Empaques: un Product exige exactamente una presentación base; un Service admite como máximo una. La presentación base tiene cantidad base 1. Las presentaciones son únicas por ítem + UOM + cantidad base (índice `uq_item_packaging_uom_base_quantity`, sin filtro por estado: una inactiva conserva su combinación): la misma UOM admite factores distintos (Unidad x1, Caja x6, Caja x12, Caja x24) y una cantidad numéricamente igual (12 y 12.000) es la misma presentación; la validación lo rechaza antes de persistir, también en el alta de productos desde la recepción de Compras. El nivel es único por ítem (`uq_item_packaging_level`) e inmutable para una presentación existente: el contrato no reordena presentaciones; una nueva usa un nivel que ninguna presentación persistida ocupa (el frontend asigna el siguiente libre) y el detalle las devuelve ordenadas por nivel (OV-OBS-03). La cantidad base (factor de conversión) de una presentación nueva o modificada admite hasta `conversionFactorDecimals` de la política: se rechaza, nunca se redondea; una ya guardada conserva su valor (ADR-053 §21).
+- Crear un Product (`CreateItemCommand`: Ítems, Carga inicial IL-1 y Resolver productos pendientes) registra en la misma operación su presentación base «Unidad» (nivel 1, cantidad 1, UOM base del Item, predeterminada de compra y venta, sin código de barras). Un Service se crea sin presentaciones. Los Products creados antes de esta regla no se migran: su presentación base se crea desde Ítems → Inventario y presentaciones («Crear presentación base X1»).
+- No se puede quitar un empaque usado por códigos de proveedor ni por documentos confirmados, ni cambiar la cantidad base de uno usado en documentos confirmados (se crea uno nuevo).
+- Conversiones de UOM: origen, destino y factor > 0. Sustitutos: un Item no es sustituto de sí mismo.
+
+## 6. Ciclo de vida
+
+- Deshabilitar o habilitar (`IsActive`), nunca borrar físico. Variantes, barcodes y códigos de proveedor también se desactivan. Desvincular un matching incorrecto desactiva el código aprendido no principal ([purchases.md § 3](./purchases.md#3-recepción-electrónica-y-conciliación-de-ítems)).
+- La auditoría de Item (`ItemAudit`) se registra desde los eventos de dominio de creación, actualización, habilitación y precio.
+
+### Imágenes: estado y recuperación de registros
+
+- API: `PATCH /api/v1/items/{id}/images/{imageId}/enable`, autenticado y protegido por
+  `items.edit`, con contexto Company validado. Solo acepta imágenes del Item visible
+  en el tenant y empresa autenticados; no recibe tenant/company ni metadatos en el body.
+- Recuperar una imagen inactiva conserva su ID, StorageObjectId, VariantId, AltText,
+  IsEcommerce, SortOrder y auditoría de creación; establece IsActive=true e IsMain=false.
+  No modifica la principal vigente y permite cero principales activas. Si ya está activa,
+  devuelve éxito con su estado actual sin guardar ni actualizar auditoría de imagen o Item.
+- Respuesta: envelope oficial `ApiResponse<ItemImageDto>` (`OK`); validación de IDs por
+  FluentValidation (`VALIDATION_ERROR`, 422), recurso no visible/inexistente (`NOT_FOUND`,
+  404), autenticación/permisos y errores técnicos según el contrato central de
+  [errores](../integration/error-handling.md). La pertenencia se verifica dentro del Item bloqueado.
+- Reactivar, desactivar y reemplazar abren una transacción propia con `IUnitOfWork`;
+  adquieren `FOR UPDATE` sobre la fila del Item con tenant/company antes de cargar sus
+  imágenes y mantienen el lock hasta commit/rollback. Se rechaza entrar con Item/imágenes
+  ya rastreados o una transacción previa; no se añaden reintentos automáticos. Distintos
+  Items no comparten el bloqueo. Un error posterior al guardado también revierte la operación.
+- El reemplazo conserva su semántica de eliminar registros anteriores y crear otros;
+  no es una recuperación. Una operación posterior de reemplazo puede retirar una imagen
+  recién recuperada. No hay ETag ni índice único de principal activa en esta etapa.
+- La recuperación es del registro y su vínculo: no verifica la existencia física del
+  objeto de StorageObjectId. No incluye upload, galería ni designación de principal.
+- Frontend (`ImagesSection` en la pestaña Imágenes del formulario): filtro Activas
+  predeterminado, Inactivas o Todas; estado visible y orden por SortOrder e Id.
+  Activar se ofrece solo para imágenes inactivas con `items.edit` y fuera de solo lectura.
+  No pide confirmación y usa el endpoint enable mediante el service canónico de Ítems.
+  Comparte la exclusión de cambios de estado en curso para evitar peticiones duplicadas;
+  mantiene la fila y bloquea acciones/filtro durante la petición y el refresco.
+- Después de activar se consulta el detalle completo del servidor; la UI no cambia IsMain
+  ni los metadatos de forma optimista. El registro recuperado es secundario y la principal
+  vigente se conserva. Si falla la activación, se presenta el error oficial sin retirar la
+  fila; si falla el refresco después de guardar, se informa que la activación se guardó y
+  se conserva la última vista disponible, sin presentarla como estado actualizado.
+- Desactivar conserva su confirmación; el texto es/en explica la recuperación desde
+  Inactivas como secundaria y, para una principal, que no se elegirá sustituta automática.
+  No se garantiza disponibilidad física del archivo. Estado de validación y gates:
+  [STATUS](../../STATUS.md).
+
+## 7. Pendiente (no operativo)
+
+- `TracksLot` / `TracksSeries` se configuran, pero ningún flujo registra lotes ni series; la carga inicial los rechaza. Ver [inventory.md § 8](./inventory.md#8-pendiente-no-operativo).
+- Naturaleza `Digital`: no existe en el código.
+
+## 8. Evidencia
+
+Terminología de formularios: `SKU`, `Nombre comercial` (`shortName`), `Descripción completa`
+(`description`), `Tipo` (`itemTypeId`, clasificación), `Naturaleza operativa` (`nature`),
+`Unidad base de inventario` (`defaultUomCode`), `Marca`, `Categoría`, `Tarifa IVA venta`,
+`Tarifa IVA compra`, `Código de barras`, `Tipo de código de barras`, `Código proveedor`,
+`Observaciones`. Las etiquetas compartidas consumen las claves `items.*` de i18n; el marcador
+de obligatoriedad pertenece a `ZHField`, no al texto de la etiqueta. Unidad de presentación y
+equivalencia en unidad base describen el empaque, no la unidad base del Item. Los encabezados
+Excel de carga inicial se conservan como contrato de lectura; su interfaz explica la equivalencia
+con estos nombres. Nombre de importación alimenta nombre comercial y descripción completa.
+
+La precarga de selectores asíncronos recupera el valor persistido (incluido el tipo inmutable)
+sin sobrescribir campos ya editados. Evidencia y límites de validación:
+[alineación de formularios](../evidence/items-forms-alignment-01/README.md).
+
+Reabrir un ítem muestra su `BaseSalePrice` persistido; la llegada simultánea de la tarifa IVA no
+lo recalcula ni lo borra. El precio final con impuestos que muestra el formulario (y la derivación del precio sin
+impuestos desde un precio final) lo calcula el servidor con el motor fiscal de la factura
+(`POST /api/v1/items/sale-price-quote`, ADR-053 §18); un precio final no representable con la precisión de precios
+se informa y nunca se ajusta (antes se buscan con el motor los precios vecinos que sí lo reproducen). La venta
+aplica ICE/IRBPNR desde `Item.SpecialTaxConfigurations`, la misma configuración que se edita en Impuestos; la
+cotización usa la configuración en edición (IVA, ICE e IRBPNR del formulario) y `PricingTab` explica cuando un
+impuesto configurado no se aplica porque la empresa no es responsable de él en ventas (ADR-053 §18). Todo mensaje de validación de los esquemas `items.validation.*` tiene
+traducción. E2E visual Product/Service (crear, guardar, reabrir, editar, conservar) 48/48 PASS:
+[E2E visual](../evidence/items-e2e-visual-01/README.md).
+
+Domain/Application (filtro Items/Inventory/Purchases, 2026-10-19): 354/354 y 551/551 PASS. PostgreSQL: `ItemCompanyScopeA1Tests` 16/16 PASS. Cobertura adicional: `ItemNatureA1Tests`, `CreateItemCommandValidatorTests`, `UpdateItemCommandHandlerTests`, `ReplaceItemPackagingLevelsTests`, `ItemVariantBarcodeTests`, `ItemSupplierCodeTests`, `RequiredItemVatTests`, `ItemTaxConfigTests`.

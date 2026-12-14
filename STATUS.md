@@ -7,11 +7,11 @@ SRI en Pruebas no constituyen conformidad tributaria definitiva ni permiso de de
 | Materia | Estado / fuente vigente |
 |---|---|
 | Aceptación funcional | Matriz ERP V1 **75/75** y núcleo operativo **43/43** aprobados; [cierre funcional](#erp-v1-functional-closure--cierre-de-desarrollo-funcional-v1-2026-12-09) |
-| Alcance | [FEATURES](FEATURES.md), [freeze](ERP_CORE_FREEZE.md) y [SSOT por dominio](docs/architecture/README.md) |
+| Alcance | [FEATURES](FEATURES.md), [freeze](erp-core-freeze.md) y [SSOT por dominio](docs/architecture/README.md) |
 | Estado por módulo | [Fichas de módulo](#estado-por-módulo): estado, fuente, aceptación, limitaciones, pendientes y producción |
-| Producción | **NO-GO**; [requisitos obligatorios](#requisitos-previos-a-producción) y [cola §C](docs/agent/WORK_QUEUE.md#c-requisitos-previos-a-producción-producción-no-go) |
-| Actuaciones abiertas | [WORK_QUEUE](docs/agent/WORK_QUEUE.md); figurar allí no autoriza implementaciones |
-| Ampliaciones futuras | [ROADMAP](docs/ROADMAP.md); no reabren V1 |
+| Producción | **NO-GO**; [requisitos obligatorios](#requisitos-previos-a-producción) y [cola §C](docs/agent/work-queue.md#c-requisitos-previos-a-producción-producción-no-go) |
+| Actuaciones abiertas | [WORK_QUEUE](docs/agent/work-queue.md); figurar allí no autoriza implementaciones |
+| Ampliaciones futuras | [ROADMAP](docs/roadmap.md); no reabren V1 |
 | Platform | F0 aprobado; F1–F4 publicados; F5 implementada y versionada en `18383da5e`, con verificación, auditoría y CI pendientes; F6 pendiente |
 
 **Cómo leer este documento.** Cada ficha resume el estado vigente y remite a su SSOT; las reglas funcionales
@@ -19,7 +19,7 @@ solo están en las SSOT. La [evidencia de aceptación V1](#evidencia-de-aceptaci
 que acreditan la matriz 75/75. Los resultados citados acreditan su alcance y fecha; no son nuevas ejecuciones
 sobre este árbol. El registro cronológico completo anterior a esta consolidación (relatos de implementación,
 correcciones intermedias y CI superados) se conserva sin cambios en `git show e9077708a:STATUS.md`, y las
-evidencias detalladas en `docs/evidence/` y `docs/QA/`.
+evidencias detalladas en `docs/evidence/`.
 
 ## Estado global
 
@@ -31,7 +31,7 @@ Decisión expresa del propietario: **etapa de desarrollo funcional V1 terminada 
 congelado**. Matriz funcional ERP V1: **75/75 capacidades aprobadas (100%)**; núcleo operativo:
 **43/43 capacidades aprobadas (100%)**. **Empleados, Anticipos a clientes y Pedidos de venta están
 CLOSED en su alcance actual**. No se inician nuevas auditorías generales, refactorizaciones ni ampliaciones;
-la deuda no bloqueante queda pospuesta con su trazabilidad en la [cola](docs/agent/WORK_QUEUE.md). Solo se
+la deuda no bloqueante queda pospuesta con su trazabilidad en la [cola](docs/agent/work-queue.md). Solo se
 admiten correcciones ante defectos bloqueantes demostrados. La siguiente etapa es la preparación para la
 primera salida a producción; el cierre funcional no declara satisfechos sus requisitos.
 
@@ -63,7 +63,7 @@ ZH-SALES-ORDER-UI-01 en `85487c975`, `058386cc4`, `3e8ae4916` y `2a4a190a2`; **C
 ### Requisitos previos a producción
 
 Producción **NO-GO** hasta satisfacerlos. Detalle y responsables en la
-[cola §C](docs/agent/WORK_QUEUE.md#c-requisitos-previos-a-producción-producción-no-go).
+[cola §C](docs/agent/work-queue.md#c-requisitos-previos-a-producción-producción-no-go).
 
 | Requisito | Ámbito | Ficha |
 |---|---|---|
@@ -84,8 +84,8 @@ Registrados sin autorización de implementación; no constituyen trabajo abierto
 
 - **Aprobación documental:** elegir `SingleStep`/`MultiStep` en Políticas de documentos bloquea la
   confirmación de Gastos, porque no existe flujo de aprobación
-  ([security.md](docs/architecture/security.md#permisos-vs-política-de-flujo-documental-document-flow-policy-01));
-  la aprobación es intención futura en [ROADMAP](docs/ROADMAP.md#etapa-1--completar-erp-core).
+  ([security.md](docs/security/security.md#permisos-vs-política-de-flujo-documental-document-flow-policy-01));
+  la aprobación es intención futura en [ROADMAP](docs/roadmap.md#etapa-1--ampliaciones-futuras-del-erp-core).
 - **Comprobantes sin respuesta concluyente (Caso #32, límites V1 aceptados el 2026-11-04):** se consultan
   durante las 24 h del SRI y nunca se reenvían; un comprobante que no consta recibido permanece en «Requiere
   conciliación» y se escala, sin reenvío ni cierre manual (R32, D1). Una retención anterior al ciclo de
@@ -93,11 +93,11 @@ Registrados sin autorización de implementación; no constituyen trabajo abierto
   otros entornos no verificados. [Contrato](docs/architecture/backend.md#límites-y-finalización).
 - **Comprobante que excede el tamaño admitido (R16):** se bloquea antes del envío, sin recuperación
   automática; Ventas no limita líneas (≈ 420 ítems en el peor caso medido). Decisión pendiente del
-  propietario ([SRI §5](docs/sri/SRI-2.34-COMPLIANCE-CLOSURE.md#5-limitaciones-externas-y-puntos-blocked)).
+  propietario ([SRI §5](docs/sri/sri-2.34-compliance-closure.md#5-limitaciones-externas-y-puntos-blocked)).
 - **Logs de autenticación anteriores a AUTH sensitive logging:** pueden contener `successorHash` de la
   rotación de refresh token. No se acredita exposición; su revisión depende de la operación de cada entorno.
 - **Aislamiento entre empresas tras SEC-03/SEC-04**
-  ([contrato](docs/architecture/security.md#aislamiento-entre-empresas-del-mismo-tenant)):
+  ([contrato](docs/security/security.md#aislamiento-entre-empresas-del-mismo-tenant)):
   `CreateCompanyUserPreferences` es consumidor interno sin marcador de empresa; `INV_E2` no cubre todos los
   módulos ni detecta un marcador TENANT puesto por error, y no impide que un request nuevo omita marcador y
   guard; `IRuntimePermissionAuthorizer.IsAuthorizedAsync` conserva el parámetro `role` sin efecto.
@@ -121,7 +121,7 @@ Registrados sin autorización de implementación; no constituyen trabajo abierto
 - **Estado:** First Run cerrado; baseline única `20261101012214_InitialProductionBaseline` (GREENFIELD);
   Background Processing implementado y aceptado en aislamiento; despliegue real pendiente.
 - **Fuente:** [First Run](docs/architecture/first-run.md), [GLOBAL](docs/architecture/architecture.md#global-immutable-schema-global),
-  [DATABASE](docs/DATABASE.md), [ADR-043](docs/decisions/ADR-043-background-processing-ssot.md),
+  [DATABASE](docs/database/database.md), [ADR-043](docs/decisions/ADR-043-background-processing-ssot.md),
   [runbook](docs/deployment/README.md).
 - **Aceptación:** instalación única validada manualmente por el propietario en `erp_zh_dev` (INEC 2026
   25/224/1048 y SRI cargados); oráculo PostgreSQL de 212 tablas equivalentes; Infrastructure focal 256/256.
@@ -137,7 +137,7 @@ Registrados sin autorización de implementación; no constituyen trabajo abierto
 
 **Gobierno de errores (GOV-002, CLOSED 2026-10-27):** cierre documental del contrato central; dos deudas no
 bloqueantes (códigos de módulo sin catalogar y formateador frontend alternativo) en
-[error-handling.md](docs/architecture/error-handling.md#deudas-conocidas-y-límite-del-cierre). No certifica
+[error-handling.md](docs/integration/error-handling.md#deudas-conocidas-y-límite-del-cierre). No certifica
 cumplimiento exhaustivo de todos los módulos.
 
 <a id="identidad-seguridad-y-sesión"></a>
@@ -147,7 +147,7 @@ cumplimiento exhaustivo de todos los módulos.
 - **Estado:** CLOSED: login/JWT/refresh, SEC-03 a SEC-06, SEC-A01 (implementación), SEC-SUSP-01/02b,
   IAM-V1-F1 y F3, AUTH-INTERCEPTOR-FIX-01, SECURITY-PRECISION-POLICY-01 (gate de protección). IAM-V1-F2
   implementado (CI #1144 SUCCESS), pendiente solo de la aceptación del propietario.
-- **Fuente:** [Seguridad](docs/architecture/security.md); administración real por `perm:`.
+- **Fuente:** [Seguridad](docs/security/security.md); administración real por `perm:`.
 - **Aceptación:** capacidades Security-01/02 y Session-01/02/03 aprobadas
   ([evidencia](#evidencia-de-aceptación-v1)); SEC-06 en `bbaa708cd`, CI #1011; SEC-A01 con CI #1071 y #1072;
   IAM-V1-F3 con CI #1146 y aceptación del 2026-11-11; SEC-SUSP con CI #1183/#1184.
@@ -155,7 +155,7 @@ cumplimiento exhaustivo de todos los módulos.
   perfiles iniciales; una empresa por defecto parcial ya existente en algún entorno no se repara
   automáticamente (COMPANY-DEFAULT-PROVISIONING-ATOMICITY-01); la recuperación de ventas de una empresa
   suspendida sigue create-only y una pausa mayor a 90 días expone pendientes al error SRI 65.
-- **Pendientes:** aceptación de IAM-V1-F2 ([cola §A](docs/agent/WORK_QUEUE.md#a-aceptaciones-y-validaciones-funcionales)).
+- **Pendientes:** aceptación de IAM-V1-F2 ([cola §A](docs/agent/work-queue.md#a-aceptaciones-y-validaciones-funcionales)).
 - **Producción:** verificaciones de SEC-A01 en el servidor productivo (IP real tras el proxy y proxies
   confiables, Redis e instancias, `t_bcrypt` en el hardware real, concurrencia/cola/límites, bloqueo temporal
   dirigido K3, HTTPS/`X-Forwarded-Proto` y mensajes 429/503); Redis de autorización conforme a SEC-06; revisión
@@ -169,7 +169,7 @@ cumplimiento exhaustivo de todos los módulos.
   administración empresarial única (COMPANY-ADMIN-CONSOLIDATION-01); sucursales y bodegas; navegación por
   permisos e idioma es/en; Design System consolidado (UIUX-DS-CONSOLIDATION-V1); ajustes de cabecera,
   navegación y condiciones de pago publicados con CI #1299.
-- **Fuente:** [Frontend](docs/architecture/frontend.md), [Arquitectura](docs/architecture/architecture.md),
+- **Fuente:** [Frontend](docs/frontend/frontend.md), [Arquitectura](docs/architecture/architecture.md),
   [preparación de empresa](docs/architecture/company-readiness.md), [precisión](docs/architecture/data-standards.md).
 - **Aceptación:** Companies-01, Configuration-01 y Navigation-01/02/03 aprobadas
   ([evidencia](#evidencia-de-aceptación-v1)).
@@ -179,7 +179,7 @@ cumplimiento exhaustivo de todos los módulos.
   y Compras, pestañas de `ConfigTabsLayout` y Kardex, [ADR-047](docs/decisions/ADR-047-historical-tsx-size-debt.md));
   accesibilidad con tecnología asistiva no validada.
 - **Pendientes:** ninguno funcional; UIUX-GLOBAL-ARCHITECTURE-02 bloques 4–5 en
-  [ROADMAP](docs/ROADMAP.md#ampliaciones-trasladadas-desde-la-cola-v1).
+  [ROADMAP](docs/roadmap.md#ampliaciones-trasladadas-desde-la-cola-v1).
 
 <a id="terceros-y-empleados"></a>
 
@@ -188,7 +188,7 @@ cumplimiento exhaustivo de todos los módulos.
 - **Estado:** BP-CONSOLIDATION-01 CLOSED (2026-11-15) y aceptado (2026-11-26); BP-NAV-GUARD-01 CLOSED con
   limitaciones aceptadas (`9761470e8`, CI #1202). Empleados V1 **CLOSED** (EMP-E1 a EMP-E7, CI #1244 SUCCESS,
   2026-11-26).
-- **Fuente:** [Seguridad / Business Partners](docs/architecture/security.md), [Empleados](docs/architecture/employees.md),
+- **Fuente:** [Clientes y proveedores](docs/functional/business-partners.md), [Seguridad](docs/security/security.md), [Empleados](docs/functional/employees.md),
   [ADR-050](docs/decisions/ADR-050-employees-v1-architecture.md).
 - **Aceptación:** Employees-01 a 05 aprobadas ([evidencia](#evidencia-de-aceptación-v1)); aceptación visual y
   funcional del propietario de Empleados (2026-11-25).
@@ -205,7 +205,7 @@ cumplimiento exhaustivo de todos los módulos.
 ### Ítems y precios
 
 - **Estado:** Ítems FROZEN; Pricing Engine v2 CLOSED; A1 y FUNC-ITEM-IMAGE-REACTIVATION-01 aceptados.
-- **Fuente:** [Ítems](docs/architecture/items.md), [infraestructura congelada](docs/architecture/frozen-infrastructure.md).
+- **Fuente:** [Ítems](docs/functional/items.md), [infraestructura congelada](docs/architecture/frozen-infrastructure.md).
 - **Aceptación:** Items-01 ([evidencia](#cierres-acreditados-y-límites)); E2E visual Product/Service
   Chromium 48/48 ([evidencia](docs/evidence/items-e2e-visual-01/README.md)).
 - **Limitaciones y pendientes:** ITEMS-LOOKUP-PICKER-FOCUS-RACE-01 (PENDING; requiere reapertura expresa de
@@ -217,7 +217,7 @@ cumplimiento exhaustivo de todos los módulos.
 
 - **Estado:** Inventario V1 CLOSED (B1–B4; Kardex canónico, promedio ponderado, ajustes y transferencias);
   PURCHASES-INVENTORY-POSTING-GUARD-01 CLOSED (CI #1270).
-- **Fuente:** [Inventario](docs/architecture/inventory.md).
+- **Fuente:** [Inventario](docs/functional/inventory.md).
 - **Aceptación:** Inventory-01 a 04 ([evidencia](#evidencia-de-aceptación-v1)); CI de referencia
   [#999–#1002](#inventario-v1--evidencia-ci-de-referencia).
 - **Limitaciones:** H-3 sin listado ni detalle de transferencias; validación visual del buscador de documento
@@ -230,15 +230,16 @@ cumplimiento exhaustivo de todos los módulos.
 - **Estado:** Compras V1 **CLOSED** (2026-11-03); rediseño de Nueva compra aceptado (2026-11-26);
   PURCHASES-EXPENSES-SCOPE-V1-01 CLOSED documental y PURCHASES-DISTRIBUTED-TRANSPORT-PREVIEW-01 CLOSED técnico
   (2026-12-09); ADR-054 publicado (OV-04 PASS); ICE-CAPITALIZADO-TRAZABILIDAD-01 CLOSED técnico (CI #1278).
-- **Fuente:** [Compras](docs/architecture/purchases.md), [ADR-054](docs/decisions/ADR-054-purchase-non-recoverable-taxes-inventory-cost.md),
-  [matriz QA](docs/QA/PURCHASES-EXPENSES-PAYABLES-CLOSEOUT.md).
+- **Fuente:** [Compras](docs/functional/purchases.md), [ADR-054](docs/decisions/ADR-054-purchase-non-recoverable-taxes-inventory-cost.md),
+  [matriz QA](docs/evidence/closeouts/purchases-expenses-payables-closeout.md).
 - **Aceptación:** Purchases-01 a 05 ([evidencia](#doc-cleanup-compras-01--compras-v1-aprobado-y-closed-2026-11-03));
   recepción con documentos SRI auténticos y seguridad de recepción CLOSED (2026-11-08).
 - **Limitaciones:** compras locales de mercaderías por comercializadores; supuestos especiales de ADR-054 §3
   fuera del alcance; al cambiar de idioma, los mensajes de validación visibles de Nueva compra conservan el
   idioma anterior hasta revalidar; ICE-CAPITALIZADO sin validación visual manual.
 - **Pendientes:** preview backend del transporte distribuido (DEBT no bloqueante);
-  PURCHASES-SERVICE-LINES-POSTING-DEBT (FUTURE); aceptación ampliada de ProductPicker (63 archivos).
+  aceptación ampliada de ProductPicker (63 archivos); PURCHASES-SERVICE-LINES-POSTING-DEBT es FUTURE en
+  [ROADMAP](docs/roadmap.md#etapa-1--ampliaciones-futuras-del-erp-core).
 - **Producción:** marco contable por empresa, tratamiento del ICE para fabricantes e importadores y base de
   retención de renta con ICE (ADR-054 §3); revisión de perfiles productivos con `purchases.view`.
 
@@ -257,7 +258,7 @@ Inventario/Kardex permanece CLOSED. Se mantienen íntegros los requisitos de D3 
 - **Estado:** CLOSED para el alcance Compras/Gastos/CxP/Pagos (2026-09-12) y ampliaciones publicadas:
   EXPENSE-SUPPLIER-SUBCATEGORIES-01 CLOSED (2026-11-26), EXPENSE-UI-02 aceptado, EXPENSE-BACKEND-01 y
   EXPENSE-UX-01 publicados, EXPENSE-CATEGORIES-UX-01 CLOSED.
-- **Fuente:** [Gastos](docs/architecture/expenses.md).
+- **Fuente:** [Gastos](docs/functional/expenses.md).
 - **Aceptación:** Expenses-01/02 ([evidencia](#cierres-acreditados-y-límites)).
 - **Limitaciones:** subcategorías sin E2E ni validación con API real; aprobación documental inexistente (ver
   [riesgos](#riesgos-y-limitaciones-vigentes)).
@@ -270,7 +271,7 @@ Inventario/Kardex permanece CLOSED. Se mantienen íntegros los requisitos de D3 
   SALES-RETURN-REFUND-DEFAULT-01 CLOSED (CI #1273); SALES-COST-SNAPSHOT-CLARITY-01 CLOSED (CI #1275);
   SALES-OPERATIONAL-PRECISION-01 CLOSED (CI #1260); devoluciones F1 CLOSED (CI #1267); ADR-053 **ACCEPTED —
   CIERRE TÉCNICO CONDICIONADO** (2026-12-07; código en `f18069277` y `892da328d`).
-- **Fuente:** [Backend / Ventas](docs/architecture/backend.md), [CxC](docs/architecture/receivables.md),
+- **Fuente:** [Backend / Ventas](docs/architecture/backend.md), [CxC](docs/functional/receivables.md),
   [ADR-053](docs/decisions/ADR-053-sales-fiscal-calculation-engine.md).
 - **Aceptación:** Sales-04/05/06 y Caja-01/02/03 ([R3](#r3--caja-y-ventas-de-contado--closed-2026-10-28));
   validación operativa OV-04 a OV-12 en `erp_zh_dev` con conciliación integral PASS
@@ -280,7 +281,8 @@ Inventario/Kardex permanece CLOSED. Se mantienen íntegros los requisitos de D3 
   histórico de 6 decimales; facturas de Pedidos con condición de crédito congelada; el reembolso por defecto
   no tiene prueba manual en el ERP.
 - **Pendientes:** CI remoto de `892da328d` sin ejecución; D2 como pendiente funcional sujeto a autorización;
-  RECEIVABLES-MULTI-COLLECTION-01 (mejora); F2 de devoluciones diferida.
+  RECEIVABLES-MULTI-COLLECTION-01 (mejora); F2 de devoluciones diferida en
+  [ROADMAP](docs/roadmap.md#etapa-1--ampliaciones-futuras-del-erp-core).
 - **Producción:** confirmación tributaria definitiva de D3; procedimiento de regularización de devoluciones con
   rechazo fiscal definitivo y excepción [NC-003](#cierre-documental-conjunto-2026-12-09).
 
@@ -297,10 +299,10 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
 
 - **Estado:** PEDIDOS-VENTA-V1 versión actual (F1 + F1-B) **CLOSED** (CI #1257 y #1259 SUCCESS); ZH-SALES-ORDER-UI-01
   publicado con CI #1299.
-- **Fuente:** [Pedidos](docs/architecture/sales-orders.md), [ADR-049](docs/decisions/ADR-049-sales-order-v1-architecture.md).
+- **Fuente:** [Pedidos](docs/functional/sales-orders.md), [ADR-049](docs/decisions/ADR-049-sales-order-v1-architecture.md).
 - **Limitaciones:** facturación completa (sin parcial); facturar exige turno de caja abierto; sin reservas,
   preparación ni entregas; condición de crédito congelada no se normaliza a Contado.
-- **Pendientes:** siguiente versión en [ROADMAP](docs/ROADMAP.md), sin autorización.
+- **Pendientes:** siguiente versión en [ROADMAP](docs/roadmap.md), sin autorización.
 
 <a id="facturación-electrónica-sri-ride-y-retenciones"></a>
 <a id="zh-sri-documentation-reconciliation-01--estado-vigente-de-facturación-electrónica-sri"></a>
@@ -311,8 +313,8 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
   ([infraestructura](docs/architecture/frozen-infrastructure.md#electronicdocuments-v10-facturación-electrónica-sri)):
   XML 01/04/07, XSD, firma PKCS#12/XAdES-BES, SOAP, RIDE, persistencia, reintentos, recuperación y
   conciliación. RIDE-V1-RECONCILIATION-01 CLOSED técnico y funcional (2026-12-09). Retenciones 2/2 aprobadas.
-- **Fuente:** [cumplimiento SRI vigente](docs/sri/SRI-2.34-COMPLIANCE-CLOSURE.md),
-  [arquitectura SRI](docs/sri/SRI-ELECTRONIC-COMPLIANCE-ARCHITECTURE.md), [Backend — RIDE](docs/architecture/backend.md#ride).
+- **Fuente:** [cumplimiento SRI vigente](docs/sri/sri-2.34-compliance-closure.md),
+  [arquitectura SRI](docs/sri/electronic-compliance-architecture.md), [Backend — RIDE](docs/architecture/backend.md#ride).
 - **Aceptación real en Pruebas:** facturas 01 autorizadas en `celcer`; dos NC 04 autorizadas verificadas el
   2026-12-07 ([OV-10/OV-11](#adr-053--ov-10-y-ov-11-ejecutados-conciliación-integral-pass-2026-12-07));
   retención 07 `001-001-000000001` autorizada el 2026-11-04
@@ -327,7 +329,7 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
   de Pruebas.
 - **Producción:** COR-02; resoluciones reales del piloto; variantes R21/R22/R23 (salidas con
   `contribuyenteEspecial`, `agenteRetencion` y «Gran Contribuyente» sin aceptación real); obligaciones
-  administrativas y tributarias del [cierre SRI §5](docs/sri/SRI-2.34-COMPLIANCE-CLOSURE.md#5-limitaciones-externas-y-puntos-blocked).
+  administrativas y tributarias del [cierre SRI §5](docs/sri/sri-2.34-compliance-closure.md#5-limitaciones-externas-y-puntos-blocked).
 
 <a id="finanzas"></a>
 
@@ -336,9 +338,9 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
 - **Estado:** CxC y cobros CLOSED (2026-10-27); anulación documental de cobros CLOSED (Caso #20);
   OV-OBS-11-CXC CLOSED (CI #1272); CxP y pagos CLOSED para su alcance; anticipos de proveedores aprobados;
   **Anticipos de clientes V1 CLOSED** (CA-F1 a CA-F6, 2026-11-27).
-- **Fuente:** [CxC](docs/architecture/receivables.md), [Anticipos](docs/architecture/customer-advances.md),
+- **Fuente:** [CxC](docs/functional/receivables.md), [Anticipos](docs/functional/customer-advances.md),
   [ADR-052](docs/decisions/ADR-052-customer-advances-v1-architecture.md), [ADR-035](docs/decisions/ADR-035-supplier-payment-unapplied-advance.md),
-  [matriz QA CxC](docs/QA/RECEIVABLES-COLLECTIONS-CLOSEOUT.md).
+  [matriz QA CxC](docs/evidence/closeouts/receivables-collections-closeout.md).
 - **Aceptación:** Finance-01 a 06 ([evidencia](#evidencia-de-aceptación-v1)); Anticipos de clientes con
   CA-F1 en `1b37c5d72` (CI #1249), CA-F3 con CI #1252 y cierre con CI #1255; prueba operativa del propietario
   del ciclo bancario (2026-11-27).
@@ -356,7 +358,7 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
 - **Estado:** CLOSED: R4, plan de cuentas (integridad y UX), reglas, asientos, reportes profesionales, cierre
   anual, ACCOUNTING-CROSS-MODULE-ACCOUNT-LOCK-01 (`31afd5fb4`, CI #1289, gate 156/156) y
   ACCOUNTING-POSTING-RULE-LOCK-01 (`b21ff672e`, CI #1290, gate 126/126), ambos 2026-12-09.
-- **Fuente:** [Accounting](docs/architecture/accounting.md).
+- **Fuente:** [Accounting](docs/functional/accounting.md).
 - **Aceptación:** Accounting-01 a 08 ([evidencia](#evidencia-de-aceptación-v1)).
 - **Limitaciones:** los backfills de caja y gastos no comparten el lock del plan de cuentas; el origen
   documental del asiento de saldos a favor sigue sin resolver.
@@ -368,7 +370,7 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
 ### Carga inicial
 
 - **Estado:** CLOSED (R1); InitialLoad-01 a 07 aprobadas.
-- **Fuente:** [Backend — Carga inicial](docs/architecture/backend.md).
+- **Fuente:** [Carga inicial](docs/functional/initial-load.md).
 - **Aceptación:** [R1](#r1--arranque-carga-inicial-apertura-contable-y-usuario-limitado--closed-2026-10-28) y
   [V1-CONFIGURATION-INITIALLOAD-01](#v1-configuration-initialload-01--capacidades-aprobadas-commit-98f7eae11-cubierto-por-ci-1094-success-2026-11-04).
 - **Limitaciones:** el cierre irreversible de la carga y la liquidación total de saldos iniciales no se
@@ -381,8 +383,8 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
 - **Estado:** Dashboard-01 aprobado; API-DOC-V1 publicado (CI #1176/#1177), **no CLOSED**;
   CI-BACKEND-API-OPTIMIZATION-01 (`161128d3f`, CI #1303) y CI-SELECTIVE-OPTIMIZATION-02 (`4b4e620f5`, CI #1303 y
   #1304) CLOSED (2026-12-11).
-- **Fuente:** [Enforcement](docs/architecture/enforcement.md), [Backend CI](docs/ci/BACKEND_TESTS.md),
-  [contrato del Dashboard](docs/ProgressDashboard/DASHBOARD-CONTRACT.md).
+- **Fuente:** [Enforcement](docs/architecture/enforcement.md), [Backend CI](docs/testing/backend-tests.md),
+  [contrato del Dashboard](docs/progress-dashboard/dashboard-contract.md).
 - **Pendientes:** hallazgos F-03, F-30, F-31, F-34, F-41 y F-49 pendientes de clasificación; deuda técnica de
   API-DOC (F-04 a F-44 listados como deuda) y API-DOC-F01-DATOS-HISTORICOS; CI-SELECTIVE-ARCHITECTURE-01 y la
   evidencia de los perfiles backend y mixto; DASHBOARD-ANALYZER-REPRODUCIBILITY-01 (diagnóstico acreditado,
@@ -404,13 +406,13 @@ ERP FIRST y Standalone independiente se mantienen; Platform no añade requisitos
 
 | Fase | Estado | Fuente | Pendiente |
 |---|---|---|---|
-| F0 | CLOSED / APROBADO (2026-12-11); registro D01–D20 y contrato F0-D01–F0-D09 incorporados sin alterar su texto | [contrato F0](docs/future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md) | — |
-| F1 | PUBLICADO (`11d00fe74`, `b5e1de94d`, `a06fe2e01`); catálogo funcional | [Contratos](docs/architecture/contracts.md#catálogo-funcional--get-apiintegrationv1catalog-zh-platform-f1) | Limitación RBAC: nombres Contador/Facturador no expuestos, sin autorización de cambio |
-| F2 | AUDITADO Y PUBLICADO (`3ea9c7945`); falla de matriz de CI #1308 corregida en F3 | [Seguridad](docs/architecture/security.md#identidad-técnica-de-integración-zh-platform-f2--implementado-pendiente-de-auditoría-y-ci) | Revocación por variables exige reiniciar instancias; límite por identidad distribuido solo con Redis |
+| F0 | CLOSED / APROBADO (2026-12-11); registro D01–D20 y contrato F0-D01–F0-D09 incorporados sin alterar su texto | [contrato F0](docs/platform/erp-platform-integration-architecture.md) | — |
+| F1 | PUBLICADO (`11d00fe74`, `b5e1de94d`, `a06fe2e01`); catálogo funcional | [Contratos](docs/integration/contracts.md#catálogo-funcional--get-apiintegrationv1catalog-zh-platform-f1) | Limitación RBAC: nombres Contador/Facturador no expuestos, sin autorización de cambio |
+| F2 | AUDITADO Y PUBLICADO (`3ea9c7945`); falla de matriz de CI #1308 corregida en F3 | [Seguridad](docs/security/security.md#identidad-técnica-de-integración-zh-platform-f2--implementado-pendiente-de-auditoría-y-ci) | Revocación por variables exige reiniciar instancias; límite por identidad distribuido solo con Redis |
 | F3 | PUBLICADO / CERRADO TÉCNICAMENTE (`b80963745`, `37aabf580`, `6d097f57b`; CI #1311) | [ADR-055](docs/decisions/ADR-055-commercial-entitlements-local-enforcement.md) | Revocación entre instancias depende de Redis; `AppLayout.test.tsx` falla desde `3e19e593b` (ajeno a F3) |
 | F4 (A y B) | PUBLICADO (`ac1394616`, CI #1312 SUCCESS) | [ADR-056](docs/decisions/ADR-056-commercial-quantitative-limits.md), [ADR-057](docs/decisions/ADR-057-automated-tenant-provisioning.md) | Auditoría independiente y aceptación no acreditadas; códigos comerciales no declarados en OpenAPI |
-| F5-A, F5-B1, F5-B2 | IMPLEMENTADAS, versionadas en `18383da5e`; verificación local del agente acreditada | [ADR-058](docs/decisions/ADR-058-financial-integration-security-boundary.md), [Seguridad](docs/architecture/security.md#frontera-financiera-zh-platform-f5-a) | Auditoría, aceptación y CI; cierre de la caja dedicada; comprobación normativa del momento de emisión en servicios recurrentes |
-| F5-C | IMPLEMENTADA, versionada en `18383da5e`; pruebas creadas sin ejecución acreditada (API 12, Application 5) | [Seguridad](docs/architecture/security.md#cobros-integrados-zh-platform-f5-c) | Verificación, auditoría y CI; reversas, anticipos, retenciones, conciliación bancaria y cuentas autorizadas fuera del contrato |
+| F5-A, F5-B1, F5-B2 | IMPLEMENTADAS, versionadas en `18383da5e`; verificación local del agente acreditada | [ADR-058](docs/decisions/ADR-058-financial-integration-security-boundary.md), [Seguridad](docs/security/security.md#frontera-financiera-zh-platform-f5-a) | Auditoría, aceptación y CI; cierre de la caja dedicada; comprobación normativa del momento de emisión en servicios recurrentes |
+| F5-C | IMPLEMENTADA, versionada en `18383da5e`; pruebas creadas sin ejecución acreditada (API 12, Application 5) | [Seguridad](docs/security/security.md#cobros-integrados-zh-platform-f5-c) | Verificación, auditoría y CI; reversas, anticipos, retenciones, conciliación bancaria y cuentas autorizadas fuera del contrato |
 | F6 | Pendiente, sin autorización | — | Validación integral |
 
 Bases ya migradas no reciben `identity_users.kind`, las columnas `max_*` ni las tablas de F3 (misma baseline);
@@ -423,7 +425,7 @@ toda instalación limpia o SQL aditivo exige autorización expresa.
 Planificación documental completa y [ADR-051](docs/decisions/ADR-051-spa-v1.1-architecture.md) ACCEPTED
 (publicado en `8e04e3a6d`, CI #1227 SUCCESS). **No implementado; F0–F8 sin autorización.** Condiciones
 COND-01..13, O-14, O-24/V-01 y validaciones técnicas, jurídicas y fiscales pendientes en su alcance
-([cola §D](docs/agent/WORK_QUEUE.md#d-ampliaciones-futuras-no-autorizadas)).
+([cola §D](docs/agent/work-queue.md#d-ampliaciones-futuras-no-autorizadas)).
 
 # Evidencia de aceptación V1
 
@@ -442,11 +444,11 @@ los encabezados y marcas `[V1-APPROVED:*]` son la fuente que lee el
 | B1/B2 Inventario | CLOSED; evidencia en los bloques precedentes |
 | First Run | Cerrado; SSOT en first-run.md |
 | QA-INVENTORY-INFRA-SUITES-01 | CLOSED, 509ac6d75; PostgreSQL 39/39 PASS |
-| Compras/Gastos/CxP/Pagos, cierre 2026-09-12 | LISTO / CERRADO para ese alcance; [matriz QA](docs/QA/PURCHASES-EXPENSES-PAYABLES-CLOSEOUT.md). No cierra ampliaciones posteriores ni Accounting global |
-| CxC y cobros, cierre 2026-10-27 | **CLOSED** para el alcance de la sección precedente; [SSOT](docs/architecture/receivables.md) y [matriz QA](docs/QA/RECEIVABLES-COLLECTIONS-CLOSEOUT.md) |
-| Compras: distribución canónica de costos y precisión de prorrateo | CLOSED (2026-10-26), `29a69fcaa` y `617253d38`; `PurchaseCostDistribution` es la única autoridad ([SSOT](docs/architecture/purchases.md)) |
-| Unificación de NC de compra | CLOSED (2026-10-27), `51678b165`; [Compras §§6–7](docs/architecture/purchases.md#6-nota-de-crédito-del-proveedor--entrada-única) |
-| A3–A8 Ventas (borrador atómico, ICE/IRBPNR en devoluciones, barcode de presentación, guardas de bodega, concurrencia y retry de autorización) | CLOSED (2026-10-27); A5 gate independiente 10/10 PASS en PostgreSQL real; [Backend](docs/architecture/backend.md#búsqueda-por-barcode-de-presentación-a5) |
+| Compras/Gastos/CxP/Pagos, cierre 2026-09-12 | LISTO / CERRADO para ese alcance; [matriz QA](docs/evidence/closeouts/purchases-expenses-payables-closeout.md). No cierra ampliaciones posteriores ni Accounting global |
+| CxC y cobros, cierre 2026-10-27 | **CLOSED** para el alcance de la sección precedente; [SSOT](docs/functional/receivables.md) y [matriz QA](docs/evidence/closeouts/receivables-collections-closeout.md) |
+| Compras: distribución canónica de costos y precisión de prorrateo | CLOSED (2026-10-26), `29a69fcaa` y `617253d38`; `PurchaseCostDistribution` es la única autoridad ([SSOT](docs/functional/purchases.md)) |
+| Unificación de NC de compra | CLOSED (2026-10-27), `51678b165`; [Compras §§6–7](docs/functional/purchases.md#6-nota-de-crédito-del-proveedor--entrada-única) |
+| A3–A8 Ventas (borrador atómico, ICE/IRBPNR en devoluciones, barcode de presentación, guardas de bodega, concurrencia y retry de autorización) | CLOSED (2026-10-27); A5 gate independiente 10/10 PASS en PostgreSQL real; [Ventas](docs/functional/sales.md#búsqueda-por-barcode-de-presentación-a5) |
 | A9 recovery comercial | **CLOSED (2026-10-27)**, solo alcance create-only de [Sales recovery](docs/architecture/backend.md#lotes-fairness-y-ownership) |
 | Pricing, BP, ElectronicDocuments e infraestructuras FROZEN | Conservan sus cierres y límites; [infraestructuras](docs/architecture/frozen-infrastructure.md) |
 
@@ -478,7 +480,7 @@ movimiento manual, #23 depósito bancario, #21 cierre con arqueo y #39 reporte c
 empresas PASS. Tres BUG REAL corregidos (turno por empresa, sobregiro de caja y total contado del arqueo).
 Límites: sin transmisión SRI ni segundo usuario; anomalías históricas de los asientos 20 y 21 conservadas.
 [Evidencia](docs/evidence/r3-cash-sales-e2e-01/README.md) ·
-[Turnos de caja](docs/architecture/backend.md#turnos-de-caja-uno-por-empresa-y-sin-sobregiro).
+[Turnos de caja](docs/functional/cash-banks.md#turnos-de-caja-uno-por-empresa-y-sin-sobregiro).
 
 ## R4 — Contabilidad — CLOSED (2026-10-28)
 
@@ -492,7 +494,7 @@ correctamente por ejercicio no terminado. [Evidencia](docs/evidence/r4-accountin
 El importe de `TotalLineCost` se conserva entre Compras, Kardex y Contabilidad; la anulación revierte el
 importe original y un histórico ambiguo se rechaza sin efectos parciales. Alcance: compras de Product
 inventariable. Focales B4 6/6 PASS en CI #1001. Publicado en `8a2c3692d`.
-[SSOT Inventario](docs/architecture/inventory.md#4-valoración-promedio-ponderado).
+[SSOT Inventario](docs/functional/inventory.md#4-valoración-promedio-ponderado).
 
 <a id="inventario-v1--evidencia-ci-de-referencia"></a>
 
@@ -537,7 +539,7 @@ Admisión previa al handler en `login` y `global-login` con reservas atómicas p
 SUCCESS; identity guardrails PASS. Cierre de la implementación aprobado expresamente por el propietario.
 Despliegue: PRODUCCIÓN NO-GO solo hasta completar las comprobaciones de configuración del servidor productivo
 listadas en [Identidad](#identidad-seguridad-y-sesión).
-[Contrato](docs/architecture/security.md#límites-de-intentos-de-login-sec-a01--implementación-v1-closed--verificaciones-de-despliegue-pendientes).
+[Contrato](docs/security/security.md#límites-de-intentos-de-login-sec-a01--implementación-v1-closed--verificaciones-de-despliegue-pendientes).
 
 ## DOC-CLEANUP-COMPRAS-01 — Compras V1 aprobado y CLOSED (2026-11-03)
 
@@ -549,7 +551,7 @@ carga) no se corrigió ni se declara PASS.
 ## Contabilidad y Retenciones
 
 Accounting: capacidades implementadas de continuidad 01–06, períodos 07, manuales 08, reglas/reportes 11,
-ajustes 12A, caja 12C y cierre anual 12D documentadas en [Accounting](docs/architecture/accounting.md).
+ajustes 12A, caja 12C y cierre anual 12D documentadas en [Accounting](docs/functional/accounting.md).
 Retenciones: emisión, XML/RIDE, transmisión y anulación asistida implementados en el alcance de
 [Backend](docs/architecture/backend.md).
 

@@ -12,7 +12,7 @@
 2. **Confirmación explícita.** Si queda remanente, `RegisterSupplierPaymentCommand.ConfirmUnappliedAmount` debe ser `true`. Application lo rechaza antes de abrir la transacción y el dominio lo revalida.
 3. **Pago sin CxP** (cero aplicaciones) solo si la empresa lo permite: `org_settings` `payables.allow_supplier_payment_without_payable` (default `false`), resuelto por `IOperationalPreferencesResolver` (grupo propio `Payables`, en Configuración > Operaciones > Cuentas por pagar; una sola key, sin alias). El anticipo por sobrepago **no** depende de esta política.
 4. **SupplierCredit es el SSOT del anticipo.** No hay un agregado `SupplierAdvance` ni otro libro de saldo. El origen pasa a ser `SourcePurchaseReturnId?` XOR `SourceSupplierPaymentId?` (CHECK en BD + guard de dominio + índice único filtrado por pago). `SourceType` se deriva y no se persiste (se mantiene el criterio del diseño §6.1). El crédito nace por exactamente `UnappliedAmount`, en la misma transacción que el pago.
-5. Integración contable: [Accounting](../architecture/accounting.md).
+5. Integración contable: [Accounting](../functional/accounting.md).
 6. **Matriz de allocations.** Cada aplicación queda cubierta al 100% y ningún medio se distribuye por encima de su monto. Lo que falta distribuir de cada medio (`Amount − Σ allocations(medio)`) es lo que financió el anticipo. No se agrega otra tabla.
 7. **Reversa** (semántica 02B intacta). Si el pago originó un anticipo, la reversa exige que ese crédito siga íntegro (`AvailableAmount == OriginalAmount`, `SupplierCredit.IsIntact`). Se toma Lock B (`SupplierCredit.Lock`) antes de los locks de caja, en el mismo orden que el reembolso. El crédito se anula con el movimiento de sistema `SourcePaymentReversed` (saldo a 0, nunca se borra).
 

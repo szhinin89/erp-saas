@@ -27,7 +27,7 @@
 $ErrorActionPreference = "Stop"
 
 $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
-$DataRoot = Join-Path $ProjectRoot "docs\ProgressDashboard\data"
+$DataRoot = Join-Path $ProjectRoot "docs\progress-dashboard\data"
 $Output = Join-Path $DataRoot "explorer-index.json"
 
 Write-Host ""

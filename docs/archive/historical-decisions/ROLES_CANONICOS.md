@@ -7,7 +7,7 @@
 > **NO representa la arquitectura actual del ERP.** La propuesta `SystemOwner` documentada aquí no fue implementada en el código (`grep` sin resultados en `backend/src`).
 >
 > La fuente de verdad actual es:
-> - [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md)
+> - [`erp-core-freeze.md`](../../erp-core-freeze.md)
 > - [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md)
 > - El código fuente actual (`frontend/src`, `backend/src`)
 
@@ -16,7 +16,7 @@
 > **FASE 1 — DEFINICIÓN DE ROLES CANÓNICOS** del plan "Consolidación ERP Puro".
 > Fecha: 2026-06-08 · Branch: `feat/platform-kernel-refactor`
 > **Documento de definición — NO se tocan endpoints ni código en esta fase.**
-> Resuelve la colisión señalada en [`ERP_FLOW_CURRENT_STATE.md §4.1`](ERP_FLOW_CURRENT_STATE.md#4-riesgos-detectados): el rol de sistema se nombra **`SystemOwner`** (decisión del usuario), un término **ERP-nativo** que no colisiona con `PlatformControlPlaneGuardTests` ni con `ERP_CORE_FREEZE.md` (verificado: 0 coincidencias de "SystemOwner" en el código, y no figura entre los términos prohibidos `SuperAdmin`/`Subscription`/`CommercialPlan`/`BillingCycle`/`SaasBilling`).
+> Resuelve la colisión señalada en [`ERP_FLOW_CURRENT_STATE.md §4.1`](ERP_FLOW_CURRENT_STATE.md#4-riesgos-detectados): el rol de sistema se nombra **`SystemOwner`** (decisión del usuario), un término **ERP-nativo** que no colisiona con `PlatformControlPlaneGuardTests` ni con `erp-core-freeze.md` (verificado: 0 coincidencias de "SystemOwner" en el código, y no figura entre los términos prohibidos `SuperAdmin`/`Subscription`/`CommercialPlan`/`BillingCycle`/`SaasBilling`).
 
 ---
 
@@ -64,8 +64,8 @@ Nivel EMPRESA (operación diaria, scoped a una Company)
 
 | Término | Por qué se descarta |
 |---|---|
-| `SuperAdmin` | Prohibido textualmente por `PlatformControlPlaneGuardTests.cs:21-22,47-50` y por la regla congelada *"ERP never depends on Platform"* (`ERP_CORE_FREEZE.md`) |
-| `PlatformOperator` | Es un concepto **documentado pero perteneciente al bounded context `Platform`** (`docs/IDENTITY.md:14,28`, `IdentityUserType.Platform`). Usarlo dentro del ERP violaría la separación de fronteras certificada en el acta de congelamiento (`commit 2e51c72e`) — el ERP no debe depender ni implementar conceptos de `Platform` |
+| `SuperAdmin` | Prohibido textualmente por `PlatformControlPlaneGuardTests.cs:21-22,47-50` y por la regla congelada *"ERP never depends on Platform"* (`erp-core-freeze.md`) |
+| `PlatformOperator` | Es un concepto **documentado pero perteneciente al bounded context `Platform`** (`docs/security/identity.md:14,28`, `IdentityUserType.Platform`). Usarlo dentro del ERP violaría la separación de fronteras certificada en el acta de congelamiento (`commit 2e51c72e`) — el ERP no debe depender ni implementar conceptos de `Platform` |
 | `TenantOwner` | Recomendación inicial de este auditor; el usuario eligió proponer su propio nombre |
 | **`SystemOwner`** ✅ | Término ERP-nativo, sin colisión textual verificada con código ni con reglas congeladas; comunica correctamente la semántica "máxima autoridad de gobernanza del sistema, fuera del ciclo operativo" sin invocar conceptos de `Platform` |
 

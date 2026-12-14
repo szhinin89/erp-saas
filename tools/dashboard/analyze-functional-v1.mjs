@@ -2,9 +2,10 @@
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 
 export const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const sourceFile = 'docs/ProgressDashboard/data/functional-v1-source.json';
+const sourceFile = 'docs/progress-dashboard/data/functional-v1-source.json';
 export function calculate(root = projectRoot, source = JSON.parse(fs.readFileSync(path.join(root, sourceFile), 'utf8').replace(/^\uFEFF/, '')), readFile = file => fs.readFileSync(file, 'utf8')) {
   const inputs = new Map();
   function read(file) {
@@ -32,7 +33,7 @@ export function calculate(root = projectRoot, source = JSON.parse(fs.readFileSyn
     if (at < 0 && required) throw new Error(`Evidence no longer matches ${ref.path}: ${ref.contains}`);
     return { ...ref, found: at >= 0, line: at < 0 ? line : line + text.slice(0, at).split('\n').length - 1 };
   }
-  for (const file of ['FEATURES.md', 'STATUS.md', 'docs/agent/WORK_QUEUE.md']) read(file);
+  for (const file of ['FEATURES.md', 'STATUS.md', 'docs/agent/work-queue.md']) read(file);
   read(sourceFile);
   const catalogRows = read('FEATURES.md').split('\n').filter(line => /^\| /.test(line))
     .map(line => line.split('|')[1].trim()).filter(label => !['Dominio','Feature'].includes(label));
@@ -69,8 +70,49 @@ export function calculate(root = projectRoot, source = JSON.parse(fs.readFileSyn
   if (source.coreModules.some(id => !modules[id]) || new Set(source.coreModules).size !== source.coreModules.length) throw new Error('Invalid Core membership');
   return { schemaVersion:1, formula:'approved / unique planned V1 capabilities * 100; equal weight; rounded to 2 decimals only for display', global:aggregate(v1), core:aggregate(v1.filter(f => source.coreModules.includes(f.module))), modules, moduleTitles:source.moduleTitles, features, inputs:Object.fromEntries([...inputs].map(([file,text]) => [file,crypto.createHash('sha256').update(text).digest('hex')])) };
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Relocate references in an existing snapshot without re-evaluating acceptance evidence.
+export function relocateDocumentationReferences(dataset, moves) {
+  const documentPath = value => typeof value === 'string' && /^docs\/[\w./-]+\.md$/.test(value)
+    && !value.split('/').some(part => part === '.' || part === '..' || !part);
+  if (!moves || Array.isArray(moves) || typeof moves !== 'object'
+    || !Object.entries(moves).length
+    || Object.entries(moves).some(([from, to]) => !documentPath(from) || !documentPath(to))) {
+    throw new Error('Expected explicit local Markdown relocation paths');
+  }
+  const result = structuredClone(dataset);
+  for (const feature of result.features) {
+    for (const ref of feature.evidence) {
+      if (Object.hasOwn(moves, ref.path)) ref.path = moves[ref.path];
+    }
+  }
+  result.inputs = {};
+  for (const [file, hash] of Object.entries(dataset.inputs)) {
+    const destination = Object.hasOwn(moves, file) ? moves[file] : file;
+    if (Object.hasOwn(result.inputs, destination)) throw new Error(`Duplicate relocated input: ${destination}`);
+    result.inputs[destination] = hash;
+  }
+  return result;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+  && process.argv[2] === '--documentation-reference-map') {
+  const moves = JSON.parse(fs.readFileSync(process.argv[3], 'utf8').replace(/^\uFEFF/, ''));
+  const output = path.join(projectRoot, 'docs/progress-dashboard/data/functional-v1.json');
+  const dataset = JSON.parse(fs.readFileSync(output, 'utf8').replace(/^\uFEFF/, ''));
+  const result = relocateDocumentationReferences(dataset, moves);
+  const html = fs.readFileSync(path.join(projectRoot, 'docs/progress-dashboard/index.html'), 'utf8');
+  const embedded = html.match(/^var FUNCTIONAL_V1 = (.*);\r?$/m);
+  if (!embedded || !isDeepStrictEqual(result,
+    relocateDocumentationReferences(JSON.parse(embedded[1]), moves))) {
+    throw new Error('Dashboard snapshot and embedded dataset differ beyond documentation references');
+  }
+  for (const destination of Object.values(moves)) {
+    if (!fs.existsSync(path.join(projectRoot, destination))) throw new Error(`Missing relocated document: ${destination}`);
+  }
+  fs.writeFileSync(output, JSON.stringify(result, null, 2) + '\n');
+  console.log('Dashboard documentation references relocated; snapshot evidence and metrics retained.');
+} else if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const result = calculate();
-  fs.writeFileSync(path.join(projectRoot, 'docs/ProgressDashboard/data/functional-v1.json'), JSON.stringify(result, null, 2) + '\n');
+  fs.writeFileSync(path.join(projectRoot, 'docs/progress-dashboard/data/functional-v1.json'), JSON.stringify(result, null, 2) + '\n');
   console.log(`V1: ${result.global.approved}/${result.global.total} = ${result.global.pct}%; Core: ${result.core.approved}/${result.core.total} = ${result.core.pct}%`);
 }

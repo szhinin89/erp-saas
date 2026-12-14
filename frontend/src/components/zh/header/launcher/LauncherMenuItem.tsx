@@ -29,7 +29,7 @@ export function LauncherMenuItem({
   const current = item.to ? isActivePath(item.to, currentPath) : false;
 
   // Cap visual a 2 niveles de indentación (Módulo > Categoría > Formulario = depth 0/1;
-  // categorías anidadas adicionales reusan el indent de depth 2). Ver docs/ARCHITECTURE.md#app-launcher.
+  // categorías anidadas adicionales reusan el indent de depth 2). Ver docs/architecture/system-overview.md#app-launcher.
   return (
     <div
       className={`zh-launcher__item zh-launcher__item--depth-${Math.min(depth, 2)}${current ? " is-current" : ""}`}

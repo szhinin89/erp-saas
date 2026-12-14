@@ -2,8 +2,8 @@
 
 Fecha: 2026-10-24. Clasificación: EXTEND. Alcance: todos los puntos de alta/edición de Ítems.
 
-Regla vigente: [Ítems § Identidad y unicidad](../../architecture/items.md#2-identidad-y-unicidad).
-Componente DS: [frontend.md](../../architecture/frontend.md) (`ZHCodeConflicts`).
+Regla vigente: [Ítems § Identidad y unicidad](../../functional/items.md#2-identidad-y-unicidad).
+Componente DS: [frontend.md](../../frontend/frontend.md) (`ZHCodeConflicts`).
 
 ## Capturas
 

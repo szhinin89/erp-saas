@@ -6,7 +6,7 @@ This project contains **only contracts** — interfaces, DTOs, records, and enum
 
 ## Boundary rules (ADR-ERP-002)
 
-Per ADR-ERP-002 (see `ERP_CORE_FREEZE.md` at the repo root): *"ERP never depends on
+Per ADR-ERP-002 (see `erp-core-freeze.md` at the repo root): *"ERP never depends on
 Platform; Platform may consume ERP APIs only"*.
 
 - `ERP.*` projects must **never** reference `Platform.Contracts`.

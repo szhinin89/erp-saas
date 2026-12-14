@@ -989,7 +989,7 @@ export function usePurchasesPage() {
     [getValues, setValue, t],
   );
 
-  // ── Bodega de línea (docs/architecture/purchases.md § Bodega por línea) ──
+  // ── Bodega de línea (docs/functional/purchases.md § Bodega por línea) ──
   // Una compra puede tener líneas en múltiples bodegas — WarehouseId pertenece a la
   // línea, nunca al documento. updateLineWarehouse es el ÚNICO flujo de actualización
   // (Single Source of Truth): asigna warehouseId y, si la línea ya tiene Item, refresca

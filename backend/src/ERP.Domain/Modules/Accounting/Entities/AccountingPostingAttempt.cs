@@ -6,7 +6,7 @@ namespace ERP.Domain.Modules.Accounting.Entities;
 /// <summary>
 /// ACCOUNTING-CONTINUITY-01 — historial append-only de un intento ejecutado sobre una
 /// <see cref="AccountingPosting"/>. Solo se crea desde <see cref="AccountingPosting"/>; no tiene
-/// métodos de mutación (docs/architecture/accounting.md §14: cada intento queda durable, no solo
+/// métodos de mutación (docs/functional/accounting.md §14: cada intento queda durable, no solo
 /// en logs).
 /// </summary>
 public sealed class AccountingPostingAttempt

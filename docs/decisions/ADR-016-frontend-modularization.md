@@ -15,4 +15,4 @@ Módulos en `frontend/src/modules/{dominio}/` con `api/`, `schemas/`, `hooks/`, 
 - ⚠️ Páginas en `pages/` solo wrappers delgados durante migración
 
 ## Referencias
-- [`docs/architecture/frontend.md`](../../docs/architecture/frontend.md)
+- [`docs/frontend/frontend.md`](../frontend/frontend.md)

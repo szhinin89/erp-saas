@@ -6,4 +6,4 @@ applyTo: ["backend/**", "frontend/**", "scripts/**"]
 
 # ERP SaaS — contexto
 
-**Índice y reglas:** [`.github/INSTRUCCIONES-COPILOT.md`](../../.github/INSTRUCCIONES-COPILOT.md) → [`CONTEXT.md`](../../CONTEXT.md).
+**Índice y reglas:** [`.github/copilot-instructions.md`](../../.github/copilot-instructions.md) → [`CONTEXT.md`](../../CONTEXT.md).

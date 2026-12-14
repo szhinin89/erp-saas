@@ -4,9 +4,9 @@
 
 ERP FIRST: ERP ZH V1 independiente en Standalone; integración opcional con Platform.
 Estado y aceptaciones: [STATUS](STATUS.md). Capacidades: [FEATURES](FEATURES.md).
-Alcance congelado: [ERP_CORE_FREEZE](ERP_CORE_FREEZE.md). Reglas por dominio:
+Alcance congelado: [ERP_CORE_FREEZE](erp-core-freeze.md). Reglas por dominio:
 [índice canónico](docs/architecture/README.md). Cumplimiento y pendientes fiscales:
-[SRI 2.34](docs/sri/SRI-2.34-COMPLIANCE-CLOSURE.md).
+[SRI 2.34](docs/sri/sri-2.34-compliance-closure.md).
 
 
 Índice maestro de navegación. La jerarquía y las lecturas obligatorias están en
@@ -14,28 +14,30 @@ Alcance congelado: [ERP_CORE_FREEZE](ERP_CORE_FREEZE.md). Reglas por dominio:
 
 ---
 
+Entrada general por responsabilidad: [docs/README.md](docs/README.md).
+
 ## Mapa de documentación
 
 | Qué necesito | Archivo | Contenido |
 |--------------|---------|-----------|
 | **Reglas de implementación (canónico)** | [`docs/architecture/README.md`](./docs/architecture/README.md) | Fuente única: arquitectura, FE/BE, SaaS, enforcement, PR |
-| **Arquitectura y acta de freeze** | [`ERP_CORE_FREEZE.md`](./ERP_CORE_FREEZE.md), [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) | Acta fechada del freeze, descripción arquitectónica vigente |
-| **Gates bloqueantes** | [`ARCHITECTURE_GATES.md`](./ARCHITECTURE_GATES.md) | Reglas prohibidas/obligatorias + CI |
+| **Arquitectura y acta de freeze** | [`erp-core-freeze.md`](./erp-core-freeze.md), [`docs/architecture/system-overview.md`](./docs/architecture/system-overview.md) | Acta fechada del freeze y mapa descriptivo; autoridad estructural en [architecture.md](docs/architecture/architecture.md) |
+| **Gates bloqueantes** | [`architecture-gates.md`](./architecture-gates.md) | Reglas prohibidas/obligatorias + CI |
 | **Baselines históricas** | [`RELEASES/`](./RELEASES/) | Tags `architecture-v1.0`, `frontend-governance-v1.0`; no definen comportamiento vigente |
-| **Frontend baseline (UI)** | [`docs/FRONTEND_ARCHITECTURE_BASELINE.md`](./docs/FRONTEND_ARCHITECTURE_BASELINE.md) | Shells, templates, CSS, governance |
-| **Frontend QA checklist** | [`docs/FRONTEND_QA_CHECKLIST.md`](./docs/FRONTEND_QA_CHECKLIST.md) | Validación manual pre-release |
+| **Frontend y consistencia visual** | [Arquitectura y contratos](./docs/frontend/frontend.md), [reglas visuales y auditoría](./docs/design-system/rules.md), [baseline: adaptador](./docs/frontend/architecture-baseline.md) | Fuentes especializadas y entrada de compatibilidad |
+| **Frontend QA checklist** | [`docs/testing/frontend-qa-checklist.md`](./docs/testing/frontend-qa-checklist.md) | Validación manual pre-release |
 | **Entrada GitHub / visión producto** | [`README.md`](./README.md) | Monorepo, stack, CI, troubleshooting |
 | **Reglas globales y entradas de agentes** | [`CLAUDE.md`](./CLAUDE.md), [`AGENTS.md`](./AGENTS.md), [`backend/CLAUDE.md`](./backend/CLAUDE.md), [`frontend/CLAUDE.md`](./frontend/CLAUDE.md) | Jerarquía global común y referencias al [índice técnico](./docs/architecture/README.md) |
 | **Estado delivery** | [`STATUS.md`](./STATUS.md) | Fuente de verdad MVP |
 | **Reglas PR** | [`docs/architecture/pr-rules-catalog.md`](./docs/architecture/pr-rules-catalog.md) | Catálogo B-xx/F-xx |
-| **Backend / Frontend / Auth / DB** | [`docs/architecture/backend.md`](./docs/architecture/backend.md), [`docs/architecture/frontend.md`](./docs/architecture/frontend.md), [`docs/architecture/security.md`](./docs/architecture/security.md), [`docs/DATABASE.md`](./docs/DATABASE.md) | Reglas canónicas por dominio |
+| **Backend / Frontend / Auth / DB** | [`docs/architecture/backend.md`](./docs/architecture/backend.md), [`docs/frontend/frontend.md`](./docs/frontend/frontend.md), [`docs/security/security.md`](./docs/security/security.md), [`docs/database/database.md`](./docs/database/database.md) | Reglas canónicas por dominio |
 | **Contribución** | [`CONTRIBUTING.md`](./CONTRIBUTING.md) | PR, tests, prohibiciones |
 | **Features** | [`FEATURES.md`](./FEATURES.md) | Módulos producto |
-| **Prioridades** | [`docs/ROADMAP.md`](./docs/ROADMAP.md) | Fases pendientes |
-| **Desarrollo** | [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md) | Arranque, stack, tests |
-| **Platform e integración opcional** | [`STATUS.md`](./STATUS.md), [decisiones aprobadas](./docs/future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md), [contrato de integración](./docs/future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md) | Estado vigente en STATUS; alcance y contrato en sus fuentes correspondientes |
-| **SaaS comercial (histórico)** | [`docs/archive/SAAS-COMMERCIAL.md`](./docs/archive/SAAS-COMMERCIAL.md) | Planes, billing — eliminado FASE 1, ver [`ERP_CORE_FREEZE.md`](./ERP_CORE_FREEZE.md) |
-| **Base de datos** | [`docs/DATABASE.md`](./docs/DATABASE.md) | EF, RLS |
+| **Prioridades** | [`docs/roadmap.md`](./docs/roadmap.md) | Fases pendientes |
+| **Desarrollo** | [`docs/development/development.md`](./docs/development/development.md) | Guía de desarrollo, versiones oficiales del stack, configuración y comandos |
+| **Platform e integración opcional** | [`STATUS.md`](./STATUS.md), [decisiones aprobadas](./docs/platform/platform-v1-approved-decisions.md), [contrato de integración](./docs/platform/erp-platform-integration-architecture.md) | Estado vigente en STATUS; alcance y contrato en sus fuentes correspondientes |
+| **SaaS comercial (histórico)** | [`docs/archive/platform/saas-commercial.md`](./docs/archive/platform/saas-commercial.md) | Planes, billing — eliminado FASE 1, ver [`erp-core-freeze.md`](./erp-core-freeze.md) |
+| **Base de datos** | [`docs/database/database.md`](./docs/database/database.md) | Persistencia: EF, baseline única, raw SQL, bootstrap y RLS no implementado |
 | **ADRs** | [`docs/decisions/`](./docs/decisions/) | Decisiones arquitectura |
 
 > Reglas completas en [`docs/architecture/`](docs/architecture/README.md);
@@ -49,7 +51,7 @@ Alcance congelado: [ERP_CORE_FREEZE](ERP_CORE_FREEZE.md). Reglas por dominio:
 ```
 erp-saas/
 ├── backend/          → backend/README.md
-├── frontend/         → baseline UI: `docs/FRONTEND_ARCHITECTURE_BASELINE.md`, `docs/frontend-layout-conventions.md`
+├── frontend/         → arquitectura: `docs/frontend/frontend.md`; consistencia visual: `docs/design-system/rules.md`
 ├── infrastructure/   → Docker, postgres, deployment; monitoring/ (observabilidad)
 ├── docs/             → architecture/ (reglas canónicas), decisions/, diagrams/, …
 ├── scripts/          → dev/, ci/, db/
@@ -66,7 +68,7 @@ Compose: `docker-compose.yml` (infra local, include → `infrastructure/docker/c
 
 Atajo: **`.\scripts\dev-launcher.ps1`** · First Run: [`docs/architecture/first-run.md`](./docs/architecture/first-run.md)
 
-Manual: [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md#arranque-local).
+Manual: [`docs/development/development.md`](./docs/development/development.md#arranque-local).
 
 ---
 
@@ -102,12 +104,12 @@ Orquestador: [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) → `archi
 
 ## Reglas para agentes
 
-1. **`CLAUDE.md`** + **`docs/DEVELOPMENT.md`** antes de implementar.
-2. PR bloqueantes → **`docs/architecture/pr-rules-catalog.md`** / **`docs/ARCHITECTURE-RULES.md`**.
+1. **`CLAUDE.md`** + **`docs/development/development.md`** antes de implementar.
+2. PR bloqueantes → **`docs/architecture/pr-rules-catalog.md`** / **`docs/architecture-rules.md`**.
 3. Avance → [sincronización documental](docs/architecture/enforcement.md#sincronización-docs-de-avance); estado y cierres en **`STATUS.md`**.
-4. Stack → **`docs/DEVELOPMENT.md#stack-oficial`** + allowlist.
+4. Stack → **`docs/development/development.md#stack-oficial`** + allowlist.
 
-Copilot: [`.github/INSTRUCCIONES-COPILOT.md`](./.github/INSTRUCCIONES-COPILOT.md).
+Copilot: [`.github/copilot-instructions.md`](./.github/copilot-instructions.md).
 
 ---
 

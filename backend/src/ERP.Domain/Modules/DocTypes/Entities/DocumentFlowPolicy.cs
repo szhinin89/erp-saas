@@ -8,7 +8,7 @@ namespace ERP.Domain.Modules.DocTypes.Entities;
 /// <see cref="DocType"/> a lo largo de su ciclo de vida — creación, confirmación,
 /// autorización, anulación y los efectos que dispara (CxP, inventario, notificaciones). No decide
 /// si un hecho se contabiliza: esa autoridad es la política operativa de Accounting por Company
-/// (ACCOUNTING-CONTINUITY-01, docs/architecture/accounting.md §13). Una fila = una company + un doc type.
+/// (ACCOUNTING-CONTINUITY-01, docs/functional/accounting.md §13). Una fila = una company + un doc type.
 ///
 /// Separación conceptual obligatoria (no debe romperse nunca):
 /// - Los <b>permisos</b> (<c>ExpensePermissions</c>, etc.) definen QUIÉN puede ejecutar una acción.

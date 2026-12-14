@@ -15,7 +15,7 @@ namespace ERP.Domain.Modules.Accounting.Entities;
 /// Los invariantes cross-aggregate (sin solape, contigüidad, orden frente a períodos cerrados,
 /// numeración dentro del ejercicio) viven en <c>AccountingPeriodStructure</c> (Application); el
 /// solape tiene además la exclusión PostgreSQL <c>ex_accounting_periods_company_no_overlap</c>
-/// como defensa final (ACCOUNTING-07, docs/architecture/accounting.md §8). Aquí solo se valida lo
+/// como defensa final (ACCOUNTING-07, docs/functional/accounting.md §8). Aquí solo se valida lo
 /// que una única instancia puede garantizar: rango, ejercicio = año calendario de ambas fechas y
 /// número 1..<see cref="MaxPeriodsPerFiscalYear"/>.
 /// </remarks>

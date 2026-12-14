@@ -19,7 +19,7 @@ Enforcement: `check-backend-tenant-rules.mjs`, identity guardrails PS, tests.
 
 ## Consequences
 
-- ✅ Aislamiento por capa app (query filters EF + `CompanyScopeBehavior`) — RLS a nivel PostgreSQL no implementado, ver [DATABASE.md#rls](../DATABASE.md#rls)
+- ✅ Aislamiento por capa app (query filters EF + `CompanyScopeBehavior`) — RLS a nivel PostgreSQL no implementado, ver [DATABASE.md#rls](../database/database.md#rls)
 - ⚠️ Catálogos globales (SRI, geografía, SaaS plans) exentos explícitos en config
 
 ## Alternatives Considered
@@ -29,4 +29,4 @@ Enforcement: `check-backend-tenant-rules.mjs`, identity guardrails PS, tests.
 
 ## Contexto histórico
 
-Decisión original (ex `docs/decisions/ADR-004`, superseded): el modelo multi-tenant nació con `SubscriberId` en entidades de negocio, filtros globales en `ErpDbContext`, índices únicos compuestos `(SubscriberId, Code)` y JWT como fuente de tenant en la API. La consolidación `SubscriberId → TenantId` (FASE 4, ver [`STATUS.md`](../../STATUS.md)) y la eliminación de SuperAdmin/Platform (ver [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md)) actualizaron la nomenclatura; los principios de aislamiento por filtros globales y JWT-as-source-of-tenant siguen vigentes en esta ADR-005.
+Decisión original (ex `docs/decisions/ADR-004`, superseded): el modelo multi-tenant nació con `SubscriberId` en entidades de negocio, filtros globales en `ErpDbContext`, índices únicos compuestos `(SubscriberId, Code)` y JWT como fuente de tenant en la API. La consolidación `SubscriberId → TenantId` (FASE 4, ver [`STATUS.md`](../../STATUS.md)) y la eliminación de SuperAdmin/Platform (ver [`erp-core-freeze.md`](../../erp-core-freeze.md)) actualizaron la nomenclatura; los principios de aislamiento por filtros globales y JWT-as-source-of-tenant siguen vigentes en esta ADR-005.

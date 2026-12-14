@@ -7,7 +7,7 @@ alwaysApply: false
 # Frontend por módulos (adaptador Cursor)
 
 - [Reglas globales](../../CLAUDE.md).
-- [Frontend e i18n](../../docs/architecture/frontend.md).
-- [Formularios](../../docs/architecture/form-validation.md).
+- [Frontend e i18n](../../docs/frontend/frontend.md).
+- [Formularios](../../docs/frontend/form-validation.md).
 
 Este adaptador conserva su activación y remite a las fuentes oficiales; no define reglas propias.

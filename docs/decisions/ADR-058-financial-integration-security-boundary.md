@@ -7,8 +7,8 @@ F5-B2; las pruebas de F5-C están creadas sin ejecución acreditada. Auditoría 
 propietario y CI no acreditados para ninguna de las cuatro. F5 no está completada; F6 pendiente. Estado vigente en
 [STATUS](../../STATUS.md#integración-zh-platform).
 **Relacionados:** [ADR-ERP-001](ADR-ERP-001-core-independence.md), [ADR-ERP-002](ADR-ERP-002-platform-separation.md),
-[contrato F0](../future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md) (F0-D03, F0-D08),
-[decisiones Platform V1](../future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md) (D18, D19),
+[contrato F0](../platform/erp-platform-integration-architecture.md) (F0-D03, F0-D08),
+[decisiones Platform V1](../platform/platform-v1-approved-decisions.md) (D18, D19),
 [ADR-057](ADR-057-automated-tenant-provisioning.md) (F4-B).
 
 ## Contexto
@@ -66,7 +66,7 @@ administrativa. F5-A prepara la frontera que usarán F5-B y F5-C; no factura ni 
 - Standalone: sin la sección `Integration` nada cambia; la frontera financiera responde 401.
 - **Identidad operativa:** los motores existentes de caja y ventas persisten un usuario operativo (p. ej.
   `CashSession.UserId` obligatorio, sesión abierta única por usuario). Principio aprobado en
-  [F5-D13](../future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md#decisiones-complementarias-f5-f5-decisions-01);
+  [F5-D13](../platform/erp-platform-integration-architecture.md#decisiones-complementarias-f5-f5-decisions-01);
   implementación en la sección F5-B1. Sin usuarios ficticios ni alteración de las invariantes de identidad humanas.
 - Esta frontera materializa F5-D01, F5-D05, F5-D07 y F5-D13 (emisor por configuración protegida, aislamiento
   financiero, contexto bajo autoridad ERP, identidad de servicio dedicada).
@@ -144,7 +144,7 @@ administrativa. F5-A prepara la frontera que usarán F5-B y F5-C; no factura ni 
     determina la obligación y el ERP valida la emisión con sus mecanismos. Confirmación profesional y de vigencia
     consolidada pendiente antes de producción; motores tributarios sin cambios.
 19. **Alcance V1 (F5-DECISIONS-02):** cada solicitud corresponde a una factura revisada y confirmada expresamente por
-    un operador autorizado de Platform ([F5-D10](../future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md#decisiones-complementarias-f5-f5-decisions-01));
+    un operador autorizado de Platform ([F5-D10](../platform/erp-platform-integration-architecture.md#decisiones-complementarias-f5-f5-decisions-01));
     la recuperación idempotente solo devuelve o completa esa misma factura y nunca autoriza otra. Facturación masiva o
     automática programada: FUTURE.
 
@@ -187,5 +187,5 @@ Pruebas `FinancialIntegrationContextHttpTests` (PostgreSQL real), `FinancialInte
 `IntegrationClientRegistryTests` (identidad financiera) y el guardrail de un scope por operación de
 `IntegrationSecurityHttpTests`. F5-B1: `FinancialServiceIdentityHttpTests` (PostgreSQL real), `IdentityUserKindTests`,
 `AccessTokenServiceTests`. F5-B2: `FinancialInvoiceIntegrationHttpTests` (PostgreSQL real, SRI simulado en firma, certificado y SOAP).
-F5-C: `FinancialCollectionIntegrationHttpTests` (PostgreSQL real) y `FinancialCollectionIntegrationTests`. Contrato: [contracts.md](../architecture/contracts.md#frontera-financiera--apiintegrationv1finance-zh-platform-f5-a);
-seguridad: [security.md](../architecture/security.md#frontera-financiera-zh-platform-f5-a).
+F5-C: `FinancialCollectionIntegrationHttpTests` (PostgreSQL real) y `FinancialCollectionIntegrationTests`. Contrato: [contracts.md](../integration/contracts.md#frontera-financiera--apiintegrationv1finance-zh-platform-f5-a);
+seguridad: [security.md](../security/security.md#frontera-financiera-zh-platform-f5-a).

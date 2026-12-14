@@ -14,7 +14,7 @@
 #   processes.json               -> procesos de negocio y su verificacion
 #   tasks.json                   -> tareas de ingenieria ya detectadas
 #
-# Salida: docs/ProgressDashboard/data/completion-intelligence.json
+# Salida: docs/progress-dashboard/data/completion-intelligence.json
 #
 # Toda conclusion se deriva de datos ya existentes. Si falta informacion se
 # indica explicitamente en vez de inventar un valor.
@@ -23,7 +23,7 @@
 $ErrorActionPreference = "Stop"
 
 $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
-$DataRoot = Join-Path $ProjectRoot "docs\ProgressDashboard\data"
+$DataRoot = Join-Path $ProjectRoot "docs\progress-dashboard\data"
 $Output = Join-Path $DataRoot "completion-intelligence.json"
 
 Write-Host ""

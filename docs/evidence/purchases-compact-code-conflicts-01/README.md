@@ -16,8 +16,8 @@ el detalle compartido y considera enlaces al enfocar la primera acción por tecl
 Sin validadores nuevos, cambios de backend, contratos, datos, impuestos o códigos provisionales.
 Los cambios previos del workspace se conservaron. Sin commit, push ni deploy.
 
-SSOT: [Compras](../../architecture/purchases.md#productos-pendientes-compactos),
-[patrón de incidencias](../../architecture/frontend.md#incidencias-flotantes-de-linea-zh-ds-line-issues-01).
+SSOT: [Compras](../../functional/purchases.md#productos-pendientes-compactos),
+[patrón de incidencias](../../frontend/frontend.md#incidencias-flotantes-de-linea-zh-ds-line-issues-01).
 
 ## Pruebas
 

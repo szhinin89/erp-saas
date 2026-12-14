@@ -366,7 +366,7 @@ No se repite PostgreSQL: no se cambian persistencia, locks, transacciones, scope
 
 **Pendiente tributario antes de producción:** resolver formalmente la declaración de plazos en los
 casos conservados sin plazo; la autorización de compatibilidad no acredita conformidad tributaria.
-Registrado en [WORK_QUEUE §C](../agent/WORK_QUEUE.md#c-requisitos-previos-a-producción-producción-no-go).
+Registrado en [WORK_QUEUE §C](../agent/work-queue.md#c-requisitos-previos-a-producción-producción-no-go).
 Revisión independiente y gate PASS/FAIL del propietario pendientes; sin CLOSED ni producción GO.
 
 **Diff de esta corrección:** archivos exactos y cambios incrementales frente a la entrega anterior

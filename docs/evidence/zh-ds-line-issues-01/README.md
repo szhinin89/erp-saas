@@ -22,5 +22,5 @@ accion y cierre, foco por teclado/Escape, scroll interno/documento, arriba/abajo
 Archivos de implementacion: components/zh/notices/{ZHLineIssuesTag.tsx,ZHLineIssuesTag.test.tsx,
 ZHNoticeBadge.tsx,ZHNoticePopover.test.tsx,index.ts,zh-notice.css}; modules/purchases/{pages/PurchasesPage.tsx,
 pages/PurchaseLineCard.compact.test.tsx,styles/purchases-invoice.css} (bajo frontend/src).
-SSOT actualizados: docs/architecture/frontend.md y purchases.md. Avance: STATUS.md.
+SSOT actualizados: docs/frontend/frontend.md y purchases.md. Avance: STATUS.md.
 Los cambios previos del workspace en otros archivos se conservaron.

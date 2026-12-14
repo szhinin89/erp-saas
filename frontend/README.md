@@ -5,7 +5,7 @@ Cliente web del monorepo: **React 19**, **TypeScript**, **Vite**, i18n (`es`, `e
 ## Documentación
 
 - Índice del repo: [`../CONTEXT.md`](../CONTEXT.md)
-- Arranque y reglas: [`../docs/DEVELOPMENT.md`](../docs/DEVELOPMENT.md)
+- Arranque y reglas: [`../docs/development/development.md`](../docs/development/development.md)
 - Estado del frontend: [`../STATUS.md`](../STATUS.md)
 
 ## Comandos frecuentes
@@ -18,4 +18,4 @@ npm run lint
 npm run test:e2e
 ```
 
-El detalle de puertos, variables y Playwright está en **`docs/DEVELOPMENT.md`**.
+El detalle de puertos, variables y Playwright está en **`docs/development/development.md`**.

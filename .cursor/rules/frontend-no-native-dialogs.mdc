@@ -7,7 +7,7 @@ alwaysApply: false
 # Diálogos frontend (adaptador Cursor)
 
 - [Reglas globales](../../CLAUDE.md).
-- [Diálogos](../../docs/architecture/frontend.md#diálogos).
-- [Modal oficial](../../docs/architecture/modal-standard.md).
+- [Diálogos](../../docs/frontend/frontend.md#diálogos).
+- [Modal oficial](../../docs/frontend/modal-standard.md).
 
 Este adaptador conserva su activación y remite a las fuentes oficiales; no define reglas propias.

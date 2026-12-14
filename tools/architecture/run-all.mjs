@@ -38,11 +38,24 @@ import {
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const DOCUMENT_ENTRIES = [
-  'AGENTS.md', 'CLAUDE.md', 'ARCHITECTURE_GATES.md', 'CONTEXT.md', 'CONTRIBUTING.md',
-  'ERP_CORE_FREEZE.md', 'README.md', 'FEATURES.md', 'STATUS.md',
-  'backend/CLAUDE.md', 'frontend/CLAUDE.md', '.github/INSTRUCCIONES-COPILOT.md',
-  'docs/ARCHITECTURE-RULES.md', 'docs/DEVELOPMENT.md', 'docs/agent/WORK_QUEUE.md',
+  'AGENTS.md', 'CLAUDE.md', 'architecture-gates.md', 'CONTEXT.md', 'CONTRIBUTING.md',
+  'erp-core-freeze.md', 'README.md', 'FEATURES.md', 'STATUS.md',
+  'backend/CLAUDE.md', 'frontend/CLAUDE.md', '.github/copilot-instructions.md',
+  'docs/architecture-rules.md', 'docs/development/development.md', 'docs/agent/work-queue.md',
   'tools/architecture/README.md',
+  'docs/README.md',
+  'docs/design-system/README.md',
+  'docs/navigation/README.md',
+  'docs/observability/README.md',
+  'docs/design-system/rules.md',
+  'docs/accounting/sales-collection-account-routing.md',
+  'docs/navigation/menu-map.md',
+  'docs/observability/metrics.md',
+  'docs/operations/backup-restore.md',
+  'docs/operations/daily-runbook.md',
+  'docs/operations/go-live-checklist.md',
+  'docs/sri/electronic-compliance-architecture.md',
+  'docs/user-guide/user-manual.md',
   '.cursor/rules/erp-unified-rules.mdc', '.cursor/rules/rules-consolidated-map.mdc',
 ];
 
@@ -116,9 +129,14 @@ export function runCheckDocumentation({ root = REPO_ROOT, files, adapters } = {}
   const list = (dir, extension) => fs.existsSync(path.join(root, dir))
     ? fs.readdirSync(path.join(root, dir)).filter((name) => name.endsWith(extension)).map((name) => `${dir}/${name}`) : [];
   const cursor = list('.cursor/rules', '.mdc');
-  files ??= [...DOCUMENT_ENTRIES, ...list('docs/architecture', '.md'), ...cursor];
-  adapters ??= ['AGENTS.md', 'backend/CLAUDE.md', 'frontend/CLAUDE.md', '.github/INSTRUCCIONES-COPILOT.md',
-    'docs/ARCHITECTURE-RULES.md', 'docs/architecture/pr-rules-catalog.md', ...cursor];
+  files ??= [...DOCUMENT_ENTRIES, ...list('docs/architecture', '.md'), ...list('docs/functional', '.md'),
+    ...list('docs/frontend', '.md'), ...list('docs/security', '.md'),
+    ...list('docs/database', '.md'), ...list('docs/integration', '.md'),
+    ...list('docs/integration/event-catalog', '.md'),
+    ...list('docs/specifications', '.md'), ...list('docs/platform', '.md'),
+    ...list('docs/development', '.md'), ...list('docs/testing', '.md'), ...cursor];
+  adapters ??= ['AGENTS.md', 'backend/CLAUDE.md', 'frontend/CLAUDE.md', '.github/copilot-instructions.md',
+    'docs/architecture-rules.md', 'docs/architecture/pr-rules-catalog.md', ...cursor];
   const anchors = new Map();
   for (const file of new Set(files)) {
     const fail = (rule, message, line = 1) => addViolation(result, { rule, file, line, message });
@@ -157,7 +175,7 @@ export function runCheckDocumentation({ root = REPO_ROOT, files, adapters } = {}
     }
     if (file === 'CLAUDE.md') {
       for (const target of ['AGENTS.md', 'docs/architecture/README.md', 'docs/architecture/enforcement.md',
-        'CONTRIBUTING.md', 'docs/DEVELOPMENT.md', 'FEATURES.md', 'STATUS.md', 'docs/agent/WORK_QUEUE.md']) {
+        'CONTRIBUTING.md', 'docs/development/development.md', 'FEATURES.md', 'STATUS.md', 'docs/agent/work-queue.md']) {
         if (!targets.has(target)) fail('DOC-authority', `Falta referencia a la fuente oficial: ${target}`);
       }
     }

@@ -25,7 +25,7 @@ Validaciones:
 - Infrastructure sin API
 - Controllers sin referencia a `ErpDbContext`
 
-Ver también: [`ARCHITECTURE_GATES.md`](../../ARCHITECTURE_GATES.md), [`tools/architecture/check-architecture-guardrails.ps1`](../../tools/architecture/check-architecture-guardrails.ps1).
+Ver también: [`architecture-gates.md`](../../architecture-gates.md), [`tools/architecture/check-architecture-guardrails.ps1`](../../tools/architecture/check-architecture-guardrails.ps1).
 
 ## Suite completa
 

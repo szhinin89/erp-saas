@@ -1,9 +1,9 @@
 ﻿$ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 . (Join-Path $PSScriptRoot 'compose-curated-dashboard.ps1')
-$source = Get-Content (Join-Path $root 'docs/ProgressDashboard/templates/dashboard-curated.html') -Raw -Encoding UTF8
-$html = Get-Content (Join-Path $root 'docs/ProgressDashboard/index.html') -Raw -Encoding UTF8
-$manifest = Get-Content (Join-Path $root 'docs/ProgressDashboard/templates/dashboard-curated.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+$source = Get-Content (Join-Path $root 'docs/progress-dashboard/templates/dashboard-curated.html') -Raw -Encoding UTF8
+$html = Get-Content (Join-Path $root 'docs/progress-dashboard/index.html') -Raw -Encoding UTF8
+$manifest = Get-Content (Join-Path $root 'docs/progress-dashboard/templates/dashboard-curated.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 function Assert($condition, $message) { if (!$condition) { throw $message } }
 $diagramPattern = "(?s)<div id='view-architecture'>.*?(?=<div class='groups-view')"
 Assert ([regex]::Match($source,$diagramPattern).Value -ceq [regex]::Match($html,$diagramPattern).Value) 'Curated diagram or navigation changed'

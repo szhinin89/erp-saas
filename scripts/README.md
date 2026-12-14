@@ -1,7 +1,7 @@
 # Scripts — ERP SaaS
 
 Scripts PowerShell **canónicos**: lista explícita `scriptsAllowed` y subsistemas `scriptsAllowedRoots`
-en [`stack-allowlist.json`](stack-allowlist.json). CI rechaza cualquier otro `.ps1`, salvo artefactos no versionados de `/.local/` (ver [alcance del auditor](../docs/DEVELOPMENT.md#scripts-powershell-canónicos)).
+en [`stack-allowlist.json`](stack-allowlist.json). CI rechaza cualquier otro `.ps1`, salvo artefactos no versionados de `/.local/` (ver [alcance del auditor](../docs/development/development.md#scripts-powershell-canónicos)).
 
 ## Mapa
 
@@ -25,11 +25,11 @@ en [`stack-allowlist.json`](stack-allowlist.json). CI rechaza cualquier otro `.p
 | [`../tools/architecture/`](../tools/architecture/) | Guardrails arquitectura |
 | [`../tools/quality/`](../tools/quality/) | Handler size |
 | [`../tools/generators/`](../tools/generators/) | Scaffolding módulos |
-| [`../tools/dashboard/`](../tools/dashboard/) | Pipeline ProgressDashboard (raíz admitida) |
+| [`../tools/dashboard/`](../tools/dashboard/) | Pipeline progress-dashboard (raíz admitida) |
 | [`../print-agent/scripts/`](../print-agent/scripts/) | Print Agent (raíz admitida) |
 
 ## Añadir script
 
 1. Ubicación coherente (`ci/`, `db/`, `ds/`, …)
 2. Entrada en `scriptsAllowed` en `stack-allowlist.json`
-3. Actualizar [`CONTEXT.md`](../CONTEXT.md) y [`docs/DEVELOPMENT.md`](../docs/DEVELOPMENT.md)
+3. Actualizar [`CONTEXT.md`](../CONTEXT.md) y [`docs/development/development.md`](../docs/development/development.md)

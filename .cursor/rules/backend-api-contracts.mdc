@@ -8,6 +8,6 @@ alwaysApply: false
 
 - [Reglas globales](../../CLAUDE.md).
 - [Controllers y contratos HTTP](../../docs/architecture/backend.md#controllers--apiresultextensions-obligatorio).
-- [Contrato de errores](../../docs/architecture/error-handling.md).
+- [Contrato de errores](../../docs/integration/error-handling.md).
 
 Este adaptador conserva su activación y remite a las fuentes oficiales; no define reglas propias.

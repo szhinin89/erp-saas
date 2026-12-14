@@ -2,8 +2,8 @@
 
 Fecha: 2026-10-27. Clasificación: **PASS** — 58/58 comprobaciones del flujo y 7/7 de aislamiento;
 sin BUG REAL ni cambios de código de producción. Aprobado por el propietario (2026-10-27).
-Comportamiento: [SSOT de CxC](../../architecture/receivables.md); cobertura:
-[matriz QA](../../QA/RECEIVABLES-COLLECTIONS-CLOSEOUT.md). No repite el E2E de una cuota
+Comportamiento: [SSOT de CxC](../../functional/receivables.md); cobertura:
+[matriz QA](../closeouts/receivables-collections-closeout.md). No repite el E2E de una cuota
 ([receivables-e2e-01](../receivables-e2e-01/README.md)). Sin commit, push ni deploy; sin migraciones
 ni cambios de contrato API.
 

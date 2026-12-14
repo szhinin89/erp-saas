@@ -1,7 +1,7 @@
 # Pagos a proveedor — E2E funcional (registrar, reabrir, saldo pendiente)
 
 Fecha: 2026-10-27. Clasificación: **PASS**; 17/17 comprobaciones aprobadas; sin BUG REAL.
-Alcance cerrado: [Compras/Gastos/CxP/Pagos](../../QA/PURCHASES-EXPENSES-PAYABLES-CLOSEOUT.md). Esta
+Alcance cerrado: [Compras/Gastos/CxP/Pagos](../closeouts/purchases-expenses-payables-closeout.md). Esta
 evidencia ejecuta la casilla «pagar parcialmente y totalmente» de esa matriz para el origen gasto.
 No cambia código, contratos API, migraciones ni reglas; sin commit, push ni deploy.
 

@@ -4,7 +4,7 @@
 #
 # NO genera datos de negocio -- valida la CALIDAD de los datasets ya
 # existentes que consume tools/dashboard/render-dashboard.ps1. Escribe
-# docs/ProgressDashboard/data/dashboard-validation.json y nada mas.
+# docs/progress-dashboard/data/dashboard-validation.json y nada mas.
 #
 # Alcance de los 12 checks pedidos:
 #   1/2/12 (existe / JSON valido / no vacio) se aplican a las 25 fuentes
@@ -29,7 +29,7 @@ $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "source-population.ps1")
 
 $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
-$DataRoot = Join-Path $ProjectRoot "docs\ProgressDashboard\data"
+$DataRoot = Join-Path $ProjectRoot "docs\progress-dashboard\data"
 $DomainModulesPath = Join-Path $ProjectRoot "backend\src\ERP.Domain\Modules"
 
 $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()

@@ -20,7 +20,7 @@ public interface IRetentionDocumentRepository
     /// <c>Issued</c>) sobre el documento origen dado. Decisión de diseño: <c>Draft</c> cuenta como
     /// activa a propósito — mientras exista un borrador sin cancelar sobre el mismo origen, no debe
     /// permitirse crear otro, para preservar la unicidad por origen (ver
-    /// <c>docs/decisions/RETENTIONS-MODULE-DESIGN-01.md</c> § "Agregado raíz" / "Impacto en CxP")
+    /// <c>docs/specifications/retentions-module-design.md</c> § "Agregado raíz" / "Impacto en CxP")
     /// que evita que <c>AccountsPayable.ReverseRetention()</c> — el cual revierte el total
     /// retenido del AP, no un monto específico — pueda revertir de más si alguna vez existiera más
     /// de una retención activa sobre el mismo origen.

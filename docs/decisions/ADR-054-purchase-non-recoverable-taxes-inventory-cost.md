@@ -6,8 +6,8 @@ operativamente (OV-04) y presentación de la base imponible del IVA corregida en
 aprobado:** compras locales de mercaderías por comercializadores; capitalización del ICE y del IRBPNR efectivamente no
 recuperables; IVA recuperable separado del costo inventariable; base imponible del IVA conforme al tratamiento fiscal
 aplicable (§2). Fuera del alcance aprobado: los supuestos especiales de §3. Las confirmaciones profesionales de §3 son
-requisitos obligatorios previos a producción V1 y **no se han obtenido**. Estado de entrega: [STATUS](../../STATUS.md). Comportamiento vigente: [Compras §4](../architecture/purchases.md),
-[Inventario §4](../architecture/inventory.md) y [Contabilidad](../architecture/accounting.md).
+requisitos obligatorios previos a producción V1 y **no se han obtenido**. Estado de entrega: [STATUS](../../STATUS.md). Comportamiento vigente: [Compras §4](../functional/purchases.md),
+[Inventario §4](../functional/inventory.md) y [Contabilidad](../functional/accounting.md).
 
 ## 1. Contexto (defectos preexistentes)
 
@@ -70,7 +70,7 @@ requisitos obligatorios previos a producción V1 y **no se han obtenido**. Estad
 - **DEBT obligatoria antes de producción:** las líneas de servicio no distribuidas a productos se contabilizan hoy en
   Inventario (`CostSubtotal` incluye todas las líneas) sin entrada de Kardex; su corrección (servicios capitalizables frente
   a gasto del período, cuentas `5.1.01.002`/`5.1.01.003` existentes sin regla) es una fase propia
-  ([WORK_QUEUE](../agent/WORK_QUEUE.md)). Incluye la vista previa de una línea origen de transporte XML distribuida
+  ([WORK_QUEUE](../agent/work-queue.md)). Incluye la vista previa de una línea origen de transporte XML distribuida
   (Service): muestra su costo de compra previo a la distribución (`DistributedSourceAmount` no forma parte del contrato
   de la vista previa) mientras su costo congelado es 0; no afecta al costo inventariable ni al Kardex.
 
@@ -78,7 +78,7 @@ requisitos obligatorios previos a producción V1 y **no se han obtenido**. Estad
 
 Decisión arquitectónica aprobada por el propietario. Las secciones 1–5 se conservan íntegramente como registro
 histórico; esta sección posterior prevalece sobre la clasificación de pendientes de §5. Alcance vigente:
-[Compras §1](../architecture/purchases.md#1-alcance-y-estados) y [Gastos](../architecture/expenses.md#1-alcance-y-scope).
+[Compras §1](../functional/purchases.md#1-alcance-y-estados) y [Gastos](../functional/expenses.md#1-alcance-y-scope).
 Estados de entrega: [STATUS](../../STATUS.md).
 
 Se mantienen ambos formularios y sus límites modulares: Compras gestiona adquisiciones de inventario y costos

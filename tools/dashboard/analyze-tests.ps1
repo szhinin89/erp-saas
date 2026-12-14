@@ -15,7 +15,7 @@ $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $BackendRoot = Join-Path $ProjectRoot "backend\src"
 $FrontendRoot = Join-Path $ProjectRoot "frontend"
 
-$DashboardData = Join-Path $ProjectRoot "docs\ProgressDashboard\data"
+$DashboardData = Join-Path $ProjectRoot "docs\progress-dashboard\data"
 
 
 

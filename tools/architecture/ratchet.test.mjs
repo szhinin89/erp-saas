@@ -116,6 +116,103 @@ test('documentation: una jerarquía duplicada falla aunque enlace la fuente ofic
   assert.ok(result.violations.some((v) => v.message.includes('otra lista ordenada de precedencia')));
 });
 
+test('documentation: default enumeration validates functional SSOT links and anchors', (t) => {
+  const root = documentationFixture(t, {
+    'docs/functional/items.md': '# Items\n[stock](inventory.md#missing)\n',
+    'docs/functional/inventory.md': '# Inventory\n',
+  });
+  const result = runCheckDocumentation({ root, adapters: [] });
+  const functional = result.violations.filter((v) => v.file.startsWith('docs/functional/'));
+  assert.equal(functional.length, 1);
+  assert.equal(functional[0].rule, 'DOC-anchor');
+  assert.equal(functional[0].file, 'docs/functional/items.md');
+  fs.writeFileSync(path.join(root, 'docs/functional/items.md'), '# Items\n[stock](inventory.md#inventory)\n');
+  assert.deepEqual(runCheckDocumentation({ root, adapters: [] }).violations
+    .filter((v) => v.file.startsWith('docs/functional/')), []);
+});
+
+test('documentation: relocated technical families retain default link and anchor validation', (t) => {
+  const sources = ['docs/frontend/frontend.md', 'docs/security/security.md',
+    'docs/security/audit-infrastructure.md', 'docs/database/database.md',
+    'docs/integration/contracts.md', 'docs/integration/events.md',
+    'docs/integration/error-handling.md', 'docs/integration/event-catalog/core-events.md'];
+  const root = documentationFixture(t, Object.fromEntries(sources.map(file =>
+    [file, '# Source\n[missing anchor](#absent)\n[missing file](absent.md)\n'])));
+  const findings = () => runCheckDocumentation({ root, adapters: [] }).violations
+    .filter(v => sources.includes(v.file));
+  for (const file of sources) {
+    assert.deepEqual(findings().filter(v => v.file === file).map(v => v.rule).sort(),
+      ['DOC-anchor', 'DOC-link'], file);
+    fs.writeFileSync(path.join(root, file), '# Source\n[valid](#source)\n');
+  }
+  assert.deepEqual(findings(), []);
+});
+
+test('documentation: specifications and platform retain default link and anchor validation', (t) => {
+  const sources = ['docs/specifications/README.md', 'docs/specifications/spa-v1.1-contract-spec-01.md',
+    'docs/platform/README.md', 'docs/platform/erp-platform-integration-architecture-01.md',
+    'docs/platform/platform-v1-approved-decisions.md'];
+  const root = documentationFixture(t, Object.fromEntries(sources.map(file =>
+    [file, '# Source\n[missing anchor](#absent)\n[missing file](absent.md)\n'])));
+  const findings = () => runCheckDocumentation({ root, adapters: [] }).violations
+    .filter(v => sources.includes(v.file));
+  for (const file of sources) {
+    assert.deepEqual(findings().filter(v => v.file === file).map(v => v.rule).sort(),
+      ['DOC-anchor', 'DOC-link'], file);
+    fs.writeFileSync(path.join(root, file), '# Source\n[valid](#source)\n');
+  }
+  assert.deepEqual(findings(), []);
+});
+
+test('documentation: development and testing retain default links, anchors and required authority path', (t) => {
+  const sources = ['docs/development/development.md', 'docs/development/README.md',
+    'docs/testing/README.md', 'docs/testing/backend-tests.md', 'docs/testing/frontend-qa-checklist.md'];
+  const root = documentationFixture(t, Object.fromEntries(sources.map(file =>
+    [file, '# Source\n[missing anchor](#absent)\n[missing file](absent.md)\n'])));
+  const findings = () => runCheckDocumentation({ root, adapters: [] }).violations
+    .filter(v => sources.includes(v.file));
+  for (const file of sources) {
+    assert.deepEqual(findings().filter(v => v.file === file).map(v => v.rule).sort(),
+      ['DOC-anchor', 'DOC-link'], file);
+    fs.writeFileSync(path.join(root, file), '# Source\n[valid](#source)\n');
+  }
+  assert.deepEqual(findings(), []);
+  fs.writeFileSync(path.join(root, 'CLAUDE.md'), '# Global\n');
+  const authority = runCheckDocumentation({ root, files: ['CLAUDE.md'], adapters: [] });
+  assert.ok(authority.violations.some(v => v.rule === 'DOC-authority'
+    && v.message.endsWith('docs/development/development.md')));
+  assert.ok(!authority.violations.some(v => v.message.endsWith('docs/DEVELOPMENT.md')));
+});
+
+test('documentation: final permanent documents and indexes remain in the default inventory', (t) => {
+  const sources = [
+      "docs/README.md",
+      "docs/design-system/README.md",
+      "docs/navigation/README.md",
+      "docs/observability/README.md",
+      "docs/architecture/system-overview.md",
+      "docs/design-system/rules.md",
+      "docs/accounting/sales-collection-account-routing.md",
+      "docs/navigation/menu-map.md",
+      "docs/observability/metrics.md",
+      "docs/operations/backup-restore.md",
+      "docs/operations/daily-runbook.md",
+      "docs/operations/go-live-checklist.md",
+      "docs/sri/electronic-compliance-architecture.md",
+      "docs/user-guide/user-manual.md"
+  ];
+  const root = documentationFixture(t, Object.fromEntries(sources.map(file =>
+    [file, '# Source\n[missing anchor](#absent)\n[missing file](absent.md)\n'])));
+  const findings = () => runCheckDocumentation({ root, adapters: [] }).violations
+    .filter(v => sources.includes(v.file));
+  for (const file of sources) {
+    assert.deepEqual(findings().filter(v => v.file === file).map(v => v.rule).sort(),
+      ['DOC-anchor', 'DOC-link'], file);
+    fs.writeFileSync(path.join(root, file), '# Source\n[valid](#source)\n');
+  }
+  assert.deepEqual(findings(), []);
+});
+
 test('documentation: fuentes y entradas reales del repositorio pasan', () => {
   assert.ok(CHECKS.some((check) => check.name === 'documentation' && check.run === runCheckDocumentation));
   const result = runCheckDocumentation();

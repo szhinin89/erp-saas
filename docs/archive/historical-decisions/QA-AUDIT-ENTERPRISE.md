@@ -7,7 +7,7 @@
 > **NO representa la arquitectura actual del ERP.** Describe un "Panel global `/platform/*`" (`PlatformLayout`, `PlatformSubscribersPage`, `GlobalPlatformOperator`) que ya no existe en el código.
 >
 > La fuente de verdad actual es:
-> - [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md)
+> - [`erp-core-freeze.md`](../../erp-core-freeze.md)
 > - [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md)
 > - El código fuente actual (`frontend/src`, `backend/src`)
 
@@ -189,7 +189,7 @@ El producto está **listo para QA funcional intensivo en staging**, con arquitec
 - Skeletons solo en dashboard/menu preview; listas usan spinner.
 - `/rrhh` placeholder; `FeaturePlaceholderPage` sin ruta.
 - Web Lock timeout fallback en refresh puede duplicar intentos.
-- Documentación QA checklist desactualizada (`docs/FRONTEND_QA_CHECKLIST.md`).
+- Documentación QA checklist desactualizada (`docs/testing/frontend-qa-checklist.md`).
 
 ---
 

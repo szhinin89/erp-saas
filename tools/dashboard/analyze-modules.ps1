@@ -2,7 +2,7 @@
 # ZH Technologies
 # analyze-modules.ps1
 #
-# Deriva docs/ProgressDashboard/data/modules.json (hoy vacio: "{}") a partir de
+# Deriva docs/progress-dashboard/data/modules.json (hoy vacio: "{}") a partir de
 # datos que YA existen en el repo:
 #   - dashboard-model-v12.json -> Health.value (29 modulos reales, con Score)
 #   - domains.json             -> 11 dominios reales del ERP
@@ -22,7 +22,7 @@ $ProjectRoot =
 
 
 $DataRoot =
-Join-Path $ProjectRoot "docs\ProgressDashboard\data"
+Join-Path $ProjectRoot "docs\progress-dashboard\data"
 
 
 $OutputFile =

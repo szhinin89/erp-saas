@@ -33,7 +33,7 @@ public static class AccountingPermissions
 
     /// <summary>
     /// ACCOUNTING-CONTINUITY-01 — cambiar el modo operativo de Accounting de la empresa (versión
-    /// nueva de la política con vigencia). Ver docs/architecture/accounting.md §3/§14.
+    /// nueva de la política con vigencia). Ver docs/functional/accounting.md §3/§14.
     /// </summary>
     public const string SettingsUpdate = "accounting.settings.update";
 
@@ -55,7 +55,7 @@ public static class AccountingPermissions
 
     /// <summary>
     /// ACCOUNTING-07 — cerrar y bloquear períodos (irreversibles). Nombre aprobado en
-    /// docs/architecture/accounting.md §21; reemplaza el uso transitorio de <see cref="Update"/>.
+    /// docs/functional/accounting.md §21; reemplaza el uso transitorio de <see cref="Update"/>.
     /// </summary>
     public const string PeriodsClose = "accounting.periods.close";
 

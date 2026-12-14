@@ -6,7 +6,7 @@ import type { ZHScreenHeadingVariant } from "../components/zh/ZHLayout";
  * Plantilla estándar para pantallas ERP (suscriptor) dentro de AppLayout + LayoutFrame.
  * No incluye navegación ni LayoutFrame (ya los provee el shell).
  *
- * @see docs/frontend-layout-conventions.md
+ * @see docs/frontend/layout-conventions.md
  */
 export type ErpPageTemplateProps = {
   title: string;

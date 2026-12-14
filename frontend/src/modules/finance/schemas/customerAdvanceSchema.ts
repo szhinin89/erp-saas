@@ -3,7 +3,7 @@ import { formatMoney, roundToDecimals } from "../../../lib/sanitizers";
 import { formatDate } from "../../../lib/formatters/dateFormatters";
 
 /**
- * Validación de interfaz de Anticipos de clientes (SSOT docs/architecture/customer-advances.md).
+ * Validación de interfaz de Anticipos de clientes (SSOT docs/functional/customer-advances.md).
  * Solo anticipa rechazos evidentes: el servidor decide saldos, cuotas, fechas y elegibilidad.
  */
 

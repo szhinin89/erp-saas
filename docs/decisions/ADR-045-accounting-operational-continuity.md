@@ -10,7 +10,7 @@ el comportamiento desde varios documentos. El sistema está en preproducción.
 ## Decisión arquitectónica
 
 Conservar el core y motor genérico existentes y reunir el contrato funcional completo
-en [docs/architecture/accounting.md](../architecture/accounting.md).
+en [docs/functional/accounting.md](../functional/accounting.md).
 Los registros anteriores salen del circuito de especificación contable; las futuras
 decisiones funcionales se incorporan directamente a ese documento.
 

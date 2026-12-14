@@ -2,7 +2,7 @@
 
 **Estado:** IN REVIEW (Fase 2B-1 backend y contrato; Fase 2B-2 interfaz guiada; Fase 2B-3 habilitación preventiva de cajas; F-1..F-5 política fiscal de emisión física). No CLOSED hasta revisión y CI.
 
-SSOT funcional del diagnóstico de preparación operativa de la empresa activa en la sucursal activa: qué revisa, de qué fuente única sale cada dato, qué validador decide y qué capacidades condiciona. Las decisiones de emisión electrónica se fundamentan en [ADR-023](../decisions/ADR-023-electronic-documents-v1-closure.md) y [ADR-038](../decisions/ADR-038-sri-electronic-compliance-architecture.md); el modo contable, en [accounting.md](./accounting.md).
+SSOT funcional del diagnóstico de preparación operativa de la empresa activa en la sucursal activa: qué revisa, de qué fuente única sale cada dato, qué validador decide y qué capacidades condiciona. Las decisiones de emisión electrónica se fundamentan en [ADR-023](../decisions/ADR-023-electronic-documents-v1-closure.md) y [ADR-038](../decisions/ADR-038-sri-electronic-compliance-architecture.md); el modo contable, en [accounting.md](../functional/accounting.md).
 
 ## Principios
 
@@ -88,7 +88,7 @@ Precondiciones verificadas en el código de cada operación. Solo las que depend
 | Confirmar compra / ajuste de stock (branch-scoped) | Bodega de la sucursal activa. Contabiliza en la misma transacción: sin modo contable se rechaza. Las transferencias no contabilizan | Inventory |
 | Movimiento o depósito de caja, cierre con diferencia | Caja abierta. Contabiliza en la misma transacción: sin modo contable se rechaza. Cerrar sin diferencia no contabiliza | CashRegister |
 
-El modo contable se rechaza dentro de la transacción de la operación porque `AccountingPostingRecorder` lanza en los handlers in-process de `ErpDbContext.SaveChangesAsync` ([accounting.md](./accounting.md): "sin ninguna versión la decisión no puede tomarse y la operación que generaría el hecho se rechaza").
+El modo contable se rechaza dentro de la transacción de la operación porque `AccountingPostingRecorder` lanza en los handlers in-process de `ErpDbContext.SaveChangesAsync` ([accounting.md](../functional/accounting.md): "sin ninguna versión la decisión no puede tomarse y la operación que generaría el hecho se rechaza").
 
 El punto por defecto de la empresa (`EmissionPoint.IsDefault`) solo alimenta los valores por defecto de la pantalla de venta; ninguna operación lo usa, por eso no condiciona ninguna capacidad.
 
@@ -144,7 +144,7 @@ Los códigos que revisan un dato con ítem base no se publican aparte: el ítem 
 | `physicalEmission.issuerTaxId` | `identity.taxId` |
 | `physicalEmission.issuerLegalName` | `identity.legalName` |
 
-El resto (`matrixAddress`, `emissionPoint`, `establishmentAddress`, `sriSettings`, `sriEnvironment`, `sriWsdlUrl`, `certificate`, `certificateUnusable`, `certificateExpired`, `certificateExpiring`, `docType`, `rimpeNegocioPopularLegend`, `specialTaxpayerNumber`, `retentionAgentDesignation`, `largeTaxpayerDesignation`) solo los publica el validador. Los tres últimos dirigen a Configuración › Empresa › Fiscal: dato fiscal del emisor guardado fuera del formato de la ficha/XSD o designación con número sin vigencia (o al revés) ([R21–R23](../sri/SRI-2.34-COMPLIANCE-CLOSURE.md)). `rimpeNegocioPopularLegend` no tiene pantalla de corrección: bloquea 01/04/07 de empresas RIMPE Negocio Popular mientras la leyenda del Anexo 22 no pase el XSD oficial ([R20](../sri/SRI-2.34-COMPLIANCE-CLOSURE.md)).
+El resto (`matrixAddress`, `emissionPoint`, `establishmentAddress`, `sriSettings`, `sriEnvironment`, `sriWsdlUrl`, `certificate`, `certificateUnusable`, `certificateExpired`, `certificateExpiring`, `docType`, `rimpeNegocioPopularLegend`, `specialTaxpayerNumber`, `retentionAgentDesignation`, `largeTaxpayerDesignation`) solo los publica el validador. Los tres últimos dirigen a Configuración › Empresa › Fiscal: dato fiscal del emisor guardado fuera del formato de la ficha/XSD o designación con número sin vigencia (o al revés) ([R21–R23](../sri/sri-2.34-compliance-closure.md)). `rimpeNegocioPopularLegend` no tiene pantalla de corrección: bloquea 01/04/07 de empresas RIMPE Negocio Popular mientras la leyenda del Anexo 22 no pase el XSD oficial ([R20](../sri/sri-2.34-compliance-closure.md)).
 
 ## Habilitación preventiva de cajas (apertura de jornada)
 
@@ -202,7 +202,7 @@ El rechazo usa `PHYSICAL_EMISSION_REQUIREMENTS_MISSING` con el detalle `[código
 
 - `physical_document_authorization` (empresa): punto, tipo, número de autorización (solo dígitos), fecha de autorización, fecha de caducidad (máximo un año, art. 6), primer y último secuencial (1..999.999.999). Inmutable; renovación o corrección = nuevo registro y baja lógica del anterior. Sin solapamiento de rangos activos del mismo punto y tipo. Se administra en Numeración de documentos (`GET/POST /api/v1/settings/physical-document-authorizations`, `PATCH /{id}/disable`, permiso `settings.document-sequences.manage`).
 - `global.sri_tax_regime_physical_doc_type` (catálogo): `03 Negocio Popular → 02 Nota de venta` activa; `01 General → 01 Factura` **inactiva** (documenta el bloqueo en `legal_basis`). Solo una fila activa permite; lo no listado o inactivo no se emite en físico (fail-closed).
-- Esquema y las 2 filas de catálogo en la migración única `InitialProductionBaseline` ([DATABASE.md](../DATABASE.md#migraciones)).
+- Esquema y las 2 filas de catálogo en la migración única `InitialProductionBaseline` ([DATABASE.md](../database/database.md#migraciones)).
 
 ### Captura acotada al rango autorizado
 

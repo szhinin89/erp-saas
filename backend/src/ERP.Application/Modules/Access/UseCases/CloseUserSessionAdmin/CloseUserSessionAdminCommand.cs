@@ -8,7 +8,7 @@ namespace ERP.Application.Access.UseCases.CloseUserSessionAdmin;
 /// pertenecer a otro usuario, por eso requiere permiso dedicado (access.sessions.close) en vez
 /// de operar solo sobre el contexto ambiente del actor. (El equivalente self-service de Fase 8,
 /// CloseUserSessionCommand, se eliminó en la Fase 12 por no tener consumidores reales — ver
-/// docs/IDENTITY.md#usersession-contexto-operativo-del-usuario.)
+/// docs/security/identity.md#usersession-contexto-operativo-del-usuario.)
 /// ICompanyScopedRequest: el actor solo puede alcanzar sesiones de su empresa activa — el
 /// filtro automático de ICompanyOperationalEntity en GetByIdAsync ya lo garantiza sin
 /// validación manual adicional.

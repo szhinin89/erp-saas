@@ -11,7 +11,7 @@ namespace ERP.Application.Modules.Sales.UseCases;
 
 // ── DTOs ────────────────────────────────────────────────────────────────
 
-/// <summary>SALES-COLLECTION-ACCOUNT-SSOT-CLEANUP-01 — de dónde sale la cuenta contable con la que este método de pago postea sus cobros de venta. Ver docs/accounting/SALES_COLLECTION_ACCOUNT_ROUTING.md.</summary>
+/// <summary>SALES-COLLECTION-ACCOUNT-SSOT-CLEANUP-01 — de dónde sale la cuenta contable con la que este método de pago postea sus cobros de venta. Ver docs/accounting/sales-collection-account-routing.md.</summary>
 public enum PaymentMethodAccountSource
 {
     /// <summary>Efectivo — <c>CashRegister.AccountingAccountId</c> de la caja de la venta.</summary>

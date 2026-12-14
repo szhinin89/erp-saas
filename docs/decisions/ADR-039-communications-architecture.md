@@ -24,7 +24,7 @@ No añade canales ni UI futura por esta decisión.
 
 ## SSOT y dependencias
 
-Contrato de Communications: [COMMUNICATIONS-ARCHITECTURE](../communications/COMMUNICATIONS-ARCHITECTURE.md).
+Contrato de Communications: [COMMUNICATIONS-ARCHITECTURE](../integration/communications.md).
 Orquestación: [Backend](../architecture/backend.md#background-processing).
-Auditoría: [audit-infrastructure](../architecture/audit-infrastructure.md).
-Seguridad: [security](../architecture/security.md). Gates: [STATUS](../../STATUS.md).
+Auditoría: [audit-infrastructure](../security/audit-infrastructure.md).
+Seguridad: [security](../security/security.md). Gates: [STATUS](../../STATUS.md).

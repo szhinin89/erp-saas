@@ -1,6 +1,6 @@
 # ERP SaaS ZH Technologies — Reglas globales del proyecto
 
-Onboarding rápido y fuente principal de reglas globales del proyecto. Cuerpo normativo completo: [`docs/architecture/`](docs/architecture/README.md).
+Onboarding rápido y fuente principal de reglas globales del proyecto. Cuerpo normativo completo: [`docs/architecture/`](docs/architecture/README.md) y las [SSOT funcionales](docs/functional/README.md).
 
 ---
 
@@ -13,14 +13,14 @@ del propietario para la tarea tienen prioridad.
 | Responsabilidad | Fuente oficial | Entradas y referencias |
 |---|---|---|
 | Reglas globales de agentes y esta jerarquía | `CLAUDE.md` | [AGENTS.md](AGENTS.md) (Codex), `backend/CLAUDE.md`, `frontend/CLAUDE.md`, `.cursor/rules/*.mdc`; no crean normativa paralela |
-| Arquitectura, restricciones y contratos técnicos/funcionales por dominio | [docs/architecture/](docs/architecture/README.md) y las SSOT de dominio allí referenciadas | [enforcement](docs/architecture/enforcement.md#jerarquía-de-documentación-y-precedencia) detalla los gates técnicos bajo esta jerarquía; los adaptadores de capa no los sustituyen |
+| Arquitectura, restricciones y contratos técnicos/funcionales por dominio | [docs/architecture/](docs/architecture/README.md) y [docs/functional/](docs/functional/README.md), con las SSOT de dominio allí referenciadas | [enforcement](docs/architecture/enforcement.md#jerarquía-de-documentación-y-precedencia) detalla los gates técnicos bajo esta jerarquía; los adaptadores de capa no los sustituyen |
 | Procedimiento de revisión y cierre de agentes | [Flujo por fase](docs/architecture/enforcement.md#flujo-obligatorio-del-agente-por-fase) | Común a todos los agentes |
-| Desarrollo y Git | [CONTRIBUTING.md](CONTRIBUTING.md) (contribución/Git), [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) (operación y stack) | Validación técnica en [enforcement](docs/architecture/enforcement.md); roles de ramas en [Arquitectura](docs/architecture/architecture.md#ci-y-ramas) |
+| Desarrollo y Git | [CONTRIBUTING.md](CONTRIBUTING.md) (contribución/Git), [docs/development/development.md](docs/development/development.md) (operación y stack) | Validación técnica en [enforcement](docs/architecture/enforcement.md); roles de ramas en [Arquitectura](docs/architecture/architecture.md#ci-y-ramas) |
 | Alcance funcional del producto | [FEATURES.md](FEATURES.md) | Catálogo de capacidades; enlaza las SSOT, no prescribe contratos técnicos |
-| Estado de entregas, gates, cierres y riesgos | [STATUS.md](STATUS.md) | [WORK_QUEUE](docs/agent/WORK_QUEUE.md): solo actuaciones abiertas (figurar no autoriza); [ROADMAP](docs/ROADMAP.md): planificación futura |
-| Navegación y descripción | [CONTEXT.md](CONTEXT.md), [README.md](README.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [ARCHITECTURE_GATES.md](ARCHITECTURE_GATES.md) | Índices/descripciones, sin normativa independiente |
+| Estado de entregas, gates, cierres y riesgos | [STATUS.md](STATUS.md) | [WORK_QUEUE](docs/agent/work-queue.md): solo actuaciones abiertas (figurar no autoriza); [ROADMAP](docs/roadmap.md): planificación futura |
+| Navegación y descripción | [CONTEXT.md](CONTEXT.md), [README.md](README.md), [docs/architecture/system-overview.md](docs/architecture/system-overview.md), [architecture-gates.md](architecture-gates.md) | Índices/descripciones, sin normativa independiente |
 | Justificación de decisiones | [ADRs](docs/decisions/README.md) | Explican el porqué; no reemplazan la SSOT ni los gates |
-| Actas y evidencia fechada | [ERP_CORE_FREEZE.md](ERP_CORE_FREEZE.md), `RELEASES/`, `docs/archive/**` | Conservan aceptaciones y evidencia; el alcance congelado se consulta en ERP_CORE_FREEZE.md y el comportamiento en las SSOT |
+| Actas y evidencia fechada | [erp-core-freeze.md](erp-core-freeze.md), `RELEASES/`, `docs/archive/**` | Conservan aceptaciones y evidencia; el alcance congelado se consulta en erp-core-freeze.md y el comportamiento en las SSOT |
 
 Ante un conflicto, aplicar esta jerarquía y corregir la copia desactualizada.
 Los checks ejecutables son gates obligatorios, no redefinen las reglas globales
@@ -35,9 +35,9 @@ ni autorizan omitirlas. Una contradicción de negocio se resuelve según el
 
 1. Identificar la SSOT vigente del módulo ([regla global](docs/architecture/enforcement.md#ssot-por-módulo)) y verificar si el archivo **ya existe** → editar, no regenerar.
 2. Seguir el [flujo jerárquico de implementación](docs/architecture/architecture.md#flujo-jerárquico-implementar-una-feature).
-3. **No inventar reglas** fuera de `docs/architecture/*` sin confirmación del usuario.
+3. **No inventar reglas** fuera de `docs/architecture/*` y `docs/functional/*` sin confirmación del usuario.
 4. Aplicar el [flujo obligatorio del agente por fase](docs/architecture/enforcement.md#flujo-obligatorio-del-agente-por-fase), incluidas sus restricciones CLOSED, clasificación, PostgreSQL real, decisiones del propietario y responsabilidades de staging/commit. No hacer push sin autorización expresa.
-5. Leer `STATUS.md`, `FEATURES.md`, `docs/agent/WORK_QUEUE.md` y los ADRs vigentes relevantes (mínimos: [ADR-040](docs/decisions/ADR-040-item-company-scope-inventory-nature.md), [ADR-041](docs/decisions/ADR-041-negative-sale-inventory-cost-obligations.md)) antes de modificar código. Codex entra por `AGENTS.md`; Claude aplica estas mismas lecturas.
+5. Leer `STATUS.md`, `FEATURES.md`, `docs/agent/work-queue.md` y los ADRs vigentes relevantes (mínimos: [ADR-040](docs/decisions/ADR-040-item-company-scope-inventory-nature.md), [ADR-041](docs/decisions/ADR-041-negative-sale-inventory-cost-obligations.md)) antes de modificar código. Codex entra por `AGENTS.md`; Claude aplica estas mismas lecturas.
 6. Mantener respuestas compactas.
 
 ## Al terminar una tarea
@@ -55,10 +55,10 @@ Las reglas técnicas se mantienen únicamente en sus fuentes oficiales:
 | Antes de trabajar en… | Leer y aplicar |
 |---|---|
 | Capas, scopes, unicidad, catálogos o frontera ERP ↔ Platform | [Arquitectura](docs/architecture/architecture.md), [backend](docs/architecture/backend.md) |
-| Auth, permisos, flujo documental o aislamiento tenant/company/branch | [Seguridad](docs/architecture/security.md) |
+| Auth, permisos, flujo documental o aislamiento tenant/company/branch | [Seguridad](docs/security/security.md) |
 | Infraestructura CLOSED/FROZEN, SRI, tracking, secuencias o auditoría | [Infraestructura congelada](docs/architecture/frozen-infrastructure.md) |
-| UI, componentes, CSS o reutilización | [Frontend](docs/architecture/frontend.md) |
-| Formularios o mensajes | [Validación](docs/architecture/form-validation.md), [mensajes](docs/architecture/visual-messages.md) |
+| UI, componentes, CSS o reutilización | [Frontend](docs/frontend/frontend.md) |
+| Formularios o mensajes | [Validación](docs/frontend/form-validation.md), [mensajes](docs/frontend/visual-messages.md) |
 | Valores numéricos de negocio o fechas/horas | [Precisión y contrato temporal](docs/architecture/data-standards.md); lectura previa obligatoria |
 | Pruebas, build, CI o documentación | [Enforcement](docs/architecture/enforcement.md) |
 
@@ -81,8 +81,8 @@ Editar la fuente oficial y actualizar sus referencias; no copiar su normativa aq
 | Módulos del producto | [`FEATURES.md`](FEATURES.md) |
 | Índice normativo completo | [`docs/architecture/README.md`](docs/architecture/README.md) |
 | Precedencia y jerarquía de reglas | [`docs/architecture/enforcement.md`](docs/architecture/enforcement.md) |
-| Arquitectura vigente (diagramas, estado) | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
-| Acta de congelamiento ERP↔Platform | [`ERP_CORE_FREEZE.md`](ERP_CORE_FREEZE.md) |
+| Arquitectura vigente (diagramas, estado) | [`docs/architecture/system-overview.md`](docs/architecture/system-overview.md) |
+| Acta de congelamiento ERP↔Platform | [`erp-core-freeze.md`](erp-core-freeze.md) |
 | Decisiones arquitectónicas (ADRs) | [`docs/decisions/`](docs/decisions/README.md) |
-| Arranque local, Docker, tests | [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) |
+| Arranque local, Docker, tests | [`docs/development/development.md`](docs/development/development.md) |
 | Índice maestro humano | [`CONTEXT.md`](CONTEXT.md) |

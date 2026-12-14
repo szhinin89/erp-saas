@@ -10,6 +10,26 @@
 > módulo están cerrados. No se aceptan cambios estructurales sin una nueva ADR aprobada.
 > Ver sección "Restricciones definitivas" al final de este documento.
 
+## Vigencia y autoridad funcional
+
+Siguen vigentes la **Decisión** (identidad fiscal única por tenant, sin `CompanyId`, roles del mismo
+tercero y condiciones comerciales por empresa sin duplicar la identidad) y las **Restricciones
+definitivas**. El comportamiento y el modelo vigentes se documentan exclusivamente en
+[Clientes y proveedores](../functional/business-partners.md).
+
+Las secciones marcadas como *antecedente* conservan la trazabilidad del modelo al cierre del
+2026-06-02 y no son contrato vigente. Diferencias con la implementación actual:
+
+| Antecedente | Implementación vigente |
+|---|---|
+| `ISubscriberScopedEntity`, columna `subscriber_id` | `ITenantScopedEntity`, columna `tenant_id` (mismo alcance de tenant) |
+| `CustomerProfile` / `SupplierProfile` | `BusinessPartnerRole` por tipo de rol, con su configuración |
+| `CompanyBusinessPartnerSettings` | `CompanyBpSalesSettings` y `CompanyBpPurchaseSettings` por empresa |
+| Índice parcial `uq_mbp_subscriber_identification` (`WHERE is_active`) | Índice único incondicional `uq_mbp_identification` sobre tenant, tipo y número |
+| `email`, `phone`, `legal_representative_name` y país ISO-3 en la identidad | Correo y teléfono en contactos y ubicaciones; país ISO 3166-1 alpha-2 |
+| Entidades `Customer`/`Supplier` heredadas coexistiendo | Retiradas; la identidad única es `BusinessPartner` |
+| BP-002 pendiente | Validación por tipo implementada en `TaxIdentification` |
+
 ---
 
 ## Contexto
@@ -61,7 +81,7 @@ debería duplicarse en cada Company — exactamente el problema que BusinessPart
 4. Los query filters de EF trabajan correctamente con `ISubscriberScopedEntity`
 5. Las transacciones (SalesInvoice, PurchaseOrder) siguen siendo `ICompanyOperationalEntity`
 
-## Consecuencias negativas / deuda conocida
+## Consecuencias negativas / deuda conocida (antecedente)
 
 1. Los campos fiscales de `Customer` y `Supplier` (legacy) quedan duplicados respecto a BP
    → Resolver en fases BP-6 y BP-7 (migración de datos)
@@ -84,7 +104,7 @@ Posible como optimización futura, pero requiere migración masiva. No prioritar
 
 ---
 
-## Scope definitivo
+## Scope definitivo (antecedente)
 
 | Entidad | Interface | Justificación |
 |---------|-----------|---------------|
@@ -98,7 +118,7 @@ Posible como optimización futura, pero requiere migración masiva. No prioritar
 
 ---
 
-## Constraint de unicidad — IMPLEMENTADO
+## Constraint de unicidad — IMPLEMENTADO (antecedente)
 
 ```sql
 -- Migración: AddBPUniqueIdentificationIndex (2026-06-02)
@@ -109,7 +129,7 @@ CREATE UNIQUE INDEX uq_mbp_subscriber_identification
 
 ---
 
-## Roadmap de implementación — COMPLETADO
+## Roadmap de implementación — COMPLETADO (antecedente)
 
 | Fase | Descripción | Estado |
 |------|-------------|--------|
@@ -124,7 +144,7 @@ CREATE UNIQUE INDEX uq_mbp_subscriber_identification
 
 ---
 
-## Estado final del modelo de datos
+## Estado final del modelo de datos (antecedente)
 
 ### master_business_partners
 | Columna | Tipo | Notas |
@@ -151,7 +171,7 @@ CREATE UNIQUE INDEX uq_mbp_subscriber_identification
 
 ---
 
-## Backlog documentado (NO bloqueante para FROZEN)
+## Backlog documentado (NO bloqueante para FROZEN) (antecedente)
 
 | ID | Descripción | Estado |
 |----|-------------|--------|

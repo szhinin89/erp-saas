@@ -46,7 +46,7 @@ namespace ERP.Infrastructure.Seeding.Steps;
 /// cualquier entorno (confirmado en RETENTIONS-EXPENSES-E2E-QA-01G, que hasta ahora sembraba esa
 /// regla como fixture local del test). Reclasifica el monto retenido de "CxP proveedor" (Debe) a
 /// "Retenciones IVA por pagar" (Haber), igual que el ejemplo conceptual de
-/// docs/decisions/RETENTIONS-MODULE-DESIGN-01.md § "Impacto contable". 01H sembraba 2 líneas
+/// docs/specifications/retentions-module-design.md § "Impacto contable". 01H sembraba 2 líneas
 /// (ambas <see cref="PostingAmountKind.Retention"/>, monto combinado IVA+Renta) contra la cuenta
 /// genérica de IVA ("2.1.02.002"), dejando explícitamente como deuda conocida que una retención de
 /// Renta quedaría mal clasificada hasta que el traductor separara los montos por tipo.

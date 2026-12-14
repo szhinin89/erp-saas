@@ -10,7 +10,7 @@
 
 **Principio:** el código funcional vigente, respaldado por sus pruebas, determina el
 comportamiento real del ERP. Cada módulo tiene un único documento SSOT
-(`docs/architecture/<modulo>.md` o el archivo canónico definido para su dominio) que
+(`docs/functional/<modulo>.md`, `docs/architecture/<modulo>.md` o el archivo canónico definido para su dominio) que
 describe exclusivamente ese comportamiento. Para saber cómo funciona hoy un módulo debe
 bastar leer su SSOT.
 
@@ -128,7 +128,7 @@ Este flujo es la instrucción vigente para el agente. Las categorías histórica
 
 Aplica a toda funcionalidad `CLOSED` o `ACEPTADA` por el propietario, según [STATUS](../../STATUS.md):
 
-- No vuelve automáticamente a la [cola de trabajo](../agent/WORK_QUEUE.md).
+- No vuelve automáticamente a la [cola de trabajo](../agent/work-queue.md).
 - Los cierres y aprobaciones posteriores prevalecen sobre los registros históricos.
 - La falta de evidencia histórica no justifica por sí sola reabrirla.
 - No se vuelven a pedir decisiones ya aprobadas por el propietario.
@@ -146,7 +146,7 @@ Aplica a toda funcionalidad `CLOSED` o `ACEPTADA` por el propietario, según [ST
 Interpretación común de las etiquetas existentes; no crea estados nuevos ni reclasifica entregas. Cada etiqueta
 vale solo para el alcance literal que la acompaña (por ejemplo, «implementación CLOSED» o «CLOSED solo el gate»).
 La autoridad del estado de entrega es [STATUS](../../STATUS.md): sus títulos y notas conservan lo vigente a su fecha,
-una marca o aprobación posterior prevalece y el trabajo restante es el de la [cola](../agent/WORK_QUEUE.md).
+una marca o aprobación posterior prevalece y el trabajo restante es el de la [cola](../agent/work-queue.md).
 
 | Etiqueta | Significa | No significa |
 |---|---|---|
@@ -159,7 +159,7 @@ una marca o aprobación posterior prevalece y el trabajo restante es el de la [c
 | `SUPERADO` | Sustituido por una decisión o entrega posterior; no es trabajo abierto | Aceptación de lo sustituido |
 | ADR `ACCEPTED` | Diseño aprobado | Implementado ni autorizado; sus notas de implementación valen a su fecha |
 | Autorización de implementación | Instrucción expresa del propietario para un alcance concreto | No se infiere de la cola, ROADMAP, un ADR, `DEBT`, `FALTA` ni `PENDING` |
-| Preparación para producción | Decisión propia (`GO`/`NO-GO`) registrada en STATUS, con sus [requisitos previos](../agent/WORK_QUEUE.md#c-requisitos-previos-a-producción-producción-no-go) | No se deduce de `CLOSED`, `ACEPTADO`, CI ni del avance funcional |
+| Preparación para producción | Decisión propia (`GO`/`NO-GO`) registrada en STATUS, con sus [requisitos previos](../agent/work-queue.md#c-requisitos-previos-a-producción-producción-no-go) | No se deduce de `CLOSED`, `ACEPTADO`, CI ni del avance funcional |
 
 ---
 
@@ -183,7 +183,7 @@ Toda validación que afecte datos guardados se refleja en **4 capas**. Prohibido
 | Domain | `DomainException` vía middleware |
 | API | `ApiResponse<T>` (envelope `code/severity/message{user,dev}/data/meta`, `code` es la fuente única de verdad vía `MessageCatalog`; `meta.correlationId` viene siempre de `RequestCorrelationMiddleware`); `Result<T>` fallido → **400** — contrato **LOCKED**, ver BACKEND-RULES.md §"API Response Contract V1 — LOCKED" |
 
-Detalle backend/frontend: [BACKEND-RULES.md](./backend.md), [FRONTEND-RULES.md](./frontend.md).
+Detalle backend/frontend: [BACKEND-RULES.md](./backend.md), [FRONTEND-RULES.md](../frontend/frontend.md).
 
 ---
 
@@ -191,7 +191,7 @@ Detalle backend/frontend: [BACKEND-RULES.md](./backend.md), [FRONTEND-RULES.md](
 
 Reglas B-xx / F-xx con severidad **BLOQUEANTE**: [PR-RULES-CATALOG.md](./pr-rules-catalog.md)
 
-Entrada raíz PR: `docs/ARCHITECTURE-RULES.md` (adaptador).
+Entrada raíz PR: `docs/architecture-rules.md` (adaptador).
 
 ---
 
@@ -199,7 +199,7 @@ Entrada raíz PR: `docs/ARCHITECTURE-RULES.md` (adaptador).
 
 Fuente única de roles (`SecurityRoles` backend / `isAdminRole()` frontend) y modelo de
 gating de páginas (server-driven menu + `isAdminRole`, deny-by-default): ver
-[SECURITY.md — Security & Access Contract V1 — LOCKED](./security.md#security--access-contract-v1--locked)
+[SECURITY.md — Security & Access Contract V1 — LOCKED](../security/security.md#security--access-contract-v1--locked)
 y regla [SEC-01b / PR-18](./pr-rules-catalog.md#sec-01b--roles-fuente-única-securityroles--isadminrole).
 
 ---
@@ -208,8 +208,8 @@ y regla [SEC-01b / PR-18](./pr-rules-catalog.md#sec-01b--roles-fuente-única-sec
 
 `STATUS.md` es la única fuente de estado de entrega, gates y cierres. Actualizarla
 cuando cambie ese estado, sin copiar reglas funcionales ni cronologías de implementación.
-`FEATURES.md` describe capacidades actuales y enlaza la SSOT; `docs/agent/WORK_QUEUE.md`
-contiene únicamente actuaciones abiertas (figurar en ella no autoriza implementarlas); `docs/ROADMAP.md` conserva
+`FEATURES.md` describe capacidades actuales y enlaza la SSOT; `docs/agent/work-queue.md`
+contiene únicamente actuaciones abiertas (figurar en ella no autoriza implementarlas); `docs/roadmap.md` conserva
 planificación futura.
 Actualizar README o runbooks solo si cambian sus entradas o instrucciones de operación.
 No se exige un mapa visual inexistente ni otro espejo manual de avance.
@@ -231,7 +231,7 @@ Aplicar únicamente los checks correspondientes al cambio:
 | Solo documentación | `node tools/architecture/run-all.mjs --only documentation`, referencias modificadas y `git diff --check`; sin pruebas funcionales |
 
 Pruebas focales y gate del propietario: [flujo por fase](#flujo-obligatorio-del-agente-por-fase).
-Comandos de operación y distribución CI/E2E: [DEVELOPMENT](../DEVELOPMENT.md#tests).
+Comandos de operación y distribución CI/E2E: [DEVELOPMENT](../development/development.md#tests).
 
 ---
 
@@ -260,9 +260,9 @@ las carpetas informativas de `docs/` y `RELEASES/` inventariadas con `git ls-fil
 archivos Markdown explícitos de la raíz y de `docs/`, y evidencia capturada
 (`.txt`, `.log`, `.png`) de `docs/evidence/`. No admite `docs/**` ni todo `*.md`
 indiscriminadamente: siguen exigiendo completo las instrucciones de agentes (`CLAUDE.md`,
-`AGENTS.md`, adaptadores, `.cursor/`, `.github/`, `docs/ARCHITECTURE-RULES.md`,
+`AGENTS.md`, adaptadores, `.cursor/`, `.github/`, `docs/architecture-rules.md`,
 `docs/prompts/`), los datos que consume una herramienta (p. ej.
-`docs/future-platform/API_USAGE_GRAPH.json`, HTML/JSON del Dashboard), los README dentro
+`docs/future-platform/api-usage-graph.json`, HTML/JSON del Dashboard), los README dentro
 de árboles de código y toda carpeta o extensión no listada. Código frontend/backend
 ordinario selecciona su dominio; CI, guardrails, configuración, seguridad sensible y
 rutas desconocidas exigen completo. La seguridad sensible se detecta por términos en la

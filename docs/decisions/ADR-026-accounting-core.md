@@ -3,4 +3,4 @@
 Razón arquitectónica: incorporar Accounting como módulo Company-scoped sobre el
 monolito modular existente, evitando un servicio contable por tipo de documento.
 
-Especificación funcional completa: [Accounting](../architecture/accounting.md).
+Especificación funcional completa: [Accounting](../functional/accounting.md).

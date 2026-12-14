@@ -9,8 +9,8 @@ Versiones de **gobernanza visual** documentadas en [`RELEASES/`](../RELEASES/).
 
 ### Added
 
-- Documentación baseline: `docs/FRONTEND_ARCHITECTURE_BASELINE.md`, `FRONTEND_MAINTAINABILITY.md`, `FRONTEND_QA_CHECKLIST.md`.
-- Release formal (histórico): `docs/archive/RELEASE-FRONTEND-GOVERNANCE-v1.0.md`.
+- Documentación baseline: `docs/frontend/architecture-baseline.md`, `FRONTEND_MAINTAINABILITY.md`, `FRONTEND_QA_CHECKLIST.md`.
+- Release formal (histórico): `docs/archive/frontend/release-frontend-governance-v1.0.md`.
 - CSS platform: `menu-preview-sim.css` (`smp-*`), extensiones `smb-*` en `menu-plan-composer.css`.
 - Utilidades globales: `pg-mt-4`, `pg-td-center` en `legacy-pages.css`.
 
@@ -18,7 +18,7 @@ Versiones de **gobernanza visual** documentadas en [`RELEASES/`](../RELEASES/).
 
 - Migración visual completa tenant (shells, templates, prefijos por dominio, `pg-*`).
 - SuperAdmin Menu Builder: eliminación de inline estructural (~94 → 0 en CRM).
-- `docs/frontend-layout-conventions.md` alineado al estado real.
+- `docs/frontend/layout-conventions.md` alineado al estado real.
 - `PAGE-AUDIT.md` actualizado (inventario, gobernanza, platform).
 - ESLint: prohibición `style={{}}` en `src/modules/**/pages/**` (error).
 

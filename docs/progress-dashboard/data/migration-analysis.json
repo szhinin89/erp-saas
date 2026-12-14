@@ -1,0 +1,23 @@
+﻿{
+    "Generated":  "2026-12-14 16:19:26",
+    "Summary":  {
+                    "TotalFiles":  3
+                },
+    "Migrations":  [
+                       {
+                           "Name":  "20261101012214_InitialProductionBaseline",
+                           "SizeKB":  799.83,
+                           "Modified":  "2026-12-13 17:53:59"
+                       },
+                       {
+                           "Name":  "20261101012214_InitialProductionBaseline.Designer",
+                           "SizeKB":  1058.07,
+                           "Modified":  "2026-12-13 17:53:59"
+                       },
+                       {
+                           "Name":  "ErpDbContextModelSnapshot",
+                           "SizeKB":  1057.95,
+                           "Modified":  "2026-12-13 17:53:59"
+                       }
+                   ]
+}

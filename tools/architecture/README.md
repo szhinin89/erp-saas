@@ -60,7 +60,12 @@ Ejemplo anotación GitHub:
 ## Protección documental
 
 El check `documentation` del runner existente valida las entradas principales,
-`docs/architecture/*.md` y `.cursor/rules/*.mdc`: destinos Markdown locales
+el índice general, los índices de Design System, navegación y observabilidad,
+las fuentes permanentes de esas familias, operación, SRI, contabilidad y manual de usuario,
+`docs/architecture/*.md`, `docs/functional/*.md`, `docs/frontend/*.md`,
+`docs/security/*.md`, `docs/database/*.md`, `docs/integration/*.md`,
+`docs/integration/event-catalog/*.md`, `docs/specifications/*.md`,
+`docs/platform/*.md`, `docs/development/*.md`, `docs/testing/*.md` y `.cursor/rules/*.mdc`: destinos Markdown locales
 (incluidas referencias), mayúsculas exactas y anclas en Markdown. No accede a red;
 ignora ejemplos en bloques/inline code y comentarios. No recorre archivos históricos
 como fuentes, aunque comprueba los destinos que estos documentos enlazan.

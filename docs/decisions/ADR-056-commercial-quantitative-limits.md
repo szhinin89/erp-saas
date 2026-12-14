@@ -4,8 +4,8 @@
 **Estado:** Aceptado (reglas aprobadas por el propietario en la orden ZH-PLATFORM-F4-A y decisión sobre el
 First Run, opción 2, 2026-12-12). Implementación sin commit; pendiente de auditoría y CI.
 **Relacionados:** [ADR-055](ADR-055-commercial-entitlements-local-enforcement.md) (F3, se conserva íntegro),
-[contrato F0](../future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md) (F0-D06),
-[D08 y D12](../future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md).
+[contrato F0](../platform/erp-platform-integration-architecture.md) (F0-D06),
+[D08 y D12](../platform/platform-v1-approved-decisions.md).
 
 ## Contexto
 
@@ -65,6 +65,6 @@ cuenta, el control concurrente y el tratamiento de los cambios de límites.
 
 ## Referencias
 
-- [Seguridad § Límites comerciales](../architecture/security.md#límites-comerciales-por-tenant-zh-platform-f4-a)
-- [Contratos § Consumo comercial](../architecture/contracts.md#consumo-comercial--apiintegrationv1tenantstenantidusage-zh-platform-f4-a)
+- [Seguridad § Límites comerciales](../security/security.md#límites-comerciales-por-tenant-zh-platform-f4-a)
+- [Contratos § Consumo comercial](../integration/contracts.md#consumo-comercial--apiintegrationv1tenantstenantidusage-zh-platform-f4-a)
 - [Despliegue § Instalación inicial y paso a ManagedSaaS](../deployment/README.md#instalación-inicial-y-paso-a-managedsaas-zh-platform-f4-a)

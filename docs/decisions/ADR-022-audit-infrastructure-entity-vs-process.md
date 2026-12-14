@@ -11,7 +11,7 @@
 > `ConfigureAuditBase<T>()` y el flujo de dispatch (`AggregateRoot.RaiseDomainEvent`
 > → `ErpDbContext.SaveChangesAsync` → Outbox → MediatR `IPublisher` →
 > `*AuditHandler` → `IAuditService` → `IAuditWriter<T>`) quedan cerrados. Reglas
-> ejecutables completas en [docs/architecture/audit-infrastructure.md](../../docs/architecture/audit-infrastructure.md).
+> ejecutables completas en [docs/security/audit-infrastructure.md](../security/audit-infrastructure.md).
 
 ---
 
@@ -45,7 +45,7 @@ decisiones documentadas en esta ADR.
 Los contratos y el flujo de dispatch listados arriba quedan cerrados. Todo dominio
 nuevo agrega **únicamente**: su entidad de auditoría (heredando `AuditRecordBase`),
 sus domain events, y su `*AuditHandler` — sin tocar la infraestructura común. Ver
-detalle operativo completo en `docs/architecture/audit-infrastructure.md`.
+detalle operativo completo en `docs/security/audit-infrastructure.md`.
 
 ### 2. Process Audit queda diseñado, no implementado
 
@@ -148,7 +148,7 @@ capturados sean confiables para decisiones de negocio hasta que se corrijan).
 - Cero duplicación de lógica de persistencia/lectura entre dominios — un único
   `EfAuditWriter<T>`/`EfAuditReader<T>` genérico sirve a todos.
 - Ningún dominio futuro necesita diseñar su propia estrategia de auditoría desde
-  cero — solo sigue el checklist de la sección 2 de `docs/architecture/audit-infrastructure.md`.
+  cero — solo sigue el checklist de la sección 2 de `docs/security/audit-infrastructure.md`.
 - Process Audit tiene un camino de implementación claro y sin fricción
   arquitectónica, validado conceptualmente antes de que exista la primera
   necesidad real (evita el rediseño reactivo).
@@ -180,7 +180,7 @@ capturados sean confiables para decisiones de negocio hasta que se corrijan).
 
 - La primera implementación real de Process Audit debe seguir exactamente el
   patrón de la sección "Decisión, punto 2" de esta ADR y actualizar
-  `docs/architecture/audit-infrastructure.md` con el primer ejemplo concreto — sin abrir
+  `docs/security/audit-infrastructure.md` con el primer ejemplo concreto — sin abrir
   una nueva ADR, salvo que se descubra que el modelo "proceso como pseudo-entidad"
   no alcanza (en cuyo caso sí se requiere una ADR nueva, dado que sería un cambio
   de diseño, no una extensión).
@@ -203,7 +203,7 @@ Refinamiento posterior al cierre inicial de esta ADR, sin reabrir ningún contra
    emite `GivenName`.
 2. **`AuditActor` confirmado como único modelo oficial del actor** — ver regla
    Open/Closed nueva más abajo y detalle operativo en
-   `docs/architecture/audit-infrastructure.md` secciones 8-9.
+   `docs/security/audit-infrastructure.md` secciones 8-9.
 3. **Cero cambios de forma incompatibles**: `AuditActor` sigue siendo el mismo
    `record struct` (ampliado de forma aditiva en el cierre anterior con
    `FullName`/`Email`/`RoleName`); `IAuditWriter<T>`, `IAuditReader<T>`,

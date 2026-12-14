@@ -2,7 +2,7 @@
 
 Infraestructura de inicialización automática. Dos niveles, cada uno con **un único
 orquestador** y **un step por dominio/módulo**. Política general de datos globales
-vs. de empresa: [`docs/DATABASE.md`](../../../../docs/DATABASE.md).
+vs. de empresa: [`docs/database/database.md`](../../../../docs/database/database.md).
 
 ## Los dos niveles
 

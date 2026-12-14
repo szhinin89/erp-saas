@@ -6,26 +6,9 @@ Reglas estructurales del monorepo. Detalle PR bloqueante: [PR-RULES-CATALOG.md](
 
 ## Antes de actuar
 
-1. Lee [README.md](./README.md) y [`CONTEXT.md`](../../CONTEXT.md) (índice).
-2. Identifica si el archivo a crear/modificar **ya existe** → no regenerar; cambiar solo lo necesario.
-3. Define un plan breve antes de escribir código.
-4. Contexto descriptivo: `docs/ARCHITECTURE.md` (diagramas), `STATUS.md` (estado), `docs/DEVELOPMENT.md` (arranque).
-
-### Rol del agente
-
-En este proyecto el agente actúa como arquitecto de software/dominio, revisor
-técnico, auditor de calidad y protector de la arquitectura — no solo como
-generador de código. Cada decisión prioriza arquitectura, consistencia,
-reutilización, escalabilidad y mantenibilidad sobre la velocidad de
-implementación. Sustancia de estas reglas ya vive, sin duplicar aquí, en:
-Clean Architecture/capas → este archivo, sección "Ámbito real del monorepo";
-CQRS/MediatR/FluentValidation → [BACKEND-RULES.md](./backend.md);
-multi-tenancy (Tenant→Company) → [SECURITY.md](./security.md); 1 concepto = 1 implementación / anti-duplicación →
-[Canonical Model Map, más abajo en este documento](#canonical-model-map); infraestructura
-CLOSED/FROZEN → `CLAUDE.md` (raíz); Design System / reutilización de UI →
-[FRONTEND-RULES.md](./frontend.md#reutilización-obligatoria--auditoría-previa-a-crear-ui);
-naming → [NAMING.md](./naming.md); gobernanza automática/checkers →
-[ENFORCEMENT.md](./enforcement.md).
+Reglas globales, rol y lecturas del agente: [CLAUDE.md](../../CLAUDE.md).
+Procedimiento general: [flujo obligatorio por fase](enforcement.md#flujo-obligatorio-del-agente-por-fase).
+Este documento mantiene la autoridad estructural sin otro procedimiento de agente.
 
 ### Checklist obligatorio antes de implementar
 
@@ -58,7 +41,7 @@ Estructura **real** (prevalece sobre diagramas desactualizados):
 | Frontend | `frontend/` — Vite + React |
 | i18n | `frontend/src/i18n/locales/` (`es`, `en`) |
 | Reglas de implementación | `docs/architecture/*` (canónico) |
-| Docs humanas | `CONTEXT.md`, `docs/ARCHITECTURE.md`, `STATUS.md`, `docs/DEVELOPMENT.md`, `docs/DATABASE.md` |
+| Docs humanas | `CONTEXT.md`, `docs/architecture/system-overview.md`, `STATUS.md`, `docs/development/development.md`, `docs/database/database.md` |
 
 ---
 
@@ -78,8 +61,8 @@ Estructura **real** (prevalece sobre diagramas desactualizados):
 ### Frontera ERP ↔ Platform (BLOQUEANTE — ver [ADR-ERP-002](../decisions/ADR-ERP-002-platform-separation.md))
 
 - **ERP NEVER DEPENDS ON PLATFORM**: ningún proyecto `ERP.*` referencia, importa ni compila contra código `Platform.*` / `ZH.Platform.*`. Prohibido en `ProjectReference`, `using`, DbContext, repositorios o entidades.
-- **PLATFORM MAY CONSUME ERP APIs ONLY**: una futura Platform solo puede integrarse contra `/api/integration/v1/*` (solo HTTPS, token técnico `IntegrationBearer` con política `IntegrationApi` más un scope por operación y ámbito tenant/empresa; [Seguridad § Identidad técnica de integración](security.md#identidad-técnica-de-integración-zh-platform-f2--implementado-pendiente-de-auditoría-y-ci), ZH-PLATFORM-F2). Prohibido el acceso directo a `ErpDbContext`, repositorios ERP, entidades de dominio ERP o query filters ERP. Cualquier necesidad nueva se resuelve extendiendo `/api/integration/v{n}/*`, no abriendo accesos internos.
-- **Integración ZH Platform V1 (aprobada, no implementada):** D01–D20, F0-D01–F0-D09 y ERP FIRST en el [registro](../future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md) y el [contrato F0](../future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md); conciliación en los addenda de [ADR-ERP-001](../decisions/ADR-ERP-001-core-independence.md) y [ADR-ERP-002](../decisions/ADR-ERP-002-platform-separation.md). Hasta implementar y cerrar cada fase autorizada, rige la frontera anterior y el ERP opera sin restricciones comerciales.
+- **PLATFORM MAY CONSUME ERP APIs ONLY**: una futura Platform solo puede integrarse contra `/api/integration/v1/*` (solo HTTPS, token técnico `IntegrationBearer` con política `IntegrationApi` más un scope por operación y ámbito tenant/empresa; [Seguridad § Identidad técnica de integración](../security/security.md#identidad-técnica-de-integración-zh-platform-f2--implementado-pendiente-de-auditoría-y-ci), ZH-PLATFORM-F2). Prohibido el acceso directo a `ErpDbContext`, repositorios ERP, entidades de dominio ERP o query filters ERP. Cualquier necesidad nueva se resuelve extendiendo `/api/integration/v{n}/*`, no abriendo accesos internos.
+- **Integración ZH Platform V1 (aprobada, no implementada):** D01–D20, F0-D01–F0-D09 y ERP FIRST en el [registro](../platform/platform-v1-approved-decisions.md) y el [contrato F0](../platform/erp-platform-integration-architecture.md); conciliación en los addenda de [ADR-ERP-001](../decisions/ADR-ERP-001-core-independence.md) y [ADR-ERP-002](../decisions/ADR-ERP-002-platform-separation.md). Hasta implementar y cerrar cada fase autorizada, rige la frontera anterior y el ERP opera sin restricciones comerciales.
 
 ---
 
@@ -182,8 +165,8 @@ Reglas:
 
 ### Catálogo funcional y capacidades (ZH-PLATFORM-F1)
 
-El catálogo funcional que consume ZH Platform ([contrato F0](../future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md),
-[D01–D20](../future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md)) es parte del Kernel: módulos,
+El catálogo funcional que consume ZH Platform ([contrato F0](../platform/erp-platform-integration-architecture.md),
+[D01–D20](../platform/platform-v1-approved-decisions.md)) es parte del Kernel: módulos,
 categorías (contenedores), pantallas (`[NavItem]` con `Permission`), permisos y **capacidades**. No
 existe otro inventario. Conteo vigente: 13 módulos, 97 entradas = 32 categorías + 65 pantallas
 (F1.1 contaba 96/64 por omitir `/suppliers/credits`), 45 capacidades.
@@ -247,7 +230,7 @@ Reglas:
   `IntegrationCatalogTests`; no es un motor de planes.
 - Las relaciones operación ↔ capacidad y permiso ↔ capacidad del contrato son descriptivas. ZH-PLATFORM-F3
   deriva de ellas, una sola vez, la política comercial canónica (`CommercialOperationPolicy`): solo en
-  ManagedSaaS y con las reglas de [Seguridad § Cumplimiento comercial](security.md#cumplimiento-comercial-por-tenant-zh-platform-f3).
+  ManagedSaaS y con las reglas de [Seguridad § Cumplimiento comercial](../security/security.md#cumplimiento-comercial-por-tenant-zh-platform-f3).
 - Metadata F3 en `[Capability]` (solo capacidades comerciales, `Controlador` o `Controlador.Accion`):
   `SessionHandlersCsv` (acciones sin `perm:` que pertenecen a la capacidad; varias capacidades pueden
   compartirla), `HistoryHandlersCsv`, `ContinuityHandlersCsv` y `CorrectionHandlersCsv` (excepciones con acceso
@@ -266,7 +249,7 @@ Reglas:
 - Integridad: `CapabilityCatalogValidator` (función pura, solo en pruebas) — convención de clave,
   módulo existente, unicidad, cobertura de pantallas, coherencia tipo/`RequiresExternalEntitlement`,
   dependencias existentes y acíclicas, permisos de operación existentes, evidencias obligatorias.
-- Exposición: `GET /api/integration/v1/catalog` ([contrato](contracts.md#catálogo-funcional--get-apiintegrationv1catalog-zh-platform-f1)),
+- Exposición: `GET /api/integration/v1/catalog` ([contrato](../integration/contracts.md#catálogo-funcional--get-apiintegrationv1catalog-zh-platform-f1)),
   con las operaciones reales leídas de los metadatos de enrutamiento (`ActionDescriptorIntegrationOperationSource`).
 - Tests: `ERP.Domain.Tests/Kernel/KernelCapabilityCatalogTests.cs`,
   `ERP.Application.Tests/Integration/IntegrationCatalogTests.cs`,
@@ -349,7 +332,7 @@ Esta política de compatibilidad legacy **no aplica** al Outbox ni al schema de 
 
 ## SUBSCRIBER SCOPE — Modelo canónico sellado
 
-> **Estado:** ARCHIVADO (2026-07-23). El Control Plane SaaS (billing, suscripción, plan comercial) fue eliminado del ERP Core en "FASE 1 — ERP Kernel Cleanup" (2026-06-05, ver [`STATUS.md`](../../STATUS.md)) y queda excluido **permanentemente** por [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md). El modelo canónico completo de ese scope (entidades `SubscriberBillingProfile`/`SubscriberBillingAccount`/`SubscriberSubscription`, comandos de billing, prohibiciones de duplicación) se conserva íntegro como registro histórico en [`docs/archive/SUBSCRIBER-SCOPE-SEALED.md`](../archive/SUBSCRIBER-SCOPE-SEALED.md) — no vigente, no usar como referencia de implementación en este repo.
+> El Control Plane SaaS (billing, suscripción, plan comercial) no forma parte del ERP Core y queda excluido por [`erp-core-freeze.md`](../../erp-core-freeze.md). Su modelo se conserva solo como registro histórico, no vigente, en [`docs/archive/platform/subscriber-scope-sealed.md`](../archive/platform/subscriber-scope-sealed.md).
 
 ### Regla activa heredada: identidad global sin duplicar
 
@@ -359,7 +342,7 @@ La única responsabilidad de este bloque que sigue vigente en el ERP Core (no fo
 |---|---|---|---|
 | Identidad global de usuario | `IdentityUser` | `identity_users` | No crear segunda tabla de usuarios |
 
-Scope: `tenant_id` (capa IAM, multi-tenant — ver [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md#capas-iam-vs-erp-runtime)). No confundir con el modelo SUBSCRIBER de Control Plane SaaS archivado arriba.
+Scope: `tenant_id` (capa IAM, multi-tenant — ver [`docs/architecture/system-overview.md`](system-overview.md#capas-iam-vs-erp-runtime)). No confundir con el modelo SUBSCRIBER de Control Plane SaaS archivado arriba.
 
 ---
 
@@ -380,6 +363,9 @@ Si la feature es solo frontend o solo API, aplicar las capas que correspondan (p
 
 ## Flujo jerárquico (implementar una feature)
 
+Procedimiento general: [flujo obligatorio por fase](enforcement.md#flujo-obligatorio-del-agente-por-fase),
+bajo [CLAUDE.md](../../CLAUDE.md). La tabla es un mapa de lectura técnica por capa.
+
 | Paso | Qué revisar | Documento |
 |------|-------------|-----------|
 | 0 | Contexto y archivos existentes | Este doc + `CONTEXT.md` |
@@ -387,12 +373,12 @@ Si la feature es solo frontend o solo API, aplicar las capas que correspondan (p
 | 2 | Capas, tenant, DTOs, soft delete | [BACKEND-RULES.md](./backend.md) |
 | 3 | Vertical por módulo | [Patrón Accounting](#patrón-de-referencia-módulo-accounting) |
 | 4 | Validación extremo a extremo | [ENFORCEMENT.md](./enforcement.md) |
-| 5 | Tokens y ZH Form | [FRONTEND-RULES.md](./frontend.md) |
-| 6 | Tabs Datos vs listado | [FRONTEND-RULES.md#formularios-de-entidad-zh-form-tabs](./frontend.md) |
-| 7 | Copy UX, PageShell | [FRONTEND-RULES.md#copy-ux](./frontend.md) |
-| 8 | Menú sin duplicar `to` | [FRONTEND-RULES.md#menú-estático](./frontend.md) |
-| 9 | IDs sensibles fuera de la URL | [security.md](./security.md) |
-| 10 | Claves i18n nuevas | [FRONTEND-RULES.md#i18n](./frontend.md) |
+| 5 | Tokens y ZH Form | [FRONTEND-RULES.md](../frontend/frontend.md) |
+| 6 | Tabs Datos vs listado | [FRONTEND-RULES.md#formularios-de-entidad-zh-form-tabs](../frontend/frontend.md) |
+| 7 | Copy UX, PageShell | [FRONTEND-RULES.md#copy-ux](../frontend/frontend.md) |
+| 8 | Menú sin duplicar `to` | [FRONTEND-RULES.md#menú-estático](../frontend/frontend.md) |
+| 9 | IDs sensibles fuera de la URL | [security.md](../security/security.md) |
+| 10 | Claves i18n nuevas | [FRONTEND-RULES.md#i18n](../frontend/frontend.md) |
 
 **Regla práctica:** en frontend, no bajar a Copy UX sin alinear ZH Form + orden de tabs. En backend, no exponer endpoints sin Validator + reglas dominio/EF.
 
@@ -433,7 +419,7 @@ propio, DTOs de eventos exportables (`ProductCreatedIntegrationEvent`,
 `/api/integration/v1/*`). Es la base para una futura Platform externa — no
 agregar lógica de negocio ni referencias cruzadas.
 
-Reglas detalladas: [EVENT-DRIVEN-RULES.md](./events.md)
+Reglas detalladas: [EVENT-DRIVEN-RULES.md](../integration/events.md)
 Arquitectura IA futura: [AI-FOUNDATION.md](./ai-foundation.md)
 
 ---
@@ -453,8 +439,6 @@ Tests antes de merge: ver [ENFORCEMENT.md](./enforcement.md#tests-pre-merge).
 
 # Canonical Model Map
 
-> Nota de auditoría (2026-06-08, resuelta 2026-07-23): la sección "SUBSCRIBER (Control Plane SaaS)" que existía aquí describía entidades (`SubscriberBillingProfile`, `SubscriberBillingAccount`, `SubscriberSubscription`, tablas `subscriber_billing_*`) que `STATUS.md` registra como **eliminadas** en "FASE 1 — ERP Kernel Cleanup" (2026-06-05) y excluidas permanentemente del ERP Core por [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md). Esa sección fue removida; el modelo se conserva como registro histórico en [`docs/archive/SUBSCRIBER-SCOPE-SEALED.md`](../archive/SUBSCRIBER-SCOPE-SEALED.md).
-
 El sistema tiene **3 scopes** con responsabilidades exclusivas. Ningún scope puede contener lógica o datos del otro.
 
 ## GLOBAL IMMUTABLE (schema `global`)
@@ -467,7 +451,7 @@ documentos de `docs/sri/` son auditorías fechadas y las decisiones de origen es
 
 - Un catálogo = una tabla y una entidad tipadas. Canal único de datos: `HasData` materializado por la baseline EF
   única de ERP ZH V1 (`20261101012214_InitialProductionBaseline`, GREENFIELD: incluye todas las correcciones SRI;
-  [migración vigente](../DATABASE.md#migraciones)), salvo la geografía INEC, que llega por el único
+  [migración vigente](../database/database.md#migraciones)), salvo la geografía INEC, que llega por el único
   script `Seeding/InstallData` (ver § Geografía INEC). Tras la
   primera instalación publicada, cada cambio es una migración incremental. Sin CRUD, UI de edición ni escrituras
   desde Application/API.
@@ -705,21 +689,21 @@ Admitir direcciones fuera de Ecuador requiere agregar país a `PhysicalAddress`:
 
 | Módulo | Entidades canónicas |
 |---|---|
-| **Ventas** | `SalesBill`, `SalesNote`, `Invoice`, `SalesWithholding` |
-| **Compras** | `PurchBill`, `PurchNote`, `PurchaseDocument`, `IssuedRetention` |
+| **Ventas** | `SalesInvoice`, `SalesReturn`, `SalesOrder` |
+| **Compras** | `PurchaseInvoice`, `PurchaseCreditNote`, `PurchaseReturn` |
+| **Retenciones** | `RetentionDocument` |
 | **Inventario** | `Warehouse`, `StockMovement`, `CurrentStock`, `StockAdjustment` |
 | **Contabilidad** | `Account`, `JournalEntry`, `AccountingPeriod` |
-| **Productos** | `Product` (con `UomCode`→`global.sri_uom`, `SaleVatCode`→`global.sri_vat_rate`) |
-| **MasterData** | `BusinessPartner`, `CompanyBusinessPartnerSettings` |
+| **Ítems** | `Item` (unidad base `DefaultUomCode`, configuración tributaria `ItemTaxConfig`; [items.md](../functional/items.md)) |
+| **MasterData** | `CompanyBpSalesSettings`, `CompanyBpPurchaseSettings`, `SupplierRetentionDefault`; la identidad `BusinessPartner` es de tenant ([business-partners.md](../functional/business-partners.md)) |
 | **Sucursales** | `Branch`, `Establishment`, `EmissionPoint` |
-| **Gastos** | `ExpenseInvoice`, `ExpenseDocument` |
-| **Comercial** | `Quote`, `SalesOrder` |
-| **Caja** | `BankAccount`, `PettyCash`, `BankStatement` |
-| **Fiscal** | `SriSettings`, `DocumentSequence`, `DigitalCertificate` |
+| **Gastos** | `ExpenseDocument` |
+| **Caja y bancos** | `CashRegister`, `CashSession`, `CompanyBankAccount` |
+| **Fiscal** | `SriSettings`, `DocumentSequence` |
 
 ## Catálogos y datos configurables (SSOT dinámico)
 
-> Origen: CLEAN-01 (auditoría de enums/hardcodes/catálogos estáticos, 2026-08-08). Aplica a todo dato fiscal (SRI), operativo, configurable, o dependiente de tenant/empresa.
+> Aplica a todo dato fiscal (SRI), operativo, configurable, o dependiente de tenant/empresa.
 
 - Todo dato fiscal, operativo, configurable, dependiente de tenant/empresa, o que pueda cambiar por normativa/proceso, debe vivir en BD/configuración y exponerse mediante servicio/API — nunca como enum o array estático en código.
 - El frontend debe consumir esos datos por hooks/facades/services (p. ej. `sriLookupFacade`, `useSriIdTypes`). No debe duplicar arrays estáticos de códigos si existe endpoint backend.
@@ -735,7 +719,7 @@ Admitir direcciones fuera de Ecuador requiere agregar país a `PhysicalAddress`:
 
 **Ejemplos — puede ser enum:** `Draft`/`Authorized`/`Cancelled`, `Pending`/`Processing`/`Failed`, `AuditSource`, `MediaType`, resultados internos de cómputo, flags técnicos no configurables.
 
-Configuración persistida por empresa y scope: [Backend § Configuración organizacional](./backend.md#configuración-organizacional).
+Configuración persistida por empresa y scope: [Configuración empresarial § Configuración organizacional](../functional/company-configuration.md#configuración-organizacional).
 
 Catálogos SRI ya persistidos: ver el inventario de [GLOBAL IMMUTABLE](#global-immutable-schema-global). Constantes frontend que repliquen códigos de estos catálogos (p. ej. para validación Zod síncrona) son válidas solo como espejo de validación — nunca como fuente para poblar selects/listas (eso siempre es API).
 
@@ -904,10 +888,10 @@ Si cualquier checkbox es "SÍ" (hay violación) → **BLOQUEAR PR**.
 
 | Área | Documento |
 |---|---|
-| Subscriber scope (histórico, archivado) | [docs/archive/SUBSCRIBER-SCOPE-SEALED.md](../archive/SUBSCRIBER-SCOPE-SEALED.md) |
+| Subscriber scope (histórico, archivado) | [docs/archive/platform/subscriber-scope-sealed.md](../archive/platform/subscriber-scope-sealed.md) |
 | Política legacy pre-prod | [§ Política de compatibilidad legacy](#política-de-compatibilidad-legacy) más arriba en este documento |
 | Reglas bloqueantes PR | [pr-rules-catalog.md](./pr-rules-catalog.md) (B-07 a B-11) |
 | Catálogos globales | Schema `global` — 28 tablas (inventario en GLOBAL IMMUTABLE) |
-| Ítems (alcance Company, naturaleza, catálogo) | [items.md](./items.md) |
-| Inventario (Kardex, valoración, ajustes, transferencias) | [inventory.md](./inventory.md) |
-| Compras (recepción, compra, devolución, NC, saldo a favor) | [purchases.md](./purchases.md) |
+| Ítems (alcance Company, naturaleza, catálogo) | [items.md](../functional/items.md) |
+| Inventario (Kardex, valoración, ajustes, transferencias) | [inventory.md](../functional/inventory.md) |
+| Compras (recepción, compra, devolución, NC, saldo a favor) | [purchases.md](../functional/purchases.md) |

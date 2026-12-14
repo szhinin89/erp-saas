@@ -18,7 +18,7 @@ namespace ERP.API.Controllers;
 /// ya probados) que hasta ahora no tenían ningún Controller/ruta — quedaban sin uso en producción.
 /// TenantId/CompanyId nunca viajan en el request: cada Admin command los resuelve del contexto
 /// autenticado (ver los handlers), nunca del body — mismo principio anti-IDOR documentado en
-/// docs/IDENTITY.md a raíz de la eliminación del antiguo UserSessionController self-service.
+/// docs/security/identity.md a raíz de la eliminación del antiguo UserSessionController self-service.
 /// Reutiliza access.company_user_memberships.view (mismo criterio que AccessProfilesController,
 /// que ya usa ProfilesView tanto para lectura como para mutación de profiles, y que
 /// CompanyUserPreferencesController, que reutiliza MembershipsView para su PUT). No se introduce

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Platform Control Plane CI hard-gates — single orchestrator (fail-fast).
- * Generates docs/ci/PLATFORM_GUARD_REPORT.md
+ * Generates docs/ci/platform-guard-report.md
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +13,7 @@ import { runValidateApiEndpoints } from './validate-api-endpoints.mjs';
 import { runValidateSubscriberApiSurface } from './validate-subscriber-api-surface.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const REPORT_PATH = path.join(REPO_ROOT, 'docs/ci/PLATFORM_GUARD_REPORT.md');
+const REPORT_PATH = path.join(REPO_ROOT, 'docs/ci/platform-guard-report.md');
 
 const CHECKS = [
   runForbiddenPatternScan,

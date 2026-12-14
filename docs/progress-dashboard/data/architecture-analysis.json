@@ -1,0 +1,26 @@
+﻿{
+    "Generated":  "2026-12-14 16:19:14",
+    "Layers":  {
+                   "Domain":  {
+                                  "Files":  767
+                              },
+                   "Application":  {
+                                       "Commands":  2465,
+                                       "Validators":  1049,
+                                       "Queries":  1415,
+                                       "Files":  1285
+                                   },
+                   "Infrastructure":  {
+                                          "DbContext":  457,
+                                          "Files":  559,
+                                          "Repository":  626
+                                      },
+                   "API":  {
+                               "Controllers":  562,
+                               "Files":  170
+                           }
+               },
+    "Violations":  [
+
+                   ]
+}
