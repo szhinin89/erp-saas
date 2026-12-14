@@ -3,7 +3,7 @@
 **Estado: diseño funcional APROBADO; implementado y CLOSED** (CA-F1–CA-F6, CI #1255 SUCCESS, 2026-11-27; cierre
 funcional V1 congelado por el propietario el 2026-12-09). [ADR-052](ADR-052-customer-advances-v1-architecture.md) fijó las
 decisiones técnicas TA-01 a TA-13 sobre este diseño; el comportamiento vigente está únicamente en la
-[SSOT de Anticipos](../architecture/customer-advances.md). Este documento conserva el fundamento funcional, la
+[SSOT de Anticipos](../functional/customer-advances.md). Este documento conserva el fundamento funcional, la
 verificación de código previa (§13–§14) y las alternativas; no es SSOT.
 
 Fecha: 2026-11-24 (revisión 4: aprobación funcional del propietario, §0.1; cierre técnico, §13–§14). Responde al vacío registrado como `O-14` / `C-08` en SPA ([contrato §20.4](SPA-V1.1-CONTRACT-SPEC-01.md#204-anticipos-de-clientes-proceso-independiente-y-transversal-dir-ssot-01), [REG §7](SPA-V1.1-APPROVED-DECISIONS-01.md#7-dir-ssot-01--anticipos-de-clientes-como-proceso-transversal)) con el alcance aprobado en §0.1. Este documento no modifica SPA ni actualiza `O-14` allí.
@@ -16,10 +16,10 @@ Estado de entrega: [STATUS](../../STATUS.md) · Cola: [WORK_QUEUE](../agent/WORK
 |---|---|
 | **EXISTENTE** | Verificado en código, pruebas o SSOT vigentes del repositorio. |
 | **APROBADO** | Decisión funcional expresa del propietario (2026-11-24, §0.1), solo dentro de su alcance literal. |
-| **PROPUESTO** | Mecanismo técnico recomendado por este diseño el 2026-11-24 y verificado contra el código en §13–§14. [ADR-052](ADR-052-customer-advances-v1-architecture.md) fijó la decisión (TA-01 a TA-13) y la [SSOT](../architecture/customer-advances.md) describe lo implementado; ante diferencia prevalecen ambos. |
+| **PROPUESTO** | Mecanismo técnico recomendado por este diseño el 2026-11-24 y verificado contra el código en §13–§14. [ADR-052](ADR-052-customer-advances-v1-architecture.md) fijó la decisión (TA-01 a TA-13) y la [SSOT](../functional/customer-advances.md) describe lo implementado; ante diferencia prevalecen ambos. |
 | **PENDIENTE** | Autorización específica que faltaba el 2026-11-24 (§11, `D-xx`); otorgada con ADR-052 y las fases CA-F1–CA-F6. |
 
-Fuentes revisadas: [ADR-035](ADR-035-supplier-payment-unapplied-advance.md) (solo precedente), [receivables.md](../architecture/receivables.md), [accounting.md](../architecture/accounting.md), [backend.md](../architecture/backend.md) (idempotencia, locks, orden canónico), `DIR-SSOT-01`, `O-14`, y el código de `Payment`, `SalesReceivable`, `SupplierCredit`, `SupplierCreditRefundTransaction`, controladores `FinancePayments`/`SupplierCredit` y bootstrap contable.
+Fuentes revisadas: [ADR-035](ADR-035-supplier-payment-unapplied-advance.md) (solo precedente), [receivables.md](../functional/receivables.md), [accounting.md](../functional/accounting.md), [backend.md](../architecture/backend.md) (idempotencia, locks, orden canónico), `DIR-SSOT-01`, `O-14`, y el código de `Payment`, `SalesReceivable`, `SupplierCredit`, `SupplierCreditRefundTransaction`, controladores `FinancePayments`/`SupplierCredit` y bootstrap contable.
 
 ---
 
@@ -63,7 +63,7 @@ Verificación técnica realizada (§13.3, §14.4): el patrón del reembolso de p
 - Permisos independientes para registrar, aplicar, revertir y devolver anticipos.
 - La devolución requiere permiso específico.
 - Se mantiene el aislamiento por tenant y empresa.
-- Los cambios de Kernel requerían autorización técnica separada; los permisos vigentes están en ADR-052 (TA-10) y la [SSOT](../architecture/customer-advances.md#permisos-por-operación).
+- Los cambios de Kernel requerían autorización técnica separada; los permisos vigentes están en ADR-052 (TA-10) y la [SSOT](../functional/customer-advances.md#permisos-por-operación).
 
 **D-08 — Concurrencia: APROBADA como principio (2026-11-24).**
 
@@ -123,12 +123,12 @@ Verificación técnica realizada (§13.3, §14.4): el patrón del reembolso de p
 |---|---|---|
 | Cobro idempotente `ClientRequestId` + huella SHA-256 + índice único `(tenant_id, client_request_id)` | [backend.md § Idempotencia](../architecture/backend.md#idempotencia-de-comandos-financieros-creadores-de-dinero-zh-financial-command-idempotency-01); `RegisterCollectionCommandHandler` | Mismo patrón y mismo `ClientRequestKey` para registrar, aplicar, devolver y revertir. Un comando creador de dinero sin él es defecto bloqueante de PR. |
 | Lock pesimista `FOR UPDATE` y orden canónico de locks | [backend.md § Saldos compartidos](../architecture/backend.md#saldos-compartidos-lock-pesimista-antes-de-decidir-zh-collections-receivable-concurrency-01) | Bloqueo del anticipo y de las CxC antes de decidir. |
-| Libro de saldo a favor con movimientos append-only, saldo derivado, reversas y devolución | `SupplierCredit` + `SupplierCreditMovement` + `SupplierCreditRefundTransaction` (ADR-035, [Accounting §10](../architecture/accounting.md#10-integración-y-matriz-de-atomicidad)) | **Patrón** a replicar para clientes. No es reutilizable como tabla: está atado a `SupplierId` y a CxP. |
+| Libro de saldo a favor con movimientos append-only, saldo derivado, reversas y devolución | `SupplierCredit` + `SupplierCreditMovement` + `SupplierCreditRefundTransaction` (ADR-035, [Accounting §10](../functional/accounting.md#10-integración-y-matriz-de-atomicidad)) | **Patrón** a replicar para clientes. No es reutilizable como tabla: está atado a `SupplierId` y a CxP. |
 | Destinos de dinero (cuenta bancaria XOR caja), validación de activa/de la empresa | `CompanyBankAccount`, `CashRegister`, `RegisterCollectionCommandHandler` | Mismos destinos y mismas validaciones. |
 | Reducción y restauración de saldo de CxC y cuotas | `SalesReceivable.RegisterCollection(amount, userId, installmentId)` / `ReverseCollection(...)` | La aplicación del anticipo llama estos mismos métodos; **no** se agrega otra forma de reducir la CxC. |
 | Validación cliente↔CxC, cuota↔CxC, monto ≤ saldo de cuota, 404 fuera de empresa | `RegisterCollectionCommandHandler` | Mismas reglas, extraídas por reutilización (no copiadas) en la implementación. |
-| Reparto en cuotas FIFO o cuota indicada | [receivables.md § Registrar un cobro](../architecture/receivables.md#registrar-un-cobro) | Idéntico. |
-| Obligación contable durable en la misma transacción, espejo exacto en reverso, gate de período | [Accounting §7, §19](../architecture/accounting.md#7-reversos-fecha-efectiva-e-inmutabilidad) (`AccountingPostingRecorder`, `PostingFactCatalog`) | Nuevos hechos `Finance/*` con el mismo pipeline; sin pipeline paralelo (§15 de Accounting). |
+| Reparto en cuotas FIFO o cuota indicada | [receivables.md § Registrar un cobro](../functional/receivables.md#registrar-un-cobro) | Idéntico. |
+| Obligación contable durable en la misma transacción, espejo exacto en reverso, gate de período | [Accounting §7, §19](../functional/accounting.md#7-reversos-fecha-efectiva-e-inmutabilidad) (`AccountingPostingRecorder`, `PostingFactCatalog`) | Nuevos hechos `Finance/*` con el mismo pipeline; sin pipeline paralelo (§15 de Accounting). |
 | Cuenta contable **`2.1.01.002 Anticipos de clientes`** (pasivo, acreedora, imputable) | `AccountingBootstrapStep` | Ya sembrada. **Ninguna regla ni traductor la usa hoy** (verificado: única aparición en el bootstrap). |
 | Permisos `finance.view`, `finance.create`, `finance.update`, `finance.collections.reverse` | `FinancePermissions` | Base de permisos; ver §7. |
 | Entity Audit append-only por agregado | [ADR-022](ADR-022-audit-infrastructure-entity-vs-process.md), `SupplierCreditAuditHandler` | Mismo patrón de auditoría. |
@@ -140,11 +140,11 @@ Verificación técnica realizada (§13.3, §14.4): el patrón del reembolso de p
 
 | # | Brecha | Evidencia |
 |---|---|---|
-| G-1 | **No hay cobro sin CxC.** `Payment.Apply` exige ≥ 1 línea y `EnsureBalanced` (Σ líneas = monto); el cobro de CxC valida cada línea contra una CxC. Un cobro sin factura es imposible hoy. | `Payment.cs` `Apply`; [receivables.md](../architecture/receivables.md) |
+| G-1 | **No hay cobro sin CxC.** `Payment.Apply` exige ≥ 1 línea y `EnsureBalanced` (Σ líneas = monto); el cobro de CxC valida cada línea contra una CxC. Un cobro sin factura es imposible hoy. | `Payment.cs` `Apply`; [receivables.md](../functional/receivables.md) |
 | G-2 | **No hay libro de saldo a favor de cliente.** `SupplierCredit` es solo de proveedor; la devolución de venta reembolsa únicamente `Cash` o `ReceivableCredit`. | `SalesReturnRefundMethod`; [contrato SPA N-03](SPA-V1.1-CONTRACT-SPEC-01.md) |
-| G-3 | **No hay hechos contables de anticipo de cliente.** La cuenta `2.1.01.002` existe pero sin `PostingRule`, traductor ni hecho. | Bootstrap; [Accounting §19](../architecture/accounting.md#19-integraciones-durables-accounting-continuity-04) |
-| G-4 | **No hay devolución de dinero de cobros.** Está declarada «pendiente de decisión funcional separada». | [receivables.md § Límites vigentes](../architecture/receivables.md#límites-vigentes) |
-| G-5 | **El cobro de CxC no toca `CashSession` ni `CashMovement`;** la devolución de crédito de proveedor sí. Un anticipo en efectivo recibido y luego devuelto quedaría asimétrico respecto al cajón (`D-05`). | [receivables.md § Reversa](../architecture/receivables.md#reversa-de-un-cobro); `RegisterSupplierCreditRefundUseCases` |
+| G-3 | **No hay hechos contables de anticipo de cliente.** La cuenta `2.1.01.002` existe pero sin `PostingRule`, traductor ni hecho. | Bootstrap; [Accounting §19](../functional/accounting.md#19-integraciones-durables-accounting-continuity-04) |
+| G-4 | **No hay devolución de dinero de cobros.** Está declarada «pendiente de decisión funcional separada». | [receivables.md § Límites vigentes](../functional/receivables.md#límites-vigentes) |
+| G-5 | **El cobro de CxC no toca `CashSession` ni `CashMovement`;** la devolución de crédito de proveedor sí. Un anticipo en efectivo recibido y luego devuelto quedaría asimétrico respecto al cajón (`D-05`). | [receivables.md § Reversa](../functional/receivables.md#reversa-de-un-cobro); `RegisterSupplierCreditRefundUseCases` |
 | G-6 | `Payment` (dirección Collection) no tiene `BranchId`; `SupplierCredit` sí lo hereda del pago. La regla funcional de sucursal ya está aprobada (§0.1, `D-07`); mecanismo verificado (§13.4): el filtro EF es solo tenant + empresa y no impide usar el anticipo entre sucursales de la misma empresa. | `Payment.cs`, `SupplierCredit.cs`, `ICurrentBranch`, `CashMovement.cs` |
 | G-7 | El orden canónico de locks de [backend.md](../architecture/backend.md) no incluye el anticipo. | backend.md |
 
@@ -207,7 +207,7 @@ Reglas (todas bajo locks, antes de mutar):
 
 ## 6. Anulación, reversas y devoluciones
 
-Los anticipos son contabilidad y dinero real: **nada se borra ni se edita**; todo es un movimiento compensatorio inmutable ([Accounting §7](../architecture/accounting.md#7-reversos-fecha-efectiva-e-inmutabilidad)).
+Los anticipos son contabilidad y dinero real: **nada se borra ni se edita**; todo es un movimiento compensatorio inmutable ([Accounting §7](../functional/accounting.md#7-reversos-fecha-efectiva-e-inmutabilidad)).
 
 **Aprobado (criterio 4 y `D-11`, 2026-11-24):** anulaciones, reversiones y devoluciones requieren controles, autorización y evidencia. Devolución solo hasta el saldo disponible, con permiso específico; efectivo en el turno de caja correspondiente con fondos suficientes; transferencia contra cuenta bancaria autorizada; motivo, usuario, fecha y referencia obligatorios; reversiones solo con evidencia de que el movimiento financiero realmente se deshizo; historial inmutable y auditoría completa. Las condiciones concretas de cada operación, abajo, siguen **PROPUESTAS**; sus condiciones exactas se fijan en el ADR.
 
@@ -235,7 +235,7 @@ Movimiento `ReversalOfApplication` por la aplicación completa; restaura la CxC 
 Solo para un anticipo cuyo **dinero nunca fue recibido** (p. ej. transferencia no acreditada, registro duplicado). Condiciones, todas obligatorias:
 
 1. Íntegro: `AvailableAmount == OriginalAmount`, sin aplicaciones ni devoluciones vigentes.
-2. Sin efecto financiero publicado: la obligación contable no tiene asiento publicado (está `Pending` o `Failed`; [Accounting §7](../architecture/accounting.md#7-reversos-fecha-efectiva-e-inmutabilidad) permite cancelar una pendiente sin asiento) y no existe `CashMovement` vinculado.
+2. Sin efecto financiero publicado: la obligación contable no tiene asiento publicado (está `Pending` o `Failed`; [Accounting §7](../functional/accounting.md#7-reversos-fecha-efectiva-e-inmutabilidad) permite cancelar una pendiente sin asiento) y no existe `CashMovement` vinculado.
 3. Declaración expresa «el dinero no fue recibido» más referencia de evidencia, ambas auditadas con actor y fecha UTC. Si el dinero sí fue recibido, la operación **no procede**: se usa §6.3 o §6.4.
 
 Efecto: movimiento de sistema `SourceCancelled`, saldo 0, estado `Cancelled`, obligación pendiente cancelada, **sin asiento y sin movimiento de Caja/Bancos**. Un anticipo con asiento publicado nunca se anula administrativamente.
@@ -250,11 +250,11 @@ Para un ingreso ya contabilizado que realmente se deshace (error de captura de c
 
 Si el dinero recibido **permanece** en la empresa, no procede la reversa: corresponde devolverlo (§6.4). Un error de captura se corrige con reversa más un nuevo registro con nueva `ClientRequestId`.
 
-Efecto: movimiento `IncomeReversed`, saldo 0, estado `Cancelled`; asiento espejo exacto del publicado (período Open de la fecha efectiva, [Accounting §7](../architecture/accounting.md#7-reversos-fecha-efectiva-e-inmutabilidad)). Con destino caja (`D-05` aprobada), movimiento compensatorio en el turno abierto, sujeto a «sin sobregiro» (mecanismo PROPUESTO, verificado en §14.4). Con destino banco no hay movimiento operativo; la evidencia es la referencia bancaria.
+Efecto: movimiento `IncomeReversed`, saldo 0, estado `Cancelled`; asiento espejo exacto del publicado (período Open de la fecha efectiva, [Accounting §7](../functional/accounting.md#7-reversos-fecha-efectiva-e-inmutabilidad)). Con destino caja (`D-05` aprobada), movimiento compensatorio en el turno abierto, sujeto a «sin sobregiro» (mecanismo PROPUESTO, verificado en §14.4). Con destino banco no hay movimiento operativo; la evidencia es la referencia bancaria.
 
 ### 6.4 Devolución efectiva de dinero (PROPUESTO, `D-11`)
 
-Comando propio con permiso específico; monto ≤ `AvailableAmount`; destino banco/caja activos de la empresa; fecha efectiva, referencia de ejecución (transferencia, cheque o comprobante interno) y motivo obligatorios. Movimiento `Refund` más transacción financiera append-only (destino usado, método, referencia, fecha) bajo lock del anticipo. Con caja (`D-05` aprobada), movimiento de egreso en el turno, con turno abierto y efectivo suficiente (mecanismo PROPUESTO, verificado en §14.4). Cierra G-4 solo para anticipos; la devolución de **cobros ordinarios** sigue fuera ([receivables.md § Límites vigentes](../architecture/receivables.md#límites-vigentes)). Lo ya aplicado a una CxC no se devuelve en dinero: primero se revierte la aplicación (§6.1).
+Comando propio con permiso específico; monto ≤ `AvailableAmount`; destino banco/caja activos de la empresa; fecha efectiva, referencia de ejecución (transferencia, cheque o comprobante interno) y motivo obligatorios. Movimiento `Refund` más transacción financiera append-only (destino usado, método, referencia, fecha) bajo lock del anticipo. Con caja (`D-05` aprobada), movimiento de egreso en el turno, con turno abierto y efectivo suficiente (mecanismo PROPUESTO, verificado en §14.4). Cierra G-4 solo para anticipos; la devolución de **cobros ordinarios** sigue fuera ([receivables.md § Límites vigentes](../functional/receivables.md#límites-vigentes)). Lo ya aplicado a una CxC no se devuelve en dinero: primero se revierte la aplicación (§6.1).
 
 ### 6.5 Reversa de una devolución (PROPUESTO, `D-11`)
 
@@ -298,7 +298,7 @@ Los permisos nuevos se asignan desde el catálogo del Kernel en la pantalla corr
 
 ## 8. Integración contable y Caja/Bancos
 
-**Principio:** un hecho de negocio genera **un** hecho contable; el anticipo no debita dos veces ni se registra automáticamente como ingreso. Se usan las obligaciones durables existentes (`AccountingPostingRecorder`, [Accounting §4, §19](../architecture/accounting.md)): una falla contable posterior no revierte el núcleo operativo; el reverso espeja el asiento publicado y respeta el gate de período (§7). Un asiento espejo **no sustituye** el movimiento real de dinero (§6).
+**Principio:** un hecho de negocio genera **un** hecho contable; el anticipo no debita dos veces ni se registra automáticamente como ingreso. Se usan las obligaciones durables existentes (`AccountingPostingRecorder`, [Accounting §4, §19](../functional/accounting.md)): una falla contable posterior no revierte el núcleo operativo; el reverso espeja el asiento publicado y respeta el gate de período (§7). Un asiento espejo **no sustituye** el movimiento real de dinero (§6).
 
 | Hecho (`D-10` aprobada funcionalmente; reglas técnicas PROPUESTAS) | Debe | Haber | Fecha |
 |---|---|---|---|
@@ -322,8 +322,8 @@ Efecto de cada operación (§6) sobre Caja/Bancos, saldo y contabilidad:
 
 Notas:
 
-- **EXISTENTE:** la cuenta `2.1.01.002` y el pipeline. **PROPUESTO:** las reglas (`PostingFactCatalog` + bootstrap + traductores; dos líneas fijas con sustitución por el destino, §14.3). Ningún asiento se escribe a mano ni por atajo; las cuentas se resuelven en cada intento, sin fallback; una cuenta/regla faltante deja la obligación `Failed` y reprocesable ([Accounting §6, §17](../architecture/accounting.md)).
-- **Sin doble contabilización:** (a) recibir el anticipo no genera `CollectionApplied` ni un asiento de venta, porque no es un `Payment` de CxC; (b) aplicarlo a CxC genera solo `CustomerAdvanceApplied`: la CxC baja sin dinero nuevo y sin segundo Debe a Caja; (c) los movimientos operativos de caja no son fuente contable: «Posting nunca consume `CashMovement`/`CashSession`» ([Accounting §25](../architecture/accounting.md#25-caja-contable-accounting-12c)); (d) este diseño no registra el anticipo como ingreso de venta sino como obligación con el cliente; su tratamiento contable es el aprobado en `D-10` (funcional), con verificación técnica realizada (§14.3) y autorización de Contabilidad pendiente.
+- **EXISTENTE:** la cuenta `2.1.01.002` y el pipeline. **PROPUESTO:** las reglas (`PostingFactCatalog` + bootstrap + traductores; dos líneas fijas con sustitución por el destino, §14.3). Ningún asiento se escribe a mano ni por atajo; las cuentas se resuelven en cada intento, sin fallback; una cuenta/regla faltante deja la obligación `Failed` y reprocesable ([Accounting §6, §17](../functional/accounting.md)).
+- **Sin doble contabilización:** (a) recibir el anticipo no genera `CollectionApplied` ni un asiento de venta, porque no es un `Payment` de CxC; (b) aplicarlo a CxC genera solo `CustomerAdvanceApplied`: la CxC baja sin dinero nuevo y sin segundo Debe a Caja; (c) los movimientos operativos de caja no son fuente contable: «Posting nunca consume `CashMovement`/`CashSession`» ([Accounting §25](../functional/accounting.md#25-caja-contable-accounting-12c)); (d) este diseño no registra el anticipo como ingreso de venta sino como obligación con el cliente; su tratamiento contable es el aprobado en `D-10` (funcional), con verificación técnica realizada (§14.3) y autorización de Contabilidad pendiente.
 - **Caja (`D-05`, APROBADA funcional 2026-11-24):** con efectivo, el ingreso o devolución genera el movimiento correspondiente en el turno de caja; con transferencia bancaria se registra contra la cuenta bancaria, sin movimientos de caja. **Mecanismo PROPUESTO** (verificado en §14.4): `CashMovement` `ManualIncome`/`ManualExpense` internos en el turno abierto, como el reembolso de crédito de proveedor, contabilizados por el documento de origen y no como fuente contable propia; se rechaza sin turno abierto o sin efectivo suficiente ([sin sobregiro](../architecture/backend.md#turnos-de-caja-uno-por-empresa-y-sin-sobregiro)). Banco: sin `CashMovement`; la evidencia es la referencia bancaria. Una operación financiera no puede producir contabilización duplicada. La sucursal identifica el origen y no limita el saldo entre sucursales de la empresa. Permanecen la autorización de Caja y de Contabilidad (§14.5). No autoriza cambios en Caja, Contabilidad ni componentes protegidos.
 - **Alcance tributario.** Anticipos V1 no desarrolla ninguna integración tributaria propia; las obligaciones tributarias que pudieran aplicar a una operación comercial corresponden a sus procesos oficiales, no a este módulo.
 
@@ -380,7 +380,7 @@ Reglas de UI aplicables: formularios con `useForm` + `zodResolver` + `FormProvid
 
 ## 11. Matriz de decisiones D-01 a D-12
 
-La aprobación del 2026-11-24 (§0.1) cubre **decisiones funcionales concretas**. Columna «Estado»: estado de la decisión al 2026-11-24 (**APROBADA**, **APROBADA (principio)**, **MECANISMO PROPUESTO**, **PENDIENTE**). Los mecanismos y autorizaciones se resolvieron en [ADR-052 §14](ADR-052-customer-advances-v1-architecture.md#14-decisiones-técnicas) y el comportamiento implementado está en la [SSOT](../architecture/customer-advances.md).
+La aprobación del 2026-11-24 (§0.1) cubre **decisiones funcionales concretas**. Columna «Estado»: estado de la decisión al 2026-11-24 (**APROBADA**, **APROBADA (principio)**, **MECANISMO PROPUESTO**, **PENDIENTE**). Los mecanismos y autorizaciones se resolvieron en [ADR-052 §14](ADR-052-customer-advances-v1-architecture.md#14-decisiones-técnicas) y el comportamiento implementado está en la [SSOT](../functional/customer-advances.md).
 
 | ID | Decisión | Estado | Mecanismo propuesto / recomendación |
 |---|---|---|---|
@@ -399,7 +399,7 @@ La aprobación del 2026-11-24 (§0.1) cubre **decisiones funcionales concretas**
 
 Criterios aprobados que no son una fila de la matriz: **aplicación parcial o total a CxC existentes** (criterio 3, §5) y **saldo del cliente y la empresa** (criterio 5, §4).
 
-**Resultado:** las decisiones técnicas quedaron en [ADR-052](ADR-052-customer-advances-v1-architecture.md), la implementación en CA-F1–CA-F6 y el comportamiento en la [SSOT](../architecture/customer-advances.md); [STATUS](../../STATUS.md), [FEATURES](../../FEATURES.md) y [receivables.md](../architecture/receivables.md) reflejan el estado vigente.
+**Resultado:** las decisiones técnicas quedaron en [ADR-052](ADR-052-customer-advances-v1-architecture.md), la implementación en CA-F1–CA-F6 y el comportamiento en la [SSOT](../functional/customer-advances.md); [STATUS](../../STATUS.md), [FEATURES](../../FEATURES.md) y [receivables.md](../functional/receivables.md) reflejan el estado vigente.
 
 ---
 
@@ -409,7 +409,7 @@ Criterios aprobados que no son una fila de la matriz: **aplicación parcial o to
 |---|---|
 | [ADR-035](ADR-035-supplier-payment-unapplied-advance.md) | Precedente de patrón (libro único, movimientos, reversa solo íntegra). No se reutiliza su tabla. |
 | [SPA-V1.1-CONTRACT-SPEC-01 §20.4](SPA-V1.1-CONTRACT-SPEC-01.md), [REG §7](SPA-V1.1-APPROVED-DECISIONS-01.md#7-dir-ssot-01--anticipos-de-clientes-como-proceso-transversal) | `O-14` permanece abierta hasta decisión expresa; este documento no la cierra. SPA solo consumiría saldo, aplicación y devolución mediante el contrato de este proceso. |
-| [receivables.md](../architecture/receivables.md), [accounting.md](../architecture/accounting.md), [backend.md](../architecture/backend.md) | SSOT vigentes citadas; se editarán solo si el diseño se aprueba y se implementa. |
+| [receivables.md](../functional/receivables.md), [accounting.md](../functional/accounting.md), [backend.md](../architecture/backend.md) | SSOT vigentes citadas; se editarán solo si el diseño se aprueba y se implementa. |
 
 ---
 
@@ -450,7 +450,7 @@ Alcance: solo lectura de código, pruebas y SSOT vigentes. No se programó, no s
 **Evidencia (verificado).**
 - Patrón análogo completo en `RegisterSupplierCreditRefundUseCases.cs` y `ReverseSupplierCreditRefundUseCases.cs`: transacción, lock del saldo, destino `FOR SHARE`, `GetOpenByCashRegisterForUpdateAsync` (lock exclusivo hasta el commit, recarga tras el lock), `CashSession.IsControlledBy(userId)` (solo quien opera la caja la usa), `RecordMovement(ManualIncome|ManualExpense, …, ReferenceType, ReferenceId = id de la transacción)` y `LinkCashMovement` a la transacción financiera. La reversa usa el movimiento contrario.
 - `CashSessionAvailability.OverdraftMessage(session, amount)` implementa «sin sobregiro» (`CurrentBalance`); [backend.md](../architecture/backend.md#turnos-de-caja-uno-por-empresa-y-sin-sobregiro) lo aplica a salidas elegidas por el cajero y excluye los reembolsos del sistema.
-- Los movimientos internos sin motivo los contabiliza su documento de origen; Posting nunca consume `CashMovement`/`CashSession` ([accounting.md §25](../architecture/accounting.md#25-caja-contable-accounting-12c)). Esto cumple la regla D-05.5 (sin contabilización duplicada).
+- Los movimientos internos sin motivo los contabiliza su documento de origen; Posting nunca consume `CashMovement`/`CashSession` ([accounting.md §25](../functional/accounting.md#25-caja-contable-accounting-12c)). Esto cumple la regla D-05.5 (sin contabilización duplicada).
 - El cobro de CxC no crea `CashMovement`; el anticipo en efectivo es por tanto un flujo distinto, como aprobó D-05.
 - Banco: sin `CashMovement`; el destino se valida con `CompanyBankAccount` activa de la empresa (mismo patrón).
 
@@ -493,7 +493,7 @@ Alcance: solo lectura de código, pruebas y SSOT vigentes. No se programó, no s
 - Cuenta `2.1.01.002 Anticipos de clientes` (Pasivo, naturaleza Acreedora, imputable) sembrada en `AccountingBootstrapStep`; es su única aparición en código de producción (G-3 confirmada).
 - Pipeline: `PostingFactCatalog` define los hechos y los tipos de monto (`CollectionApplied` = `Finance`/`GrandTotal`); el bootstrap siembra las reglas (`CollectionApplied`: Debe `1.1.01.001`, Haber `1.1.03.001`); el traductor (`CollectionAppliedPostingTranslator`) registra la obligación con `AccountingPostingRecorder` y sustituye el Debe por la cuenta vigente de la caja/banco destino (`AccountingPostingDestination.FromCashOrBank`).
 - Patrones equivalentes ya existentes: `SupplierCreditRefunded` (una línea fija + lado dinámico Caja/Banco), `SupplierCreditApplied` (dos líneas fijas), `SupplierPaymentConfirmed` (lado Haber dinámico).
-- Reversas: `IAccountingReversalRecorder.RecordSourceAsync(tenant, company, módulo, hecho, fuenteId, motivo, fecha)` espeja el asiento histórico sin reglas vigentes (`CollectionReversedPostingTranslator`); [accounting.md §7 y §18](../architecture/accounting.md#7-reversos-fecha-efectiva-e-inmutabilidad): una obligación Pending/Failed sin asiento se cancela sin espejo; el reverso exige período Open en la fecha efectiva.
+- Reversas: `IAccountingReversalRecorder.RecordSourceAsync(tenant, company, módulo, hecho, fuenteId, motivo, fecha)` espeja el asiento histórico sin reglas vigentes (`CollectionReversedPostingTranslator`); [accounting.md §7 y §18](../functional/accounting.md#7-reversos-fecha-efectiva-e-inmutabilidad): una obligación Pending/Failed sin asiento se cancela sin espejo; el reverso exige período Open en la fecha efectiva.
 
 **Correspondencia con D-10 aprobada (propuesta técnica).**
 
@@ -590,7 +590,7 @@ Verificación de ciclos: (a) el orden «saldo → destino `FOR SHARE` → cuenta
 
 **Estados de cuenta y conciliaciones.** En el backend no existe un estado de cuenta de cliente ni una conciliación de CxC que lea `Payment` o `PaidAmount`; las coincidencias de «conciliación» son de comprobantes electrónicos, comunicaciones y apertura contable. Los reportes contables leen asientos, no `Payment`. Por tanto no hay lectores afectados más allá de los listados. No verificado: exportaciones o reportes del frontend (no se inspeccionó).
 
-**Propagación de reglas a empresas existentes (verificado).** `AccountingBootstrapStep.SeedPostingRulesAsync` crea solo las reglas que faltan, y el paso corre al aprovisionar una empresa (`CompanyProvisioningService` → `ICompanyBootstrapService`); no hay corrida para empresas ya aprovisionadas, y [accounting.md §27](../architecture/accounting.md#27-limpieza-de-esquema-heredado-accounting-schema-cleanup) retiró los comandos de backfill de reglas. Para una empresa existente, un hecho sin regla deja la obligación `Failed` con `RULE_NOT_FOUND` (reprocesable, [accounting.md §17](../architecture/accounting.md#17-reproceso-manual-accounting-continuity-02)) y la pantalla de reglas contables lo muestra como «Sin regla» con la acción «Configurar» ([accounting.md §23](../architecture/accounting.md#23-reglas-contables-y-balance-general-accounting-11)). **Recomendación:** sin comando de backfill; las tres reglas se siembran para empresas nuevas y, en empresas existentes, se configuran desde esa pantalla antes de habilitar la operación (o con una autorización puntual del propietario).
+**Propagación de reglas a empresas existentes (verificado).** `AccountingBootstrapStep.SeedPostingRulesAsync` crea solo las reglas que faltan, y el paso corre al aprovisionar una empresa (`CompanyProvisioningService` → `ICompanyBootstrapService`); no hay corrida para empresas ya aprovisionadas, y [accounting.md §27](../functional/accounting.md#27-limpieza-de-esquema-heredado-accounting-schema-cleanup) retiró los comandos de backfill de reglas. Para una empresa existente, un hecho sin regla deja la obligación `Failed` con `RULE_NOT_FOUND` (reprocesable, [accounting.md §17](../functional/accounting.md#17-reproceso-manual-accounting-continuity-02)) y la pantalla de reglas contables lo muestra como «Sin regla» con la acción «Configurar» ([accounting.md §23](../functional/accounting.md#23-reglas-contables-y-balance-general-accounting-11)). **Recomendación:** sin comando de backfill; las tres reglas se siembran para empresas nuevas y, en empresas existentes, se configuran desde esa pantalla antes de habilitar la operación (o con una autorización puntual del propietario).
 
 **Resolución de cuentas por empresa (verificado).** Las líneas de regla guardan la cuenta de la propia empresa (validada: misma empresa, activa, imputable); el bootstrap resuelve por código `2.1.01.002 Anticipos de clientes` y `1.1.03.001 Cuentas por cobrar clientes` dentro de cada empresa y omite la regla si falta un código; Caja/Banco se resuelven en cada intento desde `CashRegister`/`CompanyBankAccount.AccountingAccountId` por `AccountingPostingDestination.FromCashOrBank(..., AccountNature, PostingAmountKind)`. No verificado: la existencia de esas cuentas en cada empresa real (datos).
 

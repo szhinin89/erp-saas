@@ -2,7 +2,7 @@
 
 Fecha: 2026-10-27. Clasificación: **PASS** — 28/28 comprobaciones en navegador y 14/14 de rechazos,
 aislamiento y PostgreSQL; sin BUG REAL ni cambios de código. Aprobado por el propietario (2026-10-27).
-Comportamiento: [SSOT de CxC](../../architecture/receivables.md); cobertura:
+Comportamiento: [SSOT de CxC](../../functional/receivables.md); cobertura:
 [matriz QA](../../QA/RECEIVABLES-COLLECTIONS-CLOSEOUT.md). No repite los E2E de una cuota
 ([receivables-e2e-01](../receivables-e2e-01/README.md)) ni de varias cuotas
 ([receivables-e2e-02](../receivables-e2e-02/README.md)). Sin commit, push ni deploy; sin migraciones

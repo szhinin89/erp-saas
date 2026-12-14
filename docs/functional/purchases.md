@@ -1,6 +1,6 @@
 # Compras — SSOT funcional
 
-Única fuente funcional del módulo Compras: recepción electrónica, conciliación de ítems, compra, nota de crédito del proveedor y saldo a favor. Efectos de stock y costo: [inventory.md](./inventory.md). Asientos: [accounting.md](./accounting.md). Retenciones: [backend.md § Retenciones](./backend.md#retenciones-una-capacidad-una-política-de-emisión-zh-retention-emission-ssot-01-zh-purchase-retention-confirm-01). Rationale de anulación de compras: [ADR-044](../decisions/ADR-044-purchase-cancellation-and-global-sri-policy.md).
+Única fuente funcional del módulo Compras: recepción electrónica, conciliación de ítems, compra, nota de crédito del proveedor y saldo a favor. Efectos de stock y costo: [inventory.md](./inventory.md). Asientos: [accounting.md](./accounting.md). Retenciones: [backend.md § Retenciones](../architecture/backend.md#retenciones-una-capacidad-una-política-de-emisión-zh-retention-emission-ssot-01-zh-purchase-retention-confirm-01). Rationale de anulación de compras: [ADR-044](../decisions/ADR-044-purchase-cancellation-and-global-sri-policy.md).
 
 Código: `ERP.Domain/Modules/Purchases`, `ERP.Application/Modules/Purchases`, `ERP.Application/Modules/Inventory/ItemMatching`. API operativa: `/api/v1/purchases`, `/api/v1/purchases/{reception,credit-notes}`, `/api/v1/finance/supplier-credits`. `/api/v1/purchases/returns` conserva exclusivamente consultas del historial y de líneas devolvibles.
 
@@ -147,7 +147,7 @@ su tratamiento sin inventario y sin exigencia de bodega.
 
 ## Incidencias de linea
 
-Compras utiliza [ZH-DS-LINE-ISSUES-01](./frontend.md#incidencias-flotantes-de-linea-zh-ds-line-issues-01)
+Compras utiliza [ZH-DS-LINE-ISSUES-01](../architecture/frontend.md#incidencias-flotantes-de-linea-zh-ds-line-issues-01)
 mediante `ZHLineIssuesTag`. `PurchaseLineIssuesTag` es solo el adaptador de traducciones;
 la construccion de incidencias, prioridad y callbacks correctivos permanece en Compras.
 El DS es la fuente unica de presentacion, apertura, accesibilidad, posicionamiento y cierre.
@@ -469,7 +469,7 @@ pruebas ni validación visual. Fundamento y cierre documental en [STATUS](../../
     cero; costo nulo o negativo continúa bloqueado. La promoción conserva su línea, cantidad,
     procedencia y costo conocido cero, sin ajustes ni costos artificiales.
   - CxP (`AccountsPayable`) si el total > 0. El total incluye los costos externos distribuidos; el transporte XML distribuido ya está en el total y no se suma otra vez.
-  - Retención opcional ([backend.md § Retenciones](./backend.md#retenciones-una-capacidad-una-política-de-emisión-zh-retention-emission-ssot-01-zh-purchase-retention-confirm-01)).
+  - Retención opcional ([backend.md § Retenciones](../architecture/backend.md#retenciones-una-capacidad-una-política-de-emisión-zh-retention-emission-ssot-01-zh-purchase-retention-confirm-01)).
   - Actualiza `Item.BaseSalePrice` con el PVP de la línea cuando difiere.
   - Obligaciones contables durables. La transmisión de la retención ocurre después del commit.
 
@@ -484,7 +484,7 @@ pruebas ni validación visual. Fundamento y cierre documental en [STATUS](../../
   - Existe cualquier salida de inventario posterior a la entrada original del mismo Item + Bodega, aunque esa salida se haya revertido (`CancellationSubsequentInventoryExit`). Las entradas posteriores solas no bloquean.
 - La comprobación y el reverso ocurren bajo los mismos advisory locks de inventario. Efectos: anula la retención emitida (si requiere anulación SRI, sigue el flujo de Retenciones), cancela la CxP, registra `PurchaseCancelled` por línea Product (`ParticipatesInInventory`, mismo criterio que Confirmar; un Service con bodega global no se revierte) con el importe exacto de su entrada original (`TotalCost`; identificación inequívoca o falla cerrada, ver [inventory.md](./inventory.md#4-valoración-promedio-ponderado)) y la fecha de la empresa y libera la recepción de origen.
 - El saldo pendiente vigente de la CxP anulada es cero, conservando sus cuotas e importes históricos
-  ([contrato de CxP](backend.md#cuentas-por-pagar--saldo-pendiente-vigente)).
+  ([contrato de CxP](../architecture/backend.md#cuentas-por-pagar--saldo-pendiente-vigente)).
 - Cancelar localmente una compra no anula ante el SRI la factura del proveedor. La política global de anulación SRI se resuelve por fecha de emisión desde `sri_annulment_policy_version`, con su fuente normativa (0 o varias versiones vigentes fallan cerrado). Solo se carga vía HasData + migraciones EF. La solicitud de anulación de la retención guarda el plazo ordinario como snapshot (`OrdinaryDeadline`).
 
 ## 6. Nota de crédito del proveedor — entrada única

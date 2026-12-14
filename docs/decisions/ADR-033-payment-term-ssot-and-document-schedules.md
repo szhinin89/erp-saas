@@ -19,5 +19,5 @@ SupplierRoleConfig o simulador desconectado como estado actual.
 ## SSOT y dependencias
 
 [Backend](../architecture/backend.md#condiciones-de-pago-y-cronogramas),
-[Compras](../architecture/purchases.md) y [Accounting](../architecture/accounting.md).
+[Compras](../functional/purchases.md) y [Accounting](../functional/accounting.md).
 Capacidades: [FEATURES](../../FEATURES.md). Gates: [STATUS](../../STATUS.md).

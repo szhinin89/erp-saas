@@ -1,6 +1,6 @@
 # docs/architecture — Fuente canónica de reglas de implementación
 
-**Única fuente de verdad** de comportamiento y contratos implementados, bajo las reglas globales de `CLAUDE.md`.
+**Índice canónico** de arquitectura, contratos técnicos y referencias a las SSOT funcionales implementadas, bajo las reglas globales de `CLAUDE.md`.
 
 La [jerarquía oficial](../../CLAUDE.md#jerarquía-documental) y las reglas globales son comunes a Codex, Claude y Cursor. `AGENTS.md` y los adaptadores de capa remiten a esas reglas y a este índice; no definen otra normativa.
 
@@ -10,10 +10,9 @@ Mapa descriptivo del producto (no normativo): [`../ARCHITECTURE.md`](../ARCHITEC
 
 ## Índice canónico
 
-Las rutas físicas de las SSOT se conservan como excepción técnica por sus consumidores
-existentes (guardrails, código, ADR, evidencias y Dashboard) y por la cobertura no recursiva
-del guardrail documental. La agrupación siguiente organiza responsabilidades sin cambiar
-rutas, contratos ni autoridad.
+Los contratos técnicos se mantienen en `docs/architecture/`. Las nueve SSOT funcionales
+se encuentran en [docs/functional/](../functional/README.md), con la misma autoridad normativa
+bajo la jerarquía global y la misma cobertura del guardrail documental.
 
 ### Gobernanza y arquitectura
 
@@ -37,17 +36,19 @@ rutas, contratos ni autoridad.
 
 ### Especificaciones funcionales por módulo
 
+Índice especializado: [SSOT funcionales](../functional/README.md).
+
 | Documento | Contenido |
 |-----------|-----------|
-| [accounting.md](./accounting.md) | Core, uso por Company, obligaciones durables, continuidad, reproceso manual, reversos, períodos, reportes y matriz de atomicidad |
-| [items.md](./items.md) | SSOT funcional de Ítems: alcance Company, naturaleza, unicidad, configuración, variantes y empaques |
-| [inventory.md](./inventory.md) | SSOT funcional de Inventario: bodegas, Kardex, valoración, disponibilidad, ajustes, transferencias y saldo inicial |
-| [purchases.md](./purchases.md) | SSOT funcional de Compras: recepción, conciliación de ítems, compra, anulación, devolución, NC y saldo a favor |
-| [expenses.md](./expenses.md) | SSOT funcional de Gastos: catálogo de tres niveles, borrador, confirmación, anulación, permisos y formulario |
-| [receivables.md](./receivables.md) | SSOT funcional de Cuentas por Cobrar: origen, cuotas, estado, cobro, reversa, devolución/anulación y contabilización |
-| [customer-advances.md](./customer-advances.md) | SSOT de Anticipos de clientes: registro, consultas, operaciones, pantallas, permisos, Caja, idempotencia y límites implementados |
-| [employees.md](./employees.md) | SSOT funcional de Empleados: ficha y catálogos, ciclo laboral, sucursales, usuarios, navegación e interfaz y contrato `IEmployeeDirectory` |
-| [sales-orders.md](./sales-orders.md) | SSOT de Órdenes de Pedido de venta: borrador, estados, cálculo referencial, existencia informativa, facturación completa, protección, liberación y trazabilidad |
+| [accounting.md](../functional/accounting.md) | Core, uso por Company, obligaciones durables, continuidad, reproceso manual, reversos, períodos, reportes y matriz de atomicidad |
+| [items.md](../functional/items.md) | SSOT funcional de Ítems: alcance Company, naturaleza, unicidad, configuración, variantes y empaques |
+| [inventory.md](../functional/inventory.md) | SSOT funcional de Inventario: bodegas, Kardex, valoración, disponibilidad, ajustes, transferencias y saldo inicial |
+| [purchases.md](../functional/purchases.md) | SSOT funcional de Compras: recepción, conciliación de ítems, compra, anulación, devolución, NC y saldo a favor |
+| [expenses.md](../functional/expenses.md) | SSOT funcional de Gastos: catálogo de tres niveles, borrador, confirmación, anulación, permisos y formulario |
+| [receivables.md](../functional/receivables.md) | SSOT funcional de Cuentas por Cobrar: origen, cuotas, estado, cobro, reversa, devolución/anulación y contabilización |
+| [customer-advances.md](../functional/customer-advances.md) | SSOT de Anticipos de clientes: registro, consultas, operaciones, pantallas, permisos, Caja, idempotencia y límites implementados |
+| [employees.md](../functional/employees.md) | SSOT funcional de Empleados: ficha y catálogos, ciclo laboral, sucursales, usuarios, navegación e interfaz y contrato `IEmployeeDirectory` |
+| [sales-orders.md](../functional/sales-orders.md) | SSOT de Órdenes de Pedido de venta: borrador, estados, cálculo referencial, existencia informativa, facturación completa, protección, liberación y trazabilidad |
 | [company-readiness.md](./company-readiness.md) | Preparación operativa de empresa: matriz dato → propietario → validador → capacidades, estados y contrato del diagnóstico |
 
 ### Seguridad, eventos e infraestructura

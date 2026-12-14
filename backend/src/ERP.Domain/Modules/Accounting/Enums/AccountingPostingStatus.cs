@@ -2,7 +2,7 @@ namespace ERP.Domain.Modules.Accounting.Enums;
 
 /// <summary>
 /// ACCOUNTING-CONTINUITY-01 — estado de una obligación contable durable
-/// (docs/architecture/accounting.md §5).
+/// (docs/functional/accounting.md §5).
 /// </summary>
 public enum AccountingPostingStatus
 {

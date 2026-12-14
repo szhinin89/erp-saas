@@ -5,7 +5,7 @@ namespace ERP.Application.Modules.Accounting.UseCases.AccountingPeriods;
 
 /// <summary>
 /// ACCOUNTING-07 — invariantes cross-aggregate de la estructura de períodos de una Company
-/// (docs/architecture/accounting.md §8), compartidos por la creación manual y la generación del
+/// (docs/functional/accounting.md §8), compartidos por la creación manual y la generación del
 /// ejercicio. El aggregate solo valida rango, ejercicio y número 1..12; aquí: sin solape, sin huecos
 /// (contigüidad con el anterior y el siguiente), nunca detrás de un período Closed/Locked y número
 /// correlativo dentro del ejercicio. El solape tiene además la exclusión PostgreSQL como defensa final.

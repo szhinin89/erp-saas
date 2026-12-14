@@ -26,6 +26,6 @@ recupera un documento ya registrado en ElectronicDocuments, incluido Draft.
 
 Contrato fiscal: [Backend](../architecture/backend.md#verificación-fiscal-de-anulación-de-retenciones).
 Emisión y permisos: [Backend — Retenciones](../architecture/backend.md#retenciones-una-capacidad-una-política-de-emisión-zh-retention-emission-ssot-01-zh-purchase-retention-confirm-01).
-Efectos contables: [Accounting](../architecture/accounting.md).
+Efectos contables: [Accounting](../functional/accounting.md).
 Recuperación: [ADR-043](ADR-043-background-processing-ssot.md).
 Estado de entrega: [STATUS](../../STATUS.md).

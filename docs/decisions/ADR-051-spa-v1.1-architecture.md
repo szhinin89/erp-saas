@@ -3,7 +3,7 @@
 Estado: **ACCEPTED / APROBADO** — aprobación expresa del propietario registrada el 2026-11-19 ([REG §25](SPA-V1.1-APPROVED-DECISIONS-01.md#25-aprobación-arquitectónica-de-adr-051-spa-sel-0112-y-dp-0103)). Arquitectura de referencia para SPA V1.1; **no implementada**. **Ninguna fase F0–F8 está autorizada**; esta aprobación tampoco autorizó Empleados (autorizado y entregado después). La aprobación no autoriza cambios FROZEN/CLOSED/LOCKED, no cumple COND-01..13 ni valida jurídica o fiscalmente nada (§9.2). Redactado originalmente como PROPOSED (2026-11-18); los apartados fechados antes de esta aprobación conservan su redacción histórica y se leen conforme a este estado.
 
 > **Actualización de estado (2026-11-26):** Empleados V1 está implementado y CLOSED, con `IEmployeeDirectory` entregado
-> (EMP-E6b) y sin consumidores: SSOT [employees.md](../architecture/employees.md), entrega en [STATUS](../../STATUS.md). Las menciones de este
+> (EMP-E6b) y sin consumidores: SSOT [employees.md](../functional/employees.md), entrega en [STATUS](../../STATUS.md). Las menciones de este
 > documento a Empleados o a su directorio como no implementados, propuestos o pendientes quedan superadas. Spa sigue
 > planificado y no implementado: no se declara integración ni cumplida COND-02, `D-01`, `V-02` u otra condición.
 
@@ -57,7 +57,7 @@ Las evidencias heredadas de las verificaciones documentales anteriores se conser
 |---|---|
 | Modularidad y capas | [Arquitectura](../architecture/architecture.md), [backend](../architecture/backend.md), [frontend](../architecture/frontend.md): monolito modular, contratos públicos; sin acceso cruzado a internos |
 | Identidad | ADR-017: BusinessPartner subscriber-scoped, FROZEN; no hacerlo Company-scoped. Customer es tenant-scoped; no afirmar bandera de habilitación Customer por empresa. El expediente SPA sí pertenece a empresa (SPA-TEC-01.8) |
-| Item y servicio | [Items](../architecture/items.md), ADR-040: Item por empresa; Service no tiene bodega/stock. Duración y condiciones de atención son datos candidatos de Spa |
+| Item y servicio | [Items](../functional/items.md), ADR-040: Item por empresa; Service no tiene bodega/stock. Duración y condiciones de atención son datos candidatos de Spa |
 | Venta y cartera | Contrato §20; V-03b: evento de autorización existe y no trae cliente/líneas; su procesamiento transaccional impide usarlo para crear contratos de Spa bajo O-15 |
 | Seguridad | [Security & Access LOCKED](../architecture/security.md#security--access-contract-v1--locked): Admin tiene bypass oficial; claves nuevas no resuelven por sí solas privacidad clínica |
 | Auditoría y archivos | [Entity Audit](../architecture/audit-infrastructure.md) FROZEN; no hay registro general de lecturas exitosas. IFileStorage no ofrece por sí mismo cifrado/control clínico; StorageObjectId no tiene resolutor reutilizable (V-08) |

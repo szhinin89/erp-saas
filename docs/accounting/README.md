@@ -8,13 +8,13 @@ y el [índice canónico](../architecture/README.md).
 
 | Fuente | Alcance |
 |---|---|
-| [Accounting](../architecture/accounting.md) | SSOT contable: única especificación funcional de Accounting |
+| [Accounting](../functional/accounting.md) | SSOT contable: única especificación funcional de Accounting |
 | [Precisión y contrato temporal](../architecture/data-standards.md) | Fuente transversal de valores numéricos y fechas/horas |
-| [Inventario](../architecture/inventory.md) | Contrato funcional de Inventario |
-| [Compras](../architecture/purchases.md) | Contrato funcional de Compras |
-| [Gastos](../architecture/expenses.md) | Contrato funcional de Gastos |
-| [Cuentas por Cobrar](../architecture/receivables.md) | Contrato funcional de CxC |
-| [Anticipos de clientes](../architecture/customer-advances.md) | Contrato funcional de Anticipos |
+| [Inventario](../functional/inventory.md) | Contrato funcional de Inventario |
+| [Compras](../functional/purchases.md) | Contrato funcional de Compras |
+| [Gastos](../functional/expenses.md) | Contrato funcional de Gastos |
+| [Cuentas por Cobrar](../functional/receivables.md) | Contrato funcional de CxC |
+| [Anticipos de clientes](../functional/customer-advances.md) | Contrato funcional de Anticipos |
 
 ## Decisiones y evidencia
 

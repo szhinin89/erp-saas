@@ -898,6 +898,6 @@ Si cualquier checkbox es "SÍ" (hay violación) → **BLOQUEAR PR**.
 | Política legacy pre-prod | [§ Política de compatibilidad legacy](#política-de-compatibilidad-legacy) más arriba en este documento |
 | Reglas bloqueantes PR | [pr-rules-catalog.md](./pr-rules-catalog.md) (B-07 a B-11) |
 | Catálogos globales | Schema `global` — 28 tablas (inventario en GLOBAL IMMUTABLE) |
-| Ítems (alcance Company, naturaleza, catálogo) | [items.md](./items.md) |
-| Inventario (Kardex, valoración, ajustes, transferencias) | [inventory.md](./inventory.md) |
-| Compras (recepción, compra, devolución, NC, saldo a favor) | [purchases.md](./purchases.md) |
+| Ítems (alcance Company, naturaleza, catálogo) | [items.md](../functional/items.md) |
+| Inventario (Kardex, valoración, ajustes, transferencias) | [inventory.md](../functional/inventory.md) |
+| Compras (recepción, compra, devolución, NC, saldo a favor) | [purchases.md](../functional/purchases.md) |

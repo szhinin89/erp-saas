@@ -6,7 +6,7 @@ Registro canónico de las aprobaciones de Spa. Conserva O-25/O-15, aprobadas el 
 Estado de entrega: [STATUS](../../STATUS.md); cola: [WORK_QUEUE](../agent/WORK_QUEUE.md).
 
 > **Actualización de estado (2026-11-26):** Empleados V1 está implementado y CLOSED, con `IEmployeeDirectory` entregado
-> (EMP-E6b) y sin consumidores: SSOT [employees.md](../architecture/employees.md), entrega en [STATUS](../../STATUS.md). Las menciones de este
+> (EMP-E6b) y sin consumidores: SSOT [employees.md](../functional/employees.md), entrega en [STATUS](../../STATUS.md). Las menciones de este
 > documento a Empleados o a su directorio como no implementados, propuestos o pendientes quedan superadas. Spa sigue
 > planificado y no implementado: no se declara integración ni cumplida COND-02, `D-01`, `V-02` u otra condición.
 

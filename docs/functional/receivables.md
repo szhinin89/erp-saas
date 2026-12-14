@@ -1,7 +1,7 @@
 # Cuentas por Cobrar (CxC) — SSOT funcional
 
 Comportamiento implementado y comprobado de `SalesReceivable`, sus cuotas y los cobros de cliente.
-Concurrencia, idempotencia y anulación/devolución se definen en [backend.md](./backend.md); la
+Concurrencia, idempotencia y anulación/devolución se definen en [backend.md](../architecture/backend.md); la
 contabilización, en [accounting.md](./accounting.md). Este documento enlaza esas reglas, no las
 repite. Evidencia de cierre: [STATUS](../../STATUS.md) y
 [matriz QA](../QA/RECEIVABLES-COLLECTIONS-CLOSEOUT.md).
@@ -44,8 +44,8 @@ vacía. Evidencia: `ERP.API.Tests/Integration/ReceivableCustomerFilterApiTests`.
 cuota opcional, forma de pago, cuenta bancaria o caja de destino y referencia.
 
 1. `ClientRequestId` obligatorio:
-   [idempotencia](./backend.md#idempotencia-de-comandos-financieros-creadores-de-dinero-zh-financial-command-idempotency-01)
-   y [bloqueo del saldo](./backend.md#saldos-compartidos-lock-pesimista-antes-de-decidir-zh-collections-receivable-concurrency-01).
+   [idempotencia](../architecture/backend.md#idempotencia-de-comandos-financieros-creadores-de-dinero-zh-financial-command-idempotency-01)
+   y [bloqueo del saldo](../architecture/backend.md#saldos-compartidos-lock-pesimista-antes-de-decidir-zh-collections-receivable-concurrency-01).
 2. Cuenta bancaria y caja de destino son excluyentes; ambas son opcionales.
 3. Antes de modificar nada, y con las CxC bloqueadas: cada CxC debe ser del cliente del cobro; la
    cuota indicada debe ser de esa CxC y el monto aplicado no puede exceder el saldo de la cuota.
@@ -118,7 +118,7 @@ Durante la consulta no se puede editar ni autorizar. Cerrar, reabrir o cambiar d
 la respuesta anterior. Actualizar el saldo después de obtener la propuesta conserva las asignaciones
 editadas. Un rechazo de autorización exige actualizar y volver a confirmar; nunca convierte crédito
 rechazado en efectivo. El backend conserva su revalidación bajo lock y rollback transaccional
-([contrato de concurrencia](./backend.md#saldos-compartidos-lock-pesimista-antes-de-decidir-zh-collections-receivable-concurrency-01)).
+([contrato de concurrencia](../architecture/backend.md#saldos-compartidos-lock-pesimista-antes-de-decidir-zh-collections-receivable-concurrency-01)).
 
 Decisión del propietario SALES-RETURN-REFUND-DEFAULT-01: se permite esta propuesta inicial editable;
 se conserva la asignación explícita y se prohíbe ejecutar una distribución sin confirmación del operador.
@@ -126,7 +126,7 @@ se conserva la asignación explícita y se prohíbe ejecutar una distribución s
 - Devolución de venta autorizada con crédito a CxC: reduce `OriginalAmount` (nunca lo cobrado) y
   reconstruye las cuotas sobre el saldo, con sus números y vencimientos.
 - Anular una factura cuya CxC tiene cobros o anticipos aplicados se rechaza. Caminos excluyentes y bloqueos:
-  [backend.md](./backend.md#revertir-una-venta-un-solo-camino-por-factura-zh-sales-cancel-authorized-return-rule-01).
+  [backend.md](../architecture/backend.md#revertir-una-venta-un-solo-camino-por-factura-zh-sales-cancel-authorized-return-rule-01).
 
 ## Contabilidad
 

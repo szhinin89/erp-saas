@@ -16,7 +16,7 @@ en el submit. Debounce, endpoint, candidatos y validadores existentes se conserv
 
 Sin componentes ni validadores nuevos. El detalle compacto y «Ver ítem» permanecen disponibles.
 Ítems, variantes e importador conservan su presentación y validación existentes.
-SSOT: [Compras](../../architecture/purchases.md#productos-pendientes-compactos).
+SSOT: [Compras](../../functional/purchases.md#productos-pendientes-compactos).
 
 ## Evidencia antes de pulsar Resolver
 

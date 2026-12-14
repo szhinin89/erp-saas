@@ -6,7 +6,7 @@ del ADR aprueba el diseño; no autoriza fases:** cada una requiere autorización
 Al 28/11/2026: F0 evaluada como **verificación estática**; **F1 CLOSED por autorización expresa del propietario,
 con CI #1257 SUCCESS sobre `f37013d6f`** ([§16](#16-registro-de-f0-y-f1-27112026)); **F1-B CLOSED con CI #1259 SUCCESS
 sobre `793039dd4`**, confirmado por el propietario; comportamiento vigente en la SSOT
-[sales-orders.md](../architecture/sales-orders.md); F2–F8 pasan a la siguiente versión sin autorización. **El 28/11/2026 el propietario redujo el
+[sales-orders.md](../functional/sales-orders.md); F2–F8 pasan a la siguiente versión sin autorización. **El 28/11/2026 el propietario redujo el
 alcance de la versión actual ([§17](#17-alcance-simplificado-de-la-versión-actual-28112026)).** Las secciones §1–§15
 conservan el análisis a la fecha de aprobación.
 
@@ -97,12 +97,12 @@ Rutas relativas al repositorio. Todo lo de esta sección es **[VERIFICADO]** sal
 | # | Hecho | Evidencia |
 |---|---|---|
 | H-01 | No hay pedido en código; los documentos de entrega solo registran el diseño aprobado (ADR-049) y F0 pendiente | `docs/architecture/architecture.md` (taxonomía); [WORK_QUEUE](../agent/WORK_QUEUE.md) |
-| H-02 | `StockReservation` es una entidad sin `DbSet`, sin configuración EF, sin migración ni flujo; sin `CompanyId`/`BranchId`/`RowVersion`; `ExpiresAt` es instante UTC | `backend/src/ERP.Domain/Modules/Inventory/Entities/StockReservation.cs`; [inventory.md §8](../architecture/inventory.md#8-pendiente-no-operativo) |
+| H-02 | `StockReservation` es una entidad sin `DbSet`, sin configuración EF, sin migración ni flujo; sin `CompanyId`/`BranchId`/`RowVersion`; `ExpiresAt` es instante UTC | `backend/src/ERP.Domain/Modules/Inventory/Entities/StockReservation.cs`; [inventory.md §8](../functional/inventory.md#8-pendiente-no-operativo) |
 | H-03 | `CurrentStock.ReservedQuantity`, `AvailableQuantity = Quantity − ReservedQuantity`, `Reserve()` y `ReleaseReserve()` existen, pero **nadie llama** a `Reserve`/`ReleaseReserve` en código de producción; `ReleaseReserve` no es idempotente (`Math.Max(0, …)`) | `ERP.Domain/Modules/Inventory/Entities/CurrentStock.cs` líneas 12-13, 85-101 |
 | H-04 | `ApplyKardexMovement` exige `AvailableQuantity` **solo** para `SaleExit` con `enforceAvailability`; para cualquier otro egreso solo impide el negativo; una `SaleExit` autorizada por política puede dejar saldo negativo | `CurrentStock.cs` líneas 63-83 |
 | H-05 | Ajuste de egreso y devolución de compra comparan contra `stock.Quantity`; la transferencia no hace precheck; ninguno considera lo reservado | `ExecuteStockAdjustmentCommandHandler.cs` 159-165; `AuthorizePurchaseReturnUseCases.cs` 305-318; `ConfirmStockTransferCommandHandler.cs` 103-130 |
 | H-06 | Todo movimiento pasa por `AppendMovementAsync` → `CreateAndTrackMovementAsync` → `ApplyKardexMovement` bajo `pg_advisory_xact_lock` por `inventory:{tenant}:{empresa}:{producto}:{bodega}`; `AcquireResourceLockAsync` es público en `IStockRepository` y exige transacción activa | `ERP.Infrastructure/Persistence/Repositories/Inventory/StockRepository.cs` 101-158, 204-229, 490, 514-539; `ERP.Domain/Modules/Inventory/Interfaces/IStockRepository.cs` |
-| H-07 | La disponibilidad se exige solo si Producto + control de empresa ON + control del ítem ON + `AllowSellWithoutStock` OFF; solo una `SaleExit` así autorizada puede dejar saldo negativo ([ADR-041](ADR-041-negative-sale-inventory-cost-obligations.md)) | `SaleStockPolicy.cs`; [inventory.md §5](../architecture/inventory.md) |
+| H-07 | La disponibilidad se exige solo si Producto + control de empresa ON + control del ítem ON + `AllowSellWithoutStock` OFF; solo una `SaleExit` así autorizada puede dejar saldo negativo ([ADR-041](ADR-041-negative-sale-inventory-cost-obligations.md)) | `SaleStockPolicy.cs`; [inventory.md §5](../functional/inventory.md) |
 | H-08 | `AuthorizeSalesInvoiceHandler` no abre transacción explícita: precheck de stock (471-491) → captura de secuencial en transacción propia (541-553) → `inv.Authorize` (616) → `SaleExit` por línea ordenado por `ItemId`,`WarehouseId` (627-650) → CxC → `SaveChangesWithSequenceRetryAsync` (698); la transacción de stock se abre en el primer `AppendMovementAsync`; la emisión electrónica es posterior al commit | `ERP.Application/Modules/Sales/UseCases/AuthorizeSalesUseCases.cs` |
 | H-09 | Autorizar una factura ya `Authorized` devuelve el resultado sin repetir efectos; ante conflicto, `ReadCommittedAuthorizationAsync` confirma lo comprometido | `AuthorizeSalesUseCases.cs` 126-181 |
 | H-10 | `SalesInvoice.Cancel` solo acepta `Authorized`; el controlador no expone DELETE: un Borrador **no se descarta** | `ERP.Domain/Modules/Sales/Entities/SalesInvoice.cs` 611-614; `ERP.API/Controllers/SalesController.cs`; [backend.md § Soft delete](../architecture/backend.md) |
@@ -545,13 +545,13 @@ Aprobar el alcance no autoriza programar: falta aprobar la lista de rutas del
 - **Aceptación operativa (28/11/2026):** PED-00000001 → 001-001-000000001, $2.79, efectivo, existencias 10 → 9;
   confirmación interna de la venta satisfactoria. El resultado electrónico del SRI queda fuera de F1-B.
 - **Cierre (28/11/2026):** CI #1259 SUCCESS sobre `793039dd4`, confirmado por el propietario; versión actual (F1 +
-  F1-B) CLOSED. SSOT funcional: [sales-orders.md](../architecture/sales-orders.md). Las filas «Siguiente versión»
+  F1-B) CLOSED. SSOT funcional: [sales-orders.md](../functional/sales-orders.md). Las filas «Siguiente versión»
   de esta tabla siguen en [ROADMAP](../ROADMAP.md), sin autorización.
 
 ## Referencias
 
 [Especificación](PEDIDOS-VENTA-V1-FUNCTIONAL-SPEC-01.md) · [Plan](../agent/PEDIDOS-VENTA-V1-IMPLEMENTATION-PLAN-01.md) ·
-[Inventario](../architecture/inventory.md) · [Backend](../architecture/backend.md) · [Seguridad](../architecture/security.md) ·
+[Inventario](../functional/inventory.md) · [Backend](../architecture/backend.md) · [Seguridad](../architecture/security.md) ·
 [Frontend](../architecture/frontend.md) · [Infraestructura congelada](../architecture/frozen-infrastructure.md) ·
 [Datos](../architecture/data-standards.md) · [DATABASE](../DATABASE.md) · [ADR-019](ADR-019-document-sequence-infrastructure.md) ·
 [ADR-022](ADR-022-audit-infrastructure-entity-vs-process.md) · [ADR-033](ADR-033-payment-term-ssot-and-document-schedules.md) ·

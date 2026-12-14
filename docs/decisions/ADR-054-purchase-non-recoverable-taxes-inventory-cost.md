@@ -6,8 +6,8 @@ operativamente (OV-04) y presentación de la base imponible del IVA corregida en
 aprobado:** compras locales de mercaderías por comercializadores; capitalización del ICE y del IRBPNR efectivamente no
 recuperables; IVA recuperable separado del costo inventariable; base imponible del IVA conforme al tratamiento fiscal
 aplicable (§2). Fuera del alcance aprobado: los supuestos especiales de §3. Las confirmaciones profesionales de §3 son
-requisitos obligatorios previos a producción V1 y **no se han obtenido**. Estado de entrega: [STATUS](../../STATUS.md). Comportamiento vigente: [Compras §4](../architecture/purchases.md),
-[Inventario §4](../architecture/inventory.md) y [Contabilidad](../architecture/accounting.md).
+requisitos obligatorios previos a producción V1 y **no se han obtenido**. Estado de entrega: [STATUS](../../STATUS.md). Comportamiento vigente: [Compras §4](../functional/purchases.md),
+[Inventario §4](../functional/inventory.md) y [Contabilidad](../functional/accounting.md).
 
 ## 1. Contexto (defectos preexistentes)
 
@@ -78,7 +78,7 @@ requisitos obligatorios previos a producción V1 y **no se han obtenido**. Estad
 
 Decisión arquitectónica aprobada por el propietario. Las secciones 1–5 se conservan íntegramente como registro
 histórico; esta sección posterior prevalece sobre la clasificación de pendientes de §5. Alcance vigente:
-[Compras §1](../architecture/purchases.md#1-alcance-y-estados) y [Gastos](../architecture/expenses.md#1-alcance-y-scope).
+[Compras §1](../functional/purchases.md#1-alcance-y-estados) y [Gastos](../functional/expenses.md#1-alcance-y-scope).
 Estados de entrega: [STATUS](../../STATUS.md).
 
 Se mantienen ambos formularios y sus límites modulares: Compras gestiona adquisiciones de inventario y costos

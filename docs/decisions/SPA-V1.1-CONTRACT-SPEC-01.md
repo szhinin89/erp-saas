@@ -3,7 +3,7 @@
 **ALCANCE FUNCIONAL APROBADO (SPA-DEC-115/116) — CONSOLIDACIÓN TÉCNICA EN REVISIÓN — SIN IMPLEMENTACIÓN AUTORIZADA.**
 
 > **Actualización de estado (2026-11-26):** Empleados V1 está implementado y CLOSED, con `IEmployeeDirectory` entregado
-> (EMP-E6b) y sin consumidores: SSOT [employees.md](../architecture/employees.md), entrega en [STATUS](../../STATUS.md). Las menciones de este
+> (EMP-E6b) y sin consumidores: SSOT [employees.md](../functional/employees.md), entrega en [STATUS](../../STATUS.md). Las menciones de este
 > documento a Empleados o a su directorio como no implementados, propuestos o pendientes quedan superadas. Spa sigue
 > planificado y no implementado: no se declara integración ni cumplida COND-02, `D-01`, `V-02` u otra condición.
 
@@ -215,7 +215,7 @@ Capacidades verificadas [E] que condicionan el contrato. Que existan no las conv
 
 | Módulo | Capacidad vigente | Límite o consecuencia para Spa | Estado |
 |---|---|---|---|
-| Empleados | **Implementado y CLOSED** (ADR-050 Accepted; EMP-E1 a E7); `IEmployeeDirectory` entregado, sin consumidores ([employees.md](../architecture/employees.md)) | Spa no lo integra todavía; la dependencia sigue sin verificar para Spa (`D-01`, `V-02`) | BLOQUEADO (§29) |
+| Empleados | **Implementado y CLOSED** (ADR-050 Accepted; EMP-E1 a E7); `IEmployeeDirectory` entregado, sin consumidores ([employees.md](../functional/employees.md)) | Spa no lo integra todavía; la dependencia sigue sin verificar para Spa (`D-01`, `V-02`) | BLOQUEADO (§29) |
 | BusinessPartner | Identidad con rol Customer; FROZEN (ADR-017); sin fecha de nacimiento ni contacto de emergencia | Spa lee por proyección autorizada y no copia; ampliar BP exige autorización aparte | VIGENTE-ERP |
 | Items | Naturaleza `Service` sin bodega ni stock; alcance Tenant + Company; **sin duración ni `BranchId`**; precio `BaseSalePrice` ([ADR-021](ADR-021-pricing-engine-ssot.md)) | Duración, sucursales y condiciones del servicio son datos de Spa; precio e impuestos los resuelve el ERP | VIGENTE-ERP |
 | Ventas | `SalesInvoice` Draft → Authorize → Cancel; FROZEN; línea `Service` sin bodega; `SalesInvoiceAuthorizedEvent` sin cliente ni líneas, atendido en la misma transacción; sin vendedor; devolución con Nota de Crédito; reversa por un solo camino | Spa referencia la factura y su línea; no consume el evento (`O-15` #7) | VIGENTE-ERP |

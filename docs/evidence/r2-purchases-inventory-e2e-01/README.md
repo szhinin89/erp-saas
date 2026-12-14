@@ -2,9 +2,9 @@
 
 Fecha: 2026-10-28. Clasificación: **PASS 5/5 con un BUG REAL corregido** (#16); aprobado por el
 propietario (R2 CLOSED, 2026-10-28), con la corrección H-1 autorizada al cierre. Escenarios #14, #31, #16, #10 y #11 del plan de validación V1, sobre la empresa B y los
-datos de [R1](../r1-initial-load-e2e-01/README.md). Comportamiento: [Compras](../../architecture/purchases.md),
-[Inventario](../../architecture/inventory.md), [Retenciones](../../architecture/backend.md#retenciones-una-capacidad-una-política-de-emisión-zh-retention-emission-ssot-01-zh-purchase-retention-confirm-01),
-[Accounting](../../architecture/accounting.md). Sin commit, push ni deploy; sin migraciones ni cambios de
+datos de [R1](../r1-initial-load-e2e-01/README.md). Comportamiento: [Compras](../../functional/purchases.md),
+[Inventario](../../functional/inventory.md), [Retenciones](../../architecture/backend.md#retenciones-una-capacidad-una-política-de-emisión-zh-retention-emission-ssot-01-zh-purchase-retention-confirm-01),
+[Accounting](../../functional/accounting.md). Sin commit, push ni deploy; sin migraciones ni cambios de
 contrato API.
 
 ## Entorno
@@ -74,7 +74,7 @@ Factura `001-001-000000731` de «Lácteos del Valle R1» (23.00 + IVA 3.45 = 26.
 | Paso | Resultado |
 |---|---|
 | NC `001-002-000000101` desde la compra #14, devolución de 4 aceites ([captura](p16-nc-return-filled.png)) | Resumen 8.80 + IVA 1.32 = 10.12; guarda borrador y su devolución interna vinculada |
-| Autorizar ([captura](p16-nc-authorized.png)) | Kardex: salida −4 al promedio (9.56), saldo 58 / 138.69. CxP: crédito de devolución 10.12, saldo 89.22. Asiento N° 10: CxP 10.12 + diferencia de costo 0.76 / Inventario 9.56 + IVA 1.32 (costo histórico, [accounting.md](../../architecture/accounting.md)) |
+| Autorizar ([captura](p16-nc-authorized.png)) | Kardex: salida −4 al promedio (9.56), saldo 58 / 138.69. CxP: crédito de devolución 10.12, saldo 89.22. Asiento N° 10: CxP 10.12 + diferencia de costo 0.76 / Inventario 9.56 + IVA 1.32 (costo histórico, [accounting.md](../../functional/accounting.md)) |
 | Estado de la CxP | **BUG REAL**: quedaba «Pendiente» con saldo reducido ([captura](p16-bug-payable-pending.png)) |
 | Tras la corrección: NC `001-002-000000102`, 1 arroz | CxP «Parcial», saldo 87.52 ([captura](p16-payable-after-fix.png)); Kardex −1 al promedio (1.80); asiento N° 11 balanceado |
 
@@ -118,7 +118,7 @@ compras confirmadas idénticos antes y después.
 ## Hallazgos
 
 - **H-1 (corregido al cierre, autorizado).** Los Products creados desde Ítems o la Carga Inicial no tienen
-  presentación base, aunque [items.md §5](../../architecture/items.md#5-variantes-empaques-y-conversiones)
+  presentación base, aunque [items.md §5](../../functional/items.md#5-variantes-empaques-y-conversiones)
   dice que un Product exige exactamente una. Al vincular una línea XML a uno de ellos, el selector de
   presentación queda vacío y el servidor rechaza con «Seleccione la presentación que entrega el
   proveedor…» (`applied:false`, sin efectos). La pantalla de Ítems guía a crear la «presentación base
@@ -151,7 +151,7 @@ compras confirmadas idénticos antes y después.
   Service).
 - `backend/src/ERP.Infrastructure.Tests/InitialLoad/ConfirmItemsAtomicPostgreSqlTests.cs`: aserción de la
   presentación base de los Products importados.
-- `docs/architecture/items.md` §5: regla de la presentación base al crear.
+- `docs/functional/items.md` §5: regla de la presentación base al crear.
 
 ## Gates
 

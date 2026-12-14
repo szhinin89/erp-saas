@@ -8,7 +8,7 @@ cumplidas las verificaciones técnicas pendientes.
 de datos ni cambios en módulos FROZEN/CLOSED.** Cada fase requirió después autorización expresa del propietario.
 **Estado vigente (2026-11-26): Empleados V1 implementado y CLOSED** (EMP-E1 a EMP-E7).
 
-El comportamiento implementado se define en la SSOT [employees.md](../architecture/employees.md), que prevalece. El diseño
+El comportamiento implementado se define en la SSOT [employees.md](../functional/employees.md), que prevalece. El diseño
 contractual está en la [especificación](EMPLOYEES-V1-CONTRACT-SPEC-01.md) (no SSOT) y las evidencias de aceptación, en las
 [referencias de aceptación](../agent/EMPLOYEES-V1-IMPLEMENTATION-PLAN-01.md). Estado de entrega: [STATUS](../../STATUS.md).
 
@@ -144,7 +144,7 @@ quedar sin sucursal; mientras tanto el empleado no es elegible para operaciones 
 
 **Baja con asignaciones posteriores a su fecha:** la baja se bloquea de forma preventiva y no elimina ni modifica
 silenciosamente esas asignaciones. El procedimiento de regularización o cancelación de asignaciones futuras **permanece
-pendiente de definición por el propietario** (limitación vigente en la [SSOT](../architecture/employees.md)); este ADR no
+pendiente de definición por el propietario** (limitación vigente en la [SSOT](../functional/employees.md)); este ADR no
 inventa un flujo adicional.
 
 ## 9. Catálogos

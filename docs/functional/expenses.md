@@ -1,9 +1,9 @@
 # Gastos — SSOT funcional
 
 Única especificación del comportamiento **implementado y comprobado** de Gastos. Las reglas
-transversales no se repiten aquí: retención ([Backend](./backend.md#retenciones-una-capacidad-una-política-de-emisión-zh-retention-emission-ssot-01-zh-purchase-retention-confirm-01)),
+transversales no se repiten aquí: retención ([Backend](../architecture/backend.md#retenciones-una-capacidad-una-política-de-emisión-zh-retention-emission-ssot-01-zh-purchase-retention-confirm-01)),
 asientos ([Accounting](./accounting.md)), recepción XML ([Purchases](./purchases.md)), permisos y
-aislamiento ([Seguridad](./security.md)), precisión y fechas ([Data standards](./data-standards.md)).
+aislamiento ([Seguridad](../architecture/security.md)), precisión y fechas ([Data standards](../architecture/data-standards.md)).
 Estado y gates: [STATUS](../../STATUS.md). Capacidades: [FEATURES](../../FEATURES.md).
 
 ## 1. Alcance y scope
@@ -67,7 +67,7 @@ pero ninguna disponible: no se permite ninguna selección nueva; nunca abre el c
 
 Catálogo: `expenses.catalog.{view,create,update,activate,deactivate}`. Documentos:
 `expenses.documents.{view,create,update,confirm,cancel}` (confirmar y `confirmed` exigen `confirm`).
-Permiso = quién puede; el estado del documento = en qué etapa está ([Seguridad](./security.md)).
+Permiso = quién puede; el estado del documento = en qué etapa está ([Seguridad](../architecture/security.md)).
 
 ## 5. Frontend
 

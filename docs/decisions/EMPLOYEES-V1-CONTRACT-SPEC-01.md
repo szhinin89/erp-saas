@@ -1,7 +1,7 @@
 # Empleados V1 — Especificación contractual (diseño aprobado; implementado)
 
 Documento de diseño, **no SSOT**. **Empleados V1 implementado y CLOSED** (EMP-E1 a EMP-E7, 2026-11-26; [STATUS](../../STATUS.md)).
-El comportamiento implementado se define en la SSOT [employees.md](../architecture/employees.md), que prevalece. Decisiones y
+El comportamiento implementado se define en la SSOT [employees.md](../functional/employees.md), que prevalece. Decisiones y
 justificación en [ADR-050](ADR-050-employees-v1-architecture.md); evidencias de aceptación en las
 [referencias de aceptación](../agent/EMPLOYEES-V1-IMPLEMENTATION-PLAN-01.md).
 

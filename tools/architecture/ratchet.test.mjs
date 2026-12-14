@@ -116,6 +116,21 @@ test('documentation: una jerarquía duplicada falla aunque enlace la fuente ofic
   assert.ok(result.violations.some((v) => v.message.includes('otra lista ordenada de precedencia')));
 });
 
+test('documentation: default enumeration validates functional SSOT links and anchors', (t) => {
+  const root = documentationFixture(t, {
+    'docs/functional/items.md': '# Items\n[stock](inventory.md#missing)\n',
+    'docs/functional/inventory.md': '# Inventory\n',
+  });
+  const result = runCheckDocumentation({ root, adapters: [] });
+  const functional = result.violations.filter((v) => v.file.startsWith('docs/functional/'));
+  assert.equal(functional.length, 1);
+  assert.equal(functional[0].rule, 'DOC-anchor');
+  assert.equal(functional[0].file, 'docs/functional/items.md');
+  fs.writeFileSync(path.join(root, 'docs/functional/items.md'), '# Items\n[stock](inventory.md#inventory)\n');
+  assert.deepEqual(runCheckDocumentation({ root, adapters: [] }).violations
+    .filter((v) => v.file.startsWith('docs/functional/')), []);
+});
+
 test('documentation: fuentes y entradas reales del repositorio pasan', () => {
   assert.ok(CHECKS.some((check) => check.name === 'documentation' && check.run === runCheckDocumentation));
   const result = runCheckDocumentation();

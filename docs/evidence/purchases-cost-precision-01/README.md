@@ -75,7 +75,7 @@ Pruebas y fixtures:
 - `frontend/src/modules/purchases/components/DistributeCostModal.test.tsx`
 
 Documentación: `STATUS.md`, `docs/architecture/data-standards.md`,
-`docs/architecture/purchases.md` y esta evidencia. `PROGRESS.html` no existe en este checkout.
+`docs/functional/purchases.md` y esta evidencia. `PROGRESS.html` no existe en este checkout.
 
 ## Gate focal del propietario (PowerShell)
 

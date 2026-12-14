@@ -364,7 +364,7 @@ Solo presentación: ningún patrón formatea, redondea ni decide decimales (eso 
 | Acciones | `ZHBtn` primary · secondary · ghost · destructive; icon-only `ZHIconButton` | Una sola primaria por zona; disabled `--opacity-disabled` |
 | Loading / empty / sin resultados / error | `LoadingState` / `EmptyState` / `EmptyState` (texto de filtro) / `ErrorState`; en tabla `.zh-table-empty` | Sin familias paralelas |
 | Notice / ayuda | `ZHFormAlert`/`ZHPageNotice` (`.zh-form-alert--*`), `zh-notice`, `zh-help` | Escala soft/border/strong; popovers con `--shadow-md` |
-| Conflictos de códigos | `ZHCodeConflicts` (sobre `ZHFormAlert` + `ZHLinkButton`) | Código, propietario y «Ver ítem» en otra pestaña; sin consulta ni validación propias ([Ítems](./items.md#2-identidad-y-unicidad)) |
+| Conflictos de códigos | `ZHCodeConflicts` (sobre `ZHFormAlert` + `ZHLinkButton`) | Código, propietario y «Ver ítem» en otra pestaña; sin consulta ni validación propias ([Ítems](../functional/items.md#2-identidad-y-unicidad)) |
 
 **Mapeo canónico estado → familia** (derivado del uso real; los módulos conservan sus mapas — no se migraron):
 
@@ -538,7 +538,7 @@ repricing por cambio de cliente: el cliente no multiplica ni divide precios por 
 emisión durante la resolución de precios y descarta una respuesta si cambió el cliente, la factura o la línea
 (incluido su precio manual). Las altas concurrentes de productos conservan claves de línea distintas.
 El precio resuelto y su metadata de lista siguen procediendo de Pricing; los cambios de presentación de Pedidos
-conservan el precio de origen según [su contrato](sales-orders.md#4-reglas-de-línea-y-cálculo).
+conservan el precio de origen según [su contrato](../functional/sales-orders.md#4-reglas-de-línea-y-cálculo).
 
 ### Precision guard (F-PREC — ZH-DESIGN-SYSTEM-PRECISION-05/06)
 

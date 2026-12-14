@@ -9,7 +9,7 @@ using MediatR;
 namespace ERP.Application.Modules.Accounting.UseCases.Continuity;
 
 // ACCOUNTING-CONTINUITY-01/02 — consulta de obligaciones contables y reproceso manual individual
-// y en lote. Sin reintento automático (docs/architecture/accounting.md §6).
+// y en lote. Sin reintento automático (docs/functional/accounting.md §6).
 
 public sealed record GetAccountingPostingsQuery(
     AccountingPostingStatus? Status = null,

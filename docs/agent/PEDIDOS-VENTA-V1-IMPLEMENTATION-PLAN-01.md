@@ -1,6 +1,6 @@
 # PEDIDOS-VENTA-V1 — Alcance aprobado y referencias de aceptación
 
-**Estado (28/11/2026): ADR-049 ACCEPTED. F0 evaluada como verificación estática; F1 CLOSED con CI #1257 SUCCESS sobre `f37013d6f`, por autorización expresa del propietario (§7.1); F1-B CLOSED con CI #1259 SUCCESS sobre `793039dd4`. Cierre documental de la versión actual realizado con la SSOT [sales-orders.md](../architecture/sales-orders.md) (alcance de F9 limitado a lo implementado). F2–F8 pasan a la siguiente versión, no autorizadas ni implementadas.**
+**Estado (28/11/2026): ADR-049 ACCEPTED. F0 evaluada como verificación estática; F1 CLOSED con CI #1257 SUCCESS sobre `f37013d6f`, por autorización expresa del propietario (§7.1); F1-B CLOSED con CI #1259 SUCCESS sobre `793039dd4`. Cierre documental de la versión actual realizado con la SSOT [sales-orders.md](../functional/sales-orders.md) (alcance de F9 limitado a lo implementado). F2–F8 pasan a la siguiente versión, no autorizadas ni implementadas.**
 Documento de planificación, no normativa ni segunda SSOT. Arquitectura y justificación:
 [ADR-049](../decisions/ADR-049-sales-order-v1-architecture.md). Comportamiento propuesto:
 [especificación funcional](../decisions/PEDIDOS-VENTA-V1-FUNCTIONAL-SPEC-01.md) (incluye la matriz de trazabilidad,
@@ -83,7 +83,7 @@ aislamiento y permisos; baseline en PostgreSQL desechable. **Regresiones:** prue
 anulación y devolución de ventas, venta directa en `SalesPage` y Kernel.
 
 Las fases futuras conservan restricciones de autorización y no describen funcionalidades V1 faltantes.
-Comportamiento actual: [SSOT Pedidos](../architecture/sales-orders.md).
+Comportamiento actual: [SSOT Pedidos](../functional/sales-orders.md).
 
 ## 1. Reglas del agente en la futura implementación (`PEDIDOS-AGENT-GUARD-01`)
 

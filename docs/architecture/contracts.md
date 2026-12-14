@@ -520,12 +520,12 @@ HTTPS (ZH-PLATFORM-F2).
 | Dominio | Controladores / fuente de contrato | Especificación vigente |
 |---|---|---|
 | Ventas y devoluciones | `SalesController`, `SalesReturnController` | [Backend](backend.md) |
-| Pedidos de venta | `SalesOrdersController` | [Pedidos](sales-orders.md) |
-| Compras, recepción y NC de proveedor | Controladores de Purchases | [Compras](purchases.md) |
-| Inventario, stock, Kardex, ajustes, transferencias y bodegas | Controladores de Inventory | [Inventario](inventory.md) |
-| Contabilidad | `AccountingController` y controladores de Accounting | [Accounting](accounting.md) |
-| Cobros, pagos y anticipos | Controladores de Finance | [CxC](receivables.md), [Anticipos](customer-advances.md) |
-| Gastos | Controladores de Expenses | [Gastos](expenses.md) |
+| Pedidos de venta | `SalesOrdersController` | [Pedidos](../functional/sales-orders.md) |
+| Compras, recepción y NC de proveedor | Controladores de Purchases | [Compras](../functional/purchases.md) |
+| Inventario, stock, Kardex, ajustes, transferencias y bodegas | Controladores de Inventory | [Inventario](../functional/inventory.md) |
+| Contabilidad | `AccountingController` y controladores de Accounting | [Accounting](../functional/accounting.md) |
+| Cobros, pagos y anticipos | Controladores de Finance | [CxC](../functional/receivables.md), [Anticipos](../functional/customer-advances.md) |
+| Gastos | Controladores de Expenses | [Gastos](../functional/expenses.md) |
 | Pricing | `PricingController`, `ItemPricingController` | [Pricing congelado](frozen-infrastructure.md) |
 | SRI, XML y RIDE | Controladores de ElectronicDocuments, ElectronicInvoicing, Retentions y Ride | [Backend](backend.md), [arquitectura SRI](../sri/SRI-ELECTRONIC-COMPLIANCE-ARCHITECTURE.md) |
 

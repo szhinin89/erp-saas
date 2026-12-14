@@ -2,7 +2,7 @@
 
 Empleados V1 CLOSED por el propietario, EMP-E1–EMP-E7 cerradas, CI #1244 SUCCESS (2026-11-26).
 La ruta se conserva por referencias de ADR-050 y sus evidencias; no contiene instrucciones de implementación.
-Comportamiento único: [Empleados](../architecture/employees.md). Decisiones y restricciones:
+Comportamiento único: [Empleados](../functional/employees.md). Decisiones y restricciones:
 [ADR-050](../decisions/ADR-050-employees-v1-architecture.md). Gates, commits, CI y límites:
 [STATUS](../../STATUS.md). Trabajo abierto: [WORK_QUEUE](WORK_QUEUE.md).
 

@@ -1,7 +1,7 @@
 # Ítems — E2E visual Product y Service
 
 Fecha: 2026-10-27. Clasificación: **BUG REAL** (2 corregidos); E2E visual final **48/48 PASS**.
-SSOT: [Ítems](../../architecture/items.md). Cierra el límite «Guardar/reabrir en ERP real
+SSOT: [Ítems](../../functional/items.md). Cierra el límite «Guardar/reabrir en ERP real
 pendiente» de la [alineación de formularios](../items-forms-alignment-01/README.md). Sin cambios
 de backend, contratos API, migraciones ni reglas fiscales; sin commit, push ni deploy.
 

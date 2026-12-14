@@ -204,7 +204,7 @@ La revisión estática realizada durante esta conversación identificó:
 | `IntegrationContracts.cs`, `TenantIntegrationUseCases.cs`, `CompanyIntegrationUseCases.cs`, `CompanyProvisioningService` | Aprovisionamiento parcial, empresa requiere `CreatedByUserId` existente; el alta de tenant responde conflicto ante slug existente. Debe diseñarse recuperación idempotente y activación segura. |
 | `Program.cs`, policy `IntegrationApi` | Exige claim `integration_api=true`; la revisión no acreditó un emisor productivo específico para integración. |
 | `SalesController`, `CreateSalesDraftCommand`, `AuthorizeSalesInvoiceCommand`, `docs/architecture/company-readiness.md` | Facturación existente con precondiciones operativas; contexto automatizado pendiente de diseño. |
-| `RegisterCollectionCommand`, `docs/architecture/receivables.md` | Cobros existentes, endpoint `/api/v1/finance/collections` y reversa; falta frontera específica para Platform. |
+| `RegisterCollectionCommand`, `docs/functional/receivables.md` | Cobros existentes, endpoint `/api/v1/finance/collections` y reversa; falta frontera específica para Platform. |
 | `/admin-core`, `backend/src/Platform.Contracts/README.md` | Administración técnica global existente y contratos preliminares; no son Platform implementada. |
 | `docs/deployment/README.md` | ERP con API, Worker y frontend separados; PostgreSQL y Redis. No acredita topología futura de Platform. |
 

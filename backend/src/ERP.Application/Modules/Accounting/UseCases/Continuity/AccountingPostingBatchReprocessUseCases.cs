@@ -7,7 +7,7 @@ using MediatR;
 
 namespace ERP.Application.Modules.Accounting.UseCases.Continuity;
 
-// ACCOUNTING-CONTINUITY-02 — reproceso manual en lote (docs/architecture/accounting.md §6/§14).
+// ACCOUNTING-CONTINUITY-02 — reproceso manual en lote (docs/functional/accounting.md §6/§14).
 // Recorre el mismo ejecutor del reproceso individual, una obligación por transacción: un fallo no
 // detiene las demás y cada una informa su propio resultado. Sin tabla de lote: el lote se identifica
 // por el CorrelationId común de sus intentos. Sin reintento automático, worker ni cola.

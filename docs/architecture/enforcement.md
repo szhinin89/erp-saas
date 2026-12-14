@@ -10,7 +10,7 @@
 
 **Principio:** el código funcional vigente, respaldado por sus pruebas, determina el
 comportamiento real del ERP. Cada módulo tiene un único documento SSOT
-(`docs/architecture/<modulo>.md` o el archivo canónico definido para su dominio) que
+(`docs/functional/<modulo>.md`, `docs/architecture/<modulo>.md` o el archivo canónico definido para su dominio) que
 describe exclusivamente ese comportamiento. Para saber cómo funciona hoy un módulo debe
 bastar leer su SSOT.
 

@@ -2,7 +2,7 @@
 
 Única especificación funcional de Accounting. Describe exclusivamente el comportamiento
 implementado y respaldado por pruebas
-([regla SSOT](enforcement.md#ssot-por-módulo)). No requiere consultar ADRs ni otros
+([regla SSOT](../architecture/enforcement.md#ssot-por-módulo)). No requiere consultar ADRs ni otros
 documentos para determinar qué regla contable aplica. Toda modificación funcional se
 incorpora aquí en la misma fase; los ADRs solo registran razones arquitectónicas y los
 documentos de avance solo resumen estado.
@@ -141,7 +141,7 @@ efectivas de la regla; no se resuelven desde campos legacy de débito/crédito p
 Un asiento debe balancear, tener líneas monetarias válidas y cuentas verificadas;
 en cada línea exactamente uno de Debe/Haber es positivo. No publicar encabezados
 vacíos ni asientos parciales. La precisión monetaria es `AccountingDecimals` de la política única de precisión
-([data-standards.md](data-standards.md#estándar-de-precisión-numérica)).
+([data-standards.md](../architecture/data-standards.md#estándar-de-precisión-numérica)).
 JournalEntrySequence reserva número por Company y ejercicio bajo lock transaccional
 PostgreSQL; no reutiliza punto de emisión ni secuencia de comprobante SRI.
 
@@ -672,7 +672,7 @@ no cuentan; la dependencia garantiza que todas las anteriores estén resueltas).
 fija el sentido del hecho: delta contable cero → Posted sin asiento (resolución de importe cero, sin
 reverso al anular); sentido contrario al hecho → Failed `COST_DELTA_SIGN_MISMATCH`.
 Costo objetivo, costo contabilizado, delta, comparación con cero y validación de signo usan
-`AccountingDecimals` de la política única de precisión ([data-standards.md](data-standards.md#estándar-de-precisión-numérica)).
+`AccountingDecimals` de la política única de precisión ([data-standards.md](../architecture/data-standards.md#estándar-de-precisión-numérica)).
 La aplicabilidad se ancla a la emisión de la factura (BusinessDate): venta nacida en Disabled → ni su
 costo ni sus coberturas/devoluciones generan obligación; venta sujeta → sus ajustes posteriores sí.
 `SaleCostObligation`/`SaleCostAllocation` son solo valoración. Un intento de costo con una obligación
@@ -924,7 +924,7 @@ imputable → Failed `CASH_MOVEMENT_REASON_ACCOUNT_INVALID`; se corrige configur
 
 **Depósito bancario.** `POST cash-sessions/{id}/bank-deposits` (`caja.record`): sesión abierta y operada por su
 cajero, `CompanyBankAccountId` activa de la Company de la sesión, monto > 0 y sin superar el efectivo esperado
-([sin sobregiro](backend.md#turnos-de-caja-uno-por-empresa-y-sin-sobregiro)), nota y referencia/papeleta opcional,
+([sin sobregiro](../architecture/backend.md#turnos-de-caja-uno-por-empresa-y-sin-sobregiro)), nota y referencia/papeleta opcional,
 idempotente por `ClientRequestId` (intención V1 propia). Crea `CashMovement` tipo `BankDeposit` (egreso de caja) con
 `ReferenceType = CompanyBankAccount` y `ReferenceId` = cuenta bancaria destino. El seed ya no crea el motivo
 "DEPOSITO_BANCARIO" de Withdrawal; los existentes se conservan.

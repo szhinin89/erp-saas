@@ -2,7 +2,7 @@
 
 **Estado: IMPLEMENTADO (fases 1–3 publicadas: `72a9afc3d`, `f99332051`, `f4a0bc483`); cierre documental (fase 4) en gate del
 propietario (2026-11-14). D4 sigue pendiente.** El comportamiento implementado y probado vive en la SSOT
-[Gastos](../architecture/expenses.md); este documento conserva el diseño y la justificación, no una segunda especificación.
+[Gastos](../functional/expenses.md); este documento conserva el diseño y la justificación, no una segunda especificación.
 Estado y gates: [STATUS](../../STATUS.md). Cola: [WORK_QUEUE](../agent/WORK_QUEUE.md).
 
 ## Objetivo y alcance
@@ -22,7 +22,7 @@ a Compras o a Contabilidad.
 | D3 | Sin pérdida silenciosa al cambiar de proveedor; se limpian solo selecciones nuevas incompatibles | Cambio de proveedor |
 | D4 | Recreación de BD **pendiente** de autorización expresa; no se ejecuta nada destructivo | Ubicación en el esquema; Decisiones pendientes |
 | D5 | Configuración en `MasterData` | Diseño técnico |
-| D6 | SSOT de Gastos incorporado | [expenses.md](../architecture/expenses.md) |
+| D6 | SSOT de Gastos incorporado | [expenses.md](../functional/expenses.md) |
 | D7 | Confirmar un borrador existente **no** revalida la restricción | Validación en Gastos |
 | D8 | `Unconfigured` = cero asignaciones activas; `PUT []` desactiva todas (sin DELETE físico); reactivar reutiliza el registro; «Quitar restricción» con confirmación | Modos, API, Frontend |
 | D9 | Altas, bajas lógicas y reactivaciones se registran con Entity Audit (ADR-022) | Modelo de datos; Auditoría |
@@ -247,7 +247,7 @@ requiere autorización expresa.
    controlador, eventos y auditoría ADR-022, `ExpenseDraftRules` y pruebas. Recreación de BD solo tras D4 (no ejecutada).
 2. **Ficha del proveedor** (`f99332051`): sección, servicio/facade, i18n y `catalog` en el `GET` (solo `configure-company`).
 3. **Formulario de Gastos** (`f4a0bc483`): hook, filtro, autoselección, cambio de proveedor, XML y autorización de lectura del `GET`.
-4. **Cierre documental** (este cambio): comportamiento en [expenses.md](../architecture/expenses.md), estado en STATUS; este diseño
+4. **Cierre documental** (este cambio): comportamiento en [expenses.md](../functional/expenses.md), estado en STATUS; este diseño
    queda como justificación. Corrección CI-1196 (`e8c067146`) registrada en STATUS y en [Seguridad](../architecture/security.md#refresh-rotation).
 
 ## Criterios de aceptación

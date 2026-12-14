@@ -6,7 +6,7 @@ pedido comercial en borrador (PEDIDOS-VENTA-V1 F1) y su facturación completa co
 Decisiones y diseño conservado para la siguiente versión:
 [ADR-049](../decisions/ADR-049-sales-order-v1-architecture.md) (alcance vigente en
 [§17](../decisions/ADR-049-sales-order-v1-architecture.md#17-alcance-simplificado-de-la-versión-actual-28112026)).
-Precisión y fechas: [data-standards.md](data-standards.md). Seguridad: [security.md](security.md).
+Precisión y fechas: [data-standards.md](../architecture/data-standards.md). Seguridad: [security.md](../architecture/security.md).
 Ampliaciones pendientes: [ROADMAP](../ROADMAP.md). Entrega y evidencia: [STATUS](../../STATUS.md).
 
 ## 1. Alcance

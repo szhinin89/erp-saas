@@ -1,6 +1,6 @@
 # QA — Cierre de Cuentas por Cobrar y cobros de cliente
 
-Fecha: 2026-10-27. Comportamiento funcional: [SSOT de CxC](../architecture/receivables.md). Estado
+Fecha: 2026-10-27. Comportamiento funcional: [SSOT de CxC](../functional/receivables.md). Estado
 de entrega: [STATUS](../../STATUS.md). Esta matriz identifica pruebas existentes y el protocolo de
 regresión; solo las casillas marcadas acreditan una ejecución aprobada.
 

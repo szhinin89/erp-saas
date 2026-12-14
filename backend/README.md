@@ -22,7 +22,7 @@ Persistencia y baseline: [DATABASE](../docs/DATABASE.md). Aplicar las autorizaci
 ## A2: pendientes de costo de inventario
 
 Contrato funcional de valoración, obligaciones de costo y reproceso:
-[Inventario](../docs/architecture/inventory.md#4-valoración-promedio-ponderado).
+[Inventario](../docs/functional/inventory.md#4-valoración-promedio-ponderado).
 Justificación y límites: [ADR-041](../docs/decisions/ADR-041-negative-sale-inventory-cost-obligations.md).
 
 ## Reglas

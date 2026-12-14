@@ -21,7 +21,7 @@ namespace ERP.Domain.Modules.Accounting.ValueObjects;
 /// </param>
 /// <param name="HasUnresolvedPostings">
 /// Existe una obligación contable durable (<c>AccountingPosting</c>) Pending o Failed con
-/// <c>EntryDate</c> dentro del período (docs/architecture/accounting.md §8).
+/// <c>EntryDate</c> dentro del período (docs/functional/accounting.md §8).
 /// </param>
 /// <param name="HasUnresolvedOpening">
 /// La apertura sujeta de la Carga Inicial, con fecha dentro del período y aún no cerrada, tiene

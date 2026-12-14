@@ -1,6 +1,6 @@
 # Backend — reglas de implementación
 
-Contabilidad: [accounting.md](./accounting.md).
+Contabilidad: [accounting.md](../functional/accounting.md).
 
 Canónico para .NET 10 / Clean Architecture. Catálogo PR B-xx: [PR-RULES-CATALOG.md](./pr-rules-catalog.md). Seguridad tenant: [SECURITY.md](./security.md).
 
@@ -14,7 +14,7 @@ identificadores y vencimientos, y marca cabecera y cuotas `Cancelled`; no simula
 Listado y detalle exponen ese saldo, incluso al consultar anuladas. Las consultas SQL/LINQ que
 proyectan la fórmula respetan también el estado de la cuota. Cartera pendiente/vencida y selectores
 operativos excluyen obligaciones anuladas; pagos y créditos siguen rechazándolas en servidor.
-Este contrato no modifica CxC ni la reversión de asientos publicados ([Contabilidad](accounting.md)).
+Este contrato no modifica CxC ni la reversión de asientos publicados ([Contabilidad](../functional/accounting.md)).
 
 ---
 
@@ -302,7 +302,7 @@ La idempotencia protege **una** intención; dos intenciones **distintas** que co
 1. Transacción explícita (`IUnitOfWork.BeginTransactionAsync`) — sin ella el `FOR UPDATE` se libera al terminar la sentencia.
 2. `Get…ForUpdateAsync` del repositorio: `SELECT 1 … WHERE tenant_id AND company_id AND id … FOR UPDATE` → lectura acotada al alcance operativo → `Entry(x).ReloadAsync`. Una fila fuera del alcance no se bloquea ni se devuelve (fail-closed → 404).
 3. **Recién entonces** la regla de dominio decide si el monto cabe; el perdedor reevalúa contra el saldo ya consumido y recibe la regla canónica (`422 DOMAIN_RULE_VIOLATION`) sin ningún efecto.
-4. Persistir y confirmar el núcleo operativo bajo sus locks. Integración contable: [Accounting](./accounting.md).
+4. Persistir y confirmar el núcleo operativo bajo sus locks. Integración contable: [Accounting](../functional/accounting.md).
 
 Todo escritor del saldo **o del estado** de `SalesReceivable` lo lee por `GetByIdsForUpdateAsync`/`GetByInvoiceIdForUpdateAsync`: registrar cobro, reversar cobro (además bloquea el `Payment`), crédito por devolución de venta y anulación de factura (ZH-SALES-CANCEL-COLLECTION-CONCURRENCY-01: además bloquea la `SalesInvoice` con `ISalesInvoiceRepository.GetByIdForUpdateAsync`; decisión y efectos operativos — CxC, Kardex y outbox — en una transacción).
 
@@ -312,13 +312,13 @@ Orden canónico de locks (evita deadlocks; cada flujo toma solo un subconjunto, 
 2. `SalesInvoice` (anulación y autorización de devolución — ZH-SALES-RETURN-INVOICE-STATE-CONCURRENCY-01: la devolución revalida bajo este lock que la factura siga `Authorized` antes de cualquier efecto);
 3. `Payment` (reversa de cobro);
 4. `SalesReceivable` en orden ascendente de Id;
-5. secuencia documental → Kardex (`CurrentStock`, optimista con reintento). Integración contable: [Accounting](./accounting.md).
+5. secuencia documental → Kardex (`CurrentStock`, optimista con reintento). Integración contable: [Accounting](../functional/accounting.md).
 
-**Registro de anticipo de cliente** ([SSOT](customer-advances.md)): fila nueva (sin lock de saldo) → destino `FOR SHARE` (cuenta bancaria o caja) → su cuenta contable `FOR SHARE` → `CashSession FOR UPDATE` (solo efectivo) → locks contables. El turno se toma después de los destinos y nunca junto con una CxC. La clave de la intención vive en el libro de movimientos, única por `(tenant_id, client_request_id, line_number)`; usada por otra empresa del tenant responde 409 sin datos de ella.
+**Registro de anticipo de cliente** ([SSOT](../functional/customer-advances.md)): fila nueva (sin lock de saldo) → destino `FOR SHARE` (cuenta bancaria o caja) → su cuenta contable `FOR SHARE` → `CashSession FOR UPDATE` (solo efectivo) → locks contables. El turno se toma después de los destinos y nunca junto con una CxC. La clave de la intención vive en el libro de movimientos, única por `(tenant_id, client_request_id, line_number)`; usada por otra empresa del tenant responde 409 sin datos de ella.
 
-**Devolución, reversas y anulación de anticipo** ([SSOT](customer-advances.md)): `CustomerAdvance FOR UPDATE` → destino `FOR SHARE` → su cuenta contable `FOR SHARE` (solo la devolución valida destino) → `CashSession FOR UPDATE` (solo efectivo) → locks contables. Nunca se toman CxC junto con el turno; saldo, estado y efectivo se deciden con lo recargado tras bloquear.
+**Devolución, reversas y anulación de anticipo** ([SSOT](../functional/customer-advances.md)): `CustomerAdvance FOR UPDATE` → destino `FOR SHARE` → su cuenta contable `FOR SHARE` (solo la devolución valida destino) → `CashSession FOR UPDATE` (solo efectivo) → locks contables. Nunca se toman CxC junto con el turno; saldo, estado y efectivo se deciden con lo recargado tras bloquear.
 
-**Aplicación de anticipo y su reversa** ([SSOT](customer-advances.md)): `CustomerAdvance FOR UPDATE` → `SalesReceivable FOR UPDATE` en Id ascendente → locks contables. El anticipo se toma antes de la posición 4 y ningún flujo de Ventas lo toma; no se toma `Payment`, factura ni `CashSession`. El reintento se resuelve bajo el lock del anticipo y los saldos se deciden con lo recargado tras bloquear.
+**Aplicación de anticipo y su reversa** ([SSOT](../functional/customer-advances.md)): `CustomerAdvance FOR UPDATE` → `SalesReceivable FOR UPDATE` en Id ascendente → locks contables. El anticipo se toma antes de la posición 4 y ningún flujo de Ventas lo toma; no se toma `Payment`, factura ni `CashSession`. El reintento se resuelve bajo el lock del anticipo y los saldos se deciden con lo recargado tras bloquear.
 
 ### Revertir una venta: un solo camino por factura (ZH-SALES-CANCEL-AUTHORIZED-RETURN-RULE-01)
 
@@ -413,9 +413,9 @@ Una sola implementación de la regla: `CompanyNamesRules` (razón social obligat
 
 ## Retenciones: una capacidad, una política de emisión (ZH-RETENTION-EMISSION-SSOT-01, ZH-PURCHASE-RETENTION-CONFIRM-01)
 
-Capacidad única (módulo `Retentions`, compartida por todo origen): `RetentionIssuer.IssueAsync` (unicidad por origen + revalidación server-side de elegibilidad con `IRetentionEligibilityService` + secuencia SRI "07" vía `CaptureNextAsync` + `RetentionDocument.Issue`, solo staging), `RetentionCanceller` (anula y revierte `AccountsPayable.ApplyRetention`, bloquea si la CxP tiene pagos), integración contable según [Accounting](./accounting.md). Invariante 1:1: a lo sumo una retención no anulada por origen (`ExistsActiveBySourceAsync` + índice único parcial `uq_retention_documents_active_source`).
+Capacidad única (módulo `Retentions`, compartida por todo origen): `RetentionIssuer.IssueAsync` (unicidad por origen + revalidación server-side de elegibilidad con `IRetentionEligibilityService` + secuencia SRI "07" vía `CaptureNextAsync` + `RetentionDocument.Issue`, solo staging), `RetentionCanceller` (anula y revierte `AccountsPayable.ApplyRetention`, bloquea si la CxP tiene pagos), integración contable según [Accounting](../functional/accounting.md). Invariante 1:1: a lo sumo una retención no anulada por origen (`ExistsActiveBySourceAsync` + índice único parcial `uq_retention_documents_active_source`).
 
-**Política única (RETENTIONS-MODULE-DESIGN-01, decisión 15):** la retención de una Compra o un Gasto se define ANTES de confirmar el documento origen y, si hay `RetentionIntent` (`Retentions/UseCases/RetentionIntent.cs`, contrato único con `RetentionIntentValidator`), se emite DENTRO de la misma unidad de trabajo de la confirmación: documento confirmado + CxP creada con la retención aplicada + `RetentionDocument` emitido, en la misma transacción. Si falla el núcleo operativo/tributario (elegibilidad, punto de emisión, saldo de CxP), falla toda la confirmación y el documento sigue en borrador. Integración contable: [Accounting](./accounting.md). Sin intención, la confirmación es exactamente la de siempre. No existe emisión posterior sobre un documento ya confirmado (`IssueRetentionCommand` y `POST /purchases/{id}/retention` fueron retirados).
+**Política única (RETENTIONS-MODULE-DESIGN-01, decisión 15):** la retención de una Compra o un Gasto se define ANTES de confirmar el documento origen y, si hay `RetentionIntent` (`Retentions/UseCases/RetentionIntent.cs`, contrato único con `RetentionIntentValidator`), se emite DENTRO de la misma unidad de trabajo de la confirmación: documento confirmado + CxP creada con la retención aplicada + `RetentionDocument` emitido, en la misma transacción. Si falla el núcleo operativo/tributario (elegibilidad, punto de emisión, saldo de CxP), falla toda la confirmación y el documento sigue en borrador. Integración contable: [Accounting](../functional/accounting.md). Sin intención, la confirmación es exactamente la de siempre. No existe emisión posterior sobre un documento ya confirmado (`IssueRetentionCommand` y `POST /purchases/{id}/retention` fueron retirados).
 
 Ciclo de vida: `Draft` (solo en memoria, dentro de la emisión) → `Issued` (nace, recibe número "07", aplica a la CxP) → `Cancelled`. La parte SRI es otro agregado (`ElectronicDocument`): su transmisión inicial se dispara después del commit para ambos orígenes por la capacidad única de Retentions. Desde que existe el documento, ElectronicDocuments posee su recuperación. XML y RIDE se consultan bajo demanda; detalle fiscal en [verificación de anulación](#verificación-fiscal-de-anulación-de-retenciones).
 
@@ -428,7 +428,7 @@ Ciclo de vida: `Draft` (solo en memoria, dentro de la emisión) → `Issued` (na
 | Anular | Solo anulando el gasto (cascada `RetentionCanceller`) | Solo anulando la compra (cascada `RetentionCanceller`) |
 | Permisos | `expenses.documents.confirm` | `purchases.update` (confirmar) / `purchases.view` (vista previa); ningún permiso de Gastos |
 
-**Anulación (ZH-RETENTION-CANCELLATION-LIFECYCLE-01) — una sola semántica para todo origen:** la retención forma parte de la confirmación de su documento origen, así que solo se anula como consecuencia de anular ese origen (`CancelPurchaseHandler`/`CancelExpenseDocumentHandler` → `RetentionCanceller`: anula la retención, `ReverseRetention` en la CxP exactamente una vez, bloquea si la CxP tiene pagos, todo en la transacción operativa de anulación del origen; integración contable en [Accounting](./accounting.md)). `Cancelled` es terminal: no hay reemisión ni reemplazo, y una retención anulada no se registra ante el SRI. Corregir una retención = anular el documento origen y registrarlo de nuevo. No existe anulación aislada (`CancelRetentionCommand` y `POST /purchases/{id}/retention/{rid}/cancel` fueron retirados); el gate `RetentionCancellationLifecycleTests` impide reintroducirla. Concurrencia: la anulación del origen serializa (Compras: Lock A + `xmin`; Gastos: `xmin`) y un reintento sobre el origen ya anulado se rechaza sin segundo reverso.
+**Anulación (ZH-RETENTION-CANCELLATION-LIFECYCLE-01) — una sola semántica para todo origen:** la retención forma parte de la confirmación de su documento origen, así que solo se anula como consecuencia de anular ese origen (`CancelPurchaseHandler`/`CancelExpenseDocumentHandler` → `RetentionCanceller`: anula la retención, `ReverseRetention` en la CxP exactamente una vez, bloquea si la CxP tiene pagos, todo en la transacción operativa de anulación del origen; integración contable en [Accounting](../functional/accounting.md)). `Cancelled` es terminal: no hay reemisión ni reemplazo, y una retención anulada no se registra ante el SRI. Corregir una retención = anular el documento origen y registrarlo de nuevo. No existe anulación aislada (`CancelRetentionCommand` y `POST /purchases/{id}/retention/{rid}/cancel` fueron retirados); el gate `RetentionCancellationLifecycleTests` impide reintroducirla. Concurrencia: la anulación del origen serializa (Compras: Lock A + `xmin`; Gastos: `xmin`) y un reintento sobre el origen ya anulado se rechaza sin segundo reverso.
 
 **Ciclo electrónico (ZH-RETENTION-ELECTRONIC-LIFECYCLE-01A, [ADR-036](../decisions/ADR-036-retention-electronic-document-cancellation.md)):**
 - **Transmisión automática:** confirmar Compra/Gasto con retención inicia su transmisión DESPUÉS del commit, vía `IRetentionElectronicTransmission.StartAsync` → `IElectronicDocumentIssuer.RegisterAsync` (único pipeline). `RetentionElectronicRecoveryJob` (cada minuto) retoma retenciones `Issued` sin comprobante o con uno en `Draft` (gracia de 2 min). Ambos entran por el mismo `StartAsync`; un solo comprobante por origen (`uq_electronic_document_source`). `POST /retentions/{id}/electronic/register` queda solo como recuperación (`electronic-documents.retry` + permiso de acción del origen).
@@ -444,7 +444,7 @@ Ciclo de vida: `Draft` (solo en memoria, dentro de la emisión) → `Issued` (na
   - Desistir: antes de presentar, o con el SRI confirmando AUTORIZADO (`CanBeAbandoned`). El comprobante vuelve a `Authorized` y la CxP se libera.
   - CxP retenida: la regla vive en `AccountsPayable` (pagos, créditos de proveedor, notas de crédito y devoluciones → 422 `RETENTION_ANNULMENT_PENDING`).
   - Permisos: anular el origen (`purchases.update` / `expenses.documents.cancel`).
-  - Plazo ordinario: política versionada GLOBAL por fecha de emisión; detalle en [Compras](purchases.md#5-anulación-confirmed--cancelled). Sin calendario oficial, es informativo.
+  - Plazo ordinario: política versionada GLOBAL por fecha de emisión; detalle en [Compras](../functional/purchases.md#5-anulación-confirmed--cancelled). Sin calendario oficial, es informativo.
 - **XML/RIDE:** autorizados por el origen, server-side (`IRetentionSourceAccess`): Compra → `purchases.view`, Gasto → `expenses.documents.view`; sin acceso → 404.
   - `GET /retentions/{id}/electronic/xml` usa, si `ElectronicDocument` está `Authorized`, exclusivamente el `comprobante` devuelto por el SRI, conservado en `AuthorizedXmlPath` (incluida su firma), mediante `IElectronicDocumentInternalReader`. No lo regenera ni lo reserializa. Sin autorización conserva la vista previa generada, que no se presenta como evidencia autorizada.
   - El parámetro opcional `variant=Draft|Signed|Authorized` selecciona la variante almacenada exacta. Si falta su ruta o archivo devuelve 404, sin sustituirla por otra variante ni regenerarla; lo mismo aplica a la descarga automática y al RIDE de una retención `Authorized` sin archivo fiscal.
@@ -514,7 +514,7 @@ Guardrails: [ENFORCEMENT.md](./enforcement.md).
 
 ## Compras, Inventario e Ítems
 
-Reglas funcionales: [purchases.md](./purchases.md), [inventory.md](./inventory.md), [items.md](./items.md).
+Reglas funcionales: [purchases.md](../functional/purchases.md), [inventory.md](../functional/inventory.md), [items.md](../functional/items.md).
 
 
 ## Background Processing
@@ -757,7 +757,7 @@ El polling, lotes y ownership de recuperación se definen solo en
 `FinalizeAsync` usa el flujo oficial del origen, idempotente. Después del commit,
 `IAccountingPostingDispatcher.DispatchPendingAsync` da el intento inicial a sus reversos
 antes de marcar la finalización; un fallo contable conserva la obligación Failed sin
-revertir la anulación ni generar reintento contable automático. Contrato: [Accounting](accounting.md).
+revertir la anulación ni generar reintento contable automático. Contrato: [Accounting](../functional/accounting.md).
 
 **Respuestas inciertas del SRI (Caso #32, todos los orígenes).** Un comprobante que salió o
 pudo salir al SRI sin resultado conocido (`Signed`, `Dispatching`, `Sent`, `Received`, o
@@ -1006,12 +1006,12 @@ Autorizar conserva `SalesPaymentModality` y el rechazo de combinaciones inconsis
 Crédito como medio nunca se trata como dinero recibido ni se autoriza sin CxC legítima.
 Un borrador previo con snapshot inconsistente debe guardarse antes de autorizar; la UI lo
 hace en el flujo de emisión. Consumidor Final mantiene sus restricciones. CxC y cuotas:
-[receivables.md](receivables.md); destinos reales del cobro y contabilización:
-[accounting.md §10](accounting.md#10-integración-y-matriz-de-atomicidad).
+[receivables.md](../functional/receivables.md); destinos reales del cobro y contabilización:
+[accounting.md §10](../functional/accounting.md#10-integración-y-matriz-de-atomicidad).
 
 **Excepción protegida de Pedidos:** una factura vinculada no normaliza automáticamente su
 condición comercial congelada; conserva los guards y rechazos de
-[sales-orders.md §7](sales-orders.md#7-protección-comercial). Pagar totalmente con medios
+[sales-orders.md §7](../functional/sales-orders.md#7-protección-comercial). Pagar totalmente con medios
 inmediatos una factura de pedido con condición Crédito sigue siendo incompatible: admitirlo
 requiere una decisión específica del propietario sobre ese contrato, fuera de esta corrección.
 
@@ -1125,7 +1125,7 @@ Rationale: [ADR-025](../decisions/ADR-025-ride-design-freeze.md).
 conservando `OpeningBalancePosting`/ASI como autoridad propia; no exige migrarla a
 `AccountingPosting`. Alcance confirmado por el propietario el 2026-11-04. La decisión
 por fecha y modo, conciliación y precondiciones contables se especifican únicamente en
-[Accounting §20](accounting.md#20-costos-apertura-y-disabled-accounting-continuity-05).
+[Accounting §20](../functional/accounting.md#20-costos-apertura-y-disabled-accounting-continuity-05).
 
 El cierre existente (`POST /api/v1/initial-load/close`, permisos `initialload.batches.confirm`
 y `accounting.create`) persiste
@@ -1138,8 +1138,8 @@ Evidencia y aprobación: [STATUS](../../STATUS.md#v1-configuration-initialload-0
 
 Contrato vigente trasladado desde el catálogo de capacidades de `FEATURES.md`;
 no cambia el comportamiento ni acredita nuevas pruebas. Estado: [STATUS](../../STATUS.md).
-Contabilización: [Accounting](accounting.md). Reglas de ítems e inventario:
-[Ítems](items.md) e [Inventario](inventory.md).
+Contabilización: [Accounting](../functional/accounting.md). Reglas de ítems e inventario:
+[Ítems](../functional/items.md) e [Inventario](../functional/inventory.md).
 
 | Capacidad | Rutas / API | Contrato |
 |---|---|---|

@@ -174,7 +174,7 @@ Fuentes: [Identidad](../IDENTITY.md), [Seguridad](../architecture/security.md) y
   actúan sobre sus operaciones originales y tienen requisitos propios; la anulación administrativa
   no es una devolución de dinero. No confunda devolver un anticipo con devolver un cobro.
 
-Fuentes: [CxC](../architecture/receivables.md), [Anticipos](../architecture/customer-advances.md),
+Fuentes: [CxC](../functional/receivables.md), [Anticipos](../functional/customer-advances.md),
 [FEATURES](../../FEATURES.md) y [administración](../operations/administration-guide.md).
 
 # 4. Proveedores, cuentas por pagar, pagos y saldos a favor
@@ -218,9 +218,9 @@ Fuentes: [CxC](../architecture/receivables.md), [Anticipos](../architecture/cust
   de un pago. No lo registre otra vez como pago nuevo. La reversa de un pago con anticipo exige
   que este siga íntegro; no se eliminan movimientos para liberar un saldo ya utilizado.
 
-Fuentes: [Compras](../architecture/purchases.md), [Gastos](../architecture/expenses.md),
+Fuentes: [Compras](../functional/purchases.md), [Gastos](../functional/expenses.md),
 [saldo pendiente de CxP](../architecture/backend.md#cuentas-por-pagar--saldo-pendiente-vigente),
-[Accounting](../architecture/accounting.md) y [FEATURES](../../FEATURES.md).
+[Accounting](../functional/accounting.md) y [FEATURES](../../FEATURES.md).
 
 # 5. Empleados y catálogos laborales
 
@@ -252,7 +252,7 @@ Fuentes: [Compras](../architecture/purchases.md), [Gastos](../architecture/expen
   asignaciones de sucursal. Las asignaciones futuras incompatibles pueden bloquear la baja;
   solicite revisión al administrador. Vincular un usuario no crea su cuenta ni concede permisos.
 
-Fuente: [Empleados](../architecture/employees.md); acceso empresarial en
+Fuente: [Empleados](../functional/employees.md); acceso empresarial en
 [administración](../operations/administration-guide.md).
 
 # 6. Productos, servicios, presentaciones, códigos y precios
@@ -291,7 +291,7 @@ como referencia para los procesos siguientes.
   cree otra cuando corresponda. No fuerce redondeos si el sistema informa un precio final no
   representable. El precio sugerido no sustituye revisar el precio de la transacción.
 
-Fuentes: [Ítems](../architecture/items.md) y [Compras](../architecture/purchases.md).
+Fuentes: [Ítems](../functional/items.md) y [Compras](../functional/purchases.md).
 
 # 7. Inventario, bodegas, Kardex, ajustes y transferencias
 
@@ -338,7 +338,7 @@ Fuentes: [Ítems](../architecture/items.md) y [Compras](../architecture/purchase
   No existe anulación operativa de transferencias; revise antes de confirmar. No hay reservas
   de inventario disponibles como proceso de usuario.
 
-Fuente: [Inventario](../architecture/inventory.md).
+Fuente: [Inventario](../functional/inventory.md).
 
 # 8. Compras, recepción XML, facturas y notas de crédito
 
@@ -397,7 +397,7 @@ Fuente: [Inventario](../architecture/inventory.md).
   no anula ante el SRI la factura del proveedor. El reproceso y la vinculación histórica son
   acciones condicionadas, no una vía para duplicar efectos.
 
-Fuente: [Compras](../architecture/purchases.md).
+Fuente: [Compras](../functional/purchases.md).
 
 # 9. Gastos y retenciones
 
@@ -434,7 +434,7 @@ Fuente: [Compras](../architecture/purchases.md).
   Registrar que presentó una solicitud no significa que el SRI la haya anulado. No repita el
   origen para eludir una retención pendiente de resolución.
 
-Fuentes: [Gastos](../architecture/expenses.md), [retenciones](../architecture/backend.md#retenciones-una-capacidad-una-política-de-emisión-zh-retention-emission-ssot-01-zh-purchase-retention-confirm-01)
+Fuentes: [Gastos](../functional/expenses.md), [retenciones](../architecture/backend.md#retenciones-una-capacidad-una-política-de-emisión-zh-retention-emission-ssot-01-zh-purchase-retention-confirm-01)
 y [límites electrónicos](../architecture/backend.md#límites-y-finalización).
 
 # 10. Ventas, punto de venta, pedidos y devoluciones
@@ -491,8 +491,8 @@ y [límites electrónicos](../architecture/backend.md#límites-y-finalización).
   Consumidor Final puede estar bloqueada; no cambie el maestro para alterar el receptor original.
   Un rechazo fiscal con efectos internos requiere escalamiento: no existe regularización general automática.
 
-Fuentes: [Ventas y correcciones](../architecture/backend.md), [Pedidos](../architecture/sales-orders.md),
-[CxC](../architecture/receivables.md) y [STATUS](../../STATUS.md).
+Fuentes: [Ventas y correcciones](../architecture/backend.md), [Pedidos](../functional/sales-orders.md),
+[CxC](../functional/receivables.md) y [STATUS](../../STATUS.md).
 
 # 11. Caja, turnos, movimientos y cuentas bancarias
 
@@ -578,7 +578,7 @@ Fuentes: [Mapa de menú](../navigation/MENU_MAP.md), [turnos](../architecture/ba
   definitiva. El cierre y el bloqueo de períodos no tienen reapertura; revise antes de confirmar.
   La generación del siguiente ejercicio se realiza desde la pantalla, no se presupone automática.
 
-Fuente: [Accounting](../architecture/accounting.md). Configuración del plan, modo y reglas:
+Fuente: [Accounting](../functional/accounting.md). Configuración del plan, modo y reglas:
 [manual de administración](../operations/administration-guide.md).
 
 # 13. Facturación electrónica, monitor SRI, XML y RIDE
@@ -658,7 +658,7 @@ y [runbook diario](../operations/DAILY_RUNBOOK.md).
 
 Fuentes: [administración](../operations/administration-guide.md),
 [Company Readiness](../architecture/company-readiness.md), [Seguridad](../architecture/security.md),
-[Carga inicial](../architecture/backend.md#carga-inicial) y [Accounting](../architecture/accounting.md).
+[Carga inicial](../architecture/backend.md#carga-inicial) y [Accounting](../functional/accounting.md).
 
 # 15. Procesos frecuentes, errores operativos y contingencias
 

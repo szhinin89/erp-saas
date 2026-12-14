@@ -4,7 +4,7 @@ Estado: **ACCEPTED / APROBADO** — aprobación formal del propietario el **2026
 precisión cronológica del 2026-11-27 (§17). Anticipos de clientes V1 está implementado y **CLOSED** en su alcance actual
 (CA-F1 a CA-F6, 2026-11-27).
 
-Comportamiento vigente: [SSOT de Anticipos](../architecture/customer-advances.md), que prevalece sobre este ADR en el detalle
+Comportamiento vigente: [SSOT de Anticipos](../functional/customer-advances.md), que prevalece sobre este ADR en el detalle
 operativo. Fundamento funcional: [diseño](CUSTOMER-ADVANCES-V1-DESIGN-01.md). Aceptación, CI y límites:
 [STATUS](../../STATUS.md) y [referencias de aceptación](../agent/CUSTOMER-ADVANCES-V1-IMPLEMENTATION-PLAN-01.md).
 
@@ -17,7 +17,7 @@ decidir; describe el contexto de la decisión).
   cliente ni hecho contable de anticipo; la cuenta `2.1.01.002 Anticipos de clientes` está sembrada y sin uso.
 - EXISTENTE (precedentes): `SupplierCredit` y su reembolso ([ADR-035](ADR-035-supplier-payment-unapplied-advance.md); precedente
   de patrón, no contrato equivalente), idempotencia y locks de [backend.md](../architecture/backend.md#idempotencia-de-comandos-financieros-creadores-de-dinero-zh-financial-command-idempotency-01),
-  obligaciones durables y reversos de [Accounting](../architecture/accounting.md), Entity Audit
+  obligaciones durables y reversos de [Accounting](../functional/accounting.md), Entity Audit
   ([ADR-022](ADR-022-audit-infrastructure-entity-vs-process.md)).
 
 ## 2. Decisiones funcionales (APROBADO; no se reabren)
@@ -151,7 +151,7 @@ asientos manuales. Los tres hechos se agregan a la **completitud contable** (vig
 documental del asiento queda sin resolver, como los de saldo a favor de proveedor.
 
 **Empresas existentes (verificado):** el bootstrap siembra reglas solo al aprovisionar; en una empresa ya aprovisionada el hecho
-aparece «Sin regla» con la acción «Configurar» ([Accounting §23](../architecture/accounting.md#23-reglas-contables-y-balance-general-accounting-11)),
+aparece «Sin regla» con la acción «Configurar» ([Accounting §23](../functional/accounting.md#23-reglas-contables-y-balance-general-accounting-11)),
 y una operación previa a configurarla deja la obligación `Failed` reprocesable. Sin comando de backfill. Las cuentas de
 empresas reales no se inspeccionaron.
 
@@ -166,7 +166,7 @@ empresas reales no se inspeccionaron.
 ## 12. Contrato API
 
 Base `api/v1/finance/customer-advances`; controller delgado, MediatR, envelope `ApiResponse<T>`. Paginación, filtros y
-contrato exacto: [SSOT § API](../architecture/customer-advances.md#2-api).
+contrato exacto: [SSOT § API](../functional/customer-advances.md#2-api).
 
 | Método y ruta | Permiso | Entrada principal |
 |---|---|---|
@@ -187,7 +187,7 @@ Replay: mismo status y cuerpo que la operación original. En las reversas, usuar
 **Errores de dominio:** el catálogo del [diseño §10](CUSTOMER-ADVANCES-V1-DESIGN-01.md#10-casos-de-prueba-concurrencia-y-errores)
 con los códigos vigentes (`VALIDATION_ERROR` 422, `CONFLICT` 409, `DOMAIN_RULE_VIOLATION` 422, 404, 403 y el código de período
 existente). No se crean códigos nuevos salvo necesidad demostrada y autorizada. La validación de cliente activo con rol
-Cliente activo está en la [SSOT § Registro](../architecture/customer-advances.md#3-registro).
+Cliente activo está en la [SSOT § Registro](../functional/customer-advances.md#3-registro).
 
 ## 13. Integración frontend (ubicación APROBADA)
 
@@ -256,7 +256,7 @@ Instruida por el propietario; complementa §5 y §7 sin modificar decisiones ant
 
 ## Referencias
 
-[SSOT](../architecture/customer-advances.md) · [Diseño](CUSTOMER-ADVANCES-V1-DESIGN-01.md) · [Aceptación](../agent/CUSTOMER-ADVANCES-V1-IMPLEMENTATION-PLAN-01.md) ·
-[CxC](../architecture/receivables.md) · [Accounting](../architecture/accounting.md) · [Backend](../architecture/backend.md) ·
+[SSOT](../functional/customer-advances.md) · [Diseño](CUSTOMER-ADVANCES-V1-DESIGN-01.md) · [Aceptación](../agent/CUSTOMER-ADVANCES-V1-IMPLEMENTATION-PLAN-01.md) ·
+[CxC](../functional/receivables.md) · [Accounting](../functional/accounting.md) · [Backend](../architecture/backend.md) ·
 [Seguridad](../architecture/security.md) · [Estándares de datos](../architecture/data-standards.md) ·
 [Auditoría](../architecture/audit-infrastructure.md) · [Enforcement](../architecture/enforcement.md)

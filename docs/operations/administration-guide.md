@@ -55,7 +55,7 @@ orientan a la pantalla propietaria; no conceden autorización para editarla.
   requisitos de caja, bodega y emisión visibles en Preparación.
 - **Fuente vigente:** [Mapa de menú](../navigation/MENU_MAP.md),
   [ámbito de Readiness](../architecture/company-readiness.md#ámbito-empresa-y-sucursal-activa),
-  [Seguridad](../architecture/security.md) e [Inventario](../architecture/inventory.md).
+  [Seguridad](../architecture/security.md) e [Inventario](../functional/inventory.md).
 
 ## 4. Usuarios, perfiles, permisos y contexto operativo
 
@@ -99,7 +99,7 @@ orientan a la pantalla propietaria; no conceden autorización para editarla.
   sin interpretar una opción de aprobación como un flujo implementado.
 - **Resultado esperado:** configuración aplicable a las operaciones y su fecha de negocio;
   permisos, políticas documentales y estado contable se revisan en sus fuentes respectivas.
-- **Fuente vigente:** [Accounting](../architecture/accounting.md),
+- **Fuente vigente:** [Accounting](../functional/accounting.md),
   [Permisos y política documental](../architecture/security.md#permisos-vs-política-de-flujo-documental-document-flow-policy-01)
   y [Mapa de menú](../navigation/MENU_MAP.md).
 
@@ -114,7 +114,7 @@ orientan a la pantalla propietaria; no conceden autorización para editarla.
   SRI existentes, sin sustituirlos por valores manuales de infraestructura.
 - **Resultado esperado:** maestros identificados y seleccionables por las operaciones permitidas,
   con el alcance de empresa o tenant definido por su fuente propietaria.
-- **Fuente vigente:** [FEATURES](../../FEATURES.md), [Ítems](../architecture/items.md),
+- **Fuente vigente:** [FEATURES](../../FEATURES.md), [Ítems](../functional/items.md),
   [Mapa de menú](../navigation/MENU_MAP.md) e [índice SRI](../sri/README.md).
 
 ## 8. Carga inicial y preparación operativa
@@ -127,7 +127,7 @@ orientan a la pantalla propietaria; no conceden autorización para editarla.
   revisar Preparación por sucursal para identificar faltantes y sus pantallas de corrección.
 - **Resultado esperado:** datos de apertura revisados y situación operativa visible por sucursal.
   Completar Readiness no equivale a autorización de producción ni a validación fiscal definitiva.
-- **Fuente vigente:** [Accounting](../architecture/accounting.md), [Inventario](../architecture/inventory.md),
+- **Fuente vigente:** [Accounting](../functional/accounting.md), [Inventario](../functional/inventory.md),
   [Company Readiness](../architecture/company-readiness.md), [Checklist de puesta en marcha](./GO_LIVE_CHECKLIST.md)
   y [STATUS](../../STATUS.md).
 
@@ -143,7 +143,7 @@ orientan a la pantalla propietaria; no conceden autorización para editarla.
 - **Resultado esperado:** caja evaluada con sus propios requisitos, medios de pago preparados y
   salida documental disponible según el estado del comprobante y la preparación del puesto.
 - **Fuente vigente:** [Readiness de cajas](../architecture/company-readiness.md#habilitación-preventiva-de-cajas-apertura-de-jornada),
-  [Accounting](../architecture/accounting.md), [Checklist](./GO_LIVE_CHECKLIST.md),
+  [Accounting](../functional/accounting.md), [Checklist](./GO_LIVE_CHECKLIST.md),
   [Runbook diario](./DAILY_RUNBOOK.md) y [Print Agent](../../print-agent/README.md).
 
 ## 10. Supervisión de comprobantes electrónicos y procesos pendientes
@@ -159,7 +159,7 @@ orientan a la pantalla propietaria; no conceden autorización para editarla.
   La supervisión del Worker no presupone un endpoint HTTP de métricas en ese proceso.
 - **Fuente vigente:** [Índice SRI](../sri/README.md),
   [Backend — límites y finalización](../architecture/backend.md#límites-y-finalización),
-  [Accounting](../architecture/accounting.md), [Métricas](../observability/METRICS.md)
+  [Accounting](../functional/accounting.md), [Métricas](../observability/METRICS.md)
   y [Verificación y supervisión](../deployment/README.md#verificación-y-supervisión).
 
 ## 11. Operación diaria, contingencias y recuperación

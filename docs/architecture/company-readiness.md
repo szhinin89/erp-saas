@@ -2,7 +2,7 @@
 
 **Estado:** IN REVIEW (Fase 2B-1 backend y contrato; Fase 2B-2 interfaz guiada; Fase 2B-3 habilitación preventiva de cajas; F-1..F-5 política fiscal de emisión física). No CLOSED hasta revisión y CI.
 
-SSOT funcional del diagnóstico de preparación operativa de la empresa activa en la sucursal activa: qué revisa, de qué fuente única sale cada dato, qué validador decide y qué capacidades condiciona. Las decisiones de emisión electrónica se fundamentan en [ADR-023](../decisions/ADR-023-electronic-documents-v1-closure.md) y [ADR-038](../decisions/ADR-038-sri-electronic-compliance-architecture.md); el modo contable, en [accounting.md](./accounting.md).
+SSOT funcional del diagnóstico de preparación operativa de la empresa activa en la sucursal activa: qué revisa, de qué fuente única sale cada dato, qué validador decide y qué capacidades condiciona. Las decisiones de emisión electrónica se fundamentan en [ADR-023](../decisions/ADR-023-electronic-documents-v1-closure.md) y [ADR-038](../decisions/ADR-038-sri-electronic-compliance-architecture.md); el modo contable, en [accounting.md](../functional/accounting.md).
 
 ## Principios
 
@@ -88,7 +88,7 @@ Precondiciones verificadas en el código de cada operación. Solo las que depend
 | Confirmar compra / ajuste de stock (branch-scoped) | Bodega de la sucursal activa. Contabiliza en la misma transacción: sin modo contable se rechaza. Las transferencias no contabilizan | Inventory |
 | Movimiento o depósito de caja, cierre con diferencia | Caja abierta. Contabiliza en la misma transacción: sin modo contable se rechaza. Cerrar sin diferencia no contabiliza | CashRegister |
 
-El modo contable se rechaza dentro de la transacción de la operación porque `AccountingPostingRecorder` lanza en los handlers in-process de `ErpDbContext.SaveChangesAsync` ([accounting.md](./accounting.md): "sin ninguna versión la decisión no puede tomarse y la operación que generaría el hecho se rechaza").
+El modo contable se rechaza dentro de la transacción de la operación porque `AccountingPostingRecorder` lanza en los handlers in-process de `ErpDbContext.SaveChangesAsync` ([accounting.md](../functional/accounting.md): "sin ninguna versión la decisión no puede tomarse y la operación que generaría el hecho se rechaza").
 
 El punto por defecto de la empresa (`EmissionPoint.IsDefault`) solo alimenta los valores por defecto de la pantalla de venta; ninguna operación lo usa, por eso no condiciona ninguna capacidad.
 

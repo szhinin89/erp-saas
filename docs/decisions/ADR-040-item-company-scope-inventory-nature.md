@@ -21,8 +21,8 @@ No prescribe migraciones sustituidas ni modifica datos existentes.
 
 ## SSOT y dependencias
 
-Comportamiento: [items.md](../architecture/items.md).
-Integración contable: [Accounting](../architecture/accounting.md).
+Comportamiento: [items.md](../functional/items.md).
+Integración contable: [Accounting](../functional/accounting.md).
 Instalación vigente: [GLOBAL](../architecture/architecture.md#global-immutable-schema-global).
 Gates/cierres: [STATUS](../../STATUS.md). PostgreSQL real es obligatorio para validar persistencia,
 concurrencia y aislamiento; este ADR no acredita nuevas ejecuciones.

@@ -1,6 +1,6 @@
 # ERP SaaS ZH Technologies — Reglas globales del proyecto
 
-Onboarding rápido y fuente principal de reglas globales del proyecto. Cuerpo normativo completo: [`docs/architecture/`](docs/architecture/README.md).
+Onboarding rápido y fuente principal de reglas globales del proyecto. Cuerpo normativo completo: [`docs/architecture/`](docs/architecture/README.md) y las [SSOT funcionales](docs/functional/README.md).
 
 ---
 
@@ -13,7 +13,7 @@ del propietario para la tarea tienen prioridad.
 | Responsabilidad | Fuente oficial | Entradas y referencias |
 |---|---|---|
 | Reglas globales de agentes y esta jerarquía | `CLAUDE.md` | [AGENTS.md](AGENTS.md) (Codex), `backend/CLAUDE.md`, `frontend/CLAUDE.md`, `.cursor/rules/*.mdc`; no crean normativa paralela |
-| Arquitectura, restricciones y contratos técnicos/funcionales por dominio | [docs/architecture/](docs/architecture/README.md) y las SSOT de dominio allí referenciadas | [enforcement](docs/architecture/enforcement.md#jerarquía-de-documentación-y-precedencia) detalla los gates técnicos bajo esta jerarquía; los adaptadores de capa no los sustituyen |
+| Arquitectura, restricciones y contratos técnicos/funcionales por dominio | [docs/architecture/](docs/architecture/README.md) y [docs/functional/](docs/functional/README.md), con las SSOT de dominio allí referenciadas | [enforcement](docs/architecture/enforcement.md#jerarquía-de-documentación-y-precedencia) detalla los gates técnicos bajo esta jerarquía; los adaptadores de capa no los sustituyen |
 | Procedimiento de revisión y cierre de agentes | [Flujo por fase](docs/architecture/enforcement.md#flujo-obligatorio-del-agente-por-fase) | Común a todos los agentes |
 | Desarrollo y Git | [CONTRIBUTING.md](CONTRIBUTING.md) (contribución/Git), [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) (operación y stack) | Validación técnica en [enforcement](docs/architecture/enforcement.md); roles de ramas en [Arquitectura](docs/architecture/architecture.md#ci-y-ramas) |
 | Alcance funcional del producto | [FEATURES.md](FEATURES.md) | Catálogo de capacidades; enlaza las SSOT, no prescribe contratos técnicos |
@@ -35,7 +35,7 @@ ni autorizan omitirlas. Una contradicción de negocio se resuelve según el
 
 1. Identificar la SSOT vigente del módulo ([regla global](docs/architecture/enforcement.md#ssot-por-módulo)) y verificar si el archivo **ya existe** → editar, no regenerar.
 2. Seguir el [flujo jerárquico de implementación](docs/architecture/architecture.md#flujo-jerárquico-implementar-una-feature).
-3. **No inventar reglas** fuera de `docs/architecture/*` sin confirmación del usuario.
+3. **No inventar reglas** fuera de `docs/architecture/*` y `docs/functional/*` sin confirmación del usuario.
 4. Aplicar el [flujo obligatorio del agente por fase](docs/architecture/enforcement.md#flujo-obligatorio-del-agente-por-fase), incluidas sus restricciones CLOSED, clasificación, PostgreSQL real, decisiones del propietario y responsabilidades de staging/commit. No hacer push sin autorización expresa.
 5. Leer `STATUS.md`, `FEATURES.md`, `docs/agent/WORK_QUEUE.md` y los ADRs vigentes relevantes (mínimos: [ADR-040](docs/decisions/ADR-040-item-company-scope-inventory-nature.md), [ADR-041](docs/decisions/ADR-041-negative-sale-inventory-cost-obligations.md)) antes de modificar código. Codex entra por `AGENTS.md`; Claude aplica estas mismas lecturas.
 6. Mantener respuestas compactas.

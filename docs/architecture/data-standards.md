@@ -172,7 +172,7 @@ Dos tipos de dato temporal. Nunca se mezclan ni se compensan entre sí.
 
 `ICompanyClock` resuelve `Company.Timezone` y delega toda la aritmética en `CompanyTimeZone` (única implementación; el catálogo SRI platform-scoped usa la misma con la zona fiscal nacional `America/Guayaquil`).
 
-**Fecha contable:** [Accounting](./accounting.md).
+**Fecha contable:** [Accounting](../functional/accounting.md).
 
 ### Prohibido (fechas) — bloqueado por guards
 

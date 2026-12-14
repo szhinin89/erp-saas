@@ -1,7 +1,7 @@
 # Ítems — auditoría y alineación de formularios
 
-Fecha: 2026-10-24. Clasificación: **BUG REAL**. SSOT: [Ítems](../../architecture/items.md),
-[Compras](../../architecture/purchases.md), [Frontend/Design System](../../architecture/frontend.md).
+Fecha: 2026-10-24. Clasificación: **BUG REAL**. SSOT: [Ítems](../../functional/items.md),
+[Compras](../../functional/purchases.md), [Frontend/Design System](../../architecture/frontend.md).
 ADRs 040/041 preservados. Sin cambios de datos, migraciones, contratos API, reglas fiscales,
 inventario o contabilidad; sin commit, push ni deploy.
 
@@ -119,7 +119,7 @@ No se incluyen aquí los numerosos cambios previos que ya tenía el workspace.
 - `frontend/src/modules/initialLoad/pages/InitialLoadProductCatalogPage.tsx`
 - `frontend/src/i18n/locales/{es,en}.json`
 - `backend/src/ERP.Application/Modules/Items/UseCases/{CreateItem/CreateItemCommandValidator.cs,UpdateItem/UpdateItemCommandValidator.cs}`: solo textos.
-- `docs/architecture/items.md`, `STATUS.md` y esta carpeta de evidencia.
+- `docs/functional/items.md`, `STATUS.md` y esta carpeta de evidencia.
 
 ## Validación real y pendientes
 

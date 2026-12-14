@@ -7,7 +7,7 @@ contabilidad de CA-F2.
 
 Decisiones: [ADR-052](../decisions/ADR-052-customer-advances-v1-architecture.md). Contrato contable:
 [Accounting §28](accounting.md#28-anticipos-de-clientes-customer-advances-v1-ca-f2). Idempotencia y locks:
-[Backend](backend.md#idempotencia-de-comandos-financieros-creadores-de-dinero-zh-financial-command-idempotency-01).
+[Backend](../architecture/backend.md#idempotencia-de-comandos-financieros-creadores-de-dinero-zh-financial-command-idempotency-01).
 Entrega: [STATUS](../../STATUS.md).
 
 ## 1. Modelo
@@ -163,7 +163,7 @@ bajo el lock del anticipo y antes de reevaluar fechas, saldo o estado: misma hue
 vigente (201 en el registro, 200 en las demás); otra huella, operación o anticipo → 409; clave ya usada en otra empresa
 del tenant → 409 sin datos de ella. Un rechazo no consume la clave. Barrera definitiva: índices únicos de la clave.
 Entre operaciones que compiten por un anticipo gana la primera que lo bloquea y las demás se reevalúan. Orden de locks:
-[backend.md](backend.md#saldos-compartidos-lock-pesimista-antes-de-decidir-zh-collections-receivable-concurrency-01).
+[backend.md](../architecture/backend.md#saldos-compartidos-lock-pesimista-antes-de-decidir-zh-collections-receivable-concurrency-01).
 
 ## 11. Pantallas
 

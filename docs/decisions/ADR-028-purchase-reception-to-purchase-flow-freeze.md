@@ -18,5 +18,5 @@ Aprobaciones futuras no cambian esta decisión ni crean otro flujo operativo hoy
 
 ## SSOT y dependencias
 
-[Compras](../architecture/purchases.md#3-recepción-electrónica-y-conciliación-de-ítems).
-[Ítems](../architecture/items.md). Pipeline fiscal: ADR-023/038; sin modificar sus contratos.
+[Compras](../functional/purchases.md#3-recepción-electrónica-y-conciliación-de-ítems).
+[Ítems](../functional/items.md). Pipeline fiscal: ADR-023/038; sin modificar sus contratos.

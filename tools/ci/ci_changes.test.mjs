@@ -30,6 +30,7 @@ test('stage 2 enables selection by default and preserves explicit full validatio
 for (const [name, files, profile] of [
   ['STATUS only', ['STATUS.md'], 'documentation'],
   ['document references', ['docs/architecture/enforcement.md', 'docs/ci/BACKEND_TESTS.md'], 'documentation'],
+  ['functional SSOT relocation', ['docs/architecture/items.md', 'docs/functional/items.md', 'docs/functional/README.md'], 'documentation'],
   ['frontend', ['frontend/src/modules/purchases/Invoice.tsx'], 'frontend'],
   ['backend', ['backend/src/ERP.Application/Modules/Sales/Invoice.cs'], 'backend'],
   ['mixed', ['frontend/src/main.tsx', 'backend/src/ERP.Domain/Invoice.cs', 'STATUS.md'], 'mixed'],
@@ -268,6 +269,7 @@ test('active CLI: push/PR selection matrix, gate outcomes and publication eligib
 test('valid admitted documentation never automatically publishes on any eligible event', () => {
   const docs = ['STATUS.md', 'README.md', 'FEATURES.md', 'CONTEXT.md', 'CONTRIBUTING.md',
     'ARCHITECTURE_GATES.md', 'ERP_CORE_FREEZE.md', 'docs/architecture/security.md',
+    'docs/functional/accounting.md', 'docs/functional/README.md',
     'docs/decisions/ADR-example.md', 'docs/agent/note.md', 'docs/QA/check.md',
     'docs/evidence/check.md', 'docs/ci/BACKEND_TESTS.md'];
   for (const event of [{ eventName: 'push', ref: 'refs/heads/main' },

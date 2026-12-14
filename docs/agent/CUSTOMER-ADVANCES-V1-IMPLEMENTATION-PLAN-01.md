@@ -5,7 +5,7 @@ Esta ruta se conserva por referencias de ADR-052 y capturas del Dashboard; no co
 
 | Materia | Fuente única |
 |---|---|
-| Comportamiento implementado, pantallas y permisos | [Anticipos](../architecture/customer-advances.md) |
+| Comportamiento implementado, pantallas y permisos | [Anticipos](../functional/customer-advances.md) |
 | Decisiones TA-01–TA-13 y restricciones aprobadas | [ADR-052](../decisions/ADR-052-customer-advances-v1-architecture.md) |
 | Aceptaciones, commits, CI, pruebas y límites | [STATUS § Finanzas](../../STATUS.md#finanzas); detalle de CA-F1–CA-F6 en `git show e9077708a:STATUS.md` |
 | Nuevas actuaciones autorizadas | [WORK_QUEUE](WORK_QUEUE.md) y [flujo por fase](../architecture/enforcement.md#flujo-obligatorio-del-agente-por-fase) |

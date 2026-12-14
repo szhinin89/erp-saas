@@ -21,14 +21,14 @@ ejecutables ni instrucciones para reabrir los módulos cerrados.
 
 | Documento | Responsabilidad |
 |---|---|
-| [Anticipos de clientes](./CUSTOMER-ADVANCES-V1-IMPLEMENTATION-PLAN-01.md) | Referencias de aceptación y decisiones; comportamiento en la [SSOT de Anticipos](../architecture/customer-advances.md) |
-| [Empleados V1](./EMPLOYEES-V1-IMPLEMENTATION-PLAN-01.md) | Evidencias y referencias de aceptación; comportamiento en la [SSOT de Empleados](../architecture/employees.md) |
+| [Anticipos de clientes](./CUSTOMER-ADVANCES-V1-IMPLEMENTATION-PLAN-01.md) | Referencias de aceptación y decisiones; comportamiento en la [SSOT de Anticipos](../functional/customer-advances.md) |
+| [Empleados V1](./EMPLOYEES-V1-IMPLEMENTATION-PLAN-01.md) | Evidencias y referencias de aceptación; comportamiento en la [SSOT de Empleados](../functional/employees.md) |
 
 ## Pedidos de Venta: planificación y fases futuras
 
 | Documento | Responsabilidad |
 |---|---|
-| [Pedidos de Venta V1](./PEDIDOS-VENTA-V1-IMPLEMENTATION-PLAN-01.md) | Alcance aprobado, referencias de aceptación y planificación; distingue F1 y F1-B de las fases futuras F2–F8, no implementadas ni autorizadas. Comportamiento actual en la [SSOT de Pedidos](../architecture/sales-orders.md) |
+| [Pedidos de Venta V1](./PEDIDOS-VENTA-V1-IMPLEMENTATION-PLAN-01.md) | Alcance aprobado, referencias de aceptación y planificación; distingue F1 y F1-B de las fases futuras F2–F8, no implementadas ni autorizadas. Comportamiento actual en la [SSOT de Pedidos](../functional/sales-orders.md) |
 
 ## UIUX: estándares propuestos, arquitectura y auditoría
 

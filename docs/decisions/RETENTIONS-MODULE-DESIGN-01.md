@@ -20,7 +20,7 @@ No se conservan E1–E9 como estado actual ni el diagnóstico de ausencia de ret
 ## SSOT
 
 [Backend — Retenciones](../architecture/backend.md#retenciones-una-capacidad-una-política-de-emisión-zh-retention-emission-ssot-01-zh-purchase-retention-confirm-01),
-[Accounting](../architecture/accounting.md), [Compras](../architecture/purchases.md).
+[Accounting](../functional/accounting.md), [Compras](../functional/purchases.md).
 Anulación fiscal: [ADR-036](ADR-036-retention-electronic-document-cancellation.md).
 Planificación de Gastos: [ROADMAP](../ROADMAP.md#etapa-1--completar-erp-core).
 Estado y gates: [STATUS](../../STATUS.md).

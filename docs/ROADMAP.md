@@ -11,7 +11,7 @@ Platform/Billing/Subscription/Marketplace/Entitlements quedan fuera del ERP Core
 Ampliaciones posteriores al alcance V1 congelado; no son funcionalidades faltantes del producto aprobado.
 
 - Órdenes de compra, recepción física sin factura y liquidación de compra SRI 03:
-  pendientes dentro de los límites de [Compras](architecture/purchases.md#8-pendiente-no-operativo).
+  pendientes dentro de los límites de [Compras](functional/purchases.md#8-pendiente-no-operativo).
 - Aprobación de Compras: intención futura de modos Direct/Approval/MultiApproval,
   sin estados, comandos, parámetros ni tablas preventivas. Mantener el agregado de Compra,
   su confirmación y efectos únicos. Niveles, aprobadores, umbrales, reapertura y notificaciones
@@ -26,7 +26,7 @@ Ampliaciones posteriores al alcance V1 congelado; no son funcionalidades faltant
 - Nuevos tipos electrónicos (guías/débito y extensiones sectoriales) requieren alcance
   propio y respetar [ElectronicDocuments](architecture/frozen-infrastructure.md).
 - Lotes/series, reservas y anulación de transferencias: límites actuales en
-  [Inventario](architecture/inventory.md#8-pendiente-no-operativo); sin obligación V1 implícita.
+  [Inventario](functional/inventory.md#8-pendiente-no-operativo); sin obligación V1 implícita.
 
 ## Etapa 2 — Consolidar plataforma técnica del ERP
 
@@ -71,7 +71,7 @@ requieren fases propias. Operación actual: [runbook](deployment/README.md).
 ## Etapa 3 — Evolución de Accounting
 
 No se planifican como ausentes el core, manuales, períodos, reglas ni reportes existentes.
-Cualquier ampliación parte de [Accounting](architecture/accounting.md), sin segundo motor,
+Cualquier ampliación parte de [Accounting](functional/accounting.md), sin segundo motor,
 política de compatibilidad ni reconstrucción de hechos comerciales históricos.
 
 ## Etapa 4 — Integraciones financieras futuras
@@ -111,7 +111,7 @@ Fuera del alcance funcional V1 (depuración aprobada el 2026-11-26); sin autoriz
   regularización de incidencias. El diseño se conserva en
   [ADR-049 §17](decisions/ADR-049-sales-order-v1-architecture.md#17-alcance-simplificado-de-la-versión-actual-28112026).
 - Empleados: definición del propietario sobre las asignaciones futuras al dar de baja (limitación aceptada: hoy
-  bloquea la baja; ver [Empleados](architecture/employees.md)). No reabre Empleados V1.
+  bloquea la baja; ver [Empleados](functional/employees.md)). No reabre Empleados V1.
 - Design System: bloques 4–5 de [UIUX-GLOBAL-ARCHITECTURE-02](agent/UIUX-GLOBAL-ARCHITECTURE-02.md).
 - Impuestos especiales en ventas (registrado el 2026-12-04, ADR-053 §18): (1) ICE específicos que requieren bases
   físicas adicionales por producto —cigarrillos por unidad (`3011`, `3021`), gramos de azúcar añadida (`3053`,

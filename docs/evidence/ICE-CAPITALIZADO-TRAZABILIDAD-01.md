@@ -21,7 +21,7 @@ pero llamaba `AddLine` sin guardarlo; la entidad, tabla y proyecciones carecían
 No se ejecutó un RED automatizado contra la versión anterior.
 La clasificación es metadata aditiva; no se cambian cálculos ni reglas.
 La verificación de ICE capitalizado y la limitación histórica están en la
-[SSOT Accounting](../architecture/accounting.md#componente-monetario-por-línea-ice-capitalizado-trazabilidad-01).
+[SSOT Accounting](../functional/accounting.md#componente-monetario-por-línea-ice-capitalizado-trazabilidad-01).
 
 Ejecución del agente: dominio 35/35, Application (`JournalFactoryTests` y
 `PurchaseReturnPostingAmountKindRemediationTests`) 31/31 y detalle frontend 19/19 PASS.

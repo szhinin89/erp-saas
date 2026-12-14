@@ -2,7 +2,7 @@
 
 Fecha: 2026-10-27. Clasificación: **BUG REAL corregido → PASS**; 21/21 comprobaciones del flujo y
 7/7 de aislamiento aprobadas tras la corrección, aprobado por el propietario. Comportamiento:
-[SSOT de CxC](../../architecture/receivables.md); cobertura:
+[SSOT de CxC](../../functional/receivables.md); cobertura:
 [matriz QA](../../QA/RECEIVABLES-COLLECTIONS-CLOSEOUT.md). Sin commit, push ni deploy; sin migraciones ni
 cambios de contrato API.
 

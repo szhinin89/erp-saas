@@ -188,7 +188,7 @@ cumplimiento exhaustivo de todos los módulos.
 - **Estado:** BP-CONSOLIDATION-01 CLOSED (2026-11-15) y aceptado (2026-11-26); BP-NAV-GUARD-01 CLOSED con
   limitaciones aceptadas (`9761470e8`, CI #1202). Empleados V1 **CLOSED** (EMP-E1 a EMP-E7, CI #1244 SUCCESS,
   2026-11-26).
-- **Fuente:** [Seguridad / Business Partners](docs/architecture/security.md), [Empleados](docs/architecture/employees.md),
+- **Fuente:** [Seguridad / Business Partners](docs/architecture/security.md), [Empleados](docs/functional/employees.md),
   [ADR-050](docs/decisions/ADR-050-employees-v1-architecture.md).
 - **Aceptación:** Employees-01 a 05 aprobadas ([evidencia](#evidencia-de-aceptación-v1)); aceptación visual y
   funcional del propietario de Empleados (2026-11-25).
@@ -205,7 +205,7 @@ cumplimiento exhaustivo de todos los módulos.
 ### Ítems y precios
 
 - **Estado:** Ítems FROZEN; Pricing Engine v2 CLOSED; A1 y FUNC-ITEM-IMAGE-REACTIVATION-01 aceptados.
-- **Fuente:** [Ítems](docs/architecture/items.md), [infraestructura congelada](docs/architecture/frozen-infrastructure.md).
+- **Fuente:** [Ítems](docs/functional/items.md), [infraestructura congelada](docs/architecture/frozen-infrastructure.md).
 - **Aceptación:** Items-01 ([evidencia](#cierres-acreditados-y-límites)); E2E visual Product/Service
   Chromium 48/48 ([evidencia](docs/evidence/items-e2e-visual-01/README.md)).
 - **Limitaciones y pendientes:** ITEMS-LOOKUP-PICKER-FOCUS-RACE-01 (PENDING; requiere reapertura expresa de
@@ -217,7 +217,7 @@ cumplimiento exhaustivo de todos los módulos.
 
 - **Estado:** Inventario V1 CLOSED (B1–B4; Kardex canónico, promedio ponderado, ajustes y transferencias);
   PURCHASES-INVENTORY-POSTING-GUARD-01 CLOSED (CI #1270).
-- **Fuente:** [Inventario](docs/architecture/inventory.md).
+- **Fuente:** [Inventario](docs/functional/inventory.md).
 - **Aceptación:** Inventory-01 a 04 ([evidencia](#evidencia-de-aceptación-v1)); CI de referencia
   [#999–#1002](#inventario-v1--evidencia-ci-de-referencia).
 - **Limitaciones:** H-3 sin listado ni detalle de transferencias; validación visual del buscador de documento
@@ -230,7 +230,7 @@ cumplimiento exhaustivo de todos los módulos.
 - **Estado:** Compras V1 **CLOSED** (2026-11-03); rediseño de Nueva compra aceptado (2026-11-26);
   PURCHASES-EXPENSES-SCOPE-V1-01 CLOSED documental y PURCHASES-DISTRIBUTED-TRANSPORT-PREVIEW-01 CLOSED técnico
   (2026-12-09); ADR-054 publicado (OV-04 PASS); ICE-CAPITALIZADO-TRAZABILIDAD-01 CLOSED técnico (CI #1278).
-- **Fuente:** [Compras](docs/architecture/purchases.md), [ADR-054](docs/decisions/ADR-054-purchase-non-recoverable-taxes-inventory-cost.md),
+- **Fuente:** [Compras](docs/functional/purchases.md), [ADR-054](docs/decisions/ADR-054-purchase-non-recoverable-taxes-inventory-cost.md),
   [matriz QA](docs/QA/PURCHASES-EXPENSES-PAYABLES-CLOSEOUT.md).
 - **Aceptación:** Purchases-01 a 05 ([evidencia](#doc-cleanup-compras-01--compras-v1-aprobado-y-closed-2026-11-03));
   recepción con documentos SRI auténticos y seguridad de recepción CLOSED (2026-11-08).
@@ -257,7 +257,7 @@ Inventario/Kardex permanece CLOSED. Se mantienen íntegros los requisitos de D3 
 - **Estado:** CLOSED para el alcance Compras/Gastos/CxP/Pagos (2026-09-12) y ampliaciones publicadas:
   EXPENSE-SUPPLIER-SUBCATEGORIES-01 CLOSED (2026-11-26), EXPENSE-UI-02 aceptado, EXPENSE-BACKEND-01 y
   EXPENSE-UX-01 publicados, EXPENSE-CATEGORIES-UX-01 CLOSED.
-- **Fuente:** [Gastos](docs/architecture/expenses.md).
+- **Fuente:** [Gastos](docs/functional/expenses.md).
 - **Aceptación:** Expenses-01/02 ([evidencia](#cierres-acreditados-y-límites)).
 - **Limitaciones:** subcategorías sin E2E ni validación con API real; aprobación documental inexistente (ver
   [riesgos](#riesgos-y-limitaciones-vigentes)).
@@ -270,7 +270,7 @@ Inventario/Kardex permanece CLOSED. Se mantienen íntegros los requisitos de D3 
   SALES-RETURN-REFUND-DEFAULT-01 CLOSED (CI #1273); SALES-COST-SNAPSHOT-CLARITY-01 CLOSED (CI #1275);
   SALES-OPERATIONAL-PRECISION-01 CLOSED (CI #1260); devoluciones F1 CLOSED (CI #1267); ADR-053 **ACCEPTED —
   CIERRE TÉCNICO CONDICIONADO** (2026-12-07; código en `f18069277` y `892da328d`).
-- **Fuente:** [Backend / Ventas](docs/architecture/backend.md), [CxC](docs/architecture/receivables.md),
+- **Fuente:** [Backend / Ventas](docs/architecture/backend.md), [CxC](docs/functional/receivables.md),
   [ADR-053](docs/decisions/ADR-053-sales-fiscal-calculation-engine.md).
 - **Aceptación:** Sales-04/05/06 y Caja-01/02/03 ([R3](#r3--caja-y-ventas-de-contado--closed-2026-10-28));
   validación operativa OV-04 a OV-12 en `erp_zh_dev` con conciliación integral PASS
@@ -297,7 +297,7 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
 
 - **Estado:** PEDIDOS-VENTA-V1 versión actual (F1 + F1-B) **CLOSED** (CI #1257 y #1259 SUCCESS); ZH-SALES-ORDER-UI-01
   publicado con CI #1299.
-- **Fuente:** [Pedidos](docs/architecture/sales-orders.md), [ADR-049](docs/decisions/ADR-049-sales-order-v1-architecture.md).
+- **Fuente:** [Pedidos](docs/functional/sales-orders.md), [ADR-049](docs/decisions/ADR-049-sales-order-v1-architecture.md).
 - **Limitaciones:** facturación completa (sin parcial); facturar exige turno de caja abierto; sin reservas,
   preparación ni entregas; condición de crédito congelada no se normaliza a Contado.
 - **Pendientes:** siguiente versión en [ROADMAP](docs/ROADMAP.md), sin autorización.
@@ -336,7 +336,7 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
 - **Estado:** CxC y cobros CLOSED (2026-10-27); anulación documental de cobros CLOSED (Caso #20);
   OV-OBS-11-CXC CLOSED (CI #1272); CxP y pagos CLOSED para su alcance; anticipos de proveedores aprobados;
   **Anticipos de clientes V1 CLOSED** (CA-F1 a CA-F6, 2026-11-27).
-- **Fuente:** [CxC](docs/architecture/receivables.md), [Anticipos](docs/architecture/customer-advances.md),
+- **Fuente:** [CxC](docs/functional/receivables.md), [Anticipos](docs/functional/customer-advances.md),
   [ADR-052](docs/decisions/ADR-052-customer-advances-v1-architecture.md), [ADR-035](docs/decisions/ADR-035-supplier-payment-unapplied-advance.md),
   [matriz QA CxC](docs/QA/RECEIVABLES-COLLECTIONS-CLOSEOUT.md).
 - **Aceptación:** Finance-01 a 06 ([evidencia](#evidencia-de-aceptación-v1)); Anticipos de clientes con
@@ -356,7 +356,7 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
 - **Estado:** CLOSED: R4, plan de cuentas (integridad y UX), reglas, asientos, reportes profesionales, cierre
   anual, ACCOUNTING-CROSS-MODULE-ACCOUNT-LOCK-01 (`31afd5fb4`, CI #1289, gate 156/156) y
   ACCOUNTING-POSTING-RULE-LOCK-01 (`b21ff672e`, CI #1290, gate 126/126), ambos 2026-12-09.
-- **Fuente:** [Accounting](docs/architecture/accounting.md).
+- **Fuente:** [Accounting](docs/functional/accounting.md).
 - **Aceptación:** Accounting-01 a 08 ([evidencia](#evidencia-de-aceptación-v1)).
 - **Limitaciones:** los backfills de caja y gastos no comparten el lock del plan de cuentas; el origen
   documental del asiento de saldos a favor sigue sin resolver.
@@ -443,9 +443,9 @@ los encabezados y marcas `[V1-APPROVED:*]` son la fuente que lee el
 | First Run | Cerrado; SSOT en first-run.md |
 | QA-INVENTORY-INFRA-SUITES-01 | CLOSED, 509ac6d75; PostgreSQL 39/39 PASS |
 | Compras/Gastos/CxP/Pagos, cierre 2026-09-12 | LISTO / CERRADO para ese alcance; [matriz QA](docs/QA/PURCHASES-EXPENSES-PAYABLES-CLOSEOUT.md). No cierra ampliaciones posteriores ni Accounting global |
-| CxC y cobros, cierre 2026-10-27 | **CLOSED** para el alcance de la sección precedente; [SSOT](docs/architecture/receivables.md) y [matriz QA](docs/QA/RECEIVABLES-COLLECTIONS-CLOSEOUT.md) |
-| Compras: distribución canónica de costos y precisión de prorrateo | CLOSED (2026-10-26), `29a69fcaa` y `617253d38`; `PurchaseCostDistribution` es la única autoridad ([SSOT](docs/architecture/purchases.md)) |
-| Unificación de NC de compra | CLOSED (2026-10-27), `51678b165`; [Compras §§6–7](docs/architecture/purchases.md#6-nota-de-crédito-del-proveedor--entrada-única) |
+| CxC y cobros, cierre 2026-10-27 | **CLOSED** para el alcance de la sección precedente; [SSOT](docs/functional/receivables.md) y [matriz QA](docs/QA/RECEIVABLES-COLLECTIONS-CLOSEOUT.md) |
+| Compras: distribución canónica de costos y precisión de prorrateo | CLOSED (2026-10-26), `29a69fcaa` y `617253d38`; `PurchaseCostDistribution` es la única autoridad ([SSOT](docs/functional/purchases.md)) |
+| Unificación de NC de compra | CLOSED (2026-10-27), `51678b165`; [Compras §§6–7](docs/functional/purchases.md#6-nota-de-crédito-del-proveedor--entrada-única) |
 | A3–A8 Ventas (borrador atómico, ICE/IRBPNR en devoluciones, barcode de presentación, guardas de bodega, concurrencia y retry de autorización) | CLOSED (2026-10-27); A5 gate independiente 10/10 PASS en PostgreSQL real; [Backend](docs/architecture/backend.md#búsqueda-por-barcode-de-presentación-a5) |
 | A9 recovery comercial | **CLOSED (2026-10-27)**, solo alcance create-only de [Sales recovery](docs/architecture/backend.md#lotes-fairness-y-ownership) |
 | Pricing, BP, ElectronicDocuments e infraestructuras FROZEN | Conservan sus cierres y límites; [infraestructuras](docs/architecture/frozen-infrastructure.md) |
@@ -492,7 +492,7 @@ correctamente por ejercicio no terminado. [Evidencia](docs/evidence/r4-accountin
 El importe de `TotalLineCost` se conserva entre Compras, Kardex y Contabilidad; la anulación revierte el
 importe original y un histórico ambiguo se rechaza sin efectos parciales. Alcance: compras de Product
 inventariable. Focales B4 6/6 PASS en CI #1001. Publicado en `8a2c3692d`.
-[SSOT Inventario](docs/architecture/inventory.md#4-valoración-promedio-ponderado).
+[SSOT Inventario](docs/functional/inventory.md#4-valoración-promedio-ponderado).
 
 <a id="inventario-v1--evidencia-ci-de-referencia"></a>
 
@@ -549,7 +549,7 @@ carga) no se corrigió ni se declara PASS.
 ## Contabilidad y Retenciones
 
 Accounting: capacidades implementadas de continuidad 01–06, períodos 07, manuales 08, reglas/reportes 11,
-ajustes 12A, caja 12C y cierre anual 12D documentadas en [Accounting](docs/architecture/accounting.md).
+ajustes 12A, caja 12C y cierre anual 12D documentadas en [Accounting](docs/functional/accounting.md).
 Retenciones: emisión, XML/RIDE, transmisión y anulación asistida implementados en el alcance de
 [Backend](docs/architecture/backend.md).
 

@@ -350,7 +350,7 @@ por el botón de Inicio del header, nunca desde el launcher de módulos.
   rutas, `LabelKey`, `Id`, `ParentId` y permisos permanecen. «Datos de la empresa» pasa a
   `SortOrder` 10 (primero en Empresa). El historial usa los nombres vigentes.
 - **2026-11-25 — EMP-E7**: módulo Empleados (`SortOrder` 25, entre Proveedores y Compras) con «Empleados» y «Catálogos
-  laborales»; comportamiento en [employees.md](../architecture/employees.md).
+  laborales»; comportamiento en [employees.md](../functional/employees.md).
 - **2026-11-27 — PEDIDOS-VENTA-V1 F1**: Ventas → Ventas → «Gestión de Ventas» (`/sales/orders`, `SortOrder` 5), sin
   renombrar ni mover Facturas ni Devoluciones.
 

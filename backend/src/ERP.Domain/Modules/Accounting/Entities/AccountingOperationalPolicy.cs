@@ -10,7 +10,7 @@ namespace ERP.Domain.Modules.Accounting.Entities;
 /// <see cref="EffectiveTo"/> null = vigente sin fin). Las versiones no se solapan: una versión
 /// nueva cierra la anterior el día previo a su inicio. Nunca se borra ni reescribe una versión;
 /// la única mutación permitida es fijar el fin de la versión abierta. La obligación fiscal sigue
-/// siendo exclusivamente <c>Company.IsAccountingReq</c> (docs/architecture/accounting.md §3).
+/// siendo exclusivamente <c>Company.IsAccountingReq</c> (docs/functional/accounting.md §3).
 /// </summary>
 public sealed class AccountingOperationalPolicy
     : AuditableEntity,

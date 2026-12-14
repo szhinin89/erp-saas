@@ -385,7 +385,7 @@
       "nextStage": "Sin fase funcional activa",
       "blockers": "Ninguno activo registrado para el cierre V1; limitaciones aceptadas en observations",
       "adr": "ADR-050-employees-v1-architecture.md",
-      "observations": "STATUS.md, seccion EMPLOYEES-V1: Empleados V1 COMPLETADO / CLOSED (CI #1244 SUCCESS, 2026-11-26), capacidades Employees-01 a 05 aprobadas. SSOT docs/architecture/employees.md. Limitaciones: sin regularizacion de asignaciones futuras al dar de baja, directorio sin paginacion ni consumidores, responsive sin prueba automatizada, verificacion con API real solo de tablas, menu y 401. No acredita preparacion para produccion.",
+      "observations": "STATUS.md, seccion EMPLOYEES-V1: Empleados V1 COMPLETADO / CLOSED (CI #1244 SUCCESS, 2026-11-26), capacidades Employees-01 a 05 aprobadas. SSOT docs/functional/employees.md. Limitaciones: sin regularizacion de asignaciones futuras al dar de baja, directorio sin paginacion ni consumidores, responsive sin prueba automatizada, verificacion con API real solo de tablas, menu y 401. No acredita preparacion para produccion.",
       "reviewedAt": "2026-11-26"
     }
   ],
