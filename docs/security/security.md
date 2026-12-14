@@ -637,7 +637,7 @@ Modelo de autorización UI vigente, congelado para esta pasada (Security & Acces
 
 ## SaaS — IDs sensibles fuera de la URL
 
-Producto multi-tenant. Detalle billing/planes: [`docs/archive/SAAS-COMMERCIAL.md`](../archive/SAAS-COMMERCIAL.md) (histórico — ver [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md)).
+Producto multi-tenant. Detalle billing/planes: [`docs/archive/platform/saas-commercial.md`](../archive/platform/saas-commercial.md) (histórico — ver [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md)).
 
 **Regla de producto:** no colocar UUID de tenant, company ni tokens en `location.search` ni en enlaces compartibles.
 

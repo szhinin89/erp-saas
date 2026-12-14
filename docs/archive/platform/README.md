@@ -15,3 +15,7 @@ Esta familia histórica no añade requisitos de producción al ERP independiente
 | [clean-target-model.md](./clean-target-model.md) | Modelo de correspondencia entre entidades, tablas, API e interfaz |
 | [production-readiness.md](./production-readiness.md) | Guía y checklist históricos de preparación de Platform |
 | [team-naming-guide.md](./team-naming-guide.md) | Guía histórica de nombres y separación de contextos |
+
+- [ADR-008-saas-commercial-model.md](ADR-008-saas-commercial-model.md): decisión histórica sustituida; conserva su identificador, distinto del ADR-008 vigente.
+- [saas-commercial.md](saas-commercial.md): diseño comercial histórico.
+- [subscriber-scope-sealed.md](subscriber-scope-sealed.md): registro histórico de alcance del suscriptor.

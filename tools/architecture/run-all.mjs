@@ -41,7 +41,7 @@ const DOCUMENT_ENTRIES = [
   'AGENTS.md', 'CLAUDE.md', 'ARCHITECTURE_GATES.md', 'CONTEXT.md', 'CONTRIBUTING.md',
   'ERP_CORE_FREEZE.md', 'README.md', 'FEATURES.md', 'STATUS.md',
   'backend/CLAUDE.md', 'frontend/CLAUDE.md', '.github/INSTRUCCIONES-COPILOT.md',
-  'docs/ARCHITECTURE-RULES.md', 'docs/DEVELOPMENT.md', 'docs/agent/WORK_QUEUE.md',
+  'docs/ARCHITECTURE-RULES.md', 'docs/development/development.md', 'docs/agent/WORK_QUEUE.md',
   'tools/architecture/README.md',
   '.cursor/rules/erp-unified-rules.mdc', '.cursor/rules/rules-consolidated-map.mdc',
 ];
@@ -120,7 +120,8 @@ export function runCheckDocumentation({ root = REPO_ROOT, files, adapters } = {}
     ...list('docs/frontend', '.md'), ...list('docs/security', '.md'),
     ...list('docs/database', '.md'), ...list('docs/integration', '.md'),
     ...list('docs/integration/event-catalog', '.md'),
-    ...list('docs/specifications', '.md'), ...list('docs/platform', '.md'), ...cursor];
+    ...list('docs/specifications', '.md'), ...list('docs/platform', '.md'),
+    ...list('docs/development', '.md'), ...list('docs/testing', '.md'), ...cursor];
   adapters ??= ['AGENTS.md', 'backend/CLAUDE.md', 'frontend/CLAUDE.md', '.github/INSTRUCCIONES-COPILOT.md',
     'docs/ARCHITECTURE-RULES.md', 'docs/architecture/pr-rules-catalog.md', ...cursor];
   const anchors = new Map();
@@ -161,7 +162,7 @@ export function runCheckDocumentation({ root = REPO_ROOT, files, adapters } = {}
     }
     if (file === 'CLAUDE.md') {
       for (const target of ['AGENTS.md', 'docs/architecture/README.md', 'docs/architecture/enforcement.md',
-        'CONTRIBUTING.md', 'docs/DEVELOPMENT.md', 'FEATURES.md', 'STATUS.md', 'docs/agent/WORK_QUEUE.md']) {
+        'CONTRIBUTING.md', 'docs/development/development.md', 'FEATURES.md', 'STATUS.md', 'docs/agent/WORK_QUEUE.md']) {
         if (!targets.has(target)) fail('DOC-authority', `Falta referencia a la fuente oficial: ${target}`);
       }
     }

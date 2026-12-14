@@ -3,7 +3,7 @@
 Fecha: 2026-10-27. Clasificación: **PASS**, 46/46 comprobaciones (17 en navegador, 20 por API y 9 en
 PostgreSQL); sin BUG REAL. Aprobado expresamente por el propietario (gate PASS, 2026-10-27). Alcance: casilla «Por cada origen
 (compra/gasto), bloquear anulación con pagos activos; reversar todos los pagos y anular» de la
-[matriz QA](../../QA/PURCHASES-EXPENSES-PAYABLES-CLOSEOUT.md). Sin cambios de código, contratos API,
+[matriz QA](../closeouts/purchases-expenses-payables-closeout.md). Sin cambios de código, contratos API,
 migraciones ni reglas; sin commit, push ni deploy.
 
 ## Entorno

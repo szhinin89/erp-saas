@@ -7,8 +7,8 @@
 > **NO representa la arquitectura actual del ERP.** El "SuperAdmin Menu Builder" (`smp-*`/`smb-*`, `MenuPreview`) descrito aquí fue eliminado del código (Fase 1 Cleanup, 2026-06).
 >
 > La fuente de verdad actual es:
-> - [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md)
-> - [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md)
+> - [`ERP_CORE_FREEZE.md`](../../../ERP_CORE_FREEZE.md)
+> - [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md)
 > - El código fuente actual (`frontend/src`, `backend/src`)
 
 ---
@@ -58,10 +58,10 @@ Este release **no** cambia contratos API ni comportamiento de negocio; formaliza
 
 ### Documentación baseline (este milestone)
 
-- [`docs/frontend/architecture-baseline.md`](../frontend/architecture-baseline.md)
-- [`docs/FRONTEND_MAINTAINABILITY.md`](../docs/FRONTEND_MAINTAINABILITY.md)
-- [`docs/FRONTEND_QA_CHECKLIST.md`](../docs/FRONTEND_QA_CHECKLIST.md)
-- [`frontend/CHANGELOG.md`](../frontend/CHANGELOG.md)
+- [`docs/frontend/architecture-baseline.md`](../../frontend/architecture-baseline.md)
+- [`docs/FRONTEND_MAINTAINABILITY.md`](frontend-maintainability.md)
+- [`docs/testing/frontend-qa-checklist.md`](../../testing/frontend-qa-checklist.md)
+- [`frontend/CHANGELOG.md`](../../frontend/CHANGELOG.md)
 
 ---
 
@@ -107,5 +107,5 @@ npm run build  # OK
 
 ## Referencias
 
-- Arquitectura monorepo: [`RELEASE-ARCHITECTURE-v1.0.md`](./RELEASE-ARCHITECTURE-v1.0.md)
-- Convenciones layout: [`docs/frontend/layout-conventions.md`](../frontend/layout-conventions.md)
+- Arquitectura monorepo: [`RELEASE-ARCHITECTURE-v1.0.md`](../architecture/release-architecture-v1.0.md)
+- Convenciones layout: [`docs/frontend/layout-conventions.md`](../../frontend/layout-conventions.md)

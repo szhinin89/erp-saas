@@ -7,7 +7,7 @@ parcialmente cobrada.
 Comportamiento: [SSOT de CxC § Devolución y anulación](../../functional/receivables.md#devolución-y-anulación),
 [caminos excluyentes](../../architecture/backend.md#revertir-una-venta-un-solo-camino-por-factura-zh-sales-cancel-authorized-return-rule-01),
 [contabilización](../../functional/accounting.md); cobertura:
-[matriz QA](../../QA/RECEIVABLES-COLLECTIONS-CLOSEOUT.md). No repite los E2E de cobro
+[matriz QA](../closeouts/receivables-collections-closeout.md). No repite los E2E de cobro
 ([receivables-e2e-01](../receivables-e2e-01/README.md) a [-03](../receivables-e2e-03/README.md)).
 Sin commit, push ni deploy; sin migraciones ni cambios de contrato API.
 

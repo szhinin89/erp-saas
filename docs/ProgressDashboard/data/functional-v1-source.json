@@ -682,7 +682,7 @@
       "name": "Gasto manual/XML con IVA y tipo documental",
       "scope": "v1",
       "implementation": {
-        "path": "docs/QA/PURCHASES-EXPENSES-PAYABLES-CLOSEOUT.md",
+        "path": "docs/evidence/closeouts/purchases-expenses-payables-closeout.md",
         "contains": "Gasto manual/XML"
       },
       "approval": {
@@ -698,7 +698,7 @@
       "name": "confirmación, CxP y anulación controlada",
       "scope": "v1",
       "implementation": {
-        "path": "docs/QA/PURCHASES-EXPENSES-PAYABLES-CLOSEOUT.md",
+        "path": "docs/evidence/closeouts/purchases-expenses-payables-closeout.md",
         "contains": "Gasto manual/XML"
       },
       "approval": {

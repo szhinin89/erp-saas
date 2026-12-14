@@ -7,8 +7,8 @@
 > **NO representa la arquitectura actual del ERP.** Referencia componentes y rutas (`PlatformPanelPage`, `PlatformOverviewPage`, `PlatformSubscribersPage`, etc.) que no existen en el código actual.
 >
 > La fuente de verdad actual es:
-> - [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md)
-> - [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md)
+> - [`ERP_CORE_FREEZE.md`](../../../ERP_CORE_FREEZE.md)
+> - [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md)
 > - El código fuente actual (`frontend/src`, `backend/src`)
 
 ---

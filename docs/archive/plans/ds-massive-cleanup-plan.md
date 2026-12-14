@@ -139,14 +139,14 @@ referencia, no se tocan salvo regresión.
 
 ## Archivos generados en esta tarea
 
-- `docs/design-system/DS_AUDIT_REPORT.md` — audit global (`-Scope modules`).
-- `docs/design-system/DS_AUDIT_electronicDocuments.md`
-- `docs/design-system/DS_AUDIT_masterData.md`
-- `docs/design-system/DS_AUDIT_dashboard.md`
-- `docs/design-system/DS_AUDIT_inventory.md`
-- `docs/design-system/DS_AUDIT_settings.md` (0 hallazgos)
-- `docs/design-system/DS_AUDIT_admin.md` (0 hallazgos)
-- `docs/design-system/DS_MASSIVE_CLEANUP_PLAN.md` (este archivo)
+- `docs/evidence/design-system/ds-audit-report.md` — audit global (`-Scope modules`).
+- `docs/evidence/design-system/ds-audit-electronic-documents.md`
+- `docs/evidence/design-system/ds-audit-master-data.md`
+- `docs/evidence/design-system/ds-audit-dashboard.md`
+- `docs/evidence/design-system/ds-audit-inventory.md`
+- `docs/evidence/design-system/ds-audit-settings.md` (0 hallazgos)
+- `docs/evidence/design-system/ds-audit-admin.md` (0 hallazgos)
+- `docs/archive/plans/ds-massive-cleanup-plan.md` (este archivo)
 
 ---
 

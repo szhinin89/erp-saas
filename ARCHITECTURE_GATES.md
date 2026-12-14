@@ -10,7 +10,7 @@ No define reglas ni excepciones independientes.
 | G-P01, G-P02, G-P06, G-P08, G-P12 | Capas, controllers, contratos y mapeos | [Catálogo PR](docs/architecture/pr-rules-catalog.md), [Backend](docs/architecture/backend.md) |
 | G-P03 | Comunicación entre módulos | [Arquitectura](docs/architecture/architecture.md) |
 | G-P04, G-P05 | Módulos frontend y schemas | [Frontend](docs/frontend/frontend.md), [validación](docs/frontend/form-validation.md) |
-| G-P07, G-P11 | Rutas y herramientas admitidas | [Stack](docs/architecture/stack.md), [DEVELOPMENT](docs/DEVELOPMENT.md#stack-oficial) |
+| G-P07, G-P11 | Rutas y herramientas admitidas | [Stack](docs/architecture/stack.md), [DEVELOPMENT](docs/development/development.md#stack-oficial) |
 | G-P09 | Borrado y excepciones documentadas | [Backend](docs/architecture/backend.md#soft-delete) |
 | G-P10 | IDs sensibles en URL | [Seguridad](docs/security/security.md#saas--ids-sensibles-fuera-de-la-url) |
 
@@ -28,7 +28,7 @@ No define reglas ni excepciones independientes.
 
 [Checks y comandos según el cambio](docs/architecture/enforcement.md#tests-pre-merge),
 [guardrails automatizados](docs/architecture/enforcement.md#guardrails-automatizados)
-y [distribución CI/E2E](docs/DEVELOPMENT.md#tests).
+y [distribución CI/E2E](docs/development/development.md#tests).
 
 ## Excepciones (legacy tolerado)
 

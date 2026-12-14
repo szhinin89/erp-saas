@@ -105,4 +105,4 @@ Company C ──┘
 
 ## Restricciones definitivas
 
-Ver [`docs/adr/ADR-017-business-partner-scope.md`](../adr/ADR-017-business-partner-scope.md) sección "Restricciones definitivas".
+Ver [`docs/adr/ADR-017-business-partner-scope.md`](../../adr/ADR-017-business-partner-scope.md) sección "Restricciones definitivas".

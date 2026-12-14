@@ -231,7 +231,7 @@ Aplicar únicamente los checks correspondientes al cambio:
 | Solo documentación | `node tools/architecture/run-all.mjs --only documentation`, referencias modificadas y `git diff --check`; sin pruebas funcionales |
 
 Pruebas focales y gate del propietario: [flujo por fase](#flujo-obligatorio-del-agente-por-fase).
-Comandos de operación y distribución CI/E2E: [DEVELOPMENT](../DEVELOPMENT.md#tests).
+Comandos de operación y distribución CI/E2E: [DEVELOPMENT](../development/development.md#tests).
 
 ---
 

@@ -1,29 +1,29 @@
 # Desarrollo — arranque, stack y operación
 
-Guía operativa para contribuidores y agentes (arranque local, Docker, tests, versiones de stack). Reglas normativas (naming, multi-tenant, migraciones, capas): [`docs/architecture/`](architecture/README.md) — no repetidas aquí.
+Guía operativa para contribuidores y agentes (arranque local, Docker, tests, versiones de stack). Reglas normativas (naming, multi-tenant, migraciones, capas): [`docs/architecture/`](../architecture/README.md) — no repetidas aquí.
 
-**Stack permitido:** sección [Stack oficial](#stack-oficial) (verificado por `scripts/ci/verify-stack-allowlist.ps1` y `scripts/stack-allowlist.json`). Reglas: [`docs/architecture/stack.md`](architecture/stack.md).
+**Stack permitido:** sección [Stack oficial](#stack-oficial) (verificado por `scripts/ci/verify-stack-allowlist.ps1` y `scripts/stack-allowlist.json`). Reglas: [`docs/architecture/stack.md`](../architecture/stack.md).
 
 ---
 
 ## Convenciones de código
 
-Naming (tablas, índices, FKs, tipos): [`docs/architecture/naming.md`](architecture/naming.md).
+Naming (tablas, índices, FKs, tipos): [`docs/architecture/naming.md`](../architecture/naming.md).
 
-Alcance de entidades: antes de crear tablas, declarar scope — ver [ARCHITECTURE.md](./ARCHITECTURE.md#scopes) y [`docs/architecture/architecture.md § Canonical Model Map`](architecture/architecture.md#canonical-model-map).
+Alcance de entidades: antes de crear tablas, declarar scope — ver [ARCHITECTURE.md](../ARCHITECTURE.md#scopes) y [`docs/architecture/architecture.md § Canonical Model Map`](../architecture/architecture.md#canonical-model-map).
 
-Reglas multi-tenant (`IgnoreQueryFilters()`, `company_id` del body, `ICurrentTenant`/`ICurrentCompany`), migraciones EF, y billing/SaaS fuera de ERP Core: [`docs/security/security.md`](security/security.md), [`docs/architecture/backend.md`](architecture/backend.md).
+Reglas multi-tenant (`IgnoreQueryFilters()`, `company_id` del body, `ICurrentTenant`/`ICurrentCompany`), migraciones EF, y billing/SaaS fuera de ERP Core: [`docs/security/security.md`](../security/security.md), [`docs/architecture/backend.md`](../architecture/backend.md).
 
 ERP FIRST: Standalone independiente e integración opcional con Platform. Estado oficial:
-[STATUS](../STATUS.md). Frontera estructural: [architecture.md](architecture/architecture.md#frontera-erp--platform-bloqueante--ver-adr-erp-002).
-Capacidades de integración vigentes y sus contratos: [security.md](security/security.md),
+[STATUS](../../STATUS.md). Frontera estructural: [architecture.md](../architecture/architecture.md#frontera-erp--platform-bloqueante--ver-adr-erp-002).
+Capacidades de integración vigentes y sus contratos: [security.md](../security/security.md),
 con el estado y límites de entrega registrados en STATUS.
 
 ### Caso de uso ERP nuevo
 
-Aplicar el [flujo por fase](architecture/enforcement.md#flujo-obligatorio-del-agente-por-fase)
-y los contratos de [scope y seguridad](security/security.md).
-Contribución y Git: [CONTRIBUTING](../CONTRIBUTING.md).
+Aplicar el [flujo por fase](../architecture/enforcement.md#flujo-obligatorio-del-agente-por-fase)
+y los contratos de [scope y seguridad](../security/security.md).
+Contribución y Git: [CONTRIBUTING](../../CONTRIBUTING.md).
 
 ---
 
@@ -53,8 +53,8 @@ cd ../../../frontend
 npm run dev
 ```
 
-- First Run (instalación inicial, launcher y reset local): [`docs/architecture/first-run.md`](architecture/first-run.md). PostgreSQL debe estar en marcha (`docker compose up -d`); el launcher no lo inicia.
-- Reset local: usar exclusivamente la opción `[2]` del launcher ([Reset local](architecture/first-run.md#reset-local)).
+- First Run (instalación inicial, launcher y reset local): [`docs/architecture/first-run.md`](../architecture/first-run.md). PostgreSQL debe estar en marcha (`docker compose up -d`); el launcher no lo inicia.
+- Reset local: usar exclusivamente la opción `[2]` del launcher ([Reset local](../architecture/first-run.md#reset-local)).
 - `dotnet-ef` es herramienta local versionada en `.config/dotnet-tools.json` (alineada con EF Core del proyecto): ejecutar `dotnet tool restore` una vez tras clonar o al cambiar su versión. CI y los scripts (`dev-launcher.ps1`, `run-e2e.ps1`) lo hacen automáticamente.
 - `dotnet ef` siempre con `--startup-project ERP.API`: la factory de diseño (`ERP.API/Hosting/ErpDesignTimeDbContextFactory.cs`) usa las mismas fuentes que el runtime.
 
@@ -75,13 +75,13 @@ npm run dev
   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5435;Database=erp_zh_dev;Username=postgres;Password=<password>"
   dotnet user-secrets set "Hangfire:StorageConnectionString" "Host=localhost;Port=5435;Database=erp_zh_dev;Username=postgres;Password=<password>"
   ```
-- Infraestructura local: `docker-compose.yml` (PostgreSQL + Redis; `POSTGRES_PASSWORD` desde `.env`, plantilla `.env.example`). Stack de aplicación: `docker-compose.app.yml` vía `scripts/app-stack.ps1` — ver [`docs/deployment/README.md`](deployment/README.md).
+- Infraestructura local: `docker-compose.yml` (PostgreSQL + Redis; `POSTGRES_PASSWORD` desde `.env`, plantilla `.env.example`). Stack de aplicación: `docker-compose.app.yml` vía `scripts/app-stack.ps1` — ver [`docs/deployment/README.md`](../deployment/README.md).
 
 ---
 
 ## Scripts PowerShell (canónicos)
 
-CI valida cada `.ps1` contra `scriptsAllowed` (lista explícita) y `scriptsAllowedRoots` (subsistemas `tools/dashboard/`, `print-agent/scripts/`) en [`scripts/stack-allowlist.json`](../scripts/stack-allowlist.json) (`scripts/ci/verify-stack-allowlist.ps1`).
+CI valida cada `.ps1` contra `scriptsAllowed` (lista explícita) y `scriptsAllowedRoots` (subsistemas `tools/dashboard/`, `print-agent/scripts/`) en [`scripts/stack-allowlist.json`](../../scripts/stack-allowlist.json) (`scripts/ci/verify-stack-allowlist.ps1`).
 
 Los artefactos no versionados de `/.local/` (directorio ignorado por Git) quedan fuera del mapa; sus archivos versionados siguen sujetos al control.
 
@@ -94,7 +94,7 @@ Los artefactos no versionados de `/.local/` (directorio ignorado por Git) quedan
 | `scripts/ci/run-e2e.ps1` | Playwright E2E sobre `erp_zh_test` |
 | `scripts/ci/verify-stack-allowlist.ps1` | CI: NuGet, npm, Docker, Actions, patrones, **scripts** |
 | `scripts/ci/check-pages-wrapper-rule.ps1` | CI: regla de wrappers de páginas |
-| `scripts/tests/first-run-security.tests.ps1`, `scripts/tests/frontend-process-ownership.tests.ps1`, `scripts/tests/frontend-readiness.tests.ps1`, `scripts/tests/launcher-startup.tests.ps1` | Pruebas focales del launcher: [First Run](architecture/first-run.md) |
+| `scripts/tests/first-run-security.tests.ps1`, `scripts/tests/frontend-process-ownership.tests.ps1`, `scripts/tests/frontend-readiness.tests.ps1`, `scripts/tests/launcher-startup.tests.ps1` | Pruebas focales del launcher: [First Run](../architecture/first-run.md) |
 | `scripts/ds/*.ps1` | Auditoría y guard del Design System |
 | `scripts/qa/diagnose-pos-warehouse.ps1` | Diagnóstico POS/bodega |
 | `tools/architecture/check-identity-guardrails.ps1` | CI: sin referencias auth legacy `users` |
@@ -103,7 +103,7 @@ Los artefactos no versionados de `/.local/` (directorio ignorado por Git) quedan
 | `tools/architecture/check-staged-guardrails.ps1` | Precommit manual: ejecuta Stack Audit y Architecture guardrails oficiales sobre el contenido en staging (`pwsh -NoProfile -File tools/architecture/check-staged-guardrails.ps1`); solo lectura, exit ≠ 0 ante cualquier fallo |
 | `tools/generators/new-master-module.ps1` | Scaffolding vertical módulo master |
 
-Índice breve: [`scripts/README.md`](../scripts/README.md).
+Índice breve: [`scripts/README.md`](../../scripts/README.md).
 
 ### `run-e2e.ps1` — flags útiles
 
@@ -114,15 +114,15 @@ Los artefactos no versionados de `/.local/` (directorio ignorado por Git) quedan
 | `-SkipMigrations` | Omite `dotnet ef database update` |
 | `-PlaywrightArgs` | P. ej. `"e2e/smoke.spec.ts"` |
 
-Datos de instalación: `InstallData/*.sql` — ver [DATABASE.md](./database/database.md).
+Datos de instalación: `InstallData/*.sql` — ver [DATABASE.md](../database/database.md).
 
-**Regla:** no crear `.ps1` adicionales sin ampliar `scriptsAllowed`, este mapa y [`CONTEXT.md`](../CONTEXT.md).
+**Regla:** no crear `.ps1` adicionales sin ampliar `scriptsAllowed`, este mapa y [`CONTEXT.md`](../../CONTEXT.md).
 
 ---
 
 ## Stack oficial
 
-Esta sección mantiene la lista y versiones oficiales. La [política de herramientas](architecture/stack.md) la referencia; los adaptadores no mantienen otra lista.
+Esta sección mantiene la lista y versiones oficiales. La [política de herramientas](../architecture/stack.md) la referencia; los adaptadores no mantienen otra lista.
 
 ### Runtime
 
@@ -175,9 +175,9 @@ Kubernetes, Terraform, RabbitMQ, Kafka, Prometheus, Datadog, SQL Server — bloq
 
 ## Migraciones (dev)
 
-Política completa: [DATABASE.md](./database/database.md#migraciones).
+Política completa: [DATABASE.md](../database/database.md#migraciones).
 
-Reset local y sus autorizaciones: [First Run](architecture/first-run.md#reset-local).
+Reset local y sus autorizaciones: [First Run](../architecture/first-run.md#reset-local).
 No mantener procedimientos SQL alternativos al launcher oficial.
 
 ---
@@ -192,8 +192,8 @@ dotnet test ERP.Application.Tests
 dotnet test ERP.API.Tests
 ```
 
-Distribución y gates backend: [Enforcement — Suite backend agrupada](architecture/enforcement.md#suite-backend-agrupada).
-Matriz vigente, comandos y evidencia: [Backend CI](ci/BACKEND_TESTS.md).
+Distribución y gates backend: [Enforcement — Suite backend agrupada](../architecture/enforcement.md#suite-backend-agrupada).
+Matriz vigente, comandos y evidencia: [Backend CI](../testing/backend-tests.md).
 `build-and-deploy.yml` publica después de los gates de `ci.yml`, sin repetir la suite.
 
 ### E2E (Playwright)
@@ -217,7 +217,7 @@ pwsh -File scripts/ci/run-e2e.ps1 -SkipDocker
 pwsh -File scripts/ci/run-e2e.ps1 -PlaywrightArgs "e2e/smoke.spec.ts"
 ```
 
-Primer usuario del sistema: ver [First Run](architecture/first-run.md).
+Primer usuario del sistema: ver [First Run](../architecture/first-run.md).
 
 ---
 
@@ -230,11 +230,11 @@ Primer usuario del sistema: ver [First Run](architecture/first-run.md).
 | 3 | Login → JWT con `tenant_id` |
 | 4 | Switch company → `AuthResponseDto.CompanyId` actualizado |
 | 5 | ERP sin header `X-Company-Id` → 403 |
-| 6 | Validar permisos de creación de empresa según [Seguridad](security/security.md) |
+| 6 | Validar permisos de creación de empresa según [Seguridad](../security/security.md) |
 
 ---
 
 ## Planificación
 
-Consultar [ROADMAP](ROADMAP.md). El comportamiento vigente de Domain Events y
-Outbox se define en [events.md](integration/events.md).
+Consultar [ROADMAP](../ROADMAP.md). El comportamiento vigente de Domain Events y
+Outbox se define en [events.md](../integration/events.md).

@@ -2,7 +2,7 @@
 
 Fecha: 2026-09-12. Ticket: **CLOSE-PURCHASES-EXPENSES-PAYABLES-READY-01**.
 
-Estado funcional: **LISTO / CERRADO**, según el [SSOT de entrega](../../STATUS.md#cierres-acreditados-y-límites). Esta matriz identifica pruebas existentes y el protocolo de regresión; no declara que se hayan vuelto a ejecutar en este cambio documental.
+Estado funcional: **LISTO / CERRADO**, según el [SSOT de entrega](../../../STATUS.md#cierres-acreditados-y-límites). Esta matriz identifica pruebas existentes y el protocolo de regresión; no declara que se hayan vuelto a ejecutar en este cambio documental.
 
 ## Cobertura que protege el cierre
 
@@ -30,12 +30,12 @@ La casilla marcada acredita únicamente la validación indicada y enlaza su evid
 - [ ] Compra normal y XML: vincular manualmente unidad x1 y caja; guardar y reabrir detalle/edición; comprobar nombre y factor sin IDs, cantidades base y costo correctos.
 - [ ] NC por devolución y descuento: comprobar impuestos históricos, efecto de inventario según tipo, CxP, asiento y anulación sin duplicación.
 - [ ] Gasto manual/XML: comprobar IVA desde `sri-vat-rates`, tipo documental desde `sri-doc-types`, totales XML y generación de CxP.
-- [x] Origen gasto: pagar parcialmente y totalmente. E2E **17/17 PASS**, aprobado por el propietario (2026-10-27); [evidencia y límites](../evidence/supplier-payments-e2e-01/README.md).
-- [x] Origen compra: pagar parcialmente y totalmente. E2E **40/40 PASS** tras corregir dos BUG REAL de UI, aprobado por el propietario (2026-10-27); [evidencia y límites](../evidence/purchases-payables-e2e-01/README.md).
-- [x] Por cada origen (compra/gasto), bloquear anulación con pagos activos; reversar todos los pagos y anular, respetando otras restricciones documentales. E2E **46/46 PASS**, sin BUG REAL, aprobado por el propietario (2026-10-27); [evidencia y límites](../evidence/payables-reversal-cancel-e2e-01/README.md).
-- [ ] Validar [Accounting](../functional/accounting.md).
+- [x] Origen gasto: pagar parcialmente y totalmente. E2E **17/17 PASS**, aprobado por el propietario (2026-10-27); [evidencia y límites](../supplier-payments-e2e-01/README.md).
+- [x] Origen compra: pagar parcialmente y totalmente. E2E **40/40 PASS** tras corregir dos BUG REAL de UI, aprobado por el propietario (2026-10-27); [evidencia y límites](../purchases-payables-e2e-01/README.md).
+- [x] Por cada origen (compra/gasto), bloquear anulación con pagos activos; reversar todos los pagos y anular, respetando otras restricciones documentales. E2E **46/46 PASS**, sin BUG REAL, aprobado por el propietario (2026-10-27); [evidencia y límites](../payables-reversal-cancel-e2e-01/README.md).
+- [ ] Validar [Accounting](../../functional/accounting.md).
 - [ ] Cambiar de empresa: impedir consulta/aplicación/reversa de CxP y pagos ajenos.
 - [ ] Verificar origen y líneas contables legibles; cuentas resueltas por reglas/configuración.
 - [ ] Ejecutar E2E/integración del flujo afectado, registrar comando, fecha y resultado. No declarar aprobado por inspección de código solamente.
 
-Los [guardrails y pendientes no bloqueantes](../architecture/frozen-infrastructure.md) se mantienen en STATUS para evitar fuentes de estado divergentes. No se certifica aquí la aplicación de migraciones a ambientes ni un cierre contable global.
+Los [guardrails y pendientes no bloqueantes](../../architecture/frozen-infrastructure.md) se mantienen en STATUS para evitar fuentes de estado divergentes. No se certifica aquí la aplicación de migraciones a ambientes ni un cierre contable global.

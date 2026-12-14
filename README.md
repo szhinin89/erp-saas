@@ -18,7 +18,7 @@ ERP **multi-tenant** para Ecuador, independiente en modalidad Standalone y con i
 | Congelamiento arquitectura ERP Core | [`ERP_CORE_FREEZE.md`](ERP_CORE_FREEZE.md) |
 | Estado delivery | [`STATUS.md`](STATUS.md) |
 | Módulos del producto | [`FEATURES.md`](FEATURES.md) |
-| Arranque, stack, tests | [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) |
+| Arranque, stack, tests | [`docs/development/development.md`](docs/development/development.md) |
 | Instalación secuencial, ensayo local y preparación de producción (NO-GO) | [Guía de instalación](docs/deployment/installation-guide.md) |
 | Administración empresarial, operación y mantenimiento técnico | [Índice operativo](docs/operations/README.md) |
 | Capacitación y consulta de procesos empresariales | [Manual de usuario](docs/user-guide/USER_MANUAL_SOURCE.md) · [Índice](docs/user-guide/README.md) |
@@ -42,7 +42,7 @@ erp-saas/
 
 PostgreSQL 16 · Redis 7 · EF Core · MediatR · FluentValidation · JWT + refresh rotation · Vite · Playwright · Docker Compose · GitHub Actions.
 
-Stack permitido y auditoría: [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md#stack-oficial) · `scripts/ci/verify-stack-allowlist.ps1`.
+Stack permitido y auditoría: [`docs/development/development.md`](docs/development/development.md#stack-oficial) · `scripts/ci/verify-stack-allowlist.ps1`.
 
 ## Arranque rápido
 
@@ -57,7 +57,7 @@ cd frontend && npm run dev                             # http://localhost:5173
 
 First Run (alta del primer administrador): [`docs/architecture/first-run.md`](docs/architecture/first-run.md)
 
-Config: user-secrets de ERP.API (`erp_zh_dev`) — ver [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md#configuración-y-bases-por-entorno). Stack app: [`docs/deployment/README.md`](docs/deployment/README.md).
+Config: user-secrets de ERP.API (`erp_zh_dev`) — ver [`docs/development/development.md`](docs/development/development.md#configuración-y-bases-por-entorno). Stack app: [`docs/deployment/README.md`](docs/deployment/README.md).
 
 ## Auth
 
@@ -90,4 +90,4 @@ Tag Git: **`architecture-v1.0`** — estructura y gobernanza congeladas. Evoluci
 | Refresh 401 tras F5 | Verificar cookie `Path=/api`; ver [`docs/security/identity.md`](docs/security/identity.md) |
 | CI stack audit falla | Revisar `scripts/stack-allowlist.json` |
 
-Detalle: [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
+Detalle: [`docs/development/development.md`](docs/development/development.md).

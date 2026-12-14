@@ -189,7 +189,7 @@ El producto está **listo para QA funcional intensivo en staging**, con arquitec
 - Skeletons solo en dashboard/menu preview; listas usan spinner.
 - `/rrhh` placeholder; `FeaturePlaceholderPage` sin ruta.
 - Web Lock timeout fallback en refresh puede duplicar intentos.
-- Documentación QA checklist desactualizada (`docs/FRONTEND_QA_CHECKLIST.md`).
+- Documentación QA checklist desactualizada (`docs/testing/frontend-qa-checklist.md`).
 
 ---
 

@@ -7,6 +7,6 @@ alwaysApply: true
 
 - [Reglas globales](../../CLAUDE.md).
 - [Política de herramientas](../../docs/architecture/stack.md).
-- [Stack y versiones](../../docs/DEVELOPMENT.md#stack-oficial).
+- [Stack y versiones](../../docs/development/development.md#stack-oficial).
 
 Este adaptador conserva su activación y remite a las fuentes oficiales; no define reglas propias.

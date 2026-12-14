@@ -1,9 +1,9 @@
 # Base de datos — PostgreSQL
 
-PostgreSQL **16**, conforme al [stack oficial](../DEVELOPMENT.md#stack-oficial). ORM: **EF Core 10**.
+PostgreSQL **16**, conforme al [stack oficial](../development/development.md#stack-oficial). ORM: **EF Core 10**.
 Naming `snake_case`; esquema global y scopes: [Canonical Model Map](../architecture/architecture.md#canonical-model-map).
 
-Relacionado: [ARCHITECTURE.md](../ARCHITECTURE.md), [IDENTITY.md](../security/identity.md), [DEVELOPMENT.md](../DEVELOPMENT.md).
+Relacionado: [ARCHITECTURE.md](../ARCHITECTURE.md), [IDENTITY.md](../security/identity.md), [DEVELOPMENT.md](../development/development.md).
 
 ---
 
@@ -139,7 +139,7 @@ Identidad y aislamiento: [security.md](../security/security.md). Estructura: [ar
 
 ### Suscripciones y billing SaaS (histórico, eliminado FASE 1)
 
-Registro histórico: [SAAS-COMMERCIAL](../archive/SAAS-COMMERCIAL.md). Frontera vigente ERP FIRST:
+Registro histórico: [SAAS-COMMERCIAL](../archive/platform/saas-commercial.md). Frontera vigente ERP FIRST:
 [architecture.md](../architecture/architecture.md#frontera-erp--platform-bloqueante--ver-adr-erp-002).
 Estado oficial de integración: [STATUS](../../STATUS.md).
 

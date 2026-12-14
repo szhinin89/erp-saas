@@ -1,7 +1,7 @@
 # ADR-008: Modelo SaaS comercial (planes y features)
 
 ## Estado
-Superseded — eliminado del ERP Core en FASE 1 (ver [`docs/STATUS.md`](../STATUS.md) y [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md)). `SaasFeatureDefinition`/`saas_plan_features`/`SuperAdmin` no existen en el código actual. Posible reintroducción en una futura Platform externa — ver [`docs/platform/`](../platform/).
+Superseded — eliminado del ERP Core en FASE 1 (ver [`docs/STATUS.md`](../../STATUS.md) y [`ERP_CORE_FREEZE.md`](../../../ERP_CORE_FREEZE.md)). `SaasFeatureDefinition`/`saas_plan_features`/`SuperAdmin` no existen en el código actual. Posible reintroducción en una futura Platform externa — ver [`docs/platform/`](../../platform/).
 
 ## Contexto
 Producto vendido por planes con módulos/formularios habilitables por tenant.
@@ -16,4 +16,4 @@ Producto vendido por planes con módulos/formularios habilitables por tenant.
 - ⚠️ Checklist obligatorio al crear módulos (ver reglas agente)
 
 ## Referencias
-- [`docs/archive/SAAS-COMMERCIAL.md`](./SAAS-COMMERCIAL.md)
+- [`docs/archive/platform/saas-commercial.md`](./saas-commercial.md)

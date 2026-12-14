@@ -16,7 +16,7 @@ const DOC_FILES = new Set(['docs/ARCHITECTURE.md', 'docs/DATABASE.md', 'docs/DEV
   'docs/FRONTEND_ARCHITECTURE_BASELINE.md', 'docs/FRONTEND_QA_CHECKLIST.md', 'docs/IDENTITY.md',
   'docs/ROADMAP.md', 'docs/frontend-layout-conventions.md']);
 const DOC_DIRS = ['docs/architecture/', 'docs/functional/', 'docs/decisions/', 'docs/specifications/', 'docs/platform/', 'docs/agent/', 'docs/QA/',
-  'docs/evidence/', 'docs/ci/', 'docs/future-platform/', 'docs/archive/', 'docs/accounting/',
+  'docs/development/', 'docs/testing/', 'docs/evidence/', 'docs/ci/', 'docs/future-platform/', 'docs/archive/', 'docs/accounting/',
   'docs/database/', 'docs/integration/', 'docs/communications/', 'docs/deployment/', 'docs/design-system/', 'docs/diagrams/',
   'docs/event-catalog/', 'docs/frontend/', 'docs/masterdata/', 'docs/navigation/',
   'docs/observability/', 'docs/operations/', 'docs/security/', 'docs/sri/', 'docs/user-guide/',

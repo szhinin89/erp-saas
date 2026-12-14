@@ -1,6 +1,6 @@
 # Evidencias — índice especializado
 
-Índice descriptivo de los 31 documentos Markdown de evidencia existentes. Cada fuente
+Índice descriptivo de documentos Markdown de evidencia. Cada fuente
 conserva su alcance, fecha y limitaciones; no sustituye los contratos del
 [índice canónico](../architecture/README.md). Los resultados, aceptaciones y estados
 de entrega se consultan en [STATUS](../../STATUS.md), sin reproducirlos aquí.
@@ -53,3 +53,28 @@ de entrega se consultan en [STATUS](../../STATUS.md), sin reproducirlos aquí.
 - [Fallos preexistentes de pruebas frontend](./frontend-preexisting-fails-01/README.md).
 - [Tiempos de espera de pruebas frontend](./frontend-timeouts-01/README.md).
 - [Presentación de incidencias de línea del Design System](./zh-ds-line-issues-01/README.md).
+
+## Cierres, estabilidad de pruebas y auditoría de tesorería
+
+- [Cierre Compras, Gastos y Cuentas por Pagar](closeouts/purchases-expenses-payables-closeout.md).
+- [Cierre Cuentas por Cobrar y Cobros](closeouts/receivables-collections-closeout.md).
+- [Estabilidad de regresión con Testcontainers](testing/testcontainers-full-regression-stability.md).
+- [Auditoría de arquitectura e i18n de Tesorería/Caja](audits/treasury-cash-architecture-i18n-audit-04a.md).
+
+### Auditorías fechadas del Design System
+
+Conservan su fecha, alcance y resultados; no constituyen normativa ni una ejecución nueva.
+
+- [ds-audit-access.md](design-system/ds-audit-access.md).
+- [ds-audit-admin.md](design-system/ds-audit-admin.md).
+- [ds-audit-auth.md](design-system/ds-audit-auth.md).
+- [ds-audit-cash-registers.md](design-system/ds-audit-cash-registers.md).
+- [ds-audit-company-management.md](design-system/ds-audit-company-management.md).
+- [ds-audit-dashboard.md](design-system/ds-audit-dashboard.md).
+- [ds-audit-electronic-documents.md](design-system/ds-audit-electronic-documents.md).
+- [ds-audit-inventory.md](design-system/ds-audit-inventory.md).
+- [ds-audit-items.md](design-system/ds-audit-items.md).
+- [ds-audit-logistica.md](design-system/ds-audit-logistica.md).
+- [ds-audit-master-data.md](design-system/ds-audit-master-data.md).
+- [ds-audit-report.md](design-system/ds-audit-report.md).
+- [ds-audit-settings.md](design-system/ds-audit-settings.md).

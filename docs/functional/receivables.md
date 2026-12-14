@@ -4,7 +4,7 @@ Comportamiento implementado y comprobado de `SalesReceivable`, sus cuotas y los 
 Concurrencia, idempotencia y anulación/devolución se definen en [backend.md](../architecture/backend.md); la
 contabilización, en [accounting.md](./accounting.md). Este documento enlaza esas reglas, no las
 repite. Evidencia de cierre: [STATUS](../../STATUS.md) y
-[matriz QA](../QA/RECEIVABLES-COLLECTIONS-CLOSEOUT.md).
+[matriz QA](../evidence/closeouts/receivables-collections-closeout.md).
 
 ## Origen
 

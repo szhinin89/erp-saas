@@ -8,7 +8,7 @@
 
 **Violación:** cualquier incumplimiento de regla marcada **BLOQUEANTE** impide merge hasta corrección o excepción documentada en el PR (issue link + fecha + responsable).
 
-**Relacionados (descriptivos, no sustitutos):** [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md), [`docs/DEVELOPMENT.md`](../DEVELOPMENT.md), [`docs/security/identity.md`](../security/identity.md), [`docs/database/database.md`](../database/database.md), [`CLAUDE.md`](../../CLAUDE.md), [`docs/architecture/`](./README.md), `.cursor/rules/`.
+**Relacionados (descriptivos, no sustitutos):** [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md), [`docs/development/development.md`](../development/development.md), [`docs/security/identity.md`](../security/identity.md), [`docs/database/database.md`](../database/database.md), [`CLAUDE.md`](../../CLAUDE.md), [`docs/architecture/`](./README.md), `.cursor/rules/`.
 
 ---
 
@@ -1081,7 +1081,7 @@ Un PR **falla** si contiene cualquiera de:
 | PR-12 | Endpoint mutante sin autorización backend |
 | PR-13 | Validación solo frontend para dato persistido |
 | PR-14 | AutoMapper introducido o dependencia cruzada Application↔Application entre módulos |
-| PR-15 | Herramienta fuera de `docs/DEVELOPMENT.md#stack-oficial` / `stack-allowlist.json` |
+| PR-15 | Herramienta fuera de `docs/development/development.md#stack-oficial` / `stack-allowlist.json` |
 | PR-16 | `new ApiResponse<T>`/mensaje hardcodeado en controller, handler con `MessageCatalog.*`, o `code` nuevo sin entrada en `MessageCatalog` |
 | PR-17 | `correlationId` generado fuera de `RequestCorrelationMiddleware` (`Guid.NewGuid()` para este fin, `context.TraceIdentifier` leído directo fuera del middleware, o header `X-Correlation-Id` escrito en otro archivo); cambio a la forma de `ApiResponse<T>`/`ApiResponseMessage`/`ApiResponseMeta` o a los nombres JSON del envelope sin revisión arquitectónica (ver "API Response Contract V1 — LOCKED" en BACKEND-RULES.md) |
 | PR-18 | Comparación de rol Admin ad-hoc (`"Admin"`/`"admin"` literal, `role.toLowerCase() === 'admin'`) fuera de `SecurityRoles` (backend) / `isAdminRole()` (frontend); nueva fuente de verdad de autorización UI fuera del modelo descrito en "Security & Access Contract V1 — LOCKED" (SECURITY.md) |

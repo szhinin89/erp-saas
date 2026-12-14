@@ -9,7 +9,7 @@
   colores hardcodeados, y tipografia local (font-size/font-weight/
   line-height/letter-spacing/text-transform). No modifica ningun archivo.
 
-  Genera un reporte Markdown (por defecto docs/design-system/DS_AUDIT_REPORT.md)
+  Genera un reporte Markdown (por defecto docs/evidence/design-system/ds-audit-report.md)
   con fecha, scope, conteos por patron/clasificacion y la tabla completa de
   hallazgos (archivo, linea, patron, contenido, clasificacion, accion sugerida).
 
@@ -20,7 +20,7 @@
   Opcional. Restringe el scope "modules" a frontend/src/modules/<ModuleName>.
 
 .PARAMETER Output
-  Ruta del reporte Markdown a generar. Default: docs/design-system/DS_AUDIT_REPORT.md
+  Ruta del reporte Markdown a generar. Default: docs/evidence/design-system/ds-audit-report.md
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File scripts/ds/ds-audit.ps1 -Scope modules
@@ -43,7 +43,7 @@ Set-StrictMode -Version Latest
 
 $root = Get-DsRepoRoot
 if (-not $Output) {
-    $Output = Join-Path $root "docs/design-system/DS_AUDIT_REPORT.md"
+    $Output = Join-Path $root "docs/evidence/design-system/ds-audit-report.md"
 }
 
 Write-Host "ds-audit: escaneando scope='$Scope'$(if ($ModuleName) { " moduleName='$ModuleName'" })..." -ForegroundColor Cyan

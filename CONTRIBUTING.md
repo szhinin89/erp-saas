@@ -15,14 +15,14 @@
 ## Reglas de implementación
 
 Consultar el [catálogo PR bloqueante](docs/architecture/pr-rules-catalog.md), el
-[stack oficial](docs/DEVELOPMENT.md#stack-oficial) y los adaptadores de
+[stack oficial](docs/development/development.md#stack-oficial) y los adaptadores de
 [backend](backend/CLAUDE.md) / [frontend](frontend/CLAUDE.md). Esta guía no redefine sus reglas.
 
 ## Testing
 
-Herramientas y comandos de pruebas: [DEVELOPMENT](docs/DEVELOPMENT.md#tests).
+Herramientas y comandos de pruebas: [DEVELOPMENT](docs/development/development.md#tests).
 Checks obligatorios según el cambio: [enforcement](docs/architecture/enforcement.md#tests-pre-merge).
-E2E completo: [procedimiento manual](docs/DEVELOPMENT.md#e2e-playwright).
+E2E completo: [procedimiento manual](docs/development/development.md#e2e-playwright).
 
 ## Documentación
 

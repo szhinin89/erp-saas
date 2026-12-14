@@ -531,4 +531,4 @@ WHERE sd.customer_id IS NOT NULL AND c.id IS NULL;
 
 ---
 
-**Documento histórico relacionado:** [docs/archive/LEGACY-DROP-READINESS.md](../LEGACY-DROP-READINESS.md) — criterios y checklist (ya ejecutado) para eliminar tablas legacy.
+**Documento histórico relacionado:** [docs/archive/audits/legacy-drop-readiness.md](../audits/legacy-drop-readiness.md) — criterios y checklist (ya ejecutado) para eliminar tablas legacy.

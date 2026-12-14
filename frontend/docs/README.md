@@ -7,4 +7,4 @@
 | E2E                    | [`e2e/`](../e2e/)                                                                             |
 | Architecture checks    | [`tools/architecture/`](../../tools/architecture/)                                            |
 
-Canónico desarrollo: [`docs/DEVELOPMENT.md`](../../docs/DEVELOPMENT.md).
+Canónico desarrollo: [`docs/development/development.md`](../../docs/development/development.md).

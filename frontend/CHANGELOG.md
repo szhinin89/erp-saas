@@ -10,7 +10,7 @@ Versiones de **gobernanza visual** documentadas en [`RELEASES/`](../RELEASES/).
 ### Added
 
 - Documentación baseline: `docs/frontend/architecture-baseline.md`, `FRONTEND_MAINTAINABILITY.md`, `FRONTEND_QA_CHECKLIST.md`.
-- Release formal (histórico): `docs/archive/RELEASE-FRONTEND-GOVERNANCE-v1.0.md`.
+- Release formal (histórico): `docs/archive/frontend/release-frontend-governance-v1.0.md`.
 - CSS platform: `menu-preview-sim.css` (`smp-*`), extensiones `smb-*` en `menu-plan-composer.css`.
 - Utilidades globales: `pg-mt-4`, `pg-td-center` en `legacy-pages.css`.
 

@@ -10,6 +10,9 @@ este índice no mantiene contratos funcionales ni estados paralelos.
 | [FRONTEND-MIGRATION-STATUS.md](frontend-migration-status.md) | Evaluación histórica de preparación frontend del 23 de mayo de 2026 |
 | [LEGACY-DEPENDENCY-AUDIT.md](legacy-dependency-audit.md) | Auditoría histórica de dependencias legacy del 23 de mayo de 2026; no describe el esquema vigente |
 
+- [business-partner-readiness.md](business-partner-readiness.md): preparación histórica de BusinessPartner.
+- [business-partner-rewrite-execution-plan.md](business-partner-rewrite-execution-plan.md): plan histórico de reescritura.
+
 Estado oficial, cierres y aceptaciones: [STATUS.md](../../../STATUS.md).
 Contratos vigentes: [seguridad](../../security/security.md) y
 [frontend](../../frontend/frontend.md).

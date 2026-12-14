@@ -12,4 +12,4 @@ compromisos de implementación; cada fuente conserva su autoridad y alcance.
 | Endurecimiento histórico — no normativo ni ejecutable | [multi-tenant-hardening.md](../archive/security/multi-tenant-hardening.md) |
 
 Estado oficial y aceptaciones: [STATUS.md](../../STATUS.md).
-Guía de desarrollo y configuración por entorno: [DEVELOPMENT.md](../DEVELOPMENT.md).
+Guía de desarrollo y configuración por entorno: [DEVELOPMENT.md](../development/development.md).

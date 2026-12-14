@@ -137,7 +137,7 @@ Catálogo de Domain Events activos y planificados del ERP core.
 
 ## 🏢 SaaS / Multi-tenant — fuera de alcance ERP Core
 
-> **Removido del catálogo activo (Bloque 16B, 2026-08-07).** Esta sección documentaba `TenantCreatedEvent`/`SubscriptionPlanChangedEvent` como eventos futuros del "Módulo Platform / SaaS / Billing" (`AggregateRoot: Subscriber`/`SubscriberSubscription`). El Control Plane SaaS fue eliminado permanentemente del ERP Core en FASE 1 (2026-06-05, ver [`STATUS.md`](../../../STATUS.md)) y su reintroducción está bloqueada por CI (`docs/ci/CI_GUARD_RULES.md`) y prohibida por [`ERP_CORE_FREEZE.md`](../../../ERP_CORE_FREEZE.md) — directriz "Enfoque exclusivo ERP Core". Modelo histórico completo preservado en [`docs/archive/SUBSCRIBER-SCOPE-SEALED.md`](../SUBSCRIBER-SCOPE-SEALED.md). Si una futura Platform externa (fuera de este repo) necesita estos eventos, se define en su propio catálogo — no en este.
+> **Removido del catálogo activo (Bloque 16B, 2026-08-07).** Esta sección documentaba `TenantCreatedEvent`/`SubscriptionPlanChangedEvent` como eventos futuros del "Módulo Platform / SaaS / Billing" (`AggregateRoot: Subscriber`/`SubscriberSubscription`). El Control Plane SaaS fue eliminado permanentemente del ERP Core en FASE 1 (2026-06-05, ver [`STATUS.md`](../../../STATUS.md)) y su reintroducción está bloqueada por CI (`docs/ci/CI_GUARD_RULES.md`) y prohibida por [`ERP_CORE_FREEZE.md`](../../../ERP_CORE_FREEZE.md) — directriz "Enfoque exclusivo ERP Core". Modelo histórico completo preservado en [`docs/archive/platform/subscriber-scope-sealed.md`](../platform/subscriber-scope-sealed.md). Si una futura Platform externa (fuera de este repo) necesita estos eventos, se define en su propio catálogo — no en este.
 
 ---
 

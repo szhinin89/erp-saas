@@ -32,6 +32,6 @@ Detalle: [docs/architecture/enforcement.md](architecture/enforcement.md).
 - Implementación diaria: [docs/architecture/README.md](architecture/README.md)
 - Claude: [CLAUDE.md](../CLAUDE.md)
 - Índice: [CONTEXT.md](../CONTEXT.md)
-- Stack: [docs/DEVELOPMENT.md#stack-oficial](./DEVELOPMENT.md#stack-oficial)
+- Stack: [docs/development/development.md#stack-oficial](./development/development.md#stack-oficial)
 
 **Al editar reglas B-xx/F-xx:** modificar solo `docs/architecture/pr-rules-catalog.md`.

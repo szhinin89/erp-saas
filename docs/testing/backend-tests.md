@@ -87,7 +87,7 @@ outcomes y las 20 pruebas más lentas según TRX. Se intenta publicar incluso si
 cancelación puede dejar solo logs parciales y nunca representa PASS.
 
 Los tiempos por prueba del adaptador no sustituyen el tiempo de pared de fixtures, Docker y build.
-Contexto anterior: [705 pruebas Testcontainers en 55 min 56 s](../QA/TESTCONTAINERS-FULL-REGRESSION-STABILITY.md).
+Contexto anterior: [705 pruebas Testcontainers en 55 min 56 s](../evidence/testing/testcontainers-full-regression-stability.md).
 
 ## Publicación única tras los gates
 

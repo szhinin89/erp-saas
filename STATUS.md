@@ -231,7 +231,7 @@ cumplimiento exhaustivo de todos los módulos.
   PURCHASES-EXPENSES-SCOPE-V1-01 CLOSED documental y PURCHASES-DISTRIBUTED-TRANSPORT-PREVIEW-01 CLOSED técnico
   (2026-12-09); ADR-054 publicado (OV-04 PASS); ICE-CAPITALIZADO-TRAZABILIDAD-01 CLOSED técnico (CI #1278).
 - **Fuente:** [Compras](docs/functional/purchases.md), [ADR-054](docs/decisions/ADR-054-purchase-non-recoverable-taxes-inventory-cost.md),
-  [matriz QA](docs/QA/PURCHASES-EXPENSES-PAYABLES-CLOSEOUT.md).
+  [matriz QA](docs/evidence/closeouts/purchases-expenses-payables-closeout.md).
 - **Aceptación:** Purchases-01 a 05 ([evidencia](#doc-cleanup-compras-01--compras-v1-aprobado-y-closed-2026-11-03));
   recepción con documentos SRI auténticos y seguridad de recepción CLOSED (2026-11-08).
 - **Limitaciones:** compras locales de mercaderías por comercializadores; supuestos especiales de ADR-054 §3
@@ -338,7 +338,7 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
   **Anticipos de clientes V1 CLOSED** (CA-F1 a CA-F6, 2026-11-27).
 - **Fuente:** [CxC](docs/functional/receivables.md), [Anticipos](docs/functional/customer-advances.md),
   [ADR-052](docs/decisions/ADR-052-customer-advances-v1-architecture.md), [ADR-035](docs/decisions/ADR-035-supplier-payment-unapplied-advance.md),
-  [matriz QA CxC](docs/QA/RECEIVABLES-COLLECTIONS-CLOSEOUT.md).
+  [matriz QA CxC](docs/evidence/closeouts/receivables-collections-closeout.md).
 - **Aceptación:** Finance-01 a 06 ([evidencia](#evidencia-de-aceptación-v1)); Anticipos de clientes con
   CA-F1 en `1b37c5d72` (CI #1249), CA-F3 con CI #1252 y cierre con CI #1255; prueba operativa del propietario
   del ciclo bancario (2026-11-27).
@@ -381,7 +381,7 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
 - **Estado:** Dashboard-01 aprobado; API-DOC-V1 publicado (CI #1176/#1177), **no CLOSED**;
   CI-BACKEND-API-OPTIMIZATION-01 (`161128d3f`, CI #1303) y CI-SELECTIVE-OPTIMIZATION-02 (`4b4e620f5`, CI #1303 y
   #1304) CLOSED (2026-12-11).
-- **Fuente:** [Enforcement](docs/architecture/enforcement.md), [Backend CI](docs/ci/BACKEND_TESTS.md),
+- **Fuente:** [Enforcement](docs/architecture/enforcement.md), [Backend CI](docs/testing/backend-tests.md),
   [contrato del Dashboard](docs/ProgressDashboard/DASHBOARD-CONTRACT.md).
 - **Pendientes:** hallazgos F-03, F-30, F-31, F-34, F-41 y F-49 pendientes de clasificación; deuda técnica de
   API-DOC (F-04 a F-44 listados como deuda) y API-DOC-F01-DATOS-HISTORICOS; CI-SELECTIVE-ARCHITECTURE-01 y la
@@ -442,8 +442,8 @@ los encabezados y marcas `[V1-APPROVED:*]` son la fuente que lee el
 | B1/B2 Inventario | CLOSED; evidencia en los bloques precedentes |
 | First Run | Cerrado; SSOT en first-run.md |
 | QA-INVENTORY-INFRA-SUITES-01 | CLOSED, 509ac6d75; PostgreSQL 39/39 PASS |
-| Compras/Gastos/CxP/Pagos, cierre 2026-09-12 | LISTO / CERRADO para ese alcance; [matriz QA](docs/QA/PURCHASES-EXPENSES-PAYABLES-CLOSEOUT.md). No cierra ampliaciones posteriores ni Accounting global |
-| CxC y cobros, cierre 2026-10-27 | **CLOSED** para el alcance de la sección precedente; [SSOT](docs/functional/receivables.md) y [matriz QA](docs/QA/RECEIVABLES-COLLECTIONS-CLOSEOUT.md) |
+| Compras/Gastos/CxP/Pagos, cierre 2026-09-12 | LISTO / CERRADO para ese alcance; [matriz QA](docs/evidence/closeouts/purchases-expenses-payables-closeout.md). No cierra ampliaciones posteriores ni Accounting global |
+| CxC y cobros, cierre 2026-10-27 | **CLOSED** para el alcance de la sección precedente; [SSOT](docs/functional/receivables.md) y [matriz QA](docs/evidence/closeouts/receivables-collections-closeout.md) |
 | Compras: distribución canónica de costos y precisión de prorrateo | CLOSED (2026-10-26), `29a69fcaa` y `617253d38`; `PurchaseCostDistribution` es la única autoridad ([SSOT](docs/functional/purchases.md)) |
 | Unificación de NC de compra | CLOSED (2026-10-27), `51678b165`; [Compras §§6–7](docs/functional/purchases.md#6-nota-de-crédito-del-proveedor--entrada-única) |
 | A3–A8 Ventas (borrador atómico, ICE/IRBPNR en devoluciones, barcode de presentación, guardas de bodega, concurrencia y retry de autorización) | CLOSED (2026-10-27); A5 gate independiente 10/10 PASS en PostgreSQL real; [Backend](docs/architecture/backend.md#búsqueda-por-barcode-de-presentación-a5) |

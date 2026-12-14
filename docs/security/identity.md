@@ -183,7 +183,7 @@ Login
 - `GET /api/v1/me/menu` (navegación server-driven) implementa `IRequiresCompanyContext`: `CompanyScopeBehavior` valida `X-Company-Id` contra la membresía activa del usuario (`ICompanyAccessGuard.RequireCurrentCompanyAsync`) **antes** de que el handler construya el menú.
 - La navegación server-driven (menú lateral) solo está disponible con una empresa activa y validada (post `switch-company`); no existe un "menú limitado" para sesiones pendientes de selección.
 
-Smoke post-cambios: [DEVELOPMENT.md](../DEVELOPMENT.md#verificación-manual).
+Smoke post-cambios: [DEVELOPMENT.md](../development/development.md#verificación-manual).
 
 ---
 

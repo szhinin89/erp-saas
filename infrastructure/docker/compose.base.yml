@@ -1,6 +1,6 @@
 # Servicios base locales — PostgreSQL + Redis (ERP SaaS)
 # Incluido desde docker-compose.yml en la raíz del repo.
-# Documentación: infrastructure/README.md · docs/DEVELOPMENT.md
+# Documentación: infrastructure/README.md · docs/development/development.md
 
 services:
   redis:

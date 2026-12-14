@@ -1,12 +1,12 @@
 # SaaS comercial — planes y billing
 
-> ⚠️ **Documento desactualizado.** FASE 1 — ERP Kernel Cleanup (2026-06-05) eliminó por completo esta capa: Billing domain, Subscriptions domain, Commercial plans, Entitlements y sus servicios/controllers/jobs (ver [`docs/STATUS.md`](../STATUS.md)). Las tablas, interfaces y providers descritos abajo (`commercial_plans*`, `subscriber_subscriptions`, `ICommercialPlanLimitService`, `Max*LimitUsageProvider`, etc.) **no existen** en el código actual. Se conserva como referencia histórica de un diseño SaaS futuro; no usar para decisiones ni implementación. La arquitectura vigente vive en [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md).
+> ⚠️ **Documento desactualizado.** FASE 1 — ERP Kernel Cleanup (2026-06-05) eliminó por completo esta capa: Billing domain, Subscriptions domain, Commercial plans, Entitlements y sus servicios/controllers/jobs (ver [`docs/STATUS.md`](../../STATUS.md)). Las tablas, interfaces y providers descritos abajo (`commercial_plans*`, `subscriber_subscriptions`, `ICommercialPlanLimitService`, `Max*LimitUsageProvider`, etc.) **no existen** en el código actual. Se conserva como referencia histórica de un diseño SaaS futuro; no usar para decisiones ni implementación. La arquitectura vigente vive en [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md).
 
 Capa **Subscriber** (`subscriber_id`). Nunca usar `company_id` aquí.
 
 Distinto de facturación ERP (`sales_invoice`, `billing_settings` SRI/tirilla).
 
-Relacionado: [ARCHITECTURE.md](../ARCHITECTURE.md), [IDENTITY.md](../security/identity.md), [ROADMAP.md](../ROADMAP.md).
+Relacionado: [ARCHITECTURE.md](../../ARCHITECTURE.md), [IDENTITY.md](../../security/identity.md), [ROADMAP.md](../../ROADMAP.md).
 
 ---
 
@@ -101,7 +101,7 @@ Scope: **`subscriber_id` only**.
 | GET | `/api/saas/billing/invoices` | `perm:saas.billing.view` |
 | GET | `/api/saas/billing/events` | `perm:saas.billing.view` |
 
-Sin Stripe SDK en handlers. Webhooks: [ROADMAP.md](../ROADMAP.md).
+Sin Stripe SDK en handlers. Webhooks: [ROADMAP.md](../../ROADMAP.md).
 
 ### Entitlements + cache
 

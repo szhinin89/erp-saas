@@ -1,7 +1,7 @@
 # Frontend — Mantenibilidad y deuda `max-lines`
 
 **Fecha:** 2026-05-21  
-**Relacionado:** [`architecture-baseline.md`](../frontend/architecture-baseline.md)
+**Relacionado:** [`architecture-baseline.md`](../../frontend/architecture-baseline.md)
 
 ESLint aplica `max-lines: 400` (warn, sin contar blanks/comentarios) en `src/modules/**/pages/**/*.{ts,tsx}`.
 

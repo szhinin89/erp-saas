@@ -45,7 +45,7 @@ Estructura **real** (prevalece sobre diagramas desactualizados):
 | Frontend | `frontend/` — Vite + React |
 | i18n | `frontend/src/i18n/locales/` (`es`, `en`) |
 | Reglas de implementación | `docs/architecture/*` (canónico) |
-| Docs humanas | `CONTEXT.md`, `docs/ARCHITECTURE.md`, `STATUS.md`, `docs/DEVELOPMENT.md`, `docs/database/database.md` |
+| Docs humanas | `CONTEXT.md`, `docs/ARCHITECTURE.md`, `STATUS.md`, `docs/development/development.md`, `docs/database/database.md` |
 
 ---
 
@@ -336,7 +336,7 @@ Esta política de compatibilidad legacy **no aplica** al Outbox ni al schema de 
 
 ## SUBSCRIBER SCOPE — Modelo canónico sellado
 
-> **Estado:** ARCHIVADO (2026-07-23). El Control Plane SaaS (billing, suscripción, plan comercial) fue eliminado del ERP Core en "FASE 1 — ERP Kernel Cleanup" (2026-06-05, ver [`STATUS.md`](../../STATUS.md)) y queda excluido **permanentemente** por [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md). El modelo canónico completo de ese scope (entidades `SubscriberBillingProfile`/`SubscriberBillingAccount`/`SubscriberSubscription`, comandos de billing, prohibiciones de duplicación) se conserva íntegro como registro histórico en [`docs/archive/SUBSCRIBER-SCOPE-SEALED.md`](../archive/SUBSCRIBER-SCOPE-SEALED.md) — no vigente, no usar como referencia de implementación en este repo.
+> **Estado:** ARCHIVADO (2026-07-23). El Control Plane SaaS (billing, suscripción, plan comercial) fue eliminado del ERP Core en "FASE 1 — ERP Kernel Cleanup" (2026-06-05, ver [`STATUS.md`](../../STATUS.md)) y queda excluido **permanentemente** por [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md). El modelo canónico completo de ese scope (entidades `SubscriberBillingProfile`/`SubscriberBillingAccount`/`SubscriberSubscription`, comandos de billing, prohibiciones de duplicación) se conserva íntegro como registro histórico en [`docs/archive/platform/subscriber-scope-sealed.md`](../archive/platform/subscriber-scope-sealed.md) — no vigente, no usar como referencia de implementación en este repo.
 
 ### Regla activa heredada: identidad global sin duplicar
 
@@ -443,7 +443,7 @@ Tests antes de merge: ver [ENFORCEMENT.md](./enforcement.md#tests-pre-merge).
 
 # Canonical Model Map
 
-> Nota de auditoría (2026-06-08, resuelta 2026-07-23): la sección "SUBSCRIBER (Control Plane SaaS)" que existía aquí describía entidades (`SubscriberBillingProfile`, `SubscriberBillingAccount`, `SubscriberSubscription`, tablas `subscriber_billing_*`) que `STATUS.md` registra como **eliminadas** en "FASE 1 — ERP Kernel Cleanup" (2026-06-05) y excluidas permanentemente del ERP Core por [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md). Esa sección fue removida; el modelo se conserva como registro histórico en [`docs/archive/SUBSCRIBER-SCOPE-SEALED.md`](../archive/SUBSCRIBER-SCOPE-SEALED.md).
+> Nota de auditoría (2026-06-08, resuelta 2026-07-23): la sección "SUBSCRIBER (Control Plane SaaS)" que existía aquí describía entidades (`SubscriberBillingProfile`, `SubscriberBillingAccount`, `SubscriberSubscription`, tablas `subscriber_billing_*`) que `STATUS.md` registra como **eliminadas** en "FASE 1 — ERP Kernel Cleanup" (2026-06-05) y excluidas permanentemente del ERP Core por [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md). Esa sección fue removida; el modelo se conserva como registro histórico en [`docs/archive/platform/subscriber-scope-sealed.md`](../archive/platform/subscriber-scope-sealed.md).
 
 El sistema tiene **3 scopes** con responsabilidades exclusivas. Ningún scope puede contener lógica o datos del otro.
 
@@ -894,7 +894,7 @@ Si cualquier checkbox es "SÍ" (hay violación) → **BLOQUEAR PR**.
 
 | Área | Documento |
 |---|---|
-| Subscriber scope (histórico, archivado) | [docs/archive/SUBSCRIBER-SCOPE-SEALED.md](../archive/SUBSCRIBER-SCOPE-SEALED.md) |
+| Subscriber scope (histórico, archivado) | [docs/archive/platform/subscriber-scope-sealed.md](../archive/platform/subscriber-scope-sealed.md) |
 | Política legacy pre-prod | [§ Política de compatibilidad legacy](#política-de-compatibilidad-legacy) más arriba en este documento |
 | Reglas bloqueantes PR | [pr-rules-catalog.md](./pr-rules-catalog.md) (B-07 a B-11) |
 | Catálogos globales | Schema `global` — 28 tablas (inventario en GLOBAL IMMUTABLE) |

@@ -23,7 +23,7 @@ Alcance congelado: [ERP_CORE_FREEZE](ERP_CORE_FREEZE.md). Reglas por dominio:
 | **Gates bloqueantes** | [`ARCHITECTURE_GATES.md`](./ARCHITECTURE_GATES.md) | Reglas prohibidas/obligatorias + CI |
 | **Baselines históricas** | [`RELEASES/`](./RELEASES/) | Tags `architecture-v1.0`, `frontend-governance-v1.0`; no definen comportamiento vigente |
 | **Frontend y consistencia visual** | [Arquitectura y contratos](./docs/frontend/frontend.md), [reglas visuales y auditoría](./docs/design-system/DS_RULES.md), [baseline: adaptador](./docs/frontend/architecture-baseline.md) | Fuentes especializadas y entrada de compatibilidad |
-| **Frontend QA checklist** | [`docs/FRONTEND_QA_CHECKLIST.md`](./docs/FRONTEND_QA_CHECKLIST.md) | Validación manual pre-release |
+| **Frontend QA checklist** | [`docs/testing/frontend-qa-checklist.md`](./docs/testing/frontend-qa-checklist.md) | Validación manual pre-release |
 | **Entrada GitHub / visión producto** | [`README.md`](./README.md) | Monorepo, stack, CI, troubleshooting |
 | **Reglas globales y entradas de agentes** | [`CLAUDE.md`](./CLAUDE.md), [`AGENTS.md`](./AGENTS.md), [`backend/CLAUDE.md`](./backend/CLAUDE.md), [`frontend/CLAUDE.md`](./frontend/CLAUDE.md) | Jerarquía global común y referencias al [índice técnico](./docs/architecture/README.md) |
 | **Estado delivery** | [`STATUS.md`](./STATUS.md) | Fuente de verdad MVP |
@@ -32,9 +32,9 @@ Alcance congelado: [ERP_CORE_FREEZE](ERP_CORE_FREEZE.md). Reglas por dominio:
 | **Contribución** | [`CONTRIBUTING.md`](./CONTRIBUTING.md) | PR, tests, prohibiciones |
 | **Features** | [`FEATURES.md`](./FEATURES.md) | Módulos producto |
 | **Prioridades** | [`docs/ROADMAP.md`](./docs/ROADMAP.md) | Fases pendientes |
-| **Desarrollo** | [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md) | Guía de desarrollo, versiones oficiales del stack, configuración y comandos |
+| **Desarrollo** | [`docs/development/development.md`](./docs/development/development.md) | Guía de desarrollo, versiones oficiales del stack, configuración y comandos |
 | **Platform e integración opcional** | [`STATUS.md`](./STATUS.md), [decisiones aprobadas](./docs/platform/platform-v1-approved-decisions.md), [contrato de integración](./docs/platform/erp-platform-integration-architecture-01.md) | Estado vigente en STATUS; alcance y contrato en sus fuentes correspondientes |
-| **SaaS comercial (histórico)** | [`docs/archive/SAAS-COMMERCIAL.md`](./docs/archive/SAAS-COMMERCIAL.md) | Planes, billing — eliminado FASE 1, ver [`ERP_CORE_FREEZE.md`](./ERP_CORE_FREEZE.md) |
+| **SaaS comercial (histórico)** | [`docs/archive/platform/saas-commercial.md`](./docs/archive/platform/saas-commercial.md) | Planes, billing — eliminado FASE 1, ver [`ERP_CORE_FREEZE.md`](./ERP_CORE_FREEZE.md) |
 | **Base de datos** | [`docs/database/database.md`](./docs/database/database.md) | Persistencia: EF, baseline única, raw SQL, bootstrap y RLS no implementado |
 | **ADRs** | [`docs/decisions/`](./docs/decisions/) | Decisiones arquitectura |
 
@@ -66,7 +66,7 @@ Compose: `docker-compose.yml` (infra local, include → `infrastructure/docker/c
 
 Atajo: **`.\scripts\dev-launcher.ps1`** · First Run: [`docs/architecture/first-run.md`](./docs/architecture/first-run.md)
 
-Manual: [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md#arranque-local).
+Manual: [`docs/development/development.md`](./docs/development/development.md#arranque-local).
 
 ---
 
@@ -102,10 +102,10 @@ Orquestador: [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) → `archi
 
 ## Reglas para agentes
 
-1. **`CLAUDE.md`** + **`docs/DEVELOPMENT.md`** antes de implementar.
+1. **`CLAUDE.md`** + **`docs/development/development.md`** antes de implementar.
 2. PR bloqueantes → **`docs/architecture/pr-rules-catalog.md`** / **`docs/ARCHITECTURE-RULES.md`**.
 3. Avance → [sincronización documental](docs/architecture/enforcement.md#sincronización-docs-de-avance); estado y cierres en **`STATUS.md`**.
-4. Stack → **`docs/DEVELOPMENT.md#stack-oficial`** + allowlist.
+4. Stack → **`docs/development/development.md#stack-oficial`** + allowlist.
 
 Copilot: [`.github/INSTRUCCIONES-COPILOT.md`](./.github/INSTRUCCIONES-COPILOT.md).
 

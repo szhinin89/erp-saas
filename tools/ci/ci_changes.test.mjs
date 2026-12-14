@@ -29,7 +29,7 @@ test('stage 2 enables selection by default and preserves explicit full validatio
 
 for (const [name, files, profile] of [
   ['STATUS only', ['STATUS.md'], 'documentation'],
-  ['document references', ['docs/architecture/enforcement.md', 'docs/ci/BACKEND_TESTS.md'], 'documentation'],
+  ['document references', ['docs/architecture/enforcement.md', 'docs/testing/backend-tests.md'], 'documentation'],
   ['functional SSOT relocation', ['docs/architecture/items.md', 'docs/functional/items.md', 'docs/functional/README.md'], 'documentation'],
   ['frontend', ['frontend/src/modules/purchases/Invoice.tsx'], 'frontend'],
   ['backend', ['backend/src/ERP.Application/Modules/Sales/Invoice.cs'], 'backend'],
@@ -235,7 +235,7 @@ test('active CLI: push/PR selection matrix, gate outcomes and publication eligib
   const eventPath = join(cwd, 'event.json');
   const cases = [
     [['STATUS.md'], 'documentation', false],
-    [['docs/ci/BACKEND_TESTS.md'], 'documentation', false],
+    [['docs/testing/backend-tests.md'], 'documentation', false],
     [['frontend/src/main.tsx'], 'frontend', false],
     [['backend/src/ERP.Domain/Invoice.cs'], 'full', true],
     [['frontend/src/main.tsx', 'backend/src/ERP.Domain/Invoice.cs'], 'full', true],
@@ -271,7 +271,7 @@ test('valid admitted documentation never automatically publishes on any eligible
     'ARCHITECTURE_GATES.md', 'ERP_CORE_FREEZE.md', 'docs/security/security.md',
     'docs/functional/accounting.md', 'docs/functional/README.md',
     'docs/decisions/ADR-example.md', 'docs/agent/note.md', 'docs/QA/check.md',
-    'docs/evidence/check.md', 'docs/ci/BACKEND_TESTS.md'];
+    'docs/evidence/check.md', 'docs/testing/backend-tests.md'];
   for (const event of [{ eventName: 'push', ref: 'refs/heads/main' },
     { eventName: 'push', ref: 'refs/heads/develop' },
     { eventName: 'pull_request', ref: 'refs/pull/1/merge', baseRef: 'main' }]) {
@@ -290,10 +290,10 @@ const CI_1301 = ['ERP_CORE_FREEZE.md', 'STATUS.md', 'docs/agent/WORK_QUEUE.md',
   'docs/decisions/ADR-ERP-002-platform-separation.md', 'docs/decisions/README.md',
   'docs/platform/README.md', 'docs/platform/erp-platform-integration-architecture-01.md',
   'docs/platform/platform-v1-approved-decisions.md'];
-const NEW_DOCS = ['docs/ARCHITECTURE.md', 'docs/database/database.md', 'docs/DEVELOPMENT.md',
-  'docs/frontend/architecture-baseline.md', 'docs/FRONTEND_QA_CHECKLIST.md', 'docs/security/identity.md',
+const NEW_DOCS = ['docs/ARCHITECTURE.md', 'docs/database/database.md', 'docs/development/development.md',
+  'docs/frontend/architecture-baseline.md', 'docs/testing/frontend-qa-checklist.md', 'docs/security/identity.md',
   'docs/ROADMAP.md', 'docs/frontend/layout-conventions.md', 'docs/future-platform/CLEAN_TARGET_MODEL.md',
-  'docs/archive/AUDIT-LEGACY-SWEEP.md', 'docs/accounting/SALES_COLLECTION_ACCOUNT_ROUTING.md',
+  'docs/archive/audits/audit-legacy-sweep.md', 'docs/accounting/SALES_COLLECTION_ACCOUNT_ROUTING.md',
   'docs/integration/communications.md', 'docs/deployment/README.md',
   'docs/design-system/DS_RULES.md', 'docs/diagrams/README.md', 'docs/integration/event-catalog/core-events.md',
   'docs/frontend/design-system-rules.md', 'docs/masterdata/BP-MIGRATION-ROADMAP.md',
@@ -484,6 +484,55 @@ test('specifications and platform relocation preserves CI profiles and graph cla
   }
   for (const file of ['docs/specifications/data.json', 'docs/platform/data.json',
     'docs/future-platform/API_USAGE_GRAPH.json']) {
+    assert.deepEqual(classifyFiles([file]), ['full'], file);
+  }
+});
+
+// DOC-03R.4: documentation relocation must retain CI plans without changing publication rules.
+test('development testing evidence and archive relocation preserves CI classification', () => {
+  const moves = {
+      "docs/DEVELOPMENT.md": "docs/development/development.md",
+      "docs/FRONTEND_QA_CHECKLIST.md": "docs/testing/frontend-qa-checklist.md",
+      "docs/ci/BACKEND_TESTS.md": "docs/testing/backend-tests.md",
+      "docs/QA/PURCHASES-EXPENSES-PAYABLES-CLOSEOUT.md": "docs/evidence/closeouts/purchases-expenses-payables-closeout.md",
+      "docs/QA/RECEIVABLES-COLLECTIONS-CLOSEOUT.md": "docs/evidence/closeouts/receivables-collections-closeout.md",
+      "docs/QA/TESTCONTAINERS-FULL-REGRESSION-STABILITY.md": "docs/evidence/testing/testcontainers-full-regression-stability.md",
+      "docs/QA/TREASURY-CASH-ARCHITECTURE-I18N-AUDIT-04A.md": "docs/evidence/audits/treasury-cash-architecture-i18n-audit-04a.md",
+      "docs/design-system/DS_MASSIVE_CLEANUP_PLAN.md": "docs/archive/plans/ds-massive-cleanup-plan.md",
+      "docs/design-system/DS_AUDIT_access.md": "docs/evidence/design-system/ds-audit-access.md",
+      "docs/design-system/DS_AUDIT_admin.md": "docs/evidence/design-system/ds-audit-admin.md",
+      "docs/design-system/DS_AUDIT_auth.md": "docs/evidence/design-system/ds-audit-auth.md",
+      "docs/design-system/DS_AUDIT_cashRegisters.md": "docs/evidence/design-system/ds-audit-cash-registers.md",
+      "docs/design-system/DS_AUDIT_company-management.md": "docs/evidence/design-system/ds-audit-company-management.md",
+      "docs/design-system/DS_AUDIT_dashboard.md": "docs/evidence/design-system/ds-audit-dashboard.md",
+      "docs/design-system/DS_AUDIT_electronicDocuments.md": "docs/evidence/design-system/ds-audit-electronic-documents.md",
+      "docs/design-system/DS_AUDIT_inventory.md": "docs/evidence/design-system/ds-audit-inventory.md",
+      "docs/design-system/DS_AUDIT_items.md": "docs/evidence/design-system/ds-audit-items.md",
+      "docs/design-system/DS_AUDIT_logistica.md": "docs/evidence/design-system/ds-audit-logistica.md",
+      "docs/design-system/DS_AUDIT_masterData.md": "docs/evidence/design-system/ds-audit-master-data.md",
+      "docs/design-system/DS_AUDIT_REPORT.md": "docs/evidence/design-system/ds-audit-report.md",
+      "docs/design-system/DS_AUDIT_settings.md": "docs/evidence/design-system/ds-audit-settings.md",
+      "docs/archive/RELEASE-ARCHITECTURE-v1.0.md": "docs/archive/architecture/release-architecture-v1.0.md",
+      "docs/archive/RELEASE-FRONTEND-GOVERNANCE-v1.0.md": "docs/archive/frontend/release-frontend-governance-v1.0.md",
+      "docs/archive/FRONTEND_MAINTAINABILITY.md": "docs/archive/frontend/frontend-maintainability.md",
+      "docs/archive/ADR-008-saas-commercial-model.md": "docs/archive/platform/ADR-008-saas-commercial-model.md",
+      "docs/archive/SAAS-COMMERCIAL.md": "docs/archive/platform/saas-commercial.md",
+      "docs/archive/SUBSCRIBER-SCOPE-SEALED.md": "docs/archive/platform/subscriber-scope-sealed.md",
+      "docs/archive/BUSINESSPARTNER-READINESS.md": "docs/archive/masterdata/business-partner-readiness.md",
+      "docs/archive/BUSINESS_PARTNER_REWRITE_EXECUTION_PLAN.md": "docs/archive/masterdata/business-partner-rewrite-execution-plan.md",
+      "docs/archive/LEGACY-DROP-READINESS.md": "docs/archive/audits/legacy-drop-readiness.md",
+      "docs/archive/AUDIT-LEGACY-SWEEP.md": "docs/archive/audits/audit-legacy-sweep.md"
+  };
+  const destinations = [...Object.values(moves), 'docs/development/README.md', 'docs/testing/README.md'];
+  for (const file of destinations) assert.deepEqual(classifyFiles([file]), ['documentation'], file);
+  for (const event of eligible) {
+    for (const files of [destinations, [...Object.keys(moves), ...destinations]]) {
+      const p = createPlan({ ...options, ...event, files });
+      assert.deepEqual(docOnly(p), DOC_RESULT);
+      assert.deepEqual(evaluateGate(p, outcomes(p), sha), []);
+    }
+  }
+  for (const file of ['docs/development/data.json', 'docs/testing/results.trx', 'docs/testing/script.mjs']) {
     assert.deepEqual(classifyFiles([file]), ['full'], file);
   }
 });

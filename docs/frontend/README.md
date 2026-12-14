@@ -16,3 +16,6 @@
 
 Jerarquía: [CLAUDE.md](../../CLAUDE.md#jerarquía-documental).
 Índice canónico: [Arquitectura](../architecture/README.md).
+
+Pruebas: [checklist frontend](../testing/frontend-qa-checklist.md).
+Auditorías fechadas: [evidencias del Design System](../evidence/README.md#auditorías-fechadas-del-design-system).

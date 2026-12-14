@@ -11,14 +11,14 @@ requisitos nuevos. Los pendientes externos conservan su estado en STATUS.
 
 El ensayo local del stack de aplicación y la producción utilizan el
 [runbook de despliegue](./README.md), con destinos y autorizaciones distintos. El arranque de
-desarrollo descrito en [DEVELOPMENT](../DEVELOPMENT.md#arranque-local) no sustituye ese ensayo
+desarrollo descrito en [DEVELOPMENT](../development/development.md#arranque-local) no sustituye ese ensayo
 ni acredita preparación del servidor productivo. ERP FIRST se mantiene: Standalone opera
 independientemente de Platform; sus pendientes no son requisitos automáticos del ERP independiente.
 
 ## 1. Requisitos previos de infraestructura
 
 - **Objetivo:** identificar el stack soportado y la topología que se va a preparar.
-- **Procedimiento canónico:** consultar [Stack oficial](../DEVELOPMENT.md#stack-oficial),
+- **Procedimiento canónico:** consultar [Stack oficial](../development/development.md#stack-oficial),
   [Topología única](./README.md#topología-única) y [Preparación](./README.md#preparación).
   Para producción, consultar además [Dominio / SSL](./README.md#dominio--ssl) y los
   [requisitos pendientes](../../STATUS.md#requisitos-previos-a-producción).
@@ -31,7 +31,7 @@ independientemente de Platform; sus pendientes no son requisitos automáticos de
 
 - **Objetivo:** fijar el destino efectivo y distinguir Standalone de ManagedSaaS.
 - **Procedimiento canónico:** seguir [Base de datos por entorno](./README.md#base-de-datos-por-entorno)
-  y [Configuración y bases por entorno](../DEVELOPMENT.md#configuración-y-bases-por-entorno).
+  y [Configuración y bases por entorno](../development/development.md#configuración-y-bases-por-entorno).
   Para la modalidad, consultar [Modalidad de despliegue](./README.md#modalidad-de-despliegue-y-derechos-comerciales-zh-platform-f3)
   e [Instalación inicial y paso a ManagedSaaS](./README.md#instalación-inicial-y-paso-a-managedsaas-zh-platform-f4-a).
 - **Resultado esperado:** entorno y base inequívocos; instalación inicial en Standalone y,

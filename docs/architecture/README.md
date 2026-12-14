@@ -24,7 +24,7 @@ bajo la jerarquía global y la misma cobertura del guardrail documental.
 | [enforcement.md](./enforcement.md) | Anti-drift, validación 4 capas, docs sync, CI, guardrails automatizados, **jerarquía y precedencia**, **compatibilidad multi-agente** |
 | [architecture.md](./architecture.md) | Monorepo, capas, Branch Ownership Rule, frontera ERP↔Platform, **Canonical Model Map** (scopes GLOBAL/COMPANY, B-08–B-11), mapa de lectura técnica por capa, patrón Accounting |
 | [pr-rules-catalog.md](./pr-rules-catalog.md) | Catálogo normativo B-xx / F-xx (bloqueante PR) |
-| [stack.md](./stack.md) | Herramientas permitidas (detalle en `docs/DEVELOPMENT.md`) |
+| [stack.md](./stack.md) | Herramientas permitidas (detalle en `docs/development/development.md`) |
 | [`docs/decisions/`](../decisions/README.md) | ADRs — rationale arquitectónico (no duplicar reglas de enforcement aquí) |
 
 ### Contratos técnicos transversales
@@ -89,7 +89,8 @@ bajo la jerarquía global y la misma cobertura del guardrail documental.
 aprobadas, contratos implementados, fuentes de estado y documentación histórica; sin normativa independiente.
 
 Fuentes especializadas: [persistencia](../database/database.md) (EF, baseline única, raw SQL y bootstrap),
-[desarrollo](../DEVELOPMENT.md) (operación y versiones oficiales del stack) y
+[desarrollo](../development/README.md) (operación y versiones oficiales del stack),
+[pruebas](../testing/README.md) (guías backend y checklist frontend) y
 [entrada backend](../../backend/README.md) (acceso breve a procedimientos y reglas backend).
 
 Documentación histórica especializada, sin autoridad normativa ni autorización de ejecución:
@@ -103,7 +104,7 @@ Documentación histórica especializada, sin autoridad normativa ni autorizació
 | [Especificaciones y diseños](../specifications/README.md) | Diseños con consumidores y planificación SPA; estados y restricciones en sus fuentes, sin autorización de implementación |
 | [Evidencias](../evidence/README.md) | Navegación descriptiva de evidencias; resultados y aceptaciones conservan su alcance y se consultan en sus fuentes y STATUS |
 | [Planificación y agentes](../agent/README.md) | Actuaciones expresamente autorizadas, referencias de aceptación, planes y auditorías; el índice no autoriza trabajo |
-| [Históricos](../archive/README.md) | Familias y documentos históricos de raíz, no normativos ni ejecutables |
+| [Históricos](../archive/README.md) | Familias y documentos históricos, no normativos ni ejecutables |
 
 ## Adaptadores (no duplicar reglas aquí)
 

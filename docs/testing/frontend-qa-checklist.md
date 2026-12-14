@@ -1,8 +1,8 @@
 # Frontend QA — Checklist de validación manual
 
-**Arquitectura:** [`architecture-baseline.md`](./frontend/architecture-baseline.md)
+**Arquitectura:** [`architecture-baseline.md`](../frontend/architecture-baseline.md)
 
-**Compras / Gastos / CxP / Pagos proveedor:** cierre funcional LISTO / CERRADO registrado el 2026-09-12. Consultar la [matriz de protección y regresión](QA/PURCHASES-EXPENSES-PAYABLES-CLOSEOUT.md) y el [SSOT de estado](../STATUS.md). Las casillas de este checklist son una plantilla de ejecución, no evidencia de pruebas realizadas ni bloqueos del cierre.
+**Compras / Gastos / CxP / Pagos proveedor:** cierre funcional LISTO / CERRADO registrado el 2026-09-12. Consultar la [matriz de protección y regresión](../evidence/closeouts/purchases-expenses-payables-closeout.md) y el [SSOT de estado](../../STATUS.md). Las casillas de este checklist son una plantilla de ejecución, no evidencia de pruebas realizadas ni bloqueos del cierre.
 
 Ejecutar en **Chrome/Edge** con ventanas **≥1280px** y **≤980px** (DevTools responsive).
 
@@ -14,7 +14,7 @@ Marcar: ✅ OK · ⚠️ defecto menor · ❌ bloqueante
 
 - [ ] `npm run build` — exit 0
 - [ ] `npm run lint` — 0 errores
-- [ ] Backend + Docker según [`DEVELOPMENT.md`](./DEVELOPMENT.md)
+- [ ] Backend + Docker según [`DEVELOPMENT.md`](../development/development.md)
 - [ ] Usuario tenant Admin disponible
 - [ ] Datos seed mínimos (clientes, productos, bodegas)
 

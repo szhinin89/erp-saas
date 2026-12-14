@@ -6,7 +6,7 @@ Autoridad estructural: [architecture.md](architecture/architecture.md); este map
 ERP FIRST: ERP ZH V1 independiente en Standalone, con integración opcional con Platform.
 Estado oficial y fases F0–F6: [STATUS](../STATUS.md). Alcance congelado: [ERP_CORE_FREEZE](../ERP_CORE_FREEZE.md).
 Capacidades: [FEATURES](../FEATURES.md). Fuentes especializadas: [persistencia](database/database.md),
-[desarrollo](DEVELOPMENT.md), [seguridad](security/security.md) e [índice canónico](architecture/README.md).
+[desarrollo](development/development.md), [seguridad](security/security.md) e [índice canónico](architecture/README.md).
 
 ## Capas
 
@@ -70,7 +70,7 @@ Commands, queries y validación: [backend.md](architecture/backend.md#cqrs-y-val
 
 ## API (rutas reales)
 
-Inventario completo: OpenAPI de la API mediante Swagger en `/swagger` ([stack oficial](DEVELOPMENT.md#stack-oficial)), derivado de los [controllers](../backend/src/ERP.API/Controllers/). Versionado y excepciones: [arquitectura](architecture/architecture.md#api-versionada-apiv1). Integración: [security.md](security/security.md).
+Inventario completo: OpenAPI de la API mediante Swagger en `/swagger` ([stack oficial](development/development.md#stack-oficial)), derivado de los [controllers](../backend/src/ERP.API/Controllers/). Versionado y excepciones: [arquitectura](architecture/architecture.md#api-versionada-apiv1). Integración: [security.md](security/security.md).
 
 ## Frontend
 
@@ -85,4 +85,4 @@ Contrato de navegación y App Launcher:
 
 ## Caching
 
-Registro: [DependencyInjection.cs](../backend/src/ERP.Application/DependencyInjection.cs). Configuración de cache: [DEVELOPMENT](DEVELOPMENT.md#stack-oficial).
+Registro: [DependencyInjection.cs](../backend/src/ERP.Application/DependencyInjection.cs). Configuración de cache: [DEVELOPMENT](development/development.md#stack-oficial).

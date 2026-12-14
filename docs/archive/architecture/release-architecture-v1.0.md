@@ -44,7 +44,7 @@ Este release consolida el monorepo **ERP SaaS ZH Technologies** como **baseline 
 
 ### 3.1 `ERP.Domain/Modules/`
 
-Ubicación principal de entidades y contratos por vertical. Ver tabla completa en [`SYSTEM_TRUTH.md`](../SYSTEM_TRUTH.md) §2.1.
+Ubicación principal de entidades y contratos por vertical. Ver tabla completa en [`SYSTEM_TRUTH.md`](../../SYSTEM_TRUTH.md) §2.1.
 
 Incluye: Access, Accounting, Audit, Auth, Cash, Company, Configuration, ElectronicDocuments, Expenses, Inventory, Logistics, Menu, Navigation, Products, Purchasing, Purchases, Sales (**Customer** aquí), Security, SriCatalogs, Tenants, Common/SharedKernel.
 
@@ -108,7 +108,7 @@ Ubicación: `frontend/src/modules/`. Patrón: `api/`, `schemas/`, `hooks/`, `pag
 | Soft delete | `IsActive = false` — sin DELETE físico de negocio |
 | Contexto JWT | Claims subscriber + company; empresa vía `ICurrentCompany` |
 
-**ADR:** [ADR-004](../docs/decisions/ADR-004-multi-tenant.md) · Detalle: [`docs/database/database.md`](../database/database.md).
+**ADR:** [ADR-004](../../docs/decisions/ADR-004-multi-tenant.md) · Detalle: [`docs/database/database.md`](../../database/database.md).
 
 ---
 
@@ -124,13 +124,13 @@ Ubicación: `frontend/src/modules/`. Patrón: `api/`, `schemas/`, `hooks/`, `pag
 | Logout | `fullLogout()` centralizado (stores + `erp.saas.*`) |
 | SuperAdmin | Rutas plataforma; **sin UUID tenant en URL** (`sessionStorage`) |
 
-**ADR:** [ADR-003](../docs/decisions/ADR-003-refresh-token-rotation.md) · [`AUTH_RULES.md`](../AUTH_RULES.md).
+**ADR:** [ADR-003](../../docs/decisions/ADR-003-refresh-token-rotation.md) · [`AUTH_RULES.md`](../../AUTH_RULES.md).
 
 ---
 
 ## 7. CI/CD actual
 
-**Orquestador:** [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)
+**Orquestador:** [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)
 
 | Workflow | Contenido |
 |----------|-----------|
@@ -200,14 +200,14 @@ Ubicación: `frontend/src/modules/`. Patrón: `api/`, `schemas/`, `hooks/`, `pag
 
 | ADR | Decisión |
 |-----|----------|
-| [ADR-001](../docs/decisions/ADR-001-clean-architecture.md) | Clean Architecture — dependencias hacia abajo |
-| [ADR-002](../docs/decisions/ADR-002-cqrs-mediatr.md) | CQRS + MediatR + FluentValidation pipeline |
-| [ADR-003](../docs/decisions/ADR-003-refresh-token-rotation.md) | Refresh rotation por familia |
-| [ADR-004](../docs/decisions/ADR-004-multi-tenant.md) | SubscriberId + CompanyId |
-| [ADR-005](../docs/decisions/ADR-005-postgresql-strategy.md) | PostgreSQL 16, baseline EF único, RLS |
-| [ADR-006](../docs/decisions/ADR-006-frontend-modularization.md) | Features en `frontend/src/modules/` |
-| [ADR-007](../docs/decisions/ADR-007-modular-monolith.md) | Monolito modular por vertical slices |
-| [ADR-008](../docs/decisions/ADR-008-saas-commercial-model.md) | Planes, features, límites comerciales |
+| [ADR-001](../../docs/decisions/ADR-001-clean-architecture.md) | Clean Architecture — dependencias hacia abajo |
+| [ADR-002](../../docs/decisions/ADR-002-cqrs-mediatr.md) | CQRS + MediatR + FluentValidation pipeline |
+| [ADR-003](../../docs/decisions/ADR-003-refresh-token-rotation.md) | Refresh rotation por familia |
+| [ADR-004](../../docs/decisions/ADR-004-multi-tenant.md) | SubscriberId + CompanyId |
+| [ADR-005](../../docs/decisions/ADR-005-postgresql-strategy.md) | PostgreSQL 16, baseline EF único, RLS |
+| [ADR-006](../../docs/decisions/ADR-006-frontend-modularization.md) | Features en `frontend/src/modules/` |
+| [ADR-007](../../docs/decisions/ADR-007-modular-monolith.md) | Monolito modular por vertical slices |
+| [ADR-008](../../docs/decisions/ADR-008-saas-commercial-model.md) | Planes, features, límites comerciales |
 
 ---
 
@@ -245,12 +245,12 @@ Ubicación: `frontend/src/modules/`. Patrón: `api/`, `schemas/`, `hooks/`, `pag
 
 | Documento | Rol |
 |-----------|-----|
-| [`SYSTEM_TRUTH.md`](../SYSTEM_TRUTH.md) | Fuente única verdad arquitectónica |
-| [`ARCHITECTURE_GATES.md`](../ARCHITECTURE_GATES.md) | Gates bloqueantes PR/CI/AI |
-| [`CLAUDE.md`](../CLAUDE.md) | Reglas implementación agentes |
-| [`docs/ARCHITECTURE-RULES.md`](../docs/ARCHITECTURE-RULES.md) | Reglas detalladas PR |
-| [`.cursor/rules/`](../.cursor/rules/) | Enforcement IDE (tenant URL, stack, CQRS) |
-| [`docs/HERRAMIENTAS-ERP-SAAS.md`](../docs/HERRAMIENTAS-ERP-SAAS.md) | Stack permitido |
+| [`SYSTEM_TRUTH.md`](../../SYSTEM_TRUTH.md) | Fuente única verdad arquitectónica |
+| [`ARCHITECTURE_GATES.md`](../../ARCHITECTURE_GATES.md) | Gates bloqueantes PR/CI/AI |
+| [`CLAUDE.md`](../../CLAUDE.md) | Reglas implementación agentes |
+| [`docs/ARCHITECTURE-RULES.md`](../../docs/ARCHITECTURE-RULES.md) | Reglas detalladas PR |
+| [`.cursor/rules/`](../../.cursor/rules/) | Enforcement IDE (tenant URL, stack, CQRS) |
+| [`docs/HERRAMIENTAS-ERP-SAAS.md`](../../docs/HERRAMIENTAS-ERP-SAAS.md) | Stack permitido |
 
 **Gates críticos (resumen):** no DbContext en API · no lógica negocio en controllers · no Application→Infrastructure · features frontend en `modules/` · validación 4 capas · soft delete · no tenant UUID en URL.
 
@@ -278,4 +278,4 @@ Ubicación: `frontend/src/modules/`. Patrón: `api/`, `schemas/`, `hooks/`, `pag
 3. Excepción a gate → ADR + grandfather temporal con fecha remoción
 4. Estado delivery → `docs/STATUS.md` (no contradice SYSTEM_TRUTH)
 
-**Referencias:** [`SYSTEM_TRUTH.md`](../SYSTEM_TRUTH.md) · [`docs/STATUS.md`](../docs/STATUS.md) · [`CONTEXT.md`](../CONTEXT.md)
+**Referencias:** [`SYSTEM_TRUTH.md`](../../SYSTEM_TRUTH.md) · [`docs/STATUS.md`](../../docs/STATUS.md) · [`CONTEXT.md`](../../CONTEXT.md)

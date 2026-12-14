@@ -739,7 +739,7 @@ Ningún componente/página interpreta `error.response.data` directamente. Pipeli
 ## CI frontend
 
 Checks según el cambio y distribución CI/E2E: [enforcement](../architecture/enforcement.md#tests-pre-merge)
-y [Desarrollo](../DEVELOPMENT.md#e2e-playwright). El workflow frontend no ejecuta Playwright.
+y [Desarrollo](../development/development.md#e2e-playwright). El workflow frontend no ejecuta Playwright.
 
 
 ### Ayuda fiscal de Empresa

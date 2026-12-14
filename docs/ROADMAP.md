@@ -126,7 +126,7 @@ Fuera del alcance funcional V1 (depuración aprobada el 2026-11-26); sin autoriz
 
 - [Índice normativo](architecture/README.md).
 - [Decisiones arquitectónicas](decisions/README.md).
-- [Desarrollo](DEVELOPMENT.md).
+- [Desarrollo](development/development.md).
 - [Dashboard](ProgressDashboard/data/roadmap.json): proyección manual de planificación;
   sus datos no acreditan capacidades, gates ni cierre. Reconciliación de la proyección
   pendiente; no regenerarla ni inferir porcentajes desde esta limpieza documental.

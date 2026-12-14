@@ -74,7 +74,7 @@ cómo se ven las cosas en sí (tipografía/color base)**.
 
 `NEEDS_DECISION` no es automáticamente "malo": puede ser un hueco real de la
 escala (`design-tokens.css` no cubre 9/10/11/13/17/21/27px) documentado con
-una razón concreta (ver ejemplos en `DS_AUDIT_REPORT.md` y en los commits
+una razón concreta (ver ejemplos en `docs/evidence/design-system/ds-audit-report.md` y en los commits
 `ERP-DS-VISUAL-CONSISTENCY-CLOSEOUT-01`/`ERP-DS-TYPOGRAPHY-SCALE-02`). Lo que
 nunca es aceptable es dejarlo así **sin revisarlo**.
 
@@ -182,10 +182,10 @@ nunca `backend/`, nunca hacen commit. Auditan solo código de producción: exclu
 `*.test.tsx` (incluye `*.visual.test.tsx`).
 
 ```powershell
-# Auditoría de solo lectura — genera docs/design-system/DS_AUDIT_REPORT.md
+# Auditoría de solo lectura — genera docs/evidence/design-system/ds-audit-report.md
 powershell -ExecutionPolicy Bypass -File scripts/ds/ds-audit.ps1 -Scope modules
 powershell -ExecutionPolicy Bypass -File scripts/ds/ds-audit.ps1 -Scope modules -ModuleName sales
-powershell -ExecutionPolicy Bypass -File scripts/ds/ds-audit.ps1 -Scope all -Output docs/design-system/DS_AUDIT_REPORT.md
+powershell -ExecutionPolicy Bypass -File scripts/ds/ds-audit.ps1 -Scope all -Output docs/evidence/design-system/ds-audit-report.md
 
 # Guard — falla (exit 1) si hay violaciones bloqueantes; advierte (exit 0) por NEEDS_DECISION
 powershell -ExecutionPolicy Bypass -File scripts/ds/ds-guard.ps1 -Scope modules
