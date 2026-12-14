@@ -49,6 +49,9 @@ Fuentes especializadas: [persistencia](../DATABASE.md) (EF, baseline única, raw
 [desarrollo](../DEVELOPMENT.md) (operación y versiones oficiales del stack) y
 [entrada backend](../../backend/README.md) (acceso breve a procedimientos y reglas backend).
 
+Documentación histórica especializada, sin autoridad normativa ni autorización de ejecución:
+[índice de MasterData](../archive/masterdata/README.md).
+
 ## Adaptadores (no duplicar reglas aquí)
 
 | Agente / entrada | Archivo |

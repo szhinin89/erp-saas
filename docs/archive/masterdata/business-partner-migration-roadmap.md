@@ -1,7 +1,22 @@
+> **DOCUMENTO HISTÓRICO — NO NORMATIVO Y NO EJECUTABLE.**
+>
+> Sus fases, modelos transitorios, restricciones y procedimientos corresponden
+> exclusivamente a la planificación de mayo de 2026. No describen contratos vigentes
+> ni autorizan migraciones, compatibilidad legacy o implementación de deuda técnica.
+>
+> Estado oficial y aceptaciones: [STATUS.md](../../../STATUS.md). Actuaciones y alcance
+> de autorización: [WORK_QUEUE.md](../../agent/WORK_QUEUE.md); su inclusión no autoriza ejecutarlas.
+> BP-CONSOLIDATION-01 está CLOSED y aceptado según STATUS; BP-CONSOLIDATION-01-DEBT
+> es deuda no bloqueante, sin autorización de implementación según WORK_QUEUE.
+> Contratos vigentes: [seguridad](../../architecture/security.md) y
+> [frontend](../../architecture/frontend.md). Clasificación documental: [índice MasterData](README.md).
+
+---
+
 # BusinessPartner Migration Roadmap — Fases 2–8
 
 **Fecha:** 2026-05-23  
-**Baseline audit:** [LEGACY-DEPENDENCY-AUDIT.md](LEGACY-DEPENDENCY-AUDIT.md)  
+**Baseline audit:** [LEGACY-DEPENDENCY-AUDIT.md](legacy-dependency-audit.md)  
 **Restricciones absolutas:** NO DROP TABLE · NO eliminar CustomerId/SupplierId · NO romper historial · NO romper reportes
 
 ---
@@ -516,4 +531,4 @@ WHERE sd.customer_id IS NOT NULL AND c.id IS NULL;
 
 ---
 
-**Documento histórico relacionado:** [docs/archive/LEGACY-DROP-READINESS.md](../archive/LEGACY-DROP-READINESS.md) — criterios y checklist (ya ejecutado) para eliminar tablas legacy.
+**Documento histórico relacionado:** [docs/archive/LEGACY-DROP-READINESS.md](../LEGACY-DROP-READINESS.md) — criterios y checklist (ya ejecutado) para eliminar tablas legacy.

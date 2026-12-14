@@ -1,7 +1,7 @@
 # Legacy Dependency Audit — customers / suppliers → BusinessPartner
 
 **Fecha:** 2026-05-23  
-**Estado:** HISTÓRICO — auditoría del 2026-05-23; no describe el esquema vigente. Las migraciones citadas (§11) fueron consolidadas en la baseline única; ver [DATABASE.md § Migraciones](../DATABASE.md#migraciones)\
+**Estado:** HISTÓRICO — auditoría del 2026-05-23; no describe el esquema vigente. Las migraciones citadas (§11) fueron consolidadas en la baseline única; ver [DATABASE.md § Migraciones](../../DATABASE.md#migraciones)\
 **Restricciones absolutas:** NO DROP TABLE · NO eliminar CustomerId/SupplierId · NO romper historial
 
 ---
@@ -384,7 +384,7 @@ Operaciones: Search, GetById, Create, Disable.
 ## 11. Migraciones EF
 
 > Histórico: estas migraciones ya no existen; fueron consolidadas en la baseline única vigente
-> ([DATABASE.md § Migraciones](../DATABASE.md#migraciones)).
+> ([DATABASE.md § Migraciones](../../DATABASE.md#migraciones)).
 
 | Archivo | Nombre | Impacto |
 |---------|--------|---------|
@@ -588,5 +588,5 @@ Target (Fase 4):
 
 ---
 
-**Próximo documento:** [BP-MIGRATION-ROADMAP.md](BP-MIGRATION-ROADMAP.md) — plan de implementación Fases 2–8.  
-**Relacionado:** [FRONTEND-MIGRATION-STATUS.md](FRONTEND-MIGRATION-STATUS.md) · [docs/archive/LEGACY-DROP-READINESS.md](../archive/LEGACY-DROP-READINESS.md) (histórico)
+**Próximo documento:** [BP-MIGRATION-ROADMAP.md](business-partner-migration-roadmap.md) — plan de implementación Fases 2–8.  
+**Relacionado:** [FRONTEND-MIGRATION-STATUS.md](frontend-migration-status.md) · [docs/archive/LEGACY-DROP-READINESS.md](../LEGACY-DROP-READINESS.md) (histórico)

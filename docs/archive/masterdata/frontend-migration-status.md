@@ -1,3 +1,17 @@
+> **EVALUACIÓN HISTÓRICA DEL 23 DE MAYO DE 2026 — NO NORMATIVA Y NO EJECUTABLE.**
+>
+> Sus porcentajes, bloqueos, endpoints y dependencias reflejan exclusivamente aquella
+> evaluación; no representan el estado vigente ni autorizan trabajo pendiente.
+> El contenido original se conserva como registro histórico.
+>
+> Estado oficial y aceptaciones: [STATUS.md](../../../STATUS.md).
+> Contratos actuales: [frontend.md](../../architecture/frontend.md) y
+> [security.md](../../architecture/security.md). Actuaciones y autorizaciones:
+> [WORK_QUEUE.md](../../agent/WORK_QUEUE.md); su inclusión no autoriza ejecutarlas.
+> Clasificación documental: [índice MasterData](README.md).
+
+---
+
 # Frontend MasterData — Migration Readiness
 
 **Fecha:** 2026-05-23  

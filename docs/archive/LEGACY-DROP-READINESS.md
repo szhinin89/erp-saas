@@ -309,4 +309,4 @@ COMMIT;
 
 ---
 
-**Relacionado:** [LEGACY-DEPENDENCY-AUDIT.md](LEGACY-DEPENDENCY-AUDIT.md) · [BP-MIGRATION-ROADMAP.md](BP-MIGRATION-ROADMAP.md) · [FRONTEND-MIGRATION-STATUS.md](FRONTEND-MIGRATION-STATUS.md)
+**Relacionado:** [LEGACY-DEPENDENCY-AUDIT.md](masterdata/legacy-dependency-audit.md) · [BP-MIGRATION-ROADMAP.md](masterdata/business-partner-migration-roadmap.md) · [FRONTEND-MIGRATION-STATUS.md](masterdata/frontend-migration-status.md)
