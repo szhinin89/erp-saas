@@ -10,8 +10,9 @@ ERP **multi-tenant** para Ecuador, independiente en modalidad Standalone y con i
 
 | Necesito | Documento |
 |----------|-----------|
+| Documentación por responsabilidad | [docs/README.md](docs/README.md) |
 | Índice maestro | [`CONTEXT.md`](CONTEXT.md) |
-| Arquitectura vigente | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — ver jerarquía documental en [`CLAUDE.md`](CLAUDE.md#jerarquía-documental) |
+| Arquitectura vigente | [`docs/architecture/system-overview.md`](docs/architecture/system-overview.md) — ver jerarquía documental en [`CLAUDE.md`](CLAUDE.md#jerarquía-documental) |
 | Reglas globales de agentes | [`CLAUDE.md`](CLAUDE.md); entrada Codex: [`AGENTS.md`](AGENTS.md) |
 | Reglas técnicas canónicas (Codex, Claude, Cursor, PR) | [`docs/architecture/README.md`](docs/architecture/README.md) |
 | Gates bloqueantes PR / CI / agentes | [`ARCHITECTURE_GATES.md`](ARCHITECTURE_GATES.md) |
@@ -21,7 +22,7 @@ ERP **multi-tenant** para Ecuador, independiente en modalidad Standalone y con i
 | Arranque, stack, tests | [`docs/development/development.md`](docs/development/development.md) |
 | Instalación secuencial, ensayo local y preparación de producción (NO-GO) | [Guía de instalación](docs/deployment/installation-guide.md) |
 | Administración empresarial, operación y mantenimiento técnico | [Índice operativo](docs/operations/README.md) |
-| Capacitación y consulta de procesos empresariales | [Manual de usuario](docs/user-guide/USER_MANUAL_SOURCE.md) · [Índice](docs/user-guide/README.md) |
+| Capacitación y consulta de procesos empresariales | [Manual de usuario](docs/user-guide/user-manual.md) · [Índice](docs/user-guide/README.md) |
 | Contribución (PR, tests, estándares) | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
 | Decisiones de arquitectura (ADRs) | [`docs/decisions/`](docs/decisions/) |
 
@@ -79,7 +80,7 @@ Orquestador: [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
 
 ## Baseline arquitectura
 
-Tag Git: **`architecture-v1.0`** — estructura y gobernanza congeladas. Evolución: ver [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) y [`RELEASES/README.md`](RELEASES/README.md).
+Tag Git: **`architecture-v1.0`** — estructura y gobernanza congeladas. Evolución: ver [`docs/architecture/system-overview.md`](docs/architecture/system-overview.md) y [`RELEASES/README.md`](RELEASES/README.md).
 
 ## Troubleshooting
 

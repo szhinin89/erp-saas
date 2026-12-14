@@ -10,7 +10,7 @@ Guía operativa para contribuidores y agentes (arranque local, Docker, tests, ve
 
 Naming (tablas, índices, FKs, tipos): [`docs/architecture/naming.md`](../architecture/naming.md).
 
-Alcance de entidades: antes de crear tablas, declarar scope — ver [ARCHITECTURE.md](../ARCHITECTURE.md#scopes) y [`docs/architecture/architecture.md § Canonical Model Map`](../architecture/architecture.md#canonical-model-map).
+Alcance de entidades: antes de crear tablas, declarar scope — ver [system-overview.md](../architecture/system-overview.md#scopes) y [`docs/architecture/architecture.md § Canonical Model Map`](../architecture/architecture.md#canonical-model-map).
 
 Reglas multi-tenant (`IgnoreQueryFilters()`, `company_id` del body, `ICurrentTenant`/`ICurrentCompany`), migraciones EF, y billing/SaaS fuera de ERP Core: [`docs/security/security.md`](../security/security.md), [`docs/architecture/backend.md`](../architecture/backend.md).
 

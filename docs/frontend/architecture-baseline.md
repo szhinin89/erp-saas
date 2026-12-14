@@ -3,7 +3,7 @@
 Adaptador descriptivo para desarrolladores y agentes. La arquitectura y los contratos vigentes están en
 [frontend.md](frontend.md); la nomenclatura, en [naming.md](../architecture/naming.md),
 y los controles, en [enforcement.md](../architecture/enforcement.md).
-Tipografía, apariencia base y auditoría visual: [DS_RULES.md](../design-system/DS_RULES.md).
+Tipografía, apariencia base y auditoría visual: [rules.md](../design-system/rules.md).
 Este archivo conserva sus secciones como destinos de enlaces existentes; no define normativa independiente.
 
 ## 1. Visión general
@@ -68,7 +68,7 @@ Consultar la [fuente oficial](../architecture/naming.md#prefijos-css-por-página
 
 ## 6. Tokens clave
 
-Consultar la [fuente oficial](../design-system/DS_RULES.md).
+Consultar la [fuente oficial](../design-system/rules.md).
 
 ## 7. Responsive
 

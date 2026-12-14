@@ -2,7 +2,7 @@
 
 IAM único sobre `identity_users`. No existe tabla `users` en el estado final.
 
-Relacionado: [ARCHITECTURE.md](../ARCHITECTURE.md), [DATABASE.md](../database/database.md#rls).
+Relacionado: [system-overview.md](../architecture/system-overview.md), [DATABASE.md](../database/database.md#rls).
 
 ---
 

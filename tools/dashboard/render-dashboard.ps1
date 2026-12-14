@@ -33,7 +33,27 @@
 # Ver tools/dashboard/README.md para el flujo de datos completo.
 # =============================================================================
 
+param([string]$DocumentationReferenceMap)
+
 $ErrorActionPreference = "Stop"
+
+if ($DocumentationReferenceMap) {
+    # Reference-only maintenance: do not run analyzers or recalculate the stored snapshot.
+    $referenceRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+    $referenceOutput = Join-Path $referenceRoot 'docs/ProgressDashboard/index.html'
+    $referenceBytes = [IO.File]::ReadAllBytes($referenceOutput)
+    $referenceBom = $referenceBytes.Length -ge 3 -and $referenceBytes[0] -eq 239 -and
+        $referenceBytes[1] -eq 187 -and $referenceBytes[2] -eq 191
+    . (Join-Path $PSScriptRoot 'compose-curated-dashboard.ps1')
+    $referenceHtml = Update-CuratedDocumentationReferences `
+        ([IO.File]::ReadAllText($referenceOutput)) $DocumentationReferenceMap
+    & node (Join-Path $PSScriptRoot 'analyze-functional-v1.mjs') `
+        --documentation-reference-map $DocumentationReferenceMap
+    if ($LASTEXITCODE -ne 0) { throw 'Documentation reference relocation failed' }
+    [IO.File]::WriteAllText($referenceOutput, $referenceHtml, [Text.UTF8Encoding]::new($referenceBom))
+    Write-Host 'Dashboard documentation references updated without recalculation.'
+    return
+}
 
 . (Join-Path $PSScriptRoot "source-population.ps1")
 

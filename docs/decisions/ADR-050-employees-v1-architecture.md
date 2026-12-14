@@ -164,7 +164,7 @@ añadir columnas de actor. El motivo de baja se registra con el período y la au
 ## 11. Frontend y launcher
 
 APROBADO: módulo `[Module("employees")]` en Kernel, al nivel de Clientes y Proveedores. No existe módulo ni tile «Datos
-Maestros». Pantallas propias con ficha de tres secciones (General, Sucursales, Acceso ERP). `MENU_MAP.md` no se actualiza hasta
+Maestros». Pantallas propias con ficha de tres secciones (General, Sucursales, Acceso ERP). `docs/navigation/menu-map.md` no se actualiza hasta
 que el módulo exista en código (su fuente ejecutable es `Kernel/Modules/*.cs`). NO VERIFICADO: si el wizard de BP admite el rol
 Employee; si no, la extensión mínima requiere autorización propia.
 

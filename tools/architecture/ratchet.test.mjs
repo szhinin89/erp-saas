@@ -184,6 +184,35 @@ test('documentation: development and testing retain default links, anchors and r
   assert.ok(!authority.violations.some(v => v.message.endsWith('docs/DEVELOPMENT.md')));
 });
 
+test('documentation: final permanent documents and indexes remain in the default inventory', (t) => {
+  const sources = [
+      "docs/README.md",
+      "docs/design-system/README.md",
+      "docs/navigation/README.md",
+      "docs/observability/README.md",
+      "docs/architecture/system-overview.md",
+      "docs/design-system/rules.md",
+      "docs/accounting/sales-collection-account-routing.md",
+      "docs/navigation/menu-map.md",
+      "docs/observability/metrics.md",
+      "docs/operations/backup-restore.md",
+      "docs/operations/daily-runbook.md",
+      "docs/operations/go-live-checklist.md",
+      "docs/sri/electronic-compliance-architecture.md",
+      "docs/user-guide/user-manual.md"
+  ];
+  const root = documentationFixture(t, Object.fromEntries(sources.map(file =>
+    [file, '# Source\n[missing anchor](#absent)\n[missing file](absent.md)\n'])));
+  const findings = () => runCheckDocumentation({ root, adapters: [] }).violations
+    .filter(v => sources.includes(v.file));
+  for (const file of sources) {
+    assert.deepEqual(findings().filter(v => v.file === file).map(v => v.rule).sort(),
+      ['DOC-anchor', 'DOC-link'], file);
+    fs.writeFileSync(path.join(root, file), '# Source\n[valid](#source)\n');
+  }
+  assert.deepEqual(findings(), []);
+});
+
 test('documentation: fuentes y entradas reales del repositorio pasan', () => {
   assert.ok(CHECKS.some((check) => check.name === 'documentation' && check.run === runCheckDocumentation));
   const result = runCheckDocumentation();

@@ -8,7 +8,7 @@
 | [form-validation.md](form-validation.md) | Validación de formularios |
 | [modal-standard.md](modal-standard.md) | Estándar de modales |
 | [visual-messages.md](visual-messages.md) | Mensajes visuales |
-| [../design-system/DS_RULES.md](../design-system/DS_RULES.md) | Fuente especializada del Design System |
+| [../design-system/rules.md](../design-system/rules.md) | Fuente especializada del Design System |
 | [architecture-baseline.md](architecture-baseline.md) | Baseline descriptiva |
 | [layout-conventions.md](layout-conventions.md) | Adaptador de convenciones de layout |
 | [design-system-rules.md](design-system-rules.md) | Adaptador del Design System |

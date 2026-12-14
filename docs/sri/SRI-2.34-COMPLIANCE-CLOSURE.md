@@ -3,7 +3,7 @@
 Implementación y aceptación funcional V1 aprobadas; autorización básica real de 01/04/07 acreditada.
 Producción **NO-GO**. Este documento concentra requisitos, evidencias y limitaciones fiscales;
 no declara conformidad tributaria definitiva. Arquitectura transversal:
-[SRI Electronic Compliance Architecture](SRI-ELECTRONIC-COMPLIANCE-ARCHITECTURE.md).
+[SRI Electronic Compliance Architecture](electronic-compliance-architecture.md).
 Contrato operativo: [Backend](../architecture/backend.md#límites-y-finalización).
 Infraestructura protegida: [ElectronicDocuments](../architecture/frozen-infrastructure.md#electronicdocuments-v10-facturación-electrónica-sri).
 Decisiones y fundamento: [ADR-023](../decisions/ADR-023-electronic-documents-v1-closure.md),
@@ -103,7 +103,7 @@ Cada designación exige número y vigencia, ambos o ninguno, en dominio, validac
 Se evalúa contra la fecha de emisión de negocio (ADR-034), sin derivarla de WithholdsRenta/WithholdsVat
 ni de SpecialTaxpayerNo. Readiness bloquea datos inválidos antes del secuencial y dirige a
 Configuración → Empresa → Fiscal. Proyección única y regeneración permitida:
-[arquitectura SRI](SRI-ELECTRONIC-COMPLIANCE-ARCHITECTURE.md#h-perfil-fiscal-del-emisor).
+[arquitectura SRI](electronic-compliance-architecture.md#h-perfil-fiscal-del-emisor).
 Evidencia de implementación R21/R22: 2026-10-31, base `main@a65b00310`, cuatro columnas nulas
 y dos CHECK en InitialProductionBaseline. No autoriza modificar una base existente.
 
@@ -210,7 +210,7 @@ vigente es la matriz de §1 y estos resultados no son nuevas ejecuciones.
 
 ## 7. Fuentes únicas
 
-Arquitectura y propiedad de datos en [SRI Architecture](SRI-ELECTRONIC-COMPLIANCE-ARCHITECTURE.md).
+Arquitectura y propiedad de datos en [SRI Architecture](electronic-compliance-architecture.md).
 Un pipeline, un cliente SOAP, una firma y un validador XSD por tipo. Los resultados de §4/§6
 acreditan sus respectivos alcances; no sustituyen aceptación externa ni conformidad tributaria.
 

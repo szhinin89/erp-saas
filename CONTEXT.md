@@ -14,15 +14,17 @@ Alcance congelado: [ERP_CORE_FREEZE](ERP_CORE_FREEZE.md). Reglas por dominio:
 
 ---
 
+Entrada general por responsabilidad: [docs/README.md](docs/README.md).
+
 ## Mapa de documentación
 
 | Qué necesito | Archivo | Contenido |
 |--------------|---------|-----------|
 | **Reglas de implementación (canónico)** | [`docs/architecture/README.md`](./docs/architecture/README.md) | Fuente única: arquitectura, FE/BE, SaaS, enforcement, PR |
-| **Arquitectura y acta de freeze** | [`ERP_CORE_FREEZE.md`](./ERP_CORE_FREEZE.md), [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) | Acta fechada del freeze y mapa descriptivo; autoridad estructural en [architecture.md](docs/architecture/architecture.md) |
+| **Arquitectura y acta de freeze** | [`ERP_CORE_FREEZE.md`](./ERP_CORE_FREEZE.md), [`docs/architecture/system-overview.md`](./docs/architecture/system-overview.md) | Acta fechada del freeze y mapa descriptivo; autoridad estructural en [architecture.md](docs/architecture/architecture.md) |
 | **Gates bloqueantes** | [`ARCHITECTURE_GATES.md`](./ARCHITECTURE_GATES.md) | Reglas prohibidas/obligatorias + CI |
 | **Baselines históricas** | [`RELEASES/`](./RELEASES/) | Tags `architecture-v1.0`, `frontend-governance-v1.0`; no definen comportamiento vigente |
-| **Frontend y consistencia visual** | [Arquitectura y contratos](./docs/frontend/frontend.md), [reglas visuales y auditoría](./docs/design-system/DS_RULES.md), [baseline: adaptador](./docs/frontend/architecture-baseline.md) | Fuentes especializadas y entrada de compatibilidad |
+| **Frontend y consistencia visual** | [Arquitectura y contratos](./docs/frontend/frontend.md), [reglas visuales y auditoría](./docs/design-system/rules.md), [baseline: adaptador](./docs/frontend/architecture-baseline.md) | Fuentes especializadas y entrada de compatibilidad |
 | **Frontend QA checklist** | [`docs/testing/frontend-qa-checklist.md`](./docs/testing/frontend-qa-checklist.md) | Validación manual pre-release |
 | **Entrada GitHub / visión producto** | [`README.md`](./README.md) | Monorepo, stack, CI, troubleshooting |
 | **Reglas globales y entradas de agentes** | [`CLAUDE.md`](./CLAUDE.md), [`AGENTS.md`](./AGENTS.md), [`backend/CLAUDE.md`](./backend/CLAUDE.md), [`frontend/CLAUDE.md`](./frontend/CLAUDE.md) | Jerarquía global común y referencias al [índice técnico](./docs/architecture/README.md) |
@@ -49,7 +51,7 @@ Alcance congelado: [ERP_CORE_FREEZE](ERP_CORE_FREEZE.md). Reglas por dominio:
 ```
 erp-saas/
 ├── backend/          → backend/README.md
-├── frontend/         → arquitectura: `docs/frontend/frontend.md`; consistencia visual: `docs/design-system/DS_RULES.md`
+├── frontend/         → arquitectura: `docs/frontend/frontend.md`; consistencia visual: `docs/design-system/rules.md`
 ├── infrastructure/   → Docker, postgres, deployment; monitoring/ (observabilidad)
 ├── docs/             → architecture/ (reglas canónicas), decisions/, diagrams/, …
 ├── scripts/          → dev/, ci/, db/

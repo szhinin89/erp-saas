@@ -1,6 +1,6 @@
 {
   "generated": "2026-07-25",
-  "source": "Estado funcional revisado contra STATUS.md (raíz, 2026-09-15), docs/evidence/closeouts/purchases-expenses-payables-closeout.md, docs/navigation/MENU_MAP.md y código local. Filas con reviewedAt revisadas en esa fecha; las demás conservan su revisión histórica. No representa ejecución de pruebas ni certificación productiva.",
+  "source": "Estado funcional revisado contra STATUS.md (raíz, 2026-09-15), docs/evidence/closeouts/purchases-expenses-payables-closeout.md, docs/navigation/menu-map.md y código local. Filas con reviewedAt revisadas en esa fecha; las demás conservan su revisión histórica. No representa ejecución de pruebas ni certificación productiva.",
   "method": "Revision manual, no analizador automatizado. Actualizar esta fila por modulo cuando exista una nueva auditoria/ADR/cierre documentado -- nunca completar un campo por similitud de nombre o intuicion.",
   "modules": [
     {
@@ -246,7 +246,7 @@
       "priority": "Pendiente de evaluacion",
       "blockers": "Sin bloqueo verificado en esta revisión",
       "adr": "Pendiente de evaluacion",
-      "observations": "docs/navigation/MENU_MAP.md; backend/src/ERP.Domain/Kernel/Modules; commits ac3e753b, 007646f5 y 4ff6726a.",
+      "observations": "docs/navigation/menu-map.md; backend/src/ERP.Domain/Kernel/Modules; commits ac3e753b, 007646f5 y 4ff6726a.",
       "reviewedAt": "2026-09-16"
     },
     {

@@ -5,7 +5,7 @@
 .DESCRIPTION
   Escanea frontend/src/{modules,components,styles} (o un subconjunto via
   -Scope/-ModuleName) buscando los patrones prohibidos/auditables definidos
-  en DS_RULES.md: font-family local, italic en datos normales, style={{,
+  en docs/design-system/rules.md: font-family local, italic en datos normales, style={{,
   colores hardcodeados, y tipografia local (font-size/font-weight/
   line-height/letter-spacing/text-transform). No modifica ningun archivo.
 
@@ -78,7 +78,7 @@ $sb = [System.Text.StringBuilder]::new()
 [void]$sb.AppendLine("- Generado por: ``scripts/ds/ds-audit.ps1``")
 [void]$sb.AppendLine("- Total hallazgos: **$total**")
 [void]$sb.AppendLine()
-[void]$sb.AppendLine("> Auditoria por lineas (regex), no un parser real de CSS/TSX. `` NEEDS_DECISION `` siempre requiere revision humana - ver `` docs/design-system/DS_RULES.md ``.")
+[void]$sb.AppendLine("> Auditoria por lineas (regex), no un parser real de CSS/TSX. `` NEEDS_DECISION `` siempre requiere revision humana - ver `` docs/design-system/rules.md ``.")
 [void]$sb.AppendLine()
 
 [void]$sb.AppendLine("## Conteo por patron")

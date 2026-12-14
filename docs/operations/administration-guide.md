@@ -11,7 +11,7 @@ limitaciones: [STATUS](../../STATUS.md).
 preparación de empresa o una autorización SRI en Pruebas no habilitan la operación productiva.
 
 La navegación disponible depende de la sesión y sus permisos; localizar las pantallas mediante
-el [mapa de menú](../navigation/MENU_MAP.md) y el menú autenticado. Los enlaces de preparación
+el [mapa de menú](../navigation/menu-map.md) y el menú autenticado. Los enlaces de preparación
 orientan a la pantalla propietaria; no conceden autorización para editarla.
 
 ## 1. Responsabilidades del administrador empresarial y técnico
@@ -27,7 +27,7 @@ orientan a la pantalla propietaria; no conceden autorización para editarla.
 - **Resultado esperado:** cada tarea se deriva al responsable con el alcance adecuado y los
   usuarios operativos trabajan con sus cuentas, sin usar al administrador inicial a diario.
 - **Fuente vigente:** [Seguridad](../security/security.md), [Identidad](../security/identity.md),
-  [First Run](../architecture/first-run.md) y [seguridad de puesta en marcha](./GO_LIVE_CHECKLIST.md#2-seguridad).
+  [First Run](../architecture/first-run.md) y [seguridad de puesta en marcha](./go-live-checklist.md#2-seguridad).
 
 ## 2. Configuración inicial de empresa
 
@@ -41,7 +41,7 @@ orientan a la pantalla propietaria; no conceden autorización para editarla.
 - **Resultado esperado:** datos empresariales coherentes y faltantes identificados por su
   operación propietaria. El diagnóstico consulta la configuración; no la corrige automáticamente.
 - **Fuente vigente:** [Company Readiness](../architecture/company-readiness.md),
-  [administración del ERP en FEATURES](../../FEATURES.md) y [Empresa / SRI](./GO_LIVE_CHECKLIST.md#3-empresa--sri).
+  [administración del ERP en FEATURES](../../FEATURES.md) y [Empresa / SRI](./go-live-checklist.md#3-empresa--sri).
 
 ## 3. Sucursales, establecimientos, puntos de emisión y bodegas
 
@@ -53,7 +53,7 @@ orientan a la pantalla propietaria; no conceden autorización para editarla.
   Revisar la bodega de venta de la sucursal y el punto asignado a cada caja.
 - **Resultado esperado:** estructura correspondiente a la empresa y sucursal elegidas, con
   requisitos de caja, bodega y emisión visibles en Preparación.
-- **Fuente vigente:** [Mapa de menú](../navigation/MENU_MAP.md),
+- **Fuente vigente:** [Mapa de menú](../navigation/menu-map.md),
   [ámbito de Readiness](../architecture/company-readiness.md#ámbito-empresa-y-sucursal-activa),
   [Seguridad](../security/security.md) e [Inventario](../functional/inventory.md).
 
@@ -70,7 +70,7 @@ orientan a la pantalla propietaria; no conceden autorización para editarla.
 - **Resultado esperado:** acceso coherente con la membresía y el perfil; las preferencias de
   ingreso no se interpretan como autorización a otra sucursal.
 - **Fuente vigente:** [Seguridad](../security/security.md), [Identidad y contexto operativo](../security/identity.md)
-  y [navegación](../navigation/MENU_MAP.md).
+  y [navegación](../navigation/menu-map.md).
 
 ## 5. Configuración fiscal, certificados y secuencias documentales
 
@@ -86,7 +86,7 @@ orientan a la pantalla propietaria; no conceden autorización para editarla.
   La preparación técnica no certifica cumplimiento tributario ni elimina bloqueos fiscales.
 - **Fuente vigente:** [Índice SRI](../sri/README.md), [Readiness](../architecture/company-readiness.md),
   [Secuencias documentales](../architecture/frozen-infrastructure.md#secuencias-documentales)
-  y [Empresa / SRI](./GO_LIVE_CHECKLIST.md#3-empresa--sri).
+  y [Empresa / SRI](./go-live-checklist.md#3-empresa--sri).
 
 ## 6. Configuración contable y políticas operativas
 
@@ -101,7 +101,7 @@ orientan a la pantalla propietaria; no conceden autorización para editarla.
   permisos, políticas documentales y estado contable se revisan en sus fuentes respectivas.
 - **Fuente vigente:** [Accounting](../functional/accounting.md),
   [Permisos y política documental](../security/security.md#permisos-vs-política-de-flujo-documental-document-flow-policy-01)
-  y [Mapa de menú](../navigation/MENU_MAP.md).
+  y [Mapa de menú](../navigation/menu-map.md).
 
 ## 7. Catálogos, clientes, proveedores e ítems
 
@@ -115,7 +115,7 @@ orientan a la pantalla propietaria; no conceden autorización para editarla.
 - **Resultado esperado:** maestros identificados y seleccionables por las operaciones permitidas,
   con el alcance de empresa o tenant definido por su fuente propietaria.
 - **Fuente vigente:** [FEATURES](../../FEATURES.md), [Ítems](../functional/items.md),
-  [Mapa de menú](../navigation/MENU_MAP.md) e [índice SRI](../sri/README.md).
+  [Mapa de menú](../navigation/menu-map.md) e [índice SRI](../sri/README.md).
 
 ## 8. Carga inicial y preparación operativa
 
@@ -128,7 +128,7 @@ orientan a la pantalla propietaria; no conceden autorización para editarla.
 - **Resultado esperado:** datos de apertura revisados y situación operativa visible por sucursal.
   Completar Readiness no equivale a autorización de producción ni a validación fiscal definitiva.
 - **Fuente vigente:** [Accounting](../functional/accounting.md), [Inventario](../functional/inventory.md),
-  [Company Readiness](../architecture/company-readiness.md), [Checklist de puesta en marcha](./GO_LIVE_CHECKLIST.md)
+  [Company Readiness](../architecture/company-readiness.md), [Checklist de puesta en marcha](./go-live-checklist.md)
   y [STATUS](../../STATUS.md).
 
 ## 9. Cajas, medios de pago e impresión
@@ -143,8 +143,8 @@ orientan a la pantalla propietaria; no conceden autorización para editarla.
 - **Resultado esperado:** caja evaluada con sus propios requisitos, medios de pago preparados y
   salida documental disponible según el estado del comprobante y la preparación del puesto.
 - **Fuente vigente:** [Readiness de cajas](../architecture/company-readiness.md#habilitación-preventiva-de-cajas-apertura-de-jornada),
-  [Accounting](../functional/accounting.md), [Checklist](./GO_LIVE_CHECKLIST.md),
-  [Runbook diario](./DAILY_RUNBOOK.md) y [Print Agent](../../print-agent/README.md).
+  [Accounting](../functional/accounting.md), [Checklist](./go-live-checklist.md),
+  [Runbook diario](./daily-runbook.md) y [Print Agent](../../print-agent/README.md).
 
 ## 10. Supervisión de comprobantes electrónicos y procesos pendientes
 
@@ -159,7 +159,7 @@ orientan a la pantalla propietaria; no conceden autorización para editarla.
   La supervisión del Worker no presupone un endpoint HTTP de métricas en ese proceso.
 - **Fuente vigente:** [Índice SRI](../sri/README.md),
   [Backend — límites y finalización](../architecture/backend.md#límites-y-finalización),
-  [Accounting](../functional/accounting.md), [Métricas](../observability/METRICS.md)
+  [Accounting](../functional/accounting.md), [Métricas](../observability/metrics.md)
   y [Verificación y supervisión](../deployment/README.md#verificación-y-supervisión).
 
 ## 11. Operación diaria, contingencias y recuperación
@@ -173,7 +173,7 @@ orientan a la pantalla propietaria; no conceden autorización para editarla.
   confirmaciones que exige para el sistema real.
 - **Resultado esperado:** actividad y pendientes revisados, incidencia escalada cuando corresponde
   y recuperación validada conforme al runbook. La restauración aislada no autoriza sobrescribir datos activos.
-- **Fuente vigente:** [Runbook diario](./DAILY_RUNBOOK.md), [Backup / Restore](./BACKUP_RESTORE.md),
+- **Fuente vigente:** [Runbook diario](./daily-runbook.md), [Backup / Restore](./backup-restore.md),
   [Índice SRI](../sri/README.md) y [STATUS](../../STATUS.md).
 
 ## 12. Mantenimiento, respaldos y seguridad
@@ -189,6 +189,6 @@ orientan a la pantalla propietaria; no conceden autorización para editarla.
 - **Resultado esperado:** respaldo verificable, acceso y servicios supervisados y cambios
   trazables dentro del alcance autorizado. Los pendientes externos conservan su estado; este
   manual no los declara resueltos ni añade condiciones de producción.
-- **Fuente vigente:** [Backup / Restore](./BACKUP_RESTORE.md), [Despliegue](../deployment/README.md),
-  [Seguridad](../security/security.md), [Métricas](../observability/METRICS.md)
+- **Fuente vigente:** [Backup / Restore](./backup-restore.md), [Despliegue](../deployment/README.md),
+  [Seguridad](../security/security.md), [Métricas](../observability/metrics.md)
   y [requisitos previos a producción](../../STATUS.md#requisitos-previos-a-producción).

@@ -290,16 +290,16 @@ const CI_1301 = ['ERP_CORE_FREEZE.md', 'STATUS.md', 'docs/agent/WORK_QUEUE.md',
   'docs/decisions/ADR-ERP-002-platform-separation.md', 'docs/decisions/README.md',
   'docs/platform/README.md', 'docs/platform/erp-platform-integration-architecture-01.md',
   'docs/platform/platform-v1-approved-decisions.md'];
-const NEW_DOCS = ['docs/ARCHITECTURE.md', 'docs/database/database.md', 'docs/development/development.md',
+const NEW_DOCS = ['docs/architecture/system-overview.md', 'docs/database/database.md', 'docs/development/development.md',
   'docs/frontend/architecture-baseline.md', 'docs/testing/frontend-qa-checklist.md', 'docs/security/identity.md',
   'docs/ROADMAP.md', 'docs/frontend/layout-conventions.md', 'docs/future-platform/CLEAN_TARGET_MODEL.md',
-  'docs/archive/audits/audit-legacy-sweep.md', 'docs/accounting/SALES_COLLECTION_ACCOUNT_ROUTING.md',
+  'docs/archive/audits/audit-legacy-sweep.md', 'docs/accounting/sales-collection-account-routing.md',
   'docs/integration/communications.md', 'docs/deployment/README.md',
-  'docs/design-system/DS_RULES.md', 'docs/diagrams/README.md', 'docs/integration/event-catalog/core-events.md',
+  'docs/design-system/rules.md', 'docs/diagrams/README.md', 'docs/integration/event-catalog/core-events.md',
   'docs/frontend/design-system-rules.md', 'docs/masterdata/BP-MIGRATION-ROADMAP.md',
-  'docs/navigation/MENU_MAP.md', 'docs/observability/METRICS.md', 'docs/operations/GO_LIVE_CHECKLIST.md',
-  'docs/security/auth/refresh-rotation.md', 'docs/sri/SRI-ELECTRONIC-COMPLIANCE-ARCHITECTURE.md',
-  'docs/user-guide/USER_MANUAL_SOURCE.md', 'docs/ProgressDashboard/DASHBOARD_HEALTH.md',
+  'docs/navigation/menu-map.md', 'docs/observability/metrics.md', 'docs/operations/go-live-checklist.md',
+  'docs/security/auth/refresh-rotation.md', 'docs/sri/electronic-compliance-architecture.md',
+  'docs/user-guide/user-manual.md', 'docs/ProgressDashboard/DASHBOARD_HEALTH.md',
   'docs/ProgressDashboard/specs/DashboardModel.md', 'RELEASES/README.md',
   'docs/evidence/p0-clean-install-20261031/database.txt', 'docs/evidence/run/output.log',
   'docs/evidence/kardex-ux-01/capture.png'];
@@ -335,7 +335,7 @@ test('agent instructions, executable data and unlisted docs keep full validation
     'docs/ProgressDashboard/data/roadmap.json', 'docs/ProgressDashboard/templates/dashboard-curated.html',
     'docs/evidence/run/results.trx', 'docs/evidence/run/data.json', 'docs/evidence/run/page.html',
     'docs/future-platform/script.mjs', 'docs/future-platform/README.MD', 'docs/new-folder/NOTES.md',
-    'docs/FICHA TECNICA COMPROBANTES ELECTRONICOS ESQUEMA OFFLINE Versio232.pdf', 'docs/README.md',
+    'docs/FICHA TECNICA COMPROBANTES ELECTRONICOS ESQUEMA OFFLINE Versio232.pdf', 'docs/UNLISTED.md',
     'RELEASES/v1/artifact.zip', 'backend/README.md', 'frontend/src/help/content.md', 'tools/README.md']) {
     assert.deepEqual(classifyFiles([file]), ['full'], file);
   }
@@ -535,4 +535,31 @@ test('development testing evidence and archive relocation preserves CI classific
   for (const file of ['docs/development/data.json', 'docs/testing/results.trx', 'docs/testing/script.mjs']) {
     assert.deepEqual(classifyFiles([file]), ['full'], file);
   }
+});
+
+// DOC-03R.5: preserve classification for current entries and both sides of final document moves.
+test('final permanent documentation moves and general index retain safe CI plans', () => {
+  const moves = {
+      "docs/ARCHITECTURE.md": "docs/architecture/system-overview.md",
+      "docs/design-system/DS_RULES.md": "docs/design-system/rules.md",
+      "docs/accounting/SALES_COLLECTION_ACCOUNT_ROUTING.md": "docs/accounting/sales-collection-account-routing.md",
+      "docs/navigation/MENU_MAP.md": "docs/navigation/menu-map.md",
+      "docs/observability/METRICS.md": "docs/observability/metrics.md",
+      "docs/operations/BACKUP_RESTORE.md": "docs/operations/backup-restore.md",
+      "docs/operations/DAILY_RUNBOOK.md": "docs/operations/daily-runbook.md",
+      "docs/operations/GO_LIVE_CHECKLIST.md": "docs/operations/go-live-checklist.md",
+      "docs/sri/SRI-ELECTRONIC-COMPLIANCE-ARCHITECTURE.md": "docs/sri/electronic-compliance-architecture.md",
+      "docs/user-guide/USER_MANUAL_SOURCE.md": "docs/user-guide/user-manual.md"
+  };
+  const files = [...Object.values(moves), 'docs/README.md', 'docs/design-system/README.md',
+    'docs/navigation/README.md', 'docs/observability/README.md'];
+  for (const file of files) assert.deepEqual(classifyFiles([file]), ['documentation'], file);
+  for (const event of eligible) {
+    for (const changed of [files, [...Object.keys(moves), ...files], Object.keys(moves)]) {
+      const p = createPlan({ ...options, ...event, files: changed });
+      assert.deepEqual(docOnly(p), DOC_RESULT);
+      assert.deepEqual(evaluateGate(p, outcomes(p), sha), []);
+    }
+  }
+  assert.deepEqual(classifyFiles(['docs/README.json']), ['full']);
 });

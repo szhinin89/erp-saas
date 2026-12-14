@@ -2,7 +2,7 @@
 
 Adaptador para desarrolladores y agentes. La arquitectura, componentes, layout e inline styles se
 consultan en [frontend.md](frontend.md); tipografía, apariencia base y procedimientos
-de auditoría visual, en [DS_RULES.md](../design-system/DS_RULES.md).
+de auditoría visual, en [rules.md](../design-system/rules.md).
 
 ## Objetivo
 
@@ -21,7 +21,7 @@ Consultar [componentes oficiales](frontend.md#design-system--estándares-únicos
 ### 3. CSS local de módulo o página
 
 Consultar [jerarquía CSS](frontend.md#css--jerarquía-de-3-niveles) y
-[consistencia visual global/local](../design-system/DS_RULES.md#1-qué-va-global-vs-qué-puede-quedar-local).
+[consistencia visual global/local](../design-system/rules.md#1-qué-va-global-vs-qué-puede-quedar-local).
 
 ## CSS legacy
 

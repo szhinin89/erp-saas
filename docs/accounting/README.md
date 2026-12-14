@@ -28,6 +28,6 @@ Estado de entregas, aceptaciones y producción: [STATUS](../../STATUS.md).
 
 ## Adaptador de compatibilidad
 
-[SALES_COLLECTION_ACCOUNT_ROUTING.md](./SALES_COLLECTION_ACCOUNT_ROUTING.md) conserva
+[sales-collection-account-routing.md](./sales-collection-account-routing.md) conserva
 la entrada de consulta para el ruteo de cobros de venta. Es un adaptador no normativo
 hacia la SSOT contable; no define una política contable alternativa.

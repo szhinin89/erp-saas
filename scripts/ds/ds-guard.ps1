@@ -23,7 +23,7 @@
 .PARAMETER WhitelistPath
   Opcional. Archivo de texto plano, una entrada "ruta/relativa.ext:linea" por
   renglon, para excluir hallazgos puntuales ya revisados y aceptados
-  explicitamente (ver seccion "Whitelist" en DS_RULES.md). No existe por
+  explicitamente (ver seccion "Whitelist" en docs/design-system/rules.md). No existe por
   defecto - el guard no ignora nada salvo que se liste aqui.
 
 .EXIT

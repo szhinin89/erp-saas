@@ -2,7 +2,7 @@
 
 Fuente canónica de arquitectura y contratos React 19 + TypeScript + Vite.
 Consistencia visual, tipografía, apariencia base y procedimientos de auditoría:
-[DS_RULES.md](../design-system/DS_RULES.md). Nomenclatura: [naming.md](../architecture/naming.md).
+[rules.md](../design-system/rules.md). Nomenclatura: [naming.md](../architecture/naming.md).
 Controles: [enforcement.md](../architecture/enforcement.md#tests-pre-merge).
 Catálogo PR F-xx: [PR-RULES-CATALOG.md](../architecture/pr-rules-catalog.md).
 

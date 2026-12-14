@@ -2,8 +2,8 @@
 
 > Nivel 3 (documentación operativa). Guía corta para el operador diario y para un agente IA que
 > asista en mantenimiento de una instalación en producción. Antes del primer día de una empresa:
-> [`GO_LIVE_CHECKLIST.md`](GO_LIVE_CHECKLIST.md). Stack y despliegue: [`docs/deployment/README.md`](../deployment/README.md).
-> Backups: [`BACKUP_RESTORE.md`](BACKUP_RESTORE.md).
+> [`GO_LIVE_CHECKLIST.md`](go-live-checklist.md). Stack y despliegue: [`docs/deployment/README.md`](../deployment/README.md).
+> Backups: [`BACKUP_RESTORE.md`](backup-restore.md).
 
 En los comandos, `<DB>` es la base del entorno (`erp_zh_prod` en producción).
 

@@ -27,4 +27,4 @@ Justificación y límites: [ADR-041](../docs/decisions/ADR-041-negative-sale-inv
 
 ## Reglas
 
-[`docs/architecture/backend.md`](../docs/architecture/backend.md) · [`docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md)
+[`docs/architecture/backend.md`](../docs/architecture/backend.md) · [`docs/architecture/system-overview.md`](../docs/architecture/system-overview.md)

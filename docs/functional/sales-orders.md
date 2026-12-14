@@ -111,4 +111,4 @@ liberados y facturas anuladas; Facturación muestra el origen («Origen: PED-…
 ## 10. Persistencia y navegación
 
 Tablas del pedido y de vínculos en la baseline única. Menú Ventas → «Gestión de Ventas» (`/sales/orders`, alta,
-detalle y edición); textos es/en. Navegación en [MENU_MAP](../navigation/MENU_MAP.md).
+detalle y edición); textos es/en. Navegación en [MENU_MAP](../navigation/menu-map.md).

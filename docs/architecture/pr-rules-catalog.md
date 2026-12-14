@@ -8,7 +8,7 @@
 
 **Violación:** cualquier incumplimiento de regla marcada **BLOQUEANTE** impide merge hasta corrección o excepción documentada en el PR (issue link + fecha + responsable).
 
-**Relacionados (descriptivos, no sustitutos):** [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md), [`docs/development/development.md`](../development/development.md), [`docs/security/identity.md`](../security/identity.md), [`docs/database/database.md`](../database/database.md), [`CLAUDE.md`](../../CLAUDE.md), [`docs/architecture/`](./README.md), `.cursor/rules/`.
+**Relacionados (descriptivos, no sustitutos):** [`docs/architecture/system-overview.md`](system-overview.md), [`docs/development/development.md`](../development/development.md), [`docs/security/identity.md`](../security/identity.md), [`docs/database/database.md`](../database/database.md), [`CLAUDE.md`](../../CLAUDE.md), [`docs/architecture/`](./README.md), `.cursor/rules/`.
 
 ---
 

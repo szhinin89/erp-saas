@@ -9,7 +9,7 @@ normativa tributaria ni sustituye las fuentes enlazadas. Se aplica la
 
 | Fuente | Clasificación y alcance |
 |---|---|
-| [SRI-ELECTRONIC-COMPLIANCE-ARCHITECTURE.md](./SRI-ELECTRONIC-COMPLIANCE-ARCHITECTURE.md) | Arquitectura fiscal implementada de ElectronicDocuments; describe el funcionamiento técnico vigente |
+| [electronic-compliance-architecture.md](./electronic-compliance-architecture.md) | Arquitectura fiscal implementada de ElectronicDocuments; describe el funcionamiento técnico vigente |
 | [SRI-2.34-COMPLIANCE-CLOSURE.md](./SRI-2.34-COMPLIANCE-CLOSURE.md) | Requisitos, evidencias acreditadas y limitaciones fiscales; no declara conformidad tributaria definitiva |
 | [SRI-ATS-INCOME-RETENTION-MATRIX-2026-08-06.md](./SRI-ATS-INCOME-RETENTION-MATRIX-2026-08-06.md) | Auditoría fechada y registro de decisiones no normativo, referido al bloque ATS del 06/08/2026; conserva su trazabilidad, sin sustituir el contrato vigente |
 

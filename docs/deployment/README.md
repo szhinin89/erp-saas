@@ -1,8 +1,8 @@
 # Deployment — API + Worker separados
 
 Documento único del stack de aplicación (ensayo local y producción). Backups:
-[`docs/operations/BACKUP_RESTORE.md`](../operations/BACKUP_RESTORE.md). Operación diaria:
-[`docs/operations/DAILY_RUNBOOK.md`](../operations/DAILY_RUNBOOK.md).
+[`docs/operations/backup-restore.md`](../operations/backup-restore.md). Operación diaria:
+[`docs/operations/daily-runbook.md`](../operations/daily-runbook.md).
 
 Recorrido secuencial: [Guía de instalación del ERP ZH V1](./installation-guide.md),
 con objetivos, procedimientos canónicos, resultados esperados y condiciones de parada por etapa.
@@ -374,7 +374,7 @@ garantizan ejecución exactamente una vez.
 PostgreSQL/Redis externos. **No usar `down -v`**: destruye los volúmenes de archivos/keyring y logs.
 
 Backup y restore drill: `.\scripts\backup-restore.ps1 -Action Backup|RestoreCheck -Database <DB>`
-(detalle en [`BACKUP_RESTORE.md`](../operations/BACKUP_RESTORE.md)).
+(detalle en [`BACKUP_RESTORE.md`](../operations/backup-restore.md)).
 
 Rollback de aplicación: detener Worker, seleccionar el tag anterior compatible en `ERP_IMAGE` (ambos
 procesos), desplegar API, esperar ready y desplegar Worker. API no revierte migraciones

@@ -527,7 +527,7 @@ HTTPS (ZH-PLATFORM-F2).
 | Cobros, pagos y anticipos | Controladores de Finance | [CxC](../functional/receivables.md), [Anticipos](../functional/customer-advances.md) |
 | Gastos | Controladores de Expenses | [Gastos](../functional/expenses.md) |
 | Pricing | `PricingController`, `ItemPricingController` | [Pricing congelado](../architecture/frozen-infrastructure.md) |
-| SRI, XML y RIDE | Controladores de ElectronicDocuments, ElectronicInvoicing, Retentions y Ride | [Backend](../architecture/backend.md), [arquitectura SRI](../sri/SRI-ELECTRONIC-COMPLIANCE-ARCHITECTURE.md) |
+| SRI, XML y RIDE | Controladores de ElectronicDocuments, ElectronicInvoicing, Retentions y Ride | [Backend](../architecture/backend.md), [arquitectura SRI](../sri/electronic-compliance-architecture.md) |
 
 La ausencia de una operación en las tablas parciales de este registro no implica un 404 ni
 un módulo pendiente. Los tipos futuros y ampliaciones se registran en [ROADMAP](../ROADMAP.md).

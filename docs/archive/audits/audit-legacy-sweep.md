@@ -8,7 +8,7 @@
 >
 > La fuente de verdad actual es:
 > - [`ERP_CORE_FREEZE.md`](../../../ERP_CORE_FREEZE.md)
-> - [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md)
+> - [`docs/ARCHITECTURE.md`](../../architecture/system-overview.md)
 > - El código fuente actual (`frontend/src`, `backend/src`)
 
 ---

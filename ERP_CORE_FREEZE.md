@@ -114,7 +114,7 @@ aprobadas por el propietario
 
 ## Referencias
 
-- [README.md](README.md) · [CLAUDE.md](CLAUDE.md) · [STATUS.md](STATUS.md) · [FEATURES.md](FEATURES.md) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- [README.md](README.md) · [CLAUDE.md](CLAUDE.md) · [STATUS.md](STATUS.md) · [FEATURES.md](FEATURES.md) · [docs/architecture/system-overview.md](docs/architecture/system-overview.md)
 - [ADR-ERP-001 — ERP Core Independence](docs/decisions/ADR-ERP-001-core-independence.md)
 - [ADR-ERP-002 — Platform Separation](docs/decisions/ADR-ERP-002-platform-separation.md)
 - [docs/architecture/architecture.md](docs/architecture/architecture.md)

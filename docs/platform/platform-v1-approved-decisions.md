@@ -240,7 +240,7 @@ La revisión previa del repositorio identificó las siguientes fuentes y compone
 - `backend/src/ERP.Application/Modules/Integration/IExternalEntitlementService.cs`: puerto de extensión con implementación permisiva (`NoOp`); no representa restricciones comerciales efectivas.
 - `backend/src/ERP.API/Controllers/Integration/IntegrationController.cs`: operaciones de creación, estado, activación y suspensión de tenants y empresas. No cubre aún todo el alcance comercial aprobado.
 - `FEATURES.md`, `docs/ROADMAP.md` y SSOT de los módulos: base para determinar las capacidades realmente disponibles.
-- `docs/future-platform/`: propuestas futuras de referencia, no autoridad de implementación ni acreditación de funcionalidad existente.
+- `docs/archive/platform/`: propuestas futuras de referencia, no autoridad de implementación ni acreditación de funcionalidad existente.
 - `/admin-core`: administración técnica global existente; no debe convertirse en el sistema comercial de Platform. Pueden aprovecharse sus patrones visuales.
 - `docs/deployment/README.md`: topología ERP existente con API, Worker y frontend, PostgreSQL y Redis.
 

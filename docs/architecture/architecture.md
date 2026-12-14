@@ -45,7 +45,7 @@ Estructura **real** (prevalece sobre diagramas desactualizados):
 | Frontend | `frontend/` — Vite + React |
 | i18n | `frontend/src/i18n/locales/` (`es`, `en`) |
 | Reglas de implementación | `docs/architecture/*` (canónico) |
-| Docs humanas | `CONTEXT.md`, `docs/ARCHITECTURE.md`, `STATUS.md`, `docs/development/development.md`, `docs/database/database.md` |
+| Docs humanas | `CONTEXT.md`, `docs/architecture/system-overview.md`, `STATUS.md`, `docs/development/development.md`, `docs/database/database.md` |
 
 ---
 
@@ -346,7 +346,7 @@ La única responsabilidad de este bloque que sigue vigente en el ERP Core (no fo
 |---|---|---|---|
 | Identidad global de usuario | `IdentityUser` | `identity_users` | No crear segunda tabla de usuarios |
 
-Scope: `tenant_id` (capa IAM, multi-tenant — ver [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md#capas-iam-vs-erp-runtime)). No confundir con el modelo SUBSCRIBER de Control Plane SaaS archivado arriba.
+Scope: `tenant_id` (capa IAM, multi-tenant — ver [`docs/architecture/system-overview.md`](system-overview.md#capas-iam-vs-erp-runtime)). No confundir con el modelo SUBSCRIBER de Control Plane SaaS archivado arriba.
 
 ---
 

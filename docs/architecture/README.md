@@ -4,7 +4,7 @@
 
 La [jerarquía oficial](../../CLAUDE.md#jerarquía-documental) y las reglas globales son comunes a Codex, Claude y Cursor. `AGENTS.md` y los adaptadores de capa remiten a esas reglas y a este índice; no definen otra normativa.
 
-Mapa descriptivo del producto (no normativo): [`../ARCHITECTURE.md`](../ARCHITECTURE.md). ADRs (decisiones arquitectónicas vigentes y su justificación, no otra especificación funcional): [`../decisions/`](../decisions/README.md).
+Mapa descriptivo del producto (no normativo): [`system-overview.md`](system-overview.md). ADRs (decisiones arquitectónicas vigentes y su justificación, no otra especificación funcional): [`../decisions/`](../decisions/README.md).
 
 ---
 
@@ -72,7 +72,7 @@ bajo la jerarquía global y la misma cobertura del guardrail documental.
 | Documento | Contenido |
 |-----------|-----------|
 | [frontend.md](../frontend/frontend.md) | Fuente canónica de arquitectura y contratos frontend: shell, layout, plantillas, responsive, componentes, CSS y navegación |
-| [DS_RULES.md](../design-system/DS_RULES.md) | Fuente especializada de tipografía, apariencia base, consistencia visual y procedimientos de auditoría |
+| [rules.md](../design-system/rules.md) | Fuente especializada de tipografía, apariencia base, consistencia visual y procedimientos de auditoría |
 | [form-validation.md](../frontend/form-validation.md) | Contrato de validación de formularios |
 | [visual-messages.md](../frontend/visual-messages.md) | **FROZEN** — API `message.*`, store encapsulado (ADR-018) |
 | [modal-standard.md](../frontend/modal-standard.md) | **FROZEN** — Componente oficial `ZHModal` |
@@ -127,3 +127,5 @@ Política completa: [SSOT por módulo](enforcement.md#ssot-por-módulo). Reglas 
 Al cambiar una regla: editar el archivo canónico correspondiente → actualizar adaptadores si cambia la ruta o el índice → no copiar el cuerpo completo a `CLAUDE.md`, `backend/CLAUDE.md`, `frontend/CLAUDE.md` ni a `.mdc`.
 
 Adaptadores de consulta frontend (sin normativa independiente): [baseline](../frontend/architecture-baseline.md), [layout](../frontend/layout-conventions.md) y [Design System](../frontend/design-system-rules.md).
+
+Entrada general por responsabilidad: [docs/README.md](../README.md).

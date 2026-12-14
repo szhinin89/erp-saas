@@ -60,7 +60,7 @@ independientemente de Platform; sus pendientes no son requisitos automáticos de
 - **Procedimiento canónico:** aplicar [Preparación](./README.md#preparación),
   [Configuración compartida y específica](./README.md#configuración-compartida-y-específica),
   [Variables SEC-A01](./README.md#variables-sec-a01-envapp-y-obligaciones-de-despliegue) y
-  [Resguardo de configuración](../operations/BACKUP_RESTORE.md#3-cómo-guardar-envapp-de-forma-segura).
+  [Resguardo de configuración](../operations/backup-restore.md#3-cómo-guardar-envapp-de-forma-segura).
   Solo si corresponde a la modalidad elegida, consultar [Integración Platform](./README.md#integración-zh-platform-zh-platform-f2).
 - **Resultado esperado:** configuración completa y validable mediante el procedimiento del
   runbook; secretos conservados por el mecanismo del entorno y fuera del repositorio.
@@ -106,8 +106,8 @@ independientemente de Platform; sus pendientes no son requisitos automáticos de
 ## 8. Configuración inicial de empresa y servicios SRI
 
 - **Objetivo:** preparar la operación de la empresa y los servicios aplicables.
-- **Procedimiento canónico:** seguir [Empresa / SRI](../operations/GO_LIVE_CHECKLIST.md#3-empresa--sri)
-  y las secciones operativas de empresa del [checklist](../operations/GO_LIVE_CHECKLIST.md).
+- **Procedimiento canónico:** seguir [Empresa / SRI](../operations/go-live-checklist.md#3-empresa--sri)
+  y las secciones operativas de empresa del [checklist](../operations/go-live-checklist.md).
   Consultar [SRI / Certificado electrónico](./README.md#sri--certificado-electrónico),
   [SMTP](./README.md#smtp-correo-de-factura-autorizada) y el
   [índice fiscal vigente](../sri/README.md); estado y limitaciones en [STATUS](../../STATUS.md).
@@ -120,10 +120,10 @@ independientemente de Platform; sus pendientes no son requisitos automáticos de
 ## 9. Backup inicial y restauración aislada
 
 - **Objetivo:** disponer de un respaldo verificable y comprobar su recuperación sin tocar el sistema real.
-- **Procedimiento canónico:** seguir [Backup / Restore](../operations/BACKUP_RESTORE.md),
-  en particular [Ejecutar el backup](../operations/BACKUP_RESTORE.md#4-ejecutar-el-backup),
-  [Validar integridad](../operations/BACKUP_RESTORE.md#5-validar-integridad-sin-restaurar-recomendado-primero)
-  y [Restore drill aislado](../operations/BACKUP_RESTORE.md#6-restore-drill-aislado-recomendado-antes-de-una-puesta-en-marcha).
+- **Procedimiento canónico:** seguir [Backup / Restore](../operations/backup-restore.md),
+  en particular [Ejecutar el backup](../operations/backup-restore.md#4-ejecutar-el-backup),
+  [Validar integridad](../operations/backup-restore.md#5-validar-integridad-sin-restaurar-recomendado-primero)
+  y [Restore drill aislado](../operations/backup-restore.md#6-restore-drill-aislado-recomendado-antes-de-una-puesta-en-marcha).
 - **Resultado esperado:** respaldo correspondiente al entorno seleccionado, integridad
   comprobada y restauración en recursos temporales conforme al runbook; secretos resguardados aparte.
 - **Impide continuar:** respaldo ilegible, discrepancia de integridad o de destino, o drill
@@ -132,7 +132,7 @@ independientemente de Platform; sus pendientes no son requisitos automáticos de
 ## 10. Checklist de puesta en marcha y autorización de producción
 
 - **Objetivo:** reunir la verificación operativa y las decisiones previas a la operación real.
-- **Procedimiento canónico:** completar el [Checklist de puesta en marcha](../operations/GO_LIVE_CHECKLIST.md)
+- **Procedimiento canónico:** completar el [Checklist de puesta en marcha](../operations/go-live-checklist.md)
   por empresa con sus responsables y evidencias; contrastar los
   [requisitos previos a producción de STATUS](../../STATUS.md#requisitos-previos-a-producción).
 - **Resultado esperado:** situación de cada punto documentada y decisiones pendientes
@@ -146,8 +146,8 @@ independientemente de Platform; sus pendientes no son requisitos automáticos de
 - **Objetivo:** utilizar los procedimientos existentes ante un cambio de versión o una recuperación.
 - **Procedimiento canónico:** seguir [Apagar, respaldar y rollback](./README.md#apagar-respaldar-y-rollback)
   y [Migraciones](../database/database.md#migraciones). Para recuperación real, aplicar
-  [Restaurar sobre el sistema real](../operations/BACKUP_RESTORE.md#8-restaurar-sobre-el-sistema-real-solo-con-confirmación-explícita)
-  y [Validar después de un restore](../operations/BACKUP_RESTORE.md#9-validar-después-de-un-restore).
+  [Restaurar sobre el sistema real](../operations/backup-restore.md#8-restaurar-sobre-el-sistema-real-solo-con-confirmación-explícita)
+  y [Validar después de un restore](../operations/backup-restore.md#9-validar-después-de-un-restore).
 - **Resultado esperado:** versión y esquema compatibles, datos y archivos preservados y
   servicios verificados después de la intervención autorizada.
 - **Impide continuar:** incompatibilidad del esquema con la versión anterior, respaldo no

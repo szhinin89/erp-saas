@@ -1367,7 +1367,7 @@
       "missing": "",
       "evidence": [
         {
-          "path": "docs/QA/PURCHASES-EXPENSES-PAYABLES-CLOSEOUT.md",
+          "path": "docs/evidence/closeouts/purchases-expenses-payables-closeout.md",
           "contains": "Gasto manual/XML",
           "found": true,
           "line": 17
@@ -1391,7 +1391,7 @@
       "missing": "",
       "evidence": [
         {
-          "path": "docs/QA/PURCHASES-EXPENSES-PAYABLES-CLOSEOUT.md",
+          "path": "docs/evidence/closeouts/purchases-expenses-payables-closeout.md",
           "contains": "Gasto manual/XML",
           "found": true,
           "line": 17
@@ -1770,7 +1770,7 @@
       "missing": "",
       "evidence": [
         {
-          "path": "docs/ARCHITECTURE.md",
+          "path": "docs/architecture/system-overview.md",
           "contains": "LauncherSearchBar",
           "found": true,
           "line": 201
@@ -1793,7 +1793,7 @@
       "missing": "",
       "evidence": [
         {
-          "path": "docs/ARCHITECTURE.md",
+          "path": "docs/architecture/system-overview.md",
           "contains": "LauncherSearchBar",
           "found": true,
           "line": 201
@@ -2239,10 +2239,10 @@
     "STATUS.md": "93a5199e57e5254e93b8290cfb9ede5622c147385934b0975d509f4e65e03fc2",
     "docs/agent/WORK_QUEUE.md": "bd5391a43b9b5840e82f41e2717e95b5ff0292eec389187ca665d0ae934fa34d",
     "docs/ProgressDashboard/data/functional-v1-source.json": "d04cbb93605cddd4e030ed57b2ed9cff8143efc15c8cfce6831840204c608047",
-    "docs/QA/PURCHASES-EXPENSES-PAYABLES-CLOSEOUT.md": "41892aced337e683f1616ed63803c833a57b6639d529a963dd56f93f26ef3403",
+    "docs/evidence/closeouts/purchases-expenses-payables-closeout.md": "41892aced337e683f1616ed63803c833a57b6639d529a963dd56f93f26ef3403",
     "docs/decisions/ADR-023-electronic-documents-v1-closure.md": "9af263a7c4ea0eac2f993265a78a038a4eecb195b2c691c24a9518d55852e9fa",
     "backend/src/ERP.Application/Modules/Dashboard/GetDashboardKpisQuery.cs": "cc0833125f855df394db29f32ff065397982c0a06e4a3927a72156bf91e30b83",
-    "docs/ARCHITECTURE.md": "1024ae5145173915495ac9f138d1861e34b670bd253570577302f67b3e13f4d9",
+    "docs/architecture/system-overview.md": "1024ae5145173915495ac9f138d1861e34b670bd253570577302f67b3e13f4d9",
     "docs/ROADMAP.md": "8f931114cc114aab6c0f204baeb2dd37bd16b177120c8b8395b0b191ac976a17"
   }
 }

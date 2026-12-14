@@ -17,7 +17,7 @@ First Run (instalación inicial por `/setup` y `/api/v1/setup/admin`): ver [SSOT
 Plan de cuentas, períodos, reglas, asientos manuales, reversos, reportes y contabilizaciones
 con reproceso individual/por lote. Alcance funcional: [Accounting](docs/functional/accounting.md).
 
-> Estado de delivery por módulo: [`STATUS.md`](STATUS.md) · Arquitectura y rutas API: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+> Estado de delivery por módulo: [`STATUS.md`](STATUS.md) · Arquitectura y rutas API: [`docs/architecture/system-overview.md`](docs/architecture/system-overview.md)
 
 ## Carga inicial
 
@@ -71,7 +71,7 @@ nómina ni agenda. Alcance y límites: [employees.md](docs/functional/employees.
 | Feature | Ruta | Notas |
 |---------|------|-------|
 | Empresas | `/settings/company`, `/api/v1/companies/profile` | El administrador de la empresa edita razón social, nombre comercial, contacto y datos regionales; RUC, estado y alta de empresas son solo de Admin Global (`/admin-core`) |
-| Tenant / onboarding | `Modules/Tenants`, `/api/v1/setup` ([First Run](docs/architecture/first-run.md)) | Administración multiempresa — ver [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#jerarquía-multiempresa) |
+| Tenant / onboarding | `Modules/Tenants`, `/api/v1/setup` ([First Run](docs/architecture/first-run.md)) | Administración multiempresa — ver [`docs/architecture/system-overview.md`](docs/architecture/system-overview.md#jerarquía-multiempresa) |
 
 > La capa de planes/billing/entitlements descrita en versiones anteriores de este documento fue **eliminada en FASE 1 — ERP Kernel Cleanup** (2026-06-05). No existen rutas `/superadmin/*` ni `/api/saas/*` activas — ver [`STATUS.md`](STATUS.md) y [`docs/archive/platform/saas-commercial.md`](docs/archive/platform/saas-commercial.md) (histórico).
 

@@ -18,7 +18,7 @@
 #   .\scripts\backup-restore.ps1 -Action RestoreCheck -Database erp_zh_prod
 #   .\scripts\backup-restore.ps1 -Action RestoreCheck -Database erp_zh_prod -BackupDir backups\erp_zh_prod\20261017-120000 -KeepTemp
 #
-# Procedimiento completo (incluye restore real): docs/operations/BACKUP_RESTORE.md
+# Procedimiento completo (incluye restore real): docs/operations/backup-restore.md
 
 param(
     [Parameter(Mandatory)]
@@ -165,7 +165,7 @@ function Invoke-Backup {
             "filestorage.tar.gz" = [ordered]@{ sizeBytes = $fileStorageSize; sha256 = $fileStorageHash }
         }
         notes             = @(
-            "No incluye .env.app (secretos) — ver docs/operations/BACKUP_RESTORE.md",
+            "No incluye .env.app (secretos) — ver docs/operations/backup-restore.md",
             "postgres.dump generado con pg_dump -Fc (formato custom, restaurar con pg_restore)",
             "filestorage.tar.gz contiene certificates/, electronic-documents/, ride/ desde el volumen $FileStorageVolume"
         )
@@ -183,7 +183,7 @@ function Invoke-Backup {
     Write-Host ("  filestorage.tar.gz   {0,10:N0} bytes  sha256:{1}" -f $fileStorageSize, $fileStorageHash.Substring(0, 12))
     Write-Host ""
     Write-Host "Recuerda: .env.app NO esta incluido en este backup." -ForegroundColor Yellow
-    Write-Host "Guardalo por separado en un gestor de secretos seguro (ver docs/operations/BACKUP_RESTORE.md)." -ForegroundColor Yellow
+    Write-Host "Guardalo por separado en un gestor de secretos seguro (ver docs/operations/backup-restore.md)." -ForegroundColor Yellow
     Write-Host ""
 }
 

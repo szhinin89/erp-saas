@@ -115,7 +115,7 @@ audita. No existe consulta de esta auditoría por API.
 
 - Módulo de Kernel `EmployeesModule` (`employees`, orden 25, entre Proveedores y Compras): «Empleados» → «Gestión de empleados» →
   «Empleados» (`/employees`, `employees.view`) y «Catálogos laborales» (`/employees/catalogs`, `employees.catalogs.view`). El
-  contenedor se muestra con cualquiera de esos dos permisos. Árbol oficial: [MENU_MAP](../navigation/MENU_MAP.md).
+  contenedor se muestra con cualquiera de esos dos permisos. Árbol oficial: [MENU_MAP](../navigation/menu-map.md).
 - Los ocho permisos `employees.*` son asignables a perfiles (`view`, `create`, `update`, `disable`, `assignments.manage`,
   `link-user`, `catalogs.view`, `catalogs.manage`). Ningún perfil existente ni inicial los recibe automáticamente.
 - `EmployeesController` y `EmployeeCatalogsController` declaran `[AppFeature]`; el catálogo `app_features` solo se sincroniza al

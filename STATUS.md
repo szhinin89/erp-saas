@@ -19,7 +19,7 @@ solo están en las SSOT. La [evidencia de aceptación V1](#evidencia-de-aceptaci
 que acreditan la matriz 75/75. Los resultados citados acreditan su alcance y fecha; no son nuevas ejecuciones
 sobre este árbol. El registro cronológico completo anterior a esta consolidación (relatos de implementación,
 correcciones intermedias y CI superados) se conserva sin cambios en `git show e9077708a:STATUS.md`, y las
-evidencias detalladas en `docs/evidence/` y `docs/QA/`.
+evidencias detalladas en `docs/evidence/`.
 
 ## Estado global
 
@@ -312,7 +312,7 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
   XML 01/04/07, XSD, firma PKCS#12/XAdES-BES, SOAP, RIDE, persistencia, reintentos, recuperación y
   conciliación. RIDE-V1-RECONCILIATION-01 CLOSED técnico y funcional (2026-12-09). Retenciones 2/2 aprobadas.
 - **Fuente:** [cumplimiento SRI vigente](docs/sri/SRI-2.34-COMPLIANCE-CLOSURE.md),
-  [arquitectura SRI](docs/sri/SRI-ELECTRONIC-COMPLIANCE-ARCHITECTURE.md), [Backend — RIDE](docs/architecture/backend.md#ride).
+  [arquitectura SRI](docs/sri/electronic-compliance-architecture.md), [Backend — RIDE](docs/architecture/backend.md#ride).
 - **Aceptación real en Pruebas:** facturas 01 autorizadas en `celcer`; dos NC 04 autorizadas verificadas el
   2026-12-07 ([OV-10/OV-11](#adr-053--ov-10-y-ov-11-ejecutados-conciliación-integral-pass-2026-12-07));
   retención 07 `001-001-000000001` autorizada el 2026-11-04

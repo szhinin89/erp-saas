@@ -88,6 +88,18 @@ node tools/architecture/run-all.mjs --only documentation
 git diff --check
 ~~~
 
+### Mantenimiento de referencias documentales — DOC-03R.5
+
+El renderer existente admite `-DocumentationReferenceMap <archivo.json>` con un mapa explícito
+`{"docs/ruta-anterior.md":"docs/ruta-vigente.md"}`. Esta intervención autorizada actualiza
+exclusivamente rutas Markdown del snapshot conservado y sus enlaces en HTML; no ejecuta
+analizadores ni recalcula capacidades, métricas, estados o aprobaciones. El generador funcional
+conserva citas, líneas, fechas y hashes originales y cambia solo `evidence[].path` y las claves
+de rutas de `inputs`. Esos hashes siguen acreditando el insumo original de la evidencia,
+no una lectura nueva del archivo trasladado. El renderer sigue siendo el único escritor del HTML.
+Las fuentes manuales y la plantilla se actualizan en el mismo cambio. No se usa este modo para
+cambiar cifras ni aceptar capacidades; el flujo normal de cálculo permanece vigente.
+
 ## Población de fuentes — DH-006 / DH-007 (2026-11-26)
 
 Cambio autorizado por el propietario sobre el Dashboard FROZEN, limitado a la población y enumeración de fuentes.

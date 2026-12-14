@@ -999,7 +999,7 @@ Accesos sensibles registrados con persistencia durable comprobada **antes de ent
 
 ## 23. Pantallas y experiencia de usuario
 
-**Estado de la sección:** capacidades y responsive APROBADOS por SPA-DEC-115/116; composición visual resuelta con patrones oficiales en §23.4 (SPA-SEL-04, aprobada por el propietario el 2026-11-19; `SPA-UX-01`), sin modificar `MENU_MAP.md`. **Implementable hoy:** no.
+**Estado de la sección:** capacidades y responsive APROBADOS por SPA-DEC-115/116; composición visual resuelta con patrones oficiales en §23.4 (SPA-SEL-04, aprobada por el propietario el 2026-11-19; `SPA-UX-01`), sin modificar `docs/navigation/menu-map.md`. **Implementable hoy:** no.
 
 | Superficie funcional incluida (presentación técnica por definir) | Función | Sección |
 |---|---|---|

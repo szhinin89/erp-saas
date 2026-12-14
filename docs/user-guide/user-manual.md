@@ -111,7 +111,7 @@ Resultado:
   de acceso, contacte al administrador sin compartir contraseñas.
 
 Fuentes: [Identidad](../security/identity.md), [Seguridad](../security/security.md) y
-[Mapa de menú](../navigation/MENU_MAP.md).
+[Mapa de menú](../navigation/menu-map.md).
 
 # 3. Clientes, cuentas por cobrar y anticipos
 
@@ -526,8 +526,8 @@ Fuentes: [Ventas y correcciones](../architecture/backend.md), [Pedidos](../funct
   ni movimientos bancarios completos. Registrar una cuenta no ejecuta pagos ni concede acceso
   a solicitudes ajenas; las acciones dependen de su estado y del acceso del usuario.
 
-Fuentes: [Mapa de menú](../navigation/MENU_MAP.md), [turnos](../architecture/backend.md#turnos-de-caja-uno-por-empresa-y-sin-sobregiro),
-[runbook diario](../operations/DAILY_RUNBOOK.md) y [administración](../operations/administration-guide.md).
+Fuentes: [Mapa de menú](../navigation/menu-map.md), [turnos](../architecture/backend.md#turnos-de-caja-uno-por-empresa-y-sin-sobregiro),
+[runbook diario](../operations/daily-runbook.md) y [administración](../operations/administration-guide.md).
 
 # 12. Contabilidad, asientos, períodos y reportes
 
@@ -617,7 +617,7 @@ Fuente: [Accounting](../functional/accounting.md). Configuración del plan, modo
   No edite un XML autorizado para corregir una operación ni comparta certificados o sus contraseñas.
 
 Fuentes: [Índice SRI](../sri/README.md), [límites y finalización](../architecture/backend.md#límites-y-finalización)
-y [runbook diario](../operations/DAILY_RUNBOOK.md).
+y [runbook diario](../operations/daily-runbook.md).
 
 # 14. Configuración, administración y carga inicial
 
@@ -687,7 +687,7 @@ Fuentes: [administración](../operations/administration-guide.md),
   ingresar, escalar al responsable técnico fuera del ERP.
 - **Requisitos previos:** identificar empresa, sucursal, ambiente, documento y mensaje sin
   incluir contraseñas, certificados ni información sensible en el reporte.
-- **Pasos operativos:** consulte la contingencia en el [runbook diario](../operations/DAILY_RUNBOOK.md#contingencias);
+- **Pasos operativos:** consulte la contingencia en el [runbook diario](../operations/daily-runbook.md#contingencias);
   compruebe lo que quedó registrado. Si falla SRI, revise el estado del comprobante y deje
   seguimiento sin forzar envíos; si falla solo RIDE, distinga el PDF del resultado fiscal.
   Si falta disponibilidad de servicios o una decisión tributaria, comunique el motivo al
@@ -699,6 +699,6 @@ Fuentes: [administración](../operations/administration-guide.md),
   No garantice una NC si su elegibilidad fiscal está bloqueada. No reinicie infraestructura,
   restablezca bases ni restaure datos como usuario empresarial. Producción permanece NO-GO.
 
-Fuentes: [Runbook diario](../operations/DAILY_RUNBOOK.md),
+Fuentes: [Runbook diario](../operations/daily-runbook.md),
 [administración y recuperación](../operations/administration-guide.md),
 [límites de comprobantes](../architecture/backend.md#límites-y-finalización) y [STATUS](../../STATUS.md).

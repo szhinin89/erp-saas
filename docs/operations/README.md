@@ -13,10 +13,10 @@ local no equivalen a autorización de producción ni a conformidad tributaria de
 | Administración empresarial y responsabilidades técnicas | [Manual de administración](./administration-guide.md) |
 | Instalación secuencial y preparación del entorno | [Guía de instalación](../deployment/installation-guide.md) |
 | Configuración, arranque y supervisión del stack | [Despliegue API + Worker](../deployment/README.md) |
-| Inicio, seguimiento y cierre de jornada; contingencias | [Runbook diario](./DAILY_RUNBOOK.md) |
-| Respaldo, integridad y restauración aislada o real | [Backup / Restore](./BACKUP_RESTORE.md) |
-| Preparación antes de la operación real de una empresa | [Checklist de puesta en marcha](./GO_LIVE_CHECKLIST.md) |
-| Señales de seguridad y procesos recurrentes | [Métricas](../observability/METRICS.md) y [supervisión del stack](../deployment/README.md#verificación-y-supervisión) |
+| Inicio, seguimiento y cierre de jornada; contingencias | [Runbook diario](./daily-runbook.md) |
+| Respaldo, integridad y restauración aislada o real | [Backup / Restore](./backup-restore.md) |
+| Preparación antes de la operación real de una empresa | [Checklist de puesta en marcha](./go-live-checklist.md) |
+| Señales de seguridad y procesos recurrentes | [Métricas](../observability/metrics.md) y [supervisión del stack](../deployment/README.md#verificación-y-supervisión) |
 | Estado de entregas, aceptaciones y limitaciones | [STATUS](../../STATUS.md) |
 | Requisitos y autorización de producción | [STATUS — requisitos previos a producción](../../STATUS.md#requisitos-previos-a-producción) |
 

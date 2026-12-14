@@ -949,7 +949,7 @@
       "name": "Menu jerárquico y navegación con permisos",
       "scope": "v1",
       "implementation": {
-        "path": "docs/ARCHITECTURE.md",
+        "path": "docs/architecture/system-overview.md",
         "contains": "LauncherSearchBar"
       },
       "approval": {
@@ -964,7 +964,7 @@
       "name": "Design System ZH y tablas compactas",
       "scope": "v1",
       "implementation": {
-        "path": "docs/ARCHITECTURE.md",
+        "path": "docs/architecture/system-overview.md",
         "contains": "LauncherSearchBar"
       },
       "approval": {

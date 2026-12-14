@@ -3,7 +3,7 @@
 > Nivel 3 (documentación operativa). Checklist a completar **antes del primer día de operación real**
 > de una empresa. No modifica código ni datos: es una guía de verificación y de decisiones del cliente.
 > Complementa [`docs/deployment/README.md`](../deployment/README.md) y
-> [`BACKUP_RESTORE.md`](BACKUP_RESTORE.md). Operación diaria: [`DAILY_RUNBOOK.md`](DAILY_RUNBOOK.md).
+> [`BACKUP_RESTORE.md`](backup-restore.md). Operación diaria: [`DAILY_RUNBOOK.md`](daily-runbook.md).
 > Precedente histórico (piloto Sumak, 2026-08-08):
 > [`docs/archive/operations/SUMAK_PILOT_CHECKLIST-2026-08-08.md`](../archive/operations/SUMAK_PILOT_CHECKLIST-2026-08-08.md).
 
@@ -25,7 +25,7 @@ Base del entorno: `erp_zh_prod`.
 ## 2. Seguridad
 
 - [ ] `.env.app` resguardado en gestor de secretos (fuera del repo y de `backups/`) — ver
-      [`BACKUP_RESTORE.md` § 3](BACKUP_RESTORE.md#3-cómo-guardar-envapp-de-forma-segura).
+      [`BACKUP_RESTORE.md` § 3](backup-restore.md#3-cómo-guardar-envapp-de-forma-segura).
 - [ ] Certificado `.p12` presente en FileStorage persistente (`/app/data/files/certificates/<companyId>/`).
 - [ ] Usuarios operativos creados con perfil de acceso limitado; el administrador inicial no opera a diario.
 - [ ] Password inicial del administrador rotada y política de rotación definida.
@@ -75,7 +75,7 @@ Base del entorno: `erp_zh_prod`.
 
 ## 9. Contingencias
 
-Ver tabla de respuestas en [`DAILY_RUNBOOK.md` § Contingencias](DAILY_RUNBOOK.md#contingencias).
+Ver tabla de respuestas en [`DAILY_RUNBOOK.md` § Contingencias](daily-runbook.md#contingencias).
 
 - [ ] Procedimiento acordado con el cliente para facturas mal emitidas (nota de crédito vs. anulación).
 - [ ] Canal de escalamiento si el sistema no levanta o el SRI no responde en horario de operación.

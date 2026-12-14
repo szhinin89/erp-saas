@@ -34,11 +34,11 @@ por sí solas; cualquier intervención requiere su propio alcance autorizado.
 | Tablas / columnas | `snake_case` |
 | Índices | `ix_*`, `ux_*`, `uq_*` |
 | Foreign keys | `fk_*` con `_tenant_` (no `_subscriber_`) |
-| Retirado | `Subscriber`, `subscriber_id` → usar `Tenant`/`tenant_id` (consolidación FASE 4, ver [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md#jerarquía-multiempresa)) |
+| Retirado | `Subscriber`, `subscriber_id` → usar `Tenant`/`tenant_id` (consolidación FASE 4, ver [`docs/architecture/system-overview.md`](system-overview.md#jerarquía-multiempresa)) |
 
 Tipos dominio: PascalCase; mapeo EF en `IEntityTypeConfiguration`.
 
-Antes de crear tablas: declarar scope — `docs/ARCHITECTURE.md#scopes`.
+Antes de crear tablas: declarar scope — `docs/architecture/system-overview.md#scopes`.
 
 ---
 

@@ -377,7 +377,7 @@ Estructura obligatoria del repositorio: `frontend/src/modules/spa/{api,schemas,h
 | `/spa/audit` | 14 | tabla filtrada |
 | `/spa/reports` | 19 | consultas básicas |
 
-Navegación: entradas del menú por el catálogo oficial de navegación/`AppFeature` con permiso `perm:spa.*` correspondiente; `MENU_MAP.md` no se modifica sin autorización. Estados de carga/error/vacío con los componentes de estado existentes; mutaciones deshabilitan el botón en curso y usan `clientRequestId`; el permiso oculta acciones pero la API decide. Datos clínicos jamás en agenda, listados, notificaciones ni títulos de pestaña del navegador.
+Navegación: entradas del menú por el catálogo oficial de navegación/`AppFeature` con permiso `perm:spa.*` correspondiente; `docs/navigation/menu-map.md` no se modifica sin autorización. Estados de carga/error/vacío con los componentes de estado existentes; mutaciones deshabilitan el botón en curso y usan `clientRequestId`; el permiso oculta acciones pero la API decide. Datos clínicos jamás en agenda, listados, notificaciones ni títulos de pestaña del navegador.
 
 ### 5.20 Agenda, disponibilidad y concurrencia — algoritmo seleccionado (SPA-SEL-05)
 

@@ -6,6 +6,11 @@ Sistema de "Engineering Intelligence" que genera `docs/ProgressDashboard/index.h
 
 No confundir con `PROGRESS.html` (raíz del repo) — el mapa maestro visual/arquitectónico, no generado por estos scripts y que estos scripts nunca modifican. Desde Fase Dashboard 13.0, `PROGRESS.html` carga sus datos desde `docs/ProgressDashboard/data/architecture-progress-source.js` (ya no un array embebido a mano).
 
+El mantenimiento de rutas documentales sin recálculo usa el renderer existente:
+`powershell -NoProfile -ExecutionPolicy Bypass -File tools/dashboard/render-dashboard.ps1 -DocumentationReferenceMap <archivo.json>`.
+El mapa solo contiene rutas Markdown anteriores y destinos existentes; no se versionan adaptadores
+ni copias de las fuentes. Alcance: [contrato DOC-03R.5](../../docs/ProgressDashboard/DASHBOARD-CONTRACT.md#mantenimiento-de-referencias-documentales--doc-03r5).
+
 ## Archivo principal
 
 ```

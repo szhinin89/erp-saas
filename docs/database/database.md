@@ -3,7 +3,7 @@
 PostgreSQL **16**, conforme al [stack oficial](../development/development.md#stack-oficial). ORM: **EF Core 10**.
 Naming `snake_case`; esquema global y scopes: [Canonical Model Map](../architecture/architecture.md#canonical-model-map).
 
-Relacionado: [ARCHITECTURE.md](../ARCHITECTURE.md), [IDENTITY.md](../security/identity.md), [DEVELOPMENT.md](../development/development.md).
+Relacionado: [system-overview.md](../architecture/system-overview.md), [IDENTITY.md](../security/identity.md), [DEVELOPMENT.md](../development/development.md).
 
 ---
 

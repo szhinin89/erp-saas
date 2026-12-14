@@ -296,7 +296,7 @@ el resto:
 - Responsive según [frontend](../frontend/frontend.md) (verificar en EMP-E7). i18n bajo `app.nav.item.employees.*`; icono en
   `MODULE_ICON_BY_ID`.
 - NO VERIFICADO: si el wizard de BP admite el rol Employee; si no, la extensión mínima requiere autorización propia.
-- `MENU_MAP.md` solo se actualiza cuando el módulo exista en código.
+- `docs/navigation/menu-map.md` solo se actualiza cuando el módulo exista en código.
 
 ## 19. Contrato mínimo `IEmployeeDirectory` (APROBADO como necesidad de V1; firma PROPUESTA)
 

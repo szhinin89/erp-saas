@@ -62,7 +62,7 @@ plan original.
 | **Facturación (protegidas)** | `modules/sales/pages/SalesPage.tsx` (767 líneas según el guardrail, techo 773); `modules/sales/components/SalesInvoiceDetailsSection.tsx` y `SalesInvoiceLinesGrid.tsx` |
 | Nuevas frontend (7) | En `modules/sales/orders/`: `hooks/useSalesOrderStock.ts`, `hooks/useSalesInvoiceOrderOrigin.ts`, `components/SalesInvoiceOrderOrigin.tsx`, `components/SalesOrderInvoicePanel.tsx` y `SalesOrderInvoicePanel.test.tsx`; `modules/sales/pages/SalesPage.orderOrigin.test.tsx`; `modules/sales/orders/components/SalesOrderLinesEditor.stock.test.tsx` |
 | Existentes frontend | En `modules/sales/orders/`: `api/salesOrderService.ts`, `components/SalesOrderLinesEditor.tsx`, `pages/SalesOrderFormPage.tsx`, `SalesOrderDetailPage.tsx` y `SalesOrderListPage.tsx` con sus pruebas, `schemas/salesOrderSchema.ts` y su prueba, `components/SalesOrderHistory.tsx`, `styles/sales-orders.css`; `i18n/locales/es.json` y `en.json` |
-| Documentación | `STATUS.md`, `FEATURES.md`, `docs/agent/WORK_QUEUE.md`, `docs/ROADMAP.md`, ADR-049, la especificación, este plan y `docs/navigation/MENU_MAP.md` |
+| Documentación | `STATUS.md`, `FEATURES.md`, `docs/agent/WORK_QUEUE.md`, `docs/ROADMAP.md`, ADR-049, la especificación, este plan y `docs/navigation/menu-map.md` |
 
 **Ajustes de la implementación:** el hook de stock es `hooks/useSalesOrderStock.ts` y su presentación,
 `components/SalesOrderStockValue.tsx`; con autorización del propietario se agregaron las etiquetas de los dos permisos en
@@ -222,7 +222,7 @@ rutas aprobada.
 | Archivos existentes autorizables | Ninguno |
 | Archivos nuevos previstos | Ninguno (informe de hallazgos en el chat) |
 | Archivos protegidos | Todo el repositorio |
-| Archivos candidatos pendientes | Cualquier actualización de `STATUS.md`, `WORK_QUEUE.md`, `FEATURES.md`, `ROADMAP.md`, `docs/decisions/README.md` o `docs/navigation/MENU_MAP.md` es una propuesta aparte |
+| Archivos candidatos pendientes | Cualquier actualización de `STATUS.md`, `WORK_QUEUE.md`, `FEATURES.md`, `ROADMAP.md`, `docs/decisions/README.md` o `docs/navigation/menu-map.md` es una propuesta aparte |
 | Operaciones/contratos que cambian | Ninguno |
 | Esquema y baseline | Sin cambios; VER-14 define el procedimiento de regeneración |
 | Pruebas | Ninguna (lectura). Diseña, sin ejecutar, AT-CON-01..07; si VER-06/VER-08 exigen reproducir, se pide autorización específica |
@@ -276,7 +276,7 @@ Autorizada el 27/11/2026 sobre `694cd75dc88baa1ebe2969652f61fb86f27bc1c6` con la
 | Existentes (19) | `Domain/Kernel/Modules/SalesModule.cs`, `Domain.Tests/Kernel/KernelRegistryTests.cs`, `Application/Modules/Sales/UseCases/SalesDraftUseCases.cs` (A-1), `Application/Common/ApiResponseCodes.cs` y `MessageCatalog.cs`, `Infrastructure/Persistence/ErpDbContext.cs`, `Infrastructure/Persistence/Repositories/WarehouseRepository.cs` (A-2), `Infrastructure/DependencyInjection.cs`, los tres archivos de la baseline (A-3), `API.Tests/Extensions/ApiErrorContractTests.cs`, `API.Tests/Swagger/OpenApiContractTests.cs` y `OpenApiContractTests.Phase2D.cs`, `API.Tests/Snapshots/companies-openapi.json`, `frontend/src/routes/catalogRoutes.tsx`, `frontend/src/i18n/locales/es.json` y `en.json`, `tools/ci/backend-test-groups.json` |
 | Nuevos (45) | Domain: `SalesOrderPermissions`, entidades `SalesOrder`, `SalesOrderLine`, `SalesOrderAudit` y `SalesOrderSequence`, `SalesOrderStatus`, `SalesOrderEvents` y dos interfaces. Application: DTOs, mapper, `SalesLinePackagingResolver`, `SalesOrderLineBuilder`, tres archivos de casos de uso y `SalesOrderAuditHandler`. Infrastructure: cuatro configuraciones y dos repositorios. API: `SalesOrdersController`. Cinco archivos de prueba backend. Frontend: `routes/salesOrderRoutes.tsx` y su prueba y, en `modules/sales/orders/`, servicio, esquema y su prueba, hook, tres páginas con sus pruebas, tres componentes y `sales-orders.css` |
 | Ampliación puntual de A-1 (1) | `Application/Modules/Sales/Services/SalesLineCommercialRules.cs` |
-| Documentación (6) | `STATUS.md`, `docs/agent/WORK_QUEUE.md`, este plan, ADR-049, la especificación funcional y `docs/navigation/MENU_MAP.md` |
+| Documentación (6) | `STATUS.md`, `docs/agent/WORK_QUEUE.md`, este plan, ADR-049, la especificación funcional y `docs/navigation/menu-map.md` |
 
 **Entregado:** borrador, edición, cancelación con motivo, listado, detalle, historial, numeración, permisos y menú. Sin
 Confirmar, reservas, preparación, selección, entregas ni cierre. Evidencia y límites en [STATUS](../../STATUS.md).
@@ -460,7 +460,7 @@ impuestos.
 Objetivo: crear la SSOT funcional del módulo (`docs/architecture/` — archivo único, solo con lo implementado y
 probado) y actualizar los documentos de avance (`STATUS.md`, `FEATURES.md`, `WORK_QUEUE.md`, `ROADMAP.md`, el índice de
 [docs/decisions/README.md](../decisions/README.md), [docs/architecture/README.md](../architecture/README.md) y
-[MENU_MAP](../navigation/MENU_MAP.md)), según el [flujo por fase](../architecture/enforcement.md#flujo-obligatorio-del-agente-por-fase).
+[MENU_MAP](../navigation/menu-map.md)), según el [flujo por fase](../architecture/enforcement.md#flujo-obligatorio-del-agente-por-fase).
 
 **Esta fase no autoriza eliminar, sustituir ni retirar ADR, especificaciones, planes ni documentos históricos**
 (incluidos ADR-049, la especificación funcional y este plan). **Cualquier limpieza documental posterior requiere
