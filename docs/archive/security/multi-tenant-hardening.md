@@ -1,3 +1,15 @@
+> **DOCUMENTO HISTÓRICO — NO NORMATIVO NI EJECUTABLE.**
+>
+> Registro de endurecimiento con las fechas y hallazgos originales conservados.
+> Sus descripciones y pendientes no representan contratos vigentes ni autorizan
+> implementar o reabrir hallazgos históricos.
+> Seguridad vigente: [security.md](../../architecture/security.md).
+> Estado oficial y aceptaciones: [STATUS.md](../../../STATUS.md).
+> Actuaciones y autorización de alcance: [WORK_QUEUE.md](../../agent/WORK_QUEUE.md);
+> figurar en esa cola no autoriza su ejecución.
+
+---
+
 # Multi-tenant hardening (enterprise)
 
 **Updated:** 2026-05-23 (revisado 2026-07-23 — naming Subscriber→Tenant corregido tras verificación contra código real)
@@ -39,7 +51,7 @@ Implementación: `IDatabaseExceptionTranslator` (Infrastructure).
 ## Background processing
 
 MasterData reconciliation and its health endpoint were removed by
-[ADR-043](../decisions/ADR-043-background-processing-ssot.md). Readiness checks
+[ADR-043](../../decisions/ADR-043-background-processing-ssot.md). Readiness checks
 connectivity; integrity checks remain explicit diagnostic endpoints.
 
 ## Dual-write (BP-3 / BP-4)

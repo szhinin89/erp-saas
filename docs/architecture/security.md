@@ -521,7 +521,7 @@ Decisión: [ADR-058 § F5-C](../decisions/ADR-058-financial-integration-security
 
 ## Login
 
-- Login unificado tenant vía `/api/auth/login` (incluye operador platform cuando aplica).
+- Login unificado tenant vía `/api/v1/auth/login` (incluye operador platform cuando aplica).
 - Logout: `fullLogout()` — stores, sessionStorage, BC `logout`, cookie vía API.
 
 Detalle endpoints y claims: `docs/IDENTITY.md`.
