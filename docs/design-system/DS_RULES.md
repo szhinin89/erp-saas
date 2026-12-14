@@ -1,8 +1,9 @@
 # Design System — reglas de consistencia visual
 
 Fuente normativa de las reglas visuales validadas por `scripts/ds/*.ps1`.
-No repite reglas ya cubiertas en `/frontend/CLAUDE.md` (reutilización de
-componentes, prohibición de `style={{}}` estático, etc.) — este documento se
+Arquitectura, layout y reutilización se rigen por [frontend.md](../architecture/frontend.md);
+`frontend/CLAUDE.md` es un adaptador. No repite las reglas canónicas de
+componentes o inline styles; este documento se
 enfoca en **tipografía y apariencia base**, el dominio que auditan estos
 scripts.
 
@@ -49,7 +50,7 @@ cómo se ven las cosas en sí (tipografía/color base)**.
    secundaria: usar `variant="muted"` (o `.zh-text-muted`), nunca cursiva.
 
 3. **`style={{...}}` en módulos**, salvo la excepción ya documentada en
-   `/frontend/CLAUDE.md` (valores dinámicos: dimensiones calculadas,
+   [frontend.md](../architecture/frontend.md#uso-y-mantenimiento-de-los-estándares-existentes) (valores dinámicos: dimensiones calculadas,
    transforms, colores de datos).
 
 4. **Colores hardcodeados en módulos**: `#hex`, `rgb(...)`, `rgba(...)`.

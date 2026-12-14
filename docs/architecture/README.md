@@ -24,7 +24,8 @@ Diagramas/estado descriptivo (no normativo): [`../ARCHITECTURE.md`](../ARCHITECT
 | [customer-advances.md](./customer-advances.md) | SSOT de Anticipos de clientes: registro, consultas, operaciones, pantallas, permisos, Caja, idempotencia y límites implementados |
 | [employees.md](./employees.md) | SSOT funcional de Empleados: ficha y catálogos, ciclo laboral, sucursales, usuarios, navegación e interfaz y contrato `IEmployeeDirectory` |
 | [backend.md](./backend.md) | .NET, CQRS, API envelope, multi-tenant backend, AI/Analytics prohibiciones, tarifas SRI |
-| [frontend.md](./frontend.md) | React, ZH Form, Design System, tabs, i18n, CSS, navegación UI |
+| [frontend.md](./frontend.md) | Fuente canónica de arquitectura y contratos frontend: shell, layout, plantillas, responsive, componentes, CSS y navegación |
+| [DS_RULES.md](../design-system/DS_RULES.md) | Fuente especializada de tipografía, apariencia base, consistencia visual y procedimientos de auditoría |
 | [security.md](./security.md) | Auth, JWT, tokens, aislamiento tenant, **SaaS — IDs sensibles fuera de la URL** |
 | [company-readiness.md](./company-readiness.md) | Preparación operativa de empresa: matriz dato → propietario → validador → capacidades, estados y contrato del diagnóstico |
 | [first-run.md](./first-run.md) | Instalación inicial: token de un solo uso, propietario exclusivo, alta inicial, `/setup`, launcher y reset local |
@@ -63,3 +64,5 @@ Diagramas/estado descriptivo (no normativo): [`../ARCHITECTURE.md`](../ARCHITECT
 Política completa: [SSOT por módulo](enforcement.md#ssot-por-módulo). Reglas globales y responsabilidades: [CLAUDE.md](../../CLAUDE.md#jerarquía-documental).
 
 Al cambiar una regla: editar el archivo canónico correspondiente → actualizar adaptadores si cambia la ruta o el índice → no copiar el cuerpo completo a `CLAUDE.md`, `backend/CLAUDE.md`, `frontend/CLAUDE.md` ni a `.mdc`.
+
+Adaptadores de consulta frontend (sin normativa independiente): [baseline](../FRONTEND_ARCHITECTURE_BASELINE.md), [layout](../frontend-layout-conventions.md) y [Design System](../frontend/DESIGN_SYSTEM_RULES.md).

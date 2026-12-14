@@ -72,6 +72,15 @@ Antes de crear tablas: declarar scope — `docs/ARCHITECTURE.md#scopes`.
 
 | Página | Prefijo |
 |--------|---------|
+| Utilidades transversales | `pg-*` |
+| ZH Form / UI global | `zh-*` |
+| Ventas facturas | `vf-*` |
+| Perfiles / RBAC modal | `prf-*` |
+| Configuración SRI | `sri-*` |
+| Sucursales | `br-*` |
+| Facturación | `bill-*` |
+| Transportistas | `crt-*` |
+| Bodegas | `bod-*` |
 | Proveedores | `prv-*` |
 | Clientes | `cls-*` |
 | Productos | `prd-*` |

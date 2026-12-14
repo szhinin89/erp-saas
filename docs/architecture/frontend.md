@@ -1,6 +1,10 @@
 # Frontend — reglas de implementación
 
-Canónico React 19 + TypeScript + Vite. Baseline arquitectónica: [`docs/FRONTEND_ARCHITECTURE_BASELINE.md`](../FRONTEND_ARCHITECTURE_BASELINE.md). Convenciones de layout/CSS: [`docs/frontend-layout-conventions.md`](../frontend-layout-conventions.md). Catálogo PR F-xx: [PR-RULES-CATALOG.md](./pr-rules-catalog.md).
+Fuente canónica de arquitectura y contratos React 19 + TypeScript + Vite.
+Consistencia visual, tipografía, apariencia base y procedimientos de auditoría:
+[DS_RULES.md](../design-system/DS_RULES.md). Nomenclatura: [naming.md](./naming.md).
+Controles: [enforcement.md](./enforcement.md#tests-pre-merge).
+Catálogo PR F-xx: [PR-RULES-CATALOG.md](./pr-rules-catalog.md).
 
 ---
 
@@ -70,6 +74,63 @@ AppLayout
 - **`ZHAppTenantHeader`** (`components/zh/ZHAppTenantHeader.tsx`): cabecera fija, orquesta los subcomponentes de `components/zh/header/`: identidad de empresa, App Launcher, selector de idioma (`LanguageSwitcher`), selector condicional de empresa y menú de usuario.
 - **`ZHAppLauncher`** (`components/zh/header/ZHAppLauncher.tsx`): reemplaza la barra horizontal de módulos; botón "apps" que abre un panel con tabs **Módulos** (todos los grupos de `useAppLayoutNavigation` + `nav/navConfig.ts`) y **Favoritos** (`localStorage` `zh-favorites`), reutilizando `MainMenuList`/`navSubtreeMatchesPath`/`NavIcon` de `components/AppLayoutMainMenu.tsx`.
 - **Páginas de módulo** (`modules/{dominio}/pages/**`): **no** montan `LayoutFrame` ni navegación; solo renderizan contenido dentro del `<Outlet />`.
+
+---
+
+## Layout, plantillas y composición
+
+La composición de producto es `AppLayout → LayoutFrame → Plantilla → Contenido`.
+Las páginas no importan `LayoutFrame`, no duplican cabecera o navegación y no añaden un
+segundo H1 con el mismo título. La cabecera y la navegación se rigen por
+[Application Shell](#application-shell-obligatorio), con `ZHAppTenantHeader` y `ZHAppLauncher`.
+Auth/onboarding usa layouts `zh-auth-*` sin shell; los reportes viven dentro de `AppLayout`.
+
+### LayoutFrame
+
+El frame centraliza `--shell-content-padding`, `--shell-content-padding-compact` (hasta 980 px),
+`--shell-content-max-width` (1440 px) y `--shell-content-gap`. Los slots `banner` y
+`topUtilities` se componen únicamente desde `AppLayout`; el scroll sigue el contrato del shell.
+
+### Plantillas de página
+
+- `ErpPageTemplate` es la opción predeterminada para pantallas nuevas de producto, CRUD,
+  documentos y listados con acciones: compone `PageShell`, título/acción y `.pg-page` opcional.
+- `PageShell` directo sigue siendo válido para catálogos jerárquicos y fichas con pestañas
+  estabilizadas (`CompaniesPage`, estructura, company-management, security y access), o cuando
+  se replica ese patrón de referencia. Las pestañas siguen el contrato actual de `ZHTabBar`.
+- `ReportPageTemplate` compone KPIs, filtros y gráfico en reportes, incluida `SalesReportPage`;
+  conserva su excepción de dominio.
+- No duplicar el título mediante `pg-header-row` cuando `PageShell` ya lo provee.
+
+```tsx
+<ErpPageTemplate title="…" action={…}>
+  {/* secciones, TableCard y pestañas oficiales */}
+</ErpPageTemplate>
+```
+
+### Responsive y contenedores
+
+| Breakpoint | Uso | Excepción existente |
+|---|---|---|
+| 980 px | Recomendado para grids de varias columnas a una y padding compacto del shell | — |
+| 1024 px | KPIs de Dashboard y soporte de facturas de venta | Uso previo |
+| 760 px | Formulario de Proveedores | Caso estrecho |
+| 640 / 480 px | Auth y filtros de reportes | Utilidades puntuales |
+
+Estos usos no sustituyen los contratos específicos actuales de componentes y listados,
+como las pestañas responsive de `ZHTabBar`. Para tablas anchas se conserva `pg-overflow-x`
+como utilidad de contenedor, sin sustituir `ZHDataTable` ni su `.table-scroll`.
+Los tamaños de modal existentes son `pg-modal--sm|md|lg|440|480`, bajo el
+[contrato de modales](./modal-standard.md). Los estados vacío/carga disponen de `pg-pad-40`.
+
+### Alcance de inline styles
+
+La regla estructural se aplica en `src/modules/**/pages/**`, `src/templates/**` y
+`components/layout/**`; Auth (`src/modules/auth/pages/**`) conserva su excepción.
+Se preservan las props `style` permitidas en `Modal` / `ZHConfirmModal` y la indentación dinámica
+de `AccountTreeSelect`. Los valores dinámicos siguen la
+[regla general vigente](#uso-y-mantenimiento-de-los-estándares-existentes).
+Los controles y sus gates se consultan en [enforcement.md](./enforcement.md#tests-pre-merge).
 
 ---
 
@@ -571,6 +632,22 @@ page-template.css    → layout (.pg-page, .pg-kpi…)
 ```
 
 Antes de CSS local: verificar si existe en `zh-ui.css` o `page-template.css`.
+Las utilidades transversales vigentes `pg-*` de `legacy-pages.css` se cargan globalmente,
+sin import por página. Su reutilización dentro de los contratos actuales no autoriza introducir
+patrones legacy. Un patrón repetido en tres o más pantallas se comparte como utilidad `pg-*`,
+respetando los componentes y contratos vigentes.
+
+Los archivos CSS de compatibilidad `frontend/src/styles/shared/legacy-pages.css`,
+`frontend/src/styles/shared/erp-form-core.css` y `frontend/src/styles/shared/items-catalog.css`
+conservan su restricción: no usarlos en pantallas nuevas salvo autorización técnica explícita.
+La reutilización de utilidades globales vigentes y las excepciones aprobadas se mantienen en su
+alcance; no equivalen a adoptar nuevos patrones de esos archivos. `page-template.css` conserva
+su uso de layout expresamente previsto en la jerarquía anterior y en las plantillas oficiales.
+
+El único punto de entrada global es `frontend/src/index.css`.
+
+Las migraciones exclusivamente visuales se limitan a CSS/clases, sin cambiar handlers, APIs
+ni hooks de negocio. No proponer shells, routers ni stores nuevos sin petición explícita.
 
 Prefijos por página: ver [NAMING.md](./naming.md#prefijos-css-por-página).
 
