@@ -25,50 +25,29 @@ actual ni una nueva ejecución. Estado actual: [STATUS](STATUS.md); capacidades:
 
 ---
 
-## Módulos incluidos al momento del freeze
+## Alcance congelado vigente
 
-| Dominio | Carpeta / namespace | Scope |
-|---------|---------------------|-------|
-| Identity / Access / Security / Auth | `Modules/Auth`, `Modules/Access`, `Modules/Security` | `tenant_id` / `(company_id, identity_user_id)` |
-| Tenants | `Modules/Tenants` | `tenant_id` |
-| Companies / Company (Branches, Establishments, Emission Points) | `Modules/Companies`, `Modules/Company` | `company_id` |
-| Master Data (Business Partners) | `MasterData` | `company_id` |
-| Products / Items / Inventory / Purchases | `Modules/Products`, `Modules/Items`, `Modules/Inventory`, `Modules/Purchases` | `company_id` |
-| Configuration / SRI / Fiscal | `Modules/Configuration`, `Modules/SriCatalogs`, `Modules/Fiscal` | `company_id` |
-| Menu / Navigation | `Modules/Menu`, `Modules/Navigation` | `tenant_id` / `company_id` |
-| Audit / Auxiliary | `Modules/Audit`, `Modules/Auxiliary` | `company_id` |
-| SharedKernel / Common | `Modules/SharedKernel`, `Modules/Common` | base entities, contratos compartidos |
-| Integration | `Modules/Integration` | frontera `tenant_id`/`company_id` hacia actores externos |
-
----
-
-## Módulos no implementados al momento del freeze
-
-`Sales`, `Accounting`, `HR`, `CRM`, `Production`, `Reporting` — no tienen implementación en este freeze. Se incorporarán como nuevos módulos `company_id`-scoped siguiendo el patrón CQRS existente, sin reintroducir conceptos SaaS.
-
-Excluidos permanentemente del ERP Core (viven en Platform, repositorio futuro separado): `Billing`, `Subscription`, `Marketplace`, `PlatformOperator`, `CommercialPlan`, `Entitlements`, `SaaS Panel`.
-
----
+ERP FIRST: ERP ZH V1 opera de forma independiente en modalidad Standalone. Su desarrollo funcional
+está terminado y congelado; la preparación de producción permanece separada de la aceptación funcional.
+Capacidades implementadas en [FEATURES](FEATURES.md); estado y aceptaciones en [STATUS](STATUS.md).
+Los módulos comerciales de Platform no pertenecen al ERP Core.
 
 ## Frontera de integración
 
-**Única frontera permitida: `/api/integration/v1/*`**
-
-- Controller: `ERP.API/Controllers/Integration/IntegrationController.cs`, policy `IntegrationApi`.
-- Recursos: `tenants` (crear, status, activate, suspend), `companies` (crear, status, activate, suspend).
-- Contratos/casos de uso: `ERP.Application/Modules/Integration/` — solo DTOs, comandos/queries MediatR, autorización y versionado. Sin lógica de negocio de Platform.
-- Verificado: ningún otro controller expone rutas `/api/platform/*`, `/api/saas/*` ni `/api/subscribers/*`.
-- Decisión formalizada en [ADR-ERP-002](docs/decisions/ADR-ERP-002-platform-separation.md) (**Status: Accepted**), alineada con Clean Architecture (capas y `Dependency Rule` de [ADR-ERP-001](docs/decisions/ADR-ERP-001-core-independence.md)), CQRS (contratos vía comandos/queries MediatR), y Multi-Tenant (`tenant_id`/`company_id` como claves de los recursos de integración).
-
----
+La única frontera ERP ↔ Platform es `/api/integration/v1/*`, definida en
+[Arquitectura](docs/architecture/architecture.md#reglas-de-arquitectura-que-no-se-rompen) y
+[Contratos](docs/architecture/contracts.md#integration-api--apiintegrationv1).
+Clean Architecture, CQRS, aislamiento tenant/company, persistencia independiente y separación de
+repositorios se mantienen conforme a [ADR-ERP-001](docs/decisions/ADR-ERP-001-core-independence.md)
+y [ADR-ERP-002](docs/decisions/ADR-ERP-002-platform-separation.md).
 
 ## Reglas de evolución futura
 
-1. Nuevos módulos ERP operativos (`Sales`, `Accounting`, `HR`, `CRM`, `Production`, `Reporting`, …) se agregan `company_id`-scoped, siguiendo Clean Architecture + CQRS + `CompanyScopeBehavior`.
-2. Capacidades comerciales (planes, límites, billing) se implementan exclusivamente en una futura Platform externa, vía `ITenantCapabilities` (punto de extensión definido en ADR-ERP-001) y/o nuevas rutas de integración.
-3. Toda nueva necesidad de Platform sobre el ERP se resuelve **extendiendo `/api/integration/v{n}/*`** — nunca abriendo acceso directo a internals.
-
----
+Las ampliaciones requieren alcance y autorización propios; no reabren componentes CLOSED/FROZEN.
+El modelo de proyección local y la independencia de Standalone están definidos en los addenda F0
+de ADR-ERP-001/002 y las decisiones aprobadas F0; no existe `ITenantCapabilities` en el código.
+Platform no registra código mediante DI dentro del ERP. Sus contratos no comparten DbContexts,
+tablas, repositorios ni entidades de dominio.
 
 ## Cambios prohibidos (BLOQUEANTES)
 
@@ -81,10 +60,9 @@ Excluidos permanentemente del ERP Core (viven en Platform, repositorio futuro se
 ## Cambios permitidos
 
 - Nuevos módulos ERP operativos `company_id`-scoped (ver "Reglas de evolución futura").
-- Extensión de `ITenantCapabilities` por una futura Platform vía override de DI.
+- Consumo de la frontera de integración y de la proyección técnica local según las decisiones F0 aprobadas, sin dependencia runtime de Platform en Standalone.
 - Nuevas versiones/rutas de `/api/integration/v{n}/*`.
 - Housekeeping documental (p. ej. reubicación de docs SaaS-futuras hacia `docs/future-platform/`).
-- Eliminación de residuos vacíos (`Modules/Subscribers/*`) sin impacto funcional.
 
 ---
 
@@ -107,8 +85,8 @@ No existen hallazgos críticos que impidan el freeze. El repositorio queda ofici
 Sin reabrir el freeze, se registran dos evoluciones consistentes con
 ADR-ERP-002 y este acta:
 
-- **API versionada**: todas las rutas de `ERP.API.Controllers` (excepto
-  `api/integration/v1/*` y `api/dev/*`, sin cambios) pasan a `api/v1/...`.
+- **API versionada**: las rutas de `ERP.API.Controllers` usan `api/v1/...`, con las
+  excepciones `api/integration/v1/*` y `api/dev/*`.
   Detalle: [docs/architecture/architecture.md § API versionada](docs/architecture/architecture.md#api-versionada-apiv1).
 - **`Platform.Contracts`** (`backend/src/Platform.Contracts/`): nuevo
   proyecto solo-contratos (interfaces, DTOs, marcador `IIntegrationEvent`,

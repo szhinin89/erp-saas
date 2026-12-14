@@ -54,17 +54,17 @@ Gates/cierres: [STATUS](../../STATUS.md). Futuro: [ROADMAP](../ROADMAP.md).
 | [ADR-049](ADR-049-sales-order-v1-architecture.md) | ADR-049 — Orden de Pedido de Venta V1 (Gestión de Ventas): diseño aprobado; versión actual (F1 + F1-B) CLOSED con CI #1257 y #1259 SUCCESS, SSOT [sales-orders.md](../architecture/sales-orders.md); F2–F8 en la siguiente versión (ver [STATUS](../../STATUS.md)) |
 | [ADR-050](ADR-050-employees-v1-architecture.md) | ADR-050 — Empleados V1 (módulo técnico independiente): arquitectura aprobada; implementada (Empleados V1 CLOSED, ver [STATUS](../../STATUS.md)) |
 | [ADR-051](ADR-051-spa-v1.1-architecture.md) | ADR-051 — SPA V1.1: ACCEPTED / APROBADO; Spa planificado, no implementado, sin fases autorizadas |
-| [ADR-052](ADR-052-customer-advances-v1-architecture.md) | ADR-052 — Anticipos de Clientes V1: ACCEPTED / APROBADO (2026-11-26); implementación por fases, estado en [STATUS](../../STATUS.md) |
-| [ADR-053](ADR-053-sales-fiscal-calculation-engine.md) | ADR-053 — Cálculo fiscal de documentos de venta (criterio Eh, motor único `SriTaxCalculator`): arquitectura ACCEPTED / APROBADO (2026-11-29); validación fiscal pendiente; etapa 1 CLOSED; etapas 2 (Facturación + Pedidos), 4 (Devoluciones), 5 (XML), 6 (RIDE + Contabilidad) y 7 (Productos, Pricing, buscador y frontend) implementadas sin publicar, estado en [STATUS](../../STATUS.md) |
-| [ADR-054](ADR-054-purchase-non-recoverable-taxes-inventory-cost.md) | ADR-054 — Impuestos no recuperables de compra (ICE/IRBPNR) en el costo inventariable y base imponible fiscal del IVA: ACCEPTED / APROBADO (2026-12-06); implementado sin commit, estado en [STATUS](../../STATUS.md) |
+| [ADR-052](ADR-052-customer-advances-v1-architecture.md) | ADR-052 — Anticipos de Clientes V1: ACCEPTED / APROBADO (2026-11-26); implementado y CLOSED (CA-F1–CA-F6, 2026-11-27); comportamiento en [Anticipos](../architecture/customer-advances.md), estado en [STATUS](../../STATUS.md) |
+| [ADR-053](ADR-053-sales-fiscal-calculation-engine.md) | ADR-053 — Cálculo fiscal de documentos de venta (criterio Eh, motor único `SriTaxCalculator`): ACCEPTED — CIERRE TÉCNICO CONDICIONADO (2026-12-07; arquitectura aprobada el 2026-11-29); etapas 1–9 aprobadas técnicamente y publicadas (`f18069277`, `892da328d`); confirmación tributaria de D3 y supuestos de ADR-054 §3 obligatorios antes de producción, estado en [STATUS](../../STATUS.md) |
+| [ADR-054](ADR-054-purchase-non-recoverable-taxes-inventory-cost.md) | ADR-054 — Impuestos no recuperables de compra (ICE/IRBPNR) en el costo inventariable y base imponible fiscal del IVA: ACCEPTED / APROBADO (2026-12-06); implementado; estado de publicación, aceptación y CI en [STATUS](../../STATUS.md) |
 | [ADR-055](ADR-055-commercial-entitlements-local-enforcement.md) | ADR-055 — Cumplimiento comercial local de derechos publicados por ZH Platform (ZH-PLATFORM-F3, decisiones A–E): ACEPTADO (2026-12-12); publicado en `main` (`b80963745`, `37aabf580`, `6d097f57b`), CI #1311 SUCCESS; estado en [STATUS](../../STATUS.md) |
-| [ADR-056](ADR-056-commercial-quantitative-limits.md) | ADR-056 — Límites comerciales cuantitativos por tenant (ZH-PLATFORM-F4-A): ACEPTADO (2026-12-12); implementado sin commit, estado en [STATUS](../../STATUS.md) |
-| [ADR-057](ADR-057-automated-tenant-provisioning.md) | ADR-057 — Aprovisionamiento automatizado de clientes ManagedSaaS (ZH-PLATFORM-F4-B): ACEPTADO (2026-12-12); implementado sin commit, estado en [STATUS](../../STATUS.md) |
-| [ADR-058](ADR-058-financial-integration-security-boundary.md) | ADR-058 — Frontera de seguridad financiera de la integración (ZH-PLATFORM-F5-A), identidad operativa de servicio (F5-B1), facturación integrada (F5-B2) y cobros integrados (F5-C): ACEPTADO (2026-12-13); implementado sin commit, pendiente de auditoría; F5 no completada, estado en [STATUS](../../STATUS.md) |
+| [ADR-056](ADR-056-commercial-quantitative-limits.md) | ADR-056 — Límites comerciales cuantitativos por tenant (ZH-PLATFORM-F4-A): ACEPTADO (2026-12-12); implementado; estado de publicación, aceptación y CI en [STATUS](../../STATUS.md) |
+| [ADR-057](ADR-057-automated-tenant-provisioning.md) | ADR-057 — Aprovisionamiento automatizado de clientes ManagedSaaS (ZH-PLATFORM-F4-B): ACEPTADO (2026-12-12); implementado; estado de publicación, aceptación y CI en [STATUS](../../STATUS.md) |
+| [ADR-058](ADR-058-financial-integration-security-boundary.md) | ADR-058 — Frontera de seguridad financiera de la integración (ZH-PLATFORM-F5-A), identidad operativa de servicio (F5-B1), facturación integrada (F5-B2) y cobros integrados (F5-C): ACEPTADO (2026-12-13); implementado y versionado en `18383da5e`; verificaciones, auditoría y CI pendientes; F5 no completada y F6 pendiente, estado en [STATUS](../../STATUS.md) |
 | [ADR-ERP](ADR-ERP-001-core-independence.md) | ADR-ERP-001 — ERP Core Independence; addendum F0 (2026-12-11) |
 | [ADR-ERP](ADR-ERP-002-platform-separation.md) | ADR-ERP-002 — Platform Separation (frontera de integración); addendum F0 (2026-12-11) |
 
-ZH Platform V1: decisiones aprobadas por el propietario, no implementadas ni autorizadas —
+ZH Platform V1: decisiones aprobadas por el propietario; estado de implementación y autorizaciones por alcance en [STATUS](../../STATUS.md) —
 [D01–D20](../future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md) y
 [F0-D01–F0-D09 + ERP FIRST](../future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md).
 
@@ -74,11 +74,11 @@ Los siguientes conservan decisiones referenciadas y no sustituyen las SSOT:
 
 - [DOCUMENT-SEQUENCES-DESIGN-02.md](DOCUMENT-SEQUENCES-DESIGN-02.md).
 - [RETENTIONS-MODULE-DESIGN-01.md](RETENTIONS-MODULE-DESIGN-01.md).
-- [EXPENSE-SUPPLIER-SUBCATEGORIES-DESIGN-01.md](EXPENSE-SUPPLIER-SUBCATEGORIES-DESIGN-01.md) (diseño, sin implementar).
+- [EXPENSE-SUPPLIER-SUBCATEGORIES-DESIGN-01.md](EXPENSE-SUPPLIER-SUBCATEGORIES-DESIGN-01.md) (decisiones aplicables; comportamiento implementado en [Gastos](../architecture/expenses.md)).
 - [PEDIDOS-VENTA-V1-FUNCTIONAL-SPEC-01.md](PEDIDOS-VENTA-V1-FUNCTIONAL-SPEC-01.md) (diseño funcional de ADR-049, implementado solo en F1 y F1-B; no es SSOT: ver [sales-orders.md](../architecture/sales-orders.md)).
 - [EMPLOYEES-V1-CONTRACT-SPEC-01.md](EMPLOYEES-V1-CONTRACT-SPEC-01.md) (especificación contractual de ADR-050, implementada; no es SSOT: ver [employees.md](../architecture/employees.md)).
 - [RETENTIONS-SRI-AUTHORIZATION-WIRING-DESIGN-04B.md](RETENTIONS-SRI-AUTHORIZATION-WIRING-DESIGN-04B.md).
-- [CUSTOMER-ADVANCES-V1-DESIGN-01.md](CUSTOMER-ADVANCES-V1-DESIGN-01.md) (diseño de ADR-052, con decisiones funcionales aprobadas; sin funcionalidad operativa; no es SSOT; [plan](../agent/CUSTOMER-ADVANCES-V1-IMPLEMENTATION-PLAN-01.md)).
+- [CUSTOMER-ADVANCES-V1-DESIGN-01.md](CUSTOMER-ADVANCES-V1-DESIGN-01.md) (diseño de ADR-052, con decisiones funcionales aprobadas; capacidad CLOSED; no es SSOT: [Anticipos](../architecture/customer-advances.md); [referencias de aceptación](../agent/CUSTOMER-ADVANCES-V1-IMPLEMENTATION-PLAN-01.md)).
 
 ## SPA V1.1 — Módulo de Gestión de Spa y Tratamientos Estéticos: planificado, no implementado
 

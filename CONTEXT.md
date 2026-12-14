@@ -1,5 +1,14 @@
 # CONTEXT.md — ZH Technologies ERP
 
+## Producto vigente
+
+ERP FIRST: ERP ZH V1 independiente en Standalone; integración opcional con Platform.
+Estado y aceptaciones: [STATUS](STATUS.md). Capacidades: [FEATURES](FEATURES.md).
+Alcance congelado: [ERP_CORE_FREEZE](ERP_CORE_FREEZE.md). Reglas por dominio:
+[índice canónico](docs/architecture/README.md). Cumplimiento y pendientes fiscales:
+[SRI 2.34](docs/sri/SRI-2.34-COMPLIANCE-CLOSURE.md).
+
+
 Índice maestro de navegación. La jerarquía y las lecturas obligatorias están en
 [`CLAUDE.md`](CLAUDE.md#jerarquía-documental) y [`AGENTS.md`](AGENTS.md); este índice no las sustituye.
 

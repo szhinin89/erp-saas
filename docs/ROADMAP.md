@@ -8,6 +8,8 @@ Platform/Billing/Subscription/Marketplace/Entitlements quedan fuera del ERP Core
 
 ## Etapa 1 — Completar ERP Core
 
+Ampliaciones posteriores al alcance V1 congelado; no son funcionalidades faltantes del producto aprobado.
+
 - Órdenes de compra, recepción física sin factura y liquidación de compra SRI 03:
   pendientes dentro de los límites de [Compras](architecture/purchases.md#8-pendiente-no-operativo).
 - Aprobación de Compras: intención futura de modos Direct/Approval/MultiApproval,
@@ -30,12 +32,10 @@ Platform/Billing/Subscription/Marketplace/Entitlements quedan fuera del ERP Core
 
 ### Configuración jerárquica
 
-Implementado (no planificar de nuevo): catálogo de definiciones, guardrail de escritura,
-resolvers tipados, principal/default únicos, concurrencia, historial y branding de Company en
-[Backend § Configuración organizacional](architecture/backend.md#configuración-organizacional);
-defaults de factura en [Valores por Defecto de Facturación](architecture/frozen-infrastructure.md#valores-por-defecto-de-facturación).
+Punto de partida: [Configuración organizacional](architecture/backend.md#configuración-organizacional) y
+[defaults de facturación](architecture/frozen-infrastructure.md#valores-por-defecto-de-facturación).
 
-Pendiente, sin autorización de implementación:
+Ampliaciones futuras, sin autorización de implementación:
 
 - Contextos de consumo de Purchases, Inventory, Cash y Settings (solo existe el de Sales).
 - Snapshots interpretativos de bodega, punto de emisión, método de pago, lista de precios,
@@ -57,11 +57,11 @@ Intenciones todavía no autorizadas para implementar, procedentes de la auditor�
 convergencia de tabs/notices/confirmaciones, inputs DS, acciones y paginación; metadatos
 de menú e i18n; ayuda contextual fiscal; consumidores de pickers; accesibilidad y plantillas
 de página. Antes de cada fase comprobar vigencia del hallazgo y autorización sobre CLOSED.
-Las cifras y ubicaciones del HEAD de septiembre no describen el árbol actual.
+Cada intención requiere comprobar su aplicabilidad al alcance solicitado.
 Idempotencia financiera, identidad de empresa, clientes HTTP y emisión de retenciones
 ya tienen reglas vigentes en [Backend](architecture/backend.md) y [Frontend](architecture/frontend.md);
 no se vuelven a abrir como defectos por aparecer en la auditoría anterior.
-GOV-002 mantiene su seguimiento únicamente en [WORK_QUEUE](agent/WORK_QUEUE.md).
+GOV-002 está CLOSED; su aceptación permanece en [STATUS](../STATUS.md).
 
 Otras intenciones: evolución RLS solo tras alcance aprobado, optimizaciones de permisos,
 retención de Outbox y particionado por evidencia de carga; ninguna modifica el aislamiento
@@ -138,8 +138,6 @@ IDs conservados de la auditoría previa; sin afirmar vigencia ni autorizar reape
 
 | ID | Intención a evaluar |
 |---|---|
-| P1-01 | Comandos de **creación** de dinero sin idempotencia de servidor: pago a proveedor (`POST /supplier-payments`), cobro CxC (`POST payments/collections`), movimiento de caja (`POST cash-sessions/{id}/movements`). Defensa solo de UI (`saving` de React; en caja el `setSaving(true)` ocurre después del `await message.confirm`) |
-| P2-01 | Vínculo NC↔devolución de compra con dos endpoints/representaciones |
 | P2-07 | Dos pipelines de RIDE (`/ride` con caché vs `/retentions/{id}/ride/pdf` on-demand) |
 | P3-01 | Tabs `.prd-tab-btn` a mano (13 archivos) + `md-detail-tab` |
 | P3-02 | `.prd-error-banner` como segundo diseño de error |

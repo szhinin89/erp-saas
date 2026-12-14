@@ -178,7 +178,7 @@ Registro: [`ERP.Application/DependencyInjection.cs`](../backend/src/ERP.Applicat
 
 No existen rutas `/api/platform/*`, `/api/saas/*` ni `/api/superadmin/*` — fueron eliminadas en FASE 1. Lista completa: [`ERP.API/Controllers/`](../backend/src/ERP.API/Controllers/).
 
-> **Frontera ERP ↔ Platform:** `/api/integration/v1/*` es la **única** vía de integración permitida para una futura Platform externa — ver [ADR-ERP-002](adr/ADR-ERP-002-platform-separation.md) y [`ERP_CORE_FREEZE.md`](../ERP_CORE_FREEZE.md). Reglas obligatorias: *ERP never depends on Platform* / *Platform may consume ERP APIs only*.
+> **Frontera ERP ↔ Platform:** `/api/integration/v1/*` es la **única** vía de integración permitida para una futura Platform externa — ver [ADR-ERP-002](decisions/ADR-ERP-002-platform-separation.md) y [`ERP_CORE_FREEZE.md`](../ERP_CORE_FREEZE.md). Reglas obligatorias: *ERP never depends on Platform* / *Platform may consume ERP APIs only*.
 
 ---
 

@@ -2,7 +2,7 @@
 
 **Status:** Accepted · **Fecha:** 2026-10-02 · **Ticket:** ZH-SRI-ARCHITECTURE-DESIGN-01
 **Evidencia y diseño detallado:** [`docs/sri/SRI-ELECTRONIC-COMPLIANCE-ARCHITECTURE.md`](../sri/SRI-ELECTRONIC-COMPLIANCE-ARCHITECTURE.md)
-**Base:** [`docs/sri/SRI-2.34-CURRENT-COMPLIANCE-AUDIT.md`](../sri/SRI-2.34-CURRENT-COMPLIANCE-AUDIT.md)
+**Base:** [`docs/sri/SRI-2.34-COMPLIANCE-CLOSURE.md`](../sri/SRI-2.34-COMPLIANCE-CLOSURE.md)
 **Relacionado:** ADR-023 (ElectronicDocuments v1.0 CLOSED — este ADR **no** la reemplaza: fija cómo evoluciona),
 ADR-024, ADR-025 (RIDE), ADR-031 (NC), ADR-034 (fecha de negocio), ADR-036 (retenciones), ADR-037 (catálogos).
 

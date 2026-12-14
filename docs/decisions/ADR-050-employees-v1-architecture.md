@@ -8,17 +8,16 @@ cumplidas las verificaciones técnicas pendientes.
 de datos ni cambios en módulos FROZEN/CLOSED.** Cada fase requirió después autorización expresa del propietario.
 **Estado vigente (2026-11-26): Empleados V1 implementado y CLOSED** (EMP-E1 a EMP-E7).
 
-El comportamiento exacto está en la [especificación contractual](EMPLOYEES-V1-CONTRACT-SPEC-01.md) (diseño, no SSOT) y el
-orden de trabajo en el [plan de implementación](../agent/EMPLOYEES-V1-IMPLEMENTATION-PLAN-01.md). El comportamiento
-implementado se define en la SSOT [employees.md](../architecture/employees.md)
-([enforcement](../architecture/enforcement.md#ssot-por-módulo)). Estado de entrega: [STATUS](../../STATUS.md).
+El comportamiento implementado se define en la SSOT [employees.md](../architecture/employees.md), que prevalece. El diseño
+contractual está en la [especificación](EMPLOYEES-V1-CONTRACT-SPEC-01.md) (no SSOT) y las evidencias de aceptación, en las
+[referencias de aceptación](../agent/EMPLOYEES-V1-IMPLEMENTATION-PLAN-01.md). Estado de entrega: [STATUS](../../STATUS.md).
 
-**Convención de etiquetas** (la aprobación de la documentación no convierte las propuestas técnicas en decisiones):
+**Convención de etiquetas** (estado de cada mecanismo al aceptarse este ADR, 2026-11-24):
 
 - **APROBADO:** decisión funcional o arquitectónica del propietario.
 - **EXISTENTE:** comprobado en el código del repositorio.
-- **PROPUESTO:** mecanismo técnico no implementado, pendiente de validación.
-- **NO VERIFICADO:** comprobación asignada a una fase posterior (EMP-E1 salvo indicación).
+- **PROPUESTO:** mecanismo técnico propuesto por este ADR; lo implementado en EMP-E1 a EMP-E7 está en la SSOT.
+- **NO VERIFICADO:** comprobación asignada a una fase de EMP-E1 a EMP-E7 (EMP-E1 salvo indicación).
 
 ## 1. Contexto
 
@@ -85,8 +84,8 @@ Precisiones de planificación documentadas por el propietario en la ejecución d
 
 - **Reincorporación (consecuencia del modelo temporal):** con períodos de fechas inclusivas, V1 no permite reincorporar el
   mismo día de la baja (ver §7).
-- **Baja con asignaciones futuras:** se documenta un bloqueo preventivo como PROPUESTO; el procedimiento de regularización o
-  cancelación de esas asignaciones queda **pendiente de definición** antes de implementar la baja (ver §8 y §17).
+- **Baja con asignaciones futuras:** la baja aplica un bloqueo preventivo; el procedimiento de regularización o cancelación
+  de esas asignaciones sigue **pendiente de definición** por el propietario (ver §8 y §17).
 
 ## 4. Arquitectura
 
@@ -143,9 +142,10 @@ La sucursal pertenece a la misma empresa y la asignación es compatible con un p
 quedar sin sucursal; mientras tanto el empleado no es elegible para operaciones que exijan sucursal (E-D4). No duplica
 `CompanyUserBranch`.
 
-**Baja con asignaciones posteriores a su fecha:** PROPUESTO: la baja se bloquea de forma preventiva y no elimina ni modifica
+**Baja con asignaciones posteriores a su fecha:** la baja se bloquea de forma preventiva y no elimina ni modifica
 silenciosamente esas asignaciones. El procedimiento de regularización o cancelación de asignaciones futuras **permanece
-pendiente de definición por el propietario** antes de implementar la baja; este ADR no inventa un flujo adicional.
+pendiente de definición por el propietario** (limitación vigente en la [SSOT](../architecture/employees.md)); este ADR no
+inventa un flujo adicional.
 
 ## 9. Catálogos
 
@@ -267,5 +267,5 @@ verificar el contrato.
 
 [ADR-017](ADR-017-business-partner-scope.md) · [ADR-034](ADR-034-temporal-contract-single-source.md) ·
 [ADR-049](ADR-049-sales-order-v1-architecture.md) · [Especificación](EMPLOYEES-V1-CONTRACT-SPEC-01.md) ·
-[Plan](../agent/EMPLOYEES-V1-IMPLEMENTATION-PLAN-01.md) · [Auditoría](../architecture/audit-infrastructure.md) ·
+[Aceptación](../agent/EMPLOYEES-V1-IMPLEMENTATION-PLAN-01.md) · [Auditoría](../architecture/audit-infrastructure.md) ·
 [Seguridad](../architecture/security.md) · [Enforcement](../architecture/enforcement.md)

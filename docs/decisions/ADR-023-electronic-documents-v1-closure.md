@@ -192,7 +192,7 @@ Contrato: [Backend § Límites y finalización](../architecture/backend.md#lími
 
 ## Addendum (2026-10-31): cierre de conformidad SRI 2.34 — cambios focales (causas 1 y 2)
 
-Hallazgos vigentes de la [auditoría 2.34](../sri/SRI-2.34-CURRENT-COMPLIANCE-AUDIT.md), con fuente en la
+Requisitos y evidencias de [cumplimiento 2.34](../sri/SRI-2.34-COMPLIANCE-CLOSURE.md), con fuente en la
 Ficha Técnica Offline (tabla de errores y notas 1–2, §7.5, Anexos 1 y 3). Informe:
 [SRI-2.34-COMPLIANCE-CLOSURE](../sri/SRI-2.34-COMPLIANCE-CLOSURE.md).
 

@@ -1,11 +1,10 @@
 # ERP Backend Contract Registry
 
-> ⚠️ **Vigencia sin verificar (Bloque 16B, 2026-08-07).** Este archivo se autodeclaraba "Authoritative — generated from controller scan" pero (1) no tiene fecha/timestamp de generación, (2) no existe ningún script en `tools/`/`scripts/` que lo regenere automáticamente, y (3) su "Ghost Endpoint Inventory" lista como no-implementados varios módulos que `STATUS.md`/`FEATURES.md` documentan hoy como **FROZEN/CLOSED** (Sales Invoice, Establecimientos, Puntos de emisión, Pricing Engine v2, etc.). **`STATUS.md` y `FEATURES.md` son la fuente de verdad vigente sobre qué endpoints/módulos existen — no este archivo.** Antes de usar este registro para decidir si un endpoint existe, verificar contra el código real (`backend/src/ERP.API/Controllers/`) o contra `STATUS.md`/`FEATURES.md`. Pendiente: regenerar este archivo desde un scan real de controllers, con fecha de generación, o formalizar su automatización.
-
-**Status:** Sin verificar — no autodeclarar "Authoritative" hasta regenerarse con fecha de generación explícita.
-**Rule (si se revalida):** El frontend no debería llamar a un endpoint no listado aquí. Ghost calls deben guardarse o eliminarse — pero verificar primero que la lista de "ghost endpoints" de abajo sigue vigente.
-
----
+Registro de contratos HTTP por dominio. Es un índice parcial, no un inventario de funcionalidades
+faltantes ni una lista de rutas permitidas para el frontend. Los controladores, sus contratos de
+Application y los esquemas OpenAPI efectivos definen las operaciones ejecutables.
+Capacidades: [FEATURES](../../FEATURES.md). Reglas: [índice canónico](README.md).
+Autenticación, permisos y aislamiento: [Seguridad](security.md).
 
 ## Base URL
 
@@ -108,8 +107,21 @@ Single centralized HTTP client: `frontend/src/modules/lib/api.ts`.
 | PATCH | `/api/v1/settings/branches/{id}/disable` | Bearer + `perm:settings.branches.delete` | — | — |
 | PATCH | `/api/v1/settings/branches/{id}/enable` | Bearer + `perm:settings.branches.update` | — | — |
 
-> ⚠️ Establishments (`/api/v1/settings/branches/{id}/establishments`) — **NOT implemented**.  
-> ⚠️ Emission points (`/api/v1/settings/establishments/{id}/emission-points`) — **NOT implemented**.
+### Establecimientos y puntos de emisión
+
+Contraste documental con `EstablishmentsController`, `EmissionPointsController`, sus DTOs y
+`SettingsPermissions` (2026-12-13):
+
+| Método | Ruta | Permiso | Resultado 200 |
+|---|---|---|---|
+| GET | `/api/v1/settings/establishments` | `settings.establishments.view` | `ApiResponse<IReadOnlyList<EstablishmentListItemDto>>` |
+| GET | `/api/v1/settings/establishments/lookups` | `settings.establishments.view` | `ApiResponse<IReadOnlyList<EstablishmentLookupDto>>` |
+| GET | `/api/v1/settings/emission-points` | `settings.emission-points.view` | `ApiResponse<IReadOnlyList<EmissionPointListItemDto>>` |
+
+Ambos controladores implementan también creación, actualización y activación/desactivación.
+Sus rutas son recursos propios, sin anidamiento bajo `branches/{id}` o `establishments/{id}`.
+Los comandos y respuestas de escritura se consultan en esos controladores; este índice no
+infiere contratos adicionales. Los puntos de emisión no crean ni modifican secuenciales al darse de alta.
 
 ---
 
@@ -503,47 +515,26 @@ HTTPS (ZH-PLATFORM-F2).
 
 ---
 
-## Ghost Endpoint Inventory (Frontend calls — Backend NOT implemented)
+## Contratos de módulos operativos
 
-The following frontend service files call endpoints that have no corresponding backend controller.
-They will return 404. Frontend pages that use them will show empty state or error.
-
-| Frontend Service | Ghost Endpoint(s) | Backend Module Needed |
+| Dominio | Controladores / fuente de contrato | Especificación vigente |
 |---|---|---|
-| `accountingService.ts` | `GET/POST /api/v1/finance/accounts`, `GET/POST /api/v1/finance/accounts/journal-entries`, etc. | Finance/Accounting |
-| `accountingConfigService.ts` | `GET/PUT /api/v1/finance/config`, `GET/POST/DELETE /api/v1/finance/config/gastos` | Finance config |
-| `salesInvoicesService.ts` | `GET/POST /api/v1/sales/invoices/*` | Sales module |
-| `salesOrderService.ts` | `GET/POST /api/v1/sales/orders/*` | Sales module |
-| `quoteService.ts` | `GET/POST /api/v1/sales/quotes/*` | Sales module |
-| `creditNotesService.ts` | `GET/POST /api/v1/sales/credit-notes/*` | Sales module |
-| `withholdingReceivedService.ts` | `GET/POST /api/v1/sales/withholding-received` | Sales module |
-| `purchaseInvoicesService.ts` | `GET/POST /api/v1/purchases/invoices/*` | Purchasing module |
-| `purchaseOrderService.ts` | `GET/POST /api/v1/purchases/orders/*` | Purchasing module |
-| `purchaseCreditNotesService.ts` | `GET/POST/PUT /api/v1/purchases/credit-notes/*` | Purchasing module |
-| `withholdingIssuedService.ts` | `GET/PUT /api/v1/purchases/withholding-issued/*` | Purchasing module |
-| `adjustmentService.ts` | `GET/POST /api/v1/inventory/adjustments/*` | Inventory module |
-| `kardexService.ts` | `GET /api/v1/inventory/kardex/*` | Inventory module |
-| `stockService.ts` | `GET /api/v1/inventory/stock/*` | Inventory module |
-| `transferService.ts` | `GET/POST /api/v1/inventory/transfers/*` | Inventory module |
-| `warehouseService.ts` | `GET/POST/PUT /api/v1/inventory/warehouses/*` | Inventory module |
-| `inventoryItemService.ts` | `GET/POST /api/v1/inventory/lots`, `GET/POST /api/v1/inventory/serials` | Inventory module |
-| `establishmentService.ts` | `GET/POST/PUT /api/v1/settings/branches/{id}/establishments/*` | Branches settings |
-| `emissionPointService.ts` | `GET/POST/PUT /api/v1/settings/establishments/{id}/emission-points/*` | Branches settings |
-| `billingSettingsService.ts` | `GET/PUT /api/v1/settings/ride` | SRI/Billing config |
-| `sriService.ts` | `GET/PUT /api/v1/settings/sri` | SRI config |
-| `carrierService.ts` | `GET/POST/PUT /api/v1/logistics/carriers/*` | Logistics module |
-| `cashBankService.ts` | `GET /api/v1/cash/bank/*` | Cash/Bank module |
-| `expensesService.ts` | `GET/POST /api/v1/expenses/*` | Expenses module |
-| `digitalItemService.ts` | `GET/POST /api/v1/digital-items/*` | Digital items |
-| `kitService.ts` | `GET/POST /api/v1/kits/*` | Kits |
-| `pricingService.ts` | `GET/POST /api/v1/pricing/*` | Pricing |
-| `supplierCatalogService.ts` | `GET/POST /api/v1/supplier-catalog/*` | Supplier catalog |
+| Ventas y devoluciones | `SalesController`, `SalesReturnController` | [Backend](backend.md) |
+| Pedidos de venta | `SalesOrdersController` | [Pedidos](sales-orders.md) |
+| Compras, recepción y NC de proveedor | Controladores de Purchases | [Compras](purchases.md) |
+| Inventario, stock, Kardex, ajustes, transferencias y bodegas | Controladores de Inventory | [Inventario](inventory.md) |
+| Contabilidad | `AccountingController` y controladores de Accounting | [Accounting](accounting.md) |
+| Cobros, pagos y anticipos | Controladores de Finance | [CxC](receivables.md), [Anticipos](customer-advances.md) |
+| Gastos | Controladores de Expenses | [Gastos](expenses.md) |
+| Pricing | `PricingController`, `ItemPricingController` | [Pricing congelado](frozen-infrastructure.md) |
+| SRI, XML y RIDE | Controladores de ElectronicDocuments, ElectronicInvoicing, Retentions y Ride | [Backend](backend.md), [arquitectura SRI](../sri/SRI-ELECTRONIC-COMPLIANCE-ARCHITECTURE.md) |
 
----
+La ausencia de una operación en las tablas parciales de este registro no implica un 404 ni
+un módulo pendiente. Los tipos futuros y ampliaciones se registran en [ROADMAP](../ROADMAP.md).
 
 ## Rules
 
-1. **No frontend code may call an endpoint not in this registry.**
-2. Endpoints marked ⚠️ are known gaps — use `apiContractValidator` to log warnings in dev.
-3. When a new backend controller is added, update this file in the same PR.
-4. Route format: `/api/v1/{bounded-context}/{resource}` (or `/api/integration/v1/*`, `/api/dev/*` for the documented exceptions) — no aliases, no duplicates.
+El formato de rutas, el envelope y los errores se definen en [Backend](backend.md),
+[Arquitectura](architecture.md#api-versionada-apiv1) y [Error handling](error-handling.md).
+Al modificar una entrada se contrasta con el controlador, comando/DTO, permisos y respuestas efectivos.
+No se habilitan aliases ni implementaciones por una omisión documental.

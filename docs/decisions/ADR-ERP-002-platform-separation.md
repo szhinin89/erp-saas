@@ -91,6 +91,6 @@ en F0: cada uno será una ruta o versión nueva con autorización expresa.
 ## Referencias
 
 - [ADR-ERP-001 — ERP Core Independence](./ADR-ERP-001-core-independence.md)
-- [IntegrationController](../../../backend/src/ERP.API/Controllers/Integration/IntegrationController.cs)
-- [Modules/Integration](../../../backend/src/ERP.Application/Modules/Integration/)
+- [IntegrationController](../../backend/src/ERP.API/Controllers/Integration/IntegrationController.cs)
+- [Modules/Integration](../../backend/src/ERP.Application/Modules/Integration/)
 - [STATUS.md](../../STATUS.md)

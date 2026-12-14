@@ -384,13 +384,13 @@
           "path": "FEATURES.md",
           "contains": "| Empresas |",
           "found": true,
-          "line": 70
+          "line": 73
         },
         {
           "path": "STATUS.md",
           "contains": "[V1-APPROVED:Companies-01]",
           "found": true,
-          "line": 6424
+          "line": 573
         }
       ]
     },
@@ -407,13 +407,13 @@
           "path": "FEATURES.md",
           "contains": "| Sucursales |",
           "found": true,
-          "line": 59
+          "line": 62
         },
         {
           "path": "FEATURES.md",
           "contains": "organizativas, no fiscales. FROZEN",
           "found": true,
-          "line": 59
+          "line": 62
         }
       ]
     },
@@ -430,13 +430,13 @@
           "path": "FEATURES.md",
           "contains": "| Establecimientos |",
           "found": true,
-          "line": 60
+          "line": 63
         },
         {
           "path": "FEATURES.md",
           "contains": "disable bloqueado si tiene PEs activos. FROZEN",
           "found": true,
-          "line": 60
+          "line": 63
         }
       ]
     },
@@ -453,13 +453,13 @@
           "path": "FEATURES.md",
           "contains": "| Puntos de emisión |",
           "found": true,
-          "line": 61
+          "line": 64
         },
         {
           "path": "FEATURES.md",
           "contains": "DocumentSequence automático. FROZEN",
           "found": true,
-          "line": 61
+          "line": 64
         }
       ]
     },
@@ -476,14 +476,14 @@
           "path": "FEATURES.md",
           "contains": "| Catálogo / Ítems |",
           "found": true,
-          "line": 45
+          "line": 48
         },
         {
           "path": "STATUS.md",
           "contains": "A1 Ítems | CLOSED",
           "section": "Cierres acreditados y límites",
           "found": true,
-          "line": 8224
+          "line": 440
         }
       ]
     },
@@ -500,13 +500,13 @@
           "path": "FEATURES.md",
           "contains": "variantes, empaques, códigos de proveedor. FROZEN",
           "found": true,
-          "line": 45
+          "line": 48
         },
         {
           "path": "FEATURES.md",
           "contains": "variantes, empaques, códigos de proveedor. FROZEN",
           "found": true,
-          "line": 45
+          "line": 48
         }
       ]
     },
@@ -523,13 +523,13 @@
           "path": "FEATURES.md",
           "contains": "variantes, empaques, códigos de proveedor. FROZEN",
           "found": true,
-          "line": 45
+          "line": 48
         },
         {
           "path": "FEATURES.md",
           "contains": "variantes, empaques, códigos de proveedor. FROZEN",
           "found": true,
-          "line": 45
+          "line": 48
         }
       ]
     },
@@ -546,13 +546,13 @@
           "path": "FEATURES.md",
           "contains": "| Motor de Pricing v2 |",
           "found": true,
-          "line": 46
+          "line": 49
         },
         {
           "path": "FEATURES.md",
           "contains": "CLOSED (ADR-021",
           "found": true,
-          "line": 46
+          "line": 49
         }
       ]
     },
@@ -569,13 +569,13 @@
           "path": "FEATURES.md",
           "contains": "| Master data",
           "found": true,
-          "line": 37
+          "line": 40
         },
         {
           "path": "FEATURES.md",
           "contains": "roles Customer/Supplier — FROZEN",
           "found": true,
-          "line": 37
+          "line": 40
         }
       ]
     },
@@ -592,13 +592,13 @@
           "path": "FEATURES.md",
           "contains": "| Ventas |",
           "found": true,
-          "line": 52
+          "line": 55
         },
         {
           "path": "FEATURES.md",
           "contains": "facturación electrónica. FROZEN",
           "found": true,
-          "line": 52
+          "line": 55
         }
       ]
     },
@@ -615,13 +615,13 @@
           "path": "FEATURES.md",
           "contains": "| Ventas |",
           "found": true,
-          "line": 52
+          "line": 55
         },
         {
           "path": "FEATURES.md",
           "contains": "facturación electrónica. FROZEN",
           "found": true,
-          "line": 52
+          "line": 55
         }
       ]
     },
@@ -638,13 +638,13 @@
           "path": "FEATURES.md",
           "contains": "| Devolución de Ventas",
           "found": true,
-          "line": 56
+          "line": 59
         },
         {
           "path": "FEATURES.md",
           "contains": "P0-01 — COMPLETED/CLOSED",
           "found": true,
-          "line": 56
+          "line": 59
         }
       ]
     },
@@ -662,14 +662,14 @@
           "contains": "6/6 PASS",
           "section": "R3 —",
           "found": true,
-          "line": 7721
+          "line": 476
         },
         {
           "path": "STATUS.md",
           "contains": "aprobado expresamente por el propietario",
           "section": "R3 —",
           "found": true,
-          "line": 7721
+          "line": 475
         }
       ]
     },
@@ -687,14 +687,14 @@
           "contains": "6/6 PASS",
           "section": "R3 —",
           "found": true,
-          "line": 7721
+          "line": 476
         },
         {
           "path": "STATUS.md",
           "contains": "aprobado expresamente por el propietario",
           "section": "R3 —",
           "found": true,
-          "line": 7721
+          "line": 475
         }
       ]
     },
@@ -712,14 +712,14 @@
           "contains": "6/6 PASS",
           "section": "R3 —",
           "found": true,
-          "line": 7721
+          "line": 476
         },
         {
           "path": "STATUS.md",
           "contains": "aprobado expresamente por el propietario",
           "section": "R3 —",
           "found": true,
-          "line": 7721
+          "line": 475
         }
       ]
     },
@@ -736,14 +736,14 @@
           "path": "FEATURES.md",
           "contains": "| Compras |",
           "found": true,
-          "line": 48
+          "line": 51
         },
         {
           "path": "STATUS.md",
           "contains": "Compras V1 aprobado y CLOSED",
           "section": "DOC-CLEANUP-COMPRAS-01",
           "found": true,
-          "line": 6774
+          "line": 542
         }
       ]
     },
@@ -760,14 +760,14 @@
           "path": "FEATURES.md",
           "contains": "| Compras |",
           "found": true,
-          "line": 48
+          "line": 51
         },
         {
           "path": "STATUS.md",
           "contains": "Compras V1 aprobado y CLOSED",
           "section": "DOC-CLEANUP-COMPRAS-01",
           "found": true,
-          "line": 6774
+          "line": 542
         }
       ]
     },
@@ -784,14 +784,14 @@
           "path": "FEATURES.md",
           "contains": "| Compras |",
           "found": true,
-          "line": 48
+          "line": 51
         },
         {
           "path": "STATUS.md",
           "contains": "Compras V1 aprobado y CLOSED",
           "section": "DOC-CLEANUP-COMPRAS-01",
           "found": true,
-          "line": 6774
+          "line": 542
         }
       ]
     },
@@ -808,14 +808,14 @@
           "path": "FEATURES.md",
           "contains": "| Compras |",
           "found": true,
-          "line": 48
+          "line": 51
         },
         {
           "path": "STATUS.md",
           "contains": "Compras V1 aprobado y CLOSED",
           "section": "DOC-CLEANUP-COMPRAS-01",
           "found": true,
-          "line": 6774
+          "line": 542
         }
       ]
     },
@@ -832,14 +832,14 @@
           "path": "FEATURES.md",
           "contains": "| Compras |",
           "found": true,
-          "line": 48
+          "line": 51
         },
         {
           "path": "STATUS.md",
           "contains": "Compras V1 aprobado y CLOSED",
           "section": "DOC-CLEANUP-COMPRAS-01",
           "found": true,
-          "line": 6774
+          "line": 542
         }
       ]
     },
@@ -856,14 +856,14 @@
           "path": "FEATURES.md",
           "contains": "| Inventario |",
           "found": true,
-          "line": 47
+          "line": 50
         },
         {
           "path": "STATUS.md",
           "contains": "B1/B2 Inventario | CLOSED",
           "section": "Cierres acreditados y límites",
           "found": true,
-          "line": 8226
+          "line": 442
         }
       ]
     },
@@ -881,14 +881,14 @@
           "contains": "aislamiento entre empresas PASS",
           "section": "R2 —",
           "found": true,
-          "line": 7747
+          "line": 469
         },
         {
           "path": "STATUS.md",
           "contains": "aprobado expresamente por el propietario",
           "section": "R2 —",
           "found": true,
-          "line": 7744
+          "line": 466
         }
       ]
     },
@@ -906,14 +906,14 @@
           "contains": "aislamiento entre empresas PASS",
           "section": "R2 —",
           "found": true,
-          "line": 7747
+          "line": 469
         },
         {
           "path": "STATUS.md",
           "contains": "aprobado expresamente por el propietario",
           "section": "R2 —",
           "found": true,
-          "line": 7744
+          "line": 466
         }
       ]
     },
@@ -931,14 +931,14 @@
           "contains": "CLOSED",
           "section": "INVENTARIO V1 — B4:",
           "found": true,
-          "line": 8020
+          "line": 490
         },
         {
           "path": "STATUS.md",
           "contains": "CLOSED",
           "section": "INVENTARIO V1 — B4:",
           "found": true,
-          "line": 8020
+          "line": 490
         }
       ]
     },
@@ -956,14 +956,14 @@
           "contains": "6/6 PASS",
           "section": "R3 —",
           "found": true,
-          "line": 7721
+          "line": 476
         },
         {
           "path": "STATUS.md",
           "contains": "aprobado expresamente por el propietario",
           "section": "R3 —",
           "found": true,
-          "line": 7721
+          "line": 475
         }
       ]
     },
@@ -981,14 +981,14 @@
           "contains": "6/6 PASS",
           "section": "R3 —",
           "found": true,
-          "line": 7721
+          "line": 476
         },
         {
           "path": "STATUS.md",
           "contains": "aprobado expresamente por el propietario",
           "section": "R3 —",
           "found": true,
-          "line": 7721
+          "line": 475
         }
       ]
     },
@@ -1006,14 +1006,14 @@
           "contains": "6/6 PASS",
           "section": "R3 —",
           "found": true,
-          "line": 7721
+          "line": 476
         },
         {
           "path": "STATUS.md",
           "contains": "aprobado expresamente por el propietario",
           "section": "R3 —",
           "found": true,
-          "line": 7721
+          "line": 475
         }
       ]
     },
@@ -1030,14 +1030,14 @@
           "path": "FEATURES.md",
           "contains": "| Cuentas por cobrar",
           "found": true,
-          "line": 53
+          "line": 56
         },
         {
           "path": "STATUS.md",
           "contains": "CxC y cobros, cierre 2026-10-27 | **CLOSED**",
           "section": "Cierres acreditados y límites",
           "found": true,
-          "line": 8230
+          "line": 446
         }
       ]
     },
@@ -1054,14 +1054,14 @@
           "path": "FEATURES.md",
           "contains": "| Cuentas por cobrar",
           "found": true,
-          "line": 53
+          "line": 56
         },
         {
           "path": "STATUS.md",
           "contains": "el propietario aprueba expresamente el cierre integral",
           "section": "Caso #20 —",
           "found": true,
-          "line": 7577
+          "line": 507
         }
       ]
     },
@@ -1079,14 +1079,14 @@
           "contains": "Compras/Gastos/CxP/Pagos",
           "section": "Cierres acreditados y límites",
           "found": true,
-          "line": 8229
+          "line": 445
         },
         {
           "path": "STATUS.md",
           "contains": "LISTO / CERRADO para ese alcance",
           "section": "Cierres acreditados y límites",
           "found": true,
-          "line": 8229
+          "line": 445
         }
       ]
     },
@@ -1104,14 +1104,14 @@
           "contains": "Compras/Gastos/CxP/Pagos",
           "section": "Cierres acreditados y límites",
           "found": true,
-          "line": 8229
+          "line": 445
         },
         {
           "path": "STATUS.md",
           "contains": "LISTO / CERRADO para ese alcance",
           "section": "Cierres acreditados y límites",
           "found": true,
-          "line": 8229
+          "line": 445
         }
       ]
     },
@@ -1128,13 +1128,13 @@
           "path": "FEATURES.md",
           "contains": "| Pagos a proveedor — anticipo",
           "found": true,
-          "line": 50
+          "line": 53
         },
         {
           "path": "STATUS.md",
           "contains": "[V1-APPROVED:Finance-05]",
           "found": true,
-          "line": 6347
+          "line": 585
         }
       ]
     },
@@ -1151,13 +1151,13 @@
           "path": "FEATURES.md",
           "contains": "| Saldos a favor de proveedor",
           "found": true,
-          "line": 51
+          "line": 54
         },
         {
           "path": "STATUS.md",
           "contains": "[V1-APPROVED:Finance-06]",
           "found": true,
-          "line": 6348
+          "line": 586
         }
       ]
     },
@@ -1175,14 +1175,14 @@
           "contains": "4/4 PASS",
           "section": "R4 —",
           "found": true,
-          "line": 7713
+          "line": 487
         },
         {
           "path": "STATUS.md",
           "contains": "El propietario aprueba",
           "section": "R4 —",
           "found": true,
-          "line": 7713
+          "line": 486
         }
       ]
     },
@@ -1200,14 +1200,14 @@
           "contains": "4/4 PASS",
           "section": "R4 —",
           "found": true,
-          "line": 7713
+          "line": 487
         },
         {
           "path": "STATUS.md",
           "contains": "El propietario aprueba",
           "section": "R4 —",
           "found": true,
-          "line": 7713
+          "line": 486
         }
       ]
     },
@@ -1225,14 +1225,14 @@
           "contains": "4/4 PASS",
           "section": "R4 —",
           "found": true,
-          "line": 7713
+          "line": 487
         },
         {
           "path": "STATUS.md",
           "contains": "El propietario aprueba",
           "section": "R4 —",
           "found": true,
-          "line": 7713
+          "line": 486
         }
       ]
     },
@@ -1250,14 +1250,14 @@
           "contains": "4/4 PASS",
           "section": "R4 —",
           "found": true,
-          "line": 7713
+          "line": 487
         },
         {
           "path": "STATUS.md",
           "contains": "El propietario aprueba",
           "section": "R4 —",
           "found": true,
-          "line": 7713
+          "line": 486
         }
       ]
     },
@@ -1275,13 +1275,13 @@
           "contains": "Accounting: capacidades implementadas",
           "section": "Contabilidad y Retenciones",
           "found": true,
-          "line": 8186
+          "line": 551
         },
         {
           "path": "STATUS.md",
           "contains": "[V1-APPROVED:Accounting-05]",
           "found": true,
-          "line": 6349
+          "line": 587
         }
       ]
     },
@@ -1299,13 +1299,13 @@
           "contains": "Accounting: capacidades implementadas",
           "section": "Contabilidad y Retenciones",
           "found": true,
-          "line": 8186
+          "line": 551
         },
         {
           "path": "STATUS.md",
           "contains": "[V1-APPROVED:Accounting-06]",
           "found": true,
-          "line": 6350
+          "line": 588
         }
       ]
     },
@@ -1323,13 +1323,13 @@
           "contains": "Accounting: capacidades implementadas",
           "section": "Contabilidad y Retenciones",
           "found": true,
-          "line": 8186
+          "line": 551
         },
         {
           "path": "STATUS.md",
           "contains": "[V1-APPROVED:Accounting-07]",
           "found": true,
-          "line": 6351
+          "line": 589
         }
       ]
     },
@@ -1347,13 +1347,13 @@
           "contains": "Accounting: capacidades implementadas",
           "section": "Contabilidad y Retenciones",
           "found": true,
-          "line": 8186
+          "line": 551
         },
         {
           "path": "STATUS.md",
           "contains": "[V1-APPROVED:Accounting-08]",
           "found": true,
-          "line": 6352
+          "line": 590
         }
       ]
     },
@@ -1377,7 +1377,7 @@
           "contains": "LISTO / CERRADO para ese alcance",
           "section": "Cierres acreditados y límites",
           "found": true,
-          "line": 8229
+          "line": 445
         }
       ]
     },
@@ -1401,7 +1401,7 @@
           "contains": "LISTO / CERRADO para ese alcance",
           "section": "Cierres acreditados y límites",
           "found": true,
-          "line": 8229
+          "line": 445
         }
       ]
     },
@@ -1419,14 +1419,14 @@
           "contains": "#31 retención funcional",
           "section": "R2 —",
           "found": true,
-          "line": 7745
+          "line": 467
         },
         {
           "path": "STATUS.md",
           "contains": "aprobado expresamente por el propietario",
           "section": "R2 —",
           "found": true,
-          "line": 7744
+          "line": 466
         }
       ]
     },
@@ -1444,14 +1444,14 @@
           "contains": "Retenciones: emisión, XML/RIDE, transmisión y anulación asistida implementados",
           "section": "Contabilidad y Retenciones",
           "found": true,
-          "line": 8191
+          "line": 553
         },
         {
           "path": "STATUS.md",
           "contains": "[V1-APPROVED:Retentions-02]",
           "section": "V1-FUNCTIONAL-CLOSE-01",
           "found": true,
-          "line": 6088
+          "line": 558
         }
       ]
     },
@@ -1538,13 +1538,13 @@
           "contains": "IMPLEMENTADO",
           "section": "Caso #32 —",
           "found": true,
-          "line": 7509
+          "line": 513
         },
         {
           "path": "STATUS.md",
           "contains": "[V1-APPROVED:ElectronicDocuments-04]",
           "found": true,
-          "line": 7554
+          "line": 516
         }
       ]
     },
@@ -1561,13 +1561,13 @@
           "path": "FEATURES.md",
           "contains": "pausa total: ninguna llamada",
           "found": true,
-          "line": 57
+          "line": 60
         },
         {
           "path": "STATUS.md",
           "contains": "[V1-APPROVED:ElectronicDocuments-05]",
           "found": true,
-          "line": 6559
+          "line": 583
         }
       ]
     },
@@ -1584,13 +1584,13 @@
           "path": "FEATURES.md",
           "contains": "salud técnica SRI",
           "found": true,
-          "line": 57
+          "line": 60
         },
         {
           "path": "STATUS.md",
           "contains": "[V1-APPROVED:ElectronicDocuments-06]",
           "found": true,
-          "line": 6568
+          "line": 584
         }
       ]
     },
@@ -1608,13 +1608,13 @@
           "contains": "READY FOR REVIEW",
           "section": "SRI 2.34 R12 Fase B",
           "found": true,
-          "line": 7091
+          "line": 523
         },
         {
           "path": "STATUS.md",
           "contains": "[V1-APPROVED:ElectronicDocuments-07]",
           "found": true,
-          "line": 7116
+          "line": 525
         }
       ]
     },
@@ -1637,7 +1637,7 @@
           "path": "STATUS.md",
           "contains": "[V1-APPROVED:Dashboard-01]",
           "found": true,
-          "line": 6496
+          "line": 576
         }
       ]
     },
@@ -1654,13 +1654,13 @@
           "path": "FEATURES.md",
           "contains": "| Acceso / Seguridad |",
           "found": true,
-          "line": 63
+          "line": 66
         },
         {
           "path": "STATUS.md",
           "contains": "[V1-APPROVED:Security-01]",
           "found": true,
-          "line": 6421
+          "line": 578
         }
       ]
     },
@@ -1678,14 +1678,14 @@
           "contains": "CLOSED",
           "section": "SEGURIDAD — SEC-06",
           "found": true,
-          "line": 7906
+          "line": 528
         },
         {
           "path": "STATUS.md",
           "contains": "CLOSED",
           "section": "SEGURIDAD — SEC-06",
           "found": true,
-          "line": 7906
+          "line": 528
         }
       ]
     },
@@ -1702,13 +1702,13 @@
           "path": "FEATURES.md",
           "contains": "| Acceso / Seguridad |",
           "found": true,
-          "line": 63
+          "line": 66
         },
         {
           "path": "STATUS.md",
           "contains": "[V1-APPROVED:Session-01]",
           "found": true,
-          "line": 6420
+          "line": 579
         }
       ]
     },
@@ -1725,13 +1725,13 @@
           "path": "FEATURES.md",
           "contains": "| Acceso / Seguridad |",
           "found": true,
-          "line": 63
+          "line": 66
         },
         {
           "path": "STATUS.md",
           "contains": "[V1-APPROVED:Session-02]",
           "found": true,
-          "line": 6503
+          "line": 577
         }
       ]
     },
@@ -1749,14 +1749,14 @@
           "contains": "IMPLEMENTACIÓN V1 CLOSED",
           "section": "SEC-A01 —",
           "found": true,
-          "line": 6682
+          "line": 534
         },
         {
           "path": "STATUS.md",
           "contains": "Cierre de la implementación aprobado expresamente",
           "section": "SEC-A01 —",
           "found": true,
-          "line": 6706
+          "line": 537
         }
       ]
     },
@@ -1779,7 +1779,7 @@
           "path": "STATUS.md",
           "contains": "[V1-APPROVED:Navigation-01]",
           "found": true,
-          "line": 6422
+          "line": 580
         }
       ]
     },
@@ -1802,7 +1802,7 @@
           "path": "STATUS.md",
           "contains": "[V1-APPROVED:Navigation-02]",
           "found": true,
-          "line": 6423
+          "line": 581
         }
       ]
     },
@@ -1820,14 +1820,14 @@
           "contains": "5/5 PASS",
           "section": "R1 —",
           "found": true,
-          "line": 7770
+          "line": 458
         },
         {
           "path": "STATUS.md",
           "contains": "aprobado expresamente por el propietario",
           "section": "R1 —",
           "found": true,
-          "line": 7770
+          "line": 458
         }
       ]
     },
@@ -1845,14 +1845,14 @@
           "contains": "5/5 PASS",
           "section": "R1 —",
           "found": true,
-          "line": 7770
+          "line": 458
         },
         {
           "path": "STATUS.md",
           "contains": "aprobado expresamente por el propietario",
           "section": "R1 —",
           "found": true,
-          "line": 7770
+          "line": 458
         }
       ]
     },
@@ -1870,14 +1870,14 @@
           "contains": "5/5 PASS",
           "section": "R1 —",
           "found": true,
-          "line": 7770
+          "line": 458
         },
         {
           "path": "STATUS.md",
           "contains": "aprobado expresamente por el propietario",
           "section": "R1 —",
           "found": true,
-          "line": 7770
+          "line": 458
         }
       ]
     },
@@ -1895,14 +1895,14 @@
           "contains": "5/5 PASS",
           "section": "R1 —",
           "found": true,
-          "line": 7770
+          "line": 458
         },
         {
           "path": "STATUS.md",
           "contains": "aprobado expresamente por el propietario",
           "section": "R1 —",
           "found": true,
-          "line": 7770
+          "line": 458
         }
       ]
     },
@@ -1919,13 +1919,13 @@
           "path": "FEATURES.md",
           "contains": "| Carga inicial — Apertura contable |",
           "found": true,
-          "line": 44
+          "line": 47
         },
         {
           "path": "STATUS.md",
           "contains": "[V1-APPROVED:InitialLoad-05]",
           "found": true,
-          "line": 6290
+          "line": 575
         }
       ]
     },
@@ -1942,14 +1942,14 @@
           "path": "FEATURES.md",
           "contains": "First Run (instalación inicial",
           "found": true,
-          "line": 10
+          "line": 13
         },
         {
           "path": "STATUS.md",
           "contains": "First Run | Cerrado",
           "section": "Cierres acreditados y límites",
           "found": true,
-          "line": 8227
+          "line": 443
         }
       ]
     },
@@ -1966,13 +1966,13 @@
           "path": "FEATURES.md",
           "contains": "| Configuración organizacional |",
           "found": true,
-          "line": 58
+          "line": 61
         },
         {
           "path": "STATUS.md",
           "contains": "[V1-APPROVED:Configuration-01]",
           "found": true,
-          "line": 6289
+          "line": 574
         }
       ]
     },
@@ -1989,13 +1989,13 @@
           "path": "FEATURES.md",
           "contains": "| Empleados |",
           "found": true,
-          "line": 62
+          "line": 65
         },
         {
           "path": "STATUS.md",
           "contains": "[V1-APPROVED:Employees-01]",
           "found": true,
-          "line": 2992
+          "line": 591
         }
       ]
     },
@@ -2012,13 +2012,13 @@
           "path": "FEATURES.md",
           "contains": "| Empleados |",
           "found": true,
-          "line": 62
+          "line": 65
         },
         {
           "path": "STATUS.md",
           "contains": "[V1-APPROVED:Employees-02]",
           "found": true,
-          "line": 2993
+          "line": 592
         }
       ]
     },
@@ -2035,13 +2035,13 @@
           "path": "FEATURES.md",
           "contains": "| Empleados |",
           "found": true,
-          "line": 62
+          "line": 65
         },
         {
           "path": "STATUS.md",
           "contains": "[V1-APPROVED:Employees-03]",
           "found": true,
-          "line": 2994
+          "line": 593
         }
       ]
     },
@@ -2058,13 +2058,13 @@
           "path": "FEATURES.md",
           "contains": "| Empleados |",
           "found": true,
-          "line": 62
+          "line": 65
         },
         {
           "path": "STATUS.md",
           "contains": "[V1-APPROVED:Employees-04]",
           "found": true,
-          "line": 2995
+          "line": 594
         }
       ]
     },
@@ -2081,13 +2081,13 @@
           "path": "FEATURES.md",
           "contains": "| Empleados |",
           "found": true,
-          "line": 62
+          "line": 65
         },
         {
           "path": "STATUS.md",
           "contains": "[V1-APPROVED:Employees-05]",
           "found": true,
-          "line": 2996
+          "line": 595
         }
       ]
     },
@@ -2104,7 +2104,7 @@
           "path": "FEATURES.md",
           "contains": "| Anticipos de clientes (ERP V1.1",
           "found": true,
-          "line": 54
+          "line": 57
         }
       ]
     },
@@ -2121,7 +2121,7 @@
           "path": "FEATURES.md",
           "contains": "| Órdenes de Pedido de venta",
           "found": true,
-          "line": 55
+          "line": 58
         }
       ]
     },
@@ -2156,7 +2156,7 @@
           "contains": "PRODUCCIÓN NO-GO",
           "section": "SEC-A01 —",
           "found": true,
-          "line": 6686
+          "line": 538
         }
       ]
     },
@@ -2174,14 +2174,14 @@
           "contains": "5/5 PASS",
           "section": "R1 —",
           "found": true,
-          "line": 7770
+          "line": 458
         },
         {
           "path": "STATUS.md",
           "contains": "aprobado expresamente por el propietario",
           "section": "R1 —",
           "found": true,
-          "line": 7770
+          "line": 458
         }
       ]
     },
@@ -2199,14 +2199,14 @@
           "contains": "5/5 PASS",
           "section": "R1 —",
           "found": true,
-          "line": 7770
+          "line": 458
         },
         {
           "path": "STATUS.md",
           "contains": "aprobado expresamente por el propietario",
           "section": "R1 —",
           "found": true,
-          "line": 7770
+          "line": 458
         }
       ]
     },
@@ -2223,26 +2223,26 @@
           "path": "FEATURES.md",
           "contains": "Español e Inglés.",
           "found": true,
-          "line": 77
+          "line": 80
         },
         {
           "path": "STATUS.md",
           "contains": "[V1-APPROVED:Navigation-03]",
           "found": true,
-          "line": 6346
+          "line": 582
         }
       ]
     }
   ],
   "inputs": {
-    "FEATURES.md": "db96328433bbe7965feb610b2ee797d3294416a9bfe788917dc8aa0dc1037dcf",
-    "STATUS.md": "41dcf817d9f8b296c89b4a735bdd30d790d7e8df669c3073eade260a810ce725",
-    "docs/agent/WORK_QUEUE.md": "7d406098fc6d245d329a26cf7acde71f08441495fad87e2e791e6703f27685b5",
+    "FEATURES.md": "dedf5682df8e1b2a1fb8d40d3ebce110e27aca6b3d66a68a5e0db7f10aaf3004",
+    "STATUS.md": "93a5199e57e5254e93b8290cfb9ede5622c147385934b0975d509f4e65e03fc2",
+    "docs/agent/WORK_QUEUE.md": "bd5391a43b9b5840e82f41e2717e95b5ff0292eec389187ca665d0ae934fa34d",
     "docs/ProgressDashboard/data/functional-v1-source.json": "d04cbb93605cddd4e030ed57b2ed9cff8143efc15c8cfce6831840204c608047",
     "docs/QA/PURCHASES-EXPENSES-PAYABLES-CLOSEOUT.md": "41892aced337e683f1616ed63803c833a57b6639d529a963dd56f93f26ef3403",
-    "docs/decisions/ADR-023-electronic-documents-v1-closure.md": "a7740881fc6f03ae93a4e3de1f5df3d2b3f927cbf43826ba635cba97d4aa3f5c",
-    "backend/src/ERP.Application/Modules/Dashboard/GetDashboardKpisQuery.cs": "755a18c991a611441a89dd5e152c14a41d64119afc715e0f2df02d08bc202e74",
-    "docs/ARCHITECTURE.md": "cc6c59cd49a2b2fd87263979b0ba2453bac1e08835b9bbd3daca8db750314b66",
-    "docs/ROADMAP.md": "0538e1e37b3c137cc9828212c2de4058096a2b36553f6a5de10556da92e598e5"
+    "docs/decisions/ADR-023-electronic-documents-v1-closure.md": "9af263a7c4ea0eac2f993265a78a038a4eecb195b2c691c24a9518d55852e9fa",
+    "backend/src/ERP.Application/Modules/Dashboard/GetDashboardKpisQuery.cs": "cc0833125f855df394db29f32ff065397982c0a06e4a3927a72156bf91e30b83",
+    "docs/ARCHITECTURE.md": "1024ae5145173915495ac9f138d1861e34b670bd253570577302f67b3e13f4d9",
+    "docs/ROADMAP.md": "8f931114cc114aab6c0f204baeb2dd37bd16b177120c8b8395b0b191ac976a17"
   }
 }

@@ -63,9 +63,3 @@ Diagramas/estado descriptivo (no normativo): [`../ARCHITECTURE.md`](../ARCHITECT
 Política completa: [SSOT por módulo](enforcement.md#ssot-por-módulo). Reglas globales y responsabilidades: [CLAUDE.md](../../CLAUDE.md#jerarquía-documental).
 
 Al cambiar una regla: editar el archivo canónico correspondiente → actualizar adaptadores si cambia la ruta o el índice → no copiar el cuerpo completo a `CLAUDE.md`, `backend/CLAUDE.md`, `frontend/CLAUDE.md` ni a `.mdc`.
-
-## Referencia histórica fuera de la normativa
-
-[saas-commercial-flow.md](saas-commercial-flow.md) conserva un diseño del Control
-Plane eliminado; no es una SSOT del ERP ni una capacidad operativa. La frontera
-vigente se define en [Arquitectura](architecture.md#reglas-de-arquitectura-que-no-se-rompen).

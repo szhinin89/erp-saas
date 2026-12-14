@@ -54,7 +54,7 @@ No se modificó la máquina de estados, el pipeline, la firma ni los clientes SO
 ## Datos
 
 - **Migración de esquema** `TemporalContractInventoryBusinessDates02`: `transfer_date`/`adjustment_date` timestamptz → date. Guard previo aborta si alguna fila no es medianoche UTC; conversión explícita `AT TIME ZONE 'UTC'` (el cast implícito usa la zona de sesión y corre el día — verificado: sesión Guayaquil daba 2026-09-24). `Down` reconstruye la medianoche UTC exacta.
-- **AuthorizationDate histórico**: no se autocorrige. Plan separado: [`docs/operations/AUTHORIZATION-DATE-REMEDIATION-PLAN-02.md`](../operations/AUTHORIZATION-DATE-REMEDIATION-PLAN-02.md).
+- **AuthorizationDate histórico**: no se autocorrige. Plan separado: [`docs/archive/operations/AUTHORIZATION-DATE-REMEDIATION-PLAN-02.md`](../archive/operations/AUTHORIZATION-DATE-REMEDIATION-PLAN-02.md).
 
 ## Consecuencias
 

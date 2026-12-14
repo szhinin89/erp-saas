@@ -1,10 +1,10 @@
-# ERP SaaS — ZH Technologies
+# ERP ZH V1 — ZH Technologies
 
 Monorepo enterprise: **backend** (.NET 10, Clean Architecture, PostgreSQL) + **frontend** (Vite, React, TypeScript).
 
 ## Visión
 
-ERP **SaaS multi-tenant** para Ecuador: facturación electrónica **SRI**, inventario, contabilidad, ventas, compras, RBAC e i18n **es / en**.
+ERP **multi-tenant** para Ecuador, independiente en modalidad Standalone y con integración opcional con Platform: facturación electrónica **SRI**, inventario, contabilidad, ventas, compras, RBAC e i18n **es / en**.
 
 ## Documentación
 
@@ -21,7 +21,6 @@ ERP **SaaS multi-tenant** para Ecuador: facturación electrónica **SRI**, inven
 | Arranque, stack, tests | [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) |
 | Contribución (PR, tests, estándares) | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
 | Decisiones de arquitectura (ADRs) | [`docs/decisions/`](docs/decisions/) |
-| Release baseline arquitectura (histórico) | [`docs/archive/RELEASE-ARCHITECTURE-v1.0.md`](docs/archive/RELEASE-ARCHITECTURE-v1.0.md) |
 
 ## Estructura del repositorio
 

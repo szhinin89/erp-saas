@@ -8,13 +8,8 @@ Infraestructura local y plantillas de despliegue. **No** mezclar con código de 
 |---------|-----------|
 | [`docker/`](docker/) | Compose base, imágenes locales |
 | [`postgres/`](postgres/) | Notas tuning, scripts ops (no init Docker obligatorio) |
-| [`redis/`](redis/) | Configuración Redis local |
-| [`nginx/`](nginx/) | Plantillas reverse proxy (futuro) |
-| [`environments/`](environments/) | Plantillas `.env` por entorno |
-| [`backups/`](backups/) | Procedimientos backup PostgreSQL |
-| [`monitoring/`](monitoring/) | Enlaces a `../monitoring/` raíz |
+| [`monitoring/`](monitoring/) | Preparación de observabilidad |
 | [`deployment/`](deployment/) | Runbooks deploy |
-| [`migrations/`](migrations/) | SQL ops fuera de EF (excepcional) |
 
 ## Arranque local
 

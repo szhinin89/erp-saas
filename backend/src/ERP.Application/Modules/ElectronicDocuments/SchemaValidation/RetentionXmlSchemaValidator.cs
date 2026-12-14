@@ -19,8 +19,8 @@ namespace ERP.Application.Modules.ElectronicDocuments.SchemaValidation;
 /// quemar datos de negocio. Este validador y el builder deben permanecer sincronizados en la
 /// misma versión de esquema — si una fase futura migra a V2.0.0, ambos cambian juntos.
 ///
-/// La nota histórica de wiring y autorización pendientes quedó superada: la autorización real
-/// de Retención 07 fue confirmada el 2026-11-04 (STATUS, RETENTION-AUTHORIZED-EVIDENCE-01).
+/// Retención 07 cuenta con autorización real en Pruebas confirmada el 2026-11-04
+/// (STATUS, RETENTION-AUTHORIZED-EVIDENCE-01).
 /// <c>Retention.activeVersion</c> permanece <c>null</c> como valor informativo del manifiesto;
 /// no selecciona la versión efectiva ni desactiva este validador: solicita explícitamente 1.0.0
 /// y mantiene la validación fail-closed cuando no se dispone del esquema.

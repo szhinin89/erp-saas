@@ -1,6 +1,6 @@
 # InstallData
 
-Datos de instalación cargados al iniciar la API. Política general: **[docs/DATABASE.md](../../../../docs/DATABASE.md)**.
+Datos de instalación cargados al iniciar la API. Política general: **[docs/DATABASE.md](../../../../../docs/DATABASE.md)**.
 
 ## Archivos
 
@@ -10,7 +10,7 @@ Datos de instalación cargados al iniciar la API. Política general: **[docs/DAT
 
 `InstallDataBootstrapService` procesa los scripts en orden, una vez por checksum
 (`install_data_scripts`). Son exclusivamente datos de referencia de geografía INEC.
-Definición vigente de la geografía: [architecture.md § Geografía INEC](../../../../docs/architecture/architecture.md#geografía-inec).
+Definición vigente de la geografía: [architecture.md § Geografía INEC](../../../../../docs/architecture/architecture.md#geografía-inec).
 
 La navegación global (`ui_nav_groups`/`ui_nav_items`) y el catálogo de permisos
 **ya no se siembran por SQL ni por seeders separados**: la única fuente de

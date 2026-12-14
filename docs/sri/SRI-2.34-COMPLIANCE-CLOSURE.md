@@ -1,25 +1,28 @@
-# SRI 2.34 — Cierre de conformidad (ZH-SRI-2.34-COMPLIANCE-CLOSURE-01)
+# SRI 2.34 — Cumplimiento vigente
 
-> **Naturaleza:** informe de cierre (2026-10-31, base `main@8e5bfde66`). **No es normativo**: las reglas viven en
-> [backend.md § Límites y finalización](../architecture/backend.md#límites-y-finalización),
-> [frozen-infrastructure.md § ElectronicDocuments](../architecture/frozen-infrastructure.md#electronicdocuments-v10-facturación-electrónica-sri)
-> y el addendum 2026-10-31 de [ADR-023](../decisions/ADR-023-electronic-documents-v1-closure.md). Parte de la
-> [auditoría 2.34](SRI-2.34-CURRENT-COMPLIANCE-AUDIT.md) (IDs R01–R35 conservados) y no la repite.
-> Fuente textual consultada: `docs/FICHA TECNICA … Versio232.pdf` (tabla de errores y notas 1–2, §7.5,
-> Anexos 21, 22 y 24, sin cambios en la 2.34 para esos puntos según el historial de la ficha 2.34). Para R21/R22
-> los Anexos 21 y 24 se contrastaron además con la ficha 2.34 oficial (texto y ejemplos XML/RIDE): mismos
-> contenidos que la 2.32; solo cambia la redacción de la tabla del Anexo 24, con el mismo ejemplo
-> `<campoAdicional nombre="Gran Contribuyente">resolución</campoAdicional>`.
+Implementación y aceptación funcional V1 aprobadas; autorización básica real de 01/04/07 acreditada.
+Producción **NO-GO**. Este documento concentra requisitos, evidencias y limitaciones fiscales;
+no declara conformidad tributaria definitiva. Arquitectura transversal:
+[SRI Electronic Compliance Architecture](SRI-ELECTRONIC-COMPLIANCE-ARCHITECTURE.md).
+Contrato operativo: [Backend](../architecture/backend.md#límites-y-finalización).
+Infraestructura protegida: [ElectronicDocuments](../architecture/frozen-infrastructure.md#electronicdocuments-v10-facturación-electrónica-sri).
+Decisiones y fundamento: [ADR-023](../decisions/ADR-023-electronic-documents-v1-closure.md),
+[ADR-037](../decisions/ADR-037-sri-global-catalog-governance.md) y
+[ADR-038](../decisions/ADR-038-sri-electronic-compliance-architecture.md).
 
-> **Conciliación documental 2026-12-13:** implementación y aceptación funcional V1 aprobadas;
-> aceptación real básica 01/04/07 acreditada. Producción **NO-GO**; pendientes externos de §5 abiertos.
-> Prevalece el [estado consolidado](../../STATUS.md#zh-sri-documentation-reconciliation-01--estado-vigente-de-facturación-electrónica-sri)
-> sobre afirmaciones históricas incompatibles. No se declara conformidad tributaria definitiva.
+La referencia documental es la Ficha Técnica de Comprobantes Electrónicos Offline 2.34,
+actualizada en julio de 2026 (historial: 27/07/2026). PDF contrastado el 2026-10-02:
+SHA-256 `7333aebfbdf2cb3ba83f9fc67a7a7f0346ca59506480a260cc42f96dbdfc13c9`,
+3.825.039 bytes, obtenido de sri.gob.ec. El PDF 2.32 del repositorio no acredita Anexo 26
+ni el cambio de placa de 2.33. Los Anexos 21/24 se contrastaron además con 2.34;
+para las notas de errores, §7.5 y Anexo 22 se conserva la referencia 2.32 sin cambio
+registrado en esos puntos. Las fechas de vigencia legal no se deducen de la versión de ficha.
 
-## 1. Matriz de requisitos (entrega histórica y evidencias posteriores)
+## 1. Matriz de requisitos vigentes
 
-Leyenda: **CONFORME** sin acción · **RESUELTO** por entregas posteriores a la auditoría · **CORREGIDO** en este
-cambio · **BLOCKED** requiere decisión o dato que no puede inventarse · **FUERA DE ALCANCE** FUTURE/sectorial.
+Leyenda: **CONFORME** o **IMPLEMENTADO** identifica soporte vigente; **BLOCKED** identifica
+un dato o decisión externa pendiente; **FUERA DE ALCANCE** identifica ampliación futura/sectorial.
+La aceptación externa solo se afirma donde existe evidencia expresa.
 
 | ID | Requisito (fuente) | Estado | Evidencia / motivo |
 |---|---|---|---|
@@ -29,28 +32,28 @@ cambio · **BLOCKED** requiere decisión o dato que no puede inventarse · **FUE
 | R06 | Clave 2048 bits (§6.8, recomendación) | CONFORME | No es obligación; P3 |
 | R07–R09 | WS Recepción/Autorización, sin URLs quemadas, espera parametrizable (§7) | CONFORME | `SriSoapClientTests`. HC: namespaces y nombres de servicio = protocolo; endpoints derivados de `SriSettings.WsdlUrl` (configuración por empresa); los presets celcer/cel del frontend son sugerencias editables. Coherencia ambiente ↔ host oficial (§7.1) validada por `SriWsdlUrl` al guardar y en el gate de emisión; hosts no oficiales (simuladores) no se juzgan ([backend.md](../architecture/backend.md#diagnóstico-de-configuración-sri)). Polling interno 5 × 2–16 s y 3 reintentos HTTP = política del ERP; retardo inicial en `SriPolling` |
 | R10 | 70/43/45 → consultar, nunca otra clave (nota 2) | CONFORME | Sin cambios |
-| R11 | Procesamiento SRI hasta 24 h desde RECIBIDA (§7.5, nota 2) | **CORREGIDO** | §3 |
-| R12 | NAT → corregir y reenviar con la misma clave (nota 1) | **CORREGIDO** 01/04/07, códigos 35/36/47/48/52/58/67 (Fases A y B); demás códigos bloqueados; corrección y retransmisión V1 aprobadas con SRI simulado (2026-11-04, ED-V1-CLOSE-07) | Ver §5.2; Application 71/71, PostgreSQL 15/15, HTTP 3/3. Simulación exclusiva de este alcance, no del módulo completo |
-| R13 | DEVUELTA 50 "Error interno general" no es defecto del comprobante | **CORREGIDO** | §3 |
-| R14 | Varias `<autorizacion>` por clave; vale la AUTORIZADO (nota 1) | **CORREGIDO** | §3 |
+| R11 | Procesamiento SRI hasta 24 h desde RECIBIDA (§7.5, nota 2) | **IMPLEMENTADO** | §3 |
+| R12 | NAT → corregir y reenviar con la misma clave (nota 1) | **IMPLEMENTADO** 01/04/07, códigos 35/36/47/48/52/58/67; demás códigos bloqueados; corrección y retransmisión V1 aprobadas con SRI simulado (2026-11-04, ED-V1-CLOSE-07) | Ver §5.2; Application 71/71, PostgreSQL 15/15, HTTP 3/3. Simulación exclusiva de este alcance, no del módulo completo |
+| R13 | DEVUELTA 50 "Error interno general" no es defecto del comprobante | **IMPLEMENTADO** | §3 |
+| R14 | Varias `<autorizacion>` por clave; vale la AUTORIZADO (nota 1) | **IMPLEMENTADO** | §3 |
 | R15 | ConsultaComprobante (§8) | CONFORME | Usada por Retenciones; 01/04 se concilian por Autorización (Caso #32) |
-| R16 | Máx. "320 Kb" por comprobante individual (§7.5, error 26) | **CORREGIDO** con límite provisional (unidad no definida por la ficha) | §3; riesgo residual §5.6 |
+| R16 | Máx. "320 Kb" por comprobante individual (§7.5, error 26) | **IMPLEMENTADO** con límite provisional (unidad no definida por la ficha) | §3; riesgo residual §5.6 |
 | R17 | XSD previo fail-closed | CONFORME | Builders y validadores usan 1.1.0/1.1.0/1.0.0 para 01/04/07; recursos correspondientes en `manifest.json`. `Retention.activeVersion = null` es informativo, no selecciona la versión efectiva ni impide validar (§K) |
-| R19 | RUC Proveedor (Anexo 26) | RESUELTO | Composer + contributor (ADR-023 addendum 2026-10-02); pendiente solo lo administrativo (§5) |
-| R20 | Leyenda RIMPE (Anexo 22) | CONFORME Emprendedor · **BLOCKED** Negocio Popular (incompatibilidad oficial ficha ↔ XSD) · protección del ERP **IMPLEMENTADA** | Ver §5.3. El gate preventivo de emisión rechaza 01/04/07 de empresas RIMPE Negocio Popular antes del secuencial (`electronicEmission.rimpeNegocioPopularLegend`); Emprendedor y demás regímenes sin cambios. HC: leyenda = protocolo, repetida idéntica en 3 providers (deuda ADR-038 fase 2); régimen resuelto por catálogo `sri_tax_regime` |
-| R21 | `agenteRetencion` (Anexo 21) | **CORREGIDO** (pendientes resoluciones reales del piloto y aceptación de esta variante fiscal) | §3.1. 01/04/07, solo con resolución vigente a la fecha de emisión; RIDE de los 3 tipos |
-| R22 | Gran Contribuyente (Anexo 24) | **CORREGIDO** (pendientes resoluciones reales del piloto y aceptación de esta variante fiscal) | §3.1. `campoAdicional` "Gran Contribuyente" en 01/04 (05/03 cuando existan), nunca en 07; RIDE sin cambios |
-| R23 | `contribuyenteEspecial` en 01/04 ("obligatorio cuando corresponda") | **CORREGIDO**; aceptación real de la variante 01/04 pendiente | §3; RIDE de 01/04/07 y validación preventiva del formato XSD en §3.1 |
-| R24 | Códigos IVA de retención Tabla 20 | RESUELTO | `SriRetentionCodeVersion.XmlCode` (ADR-037); 15 % sin código → no emitible |
+| R19 | RUC Proveedor (Anexo 26) | IMPLEMENTADO | Composer + contributor (ADR-023 addendum 2026-10-02); pendiente solo lo administrativo (§5) |
+| R20 | Leyenda RIMPE (Anexo 22) | CONFORME Emprendedor · **BLOCKED** Negocio Popular (incompatibilidad oficial ficha ↔ XSD) · protección del ERP **IMPLEMENTADA** | Ver §5.3. El gate preventivo de emisión rechaza 01/04/07 de empresas RIMPE Negocio Popular antes del secuencial (`electronicEmission.rimpeNegocioPopularLegend`); Emprendedor y demás regímenes sin cambios. HC: leyenda = protocolo, centralizada en `ElectronicDocumentIssuerProjection`; régimen resuelto por catálogo `sri_tax_regime` |
+| R21 | `agenteRetencion` (Anexo 21) | **IMPLEMENTADO** (pendientes resoluciones reales del piloto y aceptación de esta variante fiscal) | §3.1. 01/04/07, solo con resolución vigente a la fecha de emisión; RIDE de los 3 tipos |
+| R22 | Gran Contribuyente (Anexo 24) | **IMPLEMENTADO** (pendientes resoluciones reales del piloto y aceptación de esta variante fiscal) | §3.1. `campoAdicional` "Gran Contribuyente" en 01/04 (05/03 cuando existan), nunca en 07; RIDE sin cambios |
+| R23 | `contribuyenteEspecial` en 01/04 ("obligatorio cuando corresponda") | **IMPLEMENTADO**; aceptación real de la variante 01/04 pendiente | §3; RIDE de 01/04/07 y validación preventiva del formato XSD en §3.1 |
+| R24 | Códigos IVA de retención Tabla 20 | IMPLEMENTADO | `SriRetentionCodeVersion.XmlCode` (ADR-037); 15 % sin código → no emitible |
 | R25 | Retención 1.0.0 vs 2.0.0 (Anexos 1 y 10) | CONFORME (1.0.0) | La ficha publica ambas; no hay evidencia normativa que prohíba 1.0.0 |
 | R26 | % Renta según catálogo ATS | Limitación externa | Catálogo gobernado por ADR-037; la ficha remite al ATS |
 | R27, R29 | Tarifas IVA/ICE/IRBPNR; formas de pago | CONFORME | Sin cambios. HC: tarifas, porcentajes y códigos de retención salen de catálogos GLOBAL/snapshots (ADR-037); solo los códigos estructurales (Tablas 3, 16 y 19, ambiente, emisión normal, consumidor final) son constantes de Domain |
 | R28 | Fundas ICE 3680 (Anexo 18) | FUERA DE ALCANCE | Depende de ≥ 3 establecimientos o franquicia (dato de negocio) |
-| R30 | Envío al receptor (§4.7) | RESUELTO | ZH-EDOC-COMMUNICATIONS-01 (01/04/07) |
-| R31 | Reintento automático operativo | RESUELTO | Descubrimiento cross-tenant + scope por candidato (`ElectronicDocumentRetryJob`) |
+| R30 | Envío al receptor (§4.7) | IMPLEMENTADO | ZH-EDOC-COMMUNICATIONS-01 (01/04/07) |
+| R31 | Reintento automático operativo | IMPLEMENTADO | Descubrimiento cross-tenant + scope por candidato (`ElectronicDocumentRetryJob`) |
 | R32 | Estado incierto / Caso #32 | Consulta segura y conciliación; sin evidencia concluyente permanece pendiente | Ver §5.1 |
 | R33–R35 | 03/05/06, lote, anexos sectoriales | FUERA DE ALCANCE | FUTURE |
-| §H | Factura/NC autorizadas sin ED tras caída | RESUELTO | `SalesElectronicDocumentRecovery` (facturas y NC) |
+| §H | Factura/NC autorizadas sin ED tras caída | IMPLEMENTADO | `SalesElectronicDocumentRecovery` (facturas y NC) |
 | §K | `manifest.json` `Retention.activeVersion = null` | CONFORME | Valor informativo sin consumidor funcional; no representa la autorización real vigente de 07, confirmada el 2026-11-04 (§8). Builder y validador usan 1.0.0 |
 | §N | `RucValidator` vs advertencia 62 | **BLOCKED** | Fuera de la ficha; requiere fuente oficial y decisión bloquear/advertir |
 
@@ -71,53 +74,46 @@ cambio · **BLOCKED** requiere decisión o dato que no puede inventarse · **FUE
 **HC** = revisión de hardcoding (2026-10-31) sobre las rutas de producción de 01/04/07, SOAP, catálogos,
 recuperación y configuración SRI: sin defectos reales; ver notas HC en las filas.
 
-## 2. Observaciones históricas ya solucionadas (antes de este cambio)
+## 2. Referencias de implementación y aceptación
 
-R19, R24, R30, R31, §H y el Caso #32 (consultar antes de reenviar, conciliación con evidencia, sin
-autorizar por declaración). Commits de referencia: `a965485e3`, `4cdf8cac1`, `351a0b0fa`, `c5cef5f15`,
-`d0ed35c4f`; ADR-023 addenda 2026-10-02 y 2026-10-29.
+R19/R24/R30/R31, recuperación de orígenes y conciliación cuentan con referencias publicadas
+`a965485e3`, `4cdf8cac1`, `351a0b0fa`, `c5cef5f15`, `d0ed35c4f` y addenda ADR-023
+2026-10-02/2026-10-29. Sus contratos se consultan en las SSOT, sin planes de implementación abiertos.
 
-## 3. Defectos corregidos en este cambio
+## 3. Controles fiscales implementados
 
-| ID | Defecto demostrado | Corrección | RED → GREEN |
-|---|---|---|---|
-| R14 | `ParseAutorizacionResponse` tomaba la primera `<autorizacion>`; con un NAT previo y un AUT posterior marcaba `Rejected` un comprobante autorizado | Se elige la AUTORIZADO; si no hay, la primera | Teoría NAT-primero FAIL sin el fix |
-| R13 | DEVUELTA 50 (falla interna del SRI) terminaba en `Rejected` (terminal) | Si todos los mensajes estructurados son 50, no hay `MarkSent`/`MarkRejected`: el documento conserva su estado como en un fallo de transporte | FAIL sin el fix |
-| R16 | Sin preflight del límite de tamaño | XML firmado > 320 × 1024 bytes → `Failed` (validación) antes de almacenar, `Signed` o transmitir | Límite exacto transmite; 1 byte más falla |
-| R11 | El máximo de la empresa (default 5, backoff 1–16 min) pasaba a DeadLetter `Signed`/`Received` a los ≈ 31 min y dejaba de consultar, aunque el SRI responde hasta 24 h después de RECIBIDA | Mismo job y política: `Signed`/`Received` siguen candidatos sobre el máximo con backoff ≤ 60 min; el issuer solo aplica DeadLetter cuando pasaron 24 h desde el primer `Received` del timeline (`ElectronicDocumentAudit`); sin evidencia de recepción, nunca por plazo (§5.7) | Unit + job + PostgreSQL (abajo) |
-| C | Nada impedía combinar ambiente Pruebas con el host oficial de Producción (o al revés) | `SriWsdlUrl.IsValidFor` (regla única): rechazo al guardar y en el gate de emisión antes del secuencial; hosts no oficiales permitidos | Unit (regla, validador, gate, estado) |
-| R23 | Factura y NC omitían `contribuyenteEspecial` aunque `Company.SpecialTaxpayerNo` existe | `ElectronicDocumentIssuerData.SpecialTaxpayerNumber` (fuente única 01/04/07); la retención deja de duplicarlo en `RetentionElectronicDocumentInfo` (XML idéntico) | XSD oficial 1.1.0/1.1.0/1.0.0 |
+| Requisito | Comportamiento vigente | Evidencia |
+|---|---|---|
+| R14 | Entre varias autorizaciones se prioriza AUTORIZADO; sin ella se toma la primera | Teoría NAT-primero: RED esperado sin la corrección; suite PASS de §4 |
+| R13 | DEVUELTA con todos los mensajes 50 conserva el estado; no marca envío ni rechazo terminal | RED esperado sin la corrección; suite PASS de §4 |
+| R16 | XML firmado mayor que 320 × 1024 bytes falla antes de almacenar Signed o transmitir | Límite exacto transmite; un byte adicional falla |
+| R11 | Signed/Received siguen candidatos por encima del máximo de intentos con backoff ≤60 min; DeadLetter por plazo solo tras 24 h desde primer Received del timeline | Unit, job y PostgreSQL de §4 |
+| C | SriWsdlUrl.IsValidFor valida ambiente contra host oficial al guardar y antes del secuencial; hosts no oficiales son responsabilidad de configuración | Regla, validador, gate y diagnóstico |
+| R23 | SpecialTaxpayerNumber proviene del emisor común para 01/04/07; las cabeceras RIDE lo leen del XML | XSD oficial 1.1.0/1.1.0/1.0.0, formulario, dominio, Readiness y RIDE |
 
-### 3.1 Entrega R21/R22 — perfil fiscal del emisor (2026-10-31, base `main@a65b00310`)
+### 3.1 Perfil fiscal del emisor
 
-| ID | Defecto | Corrección | Evidencia |
-|---|---|---|---|
-| R21 | `Company` no modelaba la designación como agente de retención; ningún XML emitía `<agenteRetencion>` | `Company.RetentionAgentResolutionNo` (sin ceros a la izquierda, 1–8 dígitos) + `RetentionAgentEffectiveFrom`; el `infoTributaria` común de 01/04/07 lo emite entre `dirMatriz` y `contribuyenteRimpe` cuando la resolución rige a la fecha de emisión; RIDE "Agente de Retención Resolución No." | XSD oficial 1.1.0/1.1.0/1.0.0; RIDE de Factura/NC/Retención |
-| R22 | Sin calificación de Gran Contribuyente | `Company.LargeTaxpayerResolutionNo` (≤ 300, tal cual) + `LargeTaxpayerEffectiveFrom`; contributor `sri.anexo24.large-taxpayer` del composer de `infoAdicional` (01, 03, 04, 05; no 06/07); nombre reservado; RIDE genérico de Información Adicional | XSD oficial + composer + RIDE |
-| R23 | El RIDE no mostraba `contribuyenteEspecial`; el formulario aceptaba 200 caracteres libres aunque el XSD exige 3–13 alfanuméricos (el comprobante fallaba después del secuencial) | Cabeceras RIDE de 01/04/07 lo muestran desde el XML; formato XSD en dominio, FluentValidation, Zod y Readiness | Dominio, formulario, Readiness, RIDE |
+| Requisito | Implementación | Evidencia |
+|---|---|---|
+| R21 | Company.RetentionAgentResolutionNo (1–8 dígitos sin ceros iniciales) + RetentionAgentEffectiveFrom; infoTributaria común lo emite en 01/04/07 entre dirMatriz y contribuyenteRimpe si rige a la emisión; RIDE «Agente de Retención Resolución No.» | XSD oficial y RIDE de los tres tipos |
+| R22 | Company.LargeTaxpayerResolutionNo (≤300, sin reescritura) + LargeTaxpayerEffectiveFrom; contributor sri.anexo24.large-taxpayer del composer; campo reservado «Gran Contribuyente», nunca en 07 | XSD, composer y RIDE; tipos futuros 03/05 no se presentan como emitibles |
+| R23 | Formato de contribuyenteEspecial de 3–13 alfanuméricos validado en dominio, FluentValidation, Zod y Readiness | Cabeceras RIDE y validación antes del secuencial |
 
-Reglas: cada designación es un par número + vigencia (ambos o ninguno: dominio, validación y `CHECK` en base);
-la vigencia se compara con la fecha de emisión de negocio (ADR-034), por lo que una designación posterior no se
-aplica a un comprobante anterior; ninguna designación se deriva de `WithholdsRenta`/`WithholdsVat` (práctica de
-retener) ni de `SpecialTaxpayerNo`. Los XML firmados/autorizados no se regeneran (ADR-038 D11); un `Draft`/`Failed`
-se regenera con el perfil vigente evaluado contra su propia fecha de emisión. Readiness (`specialTaxpayerNumber`,
-`retentionAgentDesignation`, `largeTaxpayerDesignation`, destino Configuración → Empresa → Fiscal) bloquea 01/04/07
-antes del secuencial si un dato guardado está fuera de formato o el par está incompleto. Proyección única del
-emisor (ADR-038 D5): `ElectronicDocumentIssuerProjection`, que reemplaza las tres construcciones de los providers y
-las tres copias de la leyenda RIMPE (mismo resultado: igualdad de record verificada para General, RIMPE ME/NP y
-sin régimen). Esquema: 4 columnas nulas + 2 `CHECK` en la migración única `InitialProductionBaseline`.
+Cada designación exige número y vigencia, ambos o ninguno, en dominio, validación y CHECK de PostgreSQL.
+Se evalúa contra la fecha de emisión de negocio (ADR-034), sin derivarla de WithholdsRenta/WithholdsVat
+ni de SpecialTaxpayerNo. Readiness bloquea datos inválidos antes del secuencial y dirige a
+Configuración → Empresa → Fiscal. Proyección única y regeneración permitida:
+[arquitectura SRI](SRI-ELECTRONIC-COMPLIANCE-ARCHITECTURE.md#h-perfil-fiscal-del-emisor).
+Evidencia de implementación R21/R22: 2026-10-31, base `main@a65b00310`, cuatro columnas nulas
+y dos CHECK en InitialProductionBaseline. No autoriza modificar una base existente.
 
-**R16 — fundamento e incertidumbre.** La ficha (2.32 y 2.34, §7.5) dice "para el envío individual, el tamaño
-máximo por comprobante será de 320 Kb" y el error 26 "Tamaño del archivo supera lo establecido"; no define la
-unidad y no se encontró evidencia oficial complementaria. Se mide el XML firmado en UTF-8 (lo que se envía; la
-envoltura SOAP lo lleva en base64 y no es "el comprobante"). Límite provisional de 320 × 1024 bytes, la mayor
-de las lecturas en bytes; no está garantizado por la norma (con 320 000 bytes, un XML entre ambos valores pasaría
-el control local y el SRI lo devolvería con 26). Se valida antes de persistir `Signed` y del primer envío. El
-secuencial ya está consumido: Ventas captura el número y confirma la venta antes de registrar el comprobante
-(post-commit); el control no captura otro ni lo libera. Recuperación: regenerar da el mismo XML, así que no hay
-recuperación automática (§5.6).
+**R16 — fundamento e incertidumbre.** La ficha 2.32/2.34 §7.5 dice «320 Kb» sin definir la unidad;
+error 26: tamaño superior al admitido. Se mide el XML firmado UTF-8, no la envoltura SOAP base64.
+El límite provisional 327.680 bytes puede aceptar un tamaño que exceda una lectura de 320.000 bytes.
+El secuencial ya fue consumido en la confirmación comercial post-commit; no se captura otro ni se libera.
+Regenerar produce el mismo XML: no hay recuperación automática. Decisión pendiente en §5.6.
 
-## 4. Pruebas ejecutadas
+## 4. Evidencias de pruebas acreditadas
 
 | Suite (filtrada) | Resultado |
 |---|---|
@@ -158,10 +154,10 @@ porcentajes de Renta frente al catálogo ATS vigente.
    ni secuencial. Contrato: [backend.md § Límites y finalización](../architecture/backend.md#límites-y-finalización).
 2. **R12 — corrección de NO AUTORIZADO.** La ficha permite reenviar con la misma clave tras corregir; la venta
    ya está comprometida fiscalmente, así que la corrección nunca edita la operación confirmada.
-   **Fase A (prerrequisito, 2026-10-31): implementada.** Concurrencia fiscal de 01/04: guard `Sales` (reclamo de
+   Concurrencia fiscal de 01/04 implementada: guard `Sales` (reclamo de
    envío revalidado bajo el lock de la factura/devolución, sin `Dispatching`) y anulación de la factura según el
    estado del comprobante (`Authorized` e incierto bloquean). Addendum R12 Fase A de ADR-023.
-   **Fase B (2026-10-31): implementada** para 01/04/07 y los errores del archivo 35/36/47/48/52/58/67 (decisión
+   Retransmisión corregida implementada para 01/04/07 y los errores del archivo 35/36/47/48/52/58/67 (decisión
    R12 del propietario), con el contrato de [backend.md § Límites y finalización](../architecture/backend.md#límites-y-finalización)
    y el addendum R12 Fase B de ADR-023: la corrección solo puede venir de datos fuera de la operación (emisor,
    catálogos, generador); la clave, la fecha de emisión, la contraparte y los valores comerciales se exigen
@@ -181,7 +177,7 @@ porcentajes de Renta frente al catálogo ATS vigente.
    `ElectronicEmissionRequirementsValidator` bloquea 01/04/07 de empresas con régimen `RIMPE_NP` antes de
    capturar secuencial o generar efectos, con un mensaje que explica la suspensión temporal. Se levanta cuando el
    SRI publique un XSD que admita la leyenda (`EmbeddedXmlSchemaProviderTests` lo detecta). RIMPE Emprendedor: conforme.
-   Nota histórica: el `NotaCredito_V1.1.0.xsd` embebido difiere del oficial solo en la declaración XML (oficial
+   El `NotaCredito_V1.1.0.xsd` embebido difiere del oficial solo en la declaración XML (oficial
    `<?xml version="1.1"?>`, embebido `1.0`, desde el commit inicial); esquema y patrón idénticos. No se modifica.
 4. **R21/R22 — pendientes externos.** Implementado (§3.1). Falta: (a) las resoluciones reales del piloto y su
    vigencia, que el administrador carga en Configuración → Empresa → Fiscal (el ERP no puede detectar una
@@ -189,7 +185,11 @@ porcentajes de Renta frente al catálogo ATS vigente.
    `agenteRetencion` y de 01/04 con "Gran Contribuyente". Limitación: no se modela fecha de fin; retirar una
    designación afecta a los `Draft`/`Failed` que se regeneren después, aunque su fecha de emisión sea anterior.
 5. **§N — RucValidator.** La ficha no define el algoritmo y trata la identificación incorrecta como
-   advertencia 62; requiere fuente oficial y decisión de política.
+   advertencia 62; requiere fuente oficial y decisión de política. Observación de referencia (2026-10-02):
+   RucValidator distingue el tercer dígito 6 como entidad pública, mientras EcuadorIdValidator admite
+   cédulas con ese dígito; el RUC cédula+001 podría quedar rechazado. No se presenta como defecto reproducido
+   ni se autoriza modificar validadores. La validación dura se usa en TaxIdentification y CompanyIdentityRules
+   sin override; se requiere confirmar la política bloquear/advertir y la fuente oficial del algoritmo.
 6. **R16 — comprobante que excede el tamaño.** Medido sobre el formato del builder: ≈ 450–730 bytes por línea
    de detalle, unos 420 ítems en el peor caso. Ventas no limita líneas; una venta mayor queda autorizada
    comercialmente con su comprobante `Failed` sin recuperación. Acción mínima: decisión del propietario sobre un
@@ -201,44 +201,18 @@ porcentajes de Renta frente al catálogo ATS vigente.
 8. **C — host no oficial.** La coherencia ambiente ↔ endpoint solo se garantiza con los hosts oficiales de la
    ficha; una URL de otro host (proxy, simulador, cambio del SRI) es responsabilidad de la configuración.
 
-## 6. Archivos modificados
+## 6. Evidencia de referencia preservada
 
-Código: `ElectronicDocumentData.cs`, `RetentionElectronicDocumentData.cs`, `InvoiceXmlBuilder.cs`,
-`CreditNoteXmlBuilder.cs`, `RetentionXmlBuilder.cs`, `SalesInvoiceElectronicDocumentDataProvider.cs`,
-`SalesReturnCreditNoteDataProvider.cs`, `RetentionElectronicDocumentDataProvider.cs`,
-`ElectronicDocumentIssuer.cs`, `SriSoapClient.cs`, `ElectronicDocumentRetryPolicy.cs`,
-`IElectronicDocumentRepository.cs`, `ElectronicDocumentRepository.cs`.
-Pruebas: `ElectronicDocumentIssuerReceptionTests`, `SriSoapClientTests`, `InvoiceXmlBuilderTests`,
-`CreditNoteXmlBuilderTests`, `RetentionXmlBuilderTests`, `SalesInvoiceElectronicDocumentDataProviderTests`,
-`SalesReturnCreditNoteDataProviderTests`, `RetentionElectronicDocumentDataProviderTests` y fixtures de retención
-(campo movido), `ElectronicDocumentIssuerRetryTests`, `ElectronicDocumentRetryPolicyTests`,
-`ElectronicDocumentRetryJobTenantContextTests`, `ElectronicDocumentUncertainSriPostgreSqlTests`,
-`ElectronicDocumentRepositoryDashboardPostgreSqlTests`, `ElectronicEmissionRequirementsValidatorTests`,
-`GetElectronicInvoicingStatusQueryHandlerTests`; código C: `SriWsdlUrl.cs`, `UpsertSriConfigurationCommandValidator.cs`,
-`ElectronicEmissionRequirementsValidator.cs`, `GetElectronicInvoicingStatusQueryHandler.cs`,
-`ValidateSriConfigurationQueryHandler.cs`.
-Documentación: ADR-023 (addendum), `frozen-infrastructure.md`, `backend.md`, este informe, `STATUS.md`.
-Sin migraciones, frontend, XSD, catálogos ni configuración.
+La auditoría de cumplimiento del 2026-10-02 (base de código `787971ab`; Application ElectronicDocuments 148/148,
+Infrastructure SOAP/firma/autorización/recepción 43/43 y consultas de solo lectura, §U y §X) se conserva en
+`git show e9077708a:docs/sri/SRI-2.34-CURRENT-COMPLIANCE-AUDIT.md`. Acredita solo el diagnóstico de esa fecha; el soporte
+vigente es la matriz de §1 y estos resultados no son nuevas ejecuciones.
 
-Entrega R21/R22 (§3.1) — código: `Company.cs`, `CompanyConfiguration.cs`, migración única `InitialProductionBaseline`,
-`UpdateCompanyFiscalCommand`/`Validator`/`Handler`, `CompanyProfileDto`, `ElectronicDocumentData.cs`,
-`ElectronicDocumentIssuerProjection.cs` (nuevo), los 3 providers, `InfoTributariaXmlBuilder.cs` (nuevo) y los 3
-builders, `LargeTaxpayerAdditionalInfoContributor.cs` (nuevo), `SriAdditionalInfoFieldNames.cs`,
-`DependencyInjection.cs`, `ElectronicEmissionRequirements*.cs`, `RideParty.cs`, 3 parsers RIDE, `HeaderSection.cs`,
-`RetentionHeaderSection.cs`; frontend: `companyFiscalSchema.ts`, `FiscalSettingsSection.tsx`, `companyProfile.ts`,
-i18n es/en. Guardrails: allowlist de multi-registro (`IElectronicDocumentAdditionalInfoContributor`) y manifiesto CI.
-Sin XSD, catálogos, SOAP, firma, secuenciales ni estados.
+## 7. Fuentes únicas
 
-## 7. Sin duplicación
-
-Un solo pipeline (`ElectronicDocumentIssuer`), un solo cliente SOAP (`SriSoapClient`), un solo validador XSD por
-tipo y una sola firma. `contribuyenteEspecial` pasa a tener **una** fuente (antes dos rutas: solo retención); la
-clasificación del código 50 vive junto a la de 70/43/45 en el Issuer. La ventana de 24 h es parte de la misma
-`ElectronicDocumentRetryPolicy` y del mismo job; su inicio sale del timeline existente. No se agregaron estados,
-jobs, schedulers, clientes SOAP, servicios, catálogos, migraciones ni políticas de reintento paralelas.
-R21/R22: `Company` es el único propietario de las designaciones; una sola proyección del emisor, un solo
-`infoTributaria`, el composer existente (un contributor más) y el RIDE existente; las reglas de formato viven en
-`Company` y las reutilizan validador y Readiness (Zod es el nivel frontend de form-validation.md).
+Arquitectura y propiedad de datos en [SRI Architecture](SRI-ELECTRONIC-COMPLIANCE-ARCHITECTURE.md).
+Un pipeline, un cliente SOAP, una firma y un validador XSD por tipo. Los resultados de §4/§6
+acreditan sus respectivos alcances; no sustituyen aceptación externa ni conformidad tributaria.
 
 ## 8. Estado final
 
@@ -267,8 +241,9 @@ La aprobación y el porcentaje global viven en
 Esta evidencia no acredita una anulación real nueva, ni aprueba producción o resuelve
 otros incidentes y pendientes externos.
 
-**READY FOR REVIEW histórico (2026-10-31)** para las correcciones de §3 (R11, R13, R14, R16, R23) y §3.1 (R21, R22, R23 RIDE/formato). Los puntos de §5 quedan BLOCKED de
-forma individual, salvo §5.1 (R32, decisión operativa aprobada), §5.2 (R12, implementado con límites) y §5.4 (R21/R22), que solo conservan pendientes
-externos. Esa etiqueta histórica no reabre la aceptación funcional V1 posterior ni cierra pendientes externos.
 RIDE está CLOSED técnico y funcional desde el 2026-12-09; COR-02 tributario sigue pendiente antes del GO.
-Producción ERP V1 permanece **NO-GO**; esta conciliación espera revisión independiente y autorización del propietario.
+La excepción NC-003 (DEV-1cef7f35e2, NC 001-001-000000003, 6.70 USD, SRI 1 de Pruebas) conserva sus
+efectos internos y no tiene regularización ejecutada. El procedimiento de regularización es obligatorio
+antes de producción; implementación general F2 diferida por el propietario, sin reapertura de F1.
+Decisión y evidencia: [STATUS](../../STATUS.md#cierre-documental-conjunto-2026-12-09).
+Producción ERP V1 permanece **NO-GO**; las obligaciones de §5 y la cola de producción siguen abiertas.

@@ -1,13 +1,13 @@
 # Empleados V1 — Especificación contractual (diseño aprobado; implementado)
 
-Documento de diseño, **no SSOT**. Decisiones y justificación en [ADR-050](ADR-050-employees-v1-architecture.md); orden de trabajo
-en el [plan de implementación](../agent/EMPLOYEES-V1-IMPLEMENTATION-PLAN-01.md). **Estado vigente (2026-11-26): Empleados V1
-implementado y CLOSED** ([STATUS](../../STATUS.md)). El comportamiento implementado se define en la SSOT
-[employees.md](../architecture/employees.md) ([enforcement](../architecture/enforcement.md#ssot-por-módulo)), que prevalece;
-las etiquetas de este documento conservan su valor al redactarse.
+Documento de diseño, **no SSOT**. **Empleados V1 implementado y CLOSED** (EMP-E1 a EMP-E7, 2026-11-26; [STATUS](../../STATUS.md)).
+El comportamiento implementado se define en la SSOT [employees.md](../architecture/employees.md), que prevalece. Decisiones y
+justificación en [ADR-050](ADR-050-employees-v1-architecture.md); evidencias de aceptación en las
+[referencias de aceptación](../agent/EMPLOYEES-V1-IMPLEMENTATION-PLAN-01.md).
 
-Etiquetas: **APROBADO** (decisión del propietario) · **EXISTENTE** (comprobado en el código) · **PROPUESTO** (mecanismo técnico
-pendiente de validación; no es decisión aprobada) · **NO VERIFICADO** (comprobación asignada a una fase posterior). Los
+Etiquetas (estado al redactarse, 2026-11-24): **APROBADO** (decisión del propietario) · **EXISTENTE** (comprobado en el código) ·
+**PROPUESTO** (mecanismo técnico propuesto; lo implementado está en la SSOT) · **NO VERIFICADO** (comprobación asignada a una
+fase de EMP-E1 a EMP-E7). Los
 nombres de tablas, columnas, rutas, códigos de error y puertos de este documento son PROPUESTOS salvo indicación expresa; los
 identificadores de decisión (DEC-E, EMP-T, E-D, P) y las reglas funcionales referidas a ellos son APROBADOS.
 

@@ -1,8 +1,11 @@
 # ADR-058 — Frontera de seguridad financiera de la integración (ZH-PLATFORM-F5-A)
 
 **Fecha:** 2026-12-13
-**Estado:** Aceptado (órdenes ZH-PLATFORM-F5-A, F5-B1, F5-B2 y F5-C del propietario). Implementado sin commit;
-pendiente de auditoría y CI. F5 no está completada: auditoría de F5-B2/F5-C y F6 pendientes.
+**Estado:** Aceptado (órdenes ZH-PLATFORM-F5-A, F5-B1, F5-B2 y F5-C del propietario). F5-A, F5-B1, F5-B2 y F5-C
+están implementadas y versionadas en `18383da5e`. Verificación local del agente acreditada para F5-A, F5-B1 y
+F5-B2; las pruebas de F5-C están creadas sin ejecución acreditada. Auditoría independiente, aceptación del
+propietario y CI no acreditados para ninguna de las cuatro. F5 no está completada; F6 pendiente. Estado vigente en
+[STATUS](../../STATUS.md#integración-zh-platform).
 **Relacionados:** [ADR-ERP-001](ADR-ERP-001-core-independence.md), [ADR-ERP-002](ADR-ERP-002-platform-separation.md),
 [contrato F0](../future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md) (F0-D03, F0-D08),
 [decisiones Platform V1](../future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md) (D18, D19),

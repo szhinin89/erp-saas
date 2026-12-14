@@ -5,7 +5,7 @@
 
 > **Naturaleza:** auditoría + diseño (2026-10-02, commit `787971ab`). La decisión vinculante está en
 > [ADR-037](../../decisions/ADR-037-sri-global-catalog-governance.md); este documento aporta la evidencia y el
-> diseño detallado. Base: [SRI-2.34-CURRENT-COMPLIANCE-AUDIT.md](../../sri/SRI-2.34-CURRENT-COMPLIANCE-AUDIT.md).
+> diseño detallado. Base: [SRI-2.34-COMPLIANCE-CLOSURE.md](../../sri/SRI-2.34-COMPLIANCE-CLOSURE.md).
 > No se modificó código, seeds, tablas ni migraciones.
 >
 > **Corrección de nomenclatura respecto a la auditoría 2.34:** los nombres reales de tabla son **singulares** y

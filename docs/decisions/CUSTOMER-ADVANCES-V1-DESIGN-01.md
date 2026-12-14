@@ -1,12 +1,12 @@
 # Anticipos de Clientes V1 — diseño funcional y técnico mínimo (CUSTOMER-ADVANCES-V1-DESIGN-01)
 
-**DISEÑO FUNCIONAL APROBADO / PROPUESTA TÉCNICA DEFINIDA / IMPLEMENTACIÓN NO AUTORIZADA.** El alcance de ERP V1.1 está aprobado (D-12). El mecanismo técnico quedó definido como propuesta en §14, sobre la evidencia de código de §13; permanecen las autorizaciones y los riesgos no comprobados de §14.5.
+**Estado: diseño funcional APROBADO; implementado y CLOSED** (CA-F1–CA-F6, CI #1255 SUCCESS, 2026-11-27; cierre
+funcional V1 congelado por el propietario el 2026-12-09). [ADR-052](ADR-052-customer-advances-v1-architecture.md) fijó las
+decisiones técnicas TA-01 a TA-13 sobre este diseño; el comportamiento vigente está únicamente en la
+[SSOT de Anticipos](../architecture/customer-advances.md). Este documento conserva el fundamento funcional, la
+verificación de código previa (§13–§14) y las alternativas; no es SSOT.
 
-Solo documentación. El diseño técnico de este documento es **PROPUESTA** salvo donde se marca **APROBADO**. Ninguna fase, migración, endpoint, pantalla ni permiso está autorizado.
-
-Fecha: 2026-11-24 (revisión 4: aprobación funcional del propietario, §0.1; cierre técnico, §13–§14). Responde al vacío registrado como `O-14` / `C-08` en SPA ([contrato §20.4](SPA-V1.1-CONTRACT-SPEC-01.md#204-anticipos-de-clientes-proceso-independiente-y-transversal-dir-ssot-01), [REG §7](SPA-V1.1-APPROVED-DECISIONS-01.md#7-dir-ssot-01--anticipos-de-clientes-como-proceso-transversal)) con el alcance aprobado en §0.1. Este documento no modifica SPA ni actualiza `O-14` allí, y no es una SSOT: una SSOT de módulo nace cuando existen código y pruebas ([enforcement](../architecture/enforcement.md#ssot-por-módulo)). Un ADR, un plan por fases y la SSOT requerirán instrucción posterior del propietario.
-
-**Actualización 2026-11-26 (prevalece sobre los estados de autorización anteriores de este documento):** [ADR-052](ADR-052-customer-advances-v1-architecture.md) fue **aprobado**; donde precisa o sustituye una propuesta técnica de aquí (por ejemplo, el destino opcional, TA-02), rige el ADR. Solo la fase CA-F1 del [plan](../agent/CUSTOMER-ADVANCES-V1-IMPLEMENTATION-PLAN-01.md) está autorizada; estado en [STATUS](../../STATUS.md).
+Fecha: 2026-11-24 (revisión 4: aprobación funcional del propietario, §0.1; cierre técnico, §13–§14). Responde al vacío registrado como `O-14` / `C-08` en SPA ([contrato §20.4](SPA-V1.1-CONTRACT-SPEC-01.md#204-anticipos-de-clientes-proceso-independiente-y-transversal-dir-ssot-01), [REG §7](SPA-V1.1-APPROVED-DECISIONS-01.md#7-dir-ssot-01--anticipos-de-clientes-como-proceso-transversal)) con el alcance aprobado en §0.1. Este documento no modifica SPA ni actualiza `O-14` allí.
 
 Estado de entrega: [STATUS](../../STATUS.md) · Cola: [WORK_QUEUE](../agent/WORK_QUEUE.md) · Índice: [decisiones](README.md).
 
@@ -16,8 +16,8 @@ Estado de entrega: [STATUS](../../STATUS.md) · Cola: [WORK_QUEUE](../agent/WORK
 |---|---|
 | **EXISTENTE** | Verificado en código, pruebas o SSOT vigentes del repositorio. |
 | **APROBADO** | Decisión funcional expresa del propietario (2026-11-24, §0.1), solo dentro de su alcance literal. |
-| **PROPUESTO** | Diseño o mecanismo técnico recomendado aquí; no existe y no está aprobado ni autorizado; verificado contra el código en §13–§14, salvo lo marcado como no comprobado. |
-| **PENDIENTE** | Validación o autorización específica aún no otorgada (§11, `D-xx`). Sin ella no se puede implementar. |
+| **PROPUESTO** | Mecanismo técnico recomendado por este diseño el 2026-11-24 y verificado contra el código en §13–§14. [ADR-052](ADR-052-customer-advances-v1-architecture.md) fijó la decisión (TA-01 a TA-13) y la [SSOT](../architecture/customer-advances.md) describe lo implementado; ante diferencia prevalecen ambos. |
+| **PENDIENTE** | Autorización específica que faltaba el 2026-11-24 (§11, `D-xx`); otorgada con ADR-052 y las fases CA-F1–CA-F6. |
 
 Fuentes revisadas: [ADR-035](ADR-035-supplier-payment-unapplied-advance.md) (solo precedente), [receivables.md](../architecture/receivables.md), [accounting.md](../architecture/accounting.md), [backend.md](../architecture/backend.md) (idempotencia, locks, orden canónico), `DIR-SSOT-01`, `O-14`, y el código de `Payment`, `SalesReceivable`, `SupplierCredit`, `SupplierCreditRefundTransaction`, controladores `FinancePayments`/`SupplierCredit` y bootstrap contable.
 
@@ -25,9 +25,7 @@ Fuentes revisadas: [ADR-035](ADR-035-supplier-payment-unapplied-advance.md) (sol
 
 ## 0.1 Aprobación del propietario y estado documental (2026-11-24)
 
-**Estado: DISEÑO FUNCIONAL APROBADO / PROPUESTA TÉCNICA DEFINIDA / IMPLEMENTACIÓN NO AUTORIZADA.** Alcance V1.1 aprobado (D-12). Pendientes: las autorizaciones y los riesgos no comprobados de §14.5.
-
-El propietario aprobó expresamente el **2026-11-24** los siguientes siete criterios funcionales. Quedan registrados aquí con ese alcance literal; los mecanismos técnicos que los desarrollan en este documento siguen siendo **PROPUESTOS** (verificados contra el código en §13–§14) y no autorizados.
+El propietario aprobó expresamente el **2026-11-24** los siguientes siete criterios funcionales. Quedan registrados aquí con ese alcance literal; los mecanismos técnicos que los desarrollan se fijaron en [ADR-052](ADR-052-customer-advances-v1-architecture.md).
 
 | # | Criterio funcional **APROBADO** (2026-11-24) | Decisión relacionada |
 |---|---|---|
@@ -48,7 +46,7 @@ El propietario aprobó expresamente el **2026-11-24** los siguientes siete crite
 - Una **aplicación entre sucursales de la misma empresa es válida** cuando cumple las reglas de cliente, saldo, permisos y documentos.
 - **No se permiten aplicaciones entre empresas.**
 
-Esto resuelve funcionalmente D-07. El mecanismo (de dónde sale el `BranchId` y cómo se evita que el filtro operativo por sucursal oculte el anticipo a otra sucursal) es **PROPUESTO** en §3 y §5 y fue verificado contra el código (§13.4): no hay bloqueo técnico.
+Esto resuelve funcionalmente D-07. El mecanismo (de dónde sale el `BranchId` y cómo se evita que el filtro operativo por sucursal oculte el anticipo a otra sucursal) está en §3 y §5, verificado contra el código (§13.4).
 
 **D-05 — Caja/Bancos: APROBADA (funcional, 2026-11-24).**
 
@@ -58,20 +56,20 @@ Esto resuelve funcionalmente D-07. El mecanismo (de dónde sale el `BranchId` y 
 4. **Empresa:** mantiene la propiedad del anticipo y de sus efectos financieros.
 5. **Contabilidad:** una operación financiera no puede producir contabilización duplicada.
 
-Verificación técnica **realizada** (§13.3, §14.4): el patrón del reembolso de proveedor cubre turno abierto, efectivo y reversas. Permanecen la **autorización de Caja** para `CashReferenceType.CustomerAdvance` y la confirmación operativa del titular del turno (§14.5). La aprobación funcional **no autoriza cambios en Caja, Contabilidad ni otros componentes protegidos**.
+Verificación técnica realizada (§13.3, §14.4): el patrón del reembolso de proveedor cubre turno abierto, efectivo y reversas. `CashReferenceType.CustomerAdvance` y la regla del titular del turno quedaron fijados en ADR-052 (§9, TA-13).
 
 **D-04 — Seguridad: APROBADA funcionalmente (2026-11-24).**
 
 - Permisos independientes para registrar, aplicar, revertir y devolver anticipos.
 - La devolución requiere permiso específico.
 - Se mantiene el aislamiento por tenant y empresa.
-- Los cambios de Kernel requieren **autorización técnica separada**; esta aprobación no la otorga ni autoriza implementación. Nombres y catálogo concretos (§7) siguen PROPUESTOS.
+- Los cambios de Kernel requerían autorización técnica separada; los permisos vigentes están en ADR-052 (TA-10) y la [SSOT](../architecture/customer-advances.md#permisos-por-operación).
 
 **D-08 — Concurrencia: APROBADA como principio (2026-11-24).**
 
 - Orden único y consistente de bloqueos para anticipos y CxC.
 - Evitar doble aplicación, saldos negativos y deadlocks.
-- El orden técnico quedó definido como propuesta en §14.2 (fila `FOR UPDATE` del anticipo antes de las CxC, sin ciclos). No se modifica `backend.md` ni infraestructura; su edición requiere autorización.
+- El orden técnico se definió en §14.2 (fila `FOR UPDATE` del anticipo antes de las CxC, sin ciclos), se fijó en ADR-052 (TA-05) y está incorporado al orden canónico de [backend.md](../architecture/backend.md).
 
 **D-11 — Devoluciones: APROBADA funcionalmente (2026-11-24).**
 
@@ -80,7 +78,7 @@ Verificación técnica **realizada** (§13.3, §14.4): el patrón del reembolso 
 - Motivo, usuario, fecha y referencia obligatorios.
 - Reversiones únicamente con evidencia de que el movimiento financiero realmente se deshizo.
 - Historial inmutable y auditoría completa.
-- Se conservan las distinciones entre anulación administrativa (§6.2), reversa del ingreso (§6.3) y devolución efectiva (§6.4). Las condiciones detalladas de §6 siguen PROPUESTAS; sus condiciones exactas se fijan en el ADR.
+- Se conservan las distinciones entre anulación administrativa (§6.2), reversa del ingreso (§6.3) y devolución efectiva (§6.4). Las condiciones exactas están en [ADR-052 §6](ADR-052-customer-advances-v1-architecture.md#6-condiciones-exactas-de-anulación-reversa-y-devolución).
 
 **D-09 — RETIRADA (2026-11-24).** No forma parte del desarrollo de Anticipos V1; no genera tareas ni dependencias de integración con SRI. La numeración se conserva solo por trazabilidad.
 
@@ -91,11 +89,11 @@ Verificación técnica **realizada** (§13.3, §14.4): el patrón del reembolso 
 - Devolución: Debe Anticipos de clientes; Haber Caja/Bancos.
 - Se utiliza la cuenta existente `2.1.01.002 Anticipos de clientes`.
 - Las reversiones usan los mecanismos contables oficiales (§8).
-- La verificación técnica contable se realizó (§13.6, §14.3): es expresable con el pipeline oficial. Permanecen la autorización para extender Contabilidad y los datos no inspeccionados (cuentas y reglas por empresa, §14.5); esta aprobación no autoriza cambios en Contabilidad.
+- La verificación técnica contable se realizó (§13.6, §14.3): es expresable con el pipeline oficial. Los hechos y reglas vigentes están en ADR-052 (§10, TA-09); las cuentas de empresas reales no se inspeccionaron (ADR-052 §10).
 
-**D-12 — Alcance: APROBADA (2026-11-24).** Anticipos de Clientes forma parte del alcance de ERP V1.1. La implementación requerirá **autorización expresa posterior**; no se establecen fechas de desarrollo.
+**D-12 — Alcance: APROBADA (2026-11-24).** Anticipos de Clientes forma parte del alcance de ERP V1.1; implementado en CA-F1–CA-F6.
 
-**Pendientes reales.** (1) Autorizaciones para implementar (§14.5): migración de BD, Caja, Contabilidad, Kernel (`D-04`) y `backend.md` (`D-08`), más la configuración de reglas en empresas existentes. (2) Riesgos no comprobados que permanecen abiertos (§14.5): titular del turno, cuentas y reglas por empresa real, exportaciones del frontend, prueba mixta de reversa de cobro y completitud contable. La investigación está en §13 y sus hallazgos se trataron en §14. D-05 y D-10 están aprobadas solo en lo funcional y **no autorizan cambios en Caja, Contabilidad ni otros componentes protegidos**. **Ninguna fase, migración, endpoint, pantalla ni permiso está autorizado.** Un ADR, un plan por fases y la SSOT del módulo requerirán instrucción posterior del propietario. Este registro no modifica SPA: `O-14` no se actualiza aquí.
+**Tratamiento de §14.5.** Las autorizaciones de implementación se otorgaron con ADR-052 y sus fases; los riesgos se trataron en ADR-052 (§8 exportaciones del frontend, §9 titular del turno, §10 completitud y empresas existentes, §16 prueba mixta). Permanece como limitación la no inspección de cuentas y reglas de empresas reales (ADR-052 §10). Este registro no modifica SPA: `O-14` no se actualiza aquí.
 
 ---
 
@@ -367,7 +365,7 @@ Reglas de UI aplicables: formularios con `useForm` + `zodResolver` + `FormProvid
 | Seguridad | cada operación sin su permiso → 403; aislamiento tenant/empresa; auditoría con actor y fecha UTC; nada se borra. |
 | UI | modal, confirmación, errores del servidor en campo, permisos, un solo envío con doble clic (`saving` no cuenta como garantía). |
 
-**Catálogo de errores (PROPUESTO)** con el envelope `ApiResponse<T>` y `code` vigentes ([backend.md](../architecture/backend.md#envelope-de-respuesta-apiresponset--code-es-la-fuente-única-de-verdad), [errores](../architecture/error-handling.md)):
+**Catálogo de errores (PROPUESTO)** con el envelope `ApiResponse<T>` y `code` vigentes ([backend.md](../architecture/backend.md#api-response-contract-v1--locked), [errores](../architecture/error-handling.md)):
 
 | Situación | HTTP | Nota |
 |---|---|---|
@@ -382,7 +380,7 @@ Reglas de UI aplicables: formularios con `useForm` + `zodResolver` + `FormProvid
 
 ## 11. Matriz de decisiones D-01 a D-12
 
-La aprobación del 2026-11-24 (§0.1) cubre **decisiones funcionales concretas**; no aprueba automáticamente todas las decisiones de la matriz. Columna «Estado»: **APROBADA** (decisión funcional del propietario), **APROBADA (principio) / DETALLE PENDIENTE**, **MECANISMO PROPUESTO** (verificado contra el código en §13–§14, sin autorización para implementar) o **PENDIENTE** (autorización específica).
+La aprobación del 2026-11-24 (§0.1) cubre **decisiones funcionales concretas**. Columna «Estado»: estado de la decisión al 2026-11-24 (**APROBADA**, **APROBADA (principio)**, **MECANISMO PROPUESTO**, **PENDIENTE**). Los mecanismos y autorizaciones se resolvieron en [ADR-052 §14](ADR-052-customer-advances-v1-architecture.md#14-decisiones-técnicas) y el comportamiento implementado está en la [SSOT](../architecture/customer-advances.md).
 
 | ID | Decisión | Estado | Mecanismo propuesto / recomendación |
 |---|---|---|---|
@@ -397,11 +395,11 @@ La aprobación del 2026-11-24 (§0.1) cubre **decisiones funcionales concretas**
 | **D-09** | *(Retirada.)* Tratamiento tributario y fiscal. | **RETIRADA — fuera del alcance de Anticipos V1.** No es pendiente de implementación; la numeración se conserva solo por trazabilidad. | Anticipos V1 no desarrolla integración tributaria propia (SRI, comprobantes, facturación automática, IVA, retenciones). |
 | **D-10** | Reglas contables: uso de `2.1.01.002`, reglas del §8, reversiones por el mecanismo oficial. | **APROBADA** (funcional, 2026-11-24): Recepción Debe Caja/Bancos, Haber Anticipos de clientes; Aplicación Debe Anticipos de clientes, Haber Cuentas por cobrar; Devolución Debe Anticipos de clientes, Haber Caja/Bancos; cuenta existente `2.1.01.002`. **Verificación técnica realizada** (§13.6, §14.3); **autorización de Contabilidad PENDIENTE** (no autoriza cambios en Contabilidad). | Mecanismo PROPUESTO: hechos `Finance/*` con el pipeline oficial, sin motor contable adicional ni asientos duplicados (§8). La «sin asiento» de 6.2 y los espejos de reversa están verificados (§13.6, §14.3); en empresas existentes las reglas se configuran con «Configurar». |
 | **D-11** | Política de anulación, reversa y devolución (§6). | **APROBADA** (funcional, 2026-11-24; criterio 4): devolución solo hasta el saldo disponible y con permiso específico; efectivo en el turno de caja con fondos suficientes; transferencia a cuenta bancaria autorizada; motivo, usuario, fecha y referencia obligatorios; reversiones solo con evidencia de que el movimiento realmente se deshizo; historial inmutable y auditoría completa. Se conservan las distinciones 6.2 / 6.3 / 6.4. | Las condiciones detalladas de 6.2, 6.3 y 6.5 (evidencia exacta, quién declara «dinero no recibido», aprobación adicional) siguen **PROPUESTAS**; se fijan en el ADR. |
-| **D-12** | Alcance de Anticipos de Clientes en ERP V1.1. | **APROBADA** (2026-11-24): forma parte del alcance de ERP V1.1. | La implementación requiere autorización expresa posterior; sin fechas de desarrollo aprobadas. |
+| **D-12** | Alcance de Anticipos de Clientes en ERP V1.1. | **APROBADA** (2026-11-24): forma parte del alcance de ERP V1.1. | Implementado en CA-F1–CA-F6 (2026-11-27). |
 
 Criterios aprobados que no son una fila de la matriz: **aplicación parcial o total a CxC existentes** (criterio 3, §5) y **saldo del cliente y la empresa** (criterio 5, §4).
 
-**Siguiente paso, sin autorizarlo:** si el propietario lo instruye, un ADR con las decisiones tomadas y un plan por fases cortas (modelo/migración, registro, aplicación, reversa/devolución, UI), cada una con su revisión. La investigación técnica (§13) y su resolución (§14) ya se realizaron; antes de implementar solo restan las autorizaciones de §14.5 (migración de BD, Caja, Contabilidad, Kernel, `backend.md` y reglas de empresas existentes), y los riesgos no comprobados de §14.5 permanecen abiertos hasta su verificación. Al implementarse, nacería la SSOT del módulo y se sincronizarían [STATUS](../../STATUS.md), [FEATURES](../../FEATURES.md) y [receivables.md](../architecture/receivables.md) (donde hoy dice que las devoluciones de dinero están pendientes).
+**Resultado:** las decisiones técnicas quedaron en [ADR-052](ADR-052-customer-advances-v1-architecture.md), la implementación en CA-F1–CA-F6 y el comportamiento en la [SSOT](../architecture/customer-advances.md); [STATUS](../../STATUS.md), [FEATURES](../../FEATURES.md) y [receivables.md](../architecture/receivables.md) reflejan el estado vigente.
 
 ---
 
@@ -529,13 +527,13 @@ El modelo evita doble contabilización: los `CashMovement` internos no son fuent
 
 Ninguna de estas verificaciones autoriza implementación ni modifica las decisiones aprobadas de §0.1.
 
-Estado tras §14: idempotencia y lock del anticipo, lectores de CxC y Contabilidad, y Caja quedaron definidos o comprobados (§14.1–§14.4); permanecen las autorizaciones y los riesgos no comprobados de §14.5.
+Estado tras §14: idempotencia y lock del anticipo, lectores de CxC y Contabilidad, y Caja quedaron definidos o comprobados (§14.1–§14.4); el tratamiento de §14.5 está en §0.1.
 
 ---
 
 ## 14. Resolución técnica de los hallazgos de §13 (2026-11-24)
 
-Alcance: solo lectura del código existente. No se programó ni se modificó código, migraciones, API, frontend, Kernel, Caja, Contabilidad ni `backend.md`; **no se reabre ninguna decisión funcional aprobada**. Todo mecanismo de esta sección es una **propuesta técnica sustentada en patrones oficiales ya existentes**; ninguno está autorizado para implementarse (§14.5). Las rutas de código se citan sin enlace.
+Alcance: lectura del código existente el 2026-11-24, sin modificarlo; **no se reabre ninguna decisión funcional aprobada**. Cada mecanismo de esta sección se sustenta en patrones oficiales ya existentes y fue fijado en ADR-052. Las rutas de código se citan sin enlace.
 
 ### 14.1 Idempotencia de una aplicación a varias CxC
 
@@ -619,7 +617,7 @@ Verificación de ciclos: (a) el orden «saldo → destino `FOR SHARE` → cuenta
 
 ### 14.5 Resultado: definido, riesgos que permanecen y autorizaciones
 
-**Técnicamente definido (propuesta lista para el ADR).**
+**Técnicamente definido (fijado en ADR-052).**
 
 | Tema | Definición |
 |---|---|
@@ -629,14 +627,14 @@ Verificación de ciclos: (a) el orden «saldo → destino `FOR SHARE` → cuenta
 | Contabilidad | Tres hechos con patrones existentes; reversas por espejo; reglas para empresas nuevas por bootstrap y para existentes por «Configurar»; sin backfill |
 | Caja | Patrón del reembolso de proveedor; `OverdraftMessage` en salidas; titular de turno vigente; `CashReferenceType.CustomerAdvance` |
 
-**Riesgos y puntos no verificados que permanecen abiertos (no se declaran resueltos).**
+**Riesgos y puntos no verificados al 2026-11-24 (tratamiento en §0.1 y ADR-052).**
 1. Titular del turno: confirmar con operación que el flujo de ventanilla lo admite.
 2. Cuentas `2.1.01.002` y `1.1.03.001` en cada empresa real y reglas en empresas ya aprovisionadas: datos no inspeccionados.
 3. Exportaciones y reportes del frontend que consuman `PaidAmount` o cobros: no inspeccionados.
 4. La guarda de reversa de cobro no distingue el origen del cobrado (segura por importe, requiere prueba mixta).
 5. Los orígenes de anticipo deben incorporarse a la completitud contable; de lo contrario no se detectarían anticipos sin asiento.
 
-**Autorizaciones necesarias al implementar (ninguna otorgada).**
+**Autorizaciones necesarias al implementar (otorgadas con ADR-052 y CA-F1–CA-F6).**
 1. **Migración** de esquema: tablas de anticipo, movimientos, transacción de devolución y auditoría (propietario).
 2. **Caja:** nuevo valor `CashReferenceType.CustomerAdvance`.
 3. **Contabilidad:** tres definiciones en `PostingFactCatalog`, tres reglas del bootstrap, traductores y eventos, ampliación de `AccountingRelevantFactsReader` y pruebas del bootstrap.

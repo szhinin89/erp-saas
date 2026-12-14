@@ -1,18 +1,17 @@
 # ADR-052 — Anticipos de Clientes V1 (Finance)
 
-Estado: **ACCEPTED / APROBADO** — aprobación formal del propietario el **2026-11-26**, decisiones TA-01 a TA-13 incluidas.
-**La aceptación aprueba el diseño; no autoriza CA-F2 a CA-F6** ni sus componentes protegidos. Autorizada aparte, el mismo día,
-solo **CA-F1** (estado en [STATUS](../../STATUS.md)).
+Estado: **ACCEPTED / APROBADO** — aprobación formal del propietario el **2026-11-26**, decisiones TA-01 a TA-13 incluidas;
+precisión cronológica del 2026-11-27 (§17). Anticipos de clientes V1 está implementado y **CLOSED** en su alcance actual
+(CA-F1 a CA-F6, 2026-11-27).
 
-Fuentes: [diseño funcional y técnico](CUSTOMER-ADVANCES-V1-DESIGN-01.md) (reglas y mecanismos; no se copian aquí) y
-[plan de implementación](../agent/CUSTOMER-ADVANCES-V1-IMPLEMENTATION-PLAN-01.md) (fases, rutas y pruebas). El comportamiento
-implementado tendrá su SSOT cuando existan código y pruebas ([enforcement](../architecture/enforcement.md#ssot-por-módulo)).
-Estado de entrega: [STATUS](../../STATUS.md).
+Comportamiento vigente: [SSOT de Anticipos](../architecture/customer-advances.md), que prevalece sobre este ADR en el detalle
+operativo. Fundamento funcional: [diseño](CUSTOMER-ADVANCES-V1-DESIGN-01.md). Aceptación, CI y límites:
+[STATUS](../../STATUS.md) y [referencias de aceptación](../agent/CUSTOMER-ADVANCES-V1-IMPLEMENTATION-PLAN-01.md).
 
-**Etiquetas:** **APROBADO** (decisión funcional del propietario, diseño §0.1) · **EXISTENTE** (comprobado en código) ·
-**PROPUESTO** (mecanismo de este ADR, aprobado con él; vigente en el código solo desde la fase que lo implemente) · **NO VERIFICADO** (se comprueba en la fase indicada).
+**Etiquetas:** **APROBADO** (decisión funcional del propietario, diseño §0.1) · **EXISTENTE** (comprobado en el código al
+decidir; describe el contexto de la decisión).
 
-## 1. Contexto
+## 1. Contexto de la decisión (2026-11-26)
 
 - EXISTENTE: un cobro sin CxC es imposible (`Payment.Apply` exige líneas balanceadas); no hay libro de saldo a favor de
   cliente ni hecho contable de anticipo; la cuenta `2.1.01.002 Anticipos de clientes` está sembrada y sin uso.
@@ -32,7 +31,7 @@ auditoría; interfaz junto a CxC; contabilidad oficial; sin cambios en la emisi�
 trabajo. Anticipos no se implementa dentro de Spa. La aprobación funcional de D-04, D-05, D-08 y D-10 **no** autoriza tocar
 Kernel, Caja, `backend.md` ni Contabilidad.
 
-## 3. Invariantes (PROPUESTO como contrato verificable de las reglas aprobadas)
+## 3. Invariantes
 
 | ID | Invariante |
 |---|---|
@@ -47,7 +46,7 @@ Kernel, Caja, `backend.md` ni Contabilidad.
 | CA-INV-09 | Ninguna operación deja saldo cero mientras el dinero recibido sigue en la empresa sin tratamiento |
 | CA-INV-10 | Operación, movimientos, caja, CxC, obligación contable, auditoría y outbox se confirman en una transacción o no queda ningún efecto |
 
-## 4. Agregado, entidades y ciclo de vida (PROPUESTO; el agregado y su libro están APROBADOS)
+## 4. Agregado, entidades y ciclo de vida
 
 | Entidad (módulo Finance) | Responsabilidad |
 |---|---|
@@ -68,7 +67,7 @@ eliminan (`RebuildInstallments`, `Cancel`) y `PaymentApplicationLine` ya la omit
 
 ## 5. Identidad, idempotencia, aplicaciones y reversas
 
-Se adopta el [diseño §14.1](CUSTOMER-ADVANCES-V1-DESIGN-01.md#141-idempotencia-de-una-aplicación-a-varias-cxc) (PROPUESTO):
+Se adopta el [diseño §14.1](CUSTOMER-ADVANCES-V1-DESIGN-01.md#141-idempotencia-de-una-aplicación-a-varias-cxc):
 una `ClientRequestId` por operación; líneas `1..N` en aplicación y su reversa y `0` en las demás; huella
 `CanonicalRequestFingerprint` versionada **que incluye el tipo de operación**; replay buscado por tenant + empresa + clave
 bajo el lock del anticipo (misma huella → resultado original; distinta → 409; violación del índice → conflicto sin efectos).
@@ -80,7 +79,7 @@ bajo el lock del anticipo (misma huella → resultado original; distinta → 409
 - **Compensaciones:** las cuatro operaciones y la reversa de devolución del
   [diseño §6](CUSTOMER-ADVANCES-V1-DESIGN-01.md#6-anulación-reversas-y-devoluciones), con las condiciones de §6 de este ADR.
 
-## 6. Condiciones exactas de anulación, reversa y devolución (PROPUESTO; el diseño las remite a este ADR)
+## 6. Condiciones exactas de anulación, reversa y devolución
 
 Toda anulación, reversa y devolución exige motivo (≤ 500), referencia textual, usuario autenticado, fecha efectiva,
 instante UTC y Entity Audit. Sin adjuntos ni segunda aprobación.
@@ -93,20 +92,20 @@ instante UTC y Entity Audit. Sin adjuntos ni segunda aprobación.
 | Devolución | Monto ≤ disponible; medio, destino único, fecha efectiva y referencia de ejecución; efectivo: titularidad y fondos |
 | Reversa de devolución | Solo no ejecutada; referencia y fecha de la recuperación; monto igual y mismo destino; efectivo: ingreso compensatorio en turno abierto; una sola vez |
 
-CA-F4 verifica además que no se creen aplicaciones sobre CxC con inconsistencias conocidas que impedirían su reversa
-posterior; los saldos no se corrigen artificialmente.
+Tampoco se crean aplicaciones sobre CxC con inconsistencias conocidas que impedirían su reversa posterior; los saldos no se
+corrigen artificialmente.
 
 **Fecha efectiva de toda reversa (TA-07):** la de la propia operación de reversión (fecha de negocio oficial: día de empresa de
 su instante, como `AccountingReversalRecorder` usa hoy), que el usuario no selecciona; es también la fecha contable. Rige el gate de período
 oficial. La fecha que conste en una evidencia externa es un dato, no la fecha contable.
 
-## 7. Concurrencia (PROPUESTO; principio D-08 APROBADO)
+## 7. Concurrencia (principio D-08 APROBADO)
 
 `FOR UPDATE` de la fila del anticipo acotado a tenant y empresa, recarga y decisión posterior; CxC con
 `GetByIdsForUpdateAsync` en Id ascendente; `xmin` y `CHECK` como última barrera. Orden:
 anticipo → CxC; o anticipo → destino `FOR SHARE` → cuenta `FOR SHARE` → turno `FOR UPDATE`. Ningún flujo toma CxC y turno a la
-vez ([diseño §14.2](CUSTOMER-ADVANCES-V1-DESIGN-01.md#142-bloqueos-y-concurrencia-de-customeradvance)). Se incorpora a
-`backend.md` en la fase que lo implemente.
+vez ([diseño §14.2](CUSTOMER-ADVANCES-V1-DESIGN-01.md#142-bloqueos-y-concurrencia-de-customeradvance)). El orden vigente está
+incorporado al orden canónico de [backend.md](../architecture/backend.md).
 
 ## 8. Aislamiento multiempresa e integración con CxC
 
@@ -117,7 +116,7 @@ vez ([diseño §14.2](CUSTOMER-ADVANCES-V1-DESIGN-01.md#142-bloqueos-y-concurren
 - EXISTENTE (consecuencias): los lectores de `PaidAmount` (listado, estados, filtros, KPI) reflejan la aplicación sin cambios;
   una factura con anticipo aplicado no se anula hasta revertirlo; la consulta y anulación de cobros no muestra aplicaciones.
 - Frontend: no existen exportaciones ni reportes de CxC o cobros (verificado por búsqueda estática el 2026-11-26; las únicas
-  descargas son RIDE, XML, retenciones y plantillas de carga inicial). La columna «Cobrado» incluirá lo aplicado por anticipo.
+  descargas son RIDE, XML, retenciones y plantillas de carga inicial). La columna «Cobrado» incluye lo aplicado por anticipo.
 - **Limitación EXISTENTE detectada por lectura, no reproducida:** tras `ApplyReturnCredit` + `RebuildInstallments`, las cuotas
   nuevas nacen con cobrado 0, de modo que una reversa posterior reduce `PaidAmount` sin devolver saldo a las cuotas. Afecta
   hoy a la reversa de cobros; este ADR no la corrige ni reabre CxC. TA-06 impide que una reversa de Anticipos la agrave;
@@ -139,7 +138,7 @@ vez ([diseño §14.2](CUSTOMER-ADVANCES-V1-DESIGN-01.md#142-bloqueos-y-concurren
   restricción vive en Anticipos y no cambia la política para otros flujos. Sustituye el «destino opcional / sin destino» del
   diseño §3, §8 y §10.
 
-## 10. Hechos contables (PROPUESTO; asientos APROBADOS en D-10)
+## 10. Hechos contables (asientos APROBADOS en D-10)
 
 | Hecho (`Finance`) | Identidad (`SourceEventId`) | Regla sembrada | Fecha |
 |---|---|---|---|
@@ -160,14 +159,14 @@ empresas reales no se inspeccionaron.
 
 - Eventos desde el agregado (`CustomerAdvanceReceived`, `Applied`, `ApplicationReversed`, `Refunded`, `RefundReversed`,
   `Cancelled`, `IncomeReversed`, con sufijo `Event`) → `CustomerAdvanceAudit`. Nada se audita a mano.
-- Permisos independientes (APROBADO; nombres PROPUESTOS): `finance.view` para consultas y
+- Permisos independientes (APROBADO): `finance.view` para consultas y
   `finance.customer-advances.{create,apply,reverse,refund}` según el [diseño §7](CUSTOMER-ADVANCES-V1-DESIGN-01.md#7-historial-trazabilidad-y-permisos);
   toda operación con movimiento real de dinero exige `.refund`. Sin asignación automática a perfiles.
 
-## 12. Contrato API (PROPUESTO)
+## 12. Contrato API
 
-Base `api/v1/finance/customer-advances`; controller delgado, MediatR, envelope `ApiResponse<T>`; paginación según la
-convención del módulo (NO VERIFICADO, CA-F3).
+Base `api/v1/finance/customer-advances`; controller delgado, MediatR, envelope `ApiResponse<T>`. Paginación, filtros y
+contrato exacto: [SSOT § API](../architecture/customer-advances.md#2-api).
 
 | Método y ruta | Permiso | Entrada principal |
 |---|---|---|
@@ -187,10 +186,10 @@ Replay: mismo status y cuerpo que la operación original. En las reversas, usuar
 
 **Errores de dominio:** el catálogo del [diseño §10](CUSTOMER-ADVANCES-V1-DESIGN-01.md#10-casos-de-prueba-concurrencia-y-errores)
 con los códigos vigentes (`VALIDATION_ERROR` 422, `CONFLICT` 409, `DOMAIN_RULE_VIOLATION` 422, 404, 403 y el código de período
-existente). No se crean códigos nuevos salvo necesidad demostrada y autorizada. NO VERIFICADO (CA-F3): validación oficial de
-«cliente activo de la empresa» que debe reutilizarse (el cobro actual solo valida que la CxC sea del cliente).
+existente). No se crean códigos nuevos salvo necesidad demostrada y autorizada. La validación de cliente activo con rol
+Cliente activo está en la [SSOT § Registro](../architecture/customer-advances.md#3-registro).
 
-## 13. Integración frontend (PROPUESTO; ubicación APROBADA)
+## 13. Integración frontend (ubicación APROBADA)
 
 Módulo `finance`: ruta `/finance/customer-advances` (lista → detalle), ítem de menú bajo el grupo «Cuentas por cobrar» y, en
 `/finance/receivables`, «Aplicar anticipo» y las aplicaciones recibidas. Reutilización y reglas de UI del
@@ -200,7 +199,7 @@ de facturas.
 ## 14. Decisiones técnicas
 
 Estados: **RESUELTA** (confirmada por el propietario; no se vuelve a pedir mientras no cambien las condiciones de despliegue)
-· **APROBADA** (aprobación formal del 2026-11-26). Aprobar el ADR **no** autoriza por sí solo fases ni componentes protegidos.
+· **APROBADA** (aprobación formal del 2026-11-26).
 
 | ID | Mecanismo | Estado |
 |---|---|---|
@@ -215,7 +214,7 @@ Estados: **RESUELTA** (confirmada por el propietario; no se vuelve a pedir mient
 | TA-09 | Tres hechos `Finance/*` con identidad por movimiento, reversas por espejo y completitud; empresas existentes por «Configurar», sin backfill (§10) | APROBADA |
 | TA-10 | `finance.view` y `finance.customer-advances.{create,apply,reverse,refund}`; contrato API (§11–§12) | APROBADA |
 | TA-11 | El ERP nunca se desplegó en producción y todas las BD son de desarrollo y pruebas: el esquema se incorpora a la [baseline única](../DATABASE.md#baseline-ef-erp-zh-v1-greenfield), sin migraciones incrementales. Vigente mientras no cambien las condiciones de despliegue. No autoriza eliminar bases de datos | **RESUELTA** |
-| TA-12 | Regla compartida de validación cliente/cuota/saldo extraída de `PaymentUseCases`, sin cambiar su comportamiento (CA-F4) | APROBADA |
+| TA-12 | Regla compartida de validación cliente/cuota/saldo extraída de `PaymentUseCases`, sin cambiar su comportamiento | APROBADA |
 | TA-13 | `CashSession.IsControlledBy`: solo el titular del turno abierto opera efectivo (§9) | APROBADA |
 
 ## 15. Alternativas descartadas
@@ -238,7 +237,7 @@ Ventas; motor financiero, contable, de seguridad o de auditoría paralelo.
 
 ## 17. Precisión posterior: cronología de las aplicaciones (APROBADO 2026-11-27)
 
-Instruida por el propietario en CA-F4; complementa §5 y §7 sin modificar decisiones anteriores.
+Instruida por el propietario; complementa §5 y §7 sin modificar decisiones anteriores.
 
 - La fecha efectiva de una aplicación es igual o posterior a la fecha del anticipo (`CustomerAdvance.AdvanceDate`) y a la
   fecha de origen contable de **todas** las CxC involucradas, y no posterior al día de negocio oficial de la empresa.
@@ -249,7 +248,7 @@ Instruida por el propietario en CA-F4; complementa §5 y §7 sin modificar decis
 - No cambia TA-07, el gate de modo y período contable ni las fechas de los cobros.
 - **Registro:** `CustomerAdvance.AdvanceDate` no puede ser posterior al día de negocio oficial de la empresa; se evalúa
   después del replay y un rechazo (422) no produce efectos ni consume la clave.
-- **Devolución (CA-F5):** su fecha efectiva no es anterior a la fecha del anticipo ni posterior al día de negocio.
+- **Devolución:** su fecha efectiva no es anterior a la fecha del anticipo ni posterior al día de negocio.
   Ninguna reversa ni anulación es anterior a la operación que compensa; su fecha contable sigue TA-07 y la fecha de la
   evidencia externa es solo trazabilidad.
 - **Fecha de evidencia:** en la reversa del ingreso y de una devolución no es posterior al día de negocio ni anterior a
@@ -257,7 +256,7 @@ Instruida por el propietario en CA-F4; complementa §5 y §7 sin modificar decis
 
 ## Referencias
 
-[Diseño](CUSTOMER-ADVANCES-V1-DESIGN-01.md) · [Plan](../agent/CUSTOMER-ADVANCES-V1-IMPLEMENTATION-PLAN-01.md) ·
+[SSOT](../architecture/customer-advances.md) · [Diseño](CUSTOMER-ADVANCES-V1-DESIGN-01.md) · [Aceptación](../agent/CUSTOMER-ADVANCES-V1-IMPLEMENTATION-PLAN-01.md) ·
 [CxC](../architecture/receivables.md) · [Accounting](../architecture/accounting.md) · [Backend](../architecture/backend.md) ·
 [Seguridad](../architecture/security.md) · [Estándares de datos](../architecture/data-standards.md) ·
 [Auditoría](../architecture/audit-infrastructure.md) · [Enforcement](../architecture/enforcement.md)

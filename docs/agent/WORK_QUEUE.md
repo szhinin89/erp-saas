@@ -152,7 +152,9 @@ todos sus requisitos obligatorios; el cierre funcional no acredita su cumplimien
 - Logs de autenticación anteriores a la corrección (PENDING según cada entorno): revisión o depuración.
   [Riesgos](../../STATUS.md#riesgos-y-limitaciones-vigentes).
 
-## D. Ampliaciones futuras no autorizadas
+<a id="d-ampliaciones-futuras-no-autorizadas"></a>
+
+## D. Decisiones y ampliaciones abiertas
 
 - SALES-RETURN-CONSUMER-FINAL-NC-01 — implementación general F2 (**DIFERIDA**, decisión del
   propietario del 2026-12-09): ausencia de necesidad operativa demostrada; no implementada ni
@@ -177,28 +179,11 @@ todos sus requisitos obligatorios; el cierre funcional no acredita su cumplimien
   por pago inmediato completo; cualquier cambio requiere decisión específica del propietario.
   El cierre de SALES-PAYMENT-CONDITION-01 y su CI-FIX con CI #1270 no amplía ese contrato
   ([SSOT](../architecture/backend.md#condiciones-de-pago-y-cronogramas)).
-- ZH-PLATFORM-F1 — Catálogo funcional oficial (**PUBLICADO** en `main`: `11d00fe74`, `b5e1de94d`, `a06fe2e01`;
-  [STATUS](../../STATUS.md)); reglas en
-  [Arquitectura](../architecture/architecture.md#catálogo-funcional-y-capacidades-zh-platform-f1). Sin actuación abierta.
-- ZH-PLATFORM-F2 — Seguridad de la integración (**PUBLICADO** en `main` `3ea9c7945`, auditado; CI #1308 con una
-  única falla de la matriz de códigos de error, corregida en la entrega F3; [STATUS](../../STATUS.md)). Sin
-  actuación abierta propia.
-- ZH-PLATFORM-F3 — Cumplimiento comercial por tenant (**PUBLICADO** en `main` `b80963745`, `37aabf580`,
-  `6d097f57b`; CI #1311 SUCCESS; [STATUS](../../STATUS.md)). Sin actuación abierta propia.
-- ZH-PLATFORM-F4-A — Límites comerciales cuantitativos (**IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI**;
-  autorizado por el propietario el 2026-12-12; sin commit; [STATUS](../../STATUS.md)): límites en la proyección
-  F3, control único bajo bloqueo por tenant, consulta `GET …/usage` y First Run en ManagedSaaS sin bypass;
-  reglas en [Seguridad](../architecture/security.md#límites-comerciales-por-tenant-zh-platform-f4-a) y
-  [ADR-056](../decisions/ADR-056-commercial-quantitative-limits.md). Pendiente: auditoría independiente, commit
-  autorizado y CI.
-- ZH-PLATFORM-F4-B — Aprovisionamiento automatizado (**IMPLEMENTADO / PENDIENTE DE AUDITORÍA Y CI**; autorizado
-  por el propietario el 2026-12-12; sin commit; [STATUS](../../STATUS.md)): orquestador persistente por etapas,
-  invitación segura, activación verificada y auditoría persistente; reglas en
-  [Seguridad](../architecture/security.md#aprovisionamiento-automatizado-zh-platform-f4-b) y
-  [ADR-057](../decisions/ADR-057-automated-tenant-provisioning.md). F4 completo pendiente de auditoría independiente,
-  commit autorizado y CI. No implementa planes, precios, suscripciones ni facturación SaaS (F5); F5–F6 sin autorización.
+- ZH-PLATFORM-F4 — auditoría independiente no acreditada en el registro de estado. F4-A y F4-B
+  están publicados en `ac1394616c586e765f3e517c29a54c67665c65eb`, CI #1312 SUCCESS;
+  publicación y CI no sustituyen aceptación ni cierre. [Estado](../../STATUS.md).
 - ZH-PLATFORM-F5-A — Frontera de seguridad financiera (**IMPLEMENTADA / PENDIENTE DE AUDITORÍA**; autorizada por el
-  propietario; sin commit; [STATUS](../../STATUS.md)): identidad técnica `Financial` limitada a la empresa
+  propietario; versionada en `18383da5e`, sin CI acreditado; [STATUS](../../STATUS.md)): identidad técnica `Financial` limitada a la empresa
   facturadora de ZH, scopes `integration.finance.*` y `GET /api/integration/v1/finance/context` de solo lectura;
   reglas en [Seguridad](../architecture/security.md#frontera-financiera-zh-platform-f5-a) y
   [ADR-058](../decisions/ADR-058-financial-integration-security-boundary.md). F4 publicado (`ac1394616`, CI #1312
@@ -207,14 +192,14 @@ todos sus requisitos obligatorios; el cierre funcional no acredita su cumplimien
   Pendientes (no autorizados): F6 validación integral; comprobación normativa del momento tributario de emisión en servicios
   recurrentes.
 - ZH-PLATFORM-F5-B1 — Identidad operativa financiera de servicio (**IMPLEMENTADA / PENDIENTE DE AUDITORÍA**;
-  autorizada por el propietario; sin commit; [STATUS](../../STATUS.md)): identidad `Service` persistente sin
+  autorizada por el propietario; versionada en `18383da5e`, sin CI acreditado; [STATUS](../../STATUS.md)): identidad `Service` persistente sin
   credenciales interactivas, exclusión IAM central, `Finance:OperatorUserId`, contexto de ejecución validado con lista
   cerrada (scope técnico por operación + permiso operativo, F5B1-01), perfil operativo validado (F5B1-02) y caja
   dedicada; reglas en [Seguridad](../architecture/security.md#identidad-operativa-de-servicio-y-contexto-de-ejecución-zh-platform-f5-b1)
   y [ADR-058](../decisions/ADR-058-financial-integration-security-boundary.md). Columna `identity_users.kind` en la
   baseline: bases ya migradas requieren instalación limpia o SQL aditivo autorizado.
 - ZH-PLATFORM-F5-B2 — Facturación electrónica integrada (**IMPLEMENTADA / PENDIENTE DE AUDITORÍA**; autorizada por el
-  propietario; sin commit; [STATUS](../../STATUS.md)): `POST/GET /api/integration/v1/finance/invoices`, correlación
+  propietario; versionada en `18383da5e`, sin CI acreditado; [STATUS](../../STATUS.md)): `POST/GET /api/integration/v1/finance/invoices`, correlación
   idempotente `financial_invoice_correlations`, motores existentes de Caja/Ventas/contabilidad/comprobante electrónico;
   reglas en [Seguridad](../architecture/security.md#facturación-electrónica-integrada-zh-platform-f5-b2) y
   [ADR-058](../decisions/ADR-058-financial-integration-security-boundary.md); correcciones F5B2-01/02/03 (vínculo
@@ -222,7 +207,7 @@ todos sus requisitos obligatorios; el cierre funcional no acredita su cumplimien
   aplicados. Pendientes: F6, cierre de la
   caja dedicada (decisión operativa) y confirmación normativa profesional antes de producción.
 - ZH-PLATFORM-F5-C — Cobros integrados (**IMPLEMENTADA / PENDIENTE DE VERIFICACIÓN Y AUDITORÍA**; autorizada por el
-  propietario; sin commit; [STATUS](../../STATUS.md)): `POST/GET /api/integration/v1/finance/collections`, cobro
+  propietario; versionada en `18383da5e`, sin CI acreditado; [STATUS](../../STATUS.md)): `POST/GET /api/integration/v1/finance/collections`, cobro
   bancario por `RegisterCollectionCommand` vía el ejecutor financiero, correlación mínima
   `financial_collection_correlations` (intención estable del motor, sin arrendamientos); reglas en
   [Seguridad](../architecture/security.md#cobros-integrados-zh-platform-f5-c) y
