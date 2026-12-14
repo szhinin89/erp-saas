@@ -287,4 +287,3 @@ Son referencias de cobertura y evidencia con su alcance; esta consolidación no 
 - El tamaño máximo de comprobante R16 no se resuelve limitando líneas en Ventas; restricciones y requisitos
   tributarios de RIDE/COR-02 siguen en [SRI](../sri/README.md) y [STATUS](../../STATUS.md).
 - Aceptaciones y producción corresponden exclusivamente a [STATUS](../../STATUS.md); esta SSOT no cambia estados.
-

@@ -11,4 +11,3 @@ Author: ZH Technologies
 ---
 
 > Generated automatically by create-progress-dashboard.ps1
-
