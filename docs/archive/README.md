@@ -15,6 +15,7 @@ Nivel 4 de la jerarquía documental (ver `/CLAUDE.md § Jerarquía documental`):
 | [`masterdata/`](./masterdata/README.md) | Planificación, evaluación frontend y auditoría históricas de la migración BusinessPartner; sin autoridad normativa |
 | [`security/`](./security/multi-tenant-hardening.md) | Endurecimiento de seguridad histórico; sin autoridad normativa ni autorización de ejecución |
 | [`event-catalog/`](./event-catalog/core-events-historical.md) | Catálogo original de eventos y propuestas; histórico, no normativo ni ejecutable |
+| [`platform/`](./platform/README.md) | Cinco diseños históricos de Platform, superados por las decisiones aprobadas en diciembre de 2026; no normativos ni ejecutables |
 | Resto de archivos en `docs/archive/` (sin subcarpeta) | Releases selladas, modelos de scope históricos y otros snapshots previos a esta reorganización (Bloque 16C, 2026-08-07) |
 
 ## Contenido no reescrito

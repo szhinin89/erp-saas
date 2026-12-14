@@ -1,5 +1,7 @@
 # Platform Control Plane — Clean Target Model
 
+> **Documento histórico, no normativo ni ejecutable.** Superado por las decisiones aprobadas en diciembre de 2026. Se conserva como registro; sus instrucciones y estados no describen contratos vigentes ni autorizan ejecución. Consultar el [índice vigente de integración ERP–Platform](../../future-platform/README.md).
+
 > ## 🚧 FUTURO / NO IMPLEMENTADO
 >
 > Este documento describe una posible plataforma externa futura.
@@ -61,4 +63,4 @@ Domain Entity  →  DB table (snake_case plural)  →  API root  →  frontend m
 | Nav menu flag JSON | `requirePlatformPanel` | menú sesión / admin |
 | sessionStorage ficha | `erp.saas.platform.detailSubscriberId` | `platformSubscriberDetailNav.ts` |
 
-Ver también: [CANONICAL-ROUTES.md](./CANONICAL-ROUTES.md), [TEAM-NAMING-GUIDE.md](./TEAM-NAMING-GUIDE.md).
+Ver también: [CANONICAL-ROUTES.md](./canonical-routes.md), [TEAM-NAMING-GUIDE.md](./team-naming-guide.md).

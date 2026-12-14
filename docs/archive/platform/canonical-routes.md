@@ -1,5 +1,7 @@
 # Platform Control Plane — Rutas canónicas
 
+> **Documento histórico, no normativo ni ejecutable.** Superado por las decisiones aprobadas en diciembre de 2026. Se conserva como registro; sus instrucciones y estados no describen contratos vigentes ni autorizan ejecución. Consultar el [índice vigente de integración ERP–Platform](../../future-platform/README.md).
+
 > ## 🚧 FUTURO / NO IMPLEMENTADO
 >
 > Este documento describe una posible plataforma externa futura.
@@ -67,4 +69,4 @@ Flujo UX: listado → **Abrir ficha** → **Entrar al tenant** (impersonación c
 | `GET /api/saas/billing/*` | Billing self-service tenant |
 | `POST /api/auth/switch-subscriber` | Impersonación platform → runtime |
 
-Ver también: [TEAM-NAMING-GUIDE.md](./TEAM-NAMING-GUIDE.md), [CLEAN_TARGET_MODEL.md](./CLEAN_TARGET_MODEL.md).
+Ver también: [TEAM-NAMING-GUIDE.md](./team-naming-guide.md), [CLEAN_TARGET_MODEL.md](./clean-target-model.md).

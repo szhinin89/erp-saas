@@ -1,5 +1,7 @@
 # Guía de naming — Platform / operador platform
 
+> **Documento histórico, no normativo ni ejecutable.** Superado por las decisiones aprobadas en diciembre de 2026. Se conserva como registro; sus instrucciones y estados no describen contratos vigentes ni autorizan ejecución. Consultar el [índice vigente de integración ERP–Platform](../../future-platform/README.md).
+
 > ## 🚧 FUTURO / NO IMPLEMENTADO
 >
 > Este documento describe una posible plataforma externa futura.
@@ -22,7 +24,7 @@
 |------------------------------------------------|---------------|
 | **platform**, **operador platform**, **PlatformOperator** | `SuperAdmin`, `superadmin`, `superAdmin*`, `isSuperAdmin`, `SuperAdminController` |
 
-**Zero legacy en código (2026-05-25):** no hay aliases wire, redirects `/superadmin/*` ni `/companies/*`, ni lectura de JWT `SuperAdmin`. Schema greenfield: baseline única vigente en [DATABASE.md § Migraciones](../DATABASE.md#migraciones) (sin valores wire legacy).
+**Zero legacy en código (2026-05-25):** no hay aliases wire, redirects `/superadmin/*` ni `/companies/*`, ni lectura de JWT `SuperAdmin`. Schema greenfield: baseline única vigente en [DATABASE.md § Migraciones](../../DATABASE.md#migraciones) (sin valores wire legacy).
 
 ---
 
@@ -30,9 +32,9 @@
 
 | # | Documento | Para qué |
 |---|-----------|----------|
-| 1 | [CANONICAL-ROUTES.md](./CANONICAL-ROUTES.md) | Rutas API `/api/platform/*` y UI `/platform/*` |
-| 2 | [CLEAN_TARGET_MODEL.md](./CLEAN_TARGET_MODEL.md) | Mapa entidad → tabla → API → frontend |
-| 3 | [docs/IDENTITY.md](../IDENTITY.md) | JWT, login, first-run |
+| 1 | [CANONICAL-ROUTES.md](./canonical-routes.md) | Rutas API `/api/platform/*` y UI `/platform/*` |
+| 2 | [CLEAN_TARGET_MODEL.md](./clean-target-model.md) | Mapa entidad → tabla → API → frontend |
+| 3 | [docs/IDENTITY.md](../../IDENTITY.md) | JWT, login, first-run |
 | 4 | `backend/.../PlatformAuthConstants.cs` | Contrato auth backend |
 | 5 | `frontend/src/constants/platformAuth.ts` | Contrato auth frontend |
 

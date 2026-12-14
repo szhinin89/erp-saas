@@ -81,6 +81,9 @@ rutas, contratos ni autoridad.
 [Contabilidad](../accounting/README.md) (contratos vigentes, decisiones, evidencia y adaptador) y
 [SRI](../sri/README.md) (arquitectura implementada, cumplimiento, evidencia y auditoría fechada).
 
+[Integración ERP–Platform](../future-platform/README.md): índice especializado de decisiones
+aprobadas, contratos implementados, fuentes de estado y documentación histórica; sin normativa independiente.
+
 Fuentes especializadas: [persistencia](../DATABASE.md) (EF, baseline única, raw SQL y bootstrap),
 [desarrollo](../DEVELOPMENT.md) (operación y versiones oficiales del stack) y
 [entrada backend](../../backend/README.md) (acceso breve a procedimientos y reglas backend).
