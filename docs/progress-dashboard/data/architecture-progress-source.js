@@ -1,5 +1,5 @@
 ﻿// AUTO-GENERADO por tools/dashboard/analyze-progress-map.ps1
-// desde docs/ProgressDashboard/data/architecture-progress-source.json.
+// desde docs/progress-dashboard/data/architecture-progress-source.json.
 // NO editar a mano -- editar el .json fuente y volver a correr el script.
 window.__ARCHITECTURE_PROGRESS_SOURCE__ = [
   {

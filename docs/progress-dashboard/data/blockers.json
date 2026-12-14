@@ -1,6 +1,6 @@
 {
   "generated": "2026-07-25",
-  "source": "Derivado de docs/ROADMAP.md / docs/ProgressDashboard/data/roadmap.json (campo 'bloqueadores' de cada etapa) -- ningun bloqueador fue inventado, son los mismos pendientes ya documentados, reestructurados como registros individuales con severidad/estado/accion propios.",
+  "source": "Derivado de docs/roadmap.md / docs/progress-dashboard/data/roadmap.json (campo 'bloqueadores' de cada etapa) -- ningun bloqueador fue inventado, son los mismos pendientes ya documentados, reestructurados como registros individuales con severidad/estado/accion propios.",
   "method": "Revisión manual contra STATUS.md vigente y código. Conservar IDs históricos; un hallazgo implementado se marca Resuelto, sin reutilizar su ID para otro pendiente.",
   "blockers": [
     {
@@ -45,7 +45,7 @@
       "dependencias": "Ninguna",
       "accionRequerida": "Redactar ADR de cierre de Caja",
       "estado": "Abierto",
-      "observaciones": "docs/ROADMAP.md: 'evolucion no gobernada hasta que se cierre'."
+      "observaciones": "docs/roadmap.md: 'evolucion no gobernada hasta que se cierre'."
     },
     {
       "id": "BLK-004",
@@ -74,7 +74,7 @@
       "dependencias": "Ninguna",
       "accionRequerida": "Extender politicas RLS a tablas de sales/purchasing/accounting",
       "estado": "Abierto",
-      "observaciones": "docs/ROADMAP.md lo marca explicitamente como 'no bloquea el MVP' -- hardening de defensa en profundidad, no un riesgo activo de produccion. Ver docs/database/database.md#rls."
+      "observaciones": "docs/roadmap.md lo marca explicitamente como 'no bloquea el MVP' -- hardening de defensa en profundidad, no un riesgo activo de produccion. Ver docs/database/database.md#rls."
     },
     {
       "id": "BLK-006",
@@ -137,7 +137,7 @@
       "dependencias": "Ninguna",
       "accionRequerida": "Decision de producto pendiente del cliente/negocio, no de arquitectura",
       "estado": "Abierto",
-      "observaciones": "docs/ROADMAP.md lo marca explicitamente como decision de producto, no de arquitectura."
+      "observaciones": "docs/roadmap.md lo marca explicitamente como decision de producto, no de arquitectura."
     },
     {
       "id": "BLK-010",
@@ -152,7 +152,7 @@
       "dependencias": "Ninguna",
       "accionRequerida": "Redactar ADR de extension de Items antes de iniciar Produccion/Manufactura; prioridad de negocio del cliente sin decidir todavia",
       "estado": "Abierto",
-      "observaciones": "docs/ROADMAP.md marca Etapa 6 como 'Baja (decision de negocio del cliente)' -- no urgente hoy."
+      "observaciones": "docs/roadmap.md marca Etapa 6 como 'Baja (decision de negocio del cliente)' -- no urgente hoy."
     },
     {
       "id": "BLK-011",

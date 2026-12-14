@@ -63,4 +63,4 @@ Esta entidad es deliberadamente ciega a reglas de precio — un módulo de Venta
 ## Referencias
 
 - Auditoría previa a esta decisión: sesión de evolución arquitectónica 2026-07-04/05 (ver conversación).
-- ERP_CORE_FREEZE.md no tiene entrada dedicada a Pricing — este ADR es la primera gobernanza formal e independiente del BC Pricing.
+- erp-core-freeze.md no tiene entrada dedicada a Pricing — este ADR es la primera gobernanza formal e independiente del BC Pricing.

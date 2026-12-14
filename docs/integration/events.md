@@ -120,7 +120,7 @@ public sealed record InvoiceCreatedEvent : BaseDomainEvent
 
 Usar `sealed record` con `required` + `init` para garantizar immutabilidad.
 
-> **Nota de dominio:** `TenantId` (scope ERP Core, heredado de `BaseDomainEvent`) nunca debe confundirse con `Subscriber`, terminología exclusiva del Control Plane Platform SaaS (fuera de `ERP.Domain` — ver [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md)). Un evento de dominio de `ERP.Domain` no declara ni consume `SubscriberId`.
+> **Nota de dominio:** `TenantId` (scope ERP Core, heredado de `BaseDomainEvent`) nunca debe confundirse con `Subscriber`, terminología exclusiva del Control Plane Platform SaaS (fuera de `ERP.Domain` — ver [`erp-core-freeze.md`](../../erp-core-freeze.md)). Un evento de dominio de `ERP.Domain` no declara ni consume `SubscriberId`.
 
 ---
 

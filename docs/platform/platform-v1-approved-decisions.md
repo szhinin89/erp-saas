@@ -233,7 +233,7 @@ Los registros de Platform no sustituyen los hechos fiscales ni financieros del E
 
 La revisión previa del repositorio identificó las siguientes fuentes y componentes. Deben verificarse nuevamente contra el HEAD vigente al iniciar el diseño técnico, no tratarse como prueba de implementación completa de Platform.
 
-- `ERP_CORE_FREEZE.md` y `docs/decisions/ADR-ERP-001-core-independence.md`: independencia del ERP y exclusión de la lógica comercial SaaS.
+- `erp-core-freeze.md` y `docs/decisions/ADR-ERP-001-core-independence.md`: independencia del ERP y exclusión de la lógica comercial SaaS.
 - `docs/decisions/ADR-ERP-002-platform-separation.md`: frontera `/api/integration/v1/*`, sin acceso directo a internals ni bases del ERP.
 - `backend/src/Platform.Contracts/README.md`: contratos preliminares, no una implementación de Platform.
 - `backend/src/ERP.Domain/Kernel/KernelRegistry.cs` y `Kernel/Attributes/NavItemAttribute.cs`: fuente centralizada de navegación y permisos; metadatos `FeatureKey` y `RequiresExternalEntitlement` previstos.

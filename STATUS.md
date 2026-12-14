@@ -7,7 +7,7 @@ SRI en Pruebas no constituyen conformidad tributaria definitiva ni permiso de de
 | Materia | Estado / fuente vigente |
 |---|---|
 | Aceptación funcional | Matriz ERP V1 **75/75** y núcleo operativo **43/43** aprobados; [cierre funcional](#erp-v1-functional-closure--cierre-de-desarrollo-funcional-v1-2026-12-09) |
-| Alcance | [FEATURES](FEATURES.md), [freeze](ERP_CORE_FREEZE.md) y [SSOT por dominio](docs/architecture/README.md) |
+| Alcance | [FEATURES](FEATURES.md), [freeze](erp-core-freeze.md) y [SSOT por dominio](docs/architecture/README.md) |
 | Estado por módulo | [Fichas de módulo](#estado-por-módulo): estado, fuente, aceptación, limitaciones, pendientes y producción |
 | Producción | **NO-GO**; [requisitos obligatorios](#requisitos-previos-a-producción) y [cola §C](docs/agent/work-queue.md#c-requisitos-previos-a-producción-producción-no-go) |
 | Actuaciones abiertas | [WORK_QUEUE](docs/agent/work-queue.md); figurar allí no autoriza implementaciones |

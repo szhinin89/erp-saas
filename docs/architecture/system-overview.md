@@ -4,7 +4,7 @@ Mapa descriptivo del producto: monolito modular con Clean Architecture y CQRS (M
 Autoridad estructural: [architecture.md](architecture.md); este mapa no crea normativa paralela.
 
 ERP FIRST: ERP ZH V1 independiente en Standalone, con integración opcional con Platform.
-Estado oficial y fases F0–F6: [STATUS](../../STATUS.md). Alcance congelado: [ERP_CORE_FREEZE](../../ERP_CORE_FREEZE.md).
+Estado oficial y fases F0–F6: [STATUS](../../STATUS.md). Alcance congelado: [ERP_CORE_FREEZE](../../erp-core-freeze.md).
 Capacidades: [FEATURES](../../FEATURES.md). Fuentes especializadas: [persistencia](../database/database.md),
 [desarrollo](../development/development.md), [seguridad](../security/security.md) e [índice canónico](README.md).
 

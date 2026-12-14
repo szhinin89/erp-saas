@@ -305,7 +305,7 @@ ProductDetailDto   // ✅ campos para detalle completo + children (barcodes, con
 
 ## B-10 — Scope Boundary Enforcement
 
-Regla completa (cuerpo normativo único): [architecture.md § B-10](./architecture.md#b-10--scope-boundary-enforcement-bloqueante). **SUBSCRIBER** es histórico — Control Plane SaaS eliminado permanentemente del ERP Core (ver [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md)); el boundary se conserva como guardrail preventivo.
+Regla completa (cuerpo normativo único): [architecture.md § B-10](./architecture.md#b-10--scope-boundary-enforcement-bloqueante). **SUBSCRIBER** es histórico — Control Plane SaaS eliminado permanentemente del ERP Core (ver [`erp-core-freeze.md`](../../erp-core-freeze.md)); el boundary se conserva como guardrail preventivo.
 
 ### BAD
 ```csharp
@@ -937,7 +937,7 @@ if (string.Equals(role, SecurityRoles.Admin, StringComparison.OrdinalIgnoreCase)
 ### RULE
 **Prohibido** UUID de tenant/company en query string o path compartible cuando el diseño SaaS lo evita. Contexto entre pantallas: `sessionStorage` clave `erp.saas.*` o store. Ver `.cursor/rules/saas-navigation-no-sensitive-url.mdc`.
 
-> **Nota de dominio:** `Subscriber` es terminología exclusiva del Control Plane Platform (gestión de clientes SaaS, fuera del ERP Core — ver [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md)). Dentro del ERP Core el scope equivalente es `Tenant`/`Company`. No mezclar ambos vocabularios en un mismo ejemplo.
+> **Nota de dominio:** `Subscriber` es terminología exclusiva del Control Plane Platform (gestión de clientes SaaS, fuera del ERP Core — ver [`erp-core-freeze.md`](../../erp-core-freeze.md)). Dentro del ERP Core el scope equivalente es `Tenant`/`Company`. No mezclar ambos vocabularios en un mismo ejemplo.
 
 ### WHY
 URLs filtran por historial, analytics y referrers.

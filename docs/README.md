@@ -17,7 +17,7 @@ bajo la [jerarquía global](../CLAUDE.md#jerarquía-documental).
 | Instalación y administración | [Instalación](deployment/installation-guide.md) · [Despliegue](deployment/README.md) · [Administración y operación](operations/README.md) · [Observabilidad](observability/README.md) |
 | Manual de usuario | [Manual](user-guide/user-manual.md) · [Índice por capítulos](user-guide/README.md) |
 | Evidencias e históricos | [Evidencias](evidence/README.md) · [Históricos](archive/README.md) |
-| Gobernanza | [Reglas globales](../CLAUDE.md#jerarquía-documental) · [Enforcement](architecture/enforcement.md) · [Gates](../ARCHITECTURE_GATES.md) |
+| Gobernanza | [Reglas globales](../CLAUDE.md#jerarquía-documental) · [Enforcement](architecture/enforcement.md) · [Gates](../architecture-gates.md) |
 | Seguimiento del producto | [Capacidades implementadas](../FEATURES.md) · [Estado, aceptación y producción](../STATUS.md) · [Actuaciones abiertas](agent/work-queue.md) · [Ampliaciones futuras](roadmap.md) |
 
 ## SSOT funcionales

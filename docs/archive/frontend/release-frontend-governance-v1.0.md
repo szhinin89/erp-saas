@@ -7,7 +7,7 @@
 > **NO representa la arquitectura actual del ERP.** El "SuperAdmin Menu Builder" (`smp-*`/`smb-*`, `MenuPreview`) descrito aquí fue eliminado del código (Fase 1 Cleanup, 2026-06).
 >
 > La fuente de verdad actual es:
-> - [`ERP_CORE_FREEZE.md`](../../../ERP_CORE_FREEZE.md)
+> - [`erp-core-freeze.md`](../../../erp-core-freeze.md)
 > - [`docs/ARCHITECTURE.md`](../../architecture/system-overview.md)
 > - El código fuente actual (`frontend/src`, `backend/src`)
 

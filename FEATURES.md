@@ -74,7 +74,7 @@ First Run (instalación inicial por `/setup` y `/api/v1/setup/admin`): ver [SSOT
 | Tenant / onboarding | `Modules/Tenants`, `/api/v1/setup` ([First Run](docs/architecture/first-run.md)) | Administración multiempresa — ver [`docs/architecture/system-overview.md`](docs/architecture/system-overview.md#jerarquía-multiempresa) |
 
 > Límite: el ERP Core no incluye planes, facturación de suscripciones ni entitlements propios; no existen rutas
-> `/superadmin/*` ni `/api/saas/*`. Frontera ERP ↔ Platform: [ERP_CORE_FREEZE](ERP_CORE_FREEZE.md).
+> `/superadmin/*` ni `/api/saas/*`. Frontera ERP ↔ Platform: [ERP_CORE_FREEZE](erp-core-freeze.md).
 
 ## i18n
 

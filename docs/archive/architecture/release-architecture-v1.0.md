@@ -13,7 +13,7 @@ Este release consolida el monorepo **ERP SaaS ZH Technologies** como **baseline 
 
 1. Reorganización enterprise del root (`infrastructure/`, `scripts/`, `tools/`, `security/`, `monitoring/`)
 2. Estabilización CI (299 tests backend + guardrails; frontend lint/build/E2E smoke verificados post-remediación)
-3. Capa de gobernanza: `SYSTEM_TRUTH.md`, `ARCHITECTURE_GATES.md`, architecture tests
+3. Capa de gobernanza: `SYSTEM_TRUTH.md`, `architecture-gates.md`, architecture tests
 
 **Punto de no retorno arquitectónico:** cambios estructurales post v1.0 requieren ADR + actualización de `RELEASES/` y posible tag `architecture-v1.x`.
 
@@ -34,7 +34,7 @@ Este release consolida el monorepo **ERP SaaS ZH Technologies** como **baseline 
 | Tests índice | `tests/` | Índice suites (código en `backend/src/ERP.*.Tests`) |
 | Releases | `RELEASES/` | Baselines formales |
 | CI | `.github/workflows/` | Orquestador modular |
-| Gobernanza | raíz | `SYSTEM_TRUTH.md`, `ARCHITECTURE_GATES.md`, `CONTEXT.md` |
+| Gobernanza | raíz | `SYSTEM_TRUTH.md`, `architecture-gates.md`, `CONTEXT.md` |
 
 **Compose local:** `docker-compose.yml` → `infrastructure/docker/compose.base.yml` (PostgreSQL `:5435`, Redis `:6379`).
 
@@ -246,7 +246,7 @@ Ubicación: `frontend/src/modules/`. Patrón: `api/`, `schemas/`, `hooks/`, `pag
 | Documento | Rol |
 |-----------|-----|
 | [`SYSTEM_TRUTH.md`](../../SYSTEM_TRUTH.md) | Fuente única verdad arquitectónica |
-| [`ARCHITECTURE_GATES.md`](../../ARCHITECTURE_GATES.md) | Gates bloqueantes PR/CI/AI |
+| [`architecture-gates.md`](../../architecture-gates.md) | Gates bloqueantes PR/CI/AI |
 | [`CLAUDE.md`](../../CLAUDE.md) | Reglas implementación agentes |
 | [`docs/architecture-rules.md`](../../docs/architecture-rules.md) | Reglas detalladas PR |
 | [`.cursor/rules/`](../../.cursor/rules/) | Enforcement IDE (tenant URL, stack, CQRS) |
@@ -261,7 +261,7 @@ Ubicación: `frontend/src/modules/`. Patrón: `api/`, `schemas/`, `hooks/`, `pag
 | Criterio | v1.0 |
 |----------|------|
 | `SYSTEM_TRUTH.md` | ✅ |
-| `ARCHITECTURE_GATES.md` | ✅ |
+| `architecture-gates.md` | ✅ |
 | Tag `architecture-v1.0` | ✅ (con commit stabilization) |
 | Architecture tests definidos y passing | ✅ |
 | Paths legacy `scripts/sql/` eliminados | ✅ |

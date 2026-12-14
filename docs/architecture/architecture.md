@@ -332,7 +332,7 @@ Esta política de compatibilidad legacy **no aplica** al Outbox ni al schema de 
 
 ## SUBSCRIBER SCOPE — Modelo canónico sellado
 
-> El Control Plane SaaS (billing, suscripción, plan comercial) no forma parte del ERP Core y queda excluido por [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md). Su modelo se conserva solo como registro histórico, no vigente, en [`docs/archive/platform/subscriber-scope-sealed.md`](../archive/platform/subscriber-scope-sealed.md).
+> El Control Plane SaaS (billing, suscripción, plan comercial) no forma parte del ERP Core y queda excluido por [`erp-core-freeze.md`](../../erp-core-freeze.md). Su modelo se conserva solo como registro histórico, no vigente, en [`docs/archive/platform/subscriber-scope-sealed.md`](../archive/platform/subscriber-scope-sealed.md).
 
 ### Regla activa heredada: identidad global sin duplicar
 

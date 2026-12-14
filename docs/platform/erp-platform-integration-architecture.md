@@ -196,7 +196,7 @@ La revisión estática realizada durante esta conversación identificó:
 | Fuente o componente | Evidencia y límite |
 |---|---|
 | `STATUS.md`, `docs/agent/work-queue.md` | Cierre funcional 75/75 y núcleo 43/43; cierre publicado el 10/12/2026 con CI #1299 SUCCESS registrado, commit `2a4a190a2`; producción NO-GO. No representa una nueva ejecución de CI. |
-| `ERP_CORE_FREEZE.md`, `docs/decisions/ADR-ERP-001-core-independence.md`, `ADR-ERP-002-platform-separation.md` | Independencia, prohibición de lógica SaaS dentro del ERP, frontera API y dirección Platform → ERP. |
+| `erp-core-freeze.md`, `docs/decisions/ADR-ERP-001-core-independence.md`, `ADR-ERP-002-platform-separation.md` | Independencia, prohibición de lógica SaaS dentro del ERP, frontera API y dirección Platform → ERP. |
 | `backend/src/ERP.API/Controllers/Integration/IntegrationController.cs` | Ocho operaciones de creación, estado, activación y suspensión de tenants/empresas; política `IntegrationApi`. No cubre todo F0. |
 | `backend/src/ERP.Application/Modules/Integration/IExternalEntitlementService.cs` | Puerto existente; `NoOpExternalEntitlementService` siempre devuelve true. Comentarios prevén consulta externa y no almacenamiento local, incompatibles con F0-D02 si se implementan literalmente. |
 | `backend/src/ERP.Domain/Kernel/KernelRegistry.cs`, `Kernel/Attributes/NavItemAttribute.cs` | Registro central y metadatos comerciales opcionales; falta inventario y cobertura de operaciones. |

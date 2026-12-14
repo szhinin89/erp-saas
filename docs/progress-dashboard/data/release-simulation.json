@@ -1,5 +1,5 @@
 ﻿{
-    "generated":  "2026-11-30 15:09:04",
+    "generated":  "2026-12-14 16:20:27",
     "source":  "dashboard-model-v12.json (EngineeringScore, TechnicalDebt), architecture-progress.json (stage/phase weighted completion)",
     "disclaimer":  "This is a read-only simulation. No real JSON file is modified. Formulas are copied verbatim from calculate-engineering-score.ps1 and render-dashboard.ps1 -- see \u0027method\u0027 below.",
     "method":  {
@@ -10,8 +10,8 @@
                    "erpCompletionRecalc":  "(sum of done tasks across all stages, with the simulated stage/phase\u0027s done = its totalTasks) / architecture-progress.json global.totalTasks * 100"
                },
     "baseline":  {
-                     "engineeringScoreOverall":  68.28,
-                     "productionReadiness":  70.29,
+                     "engineeringScoreOverall":  66.31,
+                     "productionReadiness":  68.32,
                      "productionStatus":  "NOT READY",
                      "overallRisk":  "CRITICAL",
                      "erpCompletion":  84
@@ -23,20 +23,20 @@
                           "inputs":  {
                                          "architecture":  100,
                                          "moduleHealth":  79.82,
-                                         "quality":  45.65,
+                                         "quality":  44.6,
                                          "security":  80,
                                          "dependencies":  100,
                                          "criticalFindings":  8
                                      },
                           "engineeringScoreOverall":  {
-                                                          "baseline":  68.28,
-                                                          "simulated":  79.08,
-                                                          "delta":  10.80
+                                                          "baseline":  66.31,
+                                                          "simulated":  78.87,
+                                                          "delta":  12.56
                                                       },
                           "productionReadiness":  {
-                                                      "baseline":  70.29,
-                                                      "simulated":  81.09,
-                                                      "delta":  10.80
+                                                      "baseline":  68.32,
+                                                      "simulated":  80.88,
+                                                      "delta":  12.56
                                                   },
                           "productionStatus":  {
                                                    "baseline":  "NOT READY",
@@ -54,19 +54,19 @@
                                          "architecture":  100,
                                          "moduleHealth":  79.82,
                                          "quality":  85,
-                                         "security":  26,
+                                         "security":  17.2,
                                          "dependencies":  100,
                                          "criticalFindings":  8
                                      },
                           "engineeringScoreOverall":  {
-                                                          "baseline":  68.28,
-                                                          "simulated":  76.15,
-                                                          "delta":  7.87
+                                                          "baseline":  66.31,
+                                                          "simulated":  74.39,
+                                                          "delta":  8.08
                                                       },
                           "productionReadiness":  {
-                                                      "baseline":  70.29,
-                                                      "simulated":  78.16,
-                                                      "delta":  7.87
+                                                      "baseline":  68.32,
+                                                      "simulated":  76.40,
+                                                      "delta":  8.08
                                                   },
                           "productionStatus":  {
                                                    "baseline":  "NOT READY",
@@ -89,14 +89,14 @@
                                          "criticalFindings":  8
                                      },
                           "engineeringScoreOverall":  {
-                                                          "baseline":  68.28,
+                                                          "baseline":  66.31,
                                                           "simulated":  86.95,
-                                                          "delta":  18.67
+                                                          "delta":  20.64
                                                       },
                           "productionReadiness":  {
-                                                      "baseline":  70.29,
+                                                      "baseline":  68.32,
                                                       "simulated":  88.96,
-                                                      "delta":  18.67
+                                                      "delta":  20.64
                                                   },
                           "productionStatus":  {
                                                    "baseline":  "NOT READY",
@@ -114,8 +114,8 @@
                           "remainingTasksCompleted":  3,
                           "erpCompletion":  {
                                                 "baseline":  84,
-                                                "simulated":  84.63,
-                                                "delta":  0.63
+                                                "simulated":  84.59,
+                                                "delta":  0.59
                                             },
                           "note":  "Engineering Score / Production Readiness / Overall Risk are NOT affected by this scenario -- they measure code quality, not PROGRESS.html feature completion (separate metric families in this pipeline)."
                       },
@@ -126,8 +126,8 @@
                           "remainingTasksCompleted":  26,
                           "erpCompletion":  {
                                                 "baseline":  84,
-                                                "simulated":  90.57,
-                                                "delta":  6.57
+                                                "simulated":  90.54,
+                                                "delta":  6.54
                                             },
                           "note":  "Engineering Score / Production Readiness / Overall Risk are NOT affected by this scenario -- they measure code quality, not PROGRESS.html feature completion (separate metric families in this pipeline)."
                       },
@@ -138,8 +138,8 @@
                           "remainingTasksCompleted":  4,
                           "erpCompletion":  {
                                                 "baseline":  84,
-                                                "simulated":  84.88,
-                                                "delta":  0.88
+                                                "simulated":  84.84,
+                                                "delta":  0.84
                                             },
                           "note":  "Engineering Score / Production Readiness / Overall Risk are NOT affected by this scenario -- they measure code quality, not PROGRESS.html feature completion (separate metric families in this pipeline)."
                       }

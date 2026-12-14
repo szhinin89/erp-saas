@@ -1,6 +1,6 @@
 {
   "generated": "2026-07-25",
-  "source": "adr/freezeStatus son un espejo de docs/ProgressDashboard/data/modules-status.json (Fase Dashboard 3.0, ya investigado contra CLAUDE.md/docs/STATUS.md/docs/adr/*.md) -- no se reinvestigo desde cero para evitar que dos archivos den respuestas distintas a la misma pregunta. architectureStatus se deriva de esas mismas dos fuentes (freezeStatus/functionalStatus), nunca de una heuristica de score. lastAudit/findingsOpen/findingsClosed solo tienen valor real para los 3 modulos con una auditoria explicitamente documentada y fechada en docs/STATUS.md/docs/adr (Items, Purchases, ElectronicDocuments) -- el resto es 'Pendiente de auditoria' porque ningun analizador ni documento registra auditorias por modulo de forma sistematica. nextAudit es 'Pendiente de auditoria' para los 29 modulos: no existe ningun documento que programe auditorias futuras.",
+  "source": "adr/freezeStatus son un espejo de docs/progress-dashboard/data/modules-status.json (Fase Dashboard 3.0, ya investigado contra CLAUDE.md/docs/STATUS.md/docs/adr/*.md) -- no se reinvestigo desde cero para evitar que dos archivos den respuestas distintas a la misma pregunta. architectureStatus se deriva de esas mismas dos fuentes (freezeStatus/functionalStatus), nunca de una heuristica de score. lastAudit/findingsOpen/findingsClosed solo tienen valor real para los 3 modulos con una auditoria explicitamente documentada y fechada en docs/STATUS.md/docs/adr (Items, Purchases, ElectronicDocuments) -- el resto es 'Pendiente de auditoria' porque ningun analizador ni documento registra auditorias por modulo de forma sistematica. nextAudit es 'Pendiente de auditoria' para los 29 modulos: no existe ningun documento que programe auditorias futuras.",
   "method": "Revision manual, no analizador automatizado. technicalDebt/architectureRisk deliberadamente NO se materializan como numero estatico aqui -- ya existen como datos reales y ya vivos en explorer-index.json (modules[].debt.largeFilesCount / modules[].changeRisk.band); este archivo solo referencia esa fuente para que render-dashboard.ps1 los fusione en vivo, evitando una segunda copia que se desactualice.",
   "modules": [
     {
@@ -77,7 +77,7 @@
       "id": "Caja",
       "adr": "Pendiente de evaluacion (sin ADR -- explicitamente no gobernado todavia)",
       "adrVerified": true,
-      "freezeStatus": "No congelado -- funcional sin cierre formal (docs/ROADMAP.md)",
+      "freezeStatus": "No congelado -- funcional sin cierre formal (docs/roadmap.md)",
       "architectureStatus": "En construccion",
       "lastAudit": "Pendiente de auditoria",
       "nextAudit": "Pendiente de auditoria",
@@ -217,7 +217,7 @@
       "id": "Inventory",
       "adr": "Pendiente de evaluacion",
       "adrVerified": true,
-      "freezeStatus": "No congelado -- funcional, mejorable (docs/ROADMAP.md)",
+      "freezeStatus": "No congelado -- funcional, mejorable (docs/roadmap.md)",
       "architectureStatus": "En construccion",
       "lastAudit": "Pendiente de auditoria",
       "nextAudit": "Pendiente de auditoria",
@@ -315,7 +315,7 @@
       "id": "Purchases",
       "adr": "Pendiente de evaluacion",
       "adrVerified": true,
-      "freezeStatus": "No congelado -- funcional, mejorable (docs/ROADMAP.md)",
+      "freezeStatus": "No congelado -- funcional, mejorable (docs/roadmap.md)",
       "architectureStatus": "En construccion",
       "lastAudit": "2026-06-24",
       "nextAudit": "Pendiente de auditoria",

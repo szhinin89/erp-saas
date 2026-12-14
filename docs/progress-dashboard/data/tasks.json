@@ -27,7 +27,7 @@
                      ]
     },
     {
-        "task":  "Refactor large file (3296 lines): backend/src/ERP.Application.Tests/Sales/AuthorizeSalesInvoiceHandlerTests.cs",
+        "task":  "Refactor large file (3396 lines): backend/src/ERP.Application.Tests/Sales/AuthorizeSalesInvoiceHandlerTests.cs",
         "category":  "Technical Debt",
         "priority":  "HIGH",
         "source":  "TechnicalDebt.LargeFiles",
@@ -36,7 +36,7 @@
                      ]
     },
     {
-        "task":  "Refactor large file (2905 lines): backend/src/ERP.Infrastructure.Tests/Payables/SupplierPaymentEndToEndTests.cs",
+        "task":  "Refactor large file (2968 lines): backend/src/ERP.Infrastructure.Tests/Payables/SupplierPaymentEndToEndTests.cs",
         "category":  "Technical Debt",
         "priority":  "HIGH",
         "source":  "TechnicalDebt.LargeFiles",
@@ -45,7 +45,7 @@
                      ]
     },
     {
-        "task":  "Refactor large file (2832 lines): backend/src/ERP.Application.Tests/Sales/CreateSalesDraftHandlerTests.cs",
+        "task":  "Refactor large file (2876 lines): backend/src/ERP.Application.Tests/Sales/CreateSalesDraftHandlerTests.cs",
         "category":  "Technical Debt",
         "priority":  "HIGH",
         "source":  "TechnicalDebt.LargeFiles",
@@ -54,7 +54,7 @@
                      ]
     },
     {
-        "task":  "Refactor large file (2433 lines): frontend/src/modules/purchases/hooks/usePurchasesPage.ts",
+        "task":  "Refactor large file (2602 lines): frontend/src/modules/purchases/hooks/usePurchasesPage.ts",
         "category":  "Technical Debt",
         "priority":  "HIGH",
         "source":  "TechnicalDebt.LargeFiles",
@@ -63,7 +63,7 @@
                      ]
     },
     {
-        "task":  "Refactor large file (2251 lines): frontend/src/modules/sales/hooks/useSalesPage.ts",
+        "task":  "Refactor large file (2318 lines): frontend/src/modules/sales/hooks/useSalesPage.ts",
         "category":  "Technical Debt",
         "priority":  "HIGH",
         "source":  "TechnicalDebt.LargeFiles",
@@ -72,21 +72,12 @@
                      ]
     },
     {
-        "task":  "Refactor large file (2171 lines): backend/src/ERP.Application.Tests/Purchases/ConfirmPurchaseHandlerTests.cs",
+        "task":  "Refactor large file (2202 lines): backend/src/ERP.Application.Tests/Purchases/ConfirmPurchaseHandlerTests.cs",
         "category":  "Technical Debt",
         "priority":  "HIGH",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "backend/src/ERP.Application.Tests/Purchases/ConfirmPurchaseHandlerTests.cs"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (1993 lines): backend/src/ERP.Application/Modules/Purchases/UseCases/PurchaseDraftUseCases.cs",
-        "category":  "Technical Debt",
-        "priority":  "HIGH",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Application/Modules/Purchases/UseCases/PurchaseDraftUseCases.cs"
                      ]
     },
     {
@@ -99,12 +90,39 @@
                      ]
     },
     {
+        "task":  "Refactor large file (1970 lines): backend/src/ERP.Application/Modules/Purchases/UseCases/PurchaseDraftUseCases.cs",
+        "category":  "Technical Debt",
+        "priority":  "HIGH",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Application/Modules/Purchases/UseCases/PurchaseDraftUseCases.cs"
+                     ]
+    },
+    {
         "task":  "Refactor large file (1892 lines): backend/src/ERP.Application.Tests/Payables/RegisterSupplierPaymentUseCasesTests.cs",
         "category":  "Technical Debt",
         "priority":  "HIGH",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "backend/src/ERP.Application.Tests/Payables/RegisterSupplierPaymentUseCasesTests.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (1872 lines): backend/src/ERP.API.Tests/Integration/SalesReturnEndToEndTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "HIGH",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.API.Tests/Integration/SalesReturnEndToEndTests.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (1819 lines): backend/src/ERP.Application/Modules/Sales/UseCases/SalesDraftUseCases.cs",
+        "category":  "Technical Debt",
+        "priority":  "HIGH",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Application/Modules/Sales/UseCases/SalesDraftUseCases.cs"
                      ]
     },
     {
@@ -117,30 +135,12 @@
                      ]
     },
     {
-        "task":  "Refactor large file (1765 lines): backend/src/ERP.API.Tests/Integration/SalesReturnEndToEndTests.cs",
-        "category":  "Technical Debt",
-        "priority":  "HIGH",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.API.Tests/Integration/SalesReturnEndToEndTests.cs"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (1701 lines): backend/src/ERP.API.Tests/Integration/SalesOrderApiTests.cs",
+        "task":  "Refactor large file (1695 lines): backend/src/ERP.API.Tests/Integration/SalesOrderApiTests.cs",
         "category":  "Technical Debt",
         "priority":  "HIGH",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "backend/src/ERP.API.Tests/Integration/SalesOrderApiTests.cs"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (1698 lines): backend/src/ERP.Application/Modules/Sales/UseCases/SalesDraftUseCases.cs",
-        "category":  "Technical Debt",
-        "priority":  "HIGH",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Application/Modules/Sales/UseCases/SalesDraftUseCases.cs"
                      ]
     },
     {
@@ -189,7 +189,16 @@
                      ]
     },
     {
-        "task":  "Refactor large file (1612 lines): backend/src/ERP.Application.Tests/Access/UpsertCompanyUserMembershipTests.cs",
+        "task":  "Refactor large file (1639 lines): backend/src/ERP.API.Tests/Integration/SalesOrderInvoicingApiTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "HIGH",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.API.Tests/Integration/SalesOrderInvoicingApiTests.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (1613 lines): backend/src/ERP.Application.Tests/Access/UpsertCompanyUserMembershipTests.cs",
         "category":  "Technical Debt",
         "priority":  "HIGH",
         "source":  "TechnicalDebt.LargeFiles",
@@ -225,7 +234,7 @@
                      ]
     },
     {
-        "task":  "Refactor large file (1458 lines): backend/src/ERP.Infrastructure.Tests/Accounting/SalesInvoiceAuthorizedPostingIntegrationTests.cs",
+        "task":  "Refactor large file (1452 lines): backend/src/ERP.Infrastructure.Tests/Accounting/SalesInvoiceAuthorizedPostingIntegrationTests.cs",
         "category":  "Technical Debt",
         "priority":  "HIGH",
         "source":  "TechnicalDebt.LargeFiles",
@@ -234,7 +243,7 @@
                      ]
     },
     {
-        "task":  "Refactor large file (1446 lines): backend/src/ERP.Infrastructure.Tests/Accounting/PurchaseInvoiceConfirmedPostingIntegrationTests.cs",
+        "task":  "Refactor large file (1449 lines): backend/src/ERP.Infrastructure.Tests/Accounting/PurchaseInvoiceConfirmedPostingIntegrationTests.cs",
         "category":  "Technical Debt",
         "priority":  "HIGH",
         "source":  "TechnicalDebt.LargeFiles",
@@ -267,6 +276,24 @@
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "backend/src/ERP.Infrastructure.Tests/Seeding/AccountingBootstrapStepTests.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (1372 lines): backend/src/ERP.Infrastructure/DependencyInjection.cs",
+        "category":  "Technical Debt",
+        "priority":  "HIGH",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Infrastructure/DependencyInjection.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (1372 lines): backend/src/ERP.Application.Tests/Sales/AuthorizeSalesReturnHandlerTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "HIGH",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Application.Tests/Sales/AuthorizeSalesReturnHandlerTests.cs"
                      ]
     },
     {
@@ -306,30 +333,12 @@
                      ]
     },
     {
-        "task":  "Refactor large file (1285 lines): backend/src/ERP.Infrastructure/DependencyInjection.cs",
-        "category":  "Technical Debt",
-        "priority":  "HIGH",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Infrastructure/DependencyInjection.cs"
-                     ]
-    },
-    {
         "task":  "Refactor large file (1282 lines): backend/src/ERP.Application.Tests/Purchases/AuthorizePurchaseReturnHandlerTests.cs",
         "category":  "Technical Debt",
         "priority":  "HIGH",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "backend/src/ERP.Application.Tests/Purchases/AuthorizePurchaseReturnHandlerTests.cs"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (1282 lines): frontend/src/modules/purchases/utils/purchaseLinePresentation.test.ts",
-        "category":  "Technical Debt",
-        "priority":  "HIGH",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "frontend/src/modules/purchases/utils/purchaseLinePresentation.test.ts"
                      ]
     },
     {
@@ -342,16 +351,7 @@
                      ]
     },
     {
-        "task":  "Refactor large file (1250 lines): backend/src/ERP.Application.Tests/Sales/AuthorizeSalesReturnHandlerTests.cs",
-        "category":  "Technical Debt",
-        "priority":  "HIGH",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Application.Tests/Sales/AuthorizeSalesReturnHandlerTests.cs"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (1243 lines): backend/src/ERP.Domain.Tests/Kernel/KernelRegistryTests.cs",
+        "task":  "Refactor large file (1232 lines): backend/src/ERP.Domain.Tests/Kernel/KernelRegistryTests.cs",
         "category":  "Technical Debt",
         "priority":  "HIGH",
         "source":  "TechnicalDebt.LargeFiles",
@@ -369,21 +369,30 @@
                      ]
     },
     {
-        "task":  "Refactor large file (1185 lines): backend/src/ERP.API.Tests/Integration/SalesOrderInvoicingApiTests.cs",
+        "task":  "Refactor large file (1176 lines): backend/src/ERP.Application.Tests/Sales/UpdateSalesDraftScheduleTests.cs",
         "category":  "Technical Debt",
         "priority":  "HIGH",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "backend/src/ERP.API.Tests/Integration/SalesOrderInvoicingApiTests.cs"
+                         "backend/src/ERP.Application.Tests/Sales/UpdateSalesDraftScheduleTests.cs"
                      ]
     },
     {
-        "task":  "Refactor large file (1169 lines): frontend/src/modules/purchases/utils/purchaseLinePresentation.ts",
+        "task":  "Refactor large file (1165 lines): frontend/src/modules/purchases/utils/purchaseLinePresentation.test.ts",
         "category":  "Technical Debt",
         "priority":  "HIGH",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "frontend/src/modules/purchases/utils/purchaseLinePresentation.ts"
+                         "frontend/src/modules/purchases/utils/purchaseLinePresentation.test.ts"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (1154 lines): backend/src/ERP.Application/Modules/Integration/Provisioning/TenantProvisioningUseCases.cs",
+        "category":  "Technical Debt",
+        "priority":  "HIGH",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Application/Modules/Integration/Provisioning/TenantProvisioningUseCases.cs"
                      ]
     },
     {
@@ -411,15 +420,6 @@
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "backend/src/ERP.Application.Tests/Expenses/ExpenseDocumentDraftUseCasesTests.cs"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (1103 lines): backend/src/ERP.Application.Tests/Sales/UpdateSalesDraftScheduleTests.cs",
-        "category":  "Technical Debt",
-        "priority":  "HIGH",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Application.Tests/Sales/UpdateSalesDraftScheduleTests.cs"
                      ]
     },
     {
@@ -486,6 +486,15 @@
                      ]
     },
     {
+        "task":  "Refactor large file (1058 lines): backend/src/ERP.API.Tests/Integration/FinancialInvoiceIntegrationHttpTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "HIGH",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.API.Tests/Integration/FinancialInvoiceIntegrationHttpTests.cs"
+                     ]
+    },
+    {
         "task":  "Refactor large file (1049 lines): backend/src/ERP.Infrastructure.Tests/Persistence/ApplySupplierCreditConcurrencyTests.cs",
         "category":  "Technical Debt",
         "priority":  "HIGH",
@@ -501,6 +510,15 @@
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "backend/src/ERP.Infrastructure.Tests/Accounting/AccountingContinuityIntegrationTests.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (1046 lines): backend/src/ERP.Infrastructure.Tests/Finance/CollectionPostingIntegrationTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "HIGH",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Infrastructure.Tests/Finance/CollectionPostingIntegrationTests.cs"
                      ]
     },
     {
@@ -558,15 +576,6 @@
                      ]
     },
     {
-        "task":  "Refactor large file (995 lines): backend/src/ERP.Infrastructure.Tests/Finance/CollectionPostingIntegrationTests.cs",
-        "category":  "Technical Debt",
-        "priority":  "HIGH",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Infrastructure.Tests/Finance/CollectionPostingIntegrationTests.cs"
-                     ]
-    },
-    {
         "task":  "Refactor large file (990 lines): backend/src/ERP.Application.Tests/Auth/LoginHandlerTests.cs",
         "category":  "Technical Debt",
         "priority":  "HIGH",
@@ -576,12 +585,21 @@
                      ]
     },
     {
-        "task":  "Refactor large file (986 lines): backend/src/ERP.Infrastructure.Tests/ElectronicDocuments/ElectronicDocumentCorrectedRetransmissionPostgreSqlTests.cs",
+        "task":  "Refactor large file (984 lines): backend/src/ERP.Infrastructure.Tests/ElectronicDocuments/ElectronicDocumentCorrectedRetransmissionPostgreSqlTests.cs",
         "category":  "Technical Debt",
         "priority":  "HIGH",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "backend/src/ERP.Infrastructure.Tests/ElectronicDocuments/ElectronicDocumentCorrectedRetransmissionPostgreSqlTests.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (970 lines): backend/src/ERP.Infrastructure.Tests/Modules/Purchases/PurchaseReception/ResolvePurchaseReceptionLinesIntegrationTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "HIGH",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Infrastructure.Tests/Modules/Purchases/PurchaseReception/ResolvePurchaseReceptionLinesIntegrationTests.cs"
                      ]
     },
     {
@@ -603,21 +621,12 @@
                      ]
     },
     {
-        "task":  "Refactor large file (946 lines): backend/src/ERP.Application.Tests/Sales/SalesInvoiceElectronicDocumentDataProviderTests.cs",
+        "task":  "Refactor large file (931 lines): backend/src/ERP.Application.Tests/Sales/SalesInvoiceElectronicDocumentDataProviderTests.cs",
         "category":  "Technical Debt",
         "priority":  "HIGH",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "backend/src/ERP.Application.Tests/Sales/SalesInvoiceElectronicDocumentDataProviderTests.cs"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (945 lines): backend/src/ERP.Infrastructure.Tests/Modules/Purchases/PurchaseReception/ResolvePurchaseReceptionLinesIntegrationTests.cs",
-        "category":  "Technical Debt",
-        "priority":  "HIGH",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Infrastructure.Tests/Modules/Purchases/PurchaseReception/ResolvePurchaseReceptionLinesIntegrationTests.cs"
                      ]
     },
     {
@@ -648,6 +657,24 @@
                      ]
     },
     {
+        "task":  "Refactor large file (909 lines): backend/src/ERP.Infrastructure.Tests/Accounting/AccountChartIntegrityPostgreSqlTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "HIGH",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Infrastructure.Tests/Accounting/AccountChartIntegrityPostgreSqlTests.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (908 lines): backend/src/ERP.API.Tests/Swagger/OpenApiContractTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "HIGH",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.API.Tests/Swagger/OpenApiContractTests.cs"
+                     ]
+    },
+    {
         "task":  "Refactor large file (908 lines): backend/src/ERP.API.Tests/Integration/SalesCancelCollectionConcurrencyTests.cs",
         "category":  "Technical Debt",
         "priority":  "HIGH",
@@ -657,7 +684,16 @@
                      ]
     },
     {
-        "task":  "Refactor large file (897 lines): frontend/src/modules/purchases/hooks/usePurchasesPage.draftRecovery.test.ts",
+        "task":  "Refactor large file (908 lines): backend/src/ERP.Domain/Common/SriTaxCalculator.cs",
+        "category":  "Technical Debt",
+        "priority":  "HIGH",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Domain/Common/SriTaxCalculator.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (901 lines): frontend/src/modules/purchases/hooks/usePurchasesPage.draftRecovery.test.ts",
         "category":  "Technical Debt",
         "priority":  "HIGH",
         "source":  "TechnicalDebt.LargeFiles",
@@ -666,12 +702,12 @@
                      ]
     },
     {
-        "task":  "Refactor large file (895 lines): frontend/src/modules/sales/utils/salesCalc.test.ts",
+        "task":  "Refactor large file (899 lines): frontend/src/modules/purchases/utils/purchaseLinePresentation.ts",
         "category":  "Technical Debt",
         "priority":  "HIGH",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "frontend/src/modules/sales/utils/salesCalc.test.ts"
+                         "frontend/src/modules/purchases/utils/purchaseLinePresentation.ts"
                      ]
     },
     {
@@ -684,12 +720,12 @@
                      ]
     },
     {
-        "task":  "Refactor large file (880 lines): backend/src/ERP.API.Tests/Swagger/OpenApiContractTests.cs",
+        "task":  "Refactor large file (879 lines): backend/src/ERP.Infrastructure.Tests/Dashboard/DashboardKpiReaderTests.cs",
         "category":  "Technical Debt",
         "priority":  "HIGH",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "backend/src/ERP.API.Tests/Swagger/OpenApiContractTests.cs"
+                         "backend/src/ERP.Infrastructure.Tests/Dashboard/DashboardKpiReaderTests.cs"
                      ]
     },
     {
@@ -699,15 +735,6 @@
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "backend/src/ERP.Application.Tests/Finance/RegisterSupplierCreditRefundUseCasesTests.cs"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (875 lines): backend/src/ERP.Application.Tests/Sales/SalesReturnCreditNoteDataProviderTests.cs",
-        "category":  "Technical Debt",
-        "priority":  "HIGH",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Application.Tests/Sales/SalesReturnCreditNoteDataProviderTests.cs"
                      ]
     },
     {
@@ -756,12 +783,12 @@
                      ]
     },
     {
-        "task":  "Refactor large file (862 lines): backend/src/ERP.Infrastructure.Tests/Dashboard/DashboardKpiReaderTests.cs",
+        "task":  "Refactor large file (864 lines): backend/src/ERP.Application/Common/MessageCatalog.cs",
         "category":  "Technical Debt",
         "priority":  "HIGH",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "backend/src/ERP.Infrastructure.Tests/Dashboard/DashboardKpiReaderTests.cs"
+                         "backend/src/ERP.Application/Common/MessageCatalog.cs"
                      ]
     },
     {
@@ -771,6 +798,15 @@
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "backend/src/ERP.Infrastructure.Tests/Accounting/SupplierCreditApplyPayablesIntegrationTests.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (858 lines): backend/src/ERP.Domain/Modules/Purchases/Entities/PurchaseInvoice.cs",
+        "category":  "Technical Debt",
+        "priority":  "HIGH",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Domain/Modules/Purchases/Entities/PurchaseInvoice.cs"
                      ]
     },
     {
@@ -801,6 +837,15 @@
                      ]
     },
     {
+        "task":  "Refactor large file (845 lines): backend/src/ERP.Application.Tests/Ride/RidePipelineTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "HIGH",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Application.Tests/Ride/RidePipelineTests.cs"
+                     ]
+    },
+    {
         "task":  "Refactor large file (841 lines): backend/src/ERP.Domain.Tests/Purchases/PurchaseReturnTests.cs",
         "category":  "Technical Debt",
         "priority":  "HIGH",
@@ -810,30 +855,30 @@
                      ]
     },
     {
-        "task":  "Refactor large file (841 lines): backend/src/ERP.Application.Tests/Ride/RidePipelineTests.cs",
+        "task":  "Refactor large file (840 lines): backend/src/ERP.Domain/Modules/Purchases/Entities/PurchaseInvoiceDetail.cs",
         "category":  "Technical Debt",
         "priority":  "HIGH",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "backend/src/ERP.Application.Tests/Ride/RidePipelineTests.cs"
+                         "backend/src/ERP.Domain/Modules/Purchases/Entities/PurchaseInvoiceDetail.cs"
                      ]
     },
     {
-        "task":  "Refactor large file (840 lines): backend/src/ERP.Domain/Modules/Purchases/Entities/PurchaseInvoice.cs",
-        "category":  "Technical Debt",
-        "priority":  "HIGH",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Domain/Modules/Purchases/Entities/PurchaseInvoice.cs"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (826 lines): frontend/src/modules/items/detail/components/CollectionSection.tsx",
+        "task":  "Refactor large file (833 lines): frontend/src/modules/items/detail/components/CollectionSection.tsx",
         "category":  "Technical Debt",
         "priority":  "HIGH",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "frontend/src/modules/items/detail/components/CollectionSection.tsx"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (827 lines): backend/src/ERP.API.Tests/Integration/TenantProvisioningHttpTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "HIGH",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.API.Tests/Integration/TenantProvisioningHttpTests.cs"
                      ]
     },
     {
@@ -846,15 +891,6 @@
                      ]
     },
     {
-        "task":  "Refactor large file (821 lines): backend/src/ERP.Application/Modules/Inventory/ItemMatching/UseCases/ResolveLines/ResolvePurchaseReceptionLinesHandler.cs",
-        "category":  "Technical Debt",
-        "priority":  "HIGH",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Application/Modules/Inventory/ItemMatching/UseCases/ResolveLines/ResolvePurchaseReceptionLinesHandler.cs"
-                     ]
-    },
-    {
         "task":  "Refactor large file (818 lines): backend/src/ERP.Application/Modules/Expenses/UseCases/Documents/ExpenseDocumentConfirmUseCases.cs",
         "category":  "Technical Debt",
         "priority":  "HIGH",
@@ -864,21 +900,21 @@
                      ]
     },
     {
-        "task":  "Refactor large file (816 lines): backend/src/ERP.Infrastructure.Tests/Accounting/AccountingReportsRepositoryTests.cs",
-        "category":  "Technical Debt",
-        "priority":  "HIGH",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Infrastructure.Tests/Accounting/AccountingReportsRepositoryTests.cs"
-                     ]
-    },
-    {
         "task":  "Refactor large file (816 lines): backend/src/ERP.Application.Tests/Access/CompanyUserPreferencesTests.cs",
         "category":  "Technical Debt",
         "priority":  "HIGH",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "backend/src/ERP.Application.Tests/Access/CompanyUserPreferencesTests.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (816 lines): backend/src/ERP.Infrastructure.Tests/Accounting/AccountingReportsRepositoryTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "HIGH",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Infrastructure.Tests/Accounting/AccountingReportsRepositoryTests.cs"
                      ]
     },
     {
@@ -900,12 +936,21 @@
                      ]
     },
     {
-        "task":  "Refactor large file (810 lines): frontend/src/modules/sales/pages/SalesPage.tsx",
+        "task":  "Refactor large file (810 lines): backend/src/ERP.API.Tests/Integration/FinancialServiceIdentityHttpTests.cs",
         "category":  "Technical Debt",
         "priority":  "HIGH",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "frontend/src/modules/sales/pages/SalesPage.tsx"
+                         "backend/src/ERP.API.Tests/Integration/FinancialServiceIdentityHttpTests.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (809 lines): backend/src/ERP.Infrastructure.Tests/Accounting/PurchaseReturnAuthorizedPostingIntegrationTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "HIGH",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Infrastructure.Tests/Accounting/PurchaseReturnAuthorizedPostingIntegrationTests.cs"
                      ]
     },
     {
@@ -918,6 +963,15 @@
                      ]
     },
     {
+        "task":  "Refactor large file (804 lines): backend/src/ERP.Infrastructure.Tests/Persistence/Sales/SalesReturnRepositoryTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "HIGH",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Infrastructure.Tests/Persistence/Sales/SalesReturnRepositoryTests.cs"
+                     ]
+    },
+    {
         "task":  "Refactor large file (804 lines): frontend/src/modules/purchases/hooks/usePurchaseReceptionPage.test.ts",
         "category":  "Technical Debt",
         "priority":  "HIGH",
@@ -927,12 +981,21 @@
                      ]
     },
     {
-        "task":  "Refactor large file (799 lines): backend/src/ERP.Infrastructure.Tests/Accounting/PurchaseReturnAuthorizedPostingIntegrationTests.cs",
+        "task":  "Refactor large file (803 lines): frontend/src/modules/sales/pages/SalesPage.tsx",
+        "category":  "Technical Debt",
+        "priority":  "HIGH",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "frontend/src/modules/sales/pages/SalesPage.tsx"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (798 lines): backend/src/ERP.Application/Modules/Inventory/ItemMatching/UseCases/ResolveLines/ResolvePurchaseReceptionLinesHandler.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "backend/src/ERP.Infrastructure.Tests/Accounting/PurchaseReturnAuthorizedPostingIntegrationTests.cs"
+                         "backend/src/ERP.Application/Modules/Inventory/ItemMatching/UseCases/ResolveLines/ResolvePurchaseReceptionLinesHandler.cs"
                      ]
     },
     {
@@ -945,12 +1008,39 @@
                      ]
     },
     {
+        "task":  "Refactor large file (793 lines): backend/src/ERP.Application.Tests/Sales/SalesReturnCreditNoteDataProviderTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Application.Tests/Sales/SalesReturnCreditNoteDataProviderTests.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (791 lines): backend/src/ERP.Infrastructure.Tests/Accounting/SalesInvoiceCashReceivableSplitAndCancelReversalIntegrationTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Infrastructure.Tests/Accounting/SalesInvoiceCashReceivableSplitAndCancelReversalIntegrationTests.cs"
+                     ]
+    },
+    {
         "task":  "Refactor large file (791 lines): backend/src/ERP.Infrastructure.Tests/Accounting/SupplierCreditRefundPostingIntegrationTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "backend/src/ERP.Infrastructure.Tests/Accounting/SupplierCreditRefundPostingIntegrationTests.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (789 lines): backend/src/ERP.Application.Tests/Sales/SalesReturnDraftHandlerTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Application.Tests/Sales/SalesReturnDraftHandlerTests.cs"
                      ]
     },
     {
@@ -972,21 +1062,21 @@
                      ]
     },
     {
-        "task":  "Refactor large file (775 lines): backend/src/ERP.Infrastructure.Tests/Accounting/SalesInvoiceCashReceivableSplitAndCancelReversalIntegrationTests.cs",
+        "task":  "Refactor large file (783 lines): backend/src/ERP.Application/Modules/Expenses/UseCases/Categories/ExpenseCategoryUseCases.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "backend/src/ERP.Infrastructure.Tests/Accounting/SalesInvoiceCashReceivableSplitAndCancelReversalIntegrationTests.cs"
+                         "backend/src/ERP.Application/Modules/Expenses/UseCases/Categories/ExpenseCategoryUseCases.cs"
                      ]
     },
     {
-        "task":  "Refactor large file (771 lines): backend/src/ERP.Application.Tests/Communications/ElectronicDocumentAuthorizedCommunicationHandlerTests.cs",
+        "task":  "Refactor large file (777 lines): backend/src/ERP.Infrastructure.Tests/Ride/RidePipelineStorageAndCacheIntegrationTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "backend/src/ERP.Application.Tests/Communications/ElectronicDocumentAuthorizedCommunicationHandlerTests.cs"
+                         "backend/src/ERP.Infrastructure.Tests/Ride/RidePipelineStorageAndCacheIntegrationTests.cs"
                      ]
     },
     {
@@ -999,12 +1089,30 @@
                      ]
     },
     {
-        "task":  "Refactor large file (742 lines): backend/src/ERP.Application/Modules/Sales/UseCases/AuthorizeSalesUseCases.cs",
+        "task":  "Refactor large file (765 lines): backend/src/ERP.API/Program.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "backend/src/ERP.Application/Modules/Sales/UseCases/AuthorizeSalesUseCases.cs"
+                         "backend/src/ERP.API/Program.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (761 lines): backend/src/ERP.Application.Tests/Communications/ElectronicDocumentAuthorizedCommunicationHandlerTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Application.Tests/Communications/ElectronicDocumentAuthorizedCommunicationHandlerTests.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (743 lines): backend/src/ERP.Domain/Modules/Sales/Entities/SalesInvoice.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Domain/Modules/Sales/Entities/SalesInvoice.cs"
                      ]
     },
     {
@@ -1017,12 +1125,12 @@
                      ]
     },
     {
-        "task":  "Refactor large file (736 lines): backend/src/ERP.Infrastructure.Tests/Ride/RidePipelineStorageAndCacheIntegrationTests.cs",
+        "task":  "Refactor large file (738 lines): backend/src/ERP.Application/Modules/Accounting/UseCases/Reports/GetAccountingReportsUseCases.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "backend/src/ERP.Infrastructure.Tests/Ride/RidePipelineStorageAndCacheIntegrationTests.cs"
+                         "backend/src/ERP.Application/Modules/Accounting/UseCases/Reports/GetAccountingReportsUseCases.cs"
                      ]
     },
     {
@@ -1035,30 +1143,21 @@
                      ]
     },
     {
-        "task":  "Refactor large file (735 lines): backend/src/ERP.Application/Modules/Accounting/UseCases/Reports/GetAccountingReportsUseCases.cs",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Application/Modules/Accounting/UseCases/Reports/GetAccountingReportsUseCases.cs"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (733 lines): backend/src/ERP.Infrastructure.Tests/ElectronicDocuments/SalesElectronicSourceConcurrencyPostgreSqlTests.cs",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Infrastructure.Tests/ElectronicDocuments/SalesElectronicSourceConcurrencyPostgreSqlTests.cs"
-                     ]
-    },
-    {
         "task":  "Refactor large file (732 lines): backend/src/ERP.Infrastructure.Tests/Seeding/ExpensesCatalogBootstrapStepTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "backend/src/ERP.Infrastructure.Tests/Seeding/ExpensesCatalogBootstrapStepTests.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (731 lines): backend/src/ERP.Infrastructure.Tests/ElectronicDocuments/SalesElectronicSourceConcurrencyPostgreSqlTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Infrastructure.Tests/ElectronicDocuments/SalesElectronicSourceConcurrencyPostgreSqlTests.cs"
                      ]
     },
     {
@@ -1080,21 +1179,21 @@
                      ]
     },
     {
+        "task":  "Refactor large file (728 lines): backend/src/ERP.Infrastructure.Tests/Persistence/Sales/UpdateSalesDraftAtomicityPostgreSqlTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Infrastructure.Tests/Persistence/Sales/UpdateSalesDraftAtomicityPostgreSqlTests.cs"
+                     ]
+    },
+    {
         "task":  "Refactor large file (721 lines): backend/src/ERP.Application.Tests/Purchases/CancelPurchaseReturnUseCasesTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "backend/src/ERP.Application.Tests/Purchases/CancelPurchaseReturnUseCasesTests.cs"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (720 lines): backend/src/ERP.Application/Modules/Retentions/Services/RetentionAnnulmentService.cs",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Application/Modules/Retentions/Services/RetentionAnnulmentService.cs"
                      ]
     },
     {
@@ -1107,21 +1206,12 @@
                      ]
     },
     {
-        "task":  "Refactor large file (719 lines): backend/src/ERP.Infrastructure.Tests/InitialLoad/PublishOpeningJournalEntryPostgreSqlTests.cs",
+        "task":  "Refactor large file (720 lines): backend/src/ERP.Application/Modules/Retentions/Services/RetentionAnnulmentService.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "backend/src/ERP.Infrastructure.Tests/InitialLoad/PublishOpeningJournalEntryPostgreSqlTests.cs"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (719 lines): backend/src/ERP.Domain/Modules/Purchases/Entities/PurchaseInvoiceDetail.cs",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Domain/Modules/Purchases/Entities/PurchaseInvoiceDetail.cs"
+                         "backend/src/ERP.Application/Modules/Retentions/Services/RetentionAnnulmentService.cs"
                      ]
     },
     {
@@ -1134,7 +1224,16 @@
                      ]
     },
     {
-        "task":  "Refactor large file (717 lines): backend/src/ERP.Application.Tests/Purchases/PurchaseDraftRecoveryTests.cs",
+        "task":  "Refactor large file (719 lines): backend/src/ERP.Infrastructure.Tests/InitialLoad/PublishOpeningJournalEntryPostgreSqlTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Infrastructure.Tests/InitialLoad/PublishOpeningJournalEntryPostgreSqlTests.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (718 lines): backend/src/ERP.Application.Tests/Purchases/PurchaseDraftRecoveryTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
@@ -1152,21 +1251,12 @@
                      ]
     },
     {
-        "task":  "Refactor large file (707 lines): backend/src/ERP.Application/Modules/Expenses/UseCases/Categories/ExpenseCategoryUseCases.cs",
+        "task":  "Refactor large file (708 lines): backend/src/ERP.Application/Modules/Sales/UseCases/AuthorizeSalesUseCases.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "backend/src/ERP.Application/Modules/Expenses/UseCases/Categories/ExpenseCategoryUseCases.cs"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (707 lines): frontend/src/modules/expenses/pages/ExpenseDocumentFormPage.tsx",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "frontend/src/modules/expenses/pages/ExpenseDocumentFormPage.tsx"
+                         "backend/src/ERP.Application/Modules/Sales/UseCases/AuthorizeSalesUseCases.cs"
                      ]
     },
     {
@@ -1188,21 +1278,21 @@
                      ]
     },
     {
-        "task":  "Refactor large file (704 lines): backend/src/ERP.API.Tests/Integration/CompanyAccessProfilesIsolationHttpTests.cs",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.API.Tests/Integration/CompanyAccessProfilesIsolationHttpTests.cs"
-                     ]
-    },
-    {
         "task":  "Refactor large file (704 lines): backend/src/ERP.Infrastructure.Tests/Accounting/PurchaseReturnCancelledPostingIntegrationTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "backend/src/ERP.Infrastructure.Tests/Accounting/PurchaseReturnCancelledPostingIntegrationTests.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (704 lines): backend/src/ERP.API.Tests/Integration/CompanyAccessProfilesIsolationHttpTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.API.Tests/Integration/CompanyAccessProfilesIsolationHttpTests.cs"
                      ]
     },
     {
@@ -1215,12 +1305,12 @@
                      ]
     },
     {
-        "task":  "Refactor large file (696 lines): backend/src/ERP.Application/Common/MessageCatalog.cs",
+        "task":  "Refactor large file (698 lines): frontend/src/modules/expenses/pages/ExpenseDocumentFormPage.tsx",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "backend/src/ERP.Application/Common/MessageCatalog.cs"
+                         "frontend/src/modules/expenses/pages/ExpenseDocumentFormPage.tsx"
                      ]
     },
     {
@@ -1233,16 +1323,7 @@
                      ]
     },
     {
-        "task":  "Refactor large file (690 lines): backend/src/ERP.Infrastructure.Tests/Persistence/Sales/UpdateSalesDraftAtomicityPostgreSqlTests.cs",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Infrastructure.Tests/Persistence/Sales/UpdateSalesDraftAtomicityPostgreSqlTests.cs"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (690 lines): backend/src/ERP.API.Tests/Integration/FinancialCommandIdempotencyFixture.cs",
+        "task":  "Refactor large file (691 lines): backend/src/ERP.API.Tests/Integration/FinancialCommandIdempotencyFixture.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
@@ -1305,21 +1386,21 @@
                      ]
     },
     {
-        "task":  "Refactor large file (671 lines): backend/src/ERP.API.Tests/Expenses/ExpensesControllerTests.cs",
+        "task":  "Refactor large file (673 lines): frontend/src/modules/purchases/hooks/usePurchasesPage.pilotFix.test.ts",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "backend/src/ERP.API.Tests/Expenses/ExpensesControllerTests.cs"
+                         "frontend/src/modules/purchases/hooks/usePurchasesPage.pilotFix.test.ts"
                      ]
     },
     {
-        "task":  "Refactor large file (671 lines): backend/src/ERP.Application.Tests/Inventory/ItemMatching/ResolvePurchaseReceptionLinesHandlerTests.cs",
+        "task":  "Refactor large file (673 lines): frontend/src/modules/purchases/pages/PurchaseCreditNoteDetailPage.tsx",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "backend/src/ERP.Application.Tests/Inventory/ItemMatching/ResolvePurchaseReceptionLinesHandlerTests.cs"
+                         "frontend/src/modules/purchases/pages/PurchaseCreditNoteDetailPage.tsx"
                      ]
     },
     {
@@ -1332,12 +1413,12 @@
                      ]
     },
     {
-        "task":  "Refactor large file (670 lines): frontend/src/modules/purchases/pages/PurchaseCreditNoteDetailPage.tsx",
+        "task":  "Refactor large file (671 lines): backend/src/ERP.API.Tests/Expenses/ExpensesControllerTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "frontend/src/modules/purchases/pages/PurchaseCreditNoteDetailPage.tsx"
+                         "backend/src/ERP.API.Tests/Expenses/ExpensesControllerTests.cs"
                      ]
     },
     {
@@ -1365,6 +1446,15 @@
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "backend/src/ERP.Infrastructure.Tests/Accounting/CloseAccountingPeriodIntegrationTests.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (664 lines): backend/src/ERP.Application.Tests/Inventory/ItemMatching/ResolvePurchaseReceptionLinesHandlerTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Application.Tests/Inventory/ItemMatching/ResolvePurchaseReceptionLinesHandlerTests.cs"
                      ]
     },
     {
@@ -1404,12 +1494,39 @@
                      ]
     },
     {
+        "task":  "Refactor large file (660 lines): backend/src/ERP.Application/Modules/Accounting/UseCases/PostingRules/PostingRuleUseCases.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Application/Modules/Accounting/UseCases/PostingRules/PostingRuleUseCases.cs"
+                     ]
+    },
+    {
         "task":  "Refactor large file (660 lines): backend/src/ERP.Application.Tests/Caja/OpenCashSessionHandlerTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "backend/src/ERP.Application.Tests/Caja/OpenCashSessionHandlerTests.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (657 lines): backend/src/ERP.Domain/Modules/Sales/Entities/SalesInvoiceDetail.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Domain/Modules/Sales/Entities/SalesInvoiceDetail.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (656 lines): frontend/src/modules/masterData/components/MasterDataPartnerWizard.tsx",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "frontend/src/modules/masterData/components/MasterDataPartnerWizard.tsx"
                      ]
     },
     {
@@ -1422,7 +1539,7 @@
                      ]
     },
     {
-        "task":  "Refactor large file (655 lines): backend/src/ERP.Application.Tests/Accounting/JournalFactoryTests.cs",
+        "task":  "Refactor large file (656 lines): backend/src/ERP.Application.Tests/Accounting/JournalFactoryTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
@@ -1431,12 +1548,12 @@
                      ]
     },
     {
-        "task":  "Refactor large file (654 lines): frontend/src/modules/masterData/components/MasterDataPartnerWizard.tsx",
+        "task":  "Refactor large file (654 lines): frontend/src/modules/sales/hooks/useSalesCustomerRepricing.test.ts",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "frontend/src/modules/masterData/components/MasterDataPartnerWizard.tsx"
+                         "frontend/src/modules/sales/hooks/useSalesCustomerRepricing.test.ts"
                      ]
     },
     {
@@ -1449,12 +1566,12 @@
                      ]
     },
     {
-        "task":  "Refactor large file (651 lines): backend/src/ERP.Domain/Modules/Sales/Entities/SalesInvoice.cs",
+        "task":  "Refactor large file (652 lines): backend/src/ERP.Application.Tests/Sales/SalesFiscalXmlDeclarationTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "backend/src/ERP.Domain/Modules/Sales/Entities/SalesInvoice.cs"
+                         "backend/src/ERP.Application.Tests/Sales/SalesFiscalXmlDeclarationTests.cs"
                      ]
     },
     {
@@ -1467,12 +1584,21 @@
                      ]
     },
     {
-        "task":  "Refactor large file (650 lines): frontend/src/modules/sales/hooks/useSalesCustomerRepricing.test.ts",
+        "task":  "Refactor large file (650 lines): backend/src/ERP.API.Tests/Integration/IntegrationSecurityHttpTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "frontend/src/modules/sales/hooks/useSalesCustomerRepricing.test.ts"
+                         "backend/src/ERP.API.Tests/Integration/IntegrationSecurityHttpTests.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (645 lines): backend/src/ERP.Application/Modules/Integration/Finance/FinancialInvoiceIntegration.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Application/Modules/Integration/Finance/FinancialInvoiceIntegration.cs"
                      ]
     },
     {
@@ -1485,12 +1611,21 @@
                      ]
     },
     {
-        "task":  "Refactor large file (639 lines): backend/src/ERP.Domain.Tests/Retentions/RetentionDocumentTests.cs",
+        "task":  "Refactor large file (641 lines): backend/src/ERP.Domain/Kernel/Capabilities/ErpCapabilities.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "backend/src/ERP.Domain.Tests/Retentions/RetentionDocumentTests.cs"
+                         "backend/src/ERP.Domain/Kernel/Capabilities/ErpCapabilities.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (641 lines): frontend/src/modules/accounting/api/accountingApi.ts",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "frontend/src/modules/accounting/api/accountingApi.ts"
                      ]
     },
     {
@@ -1503,21 +1638,30 @@
                      ]
     },
     {
-        "task":  "Refactor large file (637 lines): frontend/src/modules/accounting/api/accountingApi.ts",
+        "task":  "Refactor large file (639 lines): backend/src/ERP.Domain.Tests/Retentions/RetentionDocumentTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "frontend/src/modules/accounting/api/accountingApi.ts"
+                         "backend/src/ERP.Domain.Tests/Retentions/RetentionDocumentTests.cs"
                      ]
     },
     {
-        "task":  "Refactor large file (636 lines): backend/src/ERP.Application.Tests/Expenses/CreateConfirmedExpenseUseCasesTests.cs",
+        "task":  "Refactor large file (637 lines): backend/src/ERP.Domain/Modules/Purchases/Entities/PurchaseReturn.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "backend/src/ERP.Application.Tests/Expenses/CreateConfirmedExpenseUseCasesTests.cs"
+                         "backend/src/ERP.Domain/Modules/Purchases/Entities/PurchaseReturn.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (637 lines): backend/src/ERP.API.Tests/Integration/CommercialLimitsHttpTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.API.Tests/Integration/CommercialLimitsHttpTests.cs"
                      ]
     },
     {
@@ -1530,30 +1674,39 @@
                      ]
     },
     {
-        "task":  "Refactor large file (634 lines): frontend/src/components/items/ItemEditorModal/ItemEditorForm.tsx",
+        "task":  "Refactor large file (636 lines): backend/src/ERP.Application.Tests/Expenses/CreateConfirmedExpenseUseCasesTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "frontend/src/components/items/ItemEditorModal/ItemEditorForm.tsx"
+                         "backend/src/ERP.Application.Tests/Expenses/CreateConfirmedExpenseUseCasesTests.cs"
                      ]
     },
     {
-        "task":  "Refactor large file (633 lines): frontend/src/modules/configuracion/empresa/sections/BrandingSettingsSection.tsx",
+        "task":  "Refactor large file (635 lines): backend/src/ERP.Application/Modules/Purchases/UseCases/ConfirmPurchaseUseCases.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Application/Modules/Purchases/UseCases/ConfirmPurchaseUseCases.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (633 lines): frontend/src/modules/sales/pages/SalesPage.moneyValues.test.tsx",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "frontend/src/modules/sales/pages/SalesPage.moneyValues.test.tsx"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (631 lines): frontend/src/modules/configuracion/empresa/sections/BrandingSettingsSection.tsx",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "frontend/src/modules/configuracion/empresa/sections/BrandingSettingsSection.tsx"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (632 lines): frontend/src/modules/purchases/hooks/usePurchasesPage.pilotFix.test.ts",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "frontend/src/modules/purchases/hooks/usePurchasesPage.pilotFix.test.ts"
                      ]
     },
     {
@@ -1566,16 +1719,7 @@
                      ]
     },
     {
-        "task":  "Refactor large file (630 lines): backend/src/ERP.API/Program.cs",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.API/Program.cs"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (629 lines): backend/src/ERP.Application.Tests/Purchases/PurchaseReception/PurchaseXmlDraftParserTests.cs",
+        "task":  "Refactor large file (628 lines): backend/src/ERP.Application.Tests/Purchases/PurchaseReception/PurchaseXmlDraftParserTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
@@ -1584,21 +1728,12 @@
                      ]
     },
     {
-        "task":  "Refactor large file (626 lines): frontend/src/modules/purchases/pages/PurchaseCreditNoteFormPage.tsx",
+        "task":  "Refactor large file (625 lines): frontend/src/modules/purchases/pages/PurchaseCreditNoteFormPage.tsx",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "frontend/src/modules/purchases/pages/PurchaseCreditNoteFormPage.tsx"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (624 lines): backend/src/ERP.Infrastructure.Tests/Persistence/SriCatalogs/SriCatalogComplianceTests.cs",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Infrastructure.Tests/Persistence/SriCatalogs/SriCatalogComplianceTests.cs"
                      ]
     },
     {
@@ -1611,6 +1746,24 @@
                      ]
     },
     {
+        "task":  "Refactor large file (624 lines): backend/src/ERP.Infrastructure.Tests/Persistence/SriCatalogs/SriCatalogComplianceTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Infrastructure.Tests/Persistence/SriCatalogs/SriCatalogComplianceTests.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (622 lines): backend/src/ERP.Infrastructure/Persistence/ErpDbContext.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Infrastructure/Persistence/ErpDbContext.cs"
+                     ]
+    },
+    {
         "task":  "Refactor large file (622 lines): backend/src/ERP.API.Tests/Integration/ApiErrorContractHttpTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
@@ -1620,30 +1773,12 @@
                      ]
     },
     {
-        "task":  "Refactor large file (622 lines): backend/src/ERP.Domain/Modules/Purchases/Entities/PurchaseReturn.cs",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Domain/Modules/Purchases/Entities/PurchaseReturn.cs"
-                     ]
-    },
-    {
         "task":  "Refactor large file (621 lines): frontend/src/modules/initialLoad/components/OpeningReconciliationCard.test.tsx",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "frontend/src/modules/initialLoad/components/OpeningReconciliationCard.test.tsx"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (620 lines): backend/src/ERP.Infrastructure.Tests/Communications/ElectronicDocumentCommunicationFlow.cs",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Infrastructure.Tests/Communications/ElectronicDocumentCommunicationFlow.cs"
                      ]
     },
     {
@@ -1665,15 +1800,6 @@
                      ]
     },
     {
-        "task":  "Refactor large file (616 lines): backend/src/ERP.Application.Tests/Sales/SalesReturnDraftHandlerTests.cs",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Application.Tests/Sales/SalesReturnDraftHandlerTests.cs"
-                     ]
-    },
-    {
         "task":  "Refactor large file (615 lines): backend/src/ERP.Domain/Modules/Finance/Entities/CustomerAdvance.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
@@ -1683,16 +1809,16 @@
                      ]
     },
     {
-        "task":  "Refactor large file (614 lines): frontend/src/routes/catalogRoutes.tsx",
+        "task":  "Refactor large file (615 lines): backend/src/ERP.Infrastructure/Integration/IntegrationClientRegistry.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "frontend/src/routes/catalogRoutes.tsx"
+                         "backend/src/ERP.Infrastructure/Integration/IntegrationClientRegistry.cs"
                      ]
     },
     {
-        "task":  "Refactor large file (606 lines): backend/src/ERP.Infrastructure.Tests/Ride/ElectronicDocumentRideSourceXmlProviderTests.cs",
+        "task":  "Refactor large file (611 lines): backend/src/ERP.Infrastructure.Tests/Ride/ElectronicDocumentRideSourceXmlProviderTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
@@ -1701,7 +1827,16 @@
                      ]
     },
     {
-        "task":  "Refactor large file (605 lines): frontend/src/modules/purchases/hooks/usePurchasesPage.retention.test.ts",
+        "task":  "Refactor large file (610 lines): backend/src/ERP.Infrastructure.Tests/Communications/ElectronicDocumentCommunicationFlow.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Infrastructure.Tests/Communications/ElectronicDocumentCommunicationFlow.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (608 lines): frontend/src/modules/purchases/hooks/usePurchasesPage.retention.test.ts",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
@@ -1725,24 +1860,6 @@
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "backend/src/ERP.Application.Tests/Access/RevokeCompanyUserMembershipHandlerTests.cs"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (604 lines): frontend/src/modules/pricing/pages/PriceListExceptionsTab.tsx",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "frontend/src/modules/pricing/pages/PriceListExceptionsTab.tsx"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (604 lines): backend/src/ERP.Infrastructure/Persistence/ErpDbContext.cs",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Infrastructure/Persistence/ErpDbContext.cs"
                      ]
     },
     {
@@ -1782,30 +1899,39 @@
                      ]
     },
     {
-        "task":  "Refactor large file (599 lines): backend/src/ERP.Application/Modules/Purchases/UseCases/ConfirmPurchaseUseCases.cs",
+        "task":  "Refactor large file (600 lines): frontend/src/routes/catalogRoutes.tsx",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "backend/src/ERP.Application/Modules/Purchases/UseCases/ConfirmPurchaseUseCases.cs"
+                         "frontend/src/routes/catalogRoutes.tsx"
                      ]
     },
     {
-        "task":  "Refactor large file (598 lines): frontend/src/modules/sales/pages/SalesPage.moneyValues.test.tsx",
+        "task":  "Refactor large file (598 lines): frontend/src/modules/sales/pages/SalesPage.ride.test.tsx",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "frontend/src/modules/sales/pages/SalesPage.moneyValues.test.tsx"
+                         "frontend/src/modules/sales/pages/SalesPage.ride.test.tsx"
                      ]
     },
     {
-        "task":  "Refactor large file (598 lines): frontend/src/modules/sales/components/SalesInvoiceLineGridRow.tsx",
+        "task":  "Refactor large file (598 lines): backend/src/ERP.Domain.Tests/Finance/CustomerAdvanceTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "frontend/src/modules/sales/components/SalesInvoiceLineGridRow.tsx"
+                         "backend/src/ERP.Domain.Tests/Finance/CustomerAdvanceTests.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (598 lines): backend/src/ERP.Application.Tests/Sales/PreviewSalesRepricingQueryHandlerTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Application.Tests/Sales/PreviewSalesRepricingQueryHandlerTests.cs"
                      ]
     },
     {
@@ -1827,21 +1953,39 @@
                      ]
     },
     {
-        "task":  "Refactor large file (598 lines): backend/src/ERP.Domain.Tests/Finance/CustomerAdvanceTests.cs",
+        "task":  "Refactor large file (597 lines): backend/src/ERP.API.Tests/Integration/FinancialIntegrationContextHttpTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "backend/src/ERP.Domain.Tests/Finance/CustomerAdvanceTests.cs"
+                         "backend/src/ERP.API.Tests/Integration/FinancialIntegrationContextHttpTests.cs"
                      ]
     },
     {
-        "task":  "Refactor large file (597 lines): frontend/src/modules/configuracion/documentFlows/pages/DocumentFlowPoliciesPage.tsx",
+        "task":  "Refactor large file (597 lines): frontend/src/modules/pricing/pages/PriceListExceptionsTab.tsx",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "frontend/src/modules/configuracion/documentFlows/pages/DocumentFlowPoliciesPage.tsx"
+                         "frontend/src/modules/pricing/pages/PriceListExceptionsTab.tsx"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (596 lines): backend/src/ERP.Application.Tests/Payables/AccountsPayableQueryUseCasesTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Application.Tests/Payables/AccountsPayableQueryUseCasesTests.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (595 lines): frontend/src/modules/sales/components/SalesInvoiceLineGridRow.tsx",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "frontend/src/modules/sales/components/SalesInvoiceLineGridRow.tsx"
                      ]
     },
     {
@@ -1851,24 +1995,6 @@
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "backend/src/ERP.Application.Tests/Sales/SalesDraftSpecialTaxTests.cs"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (594 lines): frontend/src/modules/sales/pages/SalesPage.ride.test.tsx",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "frontend/src/modules/sales/pages/SalesPage.ride.test.tsx"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (592 lines): backend/src/ERP.Application.Tests/Payables/AccountsPayableQueryUseCasesTests.cs",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Application.Tests/Payables/AccountsPayableQueryUseCasesTests.cs"
                      ]
     },
     {
@@ -1890,15 +2016,6 @@
                      ]
     },
     {
-        "task":  "Refactor large file (588 lines): backend/src/ERP.Application/Modules/Accounting/UseCases/PostingRules/PostingRuleUseCases.cs",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Application/Modules/Accounting/UseCases/PostingRules/PostingRuleUseCases.cs"
-                     ]
-    },
-    {
         "task":  "Refactor large file (586 lines): backend/src/ERP.Application.Tests/InitialLoad/InitialReceivableImportProcessorTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
@@ -1908,12 +2025,12 @@
                      ]
     },
     {
-        "task":  "Refactor large file (584 lines): backend/src/ERP.Infrastructure.Tests/Persistence/StockRepositoryCompanyScopeIntegrationTests.cs",
+        "task":  "Refactor large file (584 lines): backend/src/ERP.Infrastructure/Persistence/Repositories/Items/ItemRepository.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "backend/src/ERP.Infrastructure.Tests/Persistence/StockRepositoryCompanyScopeIntegrationTests.cs"
+                         "backend/src/ERP.Infrastructure/Persistence/Repositories/Items/ItemRepository.cs"
                      ]
     },
     {
@@ -1935,12 +2052,39 @@
                      ]
     },
     {
+        "task":  "Refactor large file (580 lines): frontend/src/lib/config/precisionPolicy.config.test.ts",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "frontend/src/lib/config/precisionPolicy.config.test.ts"
+                     ]
+    },
+    {
         "task":  "Refactor large file (580 lines): frontend/src/modules/purchases/components/PurchaseReceptionXmlViewModal.tsx",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "frontend/src/modules/purchases/components/PurchaseReceptionXmlViewModal.tsx"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (579 lines): backend/src/ERP.API/Controllers/PurchasesController.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.API/Controllers/PurchasesController.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (578 lines): backend/src/ERP.Infrastructure.Tests/Persistence/StockRepositoryCompanyScopeIntegrationTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Infrastructure.Tests/Persistence/StockRepositoryCompanyScopeIntegrationTests.cs"
                      ]
     },
     {
@@ -1953,21 +2097,30 @@
                      ]
     },
     {
-        "task":  "Refactor large file (578 lines): backend/src/ERP.Domain/Modules/Sales/Entities/SalesInvoiceDetail.cs",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Domain/Modules/Sales/Entities/SalesInvoiceDetail.cs"
-                     ]
-    },
-    {
         "task":  "Refactor large file (577 lines): frontend/src/modules/expenses/pages/ExpenseDocumentFormPage.retention.test.tsx",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "frontend/src/modules/expenses/pages/ExpenseDocumentFormPage.retention.test.tsx"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (577 lines): backend/src/ERP.Application.Tests/Accounting/PostingRuleUseCasesTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Application.Tests/Accounting/PostingRuleUseCasesTests.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (577 lines): frontend/src/modules/inventory/adjustments/hooks/useStockAdjustmentFormPage.ts",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "frontend/src/modules/inventory/adjustments/hooks/useStockAdjustmentFormPage.ts"
                      ]
     },
     {
@@ -1980,12 +2133,12 @@
                      ]
     },
     {
-        "task":  "Refactor large file (573 lines): frontend/src/modules/branches/components/BranchGeneralSection.tsx",
+        "task":  "Refactor large file (574 lines): frontend/src/modules/configuracion/documentFlows/pages/DocumentFlowPoliciesPage.tsx",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "frontend/src/modules/branches/components/BranchGeneralSection.tsx"
+                         "frontend/src/modules/configuracion/documentFlows/pages/DocumentFlowPoliciesPage.tsx"
                      ]
     },
     {
@@ -1998,6 +2151,15 @@
                      ]
     },
     {
+        "task":  "Refactor large file (572 lines): backend/src/ERP.Infrastructure.Tests/Security/IntegrationClientRegistryTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Infrastructure.Tests/Security/IntegrationClientRegistryTests.cs"
+                     ]
+    },
+    {
         "task":  "Refactor large file (571 lines): backend/src/ERP.API.Tests/Integration/SalesCancelAuthorizedReturnRuleTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
@@ -2007,12 +2169,39 @@
                      ]
     },
     {
-        "task":  "Refactor large file (570 lines): backend/src/ERP.Infrastructure/Persistence/Repositories/Items/ItemRepository.cs",
+        "task":  "Refactor large file (570 lines): backend/src/ERP.Application/Modules/Sales/UseCases/PaymentMethodUseCases.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "backend/src/ERP.Infrastructure/Persistence/Repositories/Items/ItemRepository.cs"
+                         "backend/src/ERP.Application/Modules/Sales/UseCases/PaymentMethodUseCases.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (569 lines): frontend/src/modules/branches/components/BranchGeneralSection.tsx",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "frontend/src/modules/branches/components/BranchGeneralSection.tsx"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (565 lines): backend/src/ERP.Application.Tests/Companies/CompanyPrecisionPolicyUseCasesTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Application.Tests/Companies/CompanyPrecisionPolicyUseCasesTests.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (565 lines): backend/src/ERP.Domain/Modules/Items/Entities/Item.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Domain/Modules/Items/Entities/Item.cs"
                      ]
     },
     {
@@ -2034,25 +2223,25 @@
                      ]
     },
     {
-        "task":  "Refactor large file (562 lines): frontend/src/modules/purchases/utils/purchaseLinePresentation.registration.test.ts",
+        "task":  "Refactor large file (560 lines): backend/src/ERP.Infrastructure.Tests/Persistence/Payables/AccountsPayableSearchTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "frontend/src/modules/purchases/utils/purchaseLinePresentation.registration.test.ts"
+                         "backend/src/ERP.Infrastructure.Tests/Persistence/Payables/AccountsPayableSearchTests.cs"
                      ]
     },
     {
-        "task":  "Refactor large file (561 lines): frontend/src/lib/config/precisionPolicy.config.test.ts",
+        "task":  "Refactor large file (560 lines): frontend/src/modules/purchases/api/purchaseService.ts",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "frontend/src/lib/config/precisionPolicy.config.test.ts"
+                         "frontend/src/modules/purchases/api/purchaseService.ts"
                      ]
     },
     {
-        "task":  "Refactor large file (559 lines): frontend/src/modules/purchases/api/purchaseReceptionService.ts",
+        "task":  "Refactor large file (560 lines): frontend/src/modules/purchases/api/purchaseReceptionService.ts",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
@@ -2070,30 +2259,12 @@
                      ]
     },
     {
-        "task":  "Refactor large file (559 lines): backend/src/ERP.Application.Tests/Companies/CompanyPrecisionPolicyUseCasesTests.cs",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Application.Tests/Companies/CompanyPrecisionPolicyUseCasesTests.cs"
-                     ]
-    },
-    {
         "task":  "Refactor large file (558 lines): backend/src/ERP.Application/Modules/Settings/Operations/UseCases/UpdateOperationalPreferences/UpdateOperationalPreferencesCommandHandler.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "backend/src/ERP.Application/Modules/Settings/Operations/UseCases/UpdateOperationalPreferences/UpdateOperationalPreferencesCommandHandler.cs"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (555 lines): backend/src/ERP.API.Tests/Integration/BranchDefaultWarehouseHttpTests.cs",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.API.Tests/Integration/BranchDefaultWarehouseHttpTests.cs"
                      ]
     },
     {
@@ -2106,12 +2277,21 @@
                      ]
     },
     {
-        "task":  "Refactor large file (554 lines): backend/src/ERP.Application/Modules/InitialLoad/OpeningPosting/GetOpeningBalanceReconciliation.cs",
+        "task":  "Refactor large file (555 lines): backend/src/ERP.API.Tests/Integration/BranchDefaultWarehouseHttpTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "backend/src/ERP.Application/Modules/InitialLoad/OpeningPosting/GetOpeningBalanceReconciliation.cs"
+                         "backend/src/ERP.API.Tests/Integration/BranchDefaultWarehouseHttpTests.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (555 lines): backend/src/ERP.API.Tests/Integration/SalesReturnInvoiceStateConcurrencyTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.API.Tests/Integration/SalesReturnInvoiceStateConcurrencyTests.cs"
                      ]
     },
     {
@@ -2124,21 +2304,12 @@
                      ]
     },
     {
-        "task":  "Refactor large file (554 lines): backend/src/ERP.Domain/Modules/Items/Entities/Item.cs",
+        "task":  "Refactor large file (554 lines): backend/src/ERP.Application/Modules/InitialLoad/OpeningPosting/GetOpeningBalanceReconciliation.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "backend/src/ERP.Domain/Modules/Items/Entities/Item.cs"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (553 lines): backend/src/ERP.API/Controllers/PurchasesController.cs",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.API/Controllers/PurchasesController.cs"
+                         "backend/src/ERP.Application/Modules/InitialLoad/OpeningPosting/GetOpeningBalanceReconciliation.cs"
                      ]
     },
     {
@@ -2151,15 +2322,6 @@
                      ]
     },
     {
-        "task":  "Refactor large file (549 lines): backend/src/ERP.Application/Modules/Purchases/UseCases/AuthorizePurchaseReturnUseCases.cs",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Application/Modules/Purchases/UseCases/AuthorizePurchaseReturnUseCases.cs"
-                     ]
-    },
-    {
         "task":  "Refactor large file (549 lines): backend/src/ERP.API.Tests/Employees/EmployeesHttpAuthorizationTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
@@ -2169,12 +2331,12 @@
                      ]
     },
     {
-        "task":  "Refactor large file (548 lines): backend/src/ERP.Application.Tests/Sales/PreviewSalesRepricingQueryHandlerTests.cs",
+        "task":  "Refactor large file (547 lines): backend/src/ERP.Application/Modules/Purchases/UseCases/AuthorizePurchaseReturnUseCases.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "backend/src/ERP.Application.Tests/Sales/PreviewSalesRepricingQueryHandlerTests.cs"
+                         "backend/src/ERP.Application/Modules/Purchases/UseCases/AuthorizePurchaseReturnUseCases.cs"
                      ]
     },
     {
@@ -2187,21 +2349,21 @@
                      ]
     },
     {
-        "task":  "Refactor large file (546 lines): backend/src/ERP.Infrastructure.Tests/Persistence/Sales/SalesReturnRepositoryTests.cs",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Infrastructure.Tests/Persistence/Sales/SalesReturnRepositoryTests.cs"
-                     ]
-    },
-    {
         "task":  "Refactor large file (543 lines): backend/src/ERP.Application.Tests/OrgConfig/CompanySalesPreferencesIntegrityTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "backend/src/ERP.Application.Tests/OrgConfig/CompanySalesPreferencesIntegrityTests.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (543 lines): backend/src/ERP.Infrastructure.Tests/Persistence/Sales/SalesInvoiceDetailTaxDuplicationIntegrationTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Infrastructure.Tests/Persistence/Sales/SalesInvoiceDetailTaxDuplicationIntegrationTests.cs"
                      ]
     },
     {
@@ -2214,12 +2376,12 @@
                      ]
     },
     {
-        "task":  "Refactor large file (541 lines): backend/src/ERP.Application.Tests/Sales/AuthorizeSalesReturnCreditNoteWiringTests.cs",
+        "task":  "Refactor large file (540 lines): backend/src/ERP.Domain.Tests/Kernel/KernelCapabilityCatalogTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "backend/src/ERP.Application.Tests/Sales/AuthorizeSalesReturnCreditNoteWiringTests.cs"
+                         "backend/src/ERP.Domain.Tests/Kernel/KernelCapabilityCatalogTests.cs"
                      ]
     },
     {
@@ -2250,21 +2412,21 @@
                      ]
     },
     {
-        "task":  "Refactor large file (533 lines): backend/src/ERP.Application.Tests/Sales/SalesReturnRefundHandlerTests.cs",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Application.Tests/Sales/SalesReturnRefundHandlerTests.cs"
-                     ]
-    },
-    {
         "task":  "Refactor large file (532 lines): backend/src/ERP.API.Tests/Integration/CustomerAdvanceOpeningBalanceApiTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "backend/src/ERP.API.Tests/Integration/CustomerAdvanceOpeningBalanceApiTests.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (532 lines): backend/src/ERP.Application.Tests/Sales/AuthorizeSalesReturnCreditNoteWiringTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Application.Tests/Sales/AuthorizeSalesReturnCreditNoteWiringTests.cs"
                      ]
     },
     {
@@ -2277,12 +2439,21 @@
                      ]
     },
     {
-        "task":  "Refactor large file (529 lines): frontend/src/modules/items/catalog/wizard/TreeEditor.tsx",
+        "task":  "Refactor large file (531 lines): frontend/src/components/zh/ZHMoneyValue.test.tsx",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "frontend/src/modules/items/catalog/wizard/TreeEditor.tsx"
+                         "frontend/src/components/zh/ZHMoneyValue.test.tsx"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (530 lines): backend/src/ERP.Application.Tests/Access/UpsertProfilePermissionsHandlerTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Application.Tests/Access/UpsertProfilePermissionsHandlerTests.cs"
                      ]
     },
     {
@@ -2292,15 +2463,6 @@
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "backend/src/ERP.Application.Tests/Caja/CashSessionListSummaryHandlerTests.cs"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (529 lines): backend/src/ERP.Infrastructure.Tests/Persistence/Payables/AccountsPayableSearchTests.cs",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Infrastructure.Tests/Persistence/Payables/AccountsPayableSearchTests.cs"
                      ]
     },
     {
@@ -2331,6 +2493,15 @@
                      ]
     },
     {
+        "task":  "Refactor large file (526 lines): frontend/src/modules/items/catalog/wizard/TreeEditor.tsx",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "frontend/src/modules/items/catalog/wizard/TreeEditor.tsx"
+                     ]
+    },
+    {
         "task":  "Refactor large file (524 lines): backend/src/ERP.Architecture.Tests/CommunicationsBoundaryTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
@@ -2340,30 +2511,21 @@
                      ]
     },
     {
-        "task":  "Refactor large file (523 lines): frontend/src/modules/inventory/adjustments/hooks/useStockAdjustmentFormPage.ts",
+        "task":  "Refactor large file (523 lines): backend/src/ERP.API.Tests/Extensions/ApiErrorContractTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "frontend/src/modules/inventory/adjustments/hooks/useStockAdjustmentFormPage.ts"
+                         "backend/src/ERP.API.Tests/Extensions/ApiErrorContractTests.cs"
                      ]
     },
     {
-        "task":  "Refactor large file (522 lines): frontend/src/modules/accounting/pages/AccountingPostingsPage.tsx",
+        "task":  "Refactor large file (522 lines): frontend/src/modules/expenses/pages/ExpenseCategoriesPage.tsx",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "frontend/src/modules/accounting/pages/AccountingPostingsPage.tsx"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (521 lines): backend/src/ERP.Application/Modules/Sales/UseCases/PaymentMethodUseCases.cs",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.Application/Modules/Sales/UseCases/PaymentMethodUseCases.cs"
+                         "frontend/src/modules/expenses/pages/ExpenseCategoriesPage.tsx"
                      ]
     },
     {
@@ -2385,30 +2547,39 @@
                      ]
     },
     {
-        "task":  "Refactor large file (518 lines): frontend/src/modules/expenses/pages/ExpenseCategoriesPage.tsx",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "frontend/src/modules/expenses/pages/ExpenseCategoriesPage.tsx"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (517 lines): frontend/src/modules/sales/components/PaymentMethodsSection.tsx",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "frontend/src/modules/sales/components/PaymentMethodsSection.tsx"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (517 lines): backend/src/ERP.Domain/Modules/Purchases/Entities/SupplierCredit.cs",
+        "task":  "Refactor large file (519 lines): backend/src/ERP.Domain/Modules/Purchases/Entities/SupplierCredit.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "backend/src/ERP.Domain/Modules/Purchases/Entities/SupplierCredit.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (517 lines): frontend/src/modules/accounting/pages/AccountingPostingsPage.tsx",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "frontend/src/modules/accounting/pages/AccountingPostingsPage.tsx"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (517 lines): backend/src/ERP.Application/Modules/Integration/Finance/FinancialCollectionIntegration.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Application/Modules/Integration/Finance/FinancialCollectionIntegration.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (516 lines): frontend/src/modules/sales/orders/pages/SalesOrderFormPage.test.tsx",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "frontend/src/modules/sales/orders/pages/SalesOrderFormPage.test.tsx"
                      ]
     },
     {
@@ -2421,21 +2592,30 @@
                      ]
     },
     {
-        "task":  "Refactor large file (515 lines): frontend/src/components/zh/ZHMoneyValue.test.tsx",
+        "task":  "Refactor large file (516 lines): frontend/src/modules/inventory/adjustments/pages/StockAdjustmentFormPage.test.tsx",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "frontend/src/components/zh/ZHMoneyValue.test.tsx"
+                         "frontend/src/modules/inventory/adjustments/pages/StockAdjustmentFormPage.test.tsx"
                      ]
     },
     {
-        "task":  "Refactor large file (515 lines): backend/src/ERP.Application.Tests/Accounting/PostingRuleUseCasesTests.cs",
+        "task":  "Refactor large file (515 lines): frontend/src/modules/inventory/kardex/pages/KardexPage.tsx",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "backend/src/ERP.Application.Tests/Accounting/PostingRuleUseCasesTests.cs"
+                         "frontend/src/modules/inventory/kardex/pages/KardexPage.tsx"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (514 lines): backend/src/ERP.Application.Tests/Integration/IntegrationCatalogTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Application.Tests/Integration/IntegrationCatalogTests.cs"
                      ]
     },
     {
@@ -2445,15 +2625,6 @@
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "backend/src/ERP.API.Tests/Integration/InventoryAdjustmentReasonCompanyIsolationHttpTests.cs"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (512 lines): frontend/src/modules/inventory/adjustments/pages/StockAdjustmentFormPage.test.tsx",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "frontend/src/modules/inventory/adjustments/pages/StockAdjustmentFormPage.test.tsx"
                      ]
     },
     {
@@ -2475,24 +2646,6 @@
                      ]
     },
     {
-        "task":  "Refactor large file (511 lines): backend/src/ERP.API.Tests/Integration/SalesReturnInvoiceStateConcurrencyTests.cs",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "backend/src/ERP.API.Tests/Integration/SalesReturnInvoiceStateConcurrencyTests.cs"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (510 lines): frontend/src/modules/access/users/pages/UserConfigPage.tsx",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "frontend/src/modules/access/users/pages/UserConfigPage.tsx"
-                     ]
-    },
-    {
         "task":  "Refactor large file (510 lines): backend/src/ERP.Domain.Tests/Expenses/ExpenseDocumentTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
@@ -2502,12 +2655,21 @@
                      ]
     },
     {
-        "task":  "Refactor large file (508 lines): frontend/src/modules/expenses/pages/ExpenseCategoriesPage.test.tsx",
+        "task":  "Refactor large file (510 lines): backend/src/ERP.Application/Modules/Finance/UseCases/Payments/PaymentUseCases.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "frontend/src/modules/expenses/pages/ExpenseCategoriesPage.test.tsx"
+                         "backend/src/ERP.Application/Modules/Finance/UseCases/Payments/PaymentUseCases.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (508 lines): frontend/src/modules/accounting/pages/AccountingPeriodsPage.tsx",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "frontend/src/modules/accounting/pages/AccountingPeriodsPage.tsx"
                      ]
     },
     {
@@ -2520,6 +2682,15 @@
                      ]
     },
     {
+        "task":  "Refactor large file (508 lines): frontend/src/modules/expenses/pages/ExpenseCategoriesPage.test.tsx",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "frontend/src/modules/expenses/pages/ExpenseCategoriesPage.test.tsx"
+                     ]
+    },
+    {
         "task":  "Refactor large file (507 lines): backend/src/ERP.Application.Tests/Accounting/PurchaseReturnPostingAmountKindRemediationTests.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
@@ -2529,12 +2700,21 @@
                      ]
     },
     {
-        "task":  "Refactor large file (506 lines): backend/src/ERP.Application/Modules/Finance/UseCases/Payments/PaymentUseCases.cs",
+        "task":  "Refactor large file (507 lines): backend/src/ERP.Application/Modules/Payables/UseCases/RegisterSupplierPaymentUseCases.cs",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "backend/src/ERP.Application/Modules/Finance/UseCases/Payments/PaymentUseCases.cs"
+                         "backend/src/ERP.Application/Modules/Payables/UseCases/RegisterSupplierPaymentUseCases.cs"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (507 lines): frontend/src/modules/sales/components/PaymentMethodsSection.tsx",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "frontend/src/modules/sales/components/PaymentMethodsSection.tsx"
                      ]
     },
     {
@@ -2547,12 +2727,30 @@
                      ]
     },
     {
-        "task":  "Refactor large file (506 lines): frontend/src/modules/accounting/pages/AccountingPeriodsPage.tsx",
+        "task":  "Refactor large file (506 lines): frontend/src/modules/access/users/pages/UserConfigPage.tsx",
         "category":  "Technical Debt",
         "priority":  "MEDIUM",
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
-                         "frontend/src/modules/accounting/pages/AccountingPeriodsPage.tsx"
+                         "frontend/src/modules/access/users/pages/UserConfigPage.tsx"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (504 lines): frontend/src/modules/access/pages/PermissionsAssignmentPage.tsx",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "frontend/src/modules/access/pages/PermissionsAssignmentPage.tsx"
+                     ]
+    },
+    {
+        "task":  "Refactor large file (502 lines): backend/src/ERP.Application.Tests/Sales/SalesReturnRefundHandlerTests.cs",
+        "category":  "Technical Debt",
+        "priority":  "MEDIUM",
+        "source":  "TechnicalDebt.LargeFiles",
+        "evidence":  [
+                         "backend/src/ERP.Application.Tests/Sales/SalesReturnRefundHandlerTests.cs"
                      ]
     },
     {
@@ -2562,15 +2760,6 @@
         "source":  "TechnicalDebt.LargeFiles",
         "evidence":  [
                          "backend/src/ERP.Domain.Tests/Retentions/RetentionSriAnnulmentDomainTests.cs"
-                     ]
-    },
-    {
-        "task":  "Refactor large file (502 lines): frontend/src/modules/access/pages/PermissionsAssignmentPage.tsx",
-        "category":  "Technical Debt",
-        "priority":  "MEDIUM",
-        "source":  "TechnicalDebt.LargeFiles",
-        "evidence":  [
-                         "frontend/src/modules/access/pages/PermissionsAssignmentPage.tsx"
                      ]
     },
     {
@@ -2601,7 +2790,7 @@
                      ]
     },
     {
-        "task":  "Review possible secrets in source files (80 real matches, excluding node_modules)",
+        "task":  "Review possible secrets in source files (94 real matches, excluding node_modules)",
         "category":  "Security",
         "priority":  "HIGH",
         "source":  "Security.SecretFiles",
@@ -2610,11 +2799,11 @@
                          "backend/src/ERP.API.Tests/Extensions/ApiErrorContractTests.cs",
                          "backend/src/ERP.API.Tests/Extensions/ExceptionClassificationTests.cs",
                          "backend/src/ERP.API.Tests/Integration/ApiErrorContractHttpTests.cs",
-                         "backend/src/ERP.API.Tests/Integration/CompanyInitialAdministratorHttpTests.cs"
+                         "backend/src/ERP.API.Tests/Integration/CommercialLimitsHttpTests.cs"
                      ]
     },
     {
-        "task":  "Review anonymous-access endpoints (13 found)",
+        "task":  "Review anonymous-access endpoints (15 found)",
         "category":  "Security",
         "priority":  "HIGH",
         "source":  "Security.AnonymousFiles",
@@ -2623,7 +2812,7 @@
                          "backend/src/ERP.API/Controllers/DevCacheController.cs",
                          "backend/src/ERP.API/Controllers/PublicController.cs",
                          "backend/src/ERP.API/Controllers/SetupController.cs",
-                         "backend/src/ERP.API/Extensions/SwaggerExtensions.cs"
+                         "backend/src/ERP.API/Controllers/Integration/IntegrationTokenController.cs"
                      ]
     }
 ]

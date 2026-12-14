@@ -1,5 +1,5 @@
 ﻿{
-    "generated":  "2026-11-30 15:09:07",
+    "generated":  "2026-12-14 16:20:30",
     "source":  "dashboard-model-v12.json, completion-intelligence.json",
     "method":  {
                    "productionReadinessScore":  "avg(Architecture, ModuleHealth, Quality, Security, Dependencies) -- same formula analyze-completion.ps1 uses internally to derive its published band",
@@ -11,10 +11,10 @@
                },
     "securityStatus":  "RED",
     "debtStatus":  "GREEN",
-    "productionReadinessScore":  70.29,
+    "productionReadinessScore":  68.32,
     "productionStatus":  "NOT READY",
     "maturity":  "Controlled",
-    "confidenceScore":  66.59,
+    "confidenceScore":  64.18,
     "risk":  {
                  "architectureRisk":  "LOW",
                  "securityRisk":  "CRITICAL",
@@ -24,13 +24,13 @@
              },
     "productionDecision":  "NOT READY",
     "decisionBlockers":  [
-                             "Security blockers - Security score 26%",
-                             "Quality blockers - Quality score 45.65%"
+                             "Security blockers - Security score 17.2%",
+                             "Quality blockers - Quality score 44.6%"
                          ],
     "quickRecommendations":  [
-                                 "Remove detected secrets (80 found)",
-                                 "Improve automated tests and code quality (current: 45.65%)",
-                                 "Review security configuration (13 anonymous access points detected)"
+                                 "Remove detected secrets (94 found)",
+                                 "Improve automated tests and code quality (current: 44.6%)",
+                                 "Review security configuration (15 anonymous access points detected)"
                              ],
     "qualityGateDetail":  {
                               "testAverage":  80,
@@ -59,13 +59,13 @@
                     {
                         "order":  1,
                         "title":  "Security Hardening",
-                        "detail":  "Score: 26%",
+                        "detail":  "Score: 17.2%",
                         "priority":  "CRITICAL"
                     },
                     {
                         "order":  2,
                         "title":  "Quality Improvement",
-                        "detail":  "Score: 45.65%",
+                        "detail":  "Score: 44.6%",
                         "priority":  "HIGH"
                     },
                     {
@@ -79,19 +79,19 @@
                            {
                                "gate":  "Security Gate",
                                "status":  "FAILED",
-                               "detail":  "Score 26%"
+                               "detail":  "Score 17.2%"
                            },
                            {
                                "gate":  "Quality Gate",
                                "status":  "FAILED",
-                               "detail":  "Score 45.65%"
+                               "detail":  "Score 44.6%"
                            }
                        ],
     "trend":  {
-                  "current":  68.28,
+                  "current":  66.31,
                   "previous":  68.28,
-                  "change":  0,
-                  "status":  "Stable",
+                  "change":  -1.97,
+                  "status":  "Declining",
                   "comparable":  true
               },
     "executiveFlags":  {

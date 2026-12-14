@@ -4,7 +4,7 @@
 
 ERP FIRST: ERP ZH V1 independiente en Standalone; integración opcional con Platform.
 Estado y aceptaciones: [STATUS](STATUS.md). Capacidades: [FEATURES](FEATURES.md).
-Alcance congelado: [ERP_CORE_FREEZE](ERP_CORE_FREEZE.md). Reglas por dominio:
+Alcance congelado: [ERP_CORE_FREEZE](erp-core-freeze.md). Reglas por dominio:
 [índice canónico](docs/architecture/README.md). Cumplimiento y pendientes fiscales:
 [SRI 2.34](docs/sri/sri-2.34-compliance-closure.md).
 
@@ -21,8 +21,8 @@ Entrada general por responsabilidad: [docs/README.md](docs/README.md).
 | Qué necesito | Archivo | Contenido |
 |--------------|---------|-----------|
 | **Reglas de implementación (canónico)** | [`docs/architecture/README.md`](./docs/architecture/README.md) | Fuente única: arquitectura, FE/BE, SaaS, enforcement, PR |
-| **Arquitectura y acta de freeze** | [`ERP_CORE_FREEZE.md`](./ERP_CORE_FREEZE.md), [`docs/architecture/system-overview.md`](./docs/architecture/system-overview.md) | Acta fechada del freeze y mapa descriptivo; autoridad estructural en [architecture.md](docs/architecture/architecture.md) |
-| **Gates bloqueantes** | [`ARCHITECTURE_GATES.md`](./ARCHITECTURE_GATES.md) | Reglas prohibidas/obligatorias + CI |
+| **Arquitectura y acta de freeze** | [`erp-core-freeze.md`](./erp-core-freeze.md), [`docs/architecture/system-overview.md`](./docs/architecture/system-overview.md) | Acta fechada del freeze y mapa descriptivo; autoridad estructural en [architecture.md](docs/architecture/architecture.md) |
+| **Gates bloqueantes** | [`architecture-gates.md`](./architecture-gates.md) | Reglas prohibidas/obligatorias + CI |
 | **Baselines históricas** | [`RELEASES/`](./RELEASES/) | Tags `architecture-v1.0`, `frontend-governance-v1.0`; no definen comportamiento vigente |
 | **Frontend y consistencia visual** | [Arquitectura y contratos](./docs/frontend/frontend.md), [reglas visuales y auditoría](./docs/design-system/rules.md), [baseline: adaptador](./docs/frontend/architecture-baseline.md) | Fuentes especializadas y entrada de compatibilidad |
 | **Frontend QA checklist** | [`docs/testing/frontend-qa-checklist.md`](./docs/testing/frontend-qa-checklist.md) | Validación manual pre-release |
@@ -36,7 +36,7 @@ Entrada general por responsabilidad: [docs/README.md](docs/README.md).
 | **Prioridades** | [`docs/roadmap.md`](./docs/roadmap.md) | Fases pendientes |
 | **Desarrollo** | [`docs/development/development.md`](./docs/development/development.md) | Guía de desarrollo, versiones oficiales del stack, configuración y comandos |
 | **Platform e integración opcional** | [`STATUS.md`](./STATUS.md), [decisiones aprobadas](./docs/platform/platform-v1-approved-decisions.md), [contrato de integración](./docs/platform/erp-platform-integration-architecture.md) | Estado vigente en STATUS; alcance y contrato en sus fuentes correspondientes |
-| **SaaS comercial (histórico)** | [`docs/archive/platform/saas-commercial.md`](./docs/archive/platform/saas-commercial.md) | Planes, billing — eliminado FASE 1, ver [`ERP_CORE_FREEZE.md`](./ERP_CORE_FREEZE.md) |
+| **SaaS comercial (histórico)** | [`docs/archive/platform/saas-commercial.md`](./docs/archive/platform/saas-commercial.md) | Planes, billing — eliminado FASE 1, ver [`erp-core-freeze.md`](./erp-core-freeze.md) |
 | **Base de datos** | [`docs/database/database.md`](./docs/database/database.md) | Persistencia: EF, baseline única, raw SQL, bootstrap y RLS no implementado |
 | **ADRs** | [`docs/decisions/`](./docs/decisions/) | Decisiones arquitectura |
 
@@ -109,7 +109,7 @@ Orquestador: [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) → `archi
 3. Avance → [sincronización documental](docs/architecture/enforcement.md#sincronización-docs-de-avance); estado y cierres en **`STATUS.md`**.
 4. Stack → **`docs/development/development.md#stack-oficial`** + allowlist.
 
-Copilot: [`.github/INSTRUCCIONES-COPILOT.md`](./.github/INSTRUCCIONES-COPILOT.md).
+Copilot: [`.github/copilot-instructions.md`](./.github/copilot-instructions.md).
 
 ---
 

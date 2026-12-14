@@ -7,7 +7,7 @@
 > **NO representa la arquitectura actual del ERP.**
 >
 > La fuente de verdad actual es:
-> - [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md)
+> - [`erp-core-freeze.md`](../../erp-core-freeze.md)
 > - [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md)
 > - El código fuente actual (`frontend/src`, `backend/src`)
 
@@ -185,7 +185,7 @@ La Ruta A actual crea `SystemOwner` + `Tenant` + `Company` de golpe. En el flujo
 | Riesgo | Severidad | Mitigación |
 |---|---|---|
 | Si se elimina Ruta B sin reemplazar, el Admin queda sin forma de crear empresas adicionales si existe ese caso de uso real | 🔴 Bloqueante si D1 = "Sí" | Resolver D1 antes de implementar |
-| Si `SystemOwner` se implementa con `IdentityUserType.Platform` (valor 0, actualmente `[Obsolete]` en `IdentityUserType.cs`) se invaden conceptos del bounded context `Platform` prohibidos por `ERP_CORE_FREEZE.md` | 🔴 Bloqueante | Solo usar `IdentityUserType.SystemOwner` nuevo o mantenerlo en BD como flag de negocio (no como enum `Platform`) — evitar todo nombre/tipo que colisione con el test `PlatformControlPlaneGuardTests` |
+| Si `SystemOwner` se implementa con `IdentityUserType.Platform` (valor 0, actualmente `[Obsolete]` en `IdentityUserType.cs`) se invaden conceptos del bounded context `Platform` prohibidos por `erp-core-freeze.md` | 🔴 Bloqueante | Solo usar `IdentityUserType.SystemOwner` nuevo o mantenerlo en BD como flag de negocio (no como enum `Platform`) — evitar todo nombre/tipo que colisione con el test `PlatformControlPlaneGuardTests` |
 | `CreateManagedCompanyAsync` escribe su propio `SaveChangesAsync` (línea 87) — si la operación nueva es transaccional con creación de `Tenant` + `User`, hay riesgo de transacción parcial | 🟠 Medio | Envolver en una unidad de trabajo única o confirmar que `DbContext` compartido garantiza atomicidad |
 | El test `PlatformControlPlaneGuardTests` fallará si cualquier nuevo archivo contiene "SuperAdmin" — verificado que "SystemOwner" no colisiona | 🟢 Resuelto | Verificado en FASE 1: "SystemOwner" = 0 colisiones |
 

@@ -7,7 +7,7 @@
 > **NO representa la arquitectura actual del ERP.**
 >
 > La fuente de verdad actual es:
-> - [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md)
+> - [`erp-core-freeze.md`](../../erp-core-freeze.md)
 > - [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md)
 > - El código fuente actual (`frontend/src`, `backend/src`)
 
@@ -115,10 +115,10 @@ Adicionalmente: `CreateCompanyHandler.cs:41` asigna `creatorRole: "Admin"` de fo
 
 ## 5. ¿Quién DEBERÍA poder crear empresas?
 
-Basado en la documentación oficial vigente y el modelo de capas (`docs/security/identity.md`, `ERP_CORE_FREEZE.md`, arquitectura tests):
+Basado en la documentación oficial vigente y el modelo de capas (`docs/security/identity.md`, `erp-core-freeze.md`, arquitectura tests):
 
 - **Modelo documentado (`docs/security/identity.md:28`)**: el bypass — y por extensión, las operaciones de alcance de plataforma como crear nuevas empresas/tenants — debería reservarse a `PlatformOperator` (`tenant_id = Guid.Empty`).
-- **Pero**: el ERP actual opera en **modo no-SaaS, single-tenant** (confirmado en el prompt del usuario y en `ERP_CORE_FREEZE.md`), y `PlatformOperator` pertenece a un **bounded context futuro** (`Platform`) que el ERP **no debe implementar** (test bloqueante `PlatformControlPlaneGuardTests`).
+- **Pero**: el ERP actual opera en **modo no-SaaS, single-tenant** (confirmado en el prompt del usuario y en `erp-core-freeze.md`), y `PlatformOperator` pertenece a un **bounded context futuro** (`Platform`) que el ERP **no debe implementar** (test bloqueante `PlatformControlPlaneGuardTests`).
 - **Esto crea una tensión real**: si solo `PlatformOperator` puede crear empresas, pero `PlatformOperator` no debe existir en el ERP puro, **¿quién crea la segunda, tercera, etc. empresa de un Tenant operativo?**
 
 ➡️ **Esta es una decisión de producto/arquitectura que debe tomar el responsable del ERP, no asumirse**: las dos opciones consistentes son:

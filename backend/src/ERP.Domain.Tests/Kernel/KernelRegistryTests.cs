@@ -12,7 +12,7 @@ namespace ERP.Domain.Tests.Kernel;
 public sealed class KernelRegistryTests
 {
     // "sales", "purchases", "finance" y "cash" son vocabulario de negocio vigente y sancionado
-    // en ERP_CORE_FREEZE.md (Nivel 1) — Sales/Accounting como módulos ERP, Purchases y Finance
+    // en erp-core-freeze.md (Nivel 1) — Sales/Accounting como módulos ERP, Purchases y Finance
     // como permisos compartidos de Finance, y rutas reales "/cash",
     // "/cash/registers" (Caja, fusionada en SalesModule desde NAVIGATION-OPERATING-CYCLES-03).
     // No son fragmentos legacy: solo se bloquean aquí los nombres realmente retirados y sin

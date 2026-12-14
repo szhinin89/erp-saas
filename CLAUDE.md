@@ -18,9 +18,9 @@ del propietario para la tarea tienen prioridad.
 | Desarrollo y Git | [CONTRIBUTING.md](CONTRIBUTING.md) (contribución/Git), [docs/development/development.md](docs/development/development.md) (operación y stack) | Validación técnica en [enforcement](docs/architecture/enforcement.md); roles de ramas en [Arquitectura](docs/architecture/architecture.md#ci-y-ramas) |
 | Alcance funcional del producto | [FEATURES.md](FEATURES.md) | Catálogo de capacidades; enlaza las SSOT, no prescribe contratos técnicos |
 | Estado de entregas, gates, cierres y riesgos | [STATUS.md](STATUS.md) | [WORK_QUEUE](docs/agent/work-queue.md): solo actuaciones abiertas (figurar no autoriza); [ROADMAP](docs/roadmap.md): planificación futura |
-| Navegación y descripción | [CONTEXT.md](CONTEXT.md), [README.md](README.md), [docs/architecture/system-overview.md](docs/architecture/system-overview.md), [ARCHITECTURE_GATES.md](ARCHITECTURE_GATES.md) | Índices/descripciones, sin normativa independiente |
+| Navegación y descripción | [CONTEXT.md](CONTEXT.md), [README.md](README.md), [docs/architecture/system-overview.md](docs/architecture/system-overview.md), [architecture-gates.md](architecture-gates.md) | Índices/descripciones, sin normativa independiente |
 | Justificación de decisiones | [ADRs](docs/decisions/README.md) | Explican el porqué; no reemplazan la SSOT ni los gates |
-| Actas y evidencia fechada | [ERP_CORE_FREEZE.md](ERP_CORE_FREEZE.md), `RELEASES/`, `docs/archive/**` | Conservan aceptaciones y evidencia; el alcance congelado se consulta en ERP_CORE_FREEZE.md y el comportamiento en las SSOT |
+| Actas y evidencia fechada | [erp-core-freeze.md](erp-core-freeze.md), `RELEASES/`, `docs/archive/**` | Conservan aceptaciones y evidencia; el alcance congelado se consulta en erp-core-freeze.md y el comportamiento en las SSOT |
 
 Ante un conflicto, aplicar esta jerarquía y corregir la copia desactualizada.
 Los checks ejecutables son gates obligatorios, no redefinen las reglas globales
@@ -82,7 +82,7 @@ Editar la fuente oficial y actualizar sus referencias; no copiar su normativa aq
 | Índice normativo completo | [`docs/architecture/README.md`](docs/architecture/README.md) |
 | Precedencia y jerarquía de reglas | [`docs/architecture/enforcement.md`](docs/architecture/enforcement.md) |
 | Arquitectura vigente (diagramas, estado) | [`docs/architecture/system-overview.md`](docs/architecture/system-overview.md) |
-| Acta de congelamiento ERP↔Platform | [`ERP_CORE_FREEZE.md`](ERP_CORE_FREEZE.md) |
+| Acta de congelamiento ERP↔Platform | [`erp-core-freeze.md`](erp-core-freeze.md) |
 | Decisiones arquitectónicas (ADRs) | [`docs/decisions/`](docs/decisions/README.md) |
 | Arranque local, Docker, tests | [`docs/development/development.md`](docs/development/development.md) |
 | Índice maestro humano | [`CONTEXT.md`](CONTEXT.md) |

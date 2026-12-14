@@ -582,7 +582,7 @@ confiar en cabeceras reenviadas.
 
 **Prohibido**: comparaciones ad-hoc (`role === 'Admin'`, `role.toLowerCase() === 'admin'`, literal `"Admin"`/`"User"` fuera de `SecurityRoles`) en backend o frontend. Cualquier check de rol Admin pasa por `SecurityRoles.Admin` (backend) o `isAdminRole()` (frontend).
 
-Excepción documentada: `Platform.Contracts/Integration/Dtos/CompanyProvisionRequest.cs` (`CreatorRole = "Admin"`) — DTO de integración cross-boundary sin referencia a `ERP.Domain`, fuera del alcance de `SecurityRoles` (ver `ERP_CORE_FREEZE.md`).
+Excepción documentada: `Platform.Contracts/Integration/Dtos/CompanyProvisionRequest.cs` (`CreatorRole = "Admin"`) — DTO de integración cross-boundary sin referencia a `ERP.Domain`, fuera del alcance de `SecurityRoles` (ver `erp-core-freeze.md`).
 
 No confundir con perfiles de acceso asignables (ej. `"Facturador"` y `"Contador"`, perfiles iniciales de cada empresa NUEVA que el Admin de la empresa puede editar; ni el bootstrap ni la auto-sanación los restauran después), que pertenecen a cada empresa (SEC-05, ver [Aislamiento entre empresas del mismo tenant](#aislamiento-entre-empresas-del-mismo-tenant)) y no forman parte de `SecurityRoles`.
 
@@ -637,7 +637,7 @@ Modelo de autorización UI vigente, congelado para esta pasada (Security & Acces
 
 ## SaaS — IDs sensibles fuera de la URL
 
-Producto multi-tenant. Detalle billing/planes: [`docs/archive/platform/saas-commercial.md`](../archive/platform/saas-commercial.md) (histórico — ver [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md)).
+Producto multi-tenant. Detalle billing/planes: [`docs/archive/platform/saas-commercial.md`](../archive/platform/saas-commercial.md) (histórico — ver [`erp-core-freeze.md`](../../erp-core-freeze.md)).
 
 **Regla de producto:** no colocar UUID de tenant, company ni tokens en `location.search` ni en enlaces compartibles.
 

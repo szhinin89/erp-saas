@@ -1,9 +1,9 @@
 ﻿{
-    "generated":  "2026-11-30 15:08:39",
+    "generated":  "2026-12-14 16:20:09",
     "coverage":  {
-                     "mappedFeaturePoints":  59,
-                     "totalFeaturePoints":  318,
-                     "percentage":  18.55
+                     "mappedFeaturePoints":  60,
+                     "totalFeaturePoints":  321,
+                     "percentage":  18.69
                  },
     "domains":  [
                     {
@@ -24,7 +24,7 @@
                                         {
                                             "name":  "Companies",
                                             "score":  77.75,
-                                            "features":  18,
+                                            "features":  19,
                                             "processes":  [
 
                                                           ],
@@ -89,7 +89,7 @@
                                         {
                                             "name":  "Auth",
                                             "score":  81.5,
-                                            "features":  15,
+                                            "features":  16,
                                             "processes":  [
 
                                                           ],
@@ -176,7 +176,7 @@
                                         {
                                             "name":  "Inventory",
                                             "score":  81.5,
-                                            "features":  36,
+                                            "features":  37,
                                             "processes":  [
 
                                                           ],
@@ -193,7 +193,7 @@
                                         {
                                             "name":  "Sales",
                                             "score":  81.5,
-                                            "features":  25,
+                                            "features":  26,
                                             "processes":  [
                                                               {
                                                                   "name":  "Venta",
@@ -244,7 +244,7 @@
                                         {
                                             "name":  "Finance",
                                             "score":  81.5,
-                                            "features":  11,
+                                            "features":  10,
                                             "processes":  [
 
                                                           ],

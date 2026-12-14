@@ -4,7 +4,7 @@ Planificación futura, sin autoridad funcional ni autorización de implementaci�
 Capacidades actuales: [FEATURES](../FEATURES.md). Gates/cierres: [STATUS](../STATUS.md).
 Las siete etapas son categorías de planificación; no porcentajes ni certificaciones de cierre.
 Platform/Billing/Subscription/Marketplace/Entitlements quedan fuera del ERP Core:
-[frontera](../ERP_CORE_FREEZE.md).
+[frontera](../erp-core-freeze.md).
 
 ## Etapa 1 — Ampliaciones futuras del ERP Core
 

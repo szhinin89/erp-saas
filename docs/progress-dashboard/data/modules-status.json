@@ -13,7 +13,7 @@
       "priority": "-- (ya congelado, sin prioridad de roadmap activa)",
       "blockers": "Deuda cosmetica subscriber_* en naming interno, no bloqueante",
       "adr": "Pendiente de evaluacion (sin ADR especifico citado)",
-      "observations": "Confirmado en docs/STATUS.md (Access/IAM, 2026-07-17) y docs/ROADMAP.md fila 'IAM / Access' (FASE 1, FROZEN, Madurez Alta)."
+      "observations": "Confirmado en docs/STATUS.md (Access/IAM, 2026-07-17) y docs/roadmap.md fila 'IAM / Access' (FASE 1, FROZEN, Madurez Alta)."
     },
     {
       "id": "Audit",
@@ -50,7 +50,7 @@
       "priority": "Pendiente de evaluacion",
       "blockers": "Pendiente de evaluacion",
       "adr": "Pendiente de evaluacion",
-      "observations": "0 features en explorer-index.json, domainId sin mapear. Sin mencion en CLAUDE.md/docs/STATUS.md/FEATURES.md/docs/ROADMAP.md/docs/adr/*.md."
+      "observations": "0 features en explorer-index.json, domainId sin mapear. Sin mencion en CLAUDE.md/docs/STATUS.md/FEATURES.md/docs/roadmap.md/docs/adr/*.md."
     },
     {
       "id": "Branches",
@@ -60,21 +60,21 @@
       "roadmapStage": "FASE 1 -- ERP Core (cerrado, parte de la fila 'Organizacion: Tenant/Company/Sucursales/Establecimientos/PE')",
       "nextStage": "Pendiente de evaluacion",
       "priority": "-- (ya congelado)",
-      "blockers": "Ninguno activo (ver docs/ROADMAP.md fila 'Organizacion')",
+      "blockers": "Ninguno activo (ver docs/roadmap.md fila 'Organizacion')",
       "adr": "Pendiente de evaluacion (sin ADR especifico citado, solo tabla Modulos FROZEN de docs/STATUS.md)",
-      "observations": "docs/STATUS.md: 'Sucursales' FROZEN 2026-06-16 (entidad organizativa, no fiscal; ruta /settings/branches). docs/ROADMAP.md agrupa Sucursales dentro de la fila 'Organizacion' (FROZEN, Madurez Alta, Riesgos: Ninguno activo)."
+      "observations": "docs/STATUS.md: 'Sucursales' FROZEN 2026-06-16 (entidad organizativa, no fiscal; ruta /settings/branches). docs/roadmap.md agrupa Sucursales dentro de la fila 'Organizacion' (FROZEN, Madurez Alta, Riesgos: Ninguno activo)."
     },
     {
       "id": "Caja",
       "functionalStatus": "Operativo",
       "maturityLevel": "Media",
-      "freezeStatus": "No congelado -- funcional sin cierre formal (docs/ROADMAP.md)",
+      "freezeStatus": "No congelado -- funcional sin cierre formal (docs/roadmap.md)",
       "roadmapStage": "FASE 1 -- ERP Core (pendiente de cierre)",
-      "nextStage": "Cierre formal (ADR/freeze) de Caja -- docs/ROADMAP.md, seccion 'Pendiente para cerrar Fase 1', punto 3",
+      "nextStage": "Cierre formal (ADR/freeze) de Caja -- docs/roadmap.md, seccion 'Pendiente para cerrar Fase 1', punto 3",
       "priority": "Media",
-      "blockers": "Sin ADR/freeze -- evolucion no gobernada hasta que se cierre (docs/ROADMAP.md)",
+      "blockers": "Sin ADR/freeze -- evolucion no gobernada hasta que se cierre (docs/roadmap.md)",
       "adr": "Pendiente de evaluacion (sin ADR -- explicitamente no gobernado todavia)",
-      "observations": "docs/ROADMAP.md, fila 'Caja (CashRegister/CashSession/CashMovement)': Funcional, sin cierre formal; Dependencias: Ventas; Prioridad Media; Riesgo Baja."
+      "observations": "docs/roadmap.md, fila 'Caja (CashRegister/CashSession/CashMovement)': Funcional, sin cierre formal; Dependencias: Ventas; Prioridad Media; Riesgo Baja."
     },
     {
       "id": "Common",
@@ -109,7 +109,7 @@
       "roadmapStage": "FASE 1 -- ERP Core (cerrado, parte de la fila 'Organizacion: Tenant/Company/Sucursales/Establecimientos/PE')",
       "nextStage": "Pendiente de evaluacion",
       "priority": "-- (ya congelado)",
-      "blockers": "Ninguno activo (ver docs/ROADMAP.md fila 'Organizacion')",
+      "blockers": "Ninguno activo (ver docs/roadmap.md fila 'Organizacion')",
       "adr": "Pendiente de evaluacion (sin ADR especifico citado, solo tabla Modulos FROZEN de docs/STATUS.md)",
       "observations": "Confirmado por codigo: backend/src/ERP.Domain/Modules/Company/Entities/Establishment.cs y EmissionPoint.cs. docs/STATUS.md: 'Establecimientos SRI' y 'Puntos de Emision' FROZEN 2026-06-16."
     },
@@ -144,7 +144,7 @@
       "maturityLevel": "Alta",
       "freezeStatus": "FROZEN -- ElectronicDocuments v1.0 (Facturacion Electronica SRI), CIERRE OFICIAL (2026-07-11)",
       "roadmapStage": "FASE 1 -- ERP Core (cerrado) / FASE 3 -- Electronic Documents (completar)",
-      "nextStage": "FASE 3: Notas de Credito/Debito (solo XSD/catalogo, sin builder activo), Guias de remision (solo XSD/catalogo), Retenciones (solo XSD/catalogo) -- docs/ROADMAP.md",
+      "nextStage": "FASE 3: Notas de Credito/Debito (solo XSD/catalogo, sin builder activo), Guias de remision (solo XSD/catalogo), Retenciones (solo XSD/catalogo) -- docs/roadmap.md",
       "priority": "Critica",
       "blockers": "Cambios futuros al nucleo solo bajo las 4 causas de ADR-023 (cambio obligatorio SRI, bug demostrado, vulnerabilidad de seguridad, rendimiento critico)",
       "adr": "ADR-023-electronic-documents-v1-closure.md; ADR-024-electronic-document-diagnostic-infrastructure.md (extension aditiva, 2026-07-11)",
@@ -186,19 +186,19 @@
       "priority": "Pendiente de evaluacion",
       "blockers": "Pendiente de evaluacion",
       "adr": "Pendiente de evaluacion",
-      "observations": "featureNames: Company Integration, Tenant Integration. domainId sin mapear. Las menciones a /api/integration/v1/* en ERP_CORE_FREEZE.md se refieren a la frontera ERP-Platform (fuera de este repo), no a este modulo especificamente -- no confundir."
+      "observations": "featureNames: Company Integration, Tenant Integration. domainId sin mapear. Las menciones a /api/integration/v1/* en erp-core-freeze.md se refieren a la frontera ERP-Platform (fuera de este repo), no a este modulo especificamente -- no confundir."
     },
     {
       "id": "Inventory",
       "functionalStatus": "Operativo",
       "maturityLevel": "Media-Alta",
-      "freezeStatus": "No congelado -- funcional, mejorable (docs/ROADMAP.md)",
+      "freezeStatus": "No congelado -- funcional, mejorable (docs/roadmap.md)",
       "roadmapStage": "FASE 1 -- ERP Core (pendiente de mejoras)",
       "nextStage": "Pendiente de evaluacion",
       "priority": "Media",
-      "blockers": "Sin flujo de aprobacion en Transferencias/Ajustes; sin reversar ajuste (docs/ROADMAP.md)",
+      "blockers": "Sin flujo de aprobacion en Transferencias/Ajustes; sin reversar ajuste (docs/roadmap.md)",
       "adr": "Pendiente de evaluacion",
-      "observations": "docs/ROADMAP.md, fila 'Inventario': Dependencias: Items; Madurez Media-Alta; Prioridad Media; Complejidad Media."
+      "observations": "docs/roadmap.md, fila 'Inventario': Dependencias: Items; Madurez Media-Alta; Prioridad Media; Complejidad Media."
     },
     {
       "id": "Items",
@@ -206,7 +206,7 @@
       "maturityLevel": "Alta",
       "freezeStatus": "FROZEN -- Items Administration (2026-07-07), sucesor de v1.0 (2026-06-17) / v2.0 (2026-07-02) / Item Types CLOSED (2026-07-04)",
       "roadmapStage": "FASE 1 -- ERP Core (cerrado, 'Productos / Items / Pricing')",
-      "nextStage": "FASE 7/8 (Produccion/Manufactura) requeririan extender Items mas alla de clasificacion pura -- exige ADR nueva, prioridad de negocio pendiente de decision del cliente (docs/ROADMAP.md, Future Evolution)",
+      "nextStage": "FASE 7/8 (Produccion/Manufactura) requeririan extender Items mas alla de clasificacion pura -- exige ADR nueva, prioridad de negocio pendiente de decision del cliente (docs/roadmap.md, Future Evolution)",
       "priority": "-- (ya congelado)",
       "blockers": "Ninguno activo",
       "adr": "Pendiente de evaluacion para 'Items Administration' (sin numero de ADR); ADR-021 cubre el carve-out de Pricing",
@@ -321,7 +321,7 @@
       "nextStage": "Planes/billing/enforcement real por entitlements queda para plataforma SaaS externa",
       "priority": "Alta",
       "blockers": "NoOpExternalEntitlementService es seam futuro, no enforcement comercial activo",
-      "adr": "Arquitectura security.md; ERP_CORE_FREEZE.md",
+      "adr": "Arquitectura security.md; erp-core-freeze.md",
       "observations": "Backend es SSOT de menu/permisos; se bloqueo escalamiento por usuarios no Admin y se dejo punto de extension externo sin acoplar SaaS al ERP Core.",
       "reviewedAt": "2026-09-16"
     },
@@ -360,7 +360,7 @@
       "priority": "Pendiente de evaluacion",
       "blockers": "Pendiente de evaluacion",
       "adr": "Pendiente de evaluacion",
-      "observations": "'Multi-Tenant Boundaries FROZEN 2026-06-05' (docs/STATUS.md) es un item transversal de infraestructura (EF query filters, CompanyScopeBehavior), no del codigo propio del modulo Tenants (Tenant.cs/ITenantRepository). 'SaaS Commercial Flow FROZEN 2026-05-28' (Plans/Entitlements/Subscriptions) fue eliminado completamente en la limpieza de FASE 1 Kernel Cleanup (2026-06-05, docs/STATUS.md) -- no debe citarse como evidencia vigente. docs/ROADMAP.md incluye 'Tenant' dentro de la fila 'Organizacion' (FROZEN, Madurez Alta) pero sin desglose especifico por modulo Tenants -- se mantiene Pendiente de evaluacion por prudencia dado el historial de reversion en esta area."
+      "observations": "'Multi-Tenant Boundaries FROZEN 2026-06-05' (docs/STATUS.md) es un item transversal de infraestructura (EF query filters, CompanyScopeBehavior), no del codigo propio del modulo Tenants (Tenant.cs/ITenantRepository). 'SaaS Commercial Flow FROZEN 2026-05-28' (Plans/Entitlements/Subscriptions) fue eliminado completamente en la limpieza de FASE 1 Kernel Cleanup (2026-06-05, docs/STATUS.md) -- no debe citarse como evidencia vigente. docs/roadmap.md incluye 'Tenant' dentro de la fila 'Organizacion' (FROZEN, Madurez Alta) pero sin desglose especifico por modulo Tenants -- se mantiene Pendiente de evaluacion por prudencia dado el historial de reversion en esta area."
     },
     {
       "id": "Accounting",

@@ -1,5 +1,5 @@
 ﻿{
-    "generated":  "2026-11-30 15:09:06",
+    "generated":  "2026-12-14 16:20:29",
     "source":  "architecture-progress.json, modules.json, domains.json, database-analysis.json, migration-analysis.json, frontend-analysis.json, backend-analysis.json",
     "method":  {
                    "layerToStage":  "Contiguous-window search over stages[] (real array order); a window is a candidate only if its average pct exactly equals the already-published layers[].pct. If multiple window sizes match, the largest is preferred (a multi-stage exact match is far less likely to be coincidental than a single-stage one); accepted as verified only if that largest match is unique. Ambiguous cases are reported (candidateCount) instead of guessed.",
@@ -19,8 +19,8 @@
                                                 {
                                                     "name":  "Core ERP",
                                                     "pct":  94,
-                                                    "done":  42.5,
-                                                    "totalTasks":  45
+                                                    "done":  41.5,
+                                                    "totalTasks":  44
                                                 },
                                                 {
                                                     "name":  "Operaciones",
@@ -103,10 +103,10 @@
                        "migrations":  null,
                        "frontendStats":  {
                                              "statistics":  {
-                                                                "SourceFiles":  1410,
+                                                                "SourceFiles":  1429,
                                                                 "Pages":  0,
-                                                                "Components":  157,
-                                                                "Hooks":  10,
+                                                                "Components":  159,
+                                                                "Hooks":  11,
                                                                 "Services":  0,
                                                                 "Stores":  0,
                                                                 "Routes":  2
@@ -431,10 +431,10 @@
 
                                          ],
                        "databaseStats":  {
-                                             "DbContext":  432,
-                                             "DbSets":  219,
-                                             "EntityConfigurations":  231,
-                                             "Repositories":  627,
+                                             "DbContext":  457,
+                                             "DbSets":  225,
+                                             "EntityConfigurations":  237,
+                                             "Repositories":  626,
                                              "Migrations":  3
                                          },
                        "migrations":  {
@@ -442,18 +442,18 @@
                                           "mostRecent":  [
                                                              {
                                                                  "name":  "ErpDbContextModelSnapshot",
-                                                                 "modified":  "2026-11-28 19:51:16",
-                                                                 "sizeKB":  1025.85
+                                                                 "modified":  "2026-12-13 17:53:59",
+                                                                 "sizeKB":  1057.95
                                                              },
                                                              {
                                                                  "name":  "20261101012214_InitialProductionBaseline.Designer",
-                                                                 "modified":  "2026-11-28 19:51:16",
-                                                                 "sizeKB":  1025.97
+                                                                 "modified":  "2026-12-13 17:53:59",
+                                                                 "sizeKB":  1058.07
                                                              },
                                                              {
                                                                  "name":  "20261101012214_InitialProductionBaseline",
-                                                                 "modified":  "2026-11-28 19:51:16",
-                                                                 "sizeKB":  775.96
+                                                                 "modified":  "2026-12-13 17:53:59",
+                                                                 "sizeKB":  799.83
                                                              }
                                                          ]
                                       },

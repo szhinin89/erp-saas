@@ -7,7 +7,7 @@
 > **NO representa la arquitectura actual del ERP.**
 >
 > La fuente de verdad actual es:
-> - [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md)
+> - [`erp-core-freeze.md`](../../erp-core-freeze.md)
 > - [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md)
 > - El código fuente actual (`frontend/src`, `backend/src`)
 
@@ -112,7 +112,7 @@ Resuelto por: `RuntimePermissionAuthorizer.IsAuthorizedAsync` → **`if (role ==
 
 ### 4.1 🔴 Choque directo entre el flujo objetivo solicitado y reglas congeladas (Nivel 1)
 El flujo objetivo nombra explícitamente un rol **"SuperAdmin"**. Esto colisiona con:
-- `ERP_CORE_FREEZE.md` — regla *"ERP never depends on Platform"*
+- `erp-core-freeze.md` — regla *"ERP never depends on Platform"*
 - Test arquitectónico **bloqueante en CI** `PlatformControlPlaneGuardTests.cs`:
   ```csharp
   // línea 21-22

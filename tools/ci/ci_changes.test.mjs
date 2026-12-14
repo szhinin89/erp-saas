@@ -268,7 +268,7 @@ test('active CLI: push/PR selection matrix, gate outcomes and publication eligib
 
 test('valid admitted documentation never automatically publishes on any eligible event', () => {
   const docs = ['STATUS.md', 'README.md', 'FEATURES.md', 'CONTEXT.md', 'CONTRIBUTING.md',
-    'ARCHITECTURE_GATES.md', 'ERP_CORE_FREEZE.md', 'docs/security/security.md',
+    'architecture-gates.md', 'erp-core-freeze.md', 'docs/security/security.md',
     'docs/functional/accounting.md', 'docs/functional/README.md',
     'docs/decisions/ADR-example.md', 'docs/agent/note.md', 'docs/QA/check.md',
     'docs/evidence/check.md', 'docs/testing/backend-tests.md'];
@@ -329,7 +329,7 @@ test('every newly admitted documentation path is documentation alone and combine
 
 test('agent instructions, executable data and unlisted docs keep full validation', () => {
   for (const file of ['AGENTS.md', 'CLAUDE.md', 'backend/CLAUDE.md', 'frontend/CLAUDE.md',
-    '.github/INSTRUCCIONES-COPILOT.md', '.github/pull_request_template.md', '.cursor/rules/erp-unified-rules.mdc',
+    '.github/copilot-instructions.md', '.github/pull_request_template.md', '.cursor/rules/erp-unified-rules.mdc',
     'docs/architecture-rules.md', 'docs/prompts/refactor-3tabs-simple.md',
     'docs/future-platform/api-usage-graph.json', 'docs/progress-dashboard/index.html',
     'docs/progress-dashboard/data/roadmap.json', 'docs/progress-dashboard/templates/dashboard-curated.html',

@@ -1,18 +1,18 @@
 ﻿{
-    "Generated":  "2026-11-30 15:08:19",
+    "Generated":  "2026-12-14 16:19:53",
     "EngineeringScore":  {
-                             "Generated":  "2026-11-30 15:08:14",
+                             "Generated":  "2026-12-14 16:19:50",
                              "Architecture":  100,
                              "ModuleHealth":  79.82,
-                             "Quality":  45.65,
-                             "Security":  26,
+                             "Quality":  44.6,
+                             "Security":  17.2,
                              "Dependencies":  100,
-                             "Overall":  68.28
+                             "Overall":  66.31
                          },
     "QualityGate":  {
-                        "Generated":  "2026-11-30 15:08:18",
+                        "Generated":  "2026-12-14 16:19:52",
                         "Status":  "RED",
-                        "EngineeringScore":  68.28,
+                        "EngineeringScore":  66.31,
                         "Warnings":  [
                                          "Engineering score needs improvement",
                                          "High number of possible secrets detected",
@@ -24,8 +24,8 @@
                                       ]
                     },
     "Trend":  {
-                  "Generated":  "2026-11-30 15:08:17",
-                  "Snapshots":  62,
+                  "Generated":  "2026-12-14 16:19:52",
+                  "Snapshots":  63,
                   "History":  [
                                   {
                                       "Date":  "2026-07-15 20:38:00",
@@ -398,6 +398,12 @@
                                       "File":  "dashboard-2026-11-30-1508-v2.json",
                                       "Score":  68.28,
                                       "Method":  "git-tracked-v1"
+                                  },
+                                  {
+                                      "Date":  "2026-12-14 16:19:51",
+                                      "File":  "dashboard-2026-12-14-1619-v2.json",
+                                      "Score":  66.31,
+                                      "Method":  "git-tracked-v1"
                                   }
                               ],
                   "MethodologyChanges":  [
@@ -757,19 +763,26 @@
                    "Count":  38
                },
     "Security":  {
-                     "Generated":  "2026-11-30 15:08:12",
-                     "FilesAnalyzed":  5187,
-                     "SecretsFound":  80,
+                     "Generated":  "2026-12-14 16:19:48",
+                     "FilesAnalyzed":  5374,
+                     "SecretsFound":  94,
                      "SecretFiles":  [
                                          "backend\\src\\ERP.API\\Program.cs",
                                          "backend\\src\\ERP.API.Tests\\Extensions\\ApiErrorContractTests.cs",
                                          "backend\\src\\ERP.API.Tests\\Extensions\\ExceptionClassificationTests.cs",
                                          "backend\\src\\ERP.API.Tests\\Integration\\ApiErrorContractHttpTests.cs",
+                                         "backend\\src\\ERP.API.Tests\\Integration\\CommercialLimitsHttpTests.cs",
                                          "backend\\src\\ERP.API.Tests\\Integration\\CompanyInitialAdministratorHttpTests.cs",
                                          "backend\\src\\ERP.API.Tests\\Integration\\CompanySettingsIsolationHttpTests.cs",
+                                         "backend\\src\\ERP.API.Tests\\Integration\\FinancialIntegrationContextHttpTests.cs",
+                                         "backend\\src\\ERP.API.Tests\\Integration\\FinancialServiceIdentityHttpTests.cs",
                                          "backend\\src\\ERP.API.Tests\\Integration\\ForgotPasswordSecurityHttpTests.cs",
                                          "backend\\src\\ERP.API.Tests\\Integration\\IamIdentityIsolationHttpTests.cs",
+                                         "backend\\src\\ERP.API.Tests\\Integration\\IntegrationSecurityFixture.cs",
+                                         "backend\\src\\ERP.API.Tests\\Integration\\IntegrationSecurityHttpTests.cs",
                                          "backend\\src\\ERP.API.Tests\\Integration\\InternalCapabilitiesHttpTests.cs",
+                                         "backend\\src\\ERP.API.Tests\\Integration\\TenantProvisioningHttpTests.cs",
+                                         "backend\\src\\ERP.API.Tests\\Support\\IntegrationTestSecurity.cs",
                                          "backend\\src\\ERP.API.Tests\\Swagger\\OpenApiContractTests.FindingFixes.cs",
                                          "backend\\src\\ERP.Application\\Modules\\Communications\\UseCases\\UpdateCompanyEmailSettings\\UpdateCompanyEmailSettingsCommandHandler.cs",
                                          "backend\\src\\ERP.Application\\Modules\\Companies\\UseCases\\CreateCompany\\CreateCompanyHandler.cs",
@@ -778,6 +791,8 @@
                                          "backend\\src\\ERP.Application\\Modules\\ElectronicInvoicing\\Services\\SriCertificateStatusResolver.cs",
                                          "backend\\src\\ERP.Application\\Modules\\ElectronicInvoicing\\UseCases\\UploadSriCertificate\\UploadSriCertificateCommandHandler.cs",
                                          "backend\\src\\ERP.Application\\Modules\\ElectronicInvoicing\\UseCases\\UpsertSriConfiguration\\UpsertSriConfigurationCommandHandler.cs",
+                                         "backend\\src\\ERP.Application\\Modules\\Integration\\Security\\IntegrationAuditLog.cs",
+                                         "backend\\src\\ERP.Application\\Modules\\Integration\\Security\\IssueIntegrationToken.cs",
                                          "backend\\src\\ERP.Application.Tests\\Access\\AssignTemporaryPasswordAdminHandlerTests.cs",
                                          "backend\\src\\ERP.Application.Tests\\Auth\\CompletePasswordResetHandlerTests.cs",
                                          "backend\\src\\ERP.Application.Tests\\Auth\\GlobalLoginHandlerTests.cs",
@@ -792,9 +807,14 @@
                                          "backend\\src\\ERP.Domain\\Modules\\Configuration\\Constants\\OrgSettingKeys.cs",
                                          "backend\\src\\ERP.Domain\\Modules\\Configuration\\Entities\\SriSettings.cs",
                                          "backend\\src\\ERP.Infrastructure\\Communications\\CommunicationSettingsResolver.cs",
+                                         "backend\\src\\ERP.Infrastructure\\Integration\\IntegrationCredentialGenerator.cs",
+                                         "backend\\src\\ERP.Infrastructure\\Integration\\IntegrationTokenService.cs",
                                          "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.cs",
                                          "backend\\src\\ERP.Infrastructure\\Seeding\\E2E\\E2ESeedService.cs",
                                          "backend\\src\\ERP.Infrastructure.Tests\\Security\\BcryptPasswordHasherTests.cs",
+                                         "backend\\src\\ERP.Infrastructure.Tests\\Security\\IntegrationClientRegistryTests.cs",
+                                         "backend\\src\\ERP.Infrastructure.Tests\\Security\\IntegrationSecurityTestSupport.cs",
+                                         "backend\\src\\ERP.Infrastructure.Tests\\Security\\IntegrationTokenServiceTests.cs",
                                          "backend\\src\\ERP.Infrastructure.Tests\\Services\\Sri\\TestP12CertificateFactory.cs",
                                          "frontend\\e2e\\enterprise-auth.spec.ts",
                                          "frontend\\e2e\\helpers\\api.ts",
@@ -842,23 +862,25 @@
                                          "frontend\\src\\types\\auth.ts",
                                          "frontend\\src\\types\\companyManagement.ts"
                                      ],
-                     "AnonymousDetected":  13,
+                     "AnonymousDetected":  15,
                      "AnonymousFiles":  [
                                             "backend\\src\\ERP.API\\Controllers\\AuthController.cs",
                                             "backend\\src\\ERP.API\\Controllers\\DevCacheController.cs",
                                             "backend\\src\\ERP.API\\Controllers\\PublicController.cs",
                                             "backend\\src\\ERP.API\\Controllers\\SetupController.cs",
+                                            "backend\\src\\ERP.API\\Controllers\\Integration\\IntegrationTokenController.cs",
                                             "backend\\src\\ERP.API\\Extensions\\SwaggerExtensions.cs",
                                             "backend\\src\\ERP.API\\Swagger\\OpenApiOperationFilters.cs",
                                             "backend\\src\\ERP.API.Tests\\EmployeesPermissionContractTests.cs",
                                             "backend\\src\\ERP.API.Tests\\Auth\\AdminCoreCompanyUpdateControllerTests.cs",
                                             "backend\\src\\ERP.API.Tests\\Integration\\CompaniesApiSurfaceSnapshotTests.cs",
+                                            "backend\\src\\ERP.API.Tests\\Integration\\IntegrationSecurityHttpTests.cs",
                                             "backend\\src\\ERP.API.Tests\\Integration\\StockApiSurfaceSnapshotTests.cs",
                                             "backend\\src\\ERP.API.Tests\\Swagger\\OpenApiContractTests.cs",
                                             "backend\\src\\ERP.Domain\\Modules\\Access\\Interfaces\\IUserSessionRepository.cs",
                                             "backend\\src\\ERP.Infrastructure\\Persistence\\Repositories\\UserSessionRepository.cs"
                                         ],
-                     "ConnectionStringsFound":  16,
+                     "ConnectionStringsFound":  17,
                      "ConnectionStringFiles":  [
                                                    "backend\\src\\ERP.API\\Program.cs",
                                                    "backend\\src\\ERP.API\\Hosting\\ErpDesignTimeDbContextFactory.cs",
@@ -874,14 +896,15 @@
                                                    "backend\\src\\ERP.Infrastructure.Tests\\Finance\\CustomerAdvancePersistencePostgreSqlTests.cs",
                                                    "backend\\src\\ERP.Infrastructure.Tests\\Modules\\Employees\\EmployeeDirectoryPostgreSqlTests.cs",
                                                    "backend\\src\\ERP.Infrastructure.Tests\\Services\\CompanyProvisioningAtomicityPostgreSqlTests.cs",
+                                                   "backend\\src\\ERP.Infrastructure.Tests\\Setup\\FirstRunCommercialLimitsPostgreSqlTests.cs",
                                                    "backend\\src\\ERP.Infrastructure.Tests\\Setup\\FirstRunFullInstallationTests.cs",
                                                    "backend\\src\\ERP.Infrastructure.Tests\\Setup\\FirstRunSetupConcurrencyTests.cs"
                                                ],
-                     "Warnings":  109
+                     "Warnings":  126
                  },
     "TechnicalDebt":  {
-                          "Generated":  "2026-11-30 15:07:57",
-                          "FilesAnalyzed":  5180,
+                          "Generated":  "2026-12-14 16:19:37",
+                          "FilesAnalyzed":  5367,
                           "TODO":  52,
                           "FIXME":  0,
                           "HACK":  0,
@@ -889,11 +912,11 @@
                           "LargeFiles":  [
                                              {
                                                  "File":  "backend\\src\\ERP.API\\Program.cs",
-                                                 "Lines":  630
+                                                 "Lines":  765
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.API\\Controllers\\PurchasesController.cs",
-                                                 "Lines":  553
+                                                 "Lines":  579
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.API\\Controllers\\Accounting\\AccountingController.cs",
@@ -906,6 +929,10 @@
                                              {
                                                  "File":  "backend\\src\\ERP.API.Tests\\Expenses\\ExpensesControllerTests.cs",
                                                  "Lines":  671
+                                             },
+                                             {
+                                                 "File":  "backend\\src\\ERP.API.Tests\\Extensions\\ApiErrorContractTests.cs",
+                                                 "Lines":  523
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.API.Tests\\Integration\\ApiErrorContractHttpTests.cs",
@@ -922,6 +949,10 @@
                                              {
                                                  "File":  "backend\\src\\ERP.API.Tests\\Integration\\CashRegisterDefaultsEndToEndTests.cs",
                                                  "Lines":  603
+                                             },
+                                             {
+                                                 "File":  "backend\\src\\ERP.API.Tests\\Integration\\CommercialLimitsHttpTests.cs",
+                                                 "Lines":  637
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.API.Tests\\Integration\\CompanyAccessProfilesIsolationHttpTests.cs",
@@ -949,15 +980,31 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.API.Tests\\Integration\\FinancialCommandIdempotencyFixture.cs",
-                                                 "Lines":  690
+                                                 "Lines":  691
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.API.Tests\\Integration\\FinancialCommandIdempotencyTests.cs",
                                                  "Lines":  664
                                              },
                                              {
+                                                 "File":  "backend\\src\\ERP.API.Tests\\Integration\\FinancialIntegrationContextHttpTests.cs",
+                                                 "Lines":  597
+                                             },
+                                             {
+                                                 "File":  "backend\\src\\ERP.API.Tests\\Integration\\FinancialInvoiceIntegrationHttpTests.cs",
+                                                 "Lines":  1058
+                                             },
+                                             {
+                                                 "File":  "backend\\src\\ERP.API.Tests\\Integration\\FinancialServiceIdentityHttpTests.cs",
+                                                 "Lines":  810
+                                             },
+                                             {
                                                  "File":  "backend\\src\\ERP.API.Tests\\Integration\\IamIdentityIsolationHttpTests.cs",
                                                  "Lines":  1079
+                                             },
+                                             {
+                                                 "File":  "backend\\src\\ERP.API.Tests\\Integration\\IntegrationSecurityHttpTests.cs",
+                                                 "Lines":  650
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.API.Tests\\Integration\\InventoryAdjustmentReasonCompanyIsolationHttpTests.cs",
@@ -981,11 +1028,11 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.API.Tests\\Integration\\SalesOrderApiTests.cs",
-                                                 "Lines":  1701
+                                                 "Lines":  1695
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.API.Tests\\Integration\\SalesOrderInvoicingApiTests.cs",
-                                                 "Lines":  1185
+                                                 "Lines":  1639
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.API.Tests\\Integration\\SalesPreferencesIntegrityHttpTests.cs",
@@ -993,15 +1040,19 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.API.Tests\\Integration\\SalesReturnEndToEndTests.cs",
-                                                 "Lines":  1765
+                                                 "Lines":  1872
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.API.Tests\\Integration\\SalesReturnInvoiceStateConcurrencyTests.cs",
-                                                 "Lines":  511
+                                                 "Lines":  555
+                                             },
+                                             {
+                                                 "File":  "backend\\src\\ERP.API.Tests\\Integration\\TenantProvisioningHttpTests.cs",
+                                                 "Lines":  827
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.API.Tests\\Swagger\\OpenApiContractTests.cs",
-                                                 "Lines":  880
+                                                 "Lines":  908
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.API.Tests\\Unit\\RefreshTokenServiceTests.cs",
@@ -1009,7 +1060,7 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application\\Common\\MessageCatalog.cs",
-                                                 "Lines":  696
+                                                 "Lines":  864
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application\\Modules\\Accounting\\Queries\\JournalEntrySourceResolution.cs",
@@ -1025,11 +1076,11 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application\\Modules\\Accounting\\UseCases\\PostingRules\\PostingRuleUseCases.cs",
-                                                 "Lines":  588
+                                                 "Lines":  660
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application\\Modules\\Accounting\\UseCases\\Reports\\GetAccountingReportsUseCases.cs",
-                                                 "Lines":  735
+                                                 "Lines":  738
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application\\Modules\\Caja\\FundingRequests\\CashFundingRequestQueries.cs",
@@ -1045,7 +1096,7 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application\\Modules\\Expenses\\UseCases\\Categories\\ExpenseCategoryUseCases.cs",
-                                                 "Lines":  707
+                                                 "Lines":  783
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application\\Modules\\Expenses\\UseCases\\Documents\\ExpenseDocumentConfirmUseCases.cs",
@@ -1061,7 +1112,7 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\Payments\\PaymentUseCases.cs",
-                                                 "Lines":  506
+                                                 "Lines":  510
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application\\Modules\\InitialLoad\\OpeningPosting\\GetOpeningBalanceReconciliation.cs",
@@ -1072,20 +1123,36 @@
                                                  "Lines":  685
                                              },
                                              {
+                                                 "File":  "backend\\src\\ERP.Application\\Modules\\Integration\\Finance\\FinancialCollectionIntegration.cs",
+                                                 "Lines":  517
+                                             },
+                                             {
+                                                 "File":  "backend\\src\\ERP.Application\\Modules\\Integration\\Finance\\FinancialInvoiceIntegration.cs",
+                                                 "Lines":  645
+                                             },
+                                             {
+                                                 "File":  "backend\\src\\ERP.Application\\Modules\\Integration\\Provisioning\\TenantProvisioningUseCases.cs",
+                                                 "Lines":  1154
+                                             },
+                                             {
                                                  "File":  "backend\\src\\ERP.Application\\Modules\\Inventory\\ItemMatching\\UseCases\\ResolveLines\\ResolvePurchaseReceptionLinesHandler.cs",
-                                                 "Lines":  821
+                                                 "Lines":  798
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application\\Modules\\Payables\\Services\\SupplierPaymentRegistrar.cs",
                                                  "Lines":  602
                                              },
                                              {
+                                                 "File":  "backend\\src\\ERP.Application\\Modules\\Payables\\UseCases\\RegisterSupplierPaymentUseCases.cs",
+                                                 "Lines":  507
+                                             },
+                                             {
                                                  "File":  "backend\\src\\ERP.Application\\Modules\\Purchases\\UseCases\\AuthorizePurchaseReturnUseCases.cs",
-                                                 "Lines":  549
+                                                 "Lines":  547
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application\\Modules\\Purchases\\UseCases\\ConfirmPurchaseUseCases.cs",
-                                                 "Lines":  599
+                                                 "Lines":  635
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application\\Modules\\Purchases\\UseCases\\PurchaseCreditNoteDraftUseCases.cs",
@@ -1093,7 +1160,7 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application\\Modules\\Purchases\\UseCases\\PurchaseDraftUseCases.cs",
-                                                 "Lines":  1993
+                                                 "Lines":  1970
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application\\Modules\\Purchases\\UseCases\\PurchaseReturnDraftUseCases.cs",
@@ -1105,15 +1172,15 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\AuthorizeSalesUseCases.cs",
-                                                 "Lines":  742
+                                                 "Lines":  708
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\PaymentMethodUseCases.cs",
-                                                 "Lines":  521
+                                                 "Lines":  570
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application\\Modules\\Sales\\UseCases\\SalesDraftUseCases.cs",
-                                                 "Lines":  1698
+                                                 "Lines":  1819
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application\\Modules\\Settings\\Operations\\UseCases\\UpdateOperationalPreferences\\UpdateOperationalPreferencesCommandHandler.cs",
@@ -1129,7 +1196,11 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Access\\UpsertCompanyUserMembershipTests.cs",
-                                                 "Lines":  1612
+                                                 "Lines":  1613
+                                             },
+                                             {
+                                                 "File":  "backend\\src\\ERP.Application.Tests\\Access\\UpsertProfilePermissionsHandlerTests.cs",
+                                                 "Lines":  530
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Accounting\\AccountUseCasesTests.cs",
@@ -1149,7 +1220,7 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Accounting\\JournalFactoryTests.cs",
-                                                 "Lines":  655
+                                                 "Lines":  656
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Accounting\\PostingEngineTests.cs",
@@ -1157,7 +1228,7 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Accounting\\PostingRuleUseCasesTests.cs",
-                                                 "Lines":  515
+                                                 "Lines":  577
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Accounting\\PurchaseReturnPostingAmountKindRemediationTests.cs",
@@ -1193,11 +1264,11 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Communications\\ElectronicDocumentAuthorizedCommunicationHandlerTests.cs",
-                                                 "Lines":  771
+                                                 "Lines":  761
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Companies\\CompanyPrecisionPolicyUseCasesTests.cs",
-                                                 "Lines":  559
+                                                 "Lines":  565
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\ElectronicDocuments\\ElectronicDocumentCorrectedRetransmissionTests.cs",
@@ -1256,8 +1327,12 @@
                                                  "Lines":  719
                                              },
                                              {
+                                                 "File":  "backend\\src\\ERP.Application.Tests\\Integration\\IntegrationCatalogTests.cs",
+                                                 "Lines":  514
+                                             },
+                                             {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Inventory\\ItemMatching\\ResolvePurchaseReceptionLinesHandlerTests.cs",
-                                                 "Lines":  671
+                                                 "Lines":  664
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Inventory\\Stock\\StockAdjustmentBranchOwnershipTests.cs",
@@ -1277,7 +1352,7 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Payables\\AccountsPayableQueryUseCasesTests.cs",
-                                                 "Lines":  592
+                                                 "Lines":  596
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Payables\\PayablesCompanyLevelBranchIndependenceTests.cs",
@@ -1309,7 +1384,7 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Purchases\\ConfirmPurchaseHandlerTests.cs",
-                                                 "Lines":  2171
+                                                 "Lines":  2202
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Purchases\\GetPurchaseReturnByIdHandlerTests.cs",
@@ -1329,7 +1404,7 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Purchases\\PurchaseDraftRecoveryTests.cs",
-                                                 "Lines":  717
+                                                 "Lines":  718
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Purchases\\PurchaseReturnDraftUseCasesTests.cs",
@@ -1357,7 +1432,7 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Purchases\\PurchaseReception\\PurchaseXmlDraftParserTests.cs",
-                                                 "Lines":  629
+                                                 "Lines":  628
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Retentions\\RetentionElectronicDocumentDataProviderTests.cs",
@@ -1369,23 +1444,23 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Ride\\RidePipelineTests.cs",
-                                                 "Lines":  841
+                                                 "Lines":  845
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Sales\\AuthorizeSalesInvoiceHandlerTests.cs",
-                                                 "Lines":  3296
+                                                 "Lines":  3396
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Sales\\AuthorizeSalesReturnCreditNoteWiringTests.cs",
-                                                 "Lines":  541
+                                                 "Lines":  532
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Sales\\AuthorizeSalesReturnHandlerTests.cs",
-                                                 "Lines":  1250
+                                                 "Lines":  1372
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Sales\\CreateSalesDraftHandlerTests.cs",
-                                                 "Lines":  2832
+                                                 "Lines":  2876
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Sales\\GetSalesReceiptPrintPayloadHandlerTests.cs",
@@ -1393,35 +1468,47 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Sales\\PreviewSalesRepricingQueryHandlerTests.cs",
-                                                 "Lines":  548
+                                                 "Lines":  598
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Sales\\SalesDraftSpecialTaxTests.cs",
                                                  "Lines":  594
                                              },
                                              {
+                                                 "File":  "backend\\src\\ERP.Application.Tests\\Sales\\SalesFiscalXmlDeclarationTests.cs",
+                                                 "Lines":  652
+                                             },
+                                             {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Sales\\SalesInvoiceElectronicDocumentDataProviderTests.cs",
-                                                 "Lines":  946
+                                                 "Lines":  931
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Sales\\SalesReturnCreditNoteDataProviderTests.cs",
-                                                 "Lines":  875
+                                                 "Lines":  793
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Sales\\SalesReturnDraftHandlerTests.cs",
-                                                 "Lines":  616
+                                                 "Lines":  789
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Sales\\SalesReturnRefundHandlerTests.cs",
-                                                 "Lines":  533
+                                                 "Lines":  502
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Application.Tests\\Sales\\UpdateSalesDraftScheduleTests.cs",
-                                                 "Lines":  1103
+                                                 "Lines":  1176
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Architecture.Tests\\CommunicationsBoundaryTests.cs",
                                                  "Lines":  524
+                                             },
+                                             {
+                                                 "File":  "backend\\src\\ERP.Domain\\Common\\SriTaxCalculator.cs",
+                                                 "Lines":  908
+                                             },
+                                             {
+                                                 "File":  "backend\\src\\ERP.Domain\\Kernel\\Capabilities\\ErpCapabilities.cs",
+                                                 "Lines":  641
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Domain\\Modules\\Company\\Entities\\Company.cs",
@@ -1437,7 +1524,7 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Domain\\Modules\\Items\\Entities\\Item.cs",
-                                                 "Lines":  554
+                                                 "Lines":  565
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Domain\\Modules\\Payables\\Entities\\AccountsPayable.cs",
@@ -1449,27 +1536,27 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Domain\\Modules\\Purchases\\Entities\\PurchaseInvoice.cs",
-                                                 "Lines":  840
+                                                 "Lines":  858
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Domain\\Modules\\Purchases\\Entities\\PurchaseInvoiceDetail.cs",
-                                                 "Lines":  719
+                                                 "Lines":  840
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Domain\\Modules\\Purchases\\Entities\\PurchaseReturn.cs",
-                                                 "Lines":  622
+                                                 "Lines":  637
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Domain\\Modules\\Purchases\\Entities\\SupplierCredit.cs",
-                                                 "Lines":  517
+                                                 "Lines":  519
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesInvoice.cs",
-                                                 "Lines":  651
+                                                 "Lines":  743
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Domain\\Modules\\Sales\\Entities\\SalesInvoiceDetail.cs",
-                                                 "Lines":  578
+                                                 "Lines":  657
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Domain.Tests\\Expenses\\ExpenseDocumentTests.cs",
@@ -1480,8 +1567,12 @@
                                                  "Lines":  598
                                              },
                                              {
+                                                 "File":  "backend\\src\\ERP.Domain.Tests\\Kernel\\KernelCapabilityCatalogTests.cs",
+                                                 "Lines":  540
+                                             },
+                                             {
                                                  "File":  "backend\\src\\ERP.Domain.Tests\\Kernel\\KernelRegistryTests.cs",
-                                                 "Lines":  1243
+                                                 "Lines":  1232
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Domain.Tests\\Payables\\SupplierPaymentTests.cs",
@@ -1509,23 +1600,27 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure\\DependencyInjection.cs",
-                                                 "Lines":  1285
+                                                 "Lines":  1372
+                                             },
+                                             {
+                                                 "File":  "backend\\src\\ERP.Infrastructure\\Integration\\IntegrationClientRegistry.cs",
+                                                 "Lines":  615
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.cs",
-                                                 "Lines":  13218
+                                                 "Lines":  13573
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.Designer.cs",
-                                                 "Lines":  24718
+                                                 "Lines":  25430
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure\\Migrations\\ErpDbContextModelSnapshot.cs",
-                                                 "Lines":  24715
+                                                 "Lines":  25427
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure\\Persistence\\ErpDbContext.cs",
-                                                 "Lines":  604
+                                                 "Lines":  622
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure\\Persistence\\Repositories\\Inventory\\StockRepository.cs",
@@ -1533,7 +1628,7 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure\\Persistence\\Repositories\\Items\\ItemRepository.cs",
-                                                 "Lines":  570
+                                                 "Lines":  584
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure\\Seeding\\Steps\\AccountingBootstrapStep.cs",
@@ -1554,6 +1649,10 @@
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure\\Services\\Sri\\SriSoapClient.cs",
                                                  "Lines":  1010
+                                             },
+                                             {
+                                                 "File":  "backend\\src\\ERP.Infrastructure.Tests\\Accounting\\AccountChartIntegrityPostgreSqlTests.cs",
+                                                 "Lines":  909
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\Accounting\\AccountingContinuityIntegrationTests.cs",
@@ -1577,11 +1676,11 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\Accounting\\PurchaseInvoiceConfirmedPostingIntegrationTests.cs",
-                                                 "Lines":  1446
+                                                 "Lines":  1449
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\Accounting\\PurchaseReturnAuthorizedPostingIntegrationTests.cs",
-                                                 "Lines":  799
+                                                 "Lines":  809
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\Accounting\\PurchaseReturnCancelledPostingIntegrationTests.cs",
@@ -1589,7 +1688,7 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\Accounting\\SalesInvoiceAuthorizedPostingIntegrationTests.cs",
-                                                 "Lines":  1458
+                                                 "Lines":  1452
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\Accounting\\SalesInvoiceAuthorizedPostingIntegrationTests.ReadinessGap.cs",
@@ -1597,7 +1696,7 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\Accounting\\SalesInvoiceCashReceivableSplitAndCancelReversalIntegrationTests.cs",
-                                                 "Lines":  775
+                                                 "Lines":  791
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\Accounting\\SupplierCreditApplicationReversedPostingIntegrationTests.cs",
@@ -1637,7 +1736,7 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\Communications\\ElectronicDocumentCommunicationFlow.cs",
-                                                 "Lines":  620
+                                                 "Lines":  610
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\Communications\\ElectronicDocumentCommunicationIntegrationTests.cs",
@@ -1645,15 +1744,15 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\Dashboard\\DashboardKpiReaderTests.cs",
-                                                 "Lines":  862
+                                                 "Lines":  879
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\ElectronicDocuments\\ElectronicDocumentCorrectedRetransmissionPostgreSqlTests.cs",
-                                                 "Lines":  986
+                                                 "Lines":  984
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\ElectronicDocuments\\SalesElectronicSourceConcurrencyPostgreSqlTests.cs",
-                                                 "Lines":  733
+                                                 "Lines":  731
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\Expenses\\RetentionExpenseEndToEndTests.cs",
@@ -1661,7 +1760,7 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\Finance\\CollectionPostingIntegrationTests.cs",
-                                                 "Lines":  995
+                                                 "Lines":  1046
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\Finance\\CustomerAdvancePersistencePostgreSqlTests.cs",
@@ -1709,11 +1808,11 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\Modules\\Purchases\\PurchaseReception\\ResolvePurchaseReceptionLinesIntegrationTests.cs",
-                                                 "Lines":  945
+                                                 "Lines":  970
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\Payables\\SupplierPaymentEndToEndTests.cs",
-                                                 "Lines":  2905
+                                                 "Lines":  2968
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\Persistence\\ApplySupplierCreditConcurrencyTests.cs",
@@ -1749,7 +1848,7 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\Persistence\\StockRepositoryCompanyScopeIntegrationTests.cs",
-                                                 "Lines":  584
+                                                 "Lines":  578
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\Persistence\\SupplierCreditRefundConcurrencyTests.cs",
@@ -1757,7 +1856,7 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\Persistence\\Payables\\AccountsPayableSearchTests.cs",
-                                                 "Lines":  529
+                                                 "Lines":  560
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\Persistence\\Purchases\\PurchaseReceptionDocumentRepositoryTests.cs",
@@ -1768,12 +1867,16 @@
                                                  "Lines":  532
                                              },
                                              {
+                                                 "File":  "backend\\src\\ERP.Infrastructure.Tests\\Persistence\\Sales\\SalesInvoiceDetailTaxDuplicationIntegrationTests.cs",
+                                                 "Lines":  543
+                                             },
+                                             {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\Persistence\\Sales\\SalesReturnRepositoryTests.cs",
-                                                 "Lines":  546
+                                                 "Lines":  804
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\Persistence\\Sales\\UpdateSalesDraftAtomicityPostgreSqlTests.cs",
-                                                 "Lines":  690
+                                                 "Lines":  728
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\Persistence\\SriCatalogs\\SriCatalogComplianceTests.cs",
@@ -1785,11 +1888,15 @@
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\Ride\\ElectronicDocumentRideSourceXmlProviderTests.cs",
-                                                 "Lines":  606
+                                                 "Lines":  611
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\Ride\\RidePipelineStorageAndCacheIntegrationTests.cs",
-                                                 "Lines":  736
+                                                 "Lines":  777
+                                             },
+                                             {
+                                                 "File":  "backend\\src\\ERP.Infrastructure.Tests\\Security\\IntegrationClientRegistryTests.cs",
+                                                 "Lines":  572
                                              },
                                              {
                                                  "File":  "backend\\src\\ERP.Infrastructure.Tests\\Seeding\\AccountingBootstrapStepTests.cs",
@@ -1824,12 +1931,8 @@
                                                  "Lines":  591
                                              },
                                              {
-                                                 "File":  "frontend\\src\\components\\items\\ItemEditorModal\\ItemEditorForm.tsx",
-                                                 "Lines":  634
-                                             },
-                                             {
                                                  "File":  "frontend\\src\\components\\zh\\ZHMoneyValue.test.tsx",
-                                                 "Lines":  515
+                                                 "Lines":  531
                                              },
                                              {
                                                  "File":  "frontend\\src\\components\\zh\\inputs\\ZhDecimalInput.test.tsx",
@@ -1837,11 +1940,11 @@
                                              },
                                              {
                                                  "File":  "frontend\\src\\lib\\config\\precisionPolicy.config.test.ts",
-                                                 "Lines":  561
+                                                 "Lines":  580
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\access\\pages\\PermissionsAssignmentPage.tsx",
-                                                 "Lines":  502
+                                                 "Lines":  504
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\access\\users\\pages\\UserConfigPage.test.tsx",
@@ -1849,19 +1952,19 @@
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\access\\users\\pages\\UserConfigPage.tsx",
-                                                 "Lines":  510
-                                             },
-                                             {
-                                                 "File":  "frontend\\src\\modules\\accounting\\api\\accountingApi.ts",
-                                                 "Lines":  637
-                                             },
-                                             {
-                                                 "File":  "frontend\\src\\modules\\accounting\\pages\\AccountingPeriodsPage.tsx",
                                                  "Lines":  506
                                              },
                                              {
+                                                 "File":  "frontend\\src\\modules\\accounting\\api\\accountingApi.ts",
+                                                 "Lines":  641
+                                             },
+                                             {
+                                                 "File":  "frontend\\src\\modules\\accounting\\pages\\AccountingPeriodsPage.tsx",
+                                                 "Lines":  508
+                                             },
+                                             {
                                                  "File":  "frontend\\src\\modules\\accounting\\pages\\AccountingPostingsPage.tsx",
-                                                 "Lines":  522
+                                                 "Lines":  517
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\accounting\\pages\\ChartOfAccountsPage.tsx",
@@ -1869,7 +1972,7 @@
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\branches\\components\\BranchGeneralSection.tsx",
-                                                 "Lines":  573
+                                                 "Lines":  569
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\caja\\hooks\\useCajaPage.test.tsx",
@@ -1881,11 +1984,11 @@
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\configuracion\\documentFlows\\pages\\DocumentFlowPoliciesPage.tsx",
-                                                 "Lines":  597
+                                                 "Lines":  574
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\configuracion\\empresa\\sections\\BrandingSettingsSection.tsx",
-                                                 "Lines":  633
+                                                 "Lines":  631
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\expenses\\pages\\ExpenseCategoriesPage.test.tsx",
@@ -1893,7 +1996,7 @@
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\expenses\\pages\\ExpenseCategoriesPage.tsx",
-                                                 "Lines":  518
+                                                 "Lines":  522
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\expenses\\pages\\ExpenseDocumentFormPage.retention.test.tsx",
@@ -1901,7 +2004,7 @@
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\expenses\\pages\\ExpenseDocumentFormPage.tsx",
-                                                 "Lines":  707
+                                                 "Lines":  698
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\finance\\pages\\CustomerAdvancePages.test.tsx",
@@ -1913,19 +2016,23 @@
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\inventory\\adjustments\\hooks\\useStockAdjustmentFormPage.ts",
-                                                 "Lines":  523
+                                                 "Lines":  577
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\inventory\\adjustments\\pages\\StockAdjustmentFormPage.test.tsx",
-                                                 "Lines":  512
+                                                 "Lines":  516
+                                             },
+                                             {
+                                                 "File":  "frontend\\src\\modules\\inventory\\kardex\\pages\\KardexPage.tsx",
+                                                 "Lines":  515
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\items\\catalog\\wizard\\TreeEditor.tsx",
-                                                 "Lines":  529
+                                                 "Lines":  526
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\items\\detail\\components\\CollectionSection.tsx",
-                                                 "Lines":  826
+                                                 "Lines":  833
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\masterData\\components\\MasterDataPartnerWizard.test.tsx",
@@ -1933,11 +2040,11 @@
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\masterData\\components\\MasterDataPartnerWizard.tsx",
-                                                 "Lines":  654
+                                                 "Lines":  656
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\pricing\\pages\\PriceListExceptionsTab.tsx",
-                                                 "Lines":  604
+                                                 "Lines":  597
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\pricing\\pages\\PriceListsPage.tsx",
@@ -1945,7 +2052,11 @@
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\purchases\\api\\purchaseReceptionService.ts",
-                                                 "Lines":  559
+                                                 "Lines":  560
+                                             },
+                                             {
+                                                 "File":  "frontend\\src\\modules\\purchases\\api\\purchaseService.ts",
+                                                 "Lines":  560
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\purchases\\components\\PurchaseReceptionXmlViewModal.tsx",
@@ -1957,75 +2068,71 @@
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\purchases\\hooks\\usePurchasesPage.draftRecovery.test.ts",
-                                                 "Lines":  897
+                                                 "Lines":  901
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\purchases\\hooks\\usePurchasesPage.pilotFix.test.ts",
-                                                 "Lines":  632
+                                                 "Lines":  673
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\purchases\\hooks\\usePurchasesPage.retention.test.ts",
-                                                 "Lines":  605
+                                                 "Lines":  608
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\purchases\\hooks\\usePurchasesPage.ts",
-                                                 "Lines":  2433
+                                                 "Lines":  2602
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\purchases\\pages\\PurchaseCreditNoteDetailPage.tsx",
-                                                 "Lines":  670
+                                                 "Lines":  673
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\purchases\\pages\\PurchaseCreditNoteFormPage.tsx",
-                                                 "Lines":  626
+                                                 "Lines":  625
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\purchases\\pages\\PurchaseReceptionPage.tsx",
                                                  "Lines":  501
                                              },
                                              {
-                                                 "File":  "frontend\\src\\modules\\purchases\\utils\\purchaseLinePresentation.registration.test.ts",
-                                                 "Lines":  562
-                                             },
-                                             {
                                                  "File":  "frontend\\src\\modules\\purchases\\utils\\purchaseLinePresentation.test.ts",
-                                                 "Lines":  1282
+                                                 "Lines":  1165
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\purchases\\utils\\purchaseLinePresentation.ts",
-                                                 "Lines":  1169
+                                                 "Lines":  899
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\sales\\components\\PaymentMethodsSection.tsx",
-                                                 "Lines":  517
+                                                 "Lines":  507
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\sales\\components\\SalesInvoiceLineGridRow.tsx",
-                                                 "Lines":  598
+                                                 "Lines":  595
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\sales\\hooks\\useSalesCustomerRepricing.test.ts",
-                                                 "Lines":  650
+                                                 "Lines":  654
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\sales\\hooks\\useSalesPage.ts",
-                                                 "Lines":  2251
+                                                 "Lines":  2318
+                                             },
+                                             {
+                                                 "File":  "frontend\\src\\modules\\sales\\orders\\pages\\SalesOrderFormPage.test.tsx",
+                                                 "Lines":  516
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\sales\\pages\\SalesPage.moneyValues.test.tsx",
-                                                 "Lines":  598
+                                                 "Lines":  633
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\sales\\pages\\SalesPage.ride.test.tsx",
-                                                 "Lines":  594
+                                                 "Lines":  598
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\sales\\pages\\SalesPage.tsx",
-                                                 "Lines":  810
-                                             },
-                                             {
-                                                 "File":  "frontend\\src\\modules\\sales\\utils\\salesCalc.test.ts",
-                                                 "Lines":  895
+                                                 "Lines":  803
                                              },
                                              {
                                                  "File":  "frontend\\src\\modules\\supplier-payments\\pages\\SupplierPaymentFormPage.test.tsx",
@@ -2033,31 +2140,31 @@
                                              },
                                              {
                                                  "File":  "frontend\\src\\routes\\catalogRoutes.tsx",
-                                                 "Lines":  614
+                                                 "Lines":  600
                                              }
                                          ],
                           "CriticalFindings":  8
                       },
     "Architecture":  {
-                         "Generated":  "2026-11-30 15:06:09",
+                         "Generated":  "2026-12-14 16:19:14",
                          "Layers":  {
                                         "Domain":  {
-                                                       "Files":  758
+                                                       "Files":  767
                                                    },
                                         "Application":  {
-                                                            "Commands":  2370,
-                                                            "Validators":  1015,
-                                                            "Queries":  1355,
-                                                            "Files":  1241
+                                                            "Commands":  2465,
+                                                            "Validators":  1049,
+                                                            "Queries":  1415,
+                                                            "Files":  1285
                                                         },
                                         "Infrastructure":  {
-                                                               "DbContext":  432,
-                                                               "Files":  537,
-                                                               "Repository":  627
+                                                               "DbContext":  457,
+                                                               "Files":  559,
+                                                               "Repository":  626
                                                            },
                                         "API":  {
-                                                    "Controllers":  550,
-                                                    "Files":  163
+                                                    "Controllers":  562,
+                                                    "Files":  170
                                                 }
                                     },
                          "Violations":  [
@@ -2065,7 +2172,7 @@
                                         ]
                      },
     "Dependencies":  {
-                         "Generated":  "2026-11-30 15:06:50",
+                         "Generated":  "2026-12-14 16:19:20",
                          "Violations":  [
 
                                         ],

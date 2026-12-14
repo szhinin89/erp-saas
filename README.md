@@ -3,7 +3,7 @@
 ERP **multiempresa** para Ecuador, con facturación electrónica **SRI**, ventas y caja, compras y gastos,
 inventario, cuentas por cobrar y por pagar, contabilidad, empleados y carga inicial; interfaz en
 **español e inglés**. Producto **ERP FIRST**: funciona de forma independiente en modalidad Standalone y
-admite integración opcional con ZH Platform ([frontera](ERP_CORE_FREEZE.md)).
+admite integración opcional con ZH Platform ([frontera](erp-core-freeze.md)).
 
 ## Estado
 
@@ -30,7 +30,7 @@ documental están en [CLAUDE.md](CLAUDE.md#jerarquía-documental) (entrada Codex
 | Necesito | Fuente oficial |
 |----------|----------------|
 | Comportamiento funcional por módulo | [SSOT funcionales](docs/functional/README.md) |
-| Reglas técnicas y gates | [Índice normativo](docs/architecture/README.md) · [Gates](ARCHITECTURE_GATES.md) |
+| Reglas técnicas y gates | [Índice normativo](docs/architecture/README.md) · [Gates](architecture-gates.md) |
 | Decisiones de arquitectura | [ADRs](docs/decisions/README.md) |
 | Arranque local, stack y pruebas | [Desarrollo](docs/development/development.md) · [Pruebas](docs/testing/README.md) |
 | Instalación y preparación de producción | [Guía de instalación](docs/deployment/installation-guide.md) · [Despliegue](docs/deployment/README.md) |

@@ -4,10 +4,10 @@
 >
 > Este documento representa una decisión, auditoría o estado anterior del proyecto.
 >
-> **NO representa la arquitectura actual del ERP.** El Billing/Subscription Engine descrito aquí fue excluido permanentemente del ERP Core (ver [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md) — "Excluidos permanentemente del ERP Core: vive en Platform, repositorio futuro separado").
+> **NO representa la arquitectura actual del ERP.** El Billing/Subscription Engine descrito aquí fue excluido permanentemente del ERP Core (ver [`erp-core-freeze.md`](../../erp-core-freeze.md) — "Excluidos permanentemente del ERP Core: vive en Platform, repositorio futuro separado").
 >
 > La fuente de verdad actual es:
-> - [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md)
+> - [`erp-core-freeze.md`](../../erp-core-freeze.md)
 > - [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md)
 > - El código fuente actual (`frontend/src`, `backend/src`)
 

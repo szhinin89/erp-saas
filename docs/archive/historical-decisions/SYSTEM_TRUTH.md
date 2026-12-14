@@ -7,7 +7,7 @@
 > **NO representa la arquitectura actual del ERP.**
 >
 > La fuente de verdad actual es:
-> - [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md)
+> - [`erp-core-freeze.md`](../../erp-core-freeze.md)
 > - [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md)
 > - El código fuente actual (`frontend/src`, `backend/src`)
 
@@ -15,7 +15,7 @@
 
 **Versión baseline:** `architecture-v1.0` (2026-05-21)  
 **Snapshot congelado** de la estructura y gobernanza al momento del freeze `architecture-v1.0`. La arquitectura **vigente** y su evolución viven en [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (Nivel 1 — fuente de verdad del producto; ver jerarquía en [`CLAUDE.md`](CLAUDE.md#jerarquía-documental)). Ante cualquier diferencia, **prevalece `docs/ARCHITECTURE.md`**.  
-Índice operativo general: [`CONTEXT.md`](CONTEXT.md) · Gates: [`ARCHITECTURE_GATES.md`](ARCHITECTURE_GATES.md)
+Índice operativo general: [`CONTEXT.md`](CONTEXT.md) · Gates: [`architecture-gates.md`](architecture-gates.md)
 
 ---
 
@@ -48,7 +48,7 @@ erp-saas/
 ├── .github/workflows/       # CI modular
 ├── docker-compose*.yml      # include → infrastructure/docker/compose.base.yml
 ├── SYSTEM_TRUTH.md          # ← este archivo
-├── ARCHITECTURE_GATES.md
+├── architecture-gates.md
 └── CONTEXT.md               # índice humano (no contradice SYSTEM_TRUTH)
 ```
 
@@ -222,7 +222,7 @@ Detalle: ADR-004, [`docs/database/database.md`](../../database/database.md).
 ## 11. Documentación canónica (jerarquía)
 
 1. **`SYSTEM_TRUTH.md`** — arquitectura y estructura (este archivo)
-2. **`ARCHITECTURE_GATES.md`** — reglas bloqueantes
+2. **`architecture-gates.md`** — reglas bloqueantes
 3. **`CONTEXT.md`** — índice navegable
 4. **`docs/STATUS.md`** — estado delivery / MVP
 5. **`docs/decisions/`** — ADRs

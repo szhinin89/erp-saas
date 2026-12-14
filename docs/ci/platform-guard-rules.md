@@ -46,7 +46,7 @@ dotnet test backend/src/ERP.Architecture.Tests -c Release --filter "FullyQualifi
 - `LEGACY_PLATFORM`
 - `LEGACY_SUPERADMIN`
 - `/api/admin/iam/superadmin`
-- `/api/subscribers/` — Control Plane SaaS eliminado permanentemente del ERP Core (ver [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md)); debe fallar si aparece
+- `/api/subscribers/` — Control Plane SaaS eliminado permanentemente del ERP Core (ver [`erp-core-freeze.md`](../../erp-core-freeze.md)); debe fallar si aparece
 
 ## Allowlist API (frontend)
 

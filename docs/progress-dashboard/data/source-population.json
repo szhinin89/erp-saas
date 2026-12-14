@@ -1,79 +1,56 @@
 ﻿{
     "Method":  "git-tracked-v1",
-    "Commit":  "e12fa595bc8459c43a3edf3a9613951bb5bc06b2",
+    "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
     "TreeDirty":  true,
     "TreeModified":  [
-                         "backend\\src\\ERP.API.Tests\\Snapshots\\app-features.txt",
-                         "backend\\src\\ERP.API.Tests\\Support\\StandardPrecisionPolicyProvider.cs",
-                         "backend\\src\\ERP.API.Tests\\Swagger\\OpenApiContractTests.cs",
-                         "backend\\src\\ERP.API\\Controllers\\CreditTermsController.cs",
-                         "backend\\src\\ERP.Application.Tests\\Accounting\\AccountingContinuity05Tests.cs",
-                         "backend\\src\\ERP.Application.Tests\\Companies\\CompanyPrecisionPolicyUseCasesTests.cs",
-                         "backend\\src\\ERP.Application.Tests\\Finance\\CreditTermInstallmentPercentageScaleTests.cs",
-                         "backend\\src\\ERP.Application.Tests\\InitialLoad\\InitialStockImportProcessorTests.cs",
-                         "backend\\src\\ERP.Application.Tests\\Purchases\\PreviewPurchaseLinesIceValidationTests.cs",
-                         "backend\\src\\ERP.Application.Tests\\Sales\\SalesOrderHandlerTests.cs",
-                         "backend\\src\\ERP.Application.Tests\\Sales\\SalesOrderInvoicingHandlerTests.cs",
-                         "backend\\src\\ERP.Application.Tests\\TestSupport\\PrecisionPolicyTestDouble.cs",
-                         "backend\\src\\ERP.Application\\Modules\\Companies\\UseCases\\PrecisionPolicy\\CompanyPrecisionPolicyDtos.cs",
-                         "backend\\src\\ERP.Application\\Modules\\Finance\\DTOs\\FinanceDtos.cs",
-                         "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CreditTerms\\CreditTermUseCases.cs",
-                         "backend\\src\\ERP.Architecture.Tests\\DecimalScalePredicateGuardrailTests.cs",
+                         ".github\\INSTRUCCIONES-COPILOT.md",
+                         ".github\\instructions\\erp-saas-context.instructions.md",
+                         "ARCHITECTURE_GATES.md",
                          "backend\\src\\ERP.Domain.Tests\\Kernel\\KernelRegistryTests.cs",
-                         "backend\\src\\ERP.Domain\\Kernel\\Modules\\SettingsModule.cs",
-                         "backend\\src\\ERP.Domain\\Kernel\\Modules\\SuppliersModule.cs",
-                         "backend\\src\\ERP.Domain\\Modules\\Finance\\Entities\\CreditInstallment.cs",
-                         "backend\\src\\ERP.Domain\\Modules\\Finance\\Entities\\CreditTerm.cs",
-                         "backend\\src\\ERP.Domain\\Modules\\Finance\\Entities\\CreditTermsPrecision.cs",
-                         "backend\\src\\ERP.Domain\\Modules\\Finance\\Enums\\CreditTermMode.cs",
-                         "backend\\src\\ERP.Domain\\Modules\\Finance\\Interfaces\\ICreditTermRepository.cs",
-                         "backend\\src\\ERP.Infrastructure.Tests\\Accounting\\PurchaseInvoiceConfirmedPostingIntegrationTests.cs",
-                         "backend\\src\\ERP.Infrastructure.Tests\\Modules\\Purchases\\DiscardPurchaseDraftReleasesReceptionPostgreSqlTests.cs",
-                         "backend\\src\\ERP.Infrastructure.Tests\\Modules\\Purchases\\UpdatePurchaseDraftAtomicityPostgreSqlTests.cs",
-                         "backend\\src\\ERP.Infrastructure.Tests\\Persistence\\Configuration\\PrecisionCapacityAlignmentMigrationTests.cs",
-                         "backend\\src\\ERP.Infrastructure.Tests\\Persistence\\RawSqlDatabaseObjectsBaselineIntegrationTests.cs",
-                         "backend\\src\\ERP.Infrastructure.Tests\\Persistence\\Sales\\UpdateSalesDraftAtomicityPostgreSqlTests.cs",
-                         "backend\\src\\ERP.Infrastructure.Tests\\Persistence\\StockRepositoryCompanyScopeIntegrationTests.cs",
-                         "backend\\src\\ERP.Infrastructure.Tests\\TestData\\StandardPrecisionPolicyProvider.cs",
-                         "backend\\src\\ERP.Infrastructure\\DependencyInjection.cs",
-                         "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.cs",
-                         "backend\\src\\ERP.Infrastructure\\Migrations\\20261101012214_InitialProductionBaseline.Designer.cs",
-                         "backend\\src\\ERP.Infrastructure\\Migrations\\ErpDbContextModelSnapshot.cs",
-                         "backend\\src\\ERP.Infrastructure\\Persistence\\Configurations\\Finance\\CreditInstallmentConfiguration.cs",
-                         "backend\\src\\ERP.Infrastructure\\Persistence\\Configurations\\Finance\\CreditTermConfiguration.cs",
-                         "backend\\src\\ERP.Infrastructure\\Persistence\\ErpDbContext.cs",
-                         "backend\\src\\ERP.Infrastructure\\Persistence\\Repositories\\CompanyConfig\\CompanyPrecisionPolicyProvider.cs",
-                         "backend\\src\\ERP.Infrastructure\\Persistence\\Repositories\\Finance\\CreditTermRepository.cs",
-                         "docs\\agent\\WORK_QUEUE.md",
-                         "docs\\architecture\\backend.md",
-                         "docs\\architecture\\data-standards.md",
-                         "docs\\architecture\\frontend.md",
-                         "docs\\ci\\PLATFORM_GUARD_REPORT.md",
-                         "docs\\decisions\\ADR-033-payment-term-ssot-and-document-schedules.md",
-                         "docs\\future-platform\\API_USAGE_GRAPH.json",
-                         "docs\\navigation\\MENU_MAP.md",
-                         "docs\\ROADMAP.md",
-                         "frontend\\src\\components\\RouteAccessGuard.legacyAliases.test.tsx",
-                         "frontend\\src\\components\\RouteAccessGuard.permissions.test.tsx",
-                         "frontend\\src\\components\\RouteAccessGuard.tsx",
-                         "frontend\\src\\i18n\\locales\\en.json",
-                         "frontend\\src\\i18n\\locales\\es.json",
-                         "frontend\\src\\lib\\config\\precisionPolicy.config.test.ts",
-                         "frontend\\src\\lib\\config\\precisionPolicy.config.ts",
-                         "frontend\\src\\modules\\auth\\pages\\CompanySelectPage.test.tsx",
-                         "frontend\\src\\modules\\auth\\syncCompanySelection.test.ts",
-                         "frontend\\src\\modules\\finance\\api\\creditTermService.ts",
-                         "frontend\\src\\modules\\finance\\pages\\CreditTermsPage.test.tsx",
-                         "frontend\\src\\modules\\finance\\pages\\CreditTermsPage.tsx",
-                         "frontend\\src\\routes\\catalogRoutes.tsx",
-                         "frontend\\src\\styles\\shared\\items-catalog.css",
-                         "frontend\\src\\test\\precisionPolicyFixture.ts",
+                         "backend\\src\\Platform.Contracts\\README.md",
+                         "backend\\tests\\README.md",
+                         "CLAUDE.md",
+                         "CONTEXT.md",
+                         "docs\\architecture\\architecture.md",
+                         "docs\\architecture\\pr-rules-catalog.md",
+                         "docs\\architecture\\system-overview.md",
+                         "docs\\ARCHITECTURE-RULES.md",
+                         "docs\\archive\\architecture\\release-architecture-v1.0.md",
+                         "docs\\archive\\audits\\audit-legacy-sweep.md",
+                         "docs\\archive\\event-catalog\\core-events-historical.md",
+                         "docs\\archive\\frontend\\release-frontend-governance-v1.0.md",
+                         "docs\\archive\\historical-decisions\\AUTHORIZATION_AUDIT.md",
+                         "docs\\archive\\historical-decisions\\COMPANY_CREATION_FLOW.md",
+                         "docs\\archive\\historical-decisions\\ERP_FLOW_CURRENT_STATE.md",
+                         "docs\\archive\\historical-decisions\\QA-AUDIT-ENTERPRISE.md",
+                         "docs\\archive\\historical-decisions\\ROLES_CANONICOS.md",
+                         "docs\\archive\\historical-decisions\\SAAS-FREEZE.md",
+                         "docs\\archive\\historical-decisions\\SYSTEM_TRUTH.md",
+                         "docs\\archive\\historical-decisions\\TENANCY_BASELINE.md",
+                         "docs\\archive\\platform\\ADR-008-saas-commercial-model.md",
+                         "docs\\archive\\platform\\subscriber-scope-sealed.md",
+                         "docs\\ci\\platform-guard-rules.md",
+                         "docs\\decisions\\ADR-005-multi-tenant-query-filters.md",
+                         "docs\\decisions\\ADR-021-pricing-engine-ssot.md",
+                         "docs\\evidence\\RIDE-V1-RECONCILIATION-01.md",
+                         "docs\\integration\\events.md",
+                         "docs\\platform\\erp-platform-integration-architecture.md",
+                         "docs\\platform\\platform-v1-approved-decisions.md",
+                         "docs\\README.md",
+                         "docs\\roadmap.md",
+                         "docs\\security\\security.md",
+                         "ERP_CORE_FREEZE.md",
+                         "FEATURES.md",
+                         "README.md",
                          "STATUS.md",
-                         "tools\\dashboard\\render-dashboard.ps1"
+                         "tools\\architecture\\run-all.mjs",
+                         "tools\\ci\\ci_changes.mjs",
+                         "tools\\ci\\ci_changes.test.mjs",
+                         "tools\\ci\\validate-frontend-routes.mjs"
                      ],
     "Analyzers":  {
                       "analyze-architecture":  {
-                                                   "Commit":  "2150c35960b389740a2c689270da4b105e640302",
+                                                   "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
                                                    "Scope":  [
                                                                  "backend/src/ERP.Domain",
                                                                  "backend/src/ERP.Application",
@@ -83,7 +60,7 @@
                                                    "Include":  [
                                                                    "*.cs"
                                                                ],
-                                                   "FilesAnalyzed":  2699,
+                                                   "FilesAnalyzed":  2781,
                                                    "MissingTracked":  [
 
                                                                       ],
@@ -91,18 +68,18 @@
 
                                                                          ],
                                                    "ModifiedInScope":  [
-                                                                           "backend\\src\\ERP.Domain\\Common\\SriTaxCalculator.cs"
+
                                                                        ]
                                                },
                       "analyze-backend":  {
-                                              "Commit":  "2150c35960b389740a2c689270da4b105e640302",
+                                              "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
                                               "Scope":  [
                                                             "backend/src"
                                                         ],
                                               "Include":  [
                                                               "*"
                                                           ],
-                                              "FilesAnalyzed":  3821,
+                                              "FilesAnalyzed":  3986,
                                               "MissingTracked":  [
 
                                                                  ],
@@ -110,18 +87,19 @@
 
                                                                     ],
                                               "ModifiedInScope":  [
-                                                                      "backend\\src\\ERP.Domain\\Common\\SriTaxCalculator.cs"
+                                                                      "backend\\src\\ERP.Domain.Tests\\Kernel\\KernelRegistryTests.cs",
+                                                                      "backend\\src\\Platform.Contracts\\README.md"
                                                                   ]
                                           },
                       "analyze-database":  {
-                                               "Commit":  "2150c35960b389740a2c689270da4b105e640302",
+                                               "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
                                                "Scope":  [
                                                              "backend/src/ERP.Infrastructure"
                                                          ],
                                                "Include":  [
                                                                "*.cs"
                                                            ],
-                                               "FilesAnalyzed":  537,
+                                               "FilesAnalyzed":  559,
                                                "MissingTracked":  [
 
                                                                   ],
@@ -133,7 +111,7 @@
                                                                    ]
                                            },
                       "analyze-dependencies":  {
-                                                   "Commit":  "2150c35960b389740a2c689270da4b105e640302",
+                                                   "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
                                                    "Scope":  [
                                                                  "backend/src/ERP.Domain",
                                                                  "backend/src/ERP.Application"
@@ -141,7 +119,7 @@
                                                    "Include":  [
                                                                    "*.cs"
                                                                ],
-                                                   "FilesAnalyzed":  1999,
+                                                   "FilesAnalyzed":  2052,
                                                    "MissingTracked":  [
 
                                                                       ],
@@ -149,11 +127,11 @@
 
                                                                          ],
                                                    "ModifiedInScope":  [
-                                                                           "backend\\src\\ERP.Domain\\Common\\SriTaxCalculator.cs"
+
                                                                        ]
                                                },
                       "analyze-features":  {
-                                               "Commit":  "e12fa595bc8459c43a3edf3a9613951bb5bc06b2",
+                                               "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
                                                "Scope":  [
                                                              "backend/src/ERP.Application/Modules",
                                                              "backend/src/ERP.Domain/Modules"
@@ -161,31 +139,19 @@
                                                "Include":  [
                                                                "*"
                                                            ],
-                                               "FilesAnalyzed":  1689,
+                                               "FilesAnalyzed":  1720,
                                                "MissingTracked":  [
-                                                                      "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CreditTerms\\CreditTermUseCases.cs",
-                                                                      "backend\\src\\ERP.Domain\\Modules\\Finance\\Entities\\CreditInstallment.cs",
-                                                                      "backend\\src\\ERP.Domain\\Modules\\Finance\\Entities\\CreditTerm.cs",
-                                                                      "backend\\src\\ERP.Domain\\Modules\\Finance\\Entities\\CreditTermsPrecision.cs",
-                                                                      "backend\\src\\ERP.Domain\\Modules\\Finance\\Enums\\CreditTermMode.cs",
-                                                                      "backend\\src\\ERP.Domain\\Modules\\Finance\\Interfaces\\ICreditTermRepository.cs"
+
                                                                   ],
                                                "ExcludedUntracked":  [
 
                                                                      ],
                                                "ModifiedInScope":  [
-                                                                       "backend\\src\\ERP.Application\\Modules\\Companies\\UseCases\\PrecisionPolicy\\CompanyPrecisionPolicyDtos.cs",
-                                                                       "backend\\src\\ERP.Application\\Modules\\Finance\\DTOs\\FinanceDtos.cs",
-                                                                       "backend\\src\\ERP.Application\\Modules\\Finance\\UseCases\\CreditTerms\\CreditTermUseCases.cs",
-                                                                       "backend\\src\\ERP.Domain\\Modules\\Finance\\Entities\\CreditInstallment.cs",
-                                                                       "backend\\src\\ERP.Domain\\Modules\\Finance\\Entities\\CreditTerm.cs",
-                                                                       "backend\\src\\ERP.Domain\\Modules\\Finance\\Entities\\CreditTermsPrecision.cs",
-                                                                       "backend\\src\\ERP.Domain\\Modules\\Finance\\Enums\\CreditTermMode.cs",
-                                                                       "backend\\src\\ERP.Domain\\Modules\\Finance\\Interfaces\\ICreditTermRepository.cs"
+
                                                                    ]
                                            },
                       "analyze-frontend":  {
-                                               "Commit":  "2150c35960b389740a2c689270da4b105e640302",
+                                               "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
                                                "Scope":  [
                                                              "frontend/src"
                                                          ],
@@ -193,7 +159,7 @@
                                                                "*.ts",
                                                                "*.tsx"
                                                            ],
-                                               "FilesAnalyzed":  1410,
+                                               "FilesAnalyzed":  1429,
                                                "MissingTracked":  [
 
                                                                   ],
@@ -205,14 +171,14 @@
                                                                    ]
                                            },
                       "analyze-impact":  {
-                                             "Commit":  "2150c35960b389740a2c689270da4b105e640302",
+                                             "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
                                              "Scope":  [
                                                            "backend/src/ERP.Application/Modules"
                                                        ],
                                              "Include":  [
                                                              "*.cs"
                                                          ],
-                                             "FilesAnalyzed":  1068,
+                                             "FilesAnalyzed":  1110,
                                              "MissingTracked":  [
 
                                                                 ],
@@ -224,7 +190,7 @@
                                                                  ]
                                          },
                       "analyze-migrations":  {
-                                                 "Commit":  "2150c35960b389740a2c689270da4b105e640302",
+                                                 "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
                                                  "Scope":  [
                                                                "backend/src/ERP.Infrastructure/Migrations"
                                                            ],
@@ -243,7 +209,7 @@
                                                                      ]
                                              },
                       "analyze-module-graph":  {
-                                                   "Commit":  "2150c35960b389740a2c689270da4b105e640302",
+                                                   "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
                                                    "Scope":  [
                                                                  "backend/src/ERP.Application/Modules",
                                                                  "backend/src/ERP.Domain/Modules",
@@ -252,7 +218,7 @@
                                                    "Include":  [
                                                                    "*.cs"
                                                                ],
-                                                   "FilesAnalyzed":  2218,
+                                                   "FilesAnalyzed":  2278,
                                                    "MissingTracked":  [
 
                                                                       ],
@@ -264,14 +230,14 @@
                                                                        ]
                                                },
                       "analyze-processes":  {
-                                                "Commit":  "2150c35960b389740a2c689270da4b105e640302",
+                                                "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
                                                 "Scope":  [
                                                               "backend/src/ERP.Application/Modules"
                                                           ],
                                                 "Include":  [
                                                                 "*.cs"
                                                             ],
-                                                "FilesAnalyzed":  1068,
+                                                "FilesAnalyzed":  1110,
                                                 "MissingTracked":  [
 
                                                                    ],
@@ -283,7 +249,7 @@
                                                                     ]
                                             },
                       "analyze-security:backend":  {
-                                                       "Commit":  "2150c35960b389740a2c689270da4b105e640302",
+                                                       "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
                                                        "Scope":  [
                                                                      "backend"
                                                                  ],
@@ -292,7 +258,7 @@
                                                                        "*.json",
                                                                        "*.config"
                                                                    ],
-                                                       "FilesAnalyzed":  3749,
+                                                       "FilesAnalyzed":  3908,
                                                        "MissingTracked":  [
 
                                                                           ],
@@ -300,11 +266,11 @@
 
                                                                              ],
                                                        "ModifiedInScope":  [
-                                                                               "backend\\src\\ERP.Domain\\Common\\SriTaxCalculator.cs"
+                                                                               "backend\\src\\ERP.Domain.Tests\\Kernel\\KernelRegistryTests.cs"
                                                                            ]
                                                    },
                       "analyze-security:frontend":  {
-                                                        "Commit":  "2150c35960b389740a2c689270da4b105e640302",
+                                                        "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
                                                         "Scope":  [
                                                                       "frontend"
                                                                   ],
@@ -314,7 +280,7 @@
                                                                         "*.js",
                                                                         "*.jsx"
                                                                     ],
-                                                        "FilesAnalyzed":  1438,
+                                                        "FilesAnalyzed":  1466,
                                                         "MissingTracked":  [
 
                                                                            ],
@@ -326,14 +292,14 @@
                                                                             ]
                                                     },
                       "analyze-technical-debt:backend":  {
-                                                             "Commit":  "2150c35960b389740a2c689270da4b105e640302",
+                                                             "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
                                                              "Scope":  [
                                                                            "backend"
                                                                        ],
                                                              "Include":  [
                                                                              "*.cs"
                                                                          ],
-                                                             "FilesAnalyzed":  3742,
+                                                             "FilesAnalyzed":  3901,
                                                              "MissingTracked":  [
 
                                                                                 ],
@@ -341,11 +307,11 @@
 
                                                                                    ],
                                                              "ModifiedInScope":  [
-                                                                                     "backend\\src\\ERP.Domain\\Common\\SriTaxCalculator.cs"
+                                                                                     "backend\\src\\ERP.Domain.Tests\\Kernel\\KernelRegistryTests.cs"
                                                                                  ]
                                                          },
                       "analyze-technical-debt:frontend":  {
-                                                              "Commit":  "2150c35960b389740a2c689270da4b105e640302",
+                                                              "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
                                                               "Scope":  [
                                                                             "frontend"
                                                                         ],
@@ -355,7 +321,7 @@
                                                                               "*.js",
                                                                               "*.jsx"
                                                                           ],
-                                                              "FilesAnalyzed":  1438,
+                                                              "FilesAnalyzed":  1466,
                                                               "MissingTracked":  [
 
                                                                                  ],
@@ -367,7 +333,7 @@
                                                                                   ]
                                                           },
                       "analyze-tests":  {
-                                            "Commit":  "2150c35960b389740a2c689270da4b105e640302",
+                                            "Commit":  "73e755eadeefe4f48c48e0fa964c14d2366261f1",
                                             "Scope":  [
                                                           "backend/src",
                                                           "frontend"
@@ -377,7 +343,7 @@
                                                             "*.ts",
                                                             "*.tsx"
                                                         ],
-                                            "FilesAnalyzed":  1470,
+                                            "FilesAnalyzed":  1559,
                                             "MissingTracked":  [
 
                                                                ],
@@ -385,7 +351,7 @@
 
                                                                   ],
                                             "ModifiedInScope":  [
-                                                                    "backend\\src\\ERP.Domain\\Common\\SriTaxCalculator.cs"
+                                                                    "backend\\src\\ERP.Domain.Tests\\Kernel\\KernelRegistryTests.cs"
                                                                 ]
                                         }
                   }

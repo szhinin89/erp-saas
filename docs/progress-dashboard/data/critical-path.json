@@ -1,5 +1,5 @@
 ﻿{
-    "generated":  "2026-11-30 15:09:03",
+    "generated":  "2026-12-14 16:20:26",
     "source":  "modules.json (completion proxy = module score), dependencies.json (real dependency graph), impact.json (features/processes/risk), tasks.json (evidence-matched tasks)",
     "disclaimer":  "No effort/velocity data exists in this pipeline, so no completion dates or durations are estimated here -- only real relationship counts (dependents, features, processes).",
     "method":  {
@@ -13,7 +13,7 @@
                              "module":  "Company",
                              "score":  77.75,
                              "fanIn":  17,
-                             "fanOut":  10,
+                             "fanOut":  11,
                              "directDependents":  [
                                                       "Access",
                                                       "Accounting",
@@ -45,6 +45,7 @@
                                                           "Companies",
                                                           "Company",
                                                           "Configuration",
+                                                          "Dashboard",
                                                           "ElectronicDocuments",
                                                           "ElectronicInvoicing",
                                                           "Employees",
@@ -65,14 +66,14 @@
                                                           "Settings",
                                                           "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  30,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
                                                         "Compra",
                                                         "Venta"
                                                     ],
                              "ownFeatures":  16,
-                             "impactedFeaturePoints":  331,
-                             "percentOfErp":  104.09,
+                             "impactedFeaturePoints":  335,
+                             "percentOfErp":  104.36,
                              "riskOfModifying":  "HIGH",
                              "relatedTasks":  [
                                                   "Refactor large file (572 lines): backend/src/ERP.Domain/Modules/Company/Entities/Company.cs"
@@ -82,7 +83,7 @@
                              "module":  "Dashboard",
                              "score":  81.5,
                              "fanIn":  0,
-                             "fanOut":  1,
+                             "fanOut":  2,
                              "directDependents":  [
 
                                                   ],
@@ -98,7 +99,7 @@
                              "percentOfErp":  0.31,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
-                                                  "Refactor large file (862 lines): backend/src/ERP.Infrastructure.Tests/Dashboard/DashboardKpiReaderTests.cs"
+                                                  "Refactor large file (879 lines): backend/src/ERP.Infrastructure.Tests/Dashboard/DashboardKpiReaderTests.cs"
                                               ]
                          },
                          {
@@ -127,6 +128,7 @@
                                                           "Companies",
                                                           "Company",
                                                           "Configuration",
+                                                          "Dashboard",
                                                           "ElectronicDocuments",
                                                           "ElectronicInvoicing",
                                                           "Employees",
@@ -147,25 +149,26 @@
                                                           "Settings",
                                                           "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  30,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
                                                         "Compra",
                                                         "Venta"
                                                     ],
                              "ownFeatures":  6,
-                             "impactedFeaturePoints":  321,
-                             "percentOfErp":  100.94,
+                             "impactedFeaturePoints":  325,
+                             "percentOfErp":  101.25,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
-                                                  "Refactor large file (2905 lines): backend/src/ERP.Infrastructure.Tests/Payables/SupplierPaymentEndToEndTests.cs",
+                                                  "Refactor large file (2968 lines): backend/src/ERP.Infrastructure.Tests/Payables/SupplierPaymentEndToEndTests.cs",
                                                   "Refactor large file (1892 lines): backend/src/ERP.Application.Tests/Payables/RegisterSupplierPaymentUseCasesTests.cs",
                                                   "Refactor large file (1090 lines): backend/src/ERP.Application.Tests/Payables/ReverseSupplierPaymentUseCasesTests.cs",
                                                   "Refactor large file (865 lines): backend/src/ERP.Domain.Tests/Payables/SupplierPaymentTests.cs",
                                                   "Refactor large file (602 lines): backend/src/ERP.Application/Modules/Payables/Services/SupplierPaymentRegistrar.cs",
                                                   "Refactor large file (598 lines): backend/src/ERP.Domain/Modules/Payables/Entities/AccountsPayable.cs",
-                                                  "Refactor large file (592 lines): backend/src/ERP.Application.Tests/Payables/AccountsPayableQueryUseCasesTests.cs",
+                                                  "Refactor large file (596 lines): backend/src/ERP.Application.Tests/Payables/AccountsPayableQueryUseCasesTests.cs",
+                                                  "Refactor large file (560 lines): backend/src/ERP.Infrastructure.Tests/Persistence/Payables/AccountsPayableSearchTests.cs",
                                                   "Refactor large file (547 lines): backend/src/ERP.Application.Tests/Payables/PayablesCompanyLevelBranchIndependenceTests.cs",
-                                                  "Refactor large file (529 lines): backend/src/ERP.Infrastructure.Tests/Persistence/Payables/AccountsPayableSearchTests.cs"
+                                                  "Refactor large file (507 lines): backend/src/ERP.Application/Modules/Payables/UseCases/RegisterSupplierPaymentUseCases.cs"
                                               ]
                          },
                          {
@@ -189,6 +192,7 @@
                                                           "Companies",
                                                           "Company",
                                                           "Configuration",
+                                                          "Dashboard",
                                                           "ElectronicDocuments",
                                                           "ElectronicInvoicing",
                                                           "Employees",
@@ -209,14 +213,14 @@
                                                           "Settings",
                                                           "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  30,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
                                                         "Compra",
                                                         "Venta"
                                                     ],
                              "ownFeatures":  0,
-                             "impactedFeaturePoints":  315,
-                             "percentOfErp":  99.06,
+                             "impactedFeaturePoints":  319,
+                             "percentOfErp":  99.38,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
 
@@ -226,7 +230,7 @@
                              "module":  "Companies",
                              "score":  77.75,
                              "fanIn":  11,
-                             "fanOut":  9,
+                             "fanOut":  10,
                              "directDependents":  [
                                                       "Accounting",
                                                       "Caja",
@@ -252,6 +256,7 @@
                                                           "Companies",
                                                           "Company",
                                                           "Configuration",
+                                                          "Dashboard",
                                                           "ElectronicDocuments",
                                                           "ElectronicInvoicing",
                                                           "Employees",
@@ -272,17 +277,17 @@
                                                           "Settings",
                                                           "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  30,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
                                                         "Compra",
                                                         "Venta"
                                                     ],
-                             "ownFeatures":  18,
-                             "impactedFeaturePoints":  333,
-                             "percentOfErp":  104.72,
+                             "ownFeatures":  19,
+                             "impactedFeaturePoints":  338,
+                             "percentOfErp":  105.3,
                              "riskOfModifying":  "HIGH",
                              "relatedTasks":  [
-                                                  "Refactor large file (559 lines): backend/src/ERP.Application.Tests/Companies/CompanyPrecisionPolicyUseCasesTests.cs"
+                                                  "Refactor large file (565 lines): backend/src/ERP.Application.Tests/Companies/CompanyPrecisionPolicyUseCasesTests.cs"
                                               ]
                          },
                          {
@@ -311,12 +316,13 @@
                          {
                              "module":  "Auth",
                              "score":  81.5,
-                             "fanIn":  4,
-                             "fanOut":  5,
+                             "fanIn":  5,
+                             "fanOut":  6,
                              "directDependents":  [
                                                       "Access",
                                                       "Companies",
                                                       "Company",
+                                                      "Integration",
                                                       "Session"
                                                   ],
                              "transitiveDependents":  [
@@ -331,6 +337,7 @@
                                                           "Companies",
                                                           "Company",
                                                           "Configuration",
+                                                          "Dashboard",
                                                           "ElectronicDocuments",
                                                           "ElectronicInvoicing",
                                                           "Employees",
@@ -351,14 +358,14 @@
                                                           "Settings",
                                                           "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  30,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
                                                         "Compra",
                                                         "Venta"
                                                     ],
-                             "ownFeatures":  15,
-                             "impactedFeaturePoints":  330,
-                             "percentOfErp":  103.77,
+                             "ownFeatures":  16,
+                             "impactedFeaturePoints":  335,
+                             "percentOfErp":  104.36,
                              "riskOfModifying":  "HIGH",
                              "relatedTasks":  [
                                                   "Refactor large file (990 lines): backend/src/ERP.Application.Tests/Auth/LoginHandlerTests.cs",
@@ -382,7 +389,7 @@
                                                     ],
                              "ownFeatures":  2,
                              "impactedFeaturePoints":  2,
-                             "percentOfErp":  0.63,
+                             "percentOfErp":  0.62,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
                                                   "Refactor large file (558 lines): backend/src/ERP.Application/Modules/Settings/Operations/UseCases/UpdateOperationalPreferences/UpdateOperationalPreferencesCommandHandler.cs"
@@ -405,7 +412,7 @@
                                                     ],
                              "ownFeatures":  4,
                              "impactedFeaturePoints":  4,
-                             "percentOfErp":  1.26,
+                             "percentOfErp":  1.25,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
                                                   "Refactor large file (543 lines): backend/src/ERP.Application.Tests/OrgConfig/CompanySalesPreferencesIntegrityTests.cs"
@@ -414,54 +421,103 @@
                          {
                              "module":  "Integration",
                              "score":  77.75,
-                             "fanIn":  0,
-                             "fanOut":  3,
+                             "fanIn":  7,
+                             "fanOut":  13,
                              "directDependents":  [
-
+                                                      "Access",
+                                                      "Auth",
+                                                      "Branches",
+                                                      "Company",
+                                                      "Dashboard",
+                                                      "Inventory",
+                                                      "Session"
                                                   ],
                              "transitiveDependents":  [
-
+                                                          "Access",
+                                                          "Accounting",
+                                                          "Audit",
+                                                          "Auth",
+                                                          "Branches",
+                                                          "Caja",
+                                                          "Catalog",
+                                                          "Communications",
+                                                          "Companies",
+                                                          "Company",
+                                                          "Configuration",
+                                                          "Dashboard",
+                                                          "ElectronicDocuments",
+                                                          "ElectronicInvoicing",
+                                                          "Employees",
+                                                          "Expenses",
+                                                          "Finance",
+                                                          "InitialLoad",
+                                                          "Integration",
+                                                          "Inventory",
+                                                          "Items",
+                                                          "OrgConfig",
+                                                          "Payables",
+                                                          "Pricing",
+                                                          "Purchases",
+                                                          "Retentions",
+                                                          "Ride",
+                                                          "Sales",
+                                                          "Session",
+                                                          "Settings",
+                                                          "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  0,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
-
+                                                        "Compra",
+                                                        "Venta"
                                                     ],
                              "ownFeatures":  3,
-                             "impactedFeaturePoints":  3,
-                             "percentOfErp":  0.94,
+                             "impactedFeaturePoints":  322,
+                             "percentOfErp":  100.31,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
                                                   "Refactor large file (1977 lines): backend/src/ERP.API.Tests/Integration/CustomerAdvanceApplicationApiTests.cs",
+                                                  "Refactor large file (1872 lines): backend/src/ERP.API.Tests/Integration/SalesReturnEndToEndTests.cs",
                                                   "Refactor large file (1782 lines): backend/src/ERP.API.Tests/Integration/CustomerAdvanceApiTests.Compensations.cs",
-                                                  "Refactor large file (1765 lines): backend/src/ERP.API.Tests/Integration/SalesReturnEndToEndTests.cs",
-                                                  "Refactor large file (1701 lines): backend/src/ERP.API.Tests/Integration/SalesOrderApiTests.cs",
+                                                  "Refactor large file (1695 lines): backend/src/ERP.API.Tests/Integration/SalesOrderApiTests.cs",
                                                   "Refactor large file (1642 lines): backend/src/ERP.API.Tests/Integration/InventoryAdjustmentsEndToEndTests.cs",
+                                                  "Refactor large file (1639 lines): backend/src/ERP.API.Tests/Integration/SalesOrderInvoicingApiTests.cs",
                                                   "Refactor large file (1566 lines): backend/src/ERP.API.Tests/Integration/PurchaseReturnEndToEndTests.cs",
                                                   "Refactor large file (1314 lines): backend/src/ERP.API.Tests/Integration/CustomerAdvanceApiTests.cs",
-                                                  "Refactor large file (1185 lines): backend/src/ERP.API.Tests/Integration/SalesOrderInvoicingApiTests.cs",
+                                                  "Refactor large file (1154 lines): backend/src/ERP.Application/Modules/Integration/Provisioning/TenantProvisioningUseCases.cs",
                                                   "Refactor large file (1079 lines): backend/src/ERP.API.Tests/Integration/IamIdentityIsolationHttpTests.cs",
+                                                  "Refactor large file (1058 lines): backend/src/ERP.API.Tests/Integration/FinancialInvoiceIntegrationHttpTests.cs",
                                                   "Refactor large file (1035 lines): backend/src/ERP.API.Tests/Integration/CajaVentasEndToEndTests.cs",
                                                   "Refactor large file (908 lines): backend/src/ERP.API.Tests/Integration/SalesCancelCollectionConcurrencyTests.cs",
+                                                  "Refactor large file (827 lines): backend/src/ERP.API.Tests/Integration/TenantProvisioningHttpTests.cs",
+                                                  "Refactor large file (810 lines): backend/src/ERP.API.Tests/Integration/FinancialServiceIdentityHttpTests.cs",
                                                   "Refactor large file (704 lines): backend/src/ERP.API.Tests/Integration/CompanyAccessProfilesIsolationHttpTests.cs",
-                                                  "Refactor large file (690 lines): backend/src/ERP.API.Tests/Integration/FinancialCommandIdempotencyFixture.cs",
+                                                  "Refactor large file (691 lines): backend/src/ERP.API.Tests/Integration/FinancialCommandIdempotencyFixture.cs",
                                                   "Refactor large file (664 lines): backend/src/ERP.API.Tests/Integration/FinancialCommandIdempotencyTests.cs",
                                                   "Refactor large file (664 lines): backend/src/ERP.API.Tests/Integration/CompanySettingsIsolationHttpTests.cs",
+                                                  "Refactor large file (650 lines): backend/src/ERP.API.Tests/Integration/IntegrationSecurityHttpTests.cs",
+                                                  "Refactor large file (645 lines): backend/src/ERP.Application/Modules/Integration/Finance/FinancialInvoiceIntegration.cs",
+                                                  "Refactor large file (637 lines): backend/src/ERP.API.Tests/Integration/CommercialLimitsHttpTests.cs",
                                                   "Refactor large file (622 lines): backend/src/ERP.API.Tests/Integration/ApiErrorContractHttpTests.cs",
+                                                  "Refactor large file (615 lines): backend/src/ERP.Infrastructure/Integration/IntegrationClientRegistry.cs",
                                                   "Refactor large file (603 lines): backend/src/ERP.API.Tests/Integration/CashRegisterDefaultsEndToEndTests.cs",
+                                                  "Refactor large file (597 lines): backend/src/ERP.API.Tests/Integration/FinancialIntegrationContextHttpTests.cs",
                                                   "Refactor large file (575 lines): backend/src/ERP.API.Tests/Integration/SalesPreferencesIntegrityHttpTests.cs",
                                                   "Refactor large file (571 lines): backend/src/ERP.API.Tests/Integration/SalesCancelAuthorizedReturnRuleTests.cs",
                                                   "Refactor large file (555 lines): backend/src/ERP.API.Tests/Integration/BranchDefaultWarehouseHttpTests.cs",
+                                                  "Refactor large file (555 lines): backend/src/ERP.API.Tests/Integration/SalesReturnInvoiceStateConcurrencyTests.cs",
                                                   "Refactor large file (532 lines): backend/src/ERP.API.Tests/Integration/CustomerAdvanceOpeningBalanceApiTests.cs",
+                                                  "Refactor large file (517 lines): backend/src/ERP.Application/Modules/Integration/Finance/FinancialCollectionIntegration.cs",
+                                                  "Refactor large file (514 lines): backend/src/ERP.Application.Tests/Integration/IntegrationCatalogTests.cs",
                                                   "Refactor large file (513 lines): backend/src/ERP.API.Tests/Integration/InventoryAdjustmentReasonCompanyIsolationHttpTests.cs",
-                                                  "Refactor large file (511 lines): backend/src/ERP.API.Tests/Integration/SalesReturnInvoiceStateConcurrencyTests.cs",
-                                                  "Review possible secrets in source files (80 real matches, excluding node_modules)"
+                                                  "Review possible secrets in source files (94 real matches, excluding node_modules)",
+                                                  "Review anonymous-access endpoints (15 found)"
                                               ]
                          },
                          {
                              "module":  "Access",
                              "score":  81.5,
-                             "fanIn":  14,
-                             "fanOut":  6,
+                             "fanIn":  15,
+                             "fanOut":  7,
                              "directDependents":  [
                                                       "Accounting",
                                                       "Audit",
@@ -472,6 +528,7 @@
                                                       "Employees",
                                                       "Finance",
                                                       "InitialLoad",
+                                                      "Integration",
                                                       "Inventory",
                                                       "OrgConfig",
                                                       "Retentions",
@@ -490,6 +547,7 @@
                                                           "Companies",
                                                           "Company",
                                                           "Configuration",
+                                                          "Dashboard",
                                                           "ElectronicDocuments",
                                                           "ElectronicInvoicing",
                                                           "Employees",
@@ -510,28 +568,29 @@
                                                           "Settings",
                                                           "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  30,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
                                                         "Compra",
                                                         "Venta"
                                                     ],
                              "ownFeatures":  26,
-                             "impactedFeaturePoints":  341,
-                             "percentOfErp":  107.23,
+                             "impactedFeaturePoints":  345,
+                             "percentOfErp":  107.48,
                              "riskOfModifying":  "HIGH",
                              "relatedTasks":  [
-                                                  "Refactor large file (1612 lines): backend/src/ERP.Application.Tests/Access/UpsertCompanyUserMembershipTests.cs",
+                                                  "Refactor large file (1613 lines): backend/src/ERP.Application.Tests/Access/UpsertCompanyUserMembershipTests.cs",
                                                   "Refactor large file (816 lines): backend/src/ERP.Application.Tests/Access/CompanyUserPreferencesTests.cs",
                                                   "Refactor large file (796 lines): frontend/src/modules/access/users/pages/UserConfigPage.test.tsx",
                                                   "Refactor large file (605 lines): backend/src/ERP.Application.Tests/Access/RevokeCompanyUserMembershipHandlerTests.cs",
-                                                  "Refactor large file (510 lines): frontend/src/modules/access/users/pages/UserConfigPage.tsx",
-                                                  "Refactor large file (502 lines): frontend/src/modules/access/pages/PermissionsAssignmentPage.tsx"
+                                                  "Refactor large file (530 lines): backend/src/ERP.Application.Tests/Access/UpsertProfilePermissionsHandlerTests.cs",
+                                                  "Refactor large file (506 lines): frontend/src/modules/access/users/pages/UserConfigPage.tsx",
+                                                  "Refactor large file (504 lines): frontend/src/modules/access/pages/PermissionsAssignmentPage.tsx"
                                               ]
                          },
                          {
                              "module":  "Sales",
                              "score":  81.5,
-                             "fanIn":  8,
+                             "fanIn":  9,
                              "fanOut":  17,
                              "directDependents":  [
                                                       "Accounting",
@@ -539,6 +598,7 @@
                                                       "Companies",
                                                       "Finance",
                                                       "InitialLoad",
+                                                      "Integration",
                                                       "Inventory",
                                                       "OrgConfig",
                                                       "Payables"
@@ -555,6 +615,7 @@
                                                           "Companies",
                                                           "Company",
                                                           "Configuration",
+                                                          "Dashboard",
                                                           "ElectronicDocuments",
                                                           "ElectronicInvoicing",
                                                           "Employees",
@@ -575,53 +636,56 @@
                                                           "Settings",
                                                           "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  30,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
                                                         "Compra",
                                                         "Venta"
                                                     ],
-                             "ownFeatures":  25,
-                             "impactedFeaturePoints":  340,
-                             "percentOfErp":  106.92,
+                             "ownFeatures":  26,
+                             "impactedFeaturePoints":  345,
+                             "percentOfErp":  107.48,
                              "riskOfModifying":  "HIGH",
                              "relatedTasks":  [
-                                                  "Refactor large file (3296 lines): backend/src/ERP.Application.Tests/Sales/AuthorizeSalesInvoiceHandlerTests.cs",
-                                                  "Refactor large file (2832 lines): backend/src/ERP.Application.Tests/Sales/CreateSalesDraftHandlerTests.cs",
-                                                  "Refactor large file (2251 lines): frontend/src/modules/sales/hooks/useSalesPage.ts",
-                                                  "Refactor large file (1698 lines): backend/src/ERP.Application/Modules/Sales/UseCases/SalesDraftUseCases.cs",
-                                                  "Refactor large file (1250 lines): backend/src/ERP.Application.Tests/Sales/AuthorizeSalesReturnHandlerTests.cs",
-                                                  "Refactor large file (1103 lines): backend/src/ERP.Application.Tests/Sales/UpdateSalesDraftScheduleTests.cs",
-                                                  "Refactor large file (946 lines): backend/src/ERP.Application.Tests/Sales/SalesInvoiceElectronicDocumentDataProviderTests.cs",
-                                                  "Refactor large file (895 lines): frontend/src/modules/sales/utils/salesCalc.test.ts",
-                                                  "Refactor large file (875 lines): backend/src/ERP.Application.Tests/Sales/SalesReturnCreditNoteDataProviderTests.cs",
-                                                  "Refactor large file (810 lines): frontend/src/modules/sales/pages/SalesPage.tsx",
-                                                  "Refactor large file (742 lines): backend/src/ERP.Application/Modules/Sales/UseCases/AuthorizeSalesUseCases.cs",
-                                                  "Refactor large file (690 lines): backend/src/ERP.Infrastructure.Tests/Persistence/Sales/UpdateSalesDraftAtomicityPostgreSqlTests.cs",
-                                                  "Refactor large file (651 lines): backend/src/ERP.Domain/Modules/Sales/Entities/SalesInvoice.cs",
-                                                  "Refactor large file (650 lines): frontend/src/modules/sales/hooks/useSalesCustomerRepricing.test.ts",
+                                                  "Refactor large file (3396 lines): backend/src/ERP.Application.Tests/Sales/AuthorizeSalesInvoiceHandlerTests.cs",
+                                                  "Refactor large file (2876 lines): backend/src/ERP.Application.Tests/Sales/CreateSalesDraftHandlerTests.cs",
+                                                  "Refactor large file (2318 lines): frontend/src/modules/sales/hooks/useSalesPage.ts",
+                                                  "Refactor large file (1819 lines): backend/src/ERP.Application/Modules/Sales/UseCases/SalesDraftUseCases.cs",
+                                                  "Refactor large file (1372 lines): backend/src/ERP.Application.Tests/Sales/AuthorizeSalesReturnHandlerTests.cs",
+                                                  "Refactor large file (1176 lines): backend/src/ERP.Application.Tests/Sales/UpdateSalesDraftScheduleTests.cs",
+                                                  "Refactor large file (931 lines): backend/src/ERP.Application.Tests/Sales/SalesInvoiceElectronicDocumentDataProviderTests.cs",
+                                                  "Refactor large file (804 lines): backend/src/ERP.Infrastructure.Tests/Persistence/Sales/SalesReturnRepositoryTests.cs",
+                                                  "Refactor large file (803 lines): frontend/src/modules/sales/pages/SalesPage.tsx",
+                                                  "Refactor large file (793 lines): backend/src/ERP.Application.Tests/Sales/SalesReturnCreditNoteDataProviderTests.cs",
+                                                  "Refactor large file (789 lines): backend/src/ERP.Application.Tests/Sales/SalesReturnDraftHandlerTests.cs",
+                                                  "Refactor large file (743 lines): backend/src/ERP.Domain/Modules/Sales/Entities/SalesInvoice.cs",
+                                                  "Refactor large file (728 lines): backend/src/ERP.Infrastructure.Tests/Persistence/Sales/UpdateSalesDraftAtomicityPostgreSqlTests.cs",
+                                                  "Refactor large file (708 lines): backend/src/ERP.Application/Modules/Sales/UseCases/AuthorizeSalesUseCases.cs",
+                                                  "Refactor large file (657 lines): backend/src/ERP.Domain/Modules/Sales/Entities/SalesInvoiceDetail.cs",
+                                                  "Refactor large file (654 lines): frontend/src/modules/sales/hooks/useSalesCustomerRepricing.test.ts",
+                                                  "Refactor large file (652 lines): backend/src/ERP.Application.Tests/Sales/SalesFiscalXmlDeclarationTests.cs",
+                                                  "Refactor large file (633 lines): frontend/src/modules/sales/pages/SalesPage.moneyValues.test.tsx",
                                                   "Refactor large file (618 lines): backend/src/ERP.Application.Tests/Sales/GetSalesReceiptPrintPayloadHandlerTests.cs",
-                                                  "Refactor large file (616 lines): backend/src/ERP.Application.Tests/Sales/SalesReturnDraftHandlerTests.cs",
-                                                  "Refactor large file (598 lines): frontend/src/modules/sales/pages/SalesPage.moneyValues.test.tsx",
-                                                  "Refactor large file (598 lines): frontend/src/modules/sales/components/SalesInvoiceLineGridRow.tsx",
+                                                  "Refactor large file (598 lines): frontend/src/modules/sales/pages/SalesPage.ride.test.tsx",
+                                                  "Refactor large file (598 lines): backend/src/ERP.Application.Tests/Sales/PreviewSalesRepricingQueryHandlerTests.cs",
+                                                  "Refactor large file (595 lines): frontend/src/modules/sales/components/SalesInvoiceLineGridRow.tsx",
                                                   "Refactor large file (594 lines): backend/src/ERP.Application.Tests/Sales/SalesDraftSpecialTaxTests.cs",
-                                                  "Refactor large file (594 lines): frontend/src/modules/sales/pages/SalesPage.ride.test.tsx",
-                                                  "Refactor large file (578 lines): backend/src/ERP.Domain/Modules/Sales/Entities/SalesInvoiceDetail.cs",
-                                                  "Refactor large file (548 lines): backend/src/ERP.Application.Tests/Sales/PreviewSalesRepricingQueryHandlerTests.cs",
-                                                  "Refactor large file (546 lines): backend/src/ERP.Infrastructure.Tests/Persistence/Sales/SalesReturnRepositoryTests.cs",
-                                                  "Refactor large file (541 lines): backend/src/ERP.Application.Tests/Sales/AuthorizeSalesReturnCreditNoteWiringTests.cs",
-                                                  "Refactor large file (533 lines): backend/src/ERP.Application.Tests/Sales/SalesReturnRefundHandlerTests.cs",
+                                                  "Refactor large file (570 lines): backend/src/ERP.Application/Modules/Sales/UseCases/PaymentMethodUseCases.cs",
+                                                  "Refactor large file (543 lines): backend/src/ERP.Infrastructure.Tests/Persistence/Sales/SalesInvoiceDetailTaxDuplicationIntegrationTests.cs",
+                                                  "Refactor large file (532 lines): backend/src/ERP.Application.Tests/Sales/AuthorizeSalesReturnCreditNoteWiringTests.cs",
                                                   "Refactor large file (532 lines): backend/src/ERP.Infrastructure.Tests/Persistence/Sales/CashSessionCollectionSummaryRepositoryTests.cs",
-                                                  "Refactor large file (521 lines): backend/src/ERP.Application/Modules/Sales/UseCases/PaymentMethodUseCases.cs",
-                                                  "Refactor large file (517 lines): frontend/src/modules/sales/components/PaymentMethodsSection.tsx"
+                                                  "Refactor large file (516 lines): frontend/src/modules/sales/orders/pages/SalesOrderFormPage.test.tsx",
+                                                  "Refactor large file (507 lines): frontend/src/modules/sales/components/PaymentMethodsSection.tsx",
+                                                  "Refactor large file (502 lines): backend/src/ERP.Application.Tests/Sales/SalesReturnRefundHandlerTests.cs"
                                               ]
                          },
                          {
                              "module":  "Items",
                              "score":  81.5,
-                             "fanIn":  6,
+                             "fanIn":  7,
                              "fanOut":  6,
                              "directDependents":  [
                                                       "InitialLoad",
+                                                      "Integration",
                                                       "Inventory",
                                                       "Pricing",
                                                       "Purchases",
@@ -640,6 +704,7 @@
                                                           "Companies",
                                                           "Company",
                                                           "Configuration",
+                                                          "Dashboard",
                                                           "ElectronicDocuments",
                                                           "ElectronicInvoicing",
                                                           "Employees",
@@ -660,30 +725,30 @@
                                                           "Settings",
                                                           "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  30,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
                                                         "Compra",
                                                         "Venta"
                                                     ],
                              "ownFeatures":  25,
-                             "impactedFeaturePoints":  340,
-                             "percentOfErp":  106.92,
+                             "impactedFeaturePoints":  344,
+                             "percentOfErp":  107.17,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
-                                                  "Refactor large file (826 lines): frontend/src/modules/items/detail/components/CollectionSection.tsx",
-                                                  "Refactor large file (634 lines): frontend/src/components/items/ItemEditorModal/ItemEditorForm.tsx",
-                                                  "Refactor large file (570 lines): backend/src/ERP.Infrastructure/Persistence/Repositories/Items/ItemRepository.cs",
-                                                  "Refactor large file (554 lines): backend/src/ERP.Domain/Modules/Items/Entities/Item.cs",
-                                                  "Refactor large file (529 lines): frontend/src/modules/items/catalog/wizard/TreeEditor.tsx"
+                                                  "Refactor large file (833 lines): frontend/src/modules/items/detail/components/CollectionSection.tsx",
+                                                  "Refactor large file (584 lines): backend/src/ERP.Infrastructure/Persistence/Repositories/Items/ItemRepository.cs",
+                                                  "Refactor large file (565 lines): backend/src/ERP.Domain/Modules/Items/Entities/Item.cs",
+                                                  "Refactor large file (526 lines): frontend/src/modules/items/catalog/wizard/TreeEditor.tsx"
                                               ]
                          },
                          {
                              "module":  "Purchases",
                              "score":  81.5,
-                             "fanIn":  9,
+                             "fanIn":  10,
                              "fanOut":  14,
                              "directDependents":  [
                                                       "Accounting",
+                                                      "Companies",
                                                       "Expenses",
                                                       "Finance",
                                                       "InitialLoad",
@@ -705,6 +770,7 @@
                                                           "Companies",
                                                           "Company",
                                                           "Configuration",
+                                                          "Dashboard",
                                                           "ElectronicDocuments",
                                                           "ElectronicInvoicing",
                                                           "Employees",
@@ -725,62 +791,62 @@
                                                           "Settings",
                                                           "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  30,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
                                                         "Compra",
                                                         "Venta"
                                                     ],
                              "ownFeatures":  34,
-                             "impactedFeaturePoints":  349,
-                             "percentOfErp":  109.75,
+                             "impactedFeaturePoints":  353,
+                             "percentOfErp":  109.97,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
-                                                  "Refactor large file (2433 lines): frontend/src/modules/purchases/hooks/usePurchasesPage.ts",
-                                                  "Refactor large file (2171 lines): backend/src/ERP.Application.Tests/Purchases/ConfirmPurchaseHandlerTests.cs",
-                                                  "Refactor large file (1993 lines): backend/src/ERP.Application/Modules/Purchases/UseCases/PurchaseDraftUseCases.cs",
+                                                  "Refactor large file (2602 lines): frontend/src/modules/purchases/hooks/usePurchasesPage.ts",
+                                                  "Refactor large file (2202 lines): backend/src/ERP.Application.Tests/Purchases/ConfirmPurchaseHandlerTests.cs",
+                                                  "Refactor large file (1970 lines): backend/src/ERP.Application/Modules/Purchases/UseCases/PurchaseDraftUseCases.cs",
                                                   "Refactor large file (1646 lines): backend/src/ERP.Application.Tests/Purchases/PurchaseReception/CreatePurchaseReceptionDraftHandlerTests.cs",
                                                   "Refactor large file (1308 lines): backend/src/ERP.Infrastructure.Tests/Modules/Purchases/PurchaseRetentionConfirmIntegrationTests.cs",
                                                   "Refactor large file (1282 lines): backend/src/ERP.Application.Tests/Purchases/AuthorizePurchaseReturnHandlerTests.cs",
-                                                  "Refactor large file (1282 lines): frontend/src/modules/purchases/utils/purchaseLinePresentation.test.ts",
-                                                  "Refactor large file (1169 lines): frontend/src/modules/purchases/utils/purchaseLinePresentation.ts",
+                                                  "Refactor large file (1165 lines): frontend/src/modules/purchases/utils/purchaseLinePresentation.test.ts",
                                                   "Refactor large file (1150 lines): backend/src/ERP.Application.Tests/Purchases/PurchaseCreditNoteDraftUseCasesTests.cs",
                                                   "Refactor large file (1145 lines): backend/src/ERP.Application.Tests/Purchases/CancelPurchaseHandlerTests.cs",
                                                   "Refactor large file (995 lines): backend/src/ERP.Application/Modules/Purchases/UseCases/PurchaseCreditNoteDraftUseCases.cs",
-                                                  "Refactor large file (945 lines): backend/src/ERP.Infrastructure.Tests/Modules/Purchases/PurchaseReception/ResolvePurchaseReceptionLinesIntegrationTests.cs",
-                                                  "Refactor large file (897 lines): frontend/src/modules/purchases/hooks/usePurchasesPage.draftRecovery.test.ts",
+                                                  "Refactor large file (970 lines): backend/src/ERP.Infrastructure.Tests/Modules/Purchases/PurchaseReception/ResolvePurchaseReceptionLinesIntegrationTests.cs",
+                                                  "Refactor large file (901 lines): frontend/src/modules/purchases/hooks/usePurchasesPage.draftRecovery.test.ts",
+                                                  "Refactor large file (899 lines): frontend/src/modules/purchases/utils/purchaseLinePresentation.ts",
                                                   "Refactor large file (872 lines): backend/src/ERP.Application.Tests/Purchases/PurchaseDraftExplicitCostAllocationTests.cs",
+                                                  "Refactor large file (858 lines): backend/src/ERP.Domain/Modules/Purchases/Entities/PurchaseInvoice.cs",
                                                   "Refactor large file (854 lines): backend/src/ERP.Infrastructure.Tests/Modules/Purchases/PurchaseRetentionConfirmIntegrationTests.SriAnnulment.cs",
                                                   "Refactor large file (841 lines): backend/src/ERP.Domain.Tests/Purchases/PurchaseReturnTests.cs",
-                                                  "Refactor large file (840 lines): backend/src/ERP.Domain/Modules/Purchases/Entities/PurchaseInvoice.cs",
+                                                  "Refactor large file (840 lines): backend/src/ERP.Domain/Modules/Purchases/Entities/PurchaseInvoiceDetail.cs",
                                                   "Refactor large file (806 lines): backend/src/ERP.Domain.Tests/Purchases/PurchaseCreditNoteTests.cs",
                                                   "Refactor large file (804 lines): frontend/src/modules/purchases/hooks/usePurchaseReceptionPage.test.ts",
                                                   "Refactor large file (721 lines): backend/src/ERP.Application.Tests/Purchases/CancelPurchaseReturnUseCasesTests.cs",
-                                                  "Refactor large file (719 lines): backend/src/ERP.Domain/Modules/Purchases/Entities/PurchaseInvoiceDetail.cs",
-                                                  "Refactor large file (717 lines): backend/src/ERP.Application.Tests/Purchases/PurchaseDraftRecoveryTests.cs",
+                                                  "Refactor large file (718 lines): backend/src/ERP.Application.Tests/Purchases/PurchaseDraftRecoveryTests.cs",
                                                   "Refactor large file (709 lines): backend/src/ERP.Application.Tests/Purchases/PurchaseReturnDraftUseCasesTests.cs",
                                                   "Refactor large file (702 lines): backend/src/ERP.Application.Tests/Purchases/PurchaseReception/GetPurchaseReceptionXmlViewHandlerTests.cs",
                                                   "Refactor large file (676 lines): backend/src/ERP.Infrastructure.Tests/Modules/Purchases/PurchaseRetentionConfirmIntegrationTests.ElectronicCancellation.cs",
-                                                  "Refactor large file (670 lines): frontend/src/modules/purchases/pages/PurchaseCreditNoteDetailPage.tsx",
+                                                  "Refactor large file (673 lines): frontend/src/modules/purchases/hooks/usePurchasesPage.pilotFix.test.ts",
+                                                  "Refactor large file (673 lines): frontend/src/modules/purchases/pages/PurchaseCreditNoteDetailPage.tsx",
                                                   "Refactor large file (667 lines): backend/src/ERP.Application.Tests/Purchases/PurchaseReception/DownloadPurchaseReceptionXmlHandlerTests.cs",
                                                   "Refactor large file (643 lines): backend/src/ERP.Application.Tests/Purchases/PurchaseCreditNoteTaxSummaryDraftUseCasesTests.cs",
-                                                  "Refactor large file (632 lines): frontend/src/modules/purchases/hooks/usePurchasesPage.pilotFix.test.ts",
-                                                  "Refactor large file (629 lines): backend/src/ERP.Application.Tests/Purchases/PurchaseReception/PurchaseXmlDraftParserTests.cs",
-                                                  "Refactor large file (626 lines): frontend/src/modules/purchases/pages/PurchaseCreditNoteFormPage.tsx",
+                                                  "Refactor large file (637 lines): backend/src/ERP.Domain/Modules/Purchases/Entities/PurchaseReturn.cs",
+                                                  "Refactor large file (635 lines): backend/src/ERP.Application/Modules/Purchases/UseCases/ConfirmPurchaseUseCases.cs",
+                                                  "Refactor large file (628 lines): backend/src/ERP.Application.Tests/Purchases/PurchaseReception/PurchaseXmlDraftParserTests.cs",
+                                                  "Refactor large file (625 lines): frontend/src/modules/purchases/pages/PurchaseCreditNoteFormPage.tsx",
                                                   "Refactor large file (624 lines): backend/src/ERP.Domain/Modules/Purchases/Entities/PurchaseCreditNote.cs",
-                                                  "Refactor large file (622 lines): backend/src/ERP.Domain/Modules/Purchases/Entities/PurchaseReturn.cs",
-                                                  "Refactor large file (605 lines): frontend/src/modules/purchases/hooks/usePurchasesPage.retention.test.ts",
-                                                  "Refactor large file (599 lines): backend/src/ERP.Application/Modules/Purchases/UseCases/ConfirmPurchaseUseCases.cs",
+                                                  "Refactor large file (608 lines): frontend/src/modules/purchases/hooks/usePurchasesPage.retention.test.ts",
                                                   "Refactor large file (591 lines): backend/src/ERP.Application/Modules/Purchases/UseCases/PurchaseReturnDraftUseCases.cs",
                                                   "Refactor large file (580 lines): frontend/src/modules/purchases/components/PurchaseReceptionXmlViewModal.tsx",
                                                   "Refactor large file (578 lines): backend/src/ERP.Application.Tests/Purchases/AuthorizePurchaseCreditNoteHandlerTests.cs",
-                                                  "Refactor large file (562 lines): frontend/src/modules/purchases/utils/purchaseLinePresentation.registration.test.ts",
-                                                  "Refactor large file (559 lines): frontend/src/modules/purchases/api/purchaseReceptionService.ts",
-                                                  "Refactor large file (549 lines): backend/src/ERP.Application/Modules/Purchases/UseCases/AuthorizePurchaseReturnUseCases.cs",
+                                                  "Refactor large file (560 lines): frontend/src/modules/purchases/api/purchaseService.ts",
+                                                  "Refactor large file (560 lines): frontend/src/modules/purchases/api/purchaseReceptionService.ts",
+                                                  "Refactor large file (547 lines): backend/src/ERP.Application/Modules/Purchases/UseCases/AuthorizePurchaseReturnUseCases.cs",
                                                   "Refactor large file (543 lines): backend/src/ERP.Domain.Tests/Purchases/PurchaseReception/PurchaseReceptionDocumentTests.cs",
                                                   "Refactor large file (538 lines): backend/src/ERP.Infrastructure.Tests/Persistence/Purchases/PurchaseReceptionDocumentRepositoryTests.cs",
                                                   "Refactor large file (528 lines): backend/src/ERP.Application.Tests/Purchases/PurchaseReception/ImportPurchaseReceptionHandlerTests.cs",
                                                   "Refactor large file (519 lines): backend/src/ERP.Application.Tests/Purchases/GetPurchaseReturnByIdHandlerTests.cs",
-                                                  "Refactor large file (517 lines): backend/src/ERP.Domain/Modules/Purchases/Entities/SupplierCredit.cs",
+                                                  "Refactor large file (519 lines): backend/src/ERP.Domain/Modules/Purchases/Entities/SupplierCredit.cs",
                                                   "Refactor large file (512 lines): backend/src/ERP.Application.Tests/Purchases/PurchaseReception/BatchDownloadPurchaseReceptionXmlHandlerTests.cs",
                                                   "Refactor large file (501 lines): frontend/src/modules/purchases/pages/PurchaseReceptionPage.tsx"
                                               ]
@@ -802,7 +868,7 @@
                                                     ],
                              "ownFeatures":  6,
                              "impactedFeaturePoints":  6,
-                             "percentOfErp":  1.89,
+                             "percentOfErp":  1.87,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
                                                   "Refactor large file (1306 lines): backend/src/ERP.Infrastructure.Tests/Modules/Employees/EmployeeManagementPostgreSqlTests.cs",
@@ -838,6 +904,7 @@
                                                           "Companies",
                                                           "Company",
                                                           "Configuration",
+                                                          "Dashboard",
                                                           "ElectronicDocuments",
                                                           "ElectronicInvoicing",
                                                           "Employees",
@@ -858,14 +925,14 @@
                                                           "Settings",
                                                           "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  30,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
                                                         "Compra",
                                                         "Venta"
                                                     ],
                              "ownFeatures":  0,
-                             "impactedFeaturePoints":  315,
-                             "percentOfErp":  99.06,
+                             "impactedFeaturePoints":  319,
+                             "percentOfErp":  99.38,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
 
@@ -874,21 +941,52 @@
                          {
                              "module":  "Session",
                              "score":  81.5,
-                             "fanIn":  0,
-                             "fanOut":  8,
+                             "fanIn":  1,
+                             "fanOut":  9,
                              "directDependents":  [
-
+                                                      "Integration"
                                                   ],
                              "transitiveDependents":  [
-
+                                                          "Access",
+                                                          "Accounting",
+                                                          "Audit",
+                                                          "Auth",
+                                                          "Branches",
+                                                          "Caja",
+                                                          "Catalog",
+                                                          "Communications",
+                                                          "Companies",
+                                                          "Company",
+                                                          "Configuration",
+                                                          "Dashboard",
+                                                          "ElectronicDocuments",
+                                                          "ElectronicInvoicing",
+                                                          "Employees",
+                                                          "Expenses",
+                                                          "Finance",
+                                                          "InitialLoad",
+                                                          "Integration",
+                                                          "Inventory",
+                                                          "Items",
+                                                          "OrgConfig",
+                                                          "Payables",
+                                                          "Pricing",
+                                                          "Purchases",
+                                                          "Retentions",
+                                                          "Ride",
+                                                          "Sales",
+                                                          "Session",
+                                                          "Settings",
+                                                          "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  0,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
-
+                                                        "Compra",
+                                                        "Venta"
                                                     ],
                              "ownFeatures":  3,
-                             "impactedFeaturePoints":  3,
-                             "percentOfErp":  0.94,
+                             "impactedFeaturePoints":  322,
+                             "percentOfErp":  100.31,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
 
@@ -917,6 +1015,7 @@
                                                           "Companies",
                                                           "Company",
                                                           "Configuration",
+                                                          "Dashboard",
                                                           "ElectronicDocuments",
                                                           "ElectronicInvoicing",
                                                           "Employees",
@@ -937,14 +1036,14 @@
                                                           "Settings",
                                                           "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  30,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
                                                         "Compra",
                                                         "Venta"
                                                     ],
                              "ownFeatures":  8,
-                             "impactedFeaturePoints":  323,
-                             "percentOfErp":  101.57,
+                             "impactedFeaturePoints":  327,
+                             "percentOfErp":  101.87,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
                                                   "Refactor large file (1013 lines): backend/src/ERP.Application.Tests/Retentions/RetentionIssuerTests.cs",
@@ -1038,18 +1137,19 @@
                                                         "Venta"
                                                     ],
                              "ownFeatures":  0,
-                             "impactedFeaturePoints":  318,
+                             "impactedFeaturePoints":  321,
                              "percentOfErp":  100,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
-                                                  "Refactor large file (696 lines): backend/src/ERP.Application/Common/MessageCatalog.cs"
+                                                  "Refactor large file (908 lines): backend/src/ERP.Domain/Common/SriTaxCalculator.cs",
+                                                  "Refactor large file (864 lines): backend/src/ERP.Application/Common/MessageCatalog.cs"
                                               ]
                          },
                          {
                              "module":  "Inventory",
                              "score":  81.5,
                              "fanIn":  8,
-                             "fanOut":  9,
+                             "fanOut":  10,
                              "directDependents":  [
                                                       "Accounting",
                                                       "Audit",
@@ -1072,6 +1172,7 @@
                                                           "Companies",
                                                           "Company",
                                                           "Configuration",
+                                                          "Dashboard",
                                                           "ElectronicDocuments",
                                                           "ElectronicInvoicing",
                                                           "Employees",
@@ -1092,34 +1193,36 @@
                                                           "Settings",
                                                           "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  30,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
                                                         "Compra",
                                                         "Venta"
                                                     ],
-                             "ownFeatures":  36,
-                             "impactedFeaturePoints":  351,
-                             "percentOfErp":  110.38,
+                             "ownFeatures":  37,
+                             "impactedFeaturePoints":  356,
+                             "percentOfErp":  110.9,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
                                                   "Refactor large file (821 lines): backend/src/ERP.Infrastructure/Persistence/Repositories/Inventory/StockRepository.cs",
-                                                  "Refactor large file (821 lines): backend/src/ERP.Application/Modules/Inventory/ItemMatching/UseCases/ResolveLines/ResolvePurchaseReceptionLinesHandler.cs",
+                                                  "Refactor large file (798 lines): backend/src/ERP.Application/Modules/Inventory/ItemMatching/UseCases/ResolveLines/ResolvePurchaseReceptionLinesHandler.cs",
                                                   "Refactor large file (705 lines): backend/src/ERP.Application.Tests/Inventory/Stock/StockAdjustmentBranchOwnershipTests.cs",
-                                                  "Refactor large file (671 lines): backend/src/ERP.Application.Tests/Inventory/ItemMatching/ResolvePurchaseReceptionLinesHandlerTests.cs",
+                                                  "Refactor large file (664 lines): backend/src/ERP.Application.Tests/Inventory/ItemMatching/ResolvePurchaseReceptionLinesHandlerTests.cs",
                                                   "Refactor large file (616 lines): backend/src/ERP.Application.Tests/Inventory/Stock/StockAdjustmentExecuteCancelTests.cs",
-                                                  "Refactor large file (523 lines): frontend/src/modules/inventory/adjustments/hooks/useStockAdjustmentFormPage.ts",
-                                                  "Refactor large file (512 lines): frontend/src/modules/inventory/adjustments/pages/StockAdjustmentFormPage.test.tsx"
+                                                  "Refactor large file (577 lines): frontend/src/modules/inventory/adjustments/hooks/useStockAdjustmentFormPage.ts",
+                                                  "Refactor large file (516 lines): frontend/src/modules/inventory/adjustments/pages/StockAdjustmentFormPage.test.tsx",
+                                                  "Refactor large file (515 lines): frontend/src/modules/inventory/kardex/pages/KardexPage.tsx"
                                               ]
                          },
                          {
                              "module":  "Finance",
                              "score":  81.5,
-                             "fanIn":  5,
+                             "fanIn":  6,
                              "fanOut":  10,
                              "directDependents":  [
                                                       "Accounting",
                                                       "Caja",
                                                       "InitialLoad",
+                                                      "Integration",
                                                       "Payables",
                                                       "Sales"
                                                   ],
@@ -1135,6 +1238,7 @@
                                                           "Companies",
                                                           "Company",
                                                           "Configuration",
+                                                          "Dashboard",
                                                           "ElectronicDocuments",
                                                           "ElectronicInvoicing",
                                                           "Employees",
@@ -1155,40 +1259,43 @@
                                                           "Settings",
                                                           "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  30,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
                                                         "Compra",
                                                         "Venta"
                                                     ],
-                             "ownFeatures":  11,
-                             "impactedFeaturePoints":  326,
-                             "percentOfErp":  102.52,
+                             "ownFeatures":  10,
+                             "impactedFeaturePoints":  329,
+                             "percentOfErp":  102.49,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
                                                   "Refactor large file (1664 lines): backend/src/ERP.Infrastructure.Tests/Finance/CustomerAdvancePersistencePostgreSqlTests.cs",
-                                                  "Refactor large file (995 lines): backend/src/ERP.Infrastructure.Tests/Finance/CollectionPostingIntegrationTests.cs",
+                                                  "Refactor large file (1046 lines): backend/src/ERP.Infrastructure.Tests/Finance/CollectionPostingIntegrationTests.cs",
                                                   "Refactor large file (876 lines): backend/src/ERP.Application.Tests/Finance/RegisterSupplierCreditRefundUseCasesTests.cs",
                                                   "Refactor large file (705 lines): backend/src/ERP.Application.Tests/Finance/RegisterCollectionCommandHandlerTests.cs",
+                                                  "Refactor large file (645 lines): backend/src/ERP.Application/Modules/Integration/Finance/FinancialInvoiceIntegration.cs",
                                                   "Refactor large file (636 lines): backend/src/ERP.Application.Tests/Finance/ReverseSupplierCreditRefundUseCasesTests.cs",
                                                   "Refactor large file (615 lines): backend/src/ERP.Domain/Modules/Finance/Entities/CustomerAdvance.cs",
                                                   "Refactor large file (598 lines): backend/src/ERP.Domain.Tests/Finance/CustomerAdvanceTests.cs",
                                                   "Refactor large file (534 lines): frontend/src/modules/finance/pages/CustomerAdvancePages.test.tsx",
+                                                  "Refactor large file (517 lines): backend/src/ERP.Application/Modules/Integration/Finance/FinancialCollectionIntegration.cs",
                                                   "Refactor large file (516 lines): backend/src/ERP.Application.Tests/Finance/ApplySupplierCreditUseCasesTests.cs",
                                                   "Refactor large file (511 lines): backend/src/ERP.Application/Modules/Finance/UseCases/RegisterSupplierCreditRefundUseCases.cs",
-                                                  "Refactor large file (506 lines): backend/src/ERP.Application/Modules/Finance/UseCases/Payments/PaymentUseCases.cs"
+                                                  "Refactor large file (510 lines): backend/src/ERP.Application/Modules/Finance/UseCases/Payments/PaymentUseCases.cs"
                                               ]
                          },
                          {
                              "module":  "Branches",
                              "score":  81.5,
-                             "fanIn":  10,
-                             "fanOut":  3,
+                             "fanIn":  11,
+                             "fanOut":  4,
                              "directDependents":  [
                                                       "Access",
                                                       "Audit",
                                                       "Auth",
                                                       "Caja",
                                                       "Company",
+                                                      "Integration",
                                                       "Inventory",
                                                       "OrgConfig",
                                                       "Payables",
@@ -1207,6 +1314,7 @@
                                                           "Companies",
                                                           "Company",
                                                           "Configuration",
+                                                          "Dashboard",
                                                           "ElectronicDocuments",
                                                           "ElectronicInvoicing",
                                                           "Employees",
@@ -1227,17 +1335,17 @@
                                                           "Settings",
                                                           "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  30,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
                                                         "Compra",
                                                         "Venta"
                                                     ],
                              "ownFeatures":  10,
-                             "impactedFeaturePoints":  325,
-                             "percentOfErp":  102.2,
+                             "impactedFeaturePoints":  329,
+                             "percentOfErp":  102.49,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
-                                                  "Refactor large file (573 lines): frontend/src/modules/branches/components/BranchGeneralSection.tsx"
+                                                  "Refactor large file (569 lines): frontend/src/modules/branches/components/BranchGeneralSection.tsx"
                                               ]
                          },
                          {
@@ -1261,6 +1369,7 @@
                                                           "Companies",
                                                           "Company",
                                                           "Configuration",
+                                                          "Dashboard",
                                                           "ElectronicDocuments",
                                                           "ElectronicInvoicing",
                                                           "Employees",
@@ -1281,14 +1390,14 @@
                                                           "Settings",
                                                           "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  30,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
                                                         "Compra",
                                                         "Venta"
                                                     ],
                              "ownFeatures":  1,
-                             "impactedFeaturePoints":  316,
-                             "percentOfErp":  99.37,
+                             "impactedFeaturePoints":  320,
+                             "percentOfErp":  99.69,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
 
@@ -1317,6 +1426,7 @@
                                                           "Companies",
                                                           "Company",
                                                           "Configuration",
+                                                          "Dashboard",
                                                           "ElectronicDocuments",
                                                           "ElectronicInvoicing",
                                                           "Employees",
@@ -1337,28 +1447,29 @@
                                                           "Settings",
                                                           "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  30,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
                                                         "Compra",
                                                         "Venta"
                                                     ],
                              "ownFeatures":  6,
-                             "impactedFeaturePoints":  321,
-                             "percentOfErp":  100.94,
+                             "impactedFeaturePoints":  325,
+                             "percentOfErp":  101.25,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
-                                                  "Refactor large file (604 lines): frontend/src/modules/pricing/pages/PriceListExceptionsTab.tsx",
+                                                  "Refactor large file (597 lines): frontend/src/modules/pricing/pages/PriceListExceptionsTab.tsx",
                                                   "Refactor large file (535 lines): frontend/src/modules/pricing/pages/PriceListsPage.tsx"
                                               ]
                          },
                          {
                              "module":  "Caja",
                              "score":  81.5,
-                             "fanIn":  4,
+                             "fanIn":  5,
                              "fanOut":  13,
                              "directDependents":  [
                                                       "Accounting",
                                                       "Finance",
+                                                      "Integration",
                                                       "Payables",
                                                       "Sales"
                                                   ],
@@ -1374,6 +1485,7 @@
                                                           "Companies",
                                                           "Company",
                                                           "Configuration",
+                                                          "Dashboard",
                                                           "ElectronicDocuments",
                                                           "ElectronicInvoicing",
                                                           "Employees",
@@ -1394,14 +1506,14 @@
                                                           "Settings",
                                                           "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  30,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
                                                         "Compra",
                                                         "Venta"
                                                     ],
                              "ownFeatures":  13,
-                             "impactedFeaturePoints":  328,
-                             "percentOfErp":  103.14,
+                             "impactedFeaturePoints":  332,
+                             "percentOfErp":  103.43,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
                                                   "Refactor large file (1428 lines): frontend/src/modules/caja/hooks/useCajaPage.test.tsx",
@@ -1440,6 +1552,7 @@
                                                           "Companies",
                                                           "Company",
                                                           "Configuration",
+                                                          "Dashboard",
                                                           "ElectronicDocuments",
                                                           "ElectronicInvoicing",
                                                           "Employees",
@@ -1460,14 +1573,14 @@
                                                           "Settings",
                                                           "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  30,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
                                                         "Compra",
                                                         "Venta"
                                                     ],
                              "ownFeatures":  2,
-                             "impactedFeaturePoints":  317,
-                             "percentOfErp":  99.69,
+                             "impactedFeaturePoints":  321,
+                             "percentOfErp":  100,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
                                                   "Refactor large file (1642 lines): backend/src/ERP.Infrastructure.Tests/Expenses/RetentionExpenseEndToEndTests.cs",
@@ -1476,12 +1589,12 @@
                                                   "Refactor large file (1042 lines): backend/src/ERP.Application/Modules/Expenses/UseCases/Documents/ExpenseDocumentDraftUseCases.cs",
                                                   "Refactor large file (818 lines): backend/src/ERP.Application/Modules/Expenses/UseCases/Documents/ExpenseDocumentConfirmUseCases.cs",
                                                   "Refactor large file (787 lines): backend/src/ERP.Application.Tests/Expenses/CancelExpenseDocumentUseCasesTests.cs",
-                                                  "Refactor large file (707 lines): backend/src/ERP.Application/Modules/Expenses/UseCases/Categories/ExpenseCategoryUseCases.cs",
-                                                  "Refactor large file (707 lines): frontend/src/modules/expenses/pages/ExpenseDocumentFormPage.tsx",
+                                                  "Refactor large file (783 lines): backend/src/ERP.Application/Modules/Expenses/UseCases/Categories/ExpenseCategoryUseCases.cs",
+                                                  "Refactor large file (698 lines): frontend/src/modules/expenses/pages/ExpenseDocumentFormPage.tsx",
                                                   "Refactor large file (671 lines): backend/src/ERP.API.Tests/Expenses/ExpensesControllerTests.cs",
                                                   "Refactor large file (636 lines): backend/src/ERP.Application.Tests/Expenses/CreateConfirmedExpenseUseCasesTests.cs",
                                                   "Refactor large file (577 lines): frontend/src/modules/expenses/pages/ExpenseDocumentFormPage.retention.test.tsx",
-                                                  "Refactor large file (518 lines): frontend/src/modules/expenses/pages/ExpenseCategoriesPage.tsx",
+                                                  "Refactor large file (522 lines): frontend/src/modules/expenses/pages/ExpenseCategoriesPage.tsx",
                                                   "Refactor large file (510 lines): backend/src/ERP.Domain.Tests/Expenses/ExpenseDocumentTests.cs",
                                                   "Refactor large file (508 lines): frontend/src/modules/expenses/pages/ExpenseCategoriesPage.test.tsx"
                                               ]
@@ -1506,6 +1619,7 @@
                                                           "Companies",
                                                           "Company",
                                                           "Configuration",
+                                                          "Dashboard",
                                                           "ElectronicDocuments",
                                                           "ElectronicInvoicing",
                                                           "Employees",
@@ -1526,14 +1640,14 @@
                                                           "Settings",
                                                           "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  30,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
                                                         "Compra",
                                                         "Venta"
                                                     ],
                              "ownFeatures":  9,
-                             "impactedFeaturePoints":  324,
-                             "percentOfErp":  101.89,
+                             "impactedFeaturePoints":  328,
+                             "percentOfErp":  102.18,
                              "riskOfModifying":  "HIGH",
                              "relatedTasks":  [
 
@@ -1572,6 +1686,7 @@
                                                           "Companies",
                                                           "Company",
                                                           "Configuration",
+                                                          "Dashboard",
                                                           "ElectronicDocuments",
                                                           "ElectronicInvoicing",
                                                           "Employees",
@@ -1592,14 +1707,14 @@
                                                           "Settings",
                                                           "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  30,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
                                                         "Compra",
                                                         "Venta"
                                                     ],
                              "ownFeatures":  1,
-                             "impactedFeaturePoints":  316,
-                             "percentOfErp":  99.37,
+                             "impactedFeaturePoints":  320,
+                             "percentOfErp":  99.69,
                              "riskOfModifying":  "HIGH",
                              "relatedTasks":  [
 
@@ -1609,7 +1724,7 @@
                              "module":  "Ride",
                              "score":  81.5,
                              "fanIn":  1,
-                             "fanOut":  7,
+                             "fanOut":  8,
                              "directDependents":  [
                                                       "Retentions"
                                                   ],
@@ -1625,6 +1740,7 @@
                                                           "Companies",
                                                           "Company",
                                                           "Configuration",
+                                                          "Dashboard",
                                                           "ElectronicDocuments",
                                                           "ElectronicInvoicing",
                                                           "Employees",
@@ -1645,19 +1761,19 @@
                                                           "Settings",
                                                           "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  30,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
                                                         "Compra",
                                                         "Venta"
                                                     ],
                              "ownFeatures":  2,
-                             "impactedFeaturePoints":  317,
-                             "percentOfErp":  99.69,
+                             "impactedFeaturePoints":  321,
+                             "percentOfErp":  100,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
-                                                  "Refactor large file (841 lines): backend/src/ERP.Application.Tests/Ride/RidePipelineTests.cs",
-                                                  "Refactor large file (736 lines): backend/src/ERP.Infrastructure.Tests/Ride/RidePipelineStorageAndCacheIntegrationTests.cs",
-                                                  "Refactor large file (606 lines): backend/src/ERP.Infrastructure.Tests/Ride/ElectronicDocumentRideSourceXmlProviderTests.cs"
+                                                  "Refactor large file (845 lines): backend/src/ERP.Application.Tests/Ride/RidePipelineTests.cs",
+                                                  "Refactor large file (777 lines): backend/src/ERP.Infrastructure.Tests/Ride/RidePipelineStorageAndCacheIntegrationTests.cs",
+                                                  "Refactor large file (611 lines): backend/src/ERP.Infrastructure.Tests/Ride/ElectronicDocumentRideSourceXmlProviderTests.cs"
                                               ]
                          },
                          {
@@ -1681,6 +1797,7 @@
                                                           "Companies",
                                                           "Company",
                                                           "Configuration",
+                                                          "Dashboard",
                                                           "ElectronicDocuments",
                                                           "ElectronicInvoicing",
                                                           "Employees",
@@ -1701,18 +1818,18 @@
                                                           "Settings",
                                                           "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  30,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
                                                         "Compra",
                                                         "Venta"
                                                     ],
                              "ownFeatures":  11,
-                             "impactedFeaturePoints":  326,
-                             "percentOfErp":  102.52,
+                             "impactedFeaturePoints":  330,
+                             "percentOfErp":  102.8,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
-                                                  "Refactor large file (719 lines): backend/src/ERP.Infrastructure.Tests/InitialLoad/PublishOpeningJournalEntryPostgreSqlTests.cs",
                                                   "Refactor large file (719 lines): backend/src/ERP.Application.Tests/InitialLoad/ItemImportProcessorTests.cs",
+                                                  "Refactor large file (719 lines): backend/src/ERP.Infrastructure.Tests/InitialLoad/PublishOpeningJournalEntryPostgreSqlTests.cs",
                                                   "Refactor large file (695 lines): backend/src/ERP.Infrastructure.Tests/InitialLoad/OpeningBalanceReconciliationTests.cs",
                                                   "Refactor large file (685 lines): backend/src/ERP.Application/Modules/InitialLoad/Processors/ItemImportProcessor.cs",
                                                   "Refactor large file (621 lines): frontend/src/modules/initialLoad/components/OpeningReconciliationCard.test.tsx",
@@ -1741,19 +1858,20 @@
                              "percentOfErp":  0.31,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
-                                                  "Refactor large file (529 lines): frontend/src/modules/items/catalog/wizard/TreeEditor.tsx"
+                                                  "Refactor large file (526 lines): frontend/src/modules/items/catalog/wizard/TreeEditor.tsx"
                                               ]
                          },
                          {
                              "module":  "ElectronicDocuments",
                              "score":  81.5,
-                             "fanIn":  9,
+                             "fanIn":  10,
                              "fanOut":  8,
                              "directDependents":  [
                                                       "Caja",
                                                       "Communications",
                                                       "Company",
                                                       "ElectronicInvoicing",
+                                                      "Integration",
                                                       "Purchases",
                                                       "Retentions",
                                                       "Ride",
@@ -1772,6 +1890,7 @@
                                                           "Companies",
                                                           "Company",
                                                           "Configuration",
+                                                          "Dashboard",
                                                           "ElectronicDocuments",
                                                           "ElectronicInvoicing",
                                                           "Employees",
@@ -1792,21 +1911,21 @@
                                                           "Settings",
                                                           "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  30,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
                                                         "Compra",
                                                         "Venta"
                                                     ],
                              "ownFeatures":  11,
-                             "impactedFeaturePoints":  326,
-                             "percentOfErp":  102.52,
+                             "impactedFeaturePoints":  330,
+                             "percentOfErp":  102.8,
                              "riskOfModifying":  "HIGH",
                              "relatedTasks":  [
                                                   "Refactor large file (1485 lines): backend/src/ERP.Application/Modules/ElectronicDocuments/Services/ElectronicDocumentIssuer.cs",
-                                                  "Refactor large file (986 lines): backend/src/ERP.Infrastructure.Tests/ElectronicDocuments/ElectronicDocumentCorrectedRetransmissionPostgreSqlTests.cs",
+                                                  "Refactor large file (984 lines): backend/src/ERP.Infrastructure.Tests/ElectronicDocuments/ElectronicDocumentCorrectedRetransmissionPostgreSqlTests.cs",
                                                   "Refactor large file (868 lines): backend/src/ERP.Application.Tests/ElectronicDocuments/ElectronicDocumentIssuerReceptionTests.cs",
                                                   "Refactor large file (858 lines): backend/src/ERP.Domain/Modules/ElectronicDocuments/Entities/ElectronicDocument.cs",
-                                                  "Refactor large file (733 lines): backend/src/ERP.Infrastructure.Tests/ElectronicDocuments/SalesElectronicSourceConcurrencyPostgreSqlTests.cs",
+                                                  "Refactor large file (731 lines): backend/src/ERP.Infrastructure.Tests/ElectronicDocuments/SalesElectronicSourceConcurrencyPostgreSqlTests.cs",
                                                   "Refactor large file (663 lines): backend/src/ERP.Application.Tests/ElectronicDocuments/ElectronicDocumentCorrectedRetransmissionTests.cs",
                                                   "Refactor large file (526 lines): backend/src/ERP.Application.Tests/ElectronicDocuments/ElectronicDocumentIssuerEmissionSwitchTests.cs"
                                               ]
@@ -1857,6 +1976,7 @@
                                                           "Companies",
                                                           "Company",
                                                           "Configuration",
+                                                          "Dashboard",
                                                           "ElectronicDocuments",
                                                           "ElectronicInvoicing",
                                                           "Employees",
@@ -1877,19 +1997,19 @@
                                                           "Settings",
                                                           "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  30,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
                                                         "Compra",
                                                         "Venta"
                                                     ],
                              "ownFeatures":  3,
-                             "impactedFeaturePoints":  318,
-                             "percentOfErp":  100,
+                             "impactedFeaturePoints":  322,
+                             "percentOfErp":  100.31,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
-                                                  "Refactor large file (771 lines): backend/src/ERP.Application.Tests/Communications/ElectronicDocumentAuthorizedCommunicationHandlerTests.cs",
+                                                  "Refactor large file (761 lines): backend/src/ERP.Application.Tests/Communications/ElectronicDocumentAuthorizedCommunicationHandlerTests.cs",
                                                   "Refactor large file (736 lines): backend/src/ERP.Infrastructure.Tests/Communications/CommunicationOutboxDeliveryIntegrationTests.cs",
-                                                  "Refactor large file (620 lines): backend/src/ERP.Infrastructure.Tests/Communications/ElectronicDocumentCommunicationFlow.cs",
+                                                  "Refactor large file (610 lines): backend/src/ERP.Infrastructure.Tests/Communications/ElectronicDocumentCommunicationFlow.cs",
                                                   "Refactor large file (605 lines): backend/src/ERP.Infrastructure.Tests/Communications/ElectronicDocumentCommunicationIntegrationTests.cs",
                                                   "Refactor large file (552 lines): backend/src/ERP.Infrastructure.Tests/Communications/CommunicationContractIntegrationTests.cs"
                                               ]
@@ -1922,6 +2042,7 @@
                                                           "Companies",
                                                           "Company",
                                                           "Configuration",
+                                                          "Dashboard",
                                                           "ElectronicDocuments",
                                                           "ElectronicInvoicing",
                                                           "Employees",
@@ -1942,56 +2063,57 @@
                                                           "Settings",
                                                           "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  30,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
                                                         "Compra",
                                                         "Venta"
                                                     ],
                              "ownFeatures":  6,
-                             "impactedFeaturePoints":  321,
-                             "percentOfErp":  100.94,
+                             "impactedFeaturePoints":  325,
+                             "percentOfErp":  101.25,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
-                                                  "Refactor large file (1458 lines): backend/src/ERP.Infrastructure.Tests/Accounting/SalesInvoiceAuthorizedPostingIntegrationTests.cs",
-                                                  "Refactor large file (1446 lines): backend/src/ERP.Infrastructure.Tests/Accounting/PurchaseInvoiceConfirmedPostingIntegrationTests.cs",
+                                                  "Refactor large file (1452 lines): backend/src/ERP.Infrastructure.Tests/Accounting/SalesInvoiceAuthorizedPostingIntegrationTests.cs",
+                                                  "Refactor large file (1449 lines): backend/src/ERP.Infrastructure.Tests/Accounting/PurchaseInvoiceConfirmedPostingIntegrationTests.cs",
                                                   "Refactor large file (1304 lines): backend/src/ERP.Infrastructure.Tests/Accounting/CustomerAdvancePostingPostgreSqlTests.cs",
                                                   "Refactor large file (1214 lines): backend/src/ERP.Application.Tests/Accounting/JournalEntrySourceResolverTests.cs",
                                                   "Refactor large file (1067 lines): backend/src/ERP.Application.Tests/Accounting/GetAccountingReportsUseCasesTests.cs",
                                                   "Refactor large file (1047 lines): backend/src/ERP.Infrastructure.Tests/Accounting/AccountingContinuityIntegrationTests.cs",
                                                   "Refactor large file (917 lines): backend/src/ERP.API/Controllers/Accounting/AccountingController.cs",
                                                   "Refactor large file (913 lines): backend/src/ERP.Infrastructure.Tests/Accounting/SupplierCreditReadModelIntegrationTests.cs",
+                                                  "Refactor large file (909 lines): backend/src/ERP.Infrastructure.Tests/Accounting/AccountChartIntegrityPostgreSqlTests.cs",
                                                   "Refactor large file (864 lines): backend/src/ERP.Application.Tests/Accounting/GetJournalEntriesUseCasesTests.cs",
                                                   "Refactor large file (859 lines): backend/src/ERP.Infrastructure.Tests/Accounting/SupplierCreditApplyPayablesIntegrationTests.cs",
                                                   "Refactor large file (816 lines): backend/src/ERP.Infrastructure.Tests/Accounting/AccountingReportsRepositoryTests.cs",
-                                                  "Refactor large file (799 lines): backend/src/ERP.Infrastructure.Tests/Accounting/PurchaseReturnAuthorizedPostingIntegrationTests.cs",
+                                                  "Refactor large file (809 lines): backend/src/ERP.Infrastructure.Tests/Accounting/PurchaseReturnAuthorizedPostingIntegrationTests.cs",
+                                                  "Refactor large file (791 lines): backend/src/ERP.Infrastructure.Tests/Accounting/SalesInvoiceCashReceivableSplitAndCancelReversalIntegrationTests.cs",
                                                   "Refactor large file (791 lines): backend/src/ERP.Infrastructure.Tests/Accounting/SupplierCreditRefundPostingIntegrationTests.cs",
-                                                  "Refactor large file (775 lines): backend/src/ERP.Infrastructure.Tests/Accounting/SalesInvoiceCashReceivableSplitAndCancelReversalIntegrationTests.cs",
                                                   "Refactor large file (765 lines): backend/src/ERP.Application.Tests/Accounting/AccountUseCasesTests.cs",
-                                                  "Refactor large file (735 lines): backend/src/ERP.Application/Modules/Accounting/UseCases/Reports/GetAccountingReportsUseCases.cs",
+                                                  "Refactor large file (738 lines): backend/src/ERP.Application/Modules/Accounting/UseCases/Reports/GetAccountingReportsUseCases.cs",
                                                   "Refactor large file (704 lines): backend/src/ERP.Infrastructure.Tests/Accounting/PurchaseReturnCancelledPostingIntegrationTests.cs",
                                                   "Refactor large file (676 lines): backend/src/ERP.Infrastructure.Tests/Accounting/PostingEngineIntegrationTests.cs",
                                                   "Refactor large file (671 lines): backend/src/ERP.Infrastructure.Tests/Accounting/SalesInvoiceAuthorizedPostingIntegrationTests.ReadinessGap.cs",
                                                   "Refactor large file (666 lines): backend/src/ERP.Infrastructure.Tests/Accounting/CloseAccountingPeriodIntegrationTests.cs",
+                                                  "Refactor large file (660 lines): backend/src/ERP.Application/Modules/Accounting/UseCases/PostingRules/PostingRuleUseCases.cs",
                                                   "Refactor large file (656 lines): backend/src/ERP.Application/Modules/Accounting/UseCases/Accounts/AccountUseCases.cs",
-                                                  "Refactor large file (655 lines): backend/src/ERP.Application.Tests/Accounting/JournalFactoryTests.cs",
+                                                  "Refactor large file (656 lines): backend/src/ERP.Application.Tests/Accounting/JournalFactoryTests.cs",
                                                   "Refactor large file (653 lines): backend/src/ERP.Infrastructure.Tests/Accounting/SupplierCreditApplicationReversedPostingIntegrationTests.cs",
-                                                  "Refactor large file (637 lines): frontend/src/modules/accounting/api/accountingApi.ts",
+                                                  "Refactor large file (641 lines): frontend/src/modules/accounting/api/accountingApi.ts",
                                                   "Refactor large file (603 lines): backend/src/ERP.Application.Tests/Accounting/PostingEngineTests.cs",
                                                   "Refactor large file (598 lines): backend/src/ERP.Infrastructure.Tests/Accounting/SupplierCreditAppliedPostingIntegrationTests.cs",
-                                                  "Refactor large file (588 lines): backend/src/ERP.Application/Modules/Accounting/UseCases/PostingRules/PostingRuleUseCases.cs",
                                                   "Refactor large file (582 lines): backend/src/ERP.Application/Modules/Accounting/UseCases/AccountingPeriods/AccountingPeriodUseCases.cs",
+                                                  "Refactor large file (577 lines): backend/src/ERP.Application.Tests/Accounting/PostingRuleUseCasesTests.cs",
                                                   "Refactor large file (554 lines): backend/src/ERP.Application/Modules/Accounting/Queries/JournalEntrySourceResolution.cs",
-                                                  "Refactor large file (522 lines): frontend/src/modules/accounting/pages/AccountingPostingsPage.tsx",
-                                                  "Refactor large file (515 lines): backend/src/ERP.Application.Tests/Accounting/PostingRuleUseCasesTests.cs",
+                                                  "Refactor large file (517 lines): frontend/src/modules/accounting/pages/AccountingPostingsPage.tsx",
+                                                  "Refactor large file (508 lines): frontend/src/modules/accounting/pages/AccountingPeriodsPage.tsx",
                                                   "Refactor large file (507 lines): backend/src/ERP.Application.Tests/Accounting/PurchaseReturnPostingAmountKindRemediationTests.cs",
-                                                  "Refactor large file (506 lines): frontend/src/modules/accounting/pages/ChartOfAccountsPage.tsx",
-                                                  "Refactor large file (506 lines): frontend/src/modules/accounting/pages/AccountingPeriodsPage.tsx"
+                                                  "Refactor large file (506 lines): frontend/src/modules/accounting/pages/ChartOfAccountsPage.tsx"
                                               ]
                          },
                          {
                              "module":  "SriCatalogs",
                              "score":  77.75,
-                             "fanIn":  11,
+                             "fanIn":  13,
                              "fanOut":  1,
                              "directDependents":  [
                                                       "Caja",
@@ -2002,8 +2124,10 @@
                                                       "Employees",
                                                       "Expenses",
                                                       "InitialLoad",
+                                                      "Integration",
                                                       "Purchases",
                                                       "Retentions",
+                                                      "Ride",
                                                       "Sales"
                                                   ],
                              "transitiveDependents":  [
@@ -2018,6 +2142,7 @@
                                                           "Companies",
                                                           "Company",
                                                           "Configuration",
+                                                          "Dashboard",
                                                           "ElectronicDocuments",
                                                           "ElectronicInvoicing",
                                                           "Employees",
@@ -2038,14 +2163,14 @@
                                                           "Settings",
                                                           "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  30,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
                                                         "Compra",
                                                         "Venta"
                                                     ],
                              "ownFeatures":  0,
-                             "impactedFeaturePoints":  315,
-                             "percentOfErp":  99.06,
+                             "impactedFeaturePoints":  319,
+                             "percentOfErp":  99.38,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
                                                   "Refactor large file (686 lines): backend/src/ERP.Infrastructure.Tests/Persistence/SriCatalogs/SriRetentionCatalogResolutionIntegrationTests.cs",
@@ -2086,6 +2211,7 @@
                                                           "Companies",
                                                           "Company",
                                                           "Configuration",
+                                                          "Dashboard",
                                                           "ElectronicDocuments",
                                                           "ElectronicInvoicing",
                                                           "Employees",
@@ -2106,14 +2232,14 @@
                                                           "Settings",
                                                           "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  30,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
                                                         "Compra",
                                                         "Venta"
                                                     ],
                              "ownFeatures":  2,
-                             "impactedFeaturePoints":  317,
-                             "percentOfErp":  99.69,
+                             "impactedFeaturePoints":  321,
+                             "percentOfErp":  100,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
 
@@ -2139,6 +2265,7 @@
                                                           "Companies",
                                                           "Company",
                                                           "Configuration",
+                                                          "Dashboard",
                                                           "ElectronicDocuments",
                                                           "ElectronicInvoicing",
                                                           "Employees",
@@ -2159,14 +2286,14 @@
                                                           "Settings",
                                                           "SriCatalogs"
                                                       ],
-                             "transitiveDependentCount":  30,
+                             "transitiveDependentCount":  31,
                              "dependentProcesses":  [
                                                         "Compra",
                                                         "Venta"
                                                     ],
                              "ownFeatures":  1,
-                             "impactedFeaturePoints":  316,
-                             "percentOfErp":  99.37,
+                             "impactedFeaturePoints":  320,
+                             "percentOfErp":  99.69,
                              "riskOfModifying":  "MEDIUM",
                              "relatedTasks":  [
 
@@ -2188,270 +2315,270 @@
                              "module":  "DocTypes",
                              "currentScore":  77.75,
                              "directUnblocks":  2,
-                             "transitiveUnblocks":  30,
+                             "transitiveUnblocks":  31,
                              "unlockedProcesses":  2,
-                             "rationale":  "Completing \u0027DocTypes\u0027 (score 77.75%) removes it as a dependency blocker for 30 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027DocTypes\u0027 (score 77.75%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  3,
                              "module":  "ElectronicInvoicing",
                              "currentScore":  77.75,
                              "directUnblocks":  1,
-                             "transitiveUnblocks":  30,
+                             "transitiveUnblocks":  31,
                              "unlockedProcesses":  2,
-                             "rationale":  "Completing \u0027ElectronicInvoicing\u0027 (score 77.75%) removes it as a dependency blocker for 30 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027ElectronicInvoicing\u0027 (score 77.75%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  4,
                              "module":  "Tenants",
                              "currentScore":  77.75,
                              "directUnblocks":  6,
-                             "transitiveUnblocks":  30,
+                             "transitiveUnblocks":  31,
                              "unlockedProcesses":  2,
-                             "rationale":  "Completing \u0027Tenants\u0027 (score 77.75%) removes it as a dependency blocker for 30 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027Tenants\u0027 (score 77.75%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  5,
                              "module":  "Company",
                              "currentScore":  77.75,
                              "directUnblocks":  17,
-                             "transitiveUnblocks":  30,
+                             "transitiveUnblocks":  31,
                              "unlockedProcesses":  2,
-                             "rationale":  "Completing \u0027Company\u0027 (score 77.75%) removes it as a dependency blocker for 30 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027Company\u0027 (score 77.75%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  6,
                              "module":  "Configuration",
                              "currentScore":  77.75,
                              "directUnblocks":  14,
-                             "transitiveUnblocks":  30,
+                             "transitiveUnblocks":  31,
                              "unlockedProcesses":  2,
-                             "rationale":  "Completing \u0027Configuration\u0027 (score 77.75%) removes it as a dependency blocker for 30 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027Configuration\u0027 (score 77.75%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  7,
                              "module":  "Audit",
                              "currentScore":  77.75,
                              "directUnblocks":  15,
-                             "transitiveUnblocks":  30,
+                             "transitiveUnblocks":  31,
                              "unlockedProcesses":  2,
-                             "rationale":  "Completing \u0027Audit\u0027 (score 77.75%) removes it as a dependency blocker for 30 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027Audit\u0027 (score 77.75%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  8,
                              "module":  "Navigation",
                              "currentScore":  77.75,
                              "directUnblocks":  1,
-                             "transitiveUnblocks":  30,
+                             "transitiveUnblocks":  31,
                              "unlockedProcesses":  2,
-                             "rationale":  "Completing \u0027Navigation\u0027 (score 77.75%) removes it as a dependency blocker for 30 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027Navigation\u0027 (score 77.75%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  9,
                              "module":  "Communications",
                              "currentScore":  77.75,
                              "directUnblocks":  4,
-                             "transitiveUnblocks":  30,
+                             "transitiveUnblocks":  31,
                              "unlockedProcesses":  2,
-                             "rationale":  "Completing \u0027Communications\u0027 (score 77.75%) removes it as a dependency blocker for 30 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027Communications\u0027 (score 77.75%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  10,
                              "module":  "SriCatalogs",
                              "currentScore":  77.75,
-                             "directUnblocks":  11,
-                             "transitiveUnblocks":  30,
+                             "directUnblocks":  13,
+                             "transitiveUnblocks":  31,
                              "unlockedProcesses":  2,
-                             "rationale":  "Completing \u0027SriCatalogs\u0027 (score 77.75%) removes it as a dependency blocker for 30 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027SriCatalogs\u0027 (score 77.75%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  11,
                              "module":  "Companies",
                              "currentScore":  77.75,
                              "directUnblocks":  11,
-                             "transitiveUnblocks":  30,
+                             "transitiveUnblocks":  31,
                              "unlockedProcesses":  2,
-                             "rationale":  "Completing \u0027Companies\u0027 (score 77.75%) removes it as a dependency blocker for 30 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027Companies\u0027 (score 77.75%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  12,
                              "module":  "Media",
                              "currentScore":  77.75,
                              "directUnblocks":  2,
-                             "transitiveUnblocks":  30,
+                             "transitiveUnblocks":  31,
                              "unlockedProcesses":  2,
-                             "rationale":  "Completing \u0027Media\u0027 (score 77.75%) removes it as a dependency blocker for 30 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027Media\u0027 (score 77.75%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  13,
-                             "module":  "Auth",
-                             "currentScore":  81.5,
-                             "directUnblocks":  4,
-                             "transitiveUnblocks":  30,
+                             "module":  "Integration",
+                             "currentScore":  77.75,
+                             "directUnblocks":  7,
+                             "transitiveUnblocks":  31,
                              "unlockedProcesses":  2,
-                             "rationale":  "Completing \u0027Auth\u0027 (score 81.5%) removes it as a dependency blocker for 30 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027Integration\u0027 (score 77.75%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  14,
                              "module":  "Expenses",
                              "currentScore":  81.5,
                              "directUnblocks":  4,
-                             "transitiveUnblocks":  30,
+                             "transitiveUnblocks":  31,
                              "unlockedProcesses":  2,
-                             "rationale":  "Completing \u0027Expenses\u0027 (score 81.5%) removes it as a dependency blocker for 30 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027Expenses\u0027 (score 81.5%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  15,
-                             "module":  "Pricing",
+                             "module":  "Auth",
                              "currentScore":  81.5,
-                             "directUnblocks":  4,
-                             "transitiveUnblocks":  30,
+                             "directUnblocks":  5,
+                             "transitiveUnblocks":  31,
                              "unlockedProcesses":  2,
-                             "rationale":  "Completing \u0027Pricing\u0027 (score 81.5%) removes it as a dependency blocker for 30 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027Auth\u0027 (score 81.5%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  16,
-                             "module":  "Caja",
+                             "module":  "Pricing",
                              "currentScore":  81.5,
                              "directUnblocks":  4,
-                             "transitiveUnblocks":  30,
+                             "transitiveUnblocks":  31,
                              "unlockedProcesses":  2,
-                             "rationale":  "Completing \u0027Caja\u0027 (score 81.5%) removes it as a dependency blocker for 30 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027Pricing\u0027 (score 81.5%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  17,
-                             "module":  "Ride",
+                             "module":  "Caja",
                              "currentScore":  81.5,
-                             "directUnblocks":  1,
-                             "transitiveUnblocks":  30,
+                             "directUnblocks":  5,
+                             "transitiveUnblocks":  31,
                              "unlockedProcesses":  2,
-                             "rationale":  "Completing \u0027Ride\u0027 (score 81.5%) removes it as a dependency blocker for 30 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027Caja\u0027 (score 81.5%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  18,
-                             "module":  "Accounting",
+                             "module":  "Ride",
                              "currentScore":  81.5,
-                             "directUnblocks":  9,
-                             "transitiveUnblocks":  30,
+                             "directUnblocks":  1,
+                             "transitiveUnblocks":  31,
                              "unlockedProcesses":  2,
-                             "rationale":  "Completing \u0027Accounting\u0027 (score 81.5%) removes it as a dependency blocker for 30 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027Ride\u0027 (score 81.5%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  19,
-                             "module":  "Payables",
+                             "module":  "ElectronicDocuments",
                              "currentScore":  81.5,
-                             "directUnblocks":  7,
-                             "transitiveUnblocks":  30,
+                             "directUnblocks":  10,
+                             "transitiveUnblocks":  31,
                              "unlockedProcesses":  2,
-                             "rationale":  "Completing \u0027Payables\u0027 (score 81.5%) removes it as a dependency blocker for 30 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027ElectronicDocuments\u0027 (score 81.5%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  20,
-                             "module":  "InitialLoad",
+                             "module":  "Accounting",
                              "currentScore":  81.5,
-                             "directUnblocks":  2,
-                             "transitiveUnblocks":  30,
+                             "directUnblocks":  9,
+                             "transitiveUnblocks":  31,
                              "unlockedProcesses":  2,
-                             "rationale":  "Completing \u0027InitialLoad\u0027 (score 81.5%) removes it as a dependency blocker for 30 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027Accounting\u0027 (score 81.5%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  21,
-                             "module":  "ElectronicDocuments",
+                             "module":  "InitialLoad",
                              "currentScore":  81.5,
-                             "directUnblocks":  9,
-                             "transitiveUnblocks":  30,
+                             "directUnblocks":  2,
+                             "transitiveUnblocks":  31,
                              "unlockedProcesses":  2,
-                             "rationale":  "Completing \u0027ElectronicDocuments\u0027 (score 81.5%) removes it as a dependency blocker for 30 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027InitialLoad\u0027 (score 81.5%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  22,
-                             "module":  "Branches",
+                             "module":  "Payables",
                              "currentScore":  81.5,
-                             "directUnblocks":  10,
-                             "transitiveUnblocks":  30,
+                             "directUnblocks":  7,
+                             "transitiveUnblocks":  31,
                              "unlockedProcesses":  2,
-                             "rationale":  "Completing \u0027Branches\u0027 (score 81.5%) removes it as a dependency blocker for 30 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027Payables\u0027 (score 81.5%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  23,
-                             "module":  "Retentions",
+                             "module":  "Access",
                              "currentScore":  81.5,
-                             "directUnblocks":  4,
-                             "transitiveUnblocks":  30,
+                             "directUnblocks":  15,
+                             "transitiveUnblocks":  31,
                              "unlockedProcesses":  2,
-                             "rationale":  "Completing \u0027Retentions\u0027 (score 81.5%) removes it as a dependency blocker for 30 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027Access\u0027 (score 81.5%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  24,
-                             "module":  "Sales",
+                             "module":  "Retentions",
                              "currentScore":  81.5,
-                             "directUnblocks":  8,
-                             "transitiveUnblocks":  30,
+                             "directUnblocks":  4,
+                             "transitiveUnblocks":  31,
                              "unlockedProcesses":  2,
-                             "rationale":  "Completing \u0027Sales\u0027 (score 81.5%) removes it as a dependency blocker for 30 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027Retentions\u0027 (score 81.5%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  25,
-                             "module":  "Access",
+                             "module":  "Purchases",
                              "currentScore":  81.5,
-                             "directUnblocks":  14,
-                             "transitiveUnblocks":  30,
+                             "directUnblocks":  10,
+                             "transitiveUnblocks":  31,
                              "unlockedProcesses":  2,
-                             "rationale":  "Completing \u0027Access\u0027 (score 81.5%) removes it as a dependency blocker for 30 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027Purchases\u0027 (score 81.5%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  26,
-                             "module":  "Purchases",
+                             "module":  "Sales",
                              "currentScore":  81.5,
                              "directUnblocks":  9,
-                             "transitiveUnblocks":  30,
+                             "transitiveUnblocks":  31,
                              "unlockedProcesses":  2,
-                             "rationale":  "Completing \u0027Purchases\u0027 (score 81.5%) removes it as a dependency blocker for 30 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027Sales\u0027 (score 81.5%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  27,
-                             "module":  "Finance",
+                             "module":  "Items",
                              "currentScore":  81.5,
-                             "directUnblocks":  5,
-                             "transitiveUnblocks":  30,
+                             "directUnblocks":  7,
+                             "transitiveUnblocks":  31,
                              "unlockedProcesses":  2,
-                             "rationale":  "Completing \u0027Finance\u0027 (score 81.5%) removes it as a dependency blocker for 30 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027Items\u0027 (score 81.5%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  28,
-                             "module":  "Items",
+                             "module":  "Session",
                              "currentScore":  81.5,
-                             "directUnblocks":  6,
-                             "transitiveUnblocks":  30,
+                             "directUnblocks":  1,
+                             "transitiveUnblocks":  31,
                              "unlockedProcesses":  2,
-                             "rationale":  "Completing \u0027Items\u0027 (score 81.5%) removes it as a dependency blocker for 30 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027Session\u0027 (score 81.5%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  29,
-                             "module":  "Inventory",
+                             "module":  "Finance",
                              "currentScore":  81.5,
-                             "directUnblocks":  8,
-                             "transitiveUnblocks":  30,
+                             "directUnblocks":  6,
+                             "transitiveUnblocks":  31,
                              "unlockedProcesses":  2,
-                             "rationale":  "Completing \u0027Inventory\u0027 (score 81.5%) removes it as a dependency blocker for 30 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027Finance\u0027 (score 81.5%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  30,
-                             "module":  "Auxiliary",
-                             "currentScore":  77.75,
-                             "directUnblocks":  0,
-                             "transitiveUnblocks":  0,
-                             "unlockedProcesses":  0,
-                             "rationale":  "Completing \u0027Auxiliary\u0027 (score 77.75%) removes it as a dependency blocker for 0 module(s) reachable via the real dependency graph (dependencies.json), touching 0 distinct process(es) (impact.json)."
+                             "module":  "Branches",
+                             "currentScore":  81.5,
+                             "directUnblocks":  11,
+                             "transitiveUnblocks":  31,
+                             "unlockedProcesses":  2,
+                             "rationale":  "Completing \u0027Branches\u0027 (score 81.5%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  31,
-                             "module":  "Catalog",
-                             "currentScore":  77.75,
-                             "directUnblocks":  0,
-                             "transitiveUnblocks":  0,
-                             "unlockedProcesses":  0,
-                             "rationale":  "Completing \u0027Catalog\u0027 (score 77.75%) removes it as a dependency blocker for 0 module(s) reachable via the real dependency graph (dependencies.json), touching 0 distinct process(es) (impact.json)."
+                             "module":  "Inventory",
+                             "currentScore":  81.5,
+                             "directUnblocks":  8,
+                             "transitiveUnblocks":  31,
+                             "unlockedProcesses":  2,
+                             "rationale":  "Completing \u0027Inventory\u0027 (score 81.5%) removes it as a dependency blocker for 31 module(s) reachable via the real dependency graph (dependencies.json), touching 2 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  32,
@@ -2473,30 +2600,30 @@
                          },
                          {
                              "order":  34,
-                             "module":  "Integration",
+                             "module":  "Catalog",
                              "currentScore":  77.75,
                              "directUnblocks":  0,
                              "transitiveUnblocks":  0,
                              "unlockedProcesses":  0,
-                             "rationale":  "Completing \u0027Integration\u0027 (score 77.75%) removes it as a dependency blocker for 0 module(s) reachable via the real dependency graph (dependencies.json), touching 0 distinct process(es) (impact.json)."
+                             "rationale":  "Completing \u0027Catalog\u0027 (score 77.75%) removes it as a dependency blocker for 0 module(s) reachable via the real dependency graph (dependencies.json), touching 0 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  35,
+                             "module":  "Auxiliary",
+                             "currentScore":  77.75,
+                             "directUnblocks":  0,
+                             "transitiveUnblocks":  0,
+                             "unlockedProcesses":  0,
+                             "rationale":  "Completing \u0027Auxiliary\u0027 (score 77.75%) removes it as a dependency blocker for 0 module(s) reachable via the real dependency graph (dependencies.json), touching 0 distinct process(es) (impact.json)."
+                         },
+                         {
+                             "order":  36,
                              "module":  "Dashboard",
                              "currentScore":  81.5,
                              "directUnblocks":  0,
                              "transitiveUnblocks":  0,
                              "unlockedProcesses":  0,
                              "rationale":  "Completing \u0027Dashboard\u0027 (score 81.5%) removes it as a dependency blocker for 0 module(s) reachable via the real dependency graph (dependencies.json), touching 0 distinct process(es) (impact.json)."
-                         },
-                         {
-                             "order":  36,
-                             "module":  "Session",
-                             "currentScore":  81.5,
-                             "directUnblocks":  0,
-                             "transitiveUnblocks":  0,
-                             "unlockedProcesses":  0,
-                             "rationale":  "Completing \u0027Session\u0027 (score 81.5%) removes it as a dependency blocker for 0 module(s) reachable via the real dependency graph (dependencies.json), touching 0 distinct process(es) (impact.json)."
                          },
                          {
                              "order":  37,

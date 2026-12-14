@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 export const SELECTIVE_ENABLED = true;
 const SHA = /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/;
 const ROOT_DOCS = new Set(['STATUS.md', 'FEATURES.md', 'README.md', 'CONTEXT.md',
-  'CONTRIBUTING.md', 'ARCHITECTURE_GATES.md', 'ERP_CORE_FREEZE.md']);
+  'CONTRIBUTING.md', 'architecture-gates.md', 'erp-core-freeze.md',
+  'ARCHITECTURE_GATES.md', 'ERP_CORE_FREEZE.md']);
 // Informative docs only: no tool, test, build or runtime reads them (verified with git ls-files
 // and code search). Agent entries (docs/architecture-rules.md, docs/prompts/) and non-Markdown
 // data next to docs (docs/future-platform/api-usage-graph.json, dashboard html/json) stay full.

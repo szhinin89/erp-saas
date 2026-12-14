@@ -38,9 +38,9 @@ import {
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const DOCUMENT_ENTRIES = [
-  'AGENTS.md', 'CLAUDE.md', 'ARCHITECTURE_GATES.md', 'CONTEXT.md', 'CONTRIBUTING.md',
-  'ERP_CORE_FREEZE.md', 'README.md', 'FEATURES.md', 'STATUS.md',
-  'backend/CLAUDE.md', 'frontend/CLAUDE.md', '.github/INSTRUCCIONES-COPILOT.md',
+  'AGENTS.md', 'CLAUDE.md', 'architecture-gates.md', 'CONTEXT.md', 'CONTRIBUTING.md',
+  'erp-core-freeze.md', 'README.md', 'FEATURES.md', 'STATUS.md',
+  'backend/CLAUDE.md', 'frontend/CLAUDE.md', '.github/copilot-instructions.md',
   'docs/architecture-rules.md', 'docs/development/development.md', 'docs/agent/work-queue.md',
   'tools/architecture/README.md',
   'docs/README.md',
@@ -135,7 +135,7 @@ export function runCheckDocumentation({ root = REPO_ROOT, files, adapters } = {}
     ...list('docs/integration/event-catalog', '.md'),
     ...list('docs/specifications', '.md'), ...list('docs/platform', '.md'),
     ...list('docs/development', '.md'), ...list('docs/testing', '.md'), ...cursor];
-  adapters ??= ['AGENTS.md', 'backend/CLAUDE.md', 'frontend/CLAUDE.md', '.github/INSTRUCCIONES-COPILOT.md',
+  adapters ??= ['AGENTS.md', 'backend/CLAUDE.md', 'frontend/CLAUDE.md', '.github/copilot-instructions.md',
     'docs/architecture-rules.md', 'docs/architecture/pr-rules-catalog.md', ...cursor];
   const anchors = new Map();
   for (const file of new Set(files)) {
