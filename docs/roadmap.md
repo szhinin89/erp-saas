@@ -172,6 +172,4 @@ IDs conservados de la auditoría previa; sin afirmar vigencia ni autorizar reape
 - [Índice normativo](architecture/README.md).
 - [Decisiones arquitectónicas](decisions/README.md).
 - [Desarrollo](development/development.md).
-- [Dashboard](progress-dashboard/data/roadmap.json): proyección manual de planificación;
-  sus datos no acreditan capacidades, gates ni cierre. Reconciliación de la proyección
-  pendiente; no regenerarla ni inferir porcentajes desde esta limpieza documental.
+- [Visión objetivo de ZH Technologies](architecture/target-architecture.md): descriptiva y no normativa.

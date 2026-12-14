@@ -25,7 +25,6 @@ en [`stack-allowlist.json`](stack-allowlist.json). CI rechaza cualquier otro `.p
 | [`../tools/architecture/`](../tools/architecture/) | Guardrails arquitectura |
 | [`../tools/quality/`](../tools/quality/) | Handler size |
 | [`../tools/generators/`](../tools/generators/) | Scaffolding módulos |
-| [`../tools/dashboard/`](../tools/dashboard/) | Pipeline progress-dashboard (raíz admitida) |
 | [`../print-agent/scripts/`](../print-agent/scripts/) | Print Agent (raíz admitida) |
 
 ## Añadir script

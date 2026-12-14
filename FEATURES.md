@@ -1,9 +1,7 @@
 # Features — ERP ZH V1
 
-Avance funcional V1: [registro único de capacidades y evidencias](docs/progress-dashboard/data/functional-v1-source.json),
-derivado de este catálogo y conciliado con los cierres de STATUS. Fórmula, límites y
-actualización en el [contrato del Dashboard](docs/progress-dashboard/dashboard-contract.md#dashboard-v1-final--contrato-vigente-del-avance-funcional).
-El registro mide aprobaciones por capacidad; no sustituye las SSOT ni declara nuevos cierres.
+Aceptaciones funcionales V1 y evidencias: [STATUS](STATUS.md#evidencia-de-aceptación-v1).
+Este catálogo enlaza las SSOT y no declara nuevos cierres.
 
 ERP FIRST: producto independiente en modalidad Standalone; integración opcional con Platform.
 Estado vigente y preparación de producción: [STATUS](STATUS.md).

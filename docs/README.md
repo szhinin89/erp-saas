@@ -43,7 +43,6 @@ consultan en [nomenclatura documental](architecture/naming.md#nomenclatura-docum
 
 - [architecture-rules.md](architecture-rules.md): adaptador de entrada existente.
 - [roadmap.md](roadmap.md) y [agent/work-queue.md](agent/work-queue.md): planificación y actuaciones abiertas; no autorizan implementación.
-- [progress-dashboard/](progress-dashboard/README.md): contrato y consumidores automatizados; las salidas se mantienen por sus generadores y renderer existentes.
 - [future-platform/api-usage-graph.json](future-platform/api-usage-graph.json) y [ci/platform-guard-report.md](ci/platform-guard-report.md): artefactos generados cuyas rutas consumen sus herramientas de `tools/` y los workflows.
 
 Las rutas retiradas que conserva el clasificador CI cubren el lado eliminado de diffs de

@@ -142,7 +142,6 @@
     "tools/quality/check-handler-size.ps1"
   ],
   "scriptsAllowedRoots": [
-    "tools/dashboard/",
     "print-agent/scripts/"
   ]
 }

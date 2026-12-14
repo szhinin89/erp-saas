@@ -81,7 +81,7 @@ npm run dev
 
 ## Scripts PowerShell (canónicos)
 
-CI valida cada `.ps1` contra `scriptsAllowed` (lista explícita) y `scriptsAllowedRoots` (subsistemas `tools/dashboard/`, `print-agent/scripts/`) en [`scripts/stack-allowlist.json`](../../scripts/stack-allowlist.json) (`scripts/ci/verify-stack-allowlist.ps1`).
+CI valida cada `.ps1` contra `scriptsAllowed` (lista explícita) y `scriptsAllowedRoots` (subsistema `print-agent/scripts/`) en [`scripts/stack-allowlist.json`](../../scripts/stack-allowlist.json) (`scripts/ci/verify-stack-allowlist.ps1`).
 
 Los artefactos no versionados de `/.local/` (directorio ignorado por Git) quedan fuera del mapa; sus archivos versionados siguen sujetos al control.
 

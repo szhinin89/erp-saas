@@ -429,7 +429,7 @@ Penalizaciones: violations (−8), warnings (−2), entradas grandfather (−1).
 El score y su `status` no son el gate: PASS/FAIL lo decide el ratchet (y el guardrail PowerShell para los límites de
 tamaño). PASS no significa ausencia de deuda y `critical` no significa un incumplimiento. Solo la corrida completa es
 comparable: con `--only` se descuentan todas las entradas grandfather pero solo los hallazgos del check elegido. No
-confundirlo con el indicador `Architecture` del Dashboard, de otro cálculo.
+confundirlo con una acreditación de aceptación funcional.
 
 #### Architecture ratchet
 

@@ -383,12 +383,10 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
 - **Estado:** Dashboard-01 aprobado; API-DOC-V1 publicado (CI #1176/#1177), **no CLOSED**;
   CI-BACKEND-API-OPTIMIZATION-01 (`161128d3f`, CI #1303) y CI-SELECTIVE-OPTIMIZATION-02 (`4b4e620f5`, CI #1303 y
   #1304) CLOSED (2026-12-11).
-- **Fuente:** [Enforcement](docs/architecture/enforcement.md), [Backend CI](docs/testing/backend-tests.md),
-  [contrato del Dashboard](docs/progress-dashboard/dashboard-contract.md).
+- **Fuente:** [Enforcement](docs/architecture/enforcement.md), [Backend CI](docs/testing/backend-tests.md).
 - **Pendientes:** hallazgos F-03, F-30, F-31, F-34, F-41 y F-49 pendientes de clasificación; deuda técnica de
   API-DOC (F-04 a F-44 listados como deuda) y API-DOC-F01-DATOS-HISTORICOS; CI-SELECTIVE-ARCHITECTURE-01 y la
-  evidencia de los perfiles backend y mixto; DASHBOARD-ANALYZER-REPRODUCIBILITY-01 (diagnóstico acreditado,
-  implementación no autorizada); incidencias sin causa confirmada: Redis #1171, `Test8_D` (`OriginFinalized`) e
+  evidencia de los perfiles backend y mixto; incidencias sin causa confirmada: Redis #1171, `Test8_D` (`OriginFinalized`) e
   intermitencia contractual OpenAPI; falso positivo de seguridad de CI #1114 diagnosticado, no corregido.
 
 <a id="ci-selective-optimization-02--activaciones-completas-innecesarias-del-ci--closed-2026-12-11"></a>
@@ -430,8 +428,8 @@ COND-01..13, O-14, O-24/V-01 y validaciones técnicas, jurídicas y fiscales pen
 # Evidencia de aceptación V1
 
 Registros que acreditan la matriz funcional 75/75. Cada uno conserva su alcance, fecha, aprobación y límites;
-los encabezados y marcas `[V1-APPROVED:*]` son la fuente que lee el
-[analizador funcional](tools/dashboard/analyze-functional-v1.mjs). Detalle íntegro en `git show e9077708a:STATUS.md`.
+se conservan los encabezados y marcas históricas `[V1-APPROVED:*]`.
+Detalle íntegro en `git show e9077708a:STATUS.md`.
 
 ## Cierres acreditados y límites
 

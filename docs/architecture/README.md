@@ -4,6 +4,8 @@
 
 La [jerarquía oficial](../../CLAUDE.md#jerarquía-documental) y las reglas globales son comunes a Codex, Claude y Cursor. `AGENTS.md` y los adaptadores de capa remiten a esas reglas y a este índice; no definen otra normativa.
 
+Visión objetivo descriptiva y no normativa: [target-architecture.md](target-architecture.md).
+
 Mapa descriptivo del producto (no normativo): [`system-overview.md`](system-overview.md). ADRs (decisiones arquitectónicas vigentes y su justificación, no otra especificación funcional): [`../decisions/`](../decisions/README.md).
 
 ---
