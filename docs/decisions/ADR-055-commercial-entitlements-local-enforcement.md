@@ -4,7 +4,7 @@
 **Estado:** Aceptado (decisiones A–E del propietario, 2026-12-12). Implementado y publicado en `main`
 (`b80963745`, `37aabf580`, `6d097f57b`); cierre técnico con CI #1311 SUCCESS. Los límites cuantitativos
 (F4-A) amplían esta misma proyección: [ADR-056](ADR-056-commercial-quantitative-limits.md).
-**Relacionados:** [D01–D20](../future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md), [contrato F0](../future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md) (F0-D01, D02, D04, D05), [ADR-ERP-001](ADR-ERP-001-core-independence.md), [ADR-ERP-002](ADR-ERP-002-platform-separation.md).
+**Relacionados:** [D01–D20](../platform/platform-v1-approved-decisions.md), [contrato F0](../platform/erp-platform-integration-architecture-01.md) (F0-D01, D02, D04, D05), [ADR-ERP-001](ADR-ERP-001-core-independence.md), [ADR-ERP-002](ADR-ERP-002-platform-separation.md).
 
 ## Contexto
 

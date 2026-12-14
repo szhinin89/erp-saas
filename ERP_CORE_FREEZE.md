@@ -99,8 +99,8 @@ ADR-ERP-002 y este acta:
 
 Sin reabrir el freeze, se registran las decisiones D01–D20, F0-D01–F0-D09 y **ERP FIRST**
 aprobadas por el propietario
-([registro](docs/future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md),
-[contrato F0](docs/future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md)):
+([registro](docs/platform/platform-v1-approved-decisions.md),
+[contrato F0](docs/platform/erp-platform-integration-architecture-01.md)):
 
 - Se mantienen las prohibiciones bloqueantes de esta acta y la exclusión de entidades
   comerciales (`Billing`, `Subscription`, `CommercialPlan`, `Entitlements`…) dentro de `ERP.*`.

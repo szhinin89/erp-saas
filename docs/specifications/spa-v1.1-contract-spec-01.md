@@ -10,11 +10,11 @@
 Candidato a fuente única de verdad **funcional** de SPA V1.1 (2026-11-18, revisión 3 — integración de SPA-DEC-115/116 recuperadas). Responde a cuatro preguntas por funcionalidad: **qué se desarrollará, cómo debe funcionar, qué está
 aprobado y qué no lo está, y qué queda excluido.** Consolida, sin añadir decisiones de negocio, los siete documentos previos de Spa (§0.7). **No es un ADR, no es una SSOT vigente** (la SSOT de un
 módulo nace cuando existen código y pruebas: [enforcement](../architecture/enforcement.md#ssot-por-módulo)) **y no autoriza implementar SPA ni Empleados**, migraciones, endpoints, pantallas,
-permisos ni cambios en módulos FROZEN o CLOSED. Estado de entrega: [STATUS](../../STATUS.md); cola: [WORK_QUEUE](../agent/WORK_QUEUE.md); índice oficial: [decisiones](README.md).
+permisos ni cambios en módulos FROZEN o CLOSED. Estado de entrega: [STATUS](../../STATUS.md); cola: [WORK_QUEUE](../agent/WORK_QUEUE.md); índice oficial: [decisiones](../decisions/README.md).
 
-Patrón documental: el mismo de Orden de Pedido de Venta V1 ([ADR-049](ADR-049-sales-order-v1-architecture.md), [especificación funcional](PEDIDOS-VENTA-V1-FUNCTIONAL-SPEC-01.md)) y de Empleados V1
-([ADR-050](ADR-050-employees-v1-architecture.md), [especificación contractual](EMPLOYEES-V1-CONTRACT-SPEC-01.md)): una especificación central con etiquetas de estado, jerarquía de autoridad
-explícita, decisiones del propietario separadas de las propuestas técnicas y [ADR-051](ADR-051-spa-v1.1-architecture.md) ACCEPTED / APROBADO y [plan](SPA-V1.1-IMPLEMENTATION-PLAN-01.md) preparado sin autorización de ejecución; su aprobación arquitectónica (2026-11-19, REG §25) no autoriza fases y sigue condicionada a §29.
+Patrón documental: el mismo de Orden de Pedido de Venta V1 ([ADR-049](../decisions/ADR-049-sales-order-v1-architecture.md), [especificación funcional](sales-orders-v1-functional-spec-01.md)) y de Empleados V1
+([ADR-050](../decisions/ADR-050-employees-v1-architecture.md), [especificación contractual](employees-v1-contract-spec-01.md)): una especificación central con etiquetas de estado, jerarquía de autoridad
+explícita, decisiones del propietario separadas de las propuestas técnicas y [ADR-051](../decisions/ADR-051-spa-v1.1-architecture.md) ACCEPTED / APROBADO y [plan](spa-v1.1-implementation-plan-01.md) preparado sin autorización de ejecución; su aprobación arquitectónica (2026-11-19, REG §25) no autoriza fases y sigue condicionada a §29.
 
 ## 0. Cómo leer este contrato
 
@@ -25,8 +25,8 @@ se registran como bloqueo (§29).**
 
 | Nivel | Fuente | Alcance |
 |---|---|---|
-| 1 | Decisiones expresamente aprobadas por el propietario | Solo dentro de su alcance literal: `SPA-DEC-115`, `SPA-DEC-116` (evidencia histórica aportada por el propietario, REG §9/10), `SPA-ARQ-01` (modelo conceptual aprobado, REG §12), `SPA-ARQ-02` (estados/eventos y situación derivada aprobados, REG §13), `SPA-ARQ-03` (ciclo clínico aprobado, REG §14 y §12 de este contrato), `SPA-ARQ-04` (agenda/disponibilidad funcional, REG §15 y §7), `SPA-ARQ-05` (tratamientos/paquetes, REG §16 y §11), `SPA-ARQ-06` (expedientes/seguridad, REG §17 y §21), `SPA-ARQ-07` (valoraciones/consentimientos/fotografías, REG §18 y §14–18/21), `SPA-ARQ-08` (fronteras ERP, REG §19 y §4), `O-25`, `O-15` ([registro](SPA-V1.1-APPROVED-DECISIONS-01.md)), las decisiones de Empleados de [ADR-050](ADR-050-employees-v1-architecture.md) que atañen a Spa y la **instrucción** del propietario `DIR-SSOT-01` (§20.4), que fija una frontera y no aprueba un diseño |
-| 2 | ADR y contratos vigentes del ERP | Respetando sus límites: [ADR-017](ADR-017-business-partner-scope.md) (BusinessPartner, FROZEN), [ADR-034](ADR-034-temporal-contract-single-source.md), [ADR-035](ADR-035-supplier-payment-unapplied-advance.md), [ADR-041](ADR-041-negative-sale-inventory-cost-obligations.md), «Security & Access Contract V1 — LOCKED» ([security](../security/security.md)), [auditoría](../security/audit-infrastructure.md), [datos](../architecture/data-standards.md), Ventas FROZEN |
+| 1 | Decisiones expresamente aprobadas por el propietario | Solo dentro de su alcance literal: `SPA-DEC-115`, `SPA-DEC-116` (evidencia histórica aportada por el propietario, REG §9/10), `SPA-ARQ-01` (modelo conceptual aprobado, REG §12), `SPA-ARQ-02` (estados/eventos y situación derivada aprobados, REG §13), `SPA-ARQ-03` (ciclo clínico aprobado, REG §14 y §12 de este contrato), `SPA-ARQ-04` (agenda/disponibilidad funcional, REG §15 y §7), `SPA-ARQ-05` (tratamientos/paquetes, REG §16 y §11), `SPA-ARQ-06` (expedientes/seguridad, REG §17 y §21), `SPA-ARQ-07` (valoraciones/consentimientos/fotografías, REG §18 y §14–18/21), `SPA-ARQ-08` (fronteras ERP, REG §19 y §4), `O-25`, `O-15` ([registro](spa-v1.1-approved-decisions-01.md)), las decisiones de Empleados de [ADR-050](../decisions/ADR-050-employees-v1-architecture.md) que atañen a Spa y la **instrucción** del propietario `DIR-SSOT-01` (§20.4), que fija una frontera y no aprueba un diseño |
+| 2 | ADR y contratos vigentes del ERP | Respetando sus límites: [ADR-017](../decisions/ADR-017-business-partner-scope.md) (BusinessPartner, FROZEN), [ADR-034](../decisions/ADR-034-temporal-contract-single-source.md), [ADR-035](../decisions/ADR-035-supplier-payment-unapplied-advance.md), [ADR-041](../decisions/ADR-041-negative-sale-inventory-cost-obligations.md), «Security & Access Contract V1 — LOCKED» ([security](../security/security.md)), [auditoría](../security/audit-infrastructure.md), [datos](../architecture/data-standards.md), Ventas FROZEN |
 | 3 | Evidencia técnica verificada del repositorio | Las verificaciones `V-xx` cerradas (normalización §5) y las capacidades [E] citadas en cada sección |
 | 4 | Planificación histórica recuperada y propuestas pendientes, distinguidas por evidencia | [F]/[R] conserva lo planificado sin acta íntegra o contraste directo; [T] identifica traducciones técnicas nuevas. No se atribuye aprobación a ninguna de estas categorías ni se descarta la planificación por falta de acta |
 
@@ -94,7 +94,7 @@ No crea matriz ni recuperación nuevas. Esta revisión actualiza las entradas hi
 | R4 | SPA-V1.1-SECURITY-COMPLIANCE-DRAFT-01 | Seguridad, auditoría, retención, legal (`SPA-SEC-*`) |
 | MATRIZ | SPA-V1.1-CONTRACT-CONSOLIDATION-MATRIX-01 | 295 registros, conflictos `C-xx`, cuestiones `O-xx`, verificaciones `V-xx` |
 | NORM | SPA-V1.1-CONTRACT-NORMALIZATION-01 | Redacciones canónicas, glosario, catálogo de permisos, grupos de pruebas `PT-xx` |
-| REG | [SPA-V1.1-APPROVED-DECISIONS-01](SPA-V1.1-APPROVED-DECISIONS-01.md) | Fuente histórica aportada SPA-DEC-115/116, O-25/O-15, DIR-SSOT-01 y Empleados aplicable |
+| REG | [SPA-V1.1-APPROVED-DECISIONS-01](spa-v1.1-approved-decisions-01.md) | Fuente histórica aportada SPA-DEC-115/116, O-25/O-15, DIR-SSOT-01 y Empleados aplicable |
 
 Inventario: los seis antecedentes R1–R4, MATRIZ y NORM se retiraron del árbol tras comprobar que su contenido está representado en estos cuatro documentos oficiales (identificadores en Anexo C; evidencia legal, glosario, conflictos y dependencias en Anexos G–I; cambios de arquitectura en ADR-051 §9.1); sus versiones previas se conservan en el historial Git y los códigos R1–R4/MATRIZ/NORM se mantienen solo como procedencia. No se localizaron originales V01 ni GS-* independientes en el inventario de rutas; sus equivalencias transmitidas se conservan en Anexo E. Las fichas originales siguen sin contraste.
 
@@ -110,7 +110,7 @@ Detalles aún no recuperados: campos y obligatoriedad de fichas (O-21/O-24/V-01)
 
 **Producto genérico y multiempresa.** SPA V1.1 es el módulo genérico de ERP ZH para cualquier empresa que gestione un spa o tratamientos estéticos. No codifica empresas, profesionales, sucursales ni servicios concretos: toda configuración respeta tenant, empresa y sucursal; los clientes reutilizan BusinessPartner, los profesionales reutilizan Empleados y los servicios comerciales reutilizan Items; Ventas, Caja, CxC, Inventario y Contabilidad conservan sus responsabilidades. El módulo administra atención, agenda, tratamientos, expedientes y paquetes, y ningún expediente es accesible desde otra empresa. La interfaz utiliza el nombre SPA. «Gali Spa» solo aparece como atribución histórica de la procedencia de decisiones y formularios originales (p. ej. archivos `Gali_Spa_*` y evidencia SPA-DEC); sus particularidades no son valores fijos del módulo y este documento no crea un motor genérico nuevo de formularios ni aprueba configuraciones no documentadas.
 
-**Jerarquía documental de SPA V1.1 (fuente única por tema):** este contrato define el comportamiento funcional; [ADR-051](ADR-051-spa-v1.1-architecture.md) define arquitectura, decisiones técnicas y dependencias; el [plan](SPA-V1.1-IMPLEMENTATION-PLAN-01.md) define fases F0–F8, validaciones y cierre; el [registro](SPA-V1.1-APPROVED-DECISIONS-01.md) conserva aprobaciones y su evidencia. Cada uno remite a los demás sin repetir sus reglas.
+**Jerarquía documental de SPA V1.1 (fuente única por tema):** este contrato define el comportamiento funcional; [ADR-051](../decisions/ADR-051-spa-v1.1-architecture.md) define arquitectura, decisiones técnicas y dependencias; el [plan](spa-v1.1-implementation-plan-01.md) define fases F0–F8, validaciones y cierre; el [registro](spa-v1.1-approved-decisions-01.md) conserva aprobaciones y su evidencia. Cada uno remite a los demás sin repetir sus reglas.
 
 **Qué se desarrollará (alcance APROBADO por SPA-DEC-116; antecedente `SPA-AL-01` [R]):** el ámbito funcional del ERP destinado a administrar un establecimiento de servicios estéticos: clientes y expedientes de atención, profesionales
 responsables, valoraciones faciales y corporales, consentimientos informados, fotografías y seguimiento, servicios y tratamientos, planes de tratamiento, agenda y reservas, sesiones realizadas, paquetes
@@ -123,7 +123,7 @@ Cuentas por Cobrar y los mecanismos oficiales de seguridad y auditoría. Parte E
 
 ## 2. Alcance funcional aprobado de V1.1
 
-**SPA-DEC-116 — APROBADA HISTÓRICA, recuperada en este encargo.** El propietario aporta expresamente su revisión de alcance y agrupaciones funcionales. Fuente canónica de evidencia: [REG §10](SPA-V1.1-APPROVED-DECISIONS-01.md). SPA-DEC-115 añade el comportamiento aprobado de búsqueda por servicio (§7.1). No se exige una nueva aprobación general ni se confunde inclusión con aprobación técnica integral.
+**SPA-DEC-116 — APROBADA HISTÓRICA, recuperada en este encargo.** El propietario aporta expresamente su revisión de alcance y agrupaciones funcionales. Fuente canónica de evidencia: [REG §10](spa-v1.1-approved-decisions-01.md). SPA-DEC-115 añade el comportamiento aprobado de búsqueda por servicio (§7.1). No se exige una nueva aprobación general ni se confunde inclusión con aprobación técnica integral.
 
 | Área aprobada | Comportamiento incluido | Sección | Detalle pendiente, sin cuestionar inclusión |
 |---|---|---|---|
@@ -207,9 +207,9 @@ Una funcionalidad no autorizada **no está definitivamente excluida**: puede inc
 
 ## 4. Dependencias y límites con otros módulos
 
-**Revisión concentrada F0 (recomendación técnica, no nueva aprobación):** [ADR-051 §5.10–5.15](ADR-051-spa-v1.1-architecture.md#510-selección-técnica-concentrada-f0--contrastada-con-precedentes-aprobada-reg-25) selecciona integraciones/modelo/seguridad. §5.12 del ADR inventaría proyecciones mínimas, consumidores y permisos; solo lectores nuevos candidatos Ventas/Finance donde falte superficie pública suficiente. No implementados ni acceso a repositorios internos ajenos. BP/Customer tenant sin bandera empresarial; IEmployeeDirectory bajo ADR-050 pendiente.
+**Revisión concentrada F0 (recomendación técnica, no nueva aprobación):** [ADR-051 §5.10–5.15](../decisions/ADR-051-spa-v1.1-architecture.md#510-selección-técnica-concentrada-f0--contrastada-con-precedentes-aprobada-reg-25) selecciona integraciones/modelo/seguridad. §5.12 del ADR inventaría proyecciones mínimas, consumidores y permisos; solo lectores nuevos candidatos Ventas/Finance donde falte superficie pública suficiente. No implementados ni acceso a repositorios internos ajenos. BP/Customer tenant sin bandera empresarial; IEmployeeDirectory bajo ADR-050 pendiente.
 
-**Referencia normativa principal de SPA-ARQ-08 — APROBADA POR EL PROPIETARIO el 2026-11-19.** Texto literal y límites: [REG §19](SPA-V1.1-APPROVED-DECISIONS-01.md#19-spa-arq-08--integraciones-con-erp-zh). §4.2 define fronteras funcionales; la tabla y §4.1 conservan evidencia técnica previa, sin nueva inspección de código ni contratos implementados.
+**Referencia normativa principal de SPA-ARQ-08 — APROBADA POR EL PROPIETARIO el 2026-11-19.** Texto literal y límites: [REG §19](spa-v1.1-approved-decisions-01.md#19-spa-arq-08--integraciones-con-erp-zh). §4.2 define fronteras funcionales; la tabla y §4.1 conservan evidencia técnica previa, sin nueva inspección de código ni contratos implementados.
 
 Capacidades verificadas [E] que condicionan el contrato. Que existan no las convierte en decisiones de Spa.
 
@@ -217,7 +217,7 @@ Capacidades verificadas [E] que condicionan el contrato. Que existan no las conv
 |---|---|---|---|
 | Empleados | **Implementado y CLOSED** (ADR-050 Accepted; EMP-E1 a E7); `IEmployeeDirectory` entregado, sin consumidores ([employees.md](../functional/employees.md)) | Spa no lo integra todavía; la dependencia sigue sin verificar para Spa (`D-01`, `V-02`) | BLOQUEADO (§29) |
 | BusinessPartner | Identidad con rol Customer; FROZEN (ADR-017); sin fecha de nacimiento ni contacto de emergencia | Spa lee por proyección autorizada y no copia; ampliar BP exige autorización aparte | VIGENTE-ERP |
-| Items | Naturaleza `Service` sin bodega ni stock; alcance Tenant + Company; **sin duración ni `BranchId`**; precio `BaseSalePrice` ([ADR-021](ADR-021-pricing-engine-ssot.md)) | Duración, sucursales y condiciones del servicio son datos de Spa; precio e impuestos los resuelve el ERP | VIGENTE-ERP |
+| Items | Naturaleza `Service` sin bodega ni stock; alcance Tenant + Company; **sin duración ni `BranchId`**; precio `BaseSalePrice` ([ADR-021](../decisions/ADR-021-pricing-engine-ssot.md)) | Duración, sucursales y condiciones del servicio son datos de Spa; precio e impuestos los resuelve el ERP | VIGENTE-ERP |
 | Ventas | `SalesInvoice` Draft → Authorize → Cancel; FROZEN; línea `Service` sin bodega; `SalesInvoiceAuthorizedEvent` sin cliente ni líneas, atendido en la misma transacción; sin vendedor; devolución con Nota de Crédito; reversa por un solo camino | Spa referencia la factura y su línea; no consume el evento (`O-15` #7) | VIGENTE-ERP |
 | Cuentas por cobrar | CxC solo desde factura a crédito (o saldo inicial); un cobro se aplica a una CxC existente | Sin cobro «a cuenta»; Spa no cobra | VIGENTE-ERP |
 | Caja | Movimientos de apertura, ingreso por venta, ingreso o egreso manual, retiro, reembolso de devolución, pagos a proveedor y depósito; la factura de venta nace ligada a una sesión de caja; un ingreso manual no referencia a un cliente | Spa no registra movimientos de Caja ni cobra | VIGENTE-ERP |
@@ -314,7 +314,7 @@ SPA-ARQ-08 §4.2 regla 2 confirma propiedad laboral de Empleados y responsabilid
 
 **Selección técnica F0 recomendada:** ADR §5.11 concreta horario/excepciones, ocupación y transacción/locks/exclusión GiST; la obligación aprobada sigue §7.3/8.7. No son capacidades ya implementadas ni SQL aprobado por el propietario.
 
-**Referencia funcional principal de SPA-ARQ-04 — APROBADA POR EL PROPIETARIO el 2026-11-19.** Texto literal y límites: [REG §15](SPA-V1.1-APPROVED-DECISIONS-01.md#15-spa-arq-04--agenda-y-disponibilidad). Complementa SPA-DEC-115/116 y SPA-ARQ-01/02/03 sin ampliar O-15/O-25. **Implementable hoy: no.** BL-01/09 y detalle técnico aplicable siguen pendientes.
+**Referencia funcional principal de SPA-ARQ-04 — APROBADA POR EL PROPIETARIO el 2026-11-19.** Texto literal y límites: [REG §15](spa-v1.1-approved-decisions-01.md#15-spa-arq-04--agenda-y-disponibilidad). Complementa SPA-DEC-115/116 y SPA-ARQ-01/02/03 sin ampliar O-15/O-25. **Implementable hoy: no.** BL-01/09 y detalle técnico aplicable siguen pendientes.
 
 ### 7.1 SPA-DEC-115 — Búsqueda de disponibilidad por servicio
 
@@ -354,7 +354,7 @@ Revalidar disponibilidad en transacción; bloqueos coordinados por profesional s
 
 ### 8.1 Decisión aprobada O-25 (alternativa A — cita separada de la sesión realizada)
 
-Texto literal de los ocho enunciados ([registro](SPA-V1.1-APPROVED-DECISIONS-01.md) §1.2):
+Texto literal de los ocho enunciados ([registro](spa-v1.1-approved-decisions-01.md) §1.2):
 
 1. **Reserva** es la operación que crea una cita, no una entidad independiente.
 2. La **cita** representa la programación en la agenda.
@@ -399,7 +399,7 @@ SPA-DEC-116 aprueba visita con citas, varios servicios, varios profesionales, ll
 
 ### 8.5 Modelo conceptual aprobado SPA-ARQ-01
 
-**APROBADO por el propietario el 2026-11-19.** Texto exacto y alcance: [REG §12](SPA-V1.1-APPROVED-DECISIONS-01.md#12-spa-arq-01--modelo-conceptual-de-visitas-citas-y-sesiones).
+**APROBADO por el propietario el 2026-11-19.** Texto exacto y alcance: [REG §12](spa-v1.1-approved-decisions-01.md#12-spa-arq-01--modelo-conceptual-de-visitas-citas-y-sesiones).
 
 La visita agrupa una o varias citas del mismo cliente para una ocasión de atención en una sucursal. Cada cita es un bloque de agenda con profesional e intervalo. La visita admite varios servicios y profesionales; un servicio que requiera varios profesionales puede utilizar varios bloques **sin duplicar la prestación comercial**. Cancelar una cita **no cancela automáticamente las demás** de la visita.
 
@@ -413,7 +413,7 @@ Criterios candidatos de verificación documental/funcional futura: una visita co
 
 ### 8.6 Estados, eventos y situación de visita aprobados SPA-ARQ-02
 
-**APROBADA 2026-11-19.** Enunciados completos y complemento del propietario: [REG §13](SPA-V1.1-APPROVED-DECISIONS-01.md#13-spa-arq-02--estados-de-citas-situación-de-visitas-y-reprogramación). Se conservan SPA-ARQ-01 y O-25.
+**APROBADA 2026-11-19.** Enunciados completos y complemento del propietario: [REG §13](spa-v1.1-approved-decisions-01.md#13-spa-arq-02--estados-de-citas-situación-de-visitas-y-reprogramación). Se conservan SPA-ARQ-01 y O-25.
 
 La cita tiene exactamente cinco estados operativos: `Programada`, `En atención`, `Atendida`, `Cancelada`, `Ausente`. Inicia y termina su atención independientemente de las demás citas. `Atendida` exige atención efectivamente realizada y documentada; una interrupción no se considera automáticamente completada. SPA-ARQ-02 no aprobó transiciones clínicas ni estado de interrupción; TEC-02.B aporta posteriormente cierre administrativo explícito (§8.7), sin sexto estado.
 
@@ -499,11 +499,11 @@ SPA-TEC-03 regla 10: consultar por prestación servicios propuestos/contratados,
 
 Integración ERP según SPA-ARQ-08 §4.2 reglas 3–5; O-15/O-25 y reglas de SPA-ARQ-05 intactas, sin ampliar significado fiscal/SRI/crédito ni diseñar Anticipos.
 
-**Referencia funcional principal de SPA-ARQ-05 — APROBADA POR EL PROPIETARIO el 2026-11-19.** Diez reglas literales y límites: [REG §16](SPA-V1.1-APPROVED-DECISIONS-01.md#16-spa-arq-05--tratamientos-y-paquetes-comerciales). Conserva O-15/O-25, SPA-DEC-116 y SPA-ARQ-01/02/03/04; no confunde derechos comerciales con plan, clínica ni disponibilidad profesional. **Implementable hoy: no.** O-13 parcialmente resuelta; BL-08/09 y pendientes concretos vigentes. Anticipos independiente O-14 (§20.4).
+**Referencia funcional principal de SPA-ARQ-05 — APROBADA POR EL PROPIETARIO el 2026-11-19.** Diez reglas literales y límites: [REG §16](spa-v1.1-approved-decisions-01.md#16-spa-arq-05--tratamientos-y-paquetes-comerciales). Conserva O-15/O-25, SPA-DEC-116 y SPA-ARQ-01/02/03/04; no confunde derechos comerciales con plan, clínica ni disponibilidad profesional. **Implementable hoy: no.** O-13 parcialmente resuelta; BL-08/09 y pendientes concretos vigentes. Anticipos independiente O-14 (§20.4).
 
 ### 11.1 Decisión aprobada O-15 (alternativa A — creación explícita tras validar una factura autorizada)
 
-Texto literal de los siete enunciados ([registro](SPA-V1.1-APPROVED-DECISIONS-01.md) §2.2):
+Texto literal de los siete enunciados ([registro](spa-v1.1-approved-decisions-01.md) §2.2):
 
 1. **Spa crea explícitamente el contrato de paquete después de validar una factura autorizada.**
 2. La creación **referencia la factura y su línea correspondiente**.
@@ -598,7 +598,7 @@ Aplicar condiciones comerciales; no convertir arbitrariamente parcial en prestac
 
 SPA-TEC-01.2 aprueba dirección de borradores editables, inicio/cierre explícitos, interrupciones/diferenciación completa/parcial, correcciones versionadas y consumo separado; diseño físico/retención legal pendientes. Cierre administrativo §8.7 no falsea clínica; cupos §11.5.
 
-**Referencia funcional principal de SPA-ARQ-03 — APROBADA por el propietario el 2026-11-19.** Ocho reglas y modelo conceptual literales: [REG §14](SPA-V1.1-APPROVED-DECISIONS-01.md#14-spa-arq-03--ciclo-de-atención-clínica). Este ciclo documenta atención clínica; no sustituye visita/citas SPA-ARQ-01, los cinco estados de cita SPA-ARQ-02 (§8.6), ni el consumo comercial independiente O-25. No es implementación autorizada; siguen BL-01/02/03/05/06/08/09 y los detalles técnicos pertinentes de BL-10.
+**Referencia funcional principal de SPA-ARQ-03 — APROBADA por el propietario el 2026-11-19.** Ocho reglas y modelo conceptual literales: [REG §14](spa-v1.1-approved-decisions-01.md#14-spa-arq-03--ciclo-de-atención-clínica). Este ciclo documenta atención clínica; no sustituye visita/citas SPA-ARQ-01, los cinco estados de cita SPA-ARQ-02 (§8.6), ni el consumo comercial independiente O-25. No es implementación autorizada; siguen BL-01/02/03/05/06/08/09 y los detalles técnicos pertinentes de BL-10.
 
 ### 12.1 Formulario, borrador, finalización, interrupción y corrección
 
@@ -693,7 +693,7 @@ precauciones; decisión (proceder, adaptar, posponer). La evolución se registra
 
 ### 14.1 SPA-ARQ-07 — Valoración facial y borradores (reglas 1/5)
 
-**APROBADA**, texto literal en [REG §18](SPA-V1.1-APPROVED-DECISIONS-01.md#18-spa-arq-07--valoraciones-consentimientos-y-fotografías). La valoración permite antecedentes relevantes, tipo/condición de piel, sensibilidad, Fitzpatrick I–VI cuando se evalúe, alteraciones observadas, precauciones/contraindicaciones y objetivos; conserva los campos adicionales anteriores. Sin diagnóstico médico automático ni obligatoriedad universal: requisitos específicos dependen de procedimiento/reglas aprobadas.
+**APROBADA**, texto literal en [REG §18](spa-v1.1-approved-decisions-01.md#18-spa-arq-07--valoraciones-consentimientos-y-fotografías). La valoración permite antecedentes relevantes, tipo/condición de piel, sensibilidad, Fitzpatrick I–VI cuando se evalúe, alteraciones observadas, precauciones/contraindicaciones y objetivos; conserva los campos adicionales anteriores. Sin diagnóstico médico automático ni obligatoriedad universal: requisitos específicos dependen de procedimiento/reglas aprobadas.
 
 Permitir guardar valoraciones incompletas como borradores y continuarlas. Guardar no acredita atención realizada ni genera consumo; coherencia con SPA-ARQ-03 sin equiparar borrador de valoración y sesión clínica finalizada. Persistencia, mínimos/validaciones por procedimiento y estados técnicos siguen pendientes. Correcciones §17.1; seguridad §21.4.
 
@@ -861,7 +861,7 @@ contrato se crea leyendo la factura mediante una consulta existente de Ventas (V
 
 **Directriz del propietario (encargo SPA-V1.1-SSOT-CONSOLIDATION, 2026-11-18):** *Anticipos de Clientes es un proceso independiente y transversal del ERP, no una entidad financiera propia de Gali Spa.*
 Alcance: esta directriz fija la **propiedad** del proceso; **no** decide si el proceso existirá, ni su diseño, ni cierra `O-14`. Se registra con este alcance en el
-[registro de decisiones](SPA-V1.1-APPROVED-DECISIONS-01.md), §7.
+[registro de decisiones](spa-v1.1-approved-decisions-01.md), §7.
 
 - `O-14` **permanece abierta**. Su posible desarrollo es un **proyecto separado** (futuro, sin documento, sin ADR y sin autorización): no se diseña aquí ni dentro de Ventas ni de CxC.
 - **Único punto de integración que Spa podría necesitar** (no es contrato): disponer, si ese proceso llegara a existir, de un modo de (a) consultar el saldo de anticipo de un cliente, (b) aplicarlo como
@@ -880,7 +880,7 @@ Consultar facturas/líneas/Items, estado comercial/fiscal disponible, pagos/abon
 
 Integración oficial SPA-ARQ-08 §4.2 reglas 7/8, sujeta a SPA-ARQ-06: sin usuarios/autenticador/permisos generales paralelos; C-01/C-02 y LOCKED/FROZEN conservan sus gates.
 
-**Referencia normativa principal de SPA-ARQ-06 — APROBADA POR EL PROPIETARIO el 2026-11-19.** Ocho reglas literales y límites: [REG §17](SPA-V1.1-APPROVED-DECISIONS-01.md#17-spa-arq-06--expedientes-y-seguridad). Complementa SPA-DEC-116 y SPA-ARQ-01..05, ADR-050 y O-15/O-25 sin alterar scopes oficiales. **Implementable hoy: no.** C-01 y C-02 permanecen visibles; BL-02/03/06/09. Protección y auditoría disponibles y validadas antes de operar datos clínicos reales; ninguna fase autorizada.
+**Referencia normativa principal de SPA-ARQ-06 — APROBADA POR EL PROPIETARIO el 2026-11-19.** Ocho reglas literales y límites: [REG §17](spa-v1.1-approved-decisions-01.md#17-spa-arq-06--expedientes-y-seguridad). Complementa SPA-DEC-116 y SPA-ARQ-01..05, ADR-050 y O-15/O-25 sin alterar scopes oficiales. **Implementable hoy: no.** C-01 y C-02 permanecen visibles; BL-02/03/06/09. Protección y auditoría disponibles y validadas antes de operar datos clínicos reales; ninguna fase autorizada.
 
 ### 21.1 Ocho reglas funcionales aprobadas
 
@@ -959,7 +959,7 @@ Obligación funcional aprobada: §21.1 regla 5; las filas siguientes distinguen 
 | SPA-SEC-AUD-02 a AUD-06 / SPA-SEC-INV-06 | Un listado registra una entrada por solicitud; los accesos denegados se registran (`Denied`); el registro es append-only, su consulta exige permiso propio y se registra a su vez; el acceso excepcional exige motivo y revisión; no hay contenido clínico ni nombres de archivo | PROPUESTO | T |
 | SPA-SEC-AUD-07 | Plazo de conservación del registro de accesos | PENDIENTE (`O-03`) | P |
 | Entidad | `CareAccessLog` (hereda de `AuditRecordBase`; propia de Spa; sin modificar la infraestructura FROZEN). **Unifica** el `PhotoAccessLog` de R3 (§B-05) | PROPUESTO | T |
-| Modo de escritura | A síncrona fail-closed; B asíncrona con outbox ([ADR-008](ADR-008-outbox-pattern-foundation.md)); C mixta (A para fotografías, exportaciones y apertura del expediente completo; B para listados). Recomendación técnica no aprobada: C | PENDIENTE (`O-03`) | T, P |
+| Modo de escritura | A síncrona fail-closed; B asíncrona con outbox ([ADR-008](../decisions/ADR-008-outbox-pattern-foundation.md)); C mixta (A para fotografías, exportaciones y apertura del expediente completo; B para listados). Recomendación técnica no aprobada: C | PENDIENTE (`O-03`) | T, P |
 
 ### 22.2 Conservación, corrección y eliminación
 
@@ -1729,7 +1729,7 @@ Procedencia: SPA-DEC-116 gestión operativa; encargo §4.2.
 
 ## 24. Entidades y relaciones
 
-**Modelo físico candidato detallado (tablas, claves, unicidades, versionado):** [ADR §5.16](ADR-051-spa-v1.1-architecture.md#516--526-diseño-técnico-implementable-selecciones-spa-sel-aprobadas) (SPA-SEL-01, recomendación). **Lectura vigente del modelo técnico:** ADR §5.11 contiene la descomposición preferente recomendada para revisión. La tabla siguiente conserva nombres candidatos históricos y trazabilidad; no compite con ADR ni reabre las alternativas allí seleccionadas. Ninguna clase/tabla existe por documentarla.
+**Modelo físico candidato detallado (tablas, claves, unicidades, versionado):** [ADR §5.16](../decisions/ADR-051-spa-v1.1-architecture.md#516--526-diseño-técnico-implementable-selecciones-spa-sel-aprobadas) (SPA-SEL-01, recomendación). **Lectura vigente del modelo técnico:** ADR §5.11 contiene la descomposición preferente recomendada para revisión. La tabla siguiente conserva nombres candidatos históricos y trazabilidad; no compite con ADR ni reabre las alternativas allí seleccionadas. Ninguna clase/tabla existe por documentarla.
 
 **Estado de la sección:** todas las entidades son **candidatas**, ninguna existe y su separación definitiva en tablas y agregados requiere aprobación. Los nombres siguen los borradores; `Session` significa
 exclusivamente sesión realizada (§0.3).
@@ -2060,9 +2060,9 @@ Las capacidades de §2 y exclusiones de §3 están aprobadas. Ninguna fase es im
 
 | Fuente | Estado y alcance | Evidencia |
 |---|---|---|
-| SPA-DEC-115 | APROBADA histórica: búsqueda por servicio/fecha/sucursal sin profesional previo; selección explícita y motor único, sin confirmar automáticamente | [REG §9](SPA-V1.1-APPROVED-DECISIONS-01.md) |
-| SPA-DEC-116 | APROBADA histórica: once áreas, siete agrupaciones y diez exclusiones; orden de fases preliminar | [REG §10](SPA-V1.1-APPROVED-DECISIONS-01.md) |
-| SPA-ARQ-01 | APROBADA 2026-11-19: visita agrupa citas/bloques, servicio multiprofesional sin duplicación comercial, sesiones realizadas independientes y cancelación no propagada | [REG §12](SPA-V1.1-APPROVED-DECISIONS-01.md#12-spa-arq-01--modelo-conceptual-de-visitas-citas-y-sesiones) |
+| SPA-DEC-115 | APROBADA histórica: búsqueda por servicio/fecha/sucursal sin profesional previo; selección explícita y motor único, sin confirmar automáticamente | [REG §9](spa-v1.1-approved-decisions-01.md) |
+| SPA-DEC-116 | APROBADA histórica: once áreas, siete agrupaciones y diez exclusiones; orden de fases preliminar | [REG §10](spa-v1.1-approved-decisions-01.md) |
+| SPA-ARQ-01 | APROBADA 2026-11-19: visita agrupa citas/bloques, servicio multiprofesional sin duplicación comercial, sesiones realizadas independientes y cancelación no propagada | [REG §12](spa-v1.1-approved-decisions-01.md#12-spa-arq-01--modelo-conceptual-de-visitas-citas-y-sesiones) |
 | SPA-ARQ-02 | APROBADA 2026-11-19: cinco estados de cita, llegada como evento, inicio/fin independientes, situación derivada y finalización de visita; reprogramación evento/indicador, identidad/Programada e historial, sin consumo automático | REG §13; contrato §8.6 |
 | SPA-ARQ-03 | APROBADA 2026-11-19: ciclo clínico Borrador/En atención/Finalizada/Interrumpida, parcial conservada, corrección autorizada/versiones bajo C-02, evolución completa/parcial y consumo independiente | REG §14; referencia funcional principal §12 |
 | SPA-ARQ-04 | APROBADA 2026-11-19: doce reglas funcionales de agenda/disponibilidad; detalles técnicos físicos pendientes; dirección TEC-01 aprobada | REG §15; referencia principal §7.2 |
@@ -2127,7 +2127,7 @@ Se conservan los identificadores originales; no se cuenta toda cuestión como ab
 
 ## 31. Especificación operativa por área funcional
 
-**Estado:** completa el contrato para su futura implementación **sin alterar** las decisiones aprobadas (SPA-DEC-115/116, SPA-ARQ-01..08, SPA-TEC-01..03, O-15, O-25), las 19 fichas ni las diez exclusiones (§3.1.1). Cada fila condensa y operacionaliza reglas ya existentes en §5–§22; **los detalles que no estaban aprobados se resuelven con un patrón estándar y se marcan SPA-SEL-nn ([ADR §5.16–5.26](ADR-051-spa-v1.1-architecture.md#516--526-diseño-técnico-implementable-selecciones-spa-sel-aprobadas))**: el propietario las aprobó el 2026-11-19 (REG §25), sujetas a COND-01..13. Rutas, tablas, DTO y permisos son candidatos hasta la autorización de la fase. Los criterios `SPA-AC-OP-nn.m` son pruebas futuras, no ejecutadas. Los asuntos protegidos o legales no se dan por cumplidos: §31.15.
+**Estado:** completa el contrato para su futura implementación **sin alterar** las decisiones aprobadas (SPA-DEC-115/116, SPA-ARQ-01..08, SPA-TEC-01..03, O-15, O-25), las 19 fichas ni las diez exclusiones (§3.1.1). Cada fila condensa y operacionaliza reglas ya existentes en §5–§22; **los detalles que no estaban aprobados se resuelven con un patrón estándar y se marcan SPA-SEL-nn ([ADR §5.16–5.26](../decisions/ADR-051-spa-v1.1-architecture.md#516--526-diseño-técnico-implementable-selecciones-spa-sel-aprobadas))**: el propietario las aprobó el 2026-11-19 (REG §25), sujetas a COND-01..13. Rutas, tablas, DTO y permisos son candidatos hasta la autorización de la fase. Los criterios `SPA-AC-OP-nn.m` son pruebas futuras, no ejecutadas. Los asuntos protegidos o legales no se dan por cumplidos: §31.15.
 
 ### 31.1 Perfiles operativos y matriz de permisos
 
@@ -2444,9 +2444,9 @@ Todos los códigos se registran en `ApiResponseCodes`/`MessageCatalog` (categor�
 | Documento | Responsabilidad | Estado |
 |---|---|---|
 | **Contrato central** (este documento) | Comportamiento funcional y técnico de Spa V1.1: qué se desarrollará, cómo funciona, qué está aprobado, qué no y qué queda excluido | Candidato a SSOT funcional; EN REVISIÓN |
-| **[ADR-051](ADR-051-spa-v1.1-architecture.md)** | Arquitectura candidata, fronteras y condiciones | ACCEPTED / APROBADO |
-| **[Plan](SPA-V1.1-IMPLEMENTATION-PLAN-01.md)** | Fases, dependencias, pruebas y cierre | PROPUESTO; ninguna fase autorizada |
-| **Registro de decisiones** ([REG](SPA-V1.1-APPROVED-DECISIONS-01.md)) | Evidencia de las aprobaciones del propietario | Vigente; las aprobaciones nuevas (incluida `DIR-SSOT-01`) se registran allí o en su sucesor |
+| **[ADR-051](../decisions/ADR-051-spa-v1.1-architecture.md)** | Arquitectura candidata, fronteras y condiciones | ACCEPTED / APROBADO |
+| **[Plan](spa-v1.1-implementation-plan-01.md)** | Fases, dependencias, pruebas y cierre | PROPUESTO; ninguna fase autorizada |
+| **Registro de decisiones** ([REG](spa-v1.1-approved-decisions-01.md)) | Evidencia de las aprobaciones del propietario | Vigente; las aprobaciones nuevas (incluida `DIR-SSOT-01`) se registran allí o en su sucesor |
 | R1 RECOVERY-01 | Respaldo de reconstrucción/códigos GS-*/V01 anterior a recuperar SPA-DEC-115/116 en REG | Referencia **no normativa** |
 | R2 OPERATIONS-SPEC, R3 CARE-PRIVACY, R4 SECURITY-COMPLIANCE | Análisis, alternativas y evidencia técnica y legal que respaldan este contrato | Referencia **no normativa** (el texto funcional vive aquí; R4 §7 conserva el detalle legal) |
 | MATRIZ | Trazabilidad de los 295 registros y conflictos `C-xx` | Referencia **no normativa** |
@@ -2853,7 +2853,7 @@ Incorporadas desde la normalización retirada; las reglas se aplican en las secc
 |---|---|---|---|---|
 | DUP-01 | `SPA-AR-03` | Cada atención registrada identifica al **profesional responsable** (Employee, `EmployeeId`) y, por separado, al **usuario ERP que la registró**; son conceptos distintos. Los profesionales que documentan atenciones utilizan usuarios ERP autorizados | A (ADR-050 §3 DEC-E4, §13); «se auditan por separado» A-der | Aplicada (§6) |
 | DUP-02 | `SPA-AR-01`, `SPA-AR-02` | SPA no crea identidades paralelas: el cliente es un BusinessPartner con rol Customer y el profesional un Employee; SPA referencia sus identificadores y no copia nombre, identificación ni contacto | A para Employee (ADR-050 §3 DEC-E1, §13); R para el cliente | Aplicada (§5, §6) |
-| DUP-08 | `SPA-AT-06` | La **cita** es la programación en la agenda y la **sesión realizada** es un registro independiente creado al documentar una atención; una **sesión programada** de un paquete es una cita vinculada al contrato; **reservar y reprogramar no consume saldo**; cancelar o registrar una ausencia **no crea una sesión realizada** | A (`O-25`, [registro](SPA-V1.1-APPROVED-DECISIONS-01.md)) | Aplicada (§8, §12); políticas de saldo abiertas (O-13) |
+| DUP-08 | `SPA-AT-06` | La **cita** es la programación en la agenda y la **sesión realizada** es un registro independiente creado al documentar una atención; una **sesión programada** de un paquete es una cita vinculada al contrato; **reservar y reprogramar no consume saldo**; cancelar o registrar una ausencia **no crea una sesión realizada** | A (`O-25`, [registro](spa-v1.1-approved-decisions-01.md)) | Aplicada (§8, §12); políticas de saldo abiertas (O-13) |
 | DUP-10 | `SPA-OPS-VTA-03` | **Bloqueada:** depende de si el ERP debe tener anticipos de clientes, capacidad inexistente hoy | — | Bloqueada por O-14 (C-08, `DIR-SSOT-01`, §20.4) |
 | DUP-11 | `SPA-INV-10` | Las fechas de negocio son `DateOnly`; los instantes, UTC mostrados en `Company.Timezone`; los valores numéricos siguen la política de precisión oficial. Las medidas corporales no coinciden con ninguna clase de la tabla de escalas y requieren revisión arquitectónica (V-04) | A-der (normas oficiales) + hallazgo V-04 | Aplicada (§15); medidas pendientes (O-22) |
 

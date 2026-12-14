@@ -36,7 +36,7 @@ Entidad `IdentityUser` (`ERP.Domain.Access.Entities`):
   Membresía `User` exclusiva de la empresa facturadora, perfil opcional y una sucursal autorizada; se aprovisiona y
   revoca solo con `financial-service-identity-provision`/`-deactivate` ([despliegue](../deployment/README.md#integración-zh-platform-zh-platform-f2)).
 - Acceso ERP vía `company_user_memberships` (`IdentityUser` → `CompanyUserMembership` → `Company` → tenant/subscriber).
-- `IdentityUserType` (enum `Platform=0`, `Tenant=1`, `Company=2`) existe en el dominio pero **no es columna de `identity_users`** y no se usa en guards/policies — reservado para una futura plataforma externa (ver [`docs/future-platform/`](../future-platform)).
+- `IdentityUserType` (enum `Platform=0`, `Tenant=1`, `Company=2`) existe en el dominio pero **no es columna de `identity_users`** y no se usa en guards/policies — reservado para una futura plataforma externa (ver [`docs/platform/`](../platform)).
 
 ---
 

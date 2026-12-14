@@ -25,7 +25,7 @@ namespace ERP.Application.Modules.Retentions.Services;
 /// <see cref="AccountsPayable.ReverseRetention"/>). Quien invoca esta operación decide cuándo
 /// persistir, para poder incluir la anulación de la retención en su propia transacción/SaveChanges
 /// (evita el doble SaveChanges que rompería la atomicidad de la anulación del gasto — ver
-/// <c>docs/decisions/RETENTIONS-MODULE-DESIGN-01.md</c> § "Flujo desde Gastos").
+/// <c>docs/specifications/retentions-module-design-01.md</c> § "Flujo desde Gastos").
 ///
 /// Bloquea (en vez de reversar de forma insegura) cuando la CxP originada ya tiene pagos
 /// registrados — mismo criterio que <see cref="AccountsPayable.Cancel"/> ya usa para bloquear la

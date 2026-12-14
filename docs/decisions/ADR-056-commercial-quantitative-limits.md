@@ -4,8 +4,8 @@
 **Estado:** Aceptado (reglas aprobadas por el propietario en la orden ZH-PLATFORM-F4-A y decisión sobre el
 First Run, opción 2, 2026-12-12). Implementación sin commit; pendiente de auditoría y CI.
 **Relacionados:** [ADR-055](ADR-055-commercial-entitlements-local-enforcement.md) (F3, se conserva íntegro),
-[contrato F0](../future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md) (F0-D06),
-[D08 y D12](../future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md).
+[contrato F0](../platform/erp-platform-integration-architecture-01.md) (F0-D06),
+[D08 y D12](../platform/platform-v1-approved-decisions.md).
 
 ## Contexto
 

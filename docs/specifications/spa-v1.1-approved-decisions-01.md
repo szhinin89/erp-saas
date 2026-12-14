@@ -10,7 +10,7 @@ Estado de entrega: [STATUS](../../STATUS.md); cola: [WORK_QUEUE](../agent/WORK_Q
 > documento a Empleados o a su directorio como no implementados, propuestos o pendientes quedan superadas. Spa sigue
 > planificado y no implementado: no se declara integración ni cumplida COND-02, `D-01`, `V-02` u otra condición.
 
-Comportamiento consolidado: [contrato central](SPA-V1.1-CONTRACT-SPEC-01.md). Arquitectura: [ADR-051](ADR-051-spa-v1.1-architecture.md), ACCEPTED / APROBADO desde el 2026-11-19 (§25); las entradas anteriores a esa fecha conservan su redacción histórica. Fases: [plan](SPA-V1.1-IMPLEMENTATION-PLAN-01.md), ninguna autorizada. DIR-SSOT-01 (§7) es una instrucción de propiedad, no una aprobación de diseño financiero.
+Comportamiento consolidado: [contrato central](spa-v1.1-contract-spec-01.md). Arquitectura: [ADR-051](../decisions/ADR-051-spa-v1.1-architecture.md), ACCEPTED / APROBADO desde el 2026-11-19 (§25); las entradas anteriores a esa fecha conservan su redacción histórica. Fases: [plan](spa-v1.1-implementation-plan-01.md), ninguna autorizada. DIR-SSOT-01 (§7) es una instrucción de propiedad, no una aprobación de diseño financiero.
 
 ## 0. Naturaleza y límites
 
@@ -20,7 +20,7 @@ Comportamiento consolidado: [contrato central](SPA-V1.1-CONTRACT-SPEC-01.md). Ar
 4. Los cierres parciales de §5 se apoyan en SPA-DEC-115/116 y el encargo expreso, no en inferencias. No se crea un ADR implementable y no se autoriza implementación de Spa ni de Empleados.
 5. No se modifica Ventas ni ningún módulo FROZEN.
 
-Antecedentes retirados (historial Git; su contenido está consolidado en el [contrato](SPA-V1.1-CONTRACT-SPEC-01.md) y [ADR-051](ADR-051-spa-v1.1-architecture.md)): RECOVERY-01, OPERATIONS-SPEC, CARE-PRIVACY, SECURITY-COMPLIANCE, matriz de consolidación y normalización; no se les atribuyen aprobaciones que no tenían cuando se redactaron. «Gali Spa» aparece en este registro únicamente como atribución histórica en citas literales de la evidencia del propietario; el producto es el módulo genérico SPA V1.1.
+Antecedentes retirados (historial Git; su contenido está consolidado en el [contrato](spa-v1.1-contract-spec-01.md) y [ADR-051](../decisions/ADR-051-spa-v1.1-architecture.md)): RECOVERY-01, OPERATIONS-SPEC, CARE-PRIVACY, SECURITY-COMPLIANCE, matriz de consolidación y normalización; no se les atribuyen aprobaciones que no tenían cuando se redactaron. «Gali Spa» aparece en este registro únicamente como atribución histórica en citas literales de la evidencia del propietario; el producto es el módulo genérico SPA V1.1.
 
 ## 1. O-25 — Cita separada de la sesión realizada
 
@@ -177,7 +177,7 @@ Anticipos de Clientes es un proceso independiente y transversal del ERP, no una 
 
 ## 8. Decisiones de Empleados aplicables a Spa
 
-Referencia de autoridad: [ADR-050](ADR-050-employees-v1-architecture.md), arquitectura funcional aprobada; ADR en estado Proposed y módulo sin implementar. Este resumen no modifica sus decisiones.
+Referencia de autoridad: [ADR-050](../decisions/ADR-050-employees-v1-architecture.md), arquitectura funcional aprobada; ADR en estado Proposed y módulo sin implementar. Este resumen no modifica sus decisiones.
 
 | Fuente exacta | Alcance aplicable | Límite |
 |---|---|---|
@@ -308,7 +308,7 @@ Se resuelve la agrupación conceptual visita → una o varias citas y cita → b
 
 No se aprueban por inferencia estados exactos de visita, número de sesiones clínicas por prestación, sesiones parciales, tiempos de preparación, concurrencia ni política de ausencias. También siguen pendientes entidades/agregados físicos, claves, relaciones persistidas, API/DTO y controles concretos. La cancelación local no fija el estado colectivo de la visita ni efectos comerciales no aprobados.
 
-Integración funcional: [contrato §8.5](SPA-V1.1-CONTRACT-SPEC-01.md#85-modelo-conceptual-aprobado-spa-arq-01). ADR-051 permanece **PROPOSED / NO APROBADO**; ninguna fase F0–F8 autorizada. Solo documentación: sin código, staging, commit ni push en este encargo.
+Integración funcional: [contrato §8.5](spa-v1.1-contract-spec-01.md#85-modelo-conceptual-aprobado-spa-arq-01). ADR-051 permanece **PROPOSED / NO APROBADO**; ninguna fase F0–F8 autorizada. Solo documentación: sin código, staging, commit ni push en este encargo.
 
 ### 12.3 Actualización de alcance por SPA-ARQ-02
 
@@ -349,7 +349,7 @@ Son cinco estados de cita: ni llegada ni `Reprogramada` añaden un sexto estado.
 
 **Pendientes expresos:** tratamiento clínico de interrupciones, sesiones parciales, correcciones, políticas de ausencias —incluidas penalizaciones—, cancelaciones/efectos comerciales y concurrencia. Se mantienen cardinalidad clínica por prestación, tiempos de preparación, esquema/API/DTO y mecanismos técnicos no aprobados. No asignar automáticamente un estado nuevo a la interrupción ni deducir un consumo o ajuste de paquete.
 
-Comportamiento central: [contrato §8.6](SPA-V1.1-CONTRACT-SPEC-01.md#86-estados-eventos-y-situación-de-visita-aprobados-spa-arq-02). No hay cambio del orden o dependencias F0–F8, ni autorización de código, staging, commit o push.
+Comportamiento central: [contrato §8.6](spa-v1.1-contract-spec-01.md#86-estados-eventos-y-situación-de-visita-aprobados-spa-arq-02). No hay cambio del orden o dependencias F0–F8, ni autorización de código, staging, commit o push.
 
 ## 14. SPA-ARQ-03 — Ciclo de atención clínica
 
@@ -435,7 +435,7 @@ SPA-ARQ-02 mantiene sus cinco estados de cita (`Programada`, `En atención`, `At
 
 **O-13 sigue pendiente:** cantidades, consumo, compensación, restauración, penalización y efectos comerciales de finalización/interrupción. No inferir descuento completo ni gratuidad. **C-02 permanece abierto:** conservación de versiones sujeta a política legal aplicable. Sin excepciones nuevas de consentimiento ni cierre de validez legal de firma, menores, Admin excepcional, cifrado/claves o auditoría técnica definitiva.
 
-Referencia funcional principal: [contrato §12](SPA-V1.1-CONTRACT-SPEC-01.md#12-sesiones-realizadas-y-consumo); aceptación futura en §28.5. ADR-051 permanece **PROPOSED / NO APROBADO**; F0–F8 **PENDING / NO AUTORIZADA**. Solo documentación, sin staging, commit, push o implementación.
+Referencia funcional principal: [contrato §12](spa-v1.1-contract-spec-01.md#12-sesiones-realizadas-y-consumo); aceptación futura en §28.5. ADR-051 permanece **PROPOSED / NO APROBADO**; F0–F8 **PENDING / NO AUTORIZADA**. Solo documentación, sin staging, commit, push o implementación.
 
 ## 15. SPA-ARQ-04 — Agenda y disponibilidad
 
@@ -584,7 +584,7 @@ Mantener esos mecanismos como pendientes de ADR-051.
 
 ### 15.3 Integración y autorización
 
-Referencia funcional única: [contrato §7](SPA-V1.1-CONTRACT-SPEC-01.md#7-sucursales-y-disponibilidad); §8/9/27/28/30 remiten a ella. La aprobación funcional no acepta ADR-051, que permanece PROPOSED / NO APROBADO, ni autoriza F0–F8, Empleados o implementación. No agrega estados de cita, liberación manual de tiempo, capacidades de Empleados ni excepciones comerciales o legales. Estado final de cita interrumpida pendiente; consumo independiente conforme O-25/SPA-ARQ-03.
+Referencia funcional única: [contrato §7](spa-v1.1-contract-spec-01.md#7-sucursales-y-disponibilidad); §8/9/27/28/30 remiten a ella. La aprobación funcional no acepta ADR-051, que permanece PROPOSED / NO APROBADO, ni autoriza F0–F8, Empleados o implementación. No agrega estados de cita, liberación manual de tiempo, capacidades de Empleados ni excepciones comerciales o legales. Estado final de cita interrumpida pendiente; consumo independiente conforme O-25/SPA-ARQ-03.
 
 ## 16. SPA-ARQ-05 — Tratamientos y paquetes comerciales
 
@@ -782,7 +782,7 @@ Esta decisión no aprueba automáticamente:
 
 Registrar únicamente los pendientes reales que aún condicionan el diseño.
 
-Referencia funcional principal: [contrato §11](SPA-V1.1-CONTRACT-SPEC-01.md#11-paquetes-comerciales). ADR-051 continúa PROPOSED / NO APROBADO; F0–F8 PENDING / NO AUTORIZADA. Ninguna implementación o nueva capacidad de Empleados autorizada.
+Referencia funcional principal: [contrato §11](spa-v1.1-contract-spec-01.md#11-paquetes-comerciales). ADR-051 continúa PROPOSED / NO APROBADO; F0–F8 PENDING / NO AUTORIZADA. Ninguna implementación o nueva capacidad de Empleados autorizada.
 
 ## 17. SPA-ARQ-06 — Expedientes y seguridad
 
@@ -976,7 +976,7 @@ No transformar una recomendación técnica anterior en decisión aprobada.
 - **O-04: PROTECCIÓN FUNCIONAL APROBADA — DISEÑO TÉCNICO Y OPERATIVO PENDIENTE.** Almacenamiento privado, cifrado adecuado, claves y aislamiento; sin cambios implícitos a almacenamiento ni respaldos, sin sistema nuevo de backups.
 - **C-02/O-05: OBJETIVO FUNCIONAL APROBADO — PROCEDIMIENTO Y VALIDACIÓN LEGAL PENDIENTES.** No borrado general, eliminación indiscriminada ni certificación de cumplimiento.
 
-Referencia normativa única: [contrato §21](SPA-V1.1-CONTRACT-SPEC-01.md#21-seguridad-y-privacidad); registro conserva evidencia, ADR alternativas y plan fases. ADR-051 PROPOSED / NO APROBADO; F0–F8 PENDING / NO AUTORIZADA.
+Referencia normativa única: [contrato §21](spa-v1.1-contract-spec-01.md#21-seguridad-y-privacidad); registro conserva evidencia, ADR alternativas y plan fases. ADR-051 PROPOSED / NO APROBADO; F0–F8 PENDING / NO AUTORIZADA.
 
 ## 18. SPA-ARQ-07 — Valoraciones, consentimientos y fotografías
 
@@ -1151,7 +1151,7 @@ Todo el bloque deberá respetar:
 - O-22 PARCIALMENTE RESUELTA: medidas/unidades, Inicial/Control/Final, vacíos distintos de cero y comparación aprobados; precisión/escala V-04, rangos y frecuencia concreta/final único pendientes, sin cantidad fija de controles.
 - O-24 ABIERTA: contenido y versiones originales V-01 aún no contrastados; esta aprobación no certifica equivalencia ni inspección.
 
-Referencia normativa única: contrato [§14](SPA-V1.1-CONTRACT-SPEC-01.md#14-valoración-facial), [§15](SPA-V1.1-CONTRACT-SPEC-01.md#15-valoración-corporal), §16/17/18/21 según regla. Registro es evidencia, ADR diseño candidato y plan fases. V-01/04/06/07/08/09 siguen abiertos en sus aspectos pendientes; C-01/C-02 y seguridad/ley SPA-ARQ-06 intactos. ADR-051 PROPOSED / NO APROBADO; F0–F8 PENDING / NO AUTORIZADA.
+Referencia normativa única: contrato [§14](spa-v1.1-contract-spec-01.md#14-valoración-facial), [§15](spa-v1.1-contract-spec-01.md#15-valoración-corporal), §16/17/18/21 según regla. Registro es evidencia, ADR diseño candidato y plan fases. V-01/04/06/07/08/09 siguen abiertos en sus aspectos pendientes; C-01/C-02 y seguridad/ley SPA-ARQ-06 intactos. ADR-051 PROPOSED / NO APROBADO; F0–F8 PENDING / NO AUTORIZADA.
 
 ## 19. SPA-ARQ-08 — Integraciones con ERP ZH
 
@@ -1292,7 +1292,7 @@ Las dependencias técnicas deberán resolverse dentro del proceso de revisión a
 
 ### 19.3 Fuente única y autorización
 
-Referencia normativa principal: [contrato §4](SPA-V1.1-CONTRACT-SPEC-01.md#4-dependencias-y-límites-con-otros-módulos). Registro conserva aprobaciones, ADR arquitectura y plan fases. Las fronteras aprobadas no implementan ni aprueban firmas de contratos de lectura, nuevas entidades/APIs, índices/locks o extensiones. IEmployeeDirectory sigue dependencia pendiente bajo ADR-050/plan propio; O-14 independiente y abierto; C-01/O-01 y C-02/O-05 visibles, fiscal/ley pendientes. ADR-051 PROPOSED / NO APROBADO; F0–F8 PENDING / NO AUTORIZADA. No preparación de código ni implementación de SPA o Empleados.
+Referencia normativa principal: [contrato §4](spa-v1.1-contract-spec-01.md#4-dependencias-y-límites-con-otros-módulos). Registro conserva aprobaciones, ADR arquitectura y plan fases. Las fronteras aprobadas no implementan ni aprueban firmas de contratos de lectura, nuevas entidades/APIs, índices/locks o extensiones. IEmployeeDirectory sigue dependencia pendiente bajo ADR-050/plan propio; O-14 independiente y abierto; C-01/O-01 y C-02/O-05 visibles, fiscal/ley pendientes. ADR-051 PROPOSED / NO APROBADO; F0–F8 PENDING / NO AUTORIZADA. No preparación de código ni implementación de SPA o Empleados.
 
 ## 20. SPA-TEC-01 — Nueve decisiones técnicas
 
@@ -1700,7 +1700,7 @@ Referencia normativa: contrato §4.3/7.3/8.7/10.2/11.5/11.6/15.2/18.1/21.5/22.4/
 
 **Dirección aprobada:** SPA-ARQ-01..08 y SPA-TEC-01..03 permanecen íntegras en §§12–22, junto a SPA-DEC-115/116, O-15/O-25 y DIR-SSOT-01. No se crea SPA-TEC-04 ni se atribuye aprobación de nuevos mecanismos al propietario.
 
-**Selección técnica recomendada y contrastada estáticamente:** [ADR-051 §5.10](ADR-051-spa-v1.1-architecture.md#510-selección-técnica-concentrada-f0--contrastada-con-precedentes-aprobada-reg-25) contiene matriz AT-01..12; §5.11 modelo/integridad/agenda/libro, §5.12 contratos mínimos, §5.13 propuesta protegida C-01, §5.14 auditoría/archivos y §5.15 precisión/esquema/gates. No es evidencia de implementación ni pruebas PostgreSQL/operativas. Contrato conserva comportamiento normativo; ADR arquitectura elegida como recomendación; plan dependencias y gates.
+**Selección técnica recomendada y contrastada estáticamente:** [ADR-051 §5.10](../decisions/ADR-051-spa-v1.1-architecture.md#510-selección-técnica-concentrada-f0--contrastada-con-precedentes-aprobada-reg-25) contiene matriz AT-01..12; §5.11 modelo/integridad/agenda/libro, §5.12 contratos mínimos, §5.13 propuesta protegida C-01, §5.14 auditoría/archivos y §5.15 precisión/esquema/gates. No es evidencia de implementación ni pruebas PostgreSQL/operativas. Contrato conserva comportamiento normativo; ADR arquitectura elegida como recomendación; plan dependencias y gates.
 
 **Autorización especial pendiente:** clasificación clínica sin bypass/wildcard, concesiones y protección frente a autoescalamiento afectan Kernel/Access/sesión/menú/UI compartida. Impacto concreto y archivos en ADR §5.13; ni revisión especial del contrato LOCKED ni modificación protegida autorizadas por este encargo. C-01 no CLOSED. Lectores propietarios nuevos de Ventas y Finance solo firmas candidatas; implementar/extender módulos FROZEN exige su autorización propia.
 

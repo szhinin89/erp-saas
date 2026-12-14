@@ -97,30 +97,7 @@ Gates/cierres: [STATUS](../../STATUS.md). Futuro: [ROADMAP](../ROADMAP.md).
 | [ADR-058](ADR-058-financial-integration-security-boundary.md) | ADR-058 — Frontera de seguridad financiera de la integración (ZH-PLATFORM-F5-A), identidad operativa de servicio (F5-B1), facturación integrada (F5-B2) y cobros integrados (F5-C): ACEPTADO (2026-12-13); implementado y versionado en `18383da5e`; verificaciones, auditoría y CI pendientes; F5 no completada y F6 pendiente, estado en [STATUS](../../STATUS.md) |
 
 ZH Platform V1: decisiones aprobadas por el propietario; estado de implementación y autorizaciones por alcance en [STATUS](../../STATUS.md) —
-[D01–D20](../future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md) y
-[F0-D01–F0-D09 + ERP FIRST](../future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md).
+[D01–D20](../platform/platform-v1-approved-decisions.md) y
+[F0-D01–F0-D09 + ERP FIRST](../platform/erp-platform-integration-architecture-01.md).
 
-## Diseños con consumidores
-
-Los siguientes conservan decisiones referenciadas y no sustituyen las SSOT:
-
-- [DOCUMENT-SEQUENCES-DESIGN-02.md](DOCUMENT-SEQUENCES-DESIGN-02.md).
-- [RETENTIONS-MODULE-DESIGN-01.md](RETENTIONS-MODULE-DESIGN-01.md).
-- [EXPENSE-SUPPLIER-SUBCATEGORIES-DESIGN-01.md](EXPENSE-SUPPLIER-SUBCATEGORIES-DESIGN-01.md) (decisiones aplicables; comportamiento implementado en [Gastos](../functional/expenses.md)).
-- [PEDIDOS-VENTA-V1-FUNCTIONAL-SPEC-01.md](PEDIDOS-VENTA-V1-FUNCTIONAL-SPEC-01.md) (diseño funcional de ADR-049, implementado solo en F1 y F1-B; no es SSOT: ver [sales-orders.md](../functional/sales-orders.md)).
-- [EMPLOYEES-V1-CONTRACT-SPEC-01.md](EMPLOYEES-V1-CONTRACT-SPEC-01.md) (especificación contractual de ADR-050, implementada; no es SSOT: ver [employees.md](../functional/employees.md)).
-- [RETENTIONS-SRI-AUTHORIZATION-WIRING-DESIGN-04B.md](RETENTIONS-SRI-AUTHORIZATION-WIRING-DESIGN-04B.md).
-- [CUSTOMER-ADVANCES-V1-DESIGN-01.md](CUSTOMER-ADVANCES-V1-DESIGN-01.md) (diseño de ADR-052, con decisiones funcionales aprobadas; capacidad CLOSED; no es SSOT: [Anticipos](../functional/customer-advances.md); [referencias de aceptación](../agent/CUSTOMER-ADVANCES-V1-IMPLEMENTATION-PLAN-01.md)).
-
-## SPA V1.1 — Módulo de Gestión de Spa y Tratamientos Estéticos: planificado, no implementado
-
-**Consolidación de planificación existente; no SSOT implementada. Ninguna fase de Spa está autorizada** (Empleados V1, su dependencia, está implementado y CLOSED, sin integración con Spa). El contrato concentra el comportamiento; el ADR explica arquitectura y el plan ordena dependencias. SPA-DEC-115/116 recuperadas y APROBADAS históricamente; O-23 CERRADA en inclusión funcional general. Detalles técnicos/legales y fichas O-24/V-01 siguen pendientes, sin autorización de implementar.
-
-| Documento | Responsabilidad | Estado |
-|---|---|---|
-| [Contrato funcional](SPA-V1.1-CONTRACT-SPEC-01.md) | Planificación histórica, reglas, pantallas, datos, integraciones, estados y aceptación | Alcance funcional APROBADO; consolidación sin aprobación técnica integral ni autorización de implementación |
-| Arquitectura de referencia y condiciones | ADR-051, indexado en Frontend y experiencia de usuario | ACCEPTED / APROBADO (2026-11-19); no implementada |
-| [Plan de implementación](SPA-V1.1-IMPLEMENTATION-PLAN-01.md) | Fases, dependencias, pruebas y cierre | Documentado; ninguna fase autorizada |
-| [Registro de decisiones](SPA-V1.1-APPROVED-DECISIONS-01.md) | SPA-DEC-115/116 históricas recuperadas, O-25/O-15 literales, Empleados aplicable y DIR-SSOT-01 | Evidencia de alcance limitado; no aprobación global |
-
-Los seis antecedentes previos (RECOVERY-01, OPERATIONS-SPEC-DRAFT-01, CARE-PRIVACY-SPEC-DRAFT-01, SECURITY-COMPLIANCE-DRAFT-01, matriz de consolidación y normalización) se retiraron tras consolidar su contenido en estos cuatro documentos; sus versiones previas están en el historial Git.
+Especificaciones y diseños con consumidores y planificación SPA: [índice especializado](../specifications/README.md).

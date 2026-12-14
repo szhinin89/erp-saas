@@ -4,7 +4,7 @@ Diseños históricos de Platform, no normativos ni ejecutables, superados por la
 aprobadas en diciembre de 2026. Conservan su contenido, encabezados y decisiones históricas;
 sus afirmaciones de estado e instrucciones se leen como registro, sin vigencia operativa.
 
-La entrada actual es el [índice de integración ERP–Platform](../../future-platform/README.md),
+La entrada actual es el [índice de integración ERP–Platform](../../platform/README.md),
 que separa decisiones aprobadas, contratos implementados y estado de entrega.
 Esta familia histórica no añade requisitos de producción al ERP independiente.
 

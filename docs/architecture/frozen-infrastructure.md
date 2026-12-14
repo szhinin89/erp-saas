@@ -47,7 +47,7 @@ sin tabla ni contador paralelo por Branch/ambiente. HasBeenUsed representa captu
 no se infiere de CurrentSeq > 1. El valor inicial válido está entre 1 y 999999999;
 tras uso real ConfigureNextNumber rechaza cambios (Conflict); no existe ajuste restringido
 operativo en ese comando ni permiso que lo habilite desde documentación. No se captura en Draft ni se libera un número al anular.
-Rationale: [diseño de configuración](../decisions/DOCUMENT-SEQUENCES-DESIGN-02.md).
+Rationale: [diseño de configuración](../specifications/document-sequences-design-02.md).
 
 ### Reglas de evolución
 

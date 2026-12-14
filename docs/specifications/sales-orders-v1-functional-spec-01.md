@@ -6,13 +6,13 @@ Las fases siguientes no están implementadas ni autorizadas.** Diseño propuesto
 **aprobadas por el propietario** y consolidadas aquí; la aceptación del ADR no autoriza programar. No es una SSOT: la
 SSOT funcional del módulo se crea al cierre documental, solo con lo implementado y probado
 ([SSOT por módulo](../architecture/enforcement.md)). Documentos hermanos:
-[ADR-049](ADR-049-sales-order-v1-architecture.md) (arquitectura) y
+[ADR-049](../decisions/ADR-049-sales-order-v1-architecture.md) (arquitectura) y
 [plan de implementación](../agent/PEDIDOS-VENTA-V1-IMPLEMENTATION-PLAN-01.md) (fases).
 Estado de entrega: [STATUS](../../STATUS.md). Cola de trabajo: [WORK_QUEUE](../agent/WORK_QUEUE.md) (registra F1-B pendiente de CI).
 
 **Alcance de la versión actual (28/11/2026):** reservas, preparación, entregas y conciliación avanzada pasan a la
 siguiente versión; la carga a Facturación se hace completa y sin reservas, según
-[ADR-049 §17](ADR-049-sales-order-v1-architecture.md#17-alcance-simplificado-de-la-versión-actual-28112026), que
+[ADR-049 §17](../decisions/ADR-049-sales-order-v1-architecture.md#17-alcance-simplificado-de-la-versión-actual-28112026), que
 prevalece sobre las secciones que dependan de reservas. El diseño siguiente se conserva sin cambios.
 
 ## 0. Convenciones de este documento
@@ -25,7 +25,7 @@ Los dos informes técnicos previos fueron material de investigación, no decisio
 |---|---|
 | **[APROBADO]** | Regla `PV-*` enumerada en el encargo del propietario. |
 | **[VERIFICADO]** | Comportamiento existente comprobado en el repositorio (se cita archivo y líneas). |
-| **[PROPUESTA TP-xx]** | Decisión técnica del [ADR-049](ADR-049-sales-order-v1-architecture.md) pendiente de aprobación. |
+| **[PROPUESTA TP-xx]** | Decisión técnica del [ADR-049](../decisions/ADR-049-sales-order-v1-architecture.md) pendiente de aprobación. |
 | **[DECIDIDO DEC-xx]** | Decisión del propietario ya **aprobada** (DEC-01 a DEC-06). No es una decisión pendiente. |
 | **[RESUELTO OPS-xx]** | Definición operativa del propietario ya aprobada (OPS-01). Si surgiera otra aún sin definir se marcaría **[PENDIENTE OPS-xx]**. |
 | **[BLOQUEADO]** | No se puede implementar todavía por una verificación, una definición operativa o una lista de rutas pendiente. |
@@ -125,7 +125,7 @@ Título permanente **Gestión de Ventas**; la tabla lista **Órdenes de Pedido**
 Alertas (reserva vencida, entrega sin respaldo fiscal). Filtros: estado, cliente, rango de fechas (`DateOnly`),
 indicador. Acción principal: **Nueva orden de pedido** (`sales.orders.create`).
 
-**Versión actual (F1-B, [ADR-049 §17](ADR-049-sales-order-v1-architecture.md#17-alcance-simplificado-de-la-versión-actual-28112026)):**
+**Versión actual (F1-B, [ADR-049 §17](../decisions/ADR-049-sales-order-v1-architecture.md#17-alcance-simplificado-de-la-versión-actual-28112026)):**
 sin reservas ni preparación, la columna Estado presenta un único estado operativo —Sin facturar, Facturación en
 proceso, Facturado (con el número oficial), Cancelado— y el filtro por estado se aplica en servidor sobre ese mismo
 estado. Los indicadores de reserva, preparación y entrega se conservan para la siguiente versión.
@@ -170,10 +170,10 @@ AMB-01 a AMB-03.
 | Campo | Tipo / regla |
 |---|---|
 | `TenantId`, `CompanyId`, `BranchId` | Obligatorios, desde el contexto; `BranchId` nunca viene del cliente ni cambia ([Branch Ownership Rule](../architecture/architecture.md#branch-ownership-rule-obligatoria)) |
-| Número de pedido | `PED-00000001`, correlativo por tenant y empresa, secuencia propia transaccional ([ADR-049 §16.1](ADR-049-sales-order-v1-architecture.md#161-decisiones-del-propietario-para-f1)) |
-| Fecha del pedido | `DateOnly` (día de la empresa, `ICompanyClock`); [ADR-034](ADR-034-temporal-contract-single-source.md) |
+| Número de pedido | `PED-00000001`, correlativo por tenant y empresa, secuencia propia transaccional ([ADR-049 §16.1](../decisions/ADR-049-sales-order-v1-architecture.md#161-decisiones-del-propietario-para-f1)) |
+| Fecha del pedido | `DateOnly` (día de la empresa, `ICompanyClock`); [ADR-034](../decisions/ADR-034-temporal-contract-single-source.md) |
 | Cliente | `BusinessPartner` activo con rol cliente; se guarda `CustomerId` + nombre de presentación |
-| Condición de pago | Snapshot `PaymentTermSnapshot` resuelto con el mismo servicio de borradores de factura ([ADR-033](ADR-033-payment-term-ssot-and-document-schedules.md)); AMB-02 |
+| Condición de pago | Snapshot `PaymentTermSnapshot` resuelto con el mismo servicio de borradores de factura ([ADR-033](../decisions/ADR-033-payment-term-ssot-and-document-schedules.md)); AMB-02 |
 | Observaciones | Texto libre acotado |
 | Estado | `Borrador`/`Confirmado`/`Cerrado`/`Cancelado` (§6) |
 | Confirmado por/el | Auditoría de confirmación |
@@ -192,7 +192,7 @@ Vigencia de reservas (**DEC-03 aprobada**): `expires_on` y los días aplicados s
 | Cantidad y cantidad base | `numeric(20,6)`; > 0 |
 | Precio unitario | `numeric(22,10)`; ≥ 0; resuelto con `IPricingResolver` (ADR-021); VER-03 |
 | Descuento % | `numeric(9,6)`; 0–100 |
-| Impuestos | IVA, ICE e IRBPNR según el ítem, la responsabilidad de la empresa y el catálogo, calculados con los mecanismos de Facturación y guardados por línea (código, tarifa, base, importe). Referenciales; los legales los fija la factura ([ADR-049 §16.4](ADR-049-sales-order-v1-architecture.md#164-ampliación-tributaria-de-f1-27112026)) |
+| Impuestos | IVA, ICE e IRBPNR según el ítem, la responsabilidad de la empresa y el catálogo, calculados con los mecanismos de Facturación y guardados por línea (código, tarifa, base, importe). Referenciales; los legales los fija la factura ([ADR-049 §16.4](../decisions/ADR-049-sales-order-v1-architecture.md#164-ampliación-tributaria-de-f1-27112026)) |
 | Observaciones | Texto libre acotado |
 
 ### 4.3 Registros de operación (libros) [PROPUESTA TP-02, TP-08, TP-17]
@@ -393,7 +393,7 @@ Se evalúan **antes** de la operación, con los valores vigentes («antes»); **
 egreso ajena al pedido **rechaza** su ejecución cuando deja la existencia física por debajo de la reserva vigente de otros
 pedidos. Para una operación ajena que retira `q`: `Quantity_after = Quantity_before − q` y debe cumplirse
 `Quantity_after ≥ ReservedQuantity`. Se evalúa en `StockRepository.AppendMovementAsync` → `ApplyKardexMovement` **bajo el
-lock del recurso** ([ADR-049 §5.1](ADR-049-sales-order-v1-architecture.md)), no como un precheck previo que pueda fallar
+lock del recurso** ([ADR-049 §5.1](../decisions/ADR-049-sales-order-v1-architecture.md)), no como un precheck previo que pueda fallar
 bajo concurrencia. **Propuesta TP-04; extensión mínima autorizable por fase, no implementada; contrato técnico pendiente
 VER-13.**
 
@@ -641,7 +641,7 @@ vínculo (`Selected → Consumed`), la baja de `R` y el `SaleExit` se persisten 
 - **Riesgos de implementación:** el handler vigente no abre una transacción explícita (el secuencial se captura con su
   propia transacción antes y la de stock se abre en el primer `AppendMovementAsync`); el reintento por conflicto de
   secuencia restaura la unidad de trabajo. El control de concurrencia (T1/T2) **no está elegido**: exige **VER-05,
-  VER-06 y las pruebas AT-CON-02 a AT-CON-05**. Ver [ADR-049 §9](ADR-049-sales-order-v1-architecture.md).
+  VER-06 y las pruebas AT-CON-02 a AT-CON-05**. Ver [ADR-049 §9](../decisions/ADR-049-sales-order-v1-architecture.md).
   Requiere extensiones mínimas de Ventas e Inventario bajo **DEC-01** (aprobada, fase por fase).
 - **Pruebas:** AT-FAC-04a a AT-FAC-04h (F6), AT-CON-02 a AT-CON-05 (F6).
 
@@ -779,7 +779,7 @@ Mientras no exista una modalidad verificable aplicable, la incidencia **permanec
   si baja `Q` y `R > Q − X − I`, la reserva excedente se libera como parte de la operación y se reconcilia la
   preparación primero (§11.2); (6) no se alteran facturas existentes ni mercancía entregada.
 - **Historial:** cada edición registra usuario, instante, motivo y valores anteriores/nuevos; se lee en la pestaña
-  Historial. Mecanismo: Entity Audit ([ADR-022](ADR-022-audit-infrastructure-entity-vs-process.md)) **[TP-09]**.
+  Historial. Mecanismo: Entity Audit ([ADR-022](../decisions/ADR-022-audit-infrastructure-entity-vs-process.md)) **[TP-09]**.
 - **Errores:** `SALES_ORDER_REASON_REQUIRED`, `SALES_ORDER_LINE_HAS_ACTIVE_SELECTION`,
   `SALES_ORDER_QUANTITY_BELOW_COMMITTED`.
 - **Pruebas:** AT-EDI-01a, 01c, 01d y 01e (F3), 01f (F4), 01b (F5), 01g (F6); referencia integrada: ESC-07 (F6).
@@ -1249,7 +1249,7 @@ rutas, revisada y aprobada por el propietario** (plan §3). Las rutas existentes
 ### B.1 Decisiones del propietario ya aprobadas (`DEC`)
 
 **DEC-01 a DEC-06 están APROBADAS.** Ya no son decisiones comerciales pendientes. Su aprobación no autoriza programar.
-Contenido consolidado en el [ADR-049 §3.2](ADR-049-sales-order-v1-architecture.md).
+Contenido consolidado en el [ADR-049 §3.2](../decisions/ADR-049-sales-order-v1-architecture.md).
 
 | ID | Aprobado | Resumen | Dónde se aplica |
 |---|---|---|---|
@@ -1268,7 +1268,7 @@ Contenido consolidado en el [ADR-049 §3.2](ADR-049-sales-order-v1-architecture.
 
 ### B.3 Propuestas técnicas (`TP`) — pendientes de aprobación
 
-Listadas y justificadas en el [ADR-049 §5](ADR-049-sales-order-v1-architecture.md): TP-01 a TP-20. Mientras el
+Listadas y justificadas en el [ADR-049 §5](../decisions/ADR-049-sales-order-v1-architecture.md): TP-01 a TP-20. Mientras el
 propietario no las apruebe permanecen como propuestas (incluidas TP-05 y TP-16, que además exigen evidencia).
 
 ### B.4 Interpretaciones conservadoras (`AMB`)
@@ -1293,14 +1293,14 @@ Son interpretaciones de trabajo, **no decisiones definitivas**; el propietario p
 
 **Registro 27/11/2026:** verificación estática de F0 y decisiones de F1 (D-1 A: precio y descuento se validan al guardar y
 se revalidarán al facturar; D-2 B: búsqueda de ítems propia del pedido; número `PED-00000001` por tenant y empresa) en
-[ADR-049 §16](ADR-049-sales-order-v1-architecture.md#16-registro-de-f0-y-f1-27112026). La tabla conserva el enunciado
+[ADR-049 §16](../decisions/ADR-049-sales-order-v1-architecture.md#16-registro-de-f0-y-f1-27112026). La tabla conserva el enunciado
 original de cada verificación.
 
 No son nuevas decisiones comerciales: cada una verifica cómo implementar una regla ya aprobada.
 
 | ID | Qué comprobar |
 |---|---|
-| VER-01 | Cómo `StockAdjustment`/`StockTransfer` obtienen su correlativo (`ADJ-NNNN`) y si un `DocType` nuevo es posible con la API pública de secuencias FROZEN ([ADR-019](ADR-019-document-sequence-infrastructure.md)) |
+| VER-01 | Cómo `StockAdjustment`/`StockTransfer` obtienen su correlativo (`ADJ-NNNN`) y si un `DocType` nuevo es posible con la API pública de secuencias FROZEN ([ADR-019](../decisions/ADR-019-document-sequence-infrastructure.md)) |
 | VER-02 | Que no exista flujo de anulación SRI para facturas de Ventas y que `ElectronicDocument.CurrentState` sea suficiente como fuente fiscal |
 | VER-03 | Si `CreateSalesDraft` valida `UnitPrice` contra `IPricingResolver` o acepta el del cliente |
 | VER-04 | Contrato real de `loadForEdit`/`salesInvoiceHydration` en el frontend para bloquear campos |

@@ -474,7 +474,7 @@ public class ErpDbContext : DbContext
     public DbSet<ExpensePaymentSchedule> ExpensePaymentSchedules => Set<ExpensePaymentSchedule>();
 
     // ── Retentions BC (RETENTIONS-PERSISTENCE-01B — transversal, ver
-    //    docs/decisions/RETENTIONS-MODULE-DESIGN-01.md) ─────────────────────
+    //    docs/specifications/retentions-module-design-01.md) ─────────────────────
     public DbSet<ERP.Domain.Modules.Retentions.Entities.RetentionDocument> RetentionDocuments =>
         Set<ERP.Domain.Modules.Retentions.Entities.RetentionDocument>();
     public DbSet<ERP.Domain.Modules.Retentions.Entities.RetentionDocumentLine> RetentionDocumentLines =>

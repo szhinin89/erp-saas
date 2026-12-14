@@ -85,7 +85,7 @@ bajo la jerarquía global y la misma cobertura del guardrail documental.
 [Contabilidad](../accounting/README.md) (contratos vigentes, decisiones, evidencia y adaptador) y
 [SRI](../sri/README.md) (arquitectura implementada, cumplimiento, evidencia y auditoría fechada).
 
-[Integración ERP–Platform](../future-platform/README.md): índice especializado de decisiones
+[Integración ERP–Platform](../platform/README.md): índice especializado de decisiones
 aprobadas, contratos implementados, fuentes de estado y documentación histórica; sin normativa independiente.
 
 Fuentes especializadas: [persistencia](../database/database.md) (EF, baseline única, raw SQL y bootstrap),
@@ -99,7 +99,8 @@ Documentación histórica especializada, sin autoridad normativa ni autorizació
 
 | Índice | Responsabilidad |
 |---|---|
-| [Decisiones](../decisions/README.md) | ADR agrupados por responsabilidad; diseños y planificación SPA separados de los contratos implementados |
+| [Decisiones](../decisions/README.md) | ADR agrupados por responsabilidad |
+| [Especificaciones y diseños](../specifications/README.md) | Diseños con consumidores y planificación SPA; estados y restricciones en sus fuentes, sin autorización de implementación |
 | [Evidencias](../evidence/README.md) | Navegación descriptiva de evidencias; resultados y aceptaciones conservan su alcance y se consultan en sus fuentes y STATUS |
 | [Planificación y agentes](../agent/README.md) | Actuaciones expresamente autorizadas, referencias de aceptación, planes y auditorías; el índice no autoriza trabajo |
 | [Históricos](../archive/README.md) | Familias y documentos históricos de raíz, no normativos ni ejecutables |

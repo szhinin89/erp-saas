@@ -119,7 +119,8 @@ export function runCheckDocumentation({ root = REPO_ROOT, files, adapters } = {}
   files ??= [...DOCUMENT_ENTRIES, ...list('docs/architecture', '.md'), ...list('docs/functional', '.md'),
     ...list('docs/frontend', '.md'), ...list('docs/security', '.md'),
     ...list('docs/database', '.md'), ...list('docs/integration', '.md'),
-    ...list('docs/integration/event-catalog', '.md'), ...cursor];
+    ...list('docs/integration/event-catalog', '.md'),
+    ...list('docs/specifications', '.md'), ...list('docs/platform', '.md'), ...cursor];
   adapters ??= ['AGENTS.md', 'backend/CLAUDE.md', 'frontend/CLAUDE.md', '.github/INSTRUCCIONES-COPILOT.md',
     'docs/ARCHITECTURE-RULES.md', 'docs/architecture/pr-rules-catalog.md', ...cursor];
   const anchors = new Map();

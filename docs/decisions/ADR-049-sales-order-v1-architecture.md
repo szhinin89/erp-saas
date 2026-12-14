@@ -11,7 +11,7 @@ alcance de la versión actual ([§17](#17-alcance-simplificado-de-la-versión-ac
 conservan el análisis a la fecha de aprobación.
 
 Este ADR conserva el porqué de la arquitectura; el comportamiento funcional está en la
-[especificación](PEDIDOS-VENTA-V1-FUNCTIONAL-SPEC-01.md) (diseño propuesto, no SSOT) y el orden de trabajo en el
+[especificación](../specifications/sales-orders-v1-functional-spec-01.md) (diseño propuesto, no SSOT) y el orden de trabajo en el
 [plan de implementación](../agent/PEDIDOS-VENTA-V1-IMPLEMENTATION-PLAN-01.md). Cuando exista código probado, su SSOT
 nacerá en `docs/architecture/` ([enforcement](../architecture/enforcement.md)). Estado de entrega:
 [STATUS](../../STATUS.md); cola: [WORK_QUEUE](../agent/WORK_QUEUE.md) (registra F0 como PENDING / NO AUTORIZADA); planificación: [ROADMAP](../ROADMAP.md).
@@ -51,7 +51,7 @@ inventario, Kardex, contabilidad ni CxC; no se cambian las reglas de facturació
 ### 3.1 Reglas funcionales
 
 Detalle completo (precondiciones, entradas, validaciones, efectos, errores, concurrencia, pruebas) en la
-[especificación](PEDIDOS-VENTA-V1-FUNCTIONAL-SPEC-01.md).
+[especificación](../specifications/sales-orders-v1-functional-spec-01.md).
 
 | ID | Resumen aprobado | Especificación |
 |---|---|---|
@@ -550,7 +550,7 @@ Aprobar el alcance no autoriza programar: falta aprobar la lista de rutas del
 
 ## Referencias
 
-[Especificación](PEDIDOS-VENTA-V1-FUNCTIONAL-SPEC-01.md) · [Plan](../agent/PEDIDOS-VENTA-V1-IMPLEMENTATION-PLAN-01.md) ·
+[Especificación](../specifications/sales-orders-v1-functional-spec-01.md) · [Plan](../agent/PEDIDOS-VENTA-V1-IMPLEMENTATION-PLAN-01.md) ·
 [Inventario](../functional/inventory.md) · [Backend](../architecture/backend.md) · [Seguridad](../security/security.md) ·
 [Frontend](../frontend/frontend.md) · [Infraestructura congelada](../architecture/frozen-infrastructure.md) ·
 [Datos](../architecture/data-standards.md) · [DATABASE](../database/database.md) · [ADR-019](ADR-019-document-sequence-infrastructure.md) ·

@@ -148,6 +148,22 @@ test('documentation: relocated technical families retain default link and anchor
   assert.deepEqual(findings(), []);
 });
 
+test('documentation: specifications and platform retain default link and anchor validation', (t) => {
+  const sources = ['docs/specifications/README.md', 'docs/specifications/spa-v1.1-contract-spec-01.md',
+    'docs/platform/README.md', 'docs/platform/erp-platform-integration-architecture-01.md',
+    'docs/platform/platform-v1-approved-decisions.md'];
+  const root = documentationFixture(t, Object.fromEntries(sources.map(file =>
+    [file, '# Source\n[missing anchor](#absent)\n[missing file](absent.md)\n'])));
+  const findings = () => runCheckDocumentation({ root, adapters: [] }).violations
+    .filter(v => sources.includes(v.file));
+  for (const file of sources) {
+    assert.deepEqual(findings().filter(v => v.file === file).map(v => v.rule).sort(),
+      ['DOC-anchor', 'DOC-link'], file);
+    fs.writeFileSync(path.join(root, file), '# Source\n[valid](#source)\n');
+  }
+  assert.deepEqual(findings(), []);
+});
+
 test('documentation: fuentes y entradas reales del repositorio pasan', () => {
   assert.ok(CHECKS.some((check) => check.name === 'documentation' && check.run === runCheckDocumentation));
   const result = runCheckDocumentation();

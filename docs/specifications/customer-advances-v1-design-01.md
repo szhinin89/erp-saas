@@ -1,14 +1,14 @@
 # Anticipos de Clientes V1 — diseño funcional y técnico mínimo (CUSTOMER-ADVANCES-V1-DESIGN-01)
 
 **Estado: diseño funcional APROBADO; implementado y CLOSED** (CA-F1–CA-F6, CI #1255 SUCCESS, 2026-11-27; cierre
-funcional V1 congelado por el propietario el 2026-12-09). [ADR-052](ADR-052-customer-advances-v1-architecture.md) fijó las
+funcional V1 congelado por el propietario el 2026-12-09). [ADR-052](../decisions/ADR-052-customer-advances-v1-architecture.md) fijó las
 decisiones técnicas TA-01 a TA-13 sobre este diseño; el comportamiento vigente está únicamente en la
 [SSOT de Anticipos](../functional/customer-advances.md). Este documento conserva el fundamento funcional, la
 verificación de código previa (§13–§14) y las alternativas; no es SSOT.
 
-Fecha: 2026-11-24 (revisión 4: aprobación funcional del propietario, §0.1; cierre técnico, §13–§14). Responde al vacío registrado como `O-14` / `C-08` en SPA ([contrato §20.4](SPA-V1.1-CONTRACT-SPEC-01.md#204-anticipos-de-clientes-proceso-independiente-y-transversal-dir-ssot-01), [REG §7](SPA-V1.1-APPROVED-DECISIONS-01.md#7-dir-ssot-01--anticipos-de-clientes-como-proceso-transversal)) con el alcance aprobado en §0.1. Este documento no modifica SPA ni actualiza `O-14` allí.
+Fecha: 2026-11-24 (revisión 4: aprobación funcional del propietario, §0.1; cierre técnico, §13–§14). Responde al vacío registrado como `O-14` / `C-08` en SPA ([contrato §20.4](spa-v1.1-contract-spec-01.md#204-anticipos-de-clientes-proceso-independiente-y-transversal-dir-ssot-01), [REG §7](spa-v1.1-approved-decisions-01.md#7-dir-ssot-01--anticipos-de-clientes-como-proceso-transversal)) con el alcance aprobado en §0.1. Este documento no modifica SPA ni actualiza `O-14` allí.
 
-Estado de entrega: [STATUS](../../STATUS.md) · Cola: [WORK_QUEUE](../agent/WORK_QUEUE.md) · Índice: [decisiones](README.md).
+Estado de entrega: [STATUS](../../STATUS.md) · Cola: [WORK_QUEUE](../agent/WORK_QUEUE.md) · Índice: [decisiones](../decisions/README.md).
 
 ## 0. Cómo leer este documento
 
@@ -16,16 +16,16 @@ Estado de entrega: [STATUS](../../STATUS.md) · Cola: [WORK_QUEUE](../agent/WORK
 |---|---|
 | **EXISTENTE** | Verificado en código, pruebas o SSOT vigentes del repositorio. |
 | **APROBADO** | Decisión funcional expresa del propietario (2026-11-24, §0.1), solo dentro de su alcance literal. |
-| **PROPUESTO** | Mecanismo técnico recomendado por este diseño el 2026-11-24 y verificado contra el código en §13–§14. [ADR-052](ADR-052-customer-advances-v1-architecture.md) fijó la decisión (TA-01 a TA-13) y la [SSOT](../functional/customer-advances.md) describe lo implementado; ante diferencia prevalecen ambos. |
+| **PROPUESTO** | Mecanismo técnico recomendado por este diseño el 2026-11-24 y verificado contra el código en §13–§14. [ADR-052](../decisions/ADR-052-customer-advances-v1-architecture.md) fijó la decisión (TA-01 a TA-13) y la [SSOT](../functional/customer-advances.md) describe lo implementado; ante diferencia prevalecen ambos. |
 | **PENDIENTE** | Autorización específica que faltaba el 2026-11-24 (§11, `D-xx`); otorgada con ADR-052 y las fases CA-F1–CA-F6. |
 
-Fuentes revisadas: [ADR-035](ADR-035-supplier-payment-unapplied-advance.md) (solo precedente), [receivables.md](../functional/receivables.md), [accounting.md](../functional/accounting.md), [backend.md](../architecture/backend.md) (idempotencia, locks, orden canónico), `DIR-SSOT-01`, `O-14`, y el código de `Payment`, `SalesReceivable`, `SupplierCredit`, `SupplierCreditRefundTransaction`, controladores `FinancePayments`/`SupplierCredit` y bootstrap contable.
+Fuentes revisadas: [ADR-035](../decisions/ADR-035-supplier-payment-unapplied-advance.md) (solo precedente), [receivables.md](../functional/receivables.md), [accounting.md](../functional/accounting.md), [backend.md](../architecture/backend.md) (idempotencia, locks, orden canónico), `DIR-SSOT-01`, `O-14`, y el código de `Payment`, `SalesReceivable`, `SupplierCredit`, `SupplierCreditRefundTransaction`, controladores `FinancePayments`/`SupplierCredit` y bootstrap contable.
 
 ---
 
 ## 0.1 Aprobación del propietario y estado documental (2026-11-24)
 
-El propietario aprobó expresamente el **2026-11-24** los siguientes siete criterios funcionales. Quedan registrados aquí con ese alcance literal; los mecanismos técnicos que los desarrollan se fijaron en [ADR-052](ADR-052-customer-advances-v1-architecture.md).
+El propietario aprobó expresamente el **2026-11-24** los siguientes siete criterios funcionales. Quedan registrados aquí con ese alcance literal; los mecanismos técnicos que los desarrollan se fijaron en [ADR-052](../decisions/ADR-052-customer-advances-v1-architecture.md).
 
 | # | Criterio funcional **APROBADO** (2026-11-24) | Decisión relacionada |
 |---|---|---|
@@ -78,7 +78,7 @@ Verificación técnica realizada (§13.3, §14.4): el patrón del reembolso de p
 - Motivo, usuario, fecha y referencia obligatorios.
 - Reversiones únicamente con evidencia de que el movimiento financiero realmente se deshizo.
 - Historial inmutable y auditoría completa.
-- Se conservan las distinciones entre anulación administrativa (§6.2), reversa del ingreso (§6.3) y devolución efectiva (§6.4). Las condiciones exactas están en [ADR-052 §6](ADR-052-customer-advances-v1-architecture.md#6-condiciones-exactas-de-anulación-reversa-y-devolución).
+- Se conservan las distinciones entre anulación administrativa (§6.2), reversa del ingreso (§6.3) y devolución efectiva (§6.4). Las condiciones exactas están en [ADR-052 §6](../decisions/ADR-052-customer-advances-v1-architecture.md#6-condiciones-exactas-de-anulación-reversa-y-devolución).
 
 **D-09 — RETIRADA (2026-11-24).** No forma parte del desarrollo de Anticipos V1; no genera tareas ni dependencias de integración con SRI. La numeración se conserva solo por trazabilidad.
 
@@ -108,8 +108,8 @@ Verificación técnica realizada (§13.3, §14.4): el patrón del reembolso de p
 - Aplicarlo al **cobro en el momento de emitir una factura** (medio de pago de `SalesInvoicePayment`): **APROBADO** (`D-06`): en V1 no se modifica el flujo de emisión de facturas; solo se aplica a CxC ya existentes.
 - Multimoneda, conversión, intereses, vencimiento o caducidad del anticipo.
 - **Anticipos V1 no desarrollará ninguna integración tributaria propia.** Las obligaciones tributarias aplicables a una operación comercial, si las hubiera, corresponden a sus procesos oficiales, no a este módulo.
-- Cualquier lógica específica de Spa: SPA solo consumiría el contrato de este proceso ([DIR-SSOT-01](SPA-V1.1-APPROVED-DECISIONS-01.md#7-dir-ssot-01--anticipos-de-clientes-como-proceso-transversal)); no hay saldo monetario en Spa.
-- Anticipos de proveedor: ya existen ([ADR-035](ADR-035-supplier-payment-unapplied-advance.md)); no se tocan.
+- Cualquier lógica específica de Spa: SPA solo consumiría el contrato de este proceso ([DIR-SSOT-01](spa-v1.1-approved-decisions-01.md#7-dir-ssot-01--anticipos-de-clientes-como-proceso-transversal)); no hay saldo monetario en Spa.
+- Anticipos de proveedor: ya existen ([ADR-035](../decisions/ADR-035-supplier-payment-unapplied-advance.md)); no se tocan.
 
 **Propiedad del proceso (**APROBADA**, `D-01`, 2026-11-24).** Módulo propietario: **Finance**. Justificación: Finance ya posee `Payment` (dirección Collection), destinos `CompanyBankAccount`/`CashRegister`, `SupplierCreditRefundTransaction`, `PaymentMethodDestinationPolicy` y los hechos contables `Finance/*`. **No** Ventas: el anticipo nace sin factura y no es un documento de venta. **No** CxC (`SalesReceivable`): es el *destino* de una aplicación, no el dueño de dinero sin documento. Consistente con `DIR-SSOT-01` (no se asigna a Ventas ni a CxC). Ventas/CxC/SPA lo consumen por contrato.
 
@@ -131,7 +131,7 @@ Verificación técnica realizada (§13.3, §14.4): el patrón del reembolso de p
 | Obligación contable durable en la misma transacción, espejo exacto en reverso, gate de período | [Accounting §7, §19](../functional/accounting.md#7-reversos-fecha-efectiva-e-inmutabilidad) (`AccountingPostingRecorder`, `PostingFactCatalog`) | Nuevos hechos `Finance/*` con el mismo pipeline; sin pipeline paralelo (§15 de Accounting). |
 | Cuenta contable **`2.1.01.002 Anticipos de clientes`** (pasivo, acreedora, imputable) | `AccountingBootstrapStep` | Ya sembrada. **Ninguna regla ni traductor la usa hoy** (verificado: única aparición en el bootstrap). |
 | Permisos `finance.view`, `finance.create`, `finance.update`, `finance.collections.reverse` | `FinancePermissions` | Base de permisos; ver §7. |
-| Entity Audit append-only por agregado | [ADR-022](ADR-022-audit-infrastructure-entity-vs-process.md), `SupplierCreditAuditHandler` | Mismo patrón de auditoría. |
+| Entity Audit append-only por agregado | [ADR-022](../decisions/ADR-022-audit-infrastructure-entity-vs-process.md), `SupplierCreditAuditHandler` | Mismo patrón de auditoría. |
 | Aislamiento `TenantId` + `CompanyId` (`ITenantScopedEntity`, `ICompanyOperationalEntity`) y fail-closed 404 | [Seguridad](../security/security.md) | Obligatorio en las entidades nuevas. |
 | Precisión `numeric(18,2)`, `DateOnly` de negocio, UTC para instantes | [data-standards](../architecture/data-standards.md) | Sin reglas nuevas. |
 | Pantalla `/finance/receivables` con `RegisterCollectionModal` y «Consultar / anular cobro»; patrón `ApplySupplierCreditModal`, `RegisterSupplierCreditRefundModal` | `frontend/src/modules/finance` | Plantillas de UI (§9). |
@@ -141,7 +141,7 @@ Verificación técnica realizada (§13.3, §14.4): el patrón del reembolso de p
 | # | Brecha | Evidencia |
 |---|---|---|
 | G-1 | **No hay cobro sin CxC.** `Payment.Apply` exige ≥ 1 línea y `EnsureBalanced` (Σ líneas = monto); el cobro de CxC valida cada línea contra una CxC. Un cobro sin factura es imposible hoy. | `Payment.cs` `Apply`; [receivables.md](../functional/receivables.md) |
-| G-2 | **No hay libro de saldo a favor de cliente.** `SupplierCredit` es solo de proveedor; la devolución de venta reembolsa únicamente `Cash` o `ReceivableCredit`. | `SalesReturnRefundMethod`; [contrato SPA N-03](SPA-V1.1-CONTRACT-SPEC-01.md) |
+| G-2 | **No hay libro de saldo a favor de cliente.** `SupplierCredit` es solo de proveedor; la devolución de venta reembolsa únicamente `Cash` o `ReceivableCredit`. | `SalesReturnRefundMethod`; [contrato SPA N-03](spa-v1.1-contract-spec-01.md) |
 | G-3 | **No hay hechos contables de anticipo de cliente.** La cuenta `2.1.01.002` existe pero sin `PostingRule`, traductor ni hecho. | Bootstrap; [Accounting §19](../functional/accounting.md#19-integraciones-durables-accounting-continuity-04) |
 | G-4 | **No hay devolución de dinero de cobros.** Está declarada «pendiente de decisión funcional separada». | [receivables.md § Límites vigentes](../functional/receivables.md#límites-vigentes) |
 | G-5 | **El cobro de CxC no toca `CashSession` ni `CashMovement`;** la devolución de crédito de proveedor sí. Un anticipo en efectivo recibido y luego devuelto quedaría asimétrico respecto al cajón (`D-05`). | [receivables.md § Reversa](../functional/receivables.md#reversa-de-un-cobro); `RegisterSupplierCreditRefundUseCases` |
@@ -176,7 +176,7 @@ Alternativa descartada: extender `Payment` para permitir remanente sin CxC (como
 - **Saldo del cliente** = Σ `AvailableAmount` de sus anticipos `Confirmed` en la empresa activa. Consulta de solo lectura `GET …/customer-advances/balance?customerId=` con `TenantId`+`CompanyId`; nunca suma entre empresas ni entre tenants.
 - **Aprobado:** el saldo pertenece al cliente y a la empresa. La sucursal **no** lo particiona ni lo restringe: el saldo del cliente es el mismo desde cualquier sucursal de la empresa. La sucursal solo sirve de filtro opcional en reportes.
 - Un anticipo agotado (`AvailableAmount = 0`) permanece consultable; no se borra.
-- La consulta del saldo es la **única** vía que SPA u otros módulos tendrían ([contrato §20.4](SPA-V1.1-CONTRACT-SPEC-01.md)): sin copiar el estado.
+- La consulta del saldo es la **única** vía que SPA u otros módulos tendrían ([contrato §20.4](spa-v1.1-contract-spec-01.md)): sin copiar el estado.
 
 ---
 
@@ -191,7 +191,7 @@ Reglas (todas bajo locks, antes de mutar):
 3. Reparto en cuotas igual que un cobro (FIFO o cuota indicada). Se reutiliza `SalesReceivable.RegisterCollection`; no hay otro camino para reducir una CxC.
 4. Se registra **un movimiento `Application` por línea** (append-only), con `ReceivableId`, `InstallmentId` y `LineNumber`; se reduce `AvailableAmount` por la misma cantidad. La idempotencia es por operación: una `ClientRequestId` y unicidad `(tenant, client_request_id, line_number)` (§14.1).
 5. **No se crea un `Payment`** ni se dispara `CollectionApplied` (eso debitaría caja de nuevo). La aplicación es un hecho propio (§8).
-6. **Cronología (precisión aprobada 2026-11-27, [ADR-052 §17](ADR-052-customer-advances-v1-architecture.md)):** fecha efectiva no anterior al anticipo ni al origen contable de ninguna CxC (factura: emisión; saldo inicial: fecha de apertura de saldos) ni posterior al día de negocio de la empresa; si no puede determinarse, `422`. En el registro, la fecha del anticipo tampoco puede ser posterior al día de negocio (`422`).
+6. **Cronología (precisión aprobada 2026-11-27, [ADR-052 §17](../decisions/ADR-052-customer-advances-v1-architecture.md)):** fecha efectiva no anterior al anticipo ni al origen contable de ninguna CxC (factura: emisión; saldo inicial: fecha de apertura de saldos) ni posterior al día de negocio de la empresa; si no puede determinarse, `422`. En el registro, la fecha del anticipo tampoco puede ser posterior al día de negocio (`422`).
 
 **Prevención de doble consumo** (tres capas, patrón oficial, sin mecanismo nuevo):
 
@@ -224,7 +224,7 @@ Son cuatro operaciones distintas que no se sustituyen entre sí:
 
 La reversa de una devolución (§6.5) no es otra vía de corrección del ingreso: solo deshace una salida que no llegó a ocurrir.
 
-**Cronología (precisión aprobada en CA-F5, [ADR-052 §17](ADR-052-customer-advances-v1-architecture.md)):** una devolución no es anterior al anticipo ni posterior al día de negocio; ninguna reversa ni anulación es anterior a lo que compensa; la fecha de evidencia va de la operación original al día de negocio.
+**Cronología (precisión aprobada en CA-F5, [ADR-052 §17](../decisions/ADR-052-customer-advances-v1-architecture.md)):** una devolución no es anterior al anticipo ni posterior al día de negocio; ninguna reversa ni anulación es anterior a lo que compensa; la fecha de evidencia va de la operación original al día de negocio.
 
 ### 6.1 Reversa de una aplicación (PROPUESTO)
 
@@ -380,7 +380,7 @@ Reglas de UI aplicables: formularios con `useForm` + `zodResolver` + `FormProvid
 
 ## 11. Matriz de decisiones D-01 a D-12
 
-La aprobación del 2026-11-24 (§0.1) cubre **decisiones funcionales concretas**. Columna «Estado»: estado de la decisión al 2026-11-24 (**APROBADA**, **APROBADA (principio)**, **MECANISMO PROPUESTO**, **PENDIENTE**). Los mecanismos y autorizaciones se resolvieron en [ADR-052 §14](ADR-052-customer-advances-v1-architecture.md#14-decisiones-técnicas) y el comportamiento implementado está en la [SSOT](../functional/customer-advances.md).
+La aprobación del 2026-11-24 (§0.1) cubre **decisiones funcionales concretas**. Columna «Estado»: estado de la decisión al 2026-11-24 (**APROBADA**, **APROBADA (principio)**, **MECANISMO PROPUESTO**, **PENDIENTE**). Los mecanismos y autorizaciones se resolvieron en [ADR-052 §14](../decisions/ADR-052-customer-advances-v1-architecture.md#14-decisiones-técnicas) y el comportamiento implementado está en la [SSOT](../functional/customer-advances.md).
 
 | ID | Decisión | Estado | Mecanismo propuesto / recomendación |
 |---|---|---|---|
@@ -399,7 +399,7 @@ La aprobación del 2026-11-24 (§0.1) cubre **decisiones funcionales concretas**
 
 Criterios aprobados que no son una fila de la matriz: **aplicación parcial o total a CxC existentes** (criterio 3, §5) y **saldo del cliente y la empresa** (criterio 5, §4).
 
-**Resultado:** las decisiones técnicas quedaron en [ADR-052](ADR-052-customer-advances-v1-architecture.md), la implementación en CA-F1–CA-F6 y el comportamiento en la [SSOT](../functional/customer-advances.md); [STATUS](../../STATUS.md), [FEATURES](../../FEATURES.md) y [receivables.md](../functional/receivables.md) reflejan el estado vigente.
+**Resultado:** las decisiones técnicas quedaron en [ADR-052](../decisions/ADR-052-customer-advances-v1-architecture.md), la implementación en CA-F1–CA-F6 y el comportamiento en la [SSOT](../functional/customer-advances.md); [STATUS](../../STATUS.md), [FEATURES](../../FEATURES.md) y [receivables.md](../functional/receivables.md) reflejan el estado vigente.
 
 ---
 
@@ -407,8 +407,8 @@ Criterios aprobados que no son una fila de la matriz: **aplicación parcial o to
 
 | Documento | Relación |
 |---|---|
-| [ADR-035](ADR-035-supplier-payment-unapplied-advance.md) | Precedente de patrón (libro único, movimientos, reversa solo íntegra). No se reutiliza su tabla. |
-| [SPA-V1.1-CONTRACT-SPEC-01 §20.4](SPA-V1.1-CONTRACT-SPEC-01.md), [REG §7](SPA-V1.1-APPROVED-DECISIONS-01.md#7-dir-ssot-01--anticipos-de-clientes-como-proceso-transversal) | `O-14` permanece abierta hasta decisión expresa; este documento no la cierra. SPA solo consumiría saldo, aplicación y devolución mediante el contrato de este proceso. |
+| [ADR-035](../decisions/ADR-035-supplier-payment-unapplied-advance.md) | Precedente de patrón (libro único, movimientos, reversa solo íntegra). No se reutiliza su tabla. |
+| [SPA-V1.1-CONTRACT-SPEC-01 §20.4](spa-v1.1-contract-spec-01.md), [REG §7](spa-v1.1-approved-decisions-01.md#7-dir-ssot-01--anticipos-de-clientes-como-proceso-transversal) | `O-14` permanece abierta hasta decisión expresa; este documento no la cierra. SPA solo consumiría saldo, aplicación y devolución mediante el contrato de este proceso. |
 | [receivables.md](../functional/receivables.md), [accounting.md](../functional/accounting.md), [backend.md](../architecture/backend.md) | SSOT vigentes citadas; se editarán solo si el diseño se aprueba y se implementa. |
 
 ---

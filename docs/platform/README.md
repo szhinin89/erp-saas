@@ -8,7 +8,7 @@ y el [índice canónico](../architecture/README.md).
 
 El ERP es el producto operativo principal y conserva su independencia de Platform.
 La modalidad Standalone no requiere conexión a Platform. El principio aprobado y la
-frontera entre productos se consultan en el [contrato F0](./ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md).
+frontera entre productos se consultan en el [contrato F0](./erp-platform-integration-architecture-01.md).
 Los pendientes de Platform no se convierten en requisitos de producción del ERP independiente.
 
 Existen capacidades de integración implementadas en el ERP. Su implementación no acredita
@@ -19,8 +19,8 @@ El estado vigente se consulta exclusivamente en [STATUS](../../STATUS.md).
 
 | Fuente | Responsabilidad |
 |---|---|
-| [Decisiones funcionales D01–D20](./ZH-PLATFORM-V1-APPROVED-DECISIONS.md) | Alcance funcional aprobado de ZH Platform V1 |
-| [Contrato arquitectónico F0](./ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md) | F0-D01–F0-D09, ERP FIRST y decisiones complementarias de integración, incluidas las de F5 |
+| [Decisiones funcionales D01–D20](./platform-v1-approved-decisions.md) | Alcance funcional aprobado de ZH Platform V1 |
+| [Contrato arquitectónico F0](./erp-platform-integration-architecture-01.md) | F0-D01–F0-D09, ERP FIRST y decisiones complementarias de integración, incluidas las de F5 |
 
 Estos registros conservan las decisiones y su contexto; para el comportamiento implementado
 y el estado actual se consultan los contratos y las fuentes de seguimiento siguientes.
@@ -58,6 +58,6 @@ Los cinco diseños anteriores se conservan en el [índice histórico de Platform
 Son documentos históricos, no normativos ni ejecutables, superados por las decisiones
 aprobadas en diciembre de 2026; no son guías de implementación ni requisitos de producción.
 
-[API_USAGE_GRAPH.json](./API_USAGE_GRAPH.json) es un artefacto generado conservado en su ruta;
+[API_USAGE_GRAPH.json](../future-platform/API_USAGE_GRAPH.json) es un artefacto generado conservado en su ruta;
 no sustituye los contratos ni acredita implementación o aceptación.
 Los guards del repositorio se consultan en [CI_GUARD_RULES](../ci/CI_GUARD_RULES.md).

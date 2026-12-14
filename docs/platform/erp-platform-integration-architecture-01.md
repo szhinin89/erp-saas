@@ -8,7 +8,7 @@
 
 ## 1. Propósito y autoridad
 
-Este registro complementa `ZH-PLATFORM-V1-APPROVED-DECISIONS.md` (D01–D20), que define el producto comercial. F0 define las condiciones arquitectónicas que deben cumplir los ajustes del ERP. Ambos documentos deben conservarse juntos. Las decisiones aquí recogidas no sustituyen silenciosamente las ADR vigentes: cualquier incompatibilidad deberá conciliarse formalmente antes de implementar.
+Este registro complementa `platform-v1-approved-decisions.md` (D01–D20), que define el producto comercial. F0 define las condiciones arquitectónicas que deben cumplir los ajustes del ERP. Ambos documentos deben conservarse juntos. Las decisiones aquí recogidas no sustituyen silenciosamente las ADR vigentes: cualquier incompatibilidad deberá conciliarse formalmente antes de implementar.
 
 El ERP es el producto operativo principal. Platform administra exclusivamente el negocio comercial SaaS. La integración debe permitir vender el ERP como servicio y también instalar el mismo producto en infraestructura privada del cliente sin conexión a Platform.
 
@@ -248,4 +248,4 @@ F1 es la siguiente actividad técnica después de formalizar F0. Debe partir de 
 
 **Estado:** D01–D20 aprobadas; F0-D01–F0-D09 aprobadas; ERP FIRST aprobado. Consolidación local de este documento completada. Incorporación al repositorio y conciliación ADR pendientes. F1–F6 pendientes de diseño/ejecución. Topología de alojamiento, contratos concretos, parámetros de vigencia y criterios técnicos detallados pendientes. No se han modificado archivos del repositorio ni código, ni ejecutado pruebas, commit, push, merge o despliegue por esta consolidación.
 
-**Ubicación propuesta:** `docs/future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md`, junto a `ZH-PLATFORM-V1-APPROVED-DECISIONS.md`.
+**Ubicación propuesta:** `docs/platform/erp-platform-integration-architecture-01.md`, junto a `platform-v1-approved-decisions.md`.

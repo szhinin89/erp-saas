@@ -36,5 +36,5 @@ No cambia contratos públicos ni permite acceso cross-company desde Ride.
 
 [Backend — Retenciones](../architecture/backend.md#retenciones-una-capacidad-una-política-de-emisión-zh-retention-emission-ssot-01-zh-purchase-retention-confirm-01),
 [RIDE](../architecture/backend.md#ride), [infraestructura fiscal](../architecture/frozen-infrastructure.md).
-[ADR-036](ADR-036-retention-electronic-document-cancellation.md) y [ADR-043](ADR-043-background-processing-ssot.md)
+[ADR-036](../decisions/ADR-036-retention-electronic-document-cancellation.md) y [ADR-043](../decisions/ADR-043-background-processing-ssot.md)
 conservan decisiones diferentes de ciclo fiscal y orquestación. Gates: [STATUS](../../STATUS.md).

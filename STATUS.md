@@ -404,7 +404,7 @@ ERP FIRST y Standalone independiente se mantienen; Platform no añade requisitos
 
 | Fase | Estado | Fuente | Pendiente |
 |---|---|---|---|
-| F0 | CLOSED / APROBADO (2026-12-11); registro D01–D20 y contrato F0-D01–F0-D09 incorporados sin alterar su texto | [contrato F0](docs/future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md) | — |
+| F0 | CLOSED / APROBADO (2026-12-11); registro D01–D20 y contrato F0-D01–F0-D09 incorporados sin alterar su texto | [contrato F0](docs/platform/erp-platform-integration-architecture-01.md) | — |
 | F1 | PUBLICADO (`11d00fe74`, `b5e1de94d`, `a06fe2e01`); catálogo funcional | [Contratos](docs/integration/contracts.md#catálogo-funcional--get-apiintegrationv1catalog-zh-platform-f1) | Limitación RBAC: nombres Contador/Facturador no expuestos, sin autorización de cambio |
 | F2 | AUDITADO Y PUBLICADO (`3ea9c7945`); falla de matriz de CI #1308 corregida en F3 | [Seguridad](docs/security/security.md#identidad-técnica-de-integración-zh-platform-f2--implementado-pendiente-de-auditoría-y-ci) | Revocación por variables exige reiniciar instancias; límite por identidad distribuido solo con Redis |
 | F3 | PUBLICADO / CERRADO TÉCNICAMENTE (`b80963745`, `37aabf580`, `6d097f57b`; CI #1311) | [ADR-055](docs/decisions/ADR-055-commercial-entitlements-local-enforcement.md) | Revocación entre instancias depende de Redis; `AppLayout.test.tsx` falla desde `3e19e593b` (ajeno a F3) |

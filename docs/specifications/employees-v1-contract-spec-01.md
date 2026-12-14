@@ -2,7 +2,7 @@
 
 Documento de diseño, **no SSOT**. **Empleados V1 implementado y CLOSED** (EMP-E1 a EMP-E7, 2026-11-26; [STATUS](../../STATUS.md)).
 El comportamiento implementado se define en la SSOT [employees.md](../functional/employees.md), que prevalece. Decisiones y
-justificación en [ADR-050](ADR-050-employees-v1-architecture.md); evidencias de aceptación en las
+justificación en [ADR-050](../decisions/ADR-050-employees-v1-architecture.md); evidencias de aceptación en las
 [referencias de aceptación](../agent/EMPLOYEES-V1-IMPLEMENTATION-PLAN-01.md).
 
 Etiquetas (estado al redactarse, 2026-11-24): **APROBADO** (decisión del propietario) · **EXISTENTE** (comprobado en el código) ·
@@ -145,7 +145,7 @@ operación atómica y la reincorporación no reabre las anteriores. En EMP-E4 so
 
 ## 6. Validaciones
 
-- Fechas de negocio `YYYY-MM-DD` (`DateOnly`, [ADR-034](ADR-034-temporal-contract-single-source.md)); sin horas.
+- Fechas de negocio `YYYY-MM-DD` (`DateOnly`, [ADR-034](../decisions/ADR-034-temporal-contract-single-source.md)); sin horas.
 - Nombres de catálogo: obligatorios, recortados, longitud máxima 150.
 - Motivo de baja: opcional, longitud máxima según §1.2.
 - `businessPartnerId`, `branchId`, `identityUserId` y catálogos pertenecen al mismo tenant y a la empresa operativa (el BP es del

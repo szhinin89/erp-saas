@@ -1,6 +1,6 @@
 # Platform Control Plane — Rutas canónicas
 
-> **Documento histórico, no normativo ni ejecutable.** Superado por las decisiones aprobadas en diciembre de 2026. Se conserva como registro; sus instrucciones y estados no describen contratos vigentes ni autorizan ejecución. Consultar el [índice vigente de integración ERP–Platform](../../future-platform/README.md).
+> **Documento histórico, no normativo ni ejecutable.** Superado por las decisiones aprobadas en diciembre de 2026. Se conserva como registro; sus instrucciones y estados no describen contratos vigentes ni autorizan ejecución. Consultar el [índice vigente de integración ERP–Platform](../../platform/README.md).
 
 > ## 🚧 FUTURO / NO IMPLEMENTADO
 >

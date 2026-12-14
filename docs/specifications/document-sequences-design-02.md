@@ -20,6 +20,6 @@ especial, motivo y auditoría es una ampliación futura, no una capacidad existe
 ## SSOT y dependencias
 
 [Secuencias Documentales](../architecture/frozen-infrastructure.md#secuencias-documentales).
-Reglas globales: [CLAUDE](../../CLAUDE.md). Captura: [ADR-019](ADR-019-document-sequence-infrastructure.md).
+Reglas globales: [CLAUDE](../../CLAUDE.md). Captura: [ADR-019](../decisions/ADR-019-document-sequence-infrastructure.md).
 Consumidores conocidos: controller de secuencias y su snapshot OpenAPI conservan esta ruta.
 Estado y gates: [STATUS](../../STATUS.md).

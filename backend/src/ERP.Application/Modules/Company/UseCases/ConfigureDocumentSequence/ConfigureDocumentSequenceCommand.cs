@@ -9,7 +9,7 @@ namespace ERP.Application.Modules.Company.UseCases.ConfigureDocumentSequence;
 /// secuencia documental SRI identificada por <c>(TenantId, CompanyId, EmissionPointId,
 /// DocTypeCode)</c>, antes de que entregue su primer número real. Uso previsto: empresas que
 /// migran desde otro sistema y ya tienen numeración SRI en curso (ver
-/// docs/decisions/DOCUMENT-SEQUENCES-DESIGN-02.md § E).
+/// docs/specifications/document-sequences-design-02.md § E).
 ///
 /// No captura ningún número — <see cref="ERP.Domain.Modules.Company.Interfaces.IDocumentSequenceRepository.CaptureNextAsync"/>
 /// sigue siendo el único punto de entrada para eso. No crea ningún documento.

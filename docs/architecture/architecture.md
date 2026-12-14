@@ -66,7 +66,7 @@ Estructura **real** (prevalece sobre diagramas desactualizados):
 
 - **ERP NEVER DEPENDS ON PLATFORM**: ningún proyecto `ERP.*` referencia, importa ni compila contra código `Platform.*` / `ZH.Platform.*`. Prohibido en `ProjectReference`, `using`, DbContext, repositorios o entidades.
 - **PLATFORM MAY CONSUME ERP APIs ONLY**: una futura Platform solo puede integrarse contra `/api/integration/v1/*` (solo HTTPS, token técnico `IntegrationBearer` con política `IntegrationApi` más un scope por operación y ámbito tenant/empresa; [Seguridad § Identidad técnica de integración](../security/security.md#identidad-técnica-de-integración-zh-platform-f2--implementado-pendiente-de-auditoría-y-ci), ZH-PLATFORM-F2). Prohibido el acceso directo a `ErpDbContext`, repositorios ERP, entidades de dominio ERP o query filters ERP. Cualquier necesidad nueva se resuelve extendiendo `/api/integration/v{n}/*`, no abriendo accesos internos.
-- **Integración ZH Platform V1 (aprobada, no implementada):** D01–D20, F0-D01–F0-D09 y ERP FIRST en el [registro](../future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md) y el [contrato F0](../future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md); conciliación en los addenda de [ADR-ERP-001](../decisions/ADR-ERP-001-core-independence.md) y [ADR-ERP-002](../decisions/ADR-ERP-002-platform-separation.md). Hasta implementar y cerrar cada fase autorizada, rige la frontera anterior y el ERP opera sin restricciones comerciales.
+- **Integración ZH Platform V1 (aprobada, no implementada):** D01–D20, F0-D01–F0-D09 y ERP FIRST en el [registro](../platform/platform-v1-approved-decisions.md) y el [contrato F0](../platform/erp-platform-integration-architecture-01.md); conciliación en los addenda de [ADR-ERP-001](../decisions/ADR-ERP-001-core-independence.md) y [ADR-ERP-002](../decisions/ADR-ERP-002-platform-separation.md). Hasta implementar y cerrar cada fase autorizada, rige la frontera anterior y el ERP opera sin restricciones comerciales.
 
 ---
 
@@ -169,8 +169,8 @@ Reglas:
 
 ### Catálogo funcional y capacidades (ZH-PLATFORM-F1)
 
-El catálogo funcional que consume ZH Platform ([contrato F0](../future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md),
-[D01–D20](../future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md)) es parte del Kernel: módulos,
+El catálogo funcional que consume ZH Platform ([contrato F0](../platform/erp-platform-integration-architecture-01.md),
+[D01–D20](../platform/platform-v1-approved-decisions.md)) es parte del Kernel: módulos,
 categorías (contenedores), pantallas (`[NavItem]` con `Permission`), permisos y **capacidades**. No
 existe otro inventario. Conteo vigente: 13 módulos, 97 entradas = 32 categorías + 65 pantallas
 (F1.1 contaba 96/64 por omitir `/suppliers/credits`), 45 capacidades.

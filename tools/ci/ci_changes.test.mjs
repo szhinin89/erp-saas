@@ -288,8 +288,8 @@ test('valid admitted documentation never automatically publishes on any eligible
 const CI_1301 = ['ERP_CORE_FREEZE.md', 'STATUS.md', 'docs/agent/WORK_QUEUE.md',
   'docs/architecture/architecture.md', 'docs/decisions/ADR-ERP-001-core-independence.md',
   'docs/decisions/ADR-ERP-002-platform-separation.md', 'docs/decisions/README.md',
-  'docs/future-platform/README.md', 'docs/future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md',
-  'docs/future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md'];
+  'docs/platform/README.md', 'docs/platform/erp-platform-integration-architecture-01.md',
+  'docs/platform/platform-v1-approved-decisions.md'];
 const NEW_DOCS = ['docs/ARCHITECTURE.md', 'docs/database/database.md', 'docs/DEVELOPMENT.md',
   'docs/frontend/architecture-baseline.md', 'docs/FRONTEND_QA_CHECKLIST.md', 'docs/security/identity.md',
   'docs/ROADMAP.md', 'docs/frontend/layout-conventions.md', 'docs/future-platform/CLEAN_TARGET_MODEL.md',
@@ -452,6 +452,38 @@ test('technical documentation relocation retains CI classification without publi
     }
   }
   for (const file of ['docs/database/unknown.json', 'docs/integration/unknown.json']) {
+    assert.deepEqual(classifyFiles([file]), ['full'], file);
+  }
+});
+
+// DOC-03R.3: recognized families preserve the documentation plan for both sides of moves.
+test('specifications and platform relocation preserves CI profiles and graph classification', () => {
+  const moves = {
+      "docs/decisions/CUSTOMER-ADVANCES-V1-DESIGN-01.md": "docs/specifications/customer-advances-v1-design-01.md",
+      "docs/decisions/DOCUMENT-SEQUENCES-DESIGN-02.md": "docs/specifications/document-sequences-design-02.md",
+      "docs/decisions/EMPLOYEES-V1-CONTRACT-SPEC-01.md": "docs/specifications/employees-v1-contract-spec-01.md",
+      "docs/decisions/EXPENSE-SUPPLIER-SUBCATEGORIES-DESIGN-01.md": "docs/specifications/expense-supplier-subcategories-design-01.md",
+      "docs/decisions/PEDIDOS-VENTA-V1-FUNCTIONAL-SPEC-01.md": "docs/specifications/sales-orders-v1-functional-spec-01.md",
+      "docs/decisions/RETENTIONS-MODULE-DESIGN-01.md": "docs/specifications/retentions-module-design-01.md",
+      "docs/decisions/RETENTIONS-SRI-AUTHORIZATION-WIRING-DESIGN-04B.md": "docs/specifications/retentions-sri-authorization-wiring-design-04b.md",
+      "docs/decisions/SPA-V1.1-CONTRACT-SPEC-01.md": "docs/specifications/spa-v1.1-contract-spec-01.md",
+      "docs/decisions/SPA-V1.1-APPROVED-DECISIONS-01.md": "docs/specifications/spa-v1.1-approved-decisions-01.md",
+      "docs/decisions/SPA-V1.1-IMPLEMENTATION-PLAN-01.md": "docs/specifications/spa-v1.1-implementation-plan-01.md",
+      "docs/future-platform/README.md": "docs/platform/README.md",
+      "docs/future-platform/ZH-ERP-PLATFORM-INTEGRATION-ARCHITECTURE-01.md": "docs/platform/erp-platform-integration-architecture-01.md",
+      "docs/future-platform/ZH-PLATFORM-V1-APPROVED-DECISIONS.md": "docs/platform/platform-v1-approved-decisions.md"
+  };
+  const destinations = [...Object.values(moves), 'docs/specifications/README.md'];
+  for (const file of destinations) assert.deepEqual(classifyFiles([file]), ['documentation'], file);
+  for (const event of eligible) {
+    for (const files of [destinations, [...Object.keys(moves), ...destinations]]) {
+      const p = createPlan({ ...options, ...event, files });
+      assert.deepEqual(docOnly(p), DOC_RESULT);
+      assert.deepEqual(evaluateGate(p, outcomes(p), sha), []);
+    }
+  }
+  for (const file of ['docs/specifications/data.json', 'docs/platform/data.json',
+    'docs/future-platform/API_USAGE_GRAPH.json']) {
     assert.deepEqual(classifyFiles([file]), ['full'], file);
   }
 });
