@@ -1,153 +1,195 @@
 # Core Events — ERP SaaS ZH Technologies
 
-Catálogo de Domain Events activos y planificados del ERP core.
+Inventario descriptivo de definiciones existentes en código en
+`backend/src/ERP.Domain/Modules/*/Events/`, limitado a los once módulos enumerados
+abajo. La clasificación «existente en código» acredita la definición del tipo;
+no acredita emisión efectiva, persistencia en Outbox ni consumidores activos.
+No se infieren payloads, versiones ni garantías transaccionales de su inclusión.
 
-| Estado | Significado |
-|--------|-------------|
-| ✅ Activo | Emitido y persistido en Outbox |
-| 🟡 Planificado | Diseñado, pendiente de implementar |
-| ⏳ Futuro | Para Fase 4+ |
+Normativa de eventos y Outbox: [events.md](../architecture/events.md).
+Entity Audit FROZEN y diseño futuro de Process Audit:
+[audit-infrastructure.md](../architecture/audit-infrastructure.md).
+Propuestas y clasificaciones anteriores: [catálogo histórico](../archive/event-catalog/core-events-historical.md),
+sin autoridad normativa ni autorización de ejecución.
 
----
+**Definiciones concretas de eventos catalogadas: 81.** La base abstracta y los
+tipos auxiliares se identifican aparte y no se cuentan como eventos concretos.
 
-## 📋 Ventas / Facturación
+## ElectronicDocuments
 
-### `SalesNoteAuthorizedEvent` ✅ Activo
-- **Módulo:** Sales
-- **AggregateRoot:** SalesNote
-- **Descripción:** Nota de ventas autorizada en SRI. Dispara movimientos de stock y asientos contables.
-- **Tenant scope:** Sí (SubscriberId)
-- **EventVersion:** 1
-- **Payload clave:** NoteId, SubscriberId, UserId, WarehouseId, CompanyId, NoteNumber, StockLines
-- **Consumers futuros:**
-  - Analytics: ventas diarias por bodega
-  - AI: predicción de demanda por producto
+Clasificación: **existentes en código**.
 
----
+| Nombre exacto | Módulo | Archivo fuente |
+|---------------|--------|----------------|
+| `ElectronicDocumentAnnulmentPendingEvent` | ElectronicDocuments | [ElectronicDocumentAnnulmentPendingEvent.cs](../../backend/src/ERP.Domain/Modules/ElectronicDocuments/Events/ElectronicDocumentAnnulmentPendingEvent.cs) |
+| `ElectronicDocumentAnnulmentRevertedEvent` | ElectronicDocuments | [ElectronicDocumentAnnulmentRevertedEvent.cs](../../backend/src/ERP.Domain/Modules/ElectronicDocuments/Events/ElectronicDocumentAnnulmentRevertedEvent.cs) |
+| `ElectronicDocumentAuthorizedEvent` | ElectronicDocuments | [ElectronicDocumentAuthorizedEvent.cs](../../backend/src/ERP.Domain/Modules/ElectronicDocuments/Events/ElectronicDocumentAuthorizedEvent.cs) |
+| `ElectronicDocumentCancelledEvent` | ElectronicDocuments | [ElectronicDocumentCancelledEvent.cs](../../backend/src/ERP.Domain/Modules/ElectronicDocuments/Events/ElectronicDocumentCancelledEvent.cs) |
+| `ElectronicDocumentCreatedEvent` | ElectronicDocuments | [ElectronicDocumentCreatedEvent.cs](../../backend/src/ERP.Domain/Modules/ElectronicDocuments/Events/ElectronicDocumentCreatedEvent.cs) |
+| `ElectronicDocumentDeadLetterEvent` | ElectronicDocuments | [ElectronicDocumentDeadLetterEvent.cs](../../backend/src/ERP.Domain/Modules/ElectronicDocuments/Events/ElectronicDocumentDeadLetterEvent.cs) |
+| `ElectronicDocumentDiscardedEvent` | ElectronicDocuments | [ElectronicDocumentDiscardedEvent.cs](../../backend/src/ERP.Domain/Modules/ElectronicDocuments/Events/ElectronicDocumentDiscardedEvent.cs) |
+| `ElectronicDocumentDispatchingEvent` | ElectronicDocuments | [ElectronicDocumentDispatchingEvent.cs](../../backend/src/ERP.Domain/Modules/ElectronicDocuments/Events/ElectronicDocumentDispatchingEvent.cs) |
+| `ElectronicDocumentFailedEvent` | ElectronicDocuments | [ElectronicDocumentFailedEvent.cs](../../backend/src/ERP.Domain/Modules/ElectronicDocuments/Events/ElectronicDocumentFailedEvent.cs) |
+| `ElectronicDocumentReactivatedEvent` | ElectronicDocuments | [ElectronicDocumentReactivatedEvent.cs](../../backend/src/ERP.Domain/Modules/ElectronicDocuments/Events/ElectronicDocumentReactivatedEvent.cs) |
+| `ElectronicDocumentReceivedEvent` | ElectronicDocuments | [ElectronicDocumentReceivedEvent.cs](../../backend/src/ERP.Domain/Modules/ElectronicDocuments/Events/ElectronicDocumentReceivedEvent.cs) |
+| `ElectronicDocumentReconciliationRecordedEvent` | ElectronicDocuments | [ElectronicDocumentReconciliationRecordedEvent.cs](../../backend/src/ERP.Domain/Modules/ElectronicDocuments/Events/ElectronicDocumentReconciliationRecordedEvent.cs) |
+| `ElectronicDocumentRejectedEvent` | ElectronicDocuments | [ElectronicDocumentRejectedEvent.cs](../../backend/src/ERP.Domain/Modules/ElectronicDocuments/Events/ElectronicDocumentRejectedEvent.cs) |
+| `ElectronicDocumentRetransmissionClaimedEvent` | ElectronicDocuments | [ElectronicDocumentRetransmissionClaimedEvent.cs](../../backend/src/ERP.Domain/Modules/ElectronicDocuments/Events/ElectronicDocumentRetransmissionClaimedEvent.cs) |
+| `ElectronicDocumentRetryAttemptedEvent` | ElectronicDocuments | [ElectronicDocumentRetryAttemptedEvent.cs](../../backend/src/ERP.Domain/Modules/ElectronicDocuments/Events/ElectronicDocumentRetryAttemptedEvent.cs) |
+| `ElectronicDocumentSentEvent` | ElectronicDocuments | [ElectronicDocumentSentEvent.cs](../../backend/src/ERP.Domain/Modules/ElectronicDocuments/Events/ElectronicDocumentSentEvent.cs) |
+| `ElectronicDocumentSignedEvent` | ElectronicDocuments | [ElectronicDocumentSignedEvent.cs](../../backend/src/ERP.Domain/Modules/ElectronicDocuments/Events/ElectronicDocumentSignedEvent.cs) |
+| `ElectronicDocumentXmlGeneratedEvent` | ElectronicDocuments | [ElectronicDocumentXmlGeneratedEvent.cs](../../backend/src/ERP.Domain/Modules/ElectronicDocuments/Events/ElectronicDocumentXmlGeneratedEvent.cs) |
 
-### `InvoiceCreatedEvent` 🟡 Planificado
-- **Módulo:** Sales
-- **AggregateRoot:** SalesBill / SalesDocument
-- **Descripción:** Factura de venta creada (estado Draft o Validated).
-- **Tenant scope:** Sí
-- **EventVersion:** 1
-- **Payload clave:** InvoiceId, SubscriberId, CustomerId, TotalAmount, TaxAmount, DocumentDate
-- **Consumers futuros:**
-  - Analytics: revenue diario por empresa
-  - AI: predicción de impago basada en historial de cliente
-  - Automation: trigger de flujo de cobro
+## Employees
 
----
+Clasificación: **existentes en código**.
 
-### `PaymentReceivedEvent` 🟡 Planificado
-- **Módulo:** Sales / Cash
-- **AggregateRoot:** SalesDocument / BankTransaction
-- **Descripción:** Pago de cliente registrado y conciliado.
-- **Tenant scope:** Sí
-- **EventVersion:** 1
-- **Payload clave:** PaymentId, InvoiceId, CustomerId, Amount, PaymentMethod, PaidAt
-- **Consumers futuros:**
-  - Analytics: flujo de caja por empresa
-  - AI: actualización de scoring de cliente
-  - Automation: cierre automático de factura
+| Nombre exacto | Módulo | Archivo fuente |
+|---------------|--------|----------------|
+| `EmployeeBranchAssignmentChangedEvent` | Employees | [EmployeeLifecycleEvents.cs](../../backend/src/ERP.Domain/Modules/Employees/Events/EmployeeLifecycleEvents.cs) |
+| `EmployeeCatalogChangedEvent` | Employees | [EmployeeCatalogChangedEvent.cs](../../backend/src/ERP.Domain/Modules/Employees/Events/EmployeeCatalogChangedEvent.cs) |
+| `EmployeeCreatedEvent` | Employees | [EmployeeCreatedEvent.cs](../../backend/src/ERP.Domain/Modules/Employees/Events/EmployeeCreatedEvent.cs) |
+| `EmployeeFieldChangedEvent` | Employees | [EmployeeFieldChangedEvent.cs](../../backend/src/ERP.Domain/Modules/Employees/Events/EmployeeFieldChangedEvent.cs) |
+| `EmployeeRehiredEvent` | Employees | [EmployeeLifecycleEvents.cs](../../backend/src/ERP.Domain/Modules/Employees/Events/EmployeeLifecycleEvents.cs) |
+| `EmployeeTerminatedEvent` | Employees | [EmployeeLifecycleEvents.cs](../../backend/src/ERP.Domain/Modules/Employees/Events/EmployeeLifecycleEvents.cs) |
+| `EmployeeUserLinkChangedEvent` | Employees | [EmployeeUserLinkEvents.cs](../../backend/src/ERP.Domain/Modules/Employees/Events/EmployeeUserLinkEvents.cs) |
 
----
+## Expenses
 
-## 📦 Inventario
+Clasificación: **existentes en código**.
 
-### `StockAdjustedEvent` 🟡 Planificado
-- **Módulo:** Inventory
-- **AggregateRoot:** StockAdjustment
-- **Descripción:** Ajuste de inventario aprobado. Modifica saldo disponible en bodega.
-- **Tenant scope:** Sí
-- **EventVersion:** 1
-- **Payload clave:** AdjustmentId, WarehouseId, SubscriberId, Lines[ProductId, Quantity, Reason]
-- **Consumers futuros:**
-  - Analytics: variaciones de inventario por período
-  - AI: detección de anomalías en ajustes
+| Nombre exacto | Módulo | Archivo fuente |
+|---------------|--------|----------------|
+| `ExpenseDocumentCancelledEvent` | Expenses | [ExpenseDocumentCancelledEvent.cs](../../backend/src/ERP.Domain/Modules/Expenses/Events/ExpenseDocumentCancelledEvent.cs) |
+| `ExpenseDocumentConfirmedEvent` | Expenses | [ExpenseDocumentConfirmedEvent.cs](../../backend/src/ERP.Domain/Modules/Expenses/Events/ExpenseDocumentConfirmedEvent.cs) |
 
----
+## Inventory
 
-### `StockTransferCompletedEvent` ✅ Activo (parcial)
-- **Módulo:** Inventory
-- **AggregateRoot:** StockTransfer
-- **Descripción:** Transferencia entre bodegas completada. Stock movido de origen a destino.
-- **Tenant scope:** Sí
-- **EventVersion:** 1
-- **Payload clave:** TransferId, FromWarehouseId, ToWarehouseId, Lines[ProductId, Quantity]
-- **Consumers futuros:**
-  - Analytics: movimientos inter-bodega
+Clasificación: **existentes en código**.
 
----
+| Nombre exacto | Módulo | Archivo fuente |
+|---------------|--------|----------------|
+| `SaleCostRecognizedEvent` | Inventory | [SaleCostRecognizedEvent.cs](../../backend/src/ERP.Domain/Modules/Inventory/Events/SaleCostRecognizedEvent.cs) |
+| `StockAdjustmentCancelledEvent` | Inventory | [StockAdjustmentEvents.cs](../../backend/src/ERP.Domain/Modules/Inventory/Events/StockAdjustmentEvents.cs) |
+| `StockAdjustmentExecutedEvent` | Inventory | [StockAdjustmentEvents.cs](../../backend/src/ERP.Domain/Modules/Inventory/Events/StockAdjustmentEvents.cs) |
 
-### `StockBelowThresholdEvent` ⏳ Futuro
-- **Módulo:** Inventory
-- **AggregateRoot:** CurrentStock
-- **Descripción:** Stock de un producto cayó por debajo del mínimo configurado.
-- **Tenant scope:** Sí
-- **EventVersion:** 1
-- **Payload clave:** ProductId, WarehouseId, CurrentQty, MinimumQty, SubscriberId
-- **Consumers futuros:**
-  - AI: recomendación automática de OC
-  - Automation: alerta al responsable de bodega
-  - Analytics: frecuencia de roturas de stock
+## Items
 
----
+Clasificación: **existentes en código**.
 
-## 🛒 Compras
+| Nombre exacto | Módulo | Archivo fuente |
+|---------------|--------|----------------|
+| `ItemCreatedEvent` | Items | [ItemCreatedEvent.cs](../../backend/src/ERP.Domain/Modules/Items/Events/ItemCreatedEvent.cs) |
+| `ItemDisabledEvent` | Items | [ItemDisabledEvent.cs](../../backend/src/ERP.Domain/Modules/Items/Events/ItemDisabledEvent.cs) |
+| `ItemEnabledEvent` | Items | [ItemEnabledEvent.cs](../../backend/src/ERP.Domain/Modules/Items/Events/ItemEnabledEvent.cs) |
+| `ItemPriceChangedEvent` | Items | [ItemPriceChangedEvent.cs](../../backend/src/ERP.Domain/Modules/Items/Events/ItemPriceChangedEvent.cs) |
+| `ItemUpdatedEvent` | Items | [ItemUpdatedEvent.cs](../../backend/src/ERP.Domain/Modules/Items/Events/ItemUpdatedEvent.cs) |
+| `ItemVariantAddedEvent` | Items | [ItemVariantAddedEvent.cs](../../backend/src/ERP.Domain/Modules/Items/Events/ItemVariantAddedEvent.cs) |
+| `ItemVariantDisabledEvent` | Items | [ItemVariantDisabledEvent.cs](../../backend/src/ERP.Domain/Modules/Items/Events/ItemVariantDisabledEvent.cs) |
 
-### `PurchaseOrderApprovedEvent` 🟡 Planificado
-- **Módulo:** Purchasing
-- **AggregateRoot:** PurchaseOrder
-- **Descripción:** Orden de compra aprobada y lista para recepción de mercadería.
-- **Tenant scope:** Sí
-- **EventVersion:** 1
-- **Payload clave:** OrderId, SupplierId, TotalAmount, ApprovedBy, ApprovedAt, Lines[ProductId, Qty, UnitPrice]
-- **Consumers futuros:**
-  - Analytics: compras por proveedor y período
-  - AI: optimización de proveedores
-  - Automation: notificación a proveedor (Fase 6)
+## Payables
 
----
+Clasificación: **existentes en código**.
 
-## 📒 Contabilidad
+| Nombre exacto | Módulo | Archivo fuente |
+|---------------|--------|----------------|
+| `SupplierPaymentConfirmedEvent` | Payables | [SupplierPaymentConfirmedEvent.cs](../../backend/src/ERP.Domain/Modules/Payables/Events/SupplierPaymentConfirmedEvent.cs) |
+| `SupplierPaymentReversedEvent` | Payables | [SupplierPaymentReversedEvent.cs](../../backend/src/ERP.Domain/Modules/Payables/Events/SupplierPaymentReversedEvent.cs) |
 
-### `JournalEntryCreatedEvent` ✅ Activo
-- **Módulo:** Accounting
-- **AggregateRoot:** JournalEntry
-- **Descripción:** Asiento contable creado (manual o automático).
-- **Tenant scope:** Sí (SubscriberId)
-- **EventVersion:** 1
-- **Payload clave:** JournalEntryId, SubscriberId
-- **Consumers futuros:**
-  - Analytics: balance de comprobación en tiempo real
-  - AI: detección de asientos inusuales
+## Pricing
 
----
+Clasificación: **existentes en código**.
 
-## 🏢 SaaS / Multi-tenant — fuera de alcance ERP Core
+| Nombre exacto | Módulo | Archivo fuente |
+|---------------|--------|----------------|
+| `PriceListCreatedEvent` | Pricing | [PriceListEvents.cs](../../backend/src/ERP.Domain/Modules/Pricing/Events/PriceListEvents.cs) |
+| `PriceListCustomerAssignedEvent` | Pricing | [PriceListCustomerEvents.cs](../../backend/src/ERP.Domain/Modules/Pricing/Events/PriceListCustomerEvents.cs) |
+| `PriceListCustomerDisabledEvent` | Pricing | [PriceListCustomerEvents.cs](../../backend/src/ERP.Domain/Modules/Pricing/Events/PriceListCustomerEvents.cs) |
+| `PriceListCustomerEnabledEvent` | Pricing | [PriceListCustomerEvents.cs](../../backend/src/ERP.Domain/Modules/Pricing/Events/PriceListCustomerEvents.cs) |
+| `PriceListDisabledEvent` | Pricing | [PriceListEvents.cs](../../backend/src/ERP.Domain/Modules/Pricing/Events/PriceListEvents.cs) |
+| `PriceListEnabledEvent` | Pricing | [PriceListEvents.cs](../../backend/src/ERP.Domain/Modules/Pricing/Events/PriceListEvents.cs) |
+| `PriceListItemAssignedEvent` | Pricing | [PriceListItemEvents.cs](../../backend/src/ERP.Domain/Modules/Pricing/Events/PriceListItemEvents.cs) |
+| `PriceListItemDisabledEvent` | Pricing | [PriceListItemEvents.cs](../../backend/src/ERP.Domain/Modules/Pricing/Events/PriceListItemEvents.cs) |
+| `PriceListItemEnabledEvent` | Pricing | [PriceListItemEvents.cs](../../backend/src/ERP.Domain/Modules/Pricing/Events/PriceListItemEvents.cs) |
+| `PriceListUpdatedEvent` | Pricing | [PriceListUpdatedEvent.cs](../../backend/src/ERP.Domain/Modules/Pricing/Events/PriceListUpdatedEvent.cs) |
+| `PricingRuleDisabledEvent` | Pricing | [PricingRuleDisabledEvent.cs](../../backend/src/ERP.Domain/Modules/Pricing/Events/PricingRuleDisabledEvent.cs) |
+| `PricingRuleEnabledEvent` | Pricing | [PricingRuleEnabledEvent.cs](../../backend/src/ERP.Domain/Modules/Pricing/Events/PricingRuleEnabledEvent.cs) |
+| `PricingRuleUpdatedEvent` | Pricing | [PricingRuleUpdatedEvent.cs](../../backend/src/ERP.Domain/Modules/Pricing/Events/PricingRuleUpdatedEvent.cs) |
 
-> **Removido del catálogo activo (Bloque 16B, 2026-08-07).** Esta sección documentaba `TenantCreatedEvent`/`SubscriptionPlanChangedEvent` como eventos futuros del "Módulo Platform / SaaS / Billing" (`AggregateRoot: Subscriber`/`SubscriberSubscription`). El Control Plane SaaS fue eliminado permanentemente del ERP Core en FASE 1 (2026-06-05, ver [`STATUS.md`](../../STATUS.md)) y su reintroducción está bloqueada por CI (`docs/ci/CI_GUARD_RULES.md`) y prohibida por [`ERP_CORE_FREEZE.md`](../../ERP_CORE_FREEZE.md) — directriz "Enfoque exclusivo ERP Core". Modelo histórico completo preservado en [`docs/archive/SUBSCRIBER-SCOPE-SEALED.md`](../archive/SUBSCRIBER-SCOPE-SEALED.md). Si una futura Platform externa (fuera de este repo) necesita estos eventos, se define en su propio catálogo — no en este.
+## Purchases
 
----
+Clasificación: **existentes en código**.
 
-## Cómo agregar nuevos eventos
+| Nombre exacto | Módulo | Archivo fuente |
+|---------------|--------|----------------|
+| `PurchaseCreditNoteAuthorizedEvent` | Purchases | [PurchaseCreditNoteAuthorizedEvent.cs](../../backend/src/ERP.Domain/Modules/Purchases/Events/PurchaseCreditNoteAuthorizedEvent.cs) |
+| `PurchaseCreditNoteCancelledEvent` | Purchases | [PurchaseCreditNoteCancelledEvent.cs](../../backend/src/ERP.Domain/Modules/Purchases/Events/PurchaseCreditNoteCancelledEvent.cs) |
+| `PurchaseDraftDiscardedEvent` | Purchases | [PurchaseDraftDiscardedEvent.cs](../../backend/src/ERP.Domain/Modules/Purchases/Events/PurchaseDraftDiscardedEvent.cs) |
+| `PurchaseInvoiceCancelledEvent` | Purchases | [PurchaseInvoiceCancelledEvent.cs](../../backend/src/ERP.Domain/Modules/Purchases/Events/PurchaseInvoiceCancelledEvent.cs) |
+| `PurchaseInvoiceConfirmedEvent` | Purchases | [PurchaseInvoiceConfirmedEvent.cs](../../backend/src/ERP.Domain/Modules/Purchases/Events/PurchaseInvoiceConfirmedEvent.cs) |
+| `PurchaseLinePvpUpdatedEvent` | Purchases | [PurchaseLinePvpUpdatedEvent.cs](../../backend/src/ERP.Domain/Modules/Purchases/Events/PurchaseLinePvpUpdatedEvent.cs) |
+| `PurchaseReturnAuthorizedEvent` | Purchases | [PurchaseReturnAuthorizedEvent.cs](../../backend/src/ERP.Domain/Modules/Purchases/Events/PurchaseReturnAuthorizedEvent.cs) |
+| `PurchaseReturnCancelledEvent` | Purchases | [PurchaseReturnCancelledEvent.cs](../../backend/src/ERP.Domain/Modules/Purchases/Events/PurchaseReturnCancelledEvent.cs) |
+| `PurchaseReturnSupplierCreditNoteLinkedEvent` | Purchases | [PurchaseReturnSupplierCreditNoteLinkedEvent.cs](../../backend/src/ERP.Domain/Modules/Purchases/Events/PurchaseReturnSupplierCreditNoteLinkedEvent.cs) |
+| `SupplierCreditApplicationReversedEvent` | Purchases | [SupplierCreditApplicationReversedEvent.cs](../../backend/src/ERP.Domain/Modules/Purchases/Events/SupplierCreditApplicationReversedEvent.cs) |
+| `SupplierCreditAppliedEvent` | Purchases | [SupplierCreditAppliedEvent.cs](../../backend/src/ERP.Domain/Modules/Purchases/Events/SupplierCreditAppliedEvent.cs) |
+| `SupplierCreditRefundReversedEvent` | Purchases | [SupplierCreditRefundReversedEvent.cs](../../backend/src/ERP.Domain/Modules/Purchases/Events/SupplierCreditRefundReversedEvent.cs) |
+| `SupplierCreditRefundedEvent` | Purchases | [SupplierCreditRefundedEvent.cs](../../backend/src/ERP.Domain/Modules/Purchases/Events/SupplierCreditRefundedEvent.cs) |
 
-1. Crear en `ERP.Domain/Modules/{Modulo}/Events/{NombreEvent}.cs`
-2. Extender `BaseDomainEvent` con `required` + `init` properties
-3. Agregar entrada en este archivo con todos los campos del template
-4. Emitir desde el AggregateRoot con `RaiseDomainEvent(...)`
-5. El `OutboxMessage` se persiste automáticamente vía `ErpDbContext`
+## Retentions
 
-Template mínimo para nueva entrada:
+Clasificación: **existentes en código**.
 
-```markdown
-### `NombreDelEventoEvent` 🟡 Planificado
-- **Módulo:** {modulo}
-- **AggregateRoot:** {clase}
-- **Descripción:** {qué ocurrió en el negocio}
-- **Tenant scope:** Sí / No
-- **EventVersion:** 1
-- **Payload clave:** {propiedades principales}
-- **Consumers futuros:** {quién reaccionará}
-```
+| Nombre exacto | Módulo | Archivo fuente |
+|---------------|--------|----------------|
+| `RetentionAnnulmentRequestTransitionedEvent` | Retentions | [RetentionAnnulmentRequestTransitionedEvent.cs](../../backend/src/ERP.Domain/Modules/Retentions/Events/RetentionAnnulmentRequestTransitionedEvent.cs) |
+| `RetentionDocumentCancelledEvent` | Retentions | [RetentionDocumentCancelledEvent.cs](../../backend/src/ERP.Domain/Modules/Retentions/Events/RetentionDocumentCancelledEvent.cs) |
+| `RetentionDocumentIssuedEvent` | Retentions | [RetentionDocumentIssuedEvent.cs](../../backend/src/ERP.Domain/Modules/Retentions/Events/RetentionDocumentIssuedEvent.cs) |
+
+## Ride
+
+Clasificación: **existentes en código**.
+
+| Nombre exacto | Módulo | Archivo fuente |
+|---------------|--------|----------------|
+| `RidePdfGeneratedEvent` | Ride | [RidePdfGeneratedEvent.cs](../../backend/src/ERP.Domain/Modules/Ride/Events/RidePdfGeneratedEvent.cs) |
+| `RidePdfGenerationFailedEvent` | Ride | [RidePdfGenerationFailedEvent.cs](../../backend/src/ERP.Domain/Modules/Ride/Events/RidePdfGenerationFailedEvent.cs) |
+| `RidePdfRegeneratedEvent` | Ride | [RidePdfRegeneratedEvent.cs](../../backend/src/ERP.Domain/Modules/Ride/Events/RidePdfRegeneratedEvent.cs) |
+
+## Sales
+
+Clasificación: **existentes en código**.
+
+| Nombre exacto | Módulo | Archivo fuente |
+|---------------|--------|----------------|
+| `SalesInvoiceAuthorizedEvent` | Sales | [SalesInvoiceAuthorizedEvent.cs](../../backend/src/ERP.Domain/Modules/Sales/Events/SalesInvoiceAuthorizedEvent.cs) |
+| `SalesInvoiceCancelledEvent` | Sales | [SalesInvoiceCancelledEvent.cs](../../backend/src/ERP.Domain/Modules/Sales/Events/SalesInvoiceCancelledEvent.cs) |
+| `SalesOrderCancelledEvent` | Sales | [SalesOrderEvents.cs](../../backend/src/ERP.Domain/Modules/Sales/Events/SalesOrderEvents.cs) |
+| `SalesOrderDraftCreatedEvent` | Sales | [SalesOrderEvents.cs](../../backend/src/ERP.Domain/Modules/Sales/Events/SalesOrderEvents.cs) |
+| `SalesOrderDraftUpdatedEvent` | Sales | [SalesOrderEvents.cs](../../backend/src/ERP.Domain/Modules/Sales/Events/SalesOrderEvents.cs) |
+| `SalesOrderInvoiceLinkedEvent` | Sales | [SalesOrderEvents.cs](../../backend/src/ERP.Domain/Modules/Sales/Events/SalesOrderEvents.cs) |
+| `SalesOrderInvoiceReleasedEvent` | Sales | [SalesOrderEvents.cs](../../backend/src/ERP.Domain/Modules/Sales/Events/SalesOrderEvents.cs) |
+| `SalesReturnAuthorizedEvent` | Sales | [SalesReturnAuthorizedEvent.cs](../../backend/src/ERP.Domain/Modules/Sales/Events/SalesReturnAuthorizedEvent.cs) |
+| `SalesReturnCancelledEvent` | Sales | [SalesReturnCancelledEvent.cs](../../backend/src/ERP.Domain/Modules/Sales/Events/SalesReturnCancelledEvent.cs) |
+| `SalesReturnDraftCreatedEvent` | Sales | [SalesReturnDraftCreatedEvent.cs](../../backend/src/ERP.Domain/Modules/Sales/Events/SalesReturnDraftCreatedEvent.cs) |
+
+## Base abstracta existente en código
+
+Definición base; no es un evento concreto instanciable.
+
+| Nombre exacto | Módulo | Archivo fuente |
+|---------------|--------|----------------|
+| `SalesOrderAuditEvent` | Sales | [SalesOrderEvents.cs](../../backend/src/ERP.Domain/Modules/Sales/Events/SalesOrderEvents.cs) |
+
+## Tipos auxiliares existentes en los archivos fuente
+
+Tipos de apoyo; no se clasifican como eventos. Sus campos no se reproducen aquí.
+
+| Nombre exacto | Módulo | Archivo fuente |
+|---------------|--------|----------------|
+| `ExpenseDocumentConfirmedLineAllocation` | Expenses | [ExpenseDocumentConfirmedEvent.cs](../../backend/src/ERP.Domain/Modules/Expenses/Events/ExpenseDocumentConfirmedEvent.cs) |
+| `SalesInvoiceCollectionDestination` | Sales | [SalesInvoiceAuthorizedEvent.cs](../../backend/src/ERP.Domain/Modules/Sales/Events/SalesInvoiceAuthorizedEvent.cs) |
+| `SalesOrderLineSnapshot` | Sales | [SalesOrderEvents.cs](../../backend/src/ERP.Domain/Modules/Sales/Events/SalesOrderEvents.cs) |
+| `SalesOrderSnapshot` | Sales | [SalesOrderEvents.cs](../../backend/src/ERP.Domain/Modules/Sales/Events/SalesOrderEvents.cs) |
+| `SupplierPaymentConfirmedMethodLine` | Payables | [SupplierPaymentConfirmedEvent.cs](../../backend/src/ERP.Domain/Modules/Payables/Events/SupplierPaymentConfirmedEvent.cs) |
+| `SupplierPaymentReversedApplicationLine` | Payables | [SupplierPaymentReversedEvent.cs](../../backend/src/ERP.Domain/Modules/Payables/Events/SupplierPaymentReversedEvent.cs) |

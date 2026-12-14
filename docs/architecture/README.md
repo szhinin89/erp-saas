@@ -57,6 +57,8 @@ rutas, contratos ni autoridad.
 | [security.md](./security.md) | Auth, JWT, tokens, aislamiento tenant, **SaaS — IDs sensibles fuera de la URL** |
 | [first-run.md](./first-run.md) | Instalación inicial: token de un solo uso, propietario exclusivo, alta inicial, `/setup`, launcher y reset local |
 | [events.md](./events.md) | Domain Events, Outbox, naming, handlers, idempotencia, **versionado**, **retención** |
+| [Catálogo vigente de eventos](../event-catalog/core-events.md) | Inventario descriptivo de definiciones en código; sin autoridad normativa ni acreditación de emisión, Outbox o consumidores |
+| [Catálogo histórico de eventos](../archive/event-catalog/core-events-historical.md) | Registro histórico y propuestas; no normativo ni ejecutable |
 | [frozen-infrastructure.md](./frozen-infrastructure.md) | Restricciones de infraestructura CLOSED/FROZEN |
 | [audit-infrastructure.md](./audit-infrastructure.md) | **FROZEN** — Entity Audit (contratos, dispatcher, extensión) + diseño de Process Audit futuro |
 | [ai-foundation.md](./ai-foundation.md) | Arquitectura IA futura (separación de capas) + **Analytics/read models** |

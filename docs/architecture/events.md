@@ -3,6 +3,13 @@
 Reglas canónicas para Domain Events, Outbox y patrones event-driven.
 Complementa [BACKEND-RULES.md](./backend.md) y [CORE-ARCHITECTURE.md](./architecture.md).
 
+Los nombres, fragmentos de código y árboles de archivos usados como ejemplos en
+este documento son ilustrativos de las reglas; no constituyen un inventario de
+implementación ni acreditan la existencia o emisión de cada evento citado.
+Definiciones existentes en código: [catálogo descriptivo vigente](../event-catalog/core-events.md).
+La inclusión en ese catálogo no acredita emisión efectiva, persistencia en Outbox
+ni consumidores activos.
+
 ---
 
 ## Cuándo usar Domain Events
