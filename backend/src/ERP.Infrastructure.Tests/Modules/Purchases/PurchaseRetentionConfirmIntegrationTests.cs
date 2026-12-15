@@ -97,13 +97,15 @@ public sealed partial class PurchaseRetentionConfirmIntegrationTests : IAsyncLif
         await db.Database.MigrateAsync();
 
         var tenant = Tenant.Create("RETCONF", $"retconf-{Guid.NewGuid():N}"[..16], _userId);
-        // WithholdsVat/WithholdsRenta = true por defecto: empresa agente de retención.
         var company = Company.CreateManaged(
             tenant.Id,
             "1790012345001",
             "Retenedora S.A.",
             createdBy: _userId
         );
+        // Configurar explícitamente la empresa como agente de retención.
+        company.WithholdsRenta = true;
+        company.WithholdsVat = true;
         db.Tenants.Add(tenant);
         db.Companies.Add(company);
         db.AccountingOperationalPolicies.Add(

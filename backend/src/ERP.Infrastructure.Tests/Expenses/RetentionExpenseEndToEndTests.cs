@@ -110,8 +110,9 @@ public sealed partial class RetentionExpenseEndToEndTests : IAsyncLifetime
             "RETQA Empresa Retenedora S.A.",
             createdBy: _createdBy
         );
-        // WithholdsVat/WithholdsRenta ya vienen en true por defecto (Company.cs) — empresa agente
-        // de retención sin necesidad de mutarlos aquí (ver RETENTIONS-MODULE-DESIGN-01.md).
+        // Configurar explícitamente la empresa como agente de retención.
+        company.WithholdsRenta = true;
+        company.WithholdsVat = true;
         var branch = Branch.Create(
             tenant.Id,
             "Matriz QA",
