@@ -109,3 +109,21 @@ referencia, devuelve `AverageCost` y `LastPurchaseCost` en cero para Service; el
 referencia positiva y los controles de rentabilidad bloqueantes y comerciales excluyen servicios. No acredita
 nuevas pruebas ni validación visual. Fundamento y cierre de la conciliación documental en
 [STATUS](../../STATUS.md#purchases-expenses-scope-v1-01--closed-documental-2026-12-09).
+
+## 7. Evidencia de revisión estática posterior a `bf9155e4f`
+
+La lectura de `PurchaseRetentionSource.IncomeRetainableBase` acredita que suma `Lines.TaxableBase`;
+`CalculateRetentionUseCases` consume esa base para la elegibilidad y para `RetentionCalculator.Calculate`.
+En `PurchaseInvoiceDetail`, las fórmulas revisadas son:
+
+| Origen | Base revisada |
+|---|---|
+| Compra manual | Base operativa: subtotal − descuento, a escala monetaria |
+| Compra XML no desglosada | Base IVA documental − ICE cuando existe la fila de IVA de origen XML; de lo contrario, base operativa |
+| Desglose XML | Subtotal documental asignado − descuento, a escala monetaria |
+
+Estas fórmulas excluyen el ICE discriminado. No se ha demostrado un defecto funcional. La indicación de
+sumar ICE en el comentario XML de `taxableBaseIncome` era incorrecta; su corrección no cambia el cálculo.
+La verificación estática de estas fórmulas queda realizada y deja de ser tarea pendiente. Esta evidencia
+no acredita confirmación tributaria vigente ni profesional: se conserva íntegro el requisito de §3,
+sin reabrir el costo inventariable ni el tratamiento de impuestos no recuperables aprobados.

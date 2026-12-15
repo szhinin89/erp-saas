@@ -32,7 +32,7 @@ public static class RetentionCalculator
     /// (0..N por impuesto — ya no está limitado a máximo un código IVA + un código Renta).
     /// </summary>
     /// <param name="totalVat">Total IVA de la compra (base para retención IVA)</param>
-    /// <param name="taxableBaseIncome">Base imponible para retención renta (subtotal - descuento + ICE)</param>
+    /// <param name="taxableBaseIncome">Base imponible para retención renta resuelta por el llamador (suma de TaxableBase de las líneas)</param>
     /// <param name="isRetentionExempt">Proveedor exento de retención</param>
     /// <param name="candidates">Códigos de retención candidatos del proveedor, ya resueltos contra catálogo</param>
     public static RetentionCalculationResult Calculate(

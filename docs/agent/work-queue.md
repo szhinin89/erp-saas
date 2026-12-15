@@ -95,10 +95,10 @@ su cumplimiento.
   sin nueva auditoría ni modificación del motor. (2) [ADR-054 §3](../decisions/ADR-054-purchase-non-recoverable-taxes-inventory-cost.md):
   marco NIIF aplicable según las características de cada empresa; tratamiento del ICE en los supuestos especiales
   de fabricantes e importadores, diferenciados del alcance ordinario de comercializadores; y base de retención
-  de renta respecto del ICE. `PurchaseRetentionSource.IncomeRetainableBase` suma `Lines.TaxableBase`;
-  el comentario de `RetentionCalculator.Calculate` sobre añadir ICE no acredita el comportamiento efectivo.
-  La composición de `TaxableBase` requiere verificación focal antes de concluir conformidad o defecto;
-  no hay incompatibilidad tributaria demostrada. Costo de inventario e impuestos no recuperables permanecen
+  de renta respecto del ICE. La [evidencia estática de ADR-054 §7](../decisions/ADR-054-purchase-non-recoverable-taxes-inventory-cost.md#7-evidencia-de-revisión-estática-posterior-a-bf9155e4f)
+  acredita fórmulas que excluyen el ICE discriminado; su verificación estática ya no está pendiente.
+  No se ha demostrado un defecto funcional; se conserva la confirmación tributaria vigente y profesional.
+  Costo de inventario e impuestos no recuperables permanecen
   CLOSED dentro del alcance aprobado. Los supuestos especiales de §3 siguen fuera de ese alcance; no reabrir
   Compras. Evidencia (OV-04 PASS) en [STATUS](../../STATUS.md#compras).
 
@@ -106,8 +106,10 @@ su cumplimiento.
   el criterio tributario de plazo/unidadTiempo en las salidas excepcionales: ausencia de cronograma, métodos
   no encontrados, códigos de crédito distintos o asignaciones no utilizables, según la SSOT enlazada.
   `SalesElectronicPaymentProjection` ya proyecta las cuotas originales con asignación inequívoca;
-  RIDE, XML y proyección ordinaria de plazos permanecen CLOSED técnicamente. La alcanzabilidad de esas
-  excepciones en los flujos actuales requiere comprobación; no se consideran exclusivamente históricas.
+  RIDE, XML y proyección ordinaria de plazos permanecen CLOSED técnicamente. La revisión estática acredita que
+  Create/Update generan o mantienen cronogramas para saldos pendientes y Authorize conserva las cuotas persistidas.
+  Existe fallback para ausencia de cronograma. Solo quedan pendientes la delimitación de excepciones alcanzables
+  en los flujos actuales y su confirmación tributaria; no se consideran todas históricas.
   La autorización del propietario permite preservar la operación
   previa; no acredita conformidad tributaria. La validación XSD es insuficiente. Contrato y alcance:
   [Backend — RIDE](../architecture/backend.md#ride); [evidencia](../evidence/RIDE-V1-RECONCILIATION-01.md#corrección-cor-01-y-cor-02).

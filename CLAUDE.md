@@ -16,11 +16,13 @@ del propietario para la tarea tienen prioridad.
 | Arquitectura, restricciones y contratos técnicos/funcionales por dominio | [docs/architecture/](docs/architecture/README.md) y [docs/functional/](docs/functional/README.md), con las SSOT de dominio allí referenciadas | [enforcement](docs/architecture/enforcement.md#jerarquía-de-documentación-y-precedencia) detalla los gates técnicos bajo esta jerarquía; los adaptadores de capa no los sustituyen |
 | Procedimiento de revisión y cierre de agentes | [Flujo por fase](docs/architecture/enforcement.md#flujo-obligatorio-del-agente-por-fase) | Común a todos los agentes |
 | Desarrollo y Git | [CONTRIBUTING.md](CONTRIBUTING.md) (contribución/Git), [docs/development/development.md](docs/development/development.md) (operación y stack) | Validación técnica en [enforcement](docs/architecture/enforcement.md); roles de ramas en [Arquitectura](docs/architecture/architecture.md#ci-y-ramas) |
-| Alcance funcional del producto | [FEATURES.md](FEATURES.md) | Catálogo de capacidades; enlaza las SSOT, no prescribe contratos técnicos |
-| Estado de entregas, gates, cierres y riesgos | [STATUS.md](STATUS.md) | [WORK_QUEUE](docs/agent/work-queue.md): solo actuaciones abiertas (figurar no autoriza); [ROADMAP](docs/roadmap.md): planificación futura |
+| Inventario funcional implementado | [FEATURES.md](FEATURES.md) | Enlaza las SSOT, no prescribe contratos técnicos |
+| Estado vigente, aceptación y autorización de producción | [STATUS.md](STATUS.md) | Entregas, gates, cierres y riesgos; no se infiere autorización de producción de otras fuentes |
+| Pendientes vigentes, clasificados y accionables | [WORK_QUEUE](docs/agent/work-queue.md) | Figurar no autoriza; aplicar la [gestión de pendientes](docs/architecture/enforcement.md#gestión-obligatoria-de-pendientes) |
+| Ampliaciones futuras | [ROADMAP](docs/roadmap.md) | No son funcionalidades implementadas ni trabajo autorizado |
 | Navegación y descripción | [CONTEXT.md](CONTEXT.md), [README.md](README.md), [docs/architecture/system-overview.md](docs/architecture/system-overview.md), [architecture-gates.md](architecture-gates.md) | Índices/descripciones, sin normativa independiente |
-| Justificación de decisiones | [ADRs](docs/decisions/README.md) | Explican el porqué; no reemplazan la SSOT ni los gates |
-| Actas y evidencia fechada | [erp-core-freeze.md](erp-core-freeze.md), `RELEASES/`, `docs/archive/**` | Conservan aceptaciones y evidencia; el alcance congelado se consulta en erp-core-freeze.md y el comportamiento en las SSOT |
+| Decisiones arquitectónicas | [ADRs](docs/decisions/README.md) | Explican el porqué; no reemplazan la SSOT ni los gates |
+| Registros históricos: actas y evidencia fechada | [docs/evidence/](docs/evidence/README.md), [erp-core-freeze.md](erp-core-freeze.md), `RELEASES/`, `docs/archive/**` | Conservan aceptaciones y evidencia; el alcance congelado se consulta en erp-core-freeze.md y el comportamiento vigente en las SSOT funcionales |
 
 Ante un conflicto, aplicar esta jerarquía y corregir la copia desactualizada.
 Los checks ejecutables son gates obligatorios, no redefinen las reglas globales

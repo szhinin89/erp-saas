@@ -243,7 +243,9 @@ cumplimiento exhaustivo de todos los módulos.
   aceptación ampliada de ProductPicker (63 archivos); PURCHASES-SERVICE-LINES-POSTING-DEBT es FUTURE en
   [ROADMAP](docs/roadmap.md#etapa-1--ampliaciones-futuras-del-erp-core).
 - **Producción:** marco contable por empresa, tratamiento del ICE para fabricantes e importadores y base de
-  retención de renta respecto del ICE (confirmación y verificación focal pendientes, ADR-054 §3);
+  retención de renta respecto del ICE (confirmación tributaria vigente y profesional pendiente, ADR-054 §3).
+  La [revisión estática de ADR-054 §7](docs/decisions/ADR-054-purchase-non-recoverable-taxes-inventory-cost.md#7-evidencia-de-revisión-estática-posterior-a-bf9155e4f)
+  acredita fórmulas que excluyen el ICE discriminado, sin defecto funcional demostrado; esa verificación ya no está pendiente;
   costo inventariable e impuestos no recuperables permanecen CLOSED dentro del alcance aprobado.
   Detalle residual en la [cola §C](docs/agent/work-queue.md#c-requisitos-previos-a-producción-producción-no-go);
   revisión de perfiles productivos con `purchases.view`.
@@ -335,8 +337,10 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
 - **Pendientes:** incidencias sin causa confirmada: facturas 010–013 del 01/11 con error del SRI en Recepción
   de Pruebas.
 - **Producción:** COR-02 limitado a las salidas excepcionales de [Backend — RIDE](docs/architecture/backend.md#ride);
-  RIDE, XML y proyección ordinaria de plazos permanecen CLOSED técnicamente. Alcanzabilidad actual de las
-  excepciones pendiente de comprobación, sin calificarlas como exclusivamente históricas; resoluciones reales del piloto; variantes R21/R22/R23 (salidas con
+  RIDE, XML y proyección ordinaria de plazos permanecen CLOSED técnicamente. La revisión estática acredita que
+  Create/Update generan o mantienen cronogramas para saldos pendientes y Authorize conserva las cuotas persistidas;
+  existe fallback para ausencia de cronograma. Solo quedan pendientes la delimitación de excepciones alcanzables
+  y su confirmación tributaria, sin calificarlas todas como históricas; resoluciones reales del piloto; variantes R21/R22/R23 (salidas con
   `contribuyenteEspecial`, `agenteRetencion` y «Gran Contribuyente» sin aceptación real); obligaciones
   administrativas y tributarias del [cierre SRI §5](docs/sri/sri-2.34-compliance-closure.md#5-limitaciones-externas-y-puntos-blocked).
 

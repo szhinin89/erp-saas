@@ -128,11 +128,15 @@ Este flujo es la instrucción vigente para el agente. Las categorías histórica
 
 Aplica a toda funcionalidad `CLOSED` o `ACEPTADA` por el propietario, según [STATUS](../../STATUS.md):
 
-- No vuelve automáticamente a la [cola de trabajo](../agent/work-queue.md).
+- No vuelve automáticamente a la [cola de trabajo](../agent/work-queue.md), tampoco por referencias históricas.
 - Los cierres y aprobaciones posteriores prevalecen sobre los registros históricos.
 - La falta de evidencia histórica no justifica por sí sola reabrirla.
 - No se vuelven a pedir decisiones ya aprobadas por el propietario.
-- No se repiten pruebas históricas sin una necesidad técnica justificada.
+- No se repiten validaciones aprobadas sin cambios que justifiquen su repetición.
+- No convertir confirmaciones profesionales en tareas de programación ni limitaciones aceptadas en bloqueantes.
+- No eliminar requisitos obligatorios sin evidencia y autorización expresa del propietario.
+- Ante contradicciones documentales, comprobar la [autoridad correspondiente](../../CLAUDE.md#jerarquía-documental)
+  antes de generar trabajo adicional.
 - Una funcionalidad nueva se registra como intervención independiente, con alcance propio.
 - Un defecto o regresión requiere evidencia concreta antes de proponer la reapertura.
 - Se respetan las restricciones `CLOSED` y `FROZEN`; toda reapertura requiere la autorización correspondiente.
@@ -140,6 +144,31 @@ Aplica a toda funcionalidad `CLOSED` o `ACEPTADA` por el propietario, según [ST
   defectos reales: la vulnerabilidad, el cambio normativo, la necesidad de mantenimiento o el defecto se informan con
   su evidencia y se tratan como intervención independiente, con la misma autorización. Tampoco exime de los
   [checks que correspondan a un cambio](#tests-pre-merge).
+
+### Gestión obligatoria de pendientes
+
+Todo nuevo pendiente activo en la [cola](../agent/work-queue.md) debe identificar evidencia, impacto,
+acción concreta, responsable, criterio de cierre y condición de bloqueo de producción (si bloquea y bajo
+qué condición). Referenciar las fuentes existentes sin duplicar reglas ni evidencia. Registrar un pendiente
+no autoriza su ejecución; aplicar el [vocabulario de estado](#vocabulario-de-estado).
+
+Diferenciar explícitamente su naturaleza:
+
+| Categoría | Tratamiento |
+|---|---|
+| Defecto demostrado | Evidencia concreta del incumplimiento y acción focal conforme al flujo por fase |
+| Requisito de producción | Condición obligatoria para el GO, con su evidencia y autorización de cierre |
+| Confirmación profesional | Criterio pendiente del profesional competente; no implica defecto ni programación |
+| Aceptación pendiente | Decisión del responsable sobre un alcance entregado; publicación y CI no la sustituyen |
+| Deuda no bloqueante | Mejora pendiente que no condiciona producción por su clasificación |
+| Limitación de alcance | Límite del alcance aprobado; no implica trabajo ni bloqueo adicional |
+| Ampliación futura | Planificación en ROADMAP; no es pendiente activo de implementación sin autorización |
+| Incidencia histórica | Registro fechado en evidencias; no es incidencia vigente ni reactiva trabajo por sí solo |
+
+Cuando concurran categorías, distinguir cada condición y su cierre, sin confundir el cierre técnico con
+la aceptación o la autorización de producción. La autoridad de cada documento es la de
+[CLAUDE.md](../../CLAUDE.md#jerarquía-documental); las decisiones posteriores aprobadas prevalecen conforme
+a la [protección de cierres](#no-reapertura-de-funcionalidades-cerradas-o-aceptadas).
 
 ### Vocabulario de estado
 
