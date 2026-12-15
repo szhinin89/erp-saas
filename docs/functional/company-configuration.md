@@ -58,6 +58,7 @@ Todas las operaciones actúan sobre la empresa activa del contexto; ninguna acep
 
 - **Perfil** (`GET/PUT /companies/profile`): datos generales, fiscales, de operación y de documentos.
   La identidad (RUC, razón social, estado) es de solo lectura en esta pantalla.
+- Las empresas nuevas inician con `WithholdsRenta` y `WithholdsVat` en `false`; ambas opciones pueden activarse manualmente en Fiscal / Tributario. Los valores guardados de empresas existentes se conservan.
 - **Fiscal** (`PUT …/profile/fiscal`): se ejecuta bajo el mismo bloqueo exclusivo de la política
   contable; marcar la empresa obligada a llevar contabilidad exige Contabilidad ya habilitada (422).
   Las designaciones de agente de retención y gran contribuyente son pares número + vigencia y el

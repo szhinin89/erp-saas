@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LoadingState, NoAccessPage } from "../../../../components/PageShell";
 import { ZHPageNotice } from "../../../../components/zh/ZHPageNotice";
-import { ZHBtn, ZHField, ZHGrid } from "../../../../components/zh/ZHForm";
+import { ZHBtn, ZHField, ZHFormSection, ZHGrid } from "../../../../components/zh/ZHForm";
 import { ZHFieldHelp } from "../../../../components/zh/help";
 import { HELP_KEYS } from "../../../../help";
 import { ZHInfoRow } from "../../../../components/zh/ZHInfoRow";
@@ -346,27 +346,35 @@ export function FiscalSettingsSection() {
                 </label>
                 <ZHFieldHelp helpKey={HELP_KEYS.COMPANY_FISCAL_FOREIGN_TRADE} />
               </div>
-              <div className="zh-checkbox-label">
-                <label className="zh-checkbox-label">
-                  <ZhCheckbox
-                    disabled={saving || !canEdit}
-                    {...register("withholdsRenta")}
-                  />
-                  {t("settings.company.fiscal.withholdsRenta")}
-                </label>
-                <ZHFieldHelp helpKey={HELP_KEYS.COMPANY_FISCAL_WITHHOLDS_RENTA} />
-              </div>
-              <div className="zh-checkbox-label">
-                <label className="zh-checkbox-label">
-                  <ZhCheckbox
-                    disabled={saving || !canEdit}
-                    {...register("withholdsVat")}
-                  />
-                  {t("settings.company.fiscal.withholdsVat")}
-                </label>
-                <ZHFieldHelp helpKey={HELP_KEYS.COMPANY_FISCAL_WITHHOLDS_VAT} />
-              </div>
             </div>
+
+            <ZHFormSection
+              title={t("settings.company.fiscal.supplierWithholdings")}
+              description={t("settings.company.fiscal.supplierWithholdingsHint")}
+            >
+              <div className="zh-checkbox-grid">
+                <div className="zh-checkbox-label">
+                  <label className="zh-checkbox-label">
+                    <ZhCheckbox
+                      disabled={saving || !canEdit}
+                      {...register("withholdsRenta")}
+                    />
+                    {t("settings.company.fiscal.withholdsRenta")}
+                  </label>
+                  <ZHFieldHelp helpKey={HELP_KEYS.COMPANY_FISCAL_WITHHOLDS_RENTA} />
+                </div>
+                <div className="zh-checkbox-label">
+                  <label className="zh-checkbox-label">
+                    <ZhCheckbox
+                      disabled={saving || !canEdit}
+                      {...register("withholdsVat")}
+                    />
+                    {t("settings.company.fiscal.withholdsVat")}
+                  </label>
+                  <ZHFieldHelp helpKey={HELP_KEYS.COMPANY_FISCAL_WITHHOLDS_VAT} />
+                </div>
+              </div>
+            </ZHFormSection>
           </div>
         </div>
 

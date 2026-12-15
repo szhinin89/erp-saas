@@ -53,6 +53,11 @@ CurrentBalance y diferencia = contado − esperado. `cash.allow_close_with_diffe
 `max_allowed_difference` (límite cuando es positivo) y `require_reason_for_difference` pueden impedir
 el cierre o exigir notas. No se persiste un cierre rechazado.
 
+El arqueo se presenta en un modal sobre el detalle de la sesión, con sucursal, caja, esperado,
+contado, diferencia, denominaciones agrupadas en billetes y monedas y notas de cierre. Cancelar
+solo cierra el modal; un rechazo de validación o del servidor conserva los datos ingresados.
+Se mantiene la confirmación explícita y se bloquean envíos duplicados durante la confirmación y la solicitud.
+
 En una transacción se bloquea sesión → solicitudes pendientes por Id, se cancelan con «Caja cerrada»
 y se cierra el turno. Solicitudes terminales no cambian. El mismo orden serializa cierre y resolución
 de solicitudes. No se reabre un turno cerrado para compensar operaciones de otros módulos.

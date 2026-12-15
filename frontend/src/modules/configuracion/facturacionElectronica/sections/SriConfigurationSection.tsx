@@ -45,7 +45,7 @@ export function SriConfigurationSection() {
         />
       )}
       {page.sriState.data && (
-        <div className="pg-section sri-section-mb">
+        <div className="pg-section sri-section-mb sri-health-panel">
           <div className="pg-section-body">
             <ZHSriServiceHealth variant="detail" />
           </div>
@@ -146,7 +146,7 @@ export function SriConfigurationSection() {
           onCertFileSelected={page.handleCertFileSelected}
         />
 
-        <div className="pg-actions-bar">
+        <div className="pg-actions-bar sri-config-actions">
           <div className="pg-actions-info">
             <span className="material-symbols-outlined">info</span>
             {t("settings.electronicInvoicing.sri.footerInfo")}

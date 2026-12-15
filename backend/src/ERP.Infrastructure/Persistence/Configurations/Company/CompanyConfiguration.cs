@@ -92,8 +92,13 @@ public class CompanyConfiguration : IEntityTypeConfiguration<Company>
         builder
             .Property(x => x.WithholdsRenta)
             .HasColumnName("withholds_renta")
-            .HasDefaultValue(true);
-        builder.Property(x => x.WithholdsVat).HasColumnName("withholds_iva").HasDefaultValue(true);
+            .HasDefaultValue(false)
+            .ValueGeneratedNever();
+        builder
+            .Property(x => x.WithholdsVat)
+            .HasColumnName("withholds_iva")
+            .HasDefaultValue(false)
+            .ValueGeneratedNever();
         builder
             .Property(x => x.RetentionAgentResolutionNo)
             .HasColumnName("retention_agent_resolution_no")

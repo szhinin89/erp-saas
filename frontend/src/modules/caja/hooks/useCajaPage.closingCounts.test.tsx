@@ -322,4 +322,58 @@ describe("useCajaPage closing counts regression R3", () => {
     expect(screen.getByText("$-85.00")).toBeTruthy();
   });
 
+  it("cancelar el arqueo conserva la sesión abierta y no solicita un cierre", async () => {
+    const result = await setupCloseReady();
+    act(() => result.current.cancelClose());
+    expect(result.current.tab).toBe("detalle");
+    expect(result.current.viewing?.status).toBe("Open");
+    expect(result.current.mySession?.status).toBe("Open");
+    expect(cajaService.close).not.toHaveBeenCalled();
+    expect(message.confirm).not.toHaveBeenCalled();
+  });
+
+  it("conserva cantidades y notas cuando la validación o la solicitud falla", async () => {
+    const result = await setupCloseReady();
+    act(() => {
+      result.current.closeForm.setValue("closingCounts.0.quantity", -1);
+      result.current.closeForm.setValue("closeNotes", "Revisar el conteo");
+    });
+    await act(async () => { await result.current.handleClose(); });
+    expect(result.current.closeForm.getFieldState("closingCounts.0.quantity").error).toBeTruthy();
+    expect(message.confirm).not.toHaveBeenCalled();
+    act(() => result.current.closeForm.setValue("closingCounts.0.quantity", 1));
+    vi.mocked(cajaService.close).mockRejectedValue(new Error("network"));
+    await act(async () => { await result.current.handleClose(); });
+    expect(result.current.tab).toBe("cerrar");
+    expect(result.current.viewing?.status).toBe("Open");
+    expect(result.current.closeForm.getValues("closingCounts.0.quantity")).toBe(1);
+    expect(result.current.closeForm.getValues("closeNotes")).toBe("Revisar el conteo");
+    expect(result.current.saveError).toBeTruthy();
+  });
+
+  it("bloquea dobles envíos y cancelar mientras la confirmación o el cierre están pendientes", async () => {
+    const result = await setupCloseReady();
+    let answer!: (ok: boolean) => void;
+    let finish!: (session: CashSessionDto) => void;
+    vi.mocked(message.confirm).mockImplementation(() => new Promise<boolean>((resolve) => { answer = resolve; }));
+    vi.mocked(cajaService.close).mockImplementation(() => new Promise<CashSessionDto>((resolve) => { finish = resolve; }));
+    await act(async () => {
+      const first = result.current.handleClose();
+      const second = result.current.handleClose();
+      await waitFor(() => expect(message.confirm).toHaveBeenCalledOnce());
+      result.current.cancelClose();
+      expect(result.current.tab).toBe("cerrar");
+      answer(true);
+      await waitFor(() => expect(cajaService.close).toHaveBeenCalledOnce());
+      result.current.cancelClose();
+      const third = result.current.handleClose();
+      finish(buildSession({ status: "Closed" }));
+      await Promise.all([first, second, third]);
+    });
+    expect(message.confirm).toHaveBeenCalledOnce();
+    expect(cajaService.close).toHaveBeenCalledOnce();
+    expect(result.current.tab).toBe("detalle");
+    expect(result.current.mySession).toBeNull();
+  });
+
 });

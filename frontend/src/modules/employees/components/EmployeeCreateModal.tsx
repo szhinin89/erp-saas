@@ -1,4 +1,4 @@
-import { useCallback, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useI18n } from "../../../i18n/i18n";
@@ -48,6 +48,8 @@ export function EmployeeCreateModal({ canViewCatalogs, onClose, onCreated }: Pro
   const formId = useId();
 
   const [mode, setMode] = useState<"form" | "partner">("form");
+  const [step, setStep] = useState<1 | 2>(1);
+  const stepRef = useRef<HTMLDivElement>(null);
   const [partner, setPartner] = useState<BusinessPartnerSummaryDto | null>(null);
   const [partnerSaving, setPartnerSaving] = useState(false);
   const [partnerDirty, setPartnerDirty] = useState(false);
@@ -68,7 +70,12 @@ export function EmployeeCreateModal({ canViewCatalogs, onClose, onCreated }: Pro
   useUnsavedChangesGuard(isDirty || partnerDirty);
   const confirmDiscard = useDiscardConfirmation();
 
+  useEffect(() => {
+    stepRef.current?.focus();
+  }, [step, mode]);
+
   const close = async () => {
+    if (isSubmitting || partnerSaving) return;
     if (!(await confirmDiscard())) return;
     onClose();
     releaseDiscardApproval();
@@ -95,6 +102,7 @@ export function EmployeeCreateModal({ canViewCatalogs, onClose, onCreated }: Pro
   };
 
   const leaveWizard = async () => {
+    if (partnerSaving) return;
     if (partnerDirty && !(await confirmDiscard())) return;
     setPartnerDirty(false);
     setMode("form");
@@ -127,7 +135,7 @@ export function EmployeeCreateModal({ canViewCatalogs, onClose, onCreated }: Pro
     try {
       const created = await employeePartnerFacade.create(body);
       await employeePartnerFacade.assignEmployeeRole(created.id);
-      message.success(t("employees.create.partnerCreated", "Socio de negocio registrado como empleado."));
+      message.success(t("employees.create.partnerCreated", "Persona registrada. Complete los datos laborales para crear el empleado."));
       returnWith(created);
     } finally {
       setPartnerSaving(false);
@@ -135,6 +143,7 @@ export function EmployeeCreateModal({ canViewCatalogs, onClose, onCreated }: Pro
   };
 
   const submit = form.handleSubmit(async (values) => {
+    if (step !== 2 || !partner || !canSearchPartners) return;
     setError("");
     try {
       const employee = await employeeService.create({
@@ -172,18 +181,57 @@ export function EmployeeCreateModal({ canViewCatalogs, onClose, onCreated }: Pro
     </ZHField>
   );
 
-  if (mode === "partner") {
-    return (
-      <ZHModal
-        open
-        size="xl"
-        closeOnBackdrop={false}
-        title={t("employees.create.partnerTitle", "Socio de negocio para el empleado")}
-        closeLabel={t("common.close", "Cerrar")}
-        onClose={() => void leaveWizard()}
-      >
+  const stepTitle = step === 1
+    ? t("employees.create.stepIdentification", "Paso 1 de 2 — Identificación")
+    : t("employees.create.stepEmployment", "Paso 2 de 2 — Datos laborales");
+
+  return (
+    <ZHModal
+      open
+      size="xl"
+      closeOnBackdrop={false}
+      title={t("employees.create.title", "Nuevo empleado")}
+      subtitle={stepTitle}
+      closeLabel={t("common.close", "Cerrar")}
+      onClose={() => void (mode === "partner" ? leaveWizard() : close())}
+      footer={
+        mode === "form" && (
+        <>
+          {step === 2 && (
+            <ZHBtn type="button" variant="secondary" size="md" disabled={isSubmitting} onClick={() => setStep(1)}>
+              {t("employees.create.back", "Atrás")}
+            </ZHBtn>
+          )}
+          <ZHBtn type="button" variant="ghost" size="md" disabled={isSubmitting} onClick={() => void close()}>
+            {t("common.cancel", "Cancelar")}
+          </ZHBtn>
+          {step === 1 ? (
+            <ZHBtn type="button" variant="primary" size="md" disabled={!partner || !canSearchPartners}
+              onClick={() => setStep(2)}>
+              {t("employees.create.continue", "Continuar")}
+            </ZHBtn>
+          ) : (
+          <ZHBtn
+            type="submit"
+            form={formId}
+            variant="primary"
+            size="md"
+            disabled={isSubmitting || !canSearchPartners || !partner}
+          >
+            {isSubmitting
+              ? t("common.saving", "Guardando...")
+              : t("employees.create.submit", "Crear empleado")}
+          </ZHBtn>
+          )}
+        </>
+        )
+      }
+    >
+      <div ref={stepRef} tabIndex={-1} role="group" aria-label={stepTitle}>
+      {mode === "partner" ? (
         <MasterDataPartnerWizard
           role="employee"
+          employeeRegistration
           embedded
           draftKey={PARTNER_DRAFT_KEY}
           submitting={partnerSaving}
@@ -193,42 +241,30 @@ export function EmployeeCreateModal({ canViewCatalogs, onClose, onCreated }: Pro
           onDirtyChange={setPartnerDirty}
           onCancel={() => void leaveWizard()}
         />
-      </ZHModal>
-    );
-  }
-
-  return (
-    <ZHModal
-      open
-      size="lg"
-      closeOnBackdrop={false}
-      title={t("employees.create.title", "Nuevo empleado")}
-      closeLabel={t("common.close", "Cerrar")}
-      onClose={() => void close()}
-      footer={
-        <>
-          <ZHBtn type="button" variant="ghost" size="md" onClick={() => void close()}>
-            {t("common.cancel", "Cancelar")}
-          </ZHBtn>
-          <ZHBtn
-            type="submit"
-            form={formId}
-            variant="primary"
-            size="md"
-            disabled={isSubmitting || !canSearchPartners}
-          >
-            {isSubmitting
-              ? t("common.saving", "Guardando...")
-              : t("employees.create.submit", "Crear ficha")}
-          </ZHBtn>
-        </>
-      }
-    >
+      ) : (
       <FormProvider {...form}>
-        <form id={formId} onSubmit={submit} noValidate>
+        <form id={formId} onSubmit={(event) => {
+          if (step === 1) {
+            event.preventDefault();
+            if (partner && canSearchPartners) setStep(2);
+          } else {
+            void submit(event);
+          }
+        }} noValidate>
           <ZHGrid cols={1}>
+            <ZHPageNotice variant="info" message={t("employees.create.identityNotice",
+              "Registrar o vincular una persona no completa su ficha laboral. Su identidad permanece registrada aunque cancele el alta del empleado.")}
+            />
+            {partner && (
+              <ZHPageNotice variant="info" message={t("employees.create.selectedPerson", "Persona seleccionada")}
+                detail={`${partner.legalName} · ${partner.identificationNumber}`} />
+            )}
             {error && <ZHPageNotice variant="error" message={error} />}
+            {step === 2 && errors.businessPartnerId?.message && (
+              <ZHPageNotice variant="error" message={errors.businessPartnerId.message} />
+            )}
             {catalogs.error && <ZHPageNotice variant="error" message={catalogs.error} />}
+            {step === 1 && <>
             {!canSearchPartners && (
               <ZHPageNotice
                 variant="warning"
@@ -241,7 +277,7 @@ export function EmployeeCreateModal({ canViewCatalogs, onClose, onCreated }: Pro
             {canSearchPartners && (
               <>
                 <ZHField
-                  label={t("employees.create.partner", "Socio de negocio con rol Empleado")}
+                  label={t("employees.create.partner", "Persona")}
                   required
                   fieldError={errors.businessPartnerId?.message}
                 >
@@ -250,7 +286,7 @@ export function EmployeeCreateModal({ canViewCatalogs, onClose, onCreated }: Pro
                     name="businessPartnerId"
                     render={() => (
                       <ZhSearchSelect<BusinessPartnerSummaryDto>
-                        aria-label={t("employees.create.partner", "Socio de negocio con rol Empleado")}
+                        aria-label={t("employees.create.partner", "Persona")}
                         value={partner}
                         onChange={choosePartner}
                         loadOptions={searchPartners}
@@ -258,7 +294,7 @@ export function EmployeeCreateModal({ canViewCatalogs, onClose, onCreated }: Pro
                         getOptionLabel={(p) => p.legalName}
                         getOptionDescription={(p) => p.identificationNumber}
                         placeholder={t("employees.create.partnerPlaceholder", "Buscar por identificación o nombre")}
-                        emptyText={t("employees.create.partnerEmpty", "No hay socios con rol Empleado que coincidan.")}
+                        emptyText={t("employees.create.partnerEmpty", "No hay personas habilitadas que coincidan.")}
                         loadingText={t("common.loading", "Cargando...")}
                         disabled={isSubmitting}
                       />
@@ -274,7 +310,7 @@ export function EmployeeCreateModal({ canViewCatalogs, onClose, onCreated }: Pro
                       icon="person_add"
                       onClick={() => setMode("partner")}
                     >
-                      {t("employees.create.openPartnerWizard", "Registrar o asignar rol Empleado")}
+                      {t("employees.create.openPartnerWizard", "Registrar o vincular persona")}
                     </ZHBtn>
                   </div>
                 ) : (
@@ -288,7 +324,9 @@ export function EmployeeCreateModal({ canViewCatalogs, onClose, onCreated }: Pro
                 )}
               </>
             )}
+            </>}
 
+            {step === 2 && <>
             <ZHGrid cols={2}>
               <ZHField
                 label={t("employees.fields.startDate", "Fecha de ingreso")}
@@ -333,9 +371,12 @@ export function EmployeeCreateModal({ canViewCatalogs, onClose, onCreated }: Pro
                 )}
               />
             )}
+            </>}
           </ZHGrid>
         </form>
       </FormProvider>
+      )}
+      </div>
     </ZHModal>
   );
 }

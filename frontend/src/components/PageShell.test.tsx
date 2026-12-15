@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NoAccessPage, PageShell } from "./PageShell";
 import { ReportPage } from "./ReportPageTemplate";
 import { ErpPageTemplate } from "../templates/ErpPageTemplate";
@@ -11,6 +11,8 @@ import { I18nProvider } from "../i18n/i18n";
 beforeEach(() => {
   document.title = DEFAULT_DOCUMENT_TITLE;
 });
+
+afterEach(cleanup);
 
 describe("PageShell — título de pestaña", () => {
   it("fija document.title a partir del prop title", () => {
@@ -34,13 +36,15 @@ describe("PageShell — título de pestaña", () => {
   });
 
   it("ReportPage propaga el título a la pestaña", () => {
-    render(
+    const { rerender } = render(
       <ReportPage title="Reporte de Stock">
         <div>contenido</div>
       </ReportPage>,
     );
 
     expect(document.title).toBe("Reporte de Stock");
+    rerender(<ReportPage title="Reporte de Ventas"><div>contenido</div></ReportPage>);
+    expect(document.title).toBe("Reporte de Ventas");
   });
 
   it("un re-render con nuevo título actualiza la pestaña", () => {
@@ -82,6 +86,42 @@ describe("PageShell — título de pestaña", () => {
 });
 
 describe("PageShell — encabezado compacto predeterminado", () => {
+  it.each([
+    ["Reporte de Compras", "Compras por proveedor — resumen y detalle de facturas."],
+    ["Reporte de Ventas", "Ventas del día — resumen y detalle de facturas."],
+    ["Reporte de Stock", "Stock actual por bodega."],
+  ])("ReportPage usa la cabecera estándar para %s, conservando acciones y contenido", (title, subtitle) => {
+    const onAction = vi.fn();
+    const action = <button type="button" onClick={onAction}>Exportar</button>;
+    const children = <div>Contenido del reporte</div>;
+    const { container, rerender } = render(
+      <ErpPageTemplate title={title} subtitle={subtitle} action={action}>{children}</ErpPageTemplate>,
+    );
+    const standardHeading = container.querySelector("header")!.outerHTML;
+
+    rerender(
+      <ReportPage breadcrumb={["ERP", "REPORTES"]} title={title} subtitle={subtitle} actions={action}>
+        {children}
+      </ReportPage>,
+    );
+
+    expect(container.querySelector("header")!.outerHTML).toBe(standardHeading);
+    expect(container.querySelector("header")!.className).toBe("zh-screen-heading zh-screen-heading--compact");
+    expect(container.querySelectorAll("h1")).toHaveLength(1);
+    expect(container.querySelector("h1")!.textContent).toBe(title);
+    expect(container.querySelector(".zh-screen-heading-sub")!.textContent).toBe(subtitle);
+    expect(container.querySelector(".zh-screen-heading-chip")!.getAttribute("aria-hidden")).toBe("true");
+    expect(container.querySelectorAll(".page-shell")).toHaveLength(1);
+    expect(container.querySelectorAll(".pg-page")).toHaveLength(1);
+    expect(container.querySelector(".page-shell > .pg-page")!.textContent).toBe("Contenido del reporte");
+    expect(container.querySelector(".pg-header-row, .pg-breadcrumb, .zh-screen-heading-kicker")).toBeNull();
+    expect(container.textContent).not.toContain("ERP");
+    expect(container.textContent).not.toContain("REPORTES");
+    expect(document.title).toBe(title);
+    fireEvent.click(screen.getByRole("button", { name: "Exportar" }));
+    expect(onAction).toHaveBeenCalledOnce();
+  });
+
   it("aplica compact por defecto y equivale a pedirlo explícitamente", () => {
     const props = { title: "Catálogo", kicker: "Maestros", subtitle: "Descripción", action: <button>Crear</button>, children: <div>contenido</div> };
     const { container, rerender } = render(<PageShell {...props} />);

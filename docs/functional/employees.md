@@ -130,7 +130,7 @@ autoridad.
 | Pantalla | Contenido |
 |---|---|
 | Listado (`/employees`) | Paginado; búsqueda, estado, cargo, profesión, especialidad y sucursal con fecha; alta desde un modal |
-| Alta | Selecciona un socio activo con rol Employee y la fecha de inicio; cargo, profesión y especialidades opcionales |
+| Alta | Un modal con dos pasos: Identificación (buscar y seleccionar una persona habilitada o registrarla/vincularla con el wizard oficial) y Datos laborales (fecha de ingreso; cargo, profesión y especialidades opcionales). Atrás conserva los datos; Crear empleado registra la ficha |
 | Ficha, **General** | Identidad en solo lectura, cargo, profesión, especialidades, estado, períodos, baja y reincorporación |
 | Ficha, **Sucursales** | Asignaciones vigentes, futuras e históricas; crear y cerrar |
 | Ficha, **Acceso ERP** | Usuario vinculado y estado de su membresía; vincular y desvincular |
@@ -142,6 +142,9 @@ autoridad.
   `MasterDataPartnerWizard` con rol Employee: crear el socio y asignar el rol lo autoriza MasterData con sus permisos.
 - En ese contexto el wizard admite solo cédula o pasaporte, adapta el buscador, rotula «Nombres y apellidos» (campo `legalName`),
   oculta «Nombre comercial» y no ofrece asignar el rol a un socio con RUC. Clientes y Proveedores conservan su comportamiento.
+- El alta guiada adapta los textos de identidad a «Persona», «Datos personales» y «Registrar persona» solo en este contexto.
+  Informa que registrar o vincular la persona no completa la ficha laboral y que su identidad permanece registrada si se cancela
+  el alta laboral. Las operaciones de identidad, rol y ficha siguen siendo independientes, con sus permisos existentes.
 
 ## `IEmployeeDirectory`
 

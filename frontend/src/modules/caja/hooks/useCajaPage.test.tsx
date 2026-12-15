@@ -1306,14 +1306,18 @@ describe.each(["en"] as const)("cash i18n %s", (locale) => {
     expect(screen.getByRole("option", { name: dict["caja.movementType.manualIncome"] }).getAttribute("value")).toBe("ManualIncome");
     fireEvent.click(screen.getByRole("button", { name: dict["common.close"] }));
     fireEvent.click(screen.getByRole("button", { name: dict["caja.session.close"] }));
-    expect(screen.getByRole("heading", { name: dict["caja.session.closeCount"] })).toBeTruthy();
-    expect(screen.getByRole("columnheader", { name: dict["caja.session.denomination"] })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: dict["caja.session.closeModalTitle"] })).toBeTruthy();
+    expect(screen.getByRole("region", { name: dict["caja.session.banknotes"] })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: dict["caja.session.title"] })).toBeTruthy();
     vi.mocked(message.confirm).mockResolvedValue(false);
     fireEvent.click(screen.getByRole("button", { name: dict["caja.session.confirmClose"] }));
     await waitFor(() => expect(message.confirm).toHaveBeenLastCalledWith(expect.objectContaining({
       title: dict["caja.session.closeTitle"], variant: "danger",
     })));
     expect(cajaService.close).not.toHaveBeenCalled();
+    await waitFor(() => expect((screen.getByRole("button", { name: dict["common.cancel"] }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: dict["common.cancel"] }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("updates validation and error messages after a locale switch without translating identifiers", async () => {

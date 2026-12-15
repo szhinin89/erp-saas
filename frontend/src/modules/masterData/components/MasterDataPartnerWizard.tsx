@@ -77,6 +77,8 @@ interface Props {
    * El wizard normal de MasterData (`MasterDataSuppliersPage`/`MasterDataCustomersPage`) no pasa
    * esta prop y sigue exactamente igual. */
   embedded?: boolean;
+  /** Textos de identidad para el alta guiada de Empleados; no cambia las operaciones. */
+  employeeRegistration?: boolean;
   /** Avisa de cambios sin guardar (modo embebido de edición en la ficha). */
   onDirtyChange?: (dirty: boolean) => void;
   /** Form association for actions owned by the enclosing ZHModal; presentation only. */
@@ -130,6 +132,7 @@ export function MasterDataPartnerWizard({
   editingPartner,
   initialValues,
   embedded = false,
+  employeeRegistration = false,
   onDirtyChange,
   modalFormId,
   onSubmitCreate,
@@ -140,6 +143,7 @@ export function MasterDataPartnerWizard({
 }: Props) {
   const { t } = useI18n();
   const isEdit = !!editingPartner;
+  const personRegistration = role === "employee" && employeeRegistration && !isEdit;
   // Oculta la búsqueda y arranca con el formulario habilitado tanto al editar como cuando el
   // caller ya sabe que el BP no existe y trae datos precargados (`initialValues`).
   const skipSearch = isEdit || !!initialValues;
@@ -159,7 +163,9 @@ export function MasterDataPartnerWizard({
   const byRole = <T,>(customer: T, supplier: T, employee: T): T => ({ customer, supplier, employee })[role];
   const roleLabel = byRole("Cliente", "Proveedor", "Empleado");
   const roleLabelLower = roleLabel.toLowerCase();
-  const finalNotice = byRole(
+  const finalNotice = personRegistration
+    ? t("masterdata.wizard.personRegistration.notice", "Registrar o vincular una persona no completa su ficha laboral. Su identidad permanece registrada aunque cancele el alta del empleado.")
+    : byRole(
     t("masterdata.wizard.finalNotice.customer", "Quedará disponible para ventas, facturación y cuentas por cobrar."),
     t("masterdata.wizard.finalNotice.supplier", "Quedará disponible para compras, gastos, retenciones y cuentas por pagar."),
     t("masterdata.wizard.finalNotice.employee", "Quedará disponible para registrar su ficha de empleado."),
@@ -368,13 +374,17 @@ export function MasterDataPartnerWizard({
                   {byRole("group", "local_shipping", "badge")}
                 </span>
                 <span className="pg-section-label">
-                  {isEdit ? `Editar ${roleLabel}` : `Nuevo ${roleLabel}`}
+                  {personRegistration
+                    ? t("masterdata.wizard.personRegistration.title", "Registrar o vincular persona")
+                    : isEdit ? `Editar ${roleLabel}` : `Nuevo ${roleLabel}`}
                 </span>
               </div>
               {/* Descripción general — pertenece al título, no al body
                   (ZH-MASTERDATA-PARTNER-HEADER-MESSAGE-ALIGNMENT-04F). */}
               <p className="md-partner-card-description">
-                {byRole(
+                {personRegistration
+                  ? t("masterdata.wizard.personRegistration.intro", "Busque primero para evitar duplicados. Registre una persona nueva o vincule una existente antes de completar sus datos laborales.")
+                  : byRole(
                   t(
                     "masterdata.wizard.intro.customer",
                     "Crea o asigna una persona o empresa para ventas, facturación y cuentas por cobrar.",
@@ -422,7 +432,9 @@ export function MasterDataPartnerWizard({
                     disabled={searching || !query.trim()}
                     onClick={() => void handleSearch()}
                   >
-                    {searching ? "Buscando…" : "Buscar"}
+                    {personRegistration
+                      ? t(searching ? "common.searching" : "masterdata.wizard.personRegistration.search", searching ? "Buscando…" : "Buscar")
+                      : searching ? "Buscando…" : "Buscar"}
                   </ZHBtn>
                   {!formEnabled && (
                     <ZHBtn
@@ -431,7 +443,9 @@ export function MasterDataPartnerWizard({
                       size="md"
                       onClick={handleCreateNew}
                     >
-                      {t(
+                      {personRegistration
+                        ? t("masterdata.wizard.personRegistration.create", "Registrar persona")
+                        : t(
                         "masterdata.wizard.search.skip",
                         "Crear nuevo registro",
                       )}
@@ -475,7 +489,9 @@ export function MasterDataPartnerWizard({
                     <ZHPageNotice
                       variant="info"
                       className="md-partner-notice-compact"
-                      message={t("masterdata.wizard.search.notFound", {
+                      message={personRegistration
+                        ? t("masterdata.wizard.personRegistration.notFound", { query: notFound })
+                        : t("masterdata.wizard.search.notFound", {
                         query: notFound,
                         role: roleLabelLower,
                       })}
@@ -492,6 +508,7 @@ export function MasterDataPartnerWizard({
                 results={results}
                 assigning={assigning}
                 submitting={submitting}
+                assignLabel={personRegistration ? t("masterdata.wizard.personRegistration.link", "Vincular persona") : undefined}
                 onAssign={(bp) => void handleAssign(bp)}
               />
             )}
@@ -551,7 +568,9 @@ export function MasterDataPartnerWizard({
               {/* ── Formulario (visible desde el inicio, habilitado progresivamente) ── */}
               <div className="md-partner-subsection">
                 <h3 className="prd-wiz-panel__title">
-                  {isEdit
+                  {personRegistration
+                    ? t("masterdata.wizard.personRegistration.personalData", "Datos personales")
+                    : isEdit
                     ? "Editar datos principales"
                     : `Datos principales del ${roleLabelLower}`}
                 </h3>
@@ -581,7 +600,7 @@ export function MasterDataPartnerWizard({
                     size="md"
                     onClick={onCancel}
                   >
-                    Cancelar
+                    {personRegistration ? t("common.cancel", "Cancelar") : "Cancelar"}
                   </ZHBtn>
                 </div>
                 <div className="prd-wiz-footer__right">
@@ -636,7 +655,9 @@ export function MasterDataPartnerWizard({
                         <span className="material-symbols-outlined zh-icon-md">
                           check
                         </span>
-                        {isEdit
+                        {personRegistration
+                          ? t("masterdata.wizard.personRegistration.create", "Registrar persona")
+                          : isEdit
                           ? t("masterdata.wizard.btn.update", "Guardar cambios")
                           : t("masterdata.wizard.btn.create", {
                               role: roleLabel,

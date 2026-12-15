@@ -29,22 +29,14 @@
  */
 
 import type { ReactNode } from "react";
-import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { ZHBtn } from "./zh/ZHForm";
 import { ZHIconButton } from "./zh/ZHIconButton";
-import { Badge, type BadgeVariant } from "./PageShell";
+import { Badge, PageShell, type BadgeVariant } from "./PageShell";
 import "./ReportPageTemplate.css";
 
 /**
- * ZH-APP-PAGE-SHELL-STANDARD-01 — excepción documentada: `ReportPage` no anida
- * `PageShell` porque su cabecera (breadcrumb multinivel + KPIs + acciones de
- * reporte) es visualmente distinta y ya está probada en producción; envolverla
- * en `PageShell` duplicaría el `<h1>`/kicker. La sincronización de
- * `document.title` sí delega en el mismo mecanismo único que usa `PageShell`
- * (`useDocumentTitle`, ver `hooks/useDocumentTitle.ts`) — no existe una
- * segunda fuente de verdad para el título de pestaña. Ver
- * docs/frontend/architecture-baseline.md § Criterio ErpPageTemplate vs
- * PageShell directo.
+ * `ReportPage` delega la cabecera compacta y `document.title` en `PageShell`.
+ * La plantilla especializada conserva el cuerpo de reportes en un único `.pg-page`.
  */
 
 /* ── Types ─────────────────────────────────────────────────── */
@@ -67,49 +59,22 @@ export type RptStatusTone =
 /* ── ReportPage ─────────────────────────────────────────────── */
 
 export function ReportPage({
-  breadcrumb = [],
   title,
   subtitle,
   actions,
   children,
 }: {
+  /** Contexto aceptado de los consumidores existentes, sin presentación visual. */
   breadcrumb?: string[];
   title: string;
   subtitle?: string;
   actions?: ReactNode;
   children?: ReactNode;
 }) {
-  useDocumentTitle(title);
-
   return (
-    <div className="pg-page">
-      <div className="pg-header-row">
-        <div className="pg-header-left">
-          {breadcrumb.length > 0 && (
-            <nav className="pg-breadcrumb" aria-label="Ruta de navegación">
-              {breadcrumb.map((item, i) => (
-                <span key={i} className="pg-breadcrumb-item">
-                  {i > 0 && (
-                    <span
-                      className="material-symbols-outlined pg-breadcrumb-sep"
-                      aria-hidden
-                    >
-                      chevron_right
-                    </span>
-                  )}
-                  {item}
-                </span>
-              ))}
-            </nav>
-          )}
-          <h1 className="pg-title">{title}</h1>
-          {subtitle && <p className="pg-subtitle">{subtitle}</p>}
-        </div>
-        {actions && <div className="pg-header-right">{actions}</div>}
-      </div>
-
-      {children}
-    </div>
+    <PageShell title={title} subtitle={subtitle} action={actions}>
+      <div className="pg-page">{children}</div>
+    </PageShell>
   );
 }
 

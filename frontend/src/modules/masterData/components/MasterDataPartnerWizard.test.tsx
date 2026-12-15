@@ -122,16 +122,16 @@ afterEach(() => {
 });
 
 describe("MasterDataPartnerWizard — formulario visible desde el inicio (sin stepper)", () => {
-  it("Nuevo Cliente renderiza el formulario desde el estado inicial", () => {
-    renderWizard({ role: "customer" });
+  it("Nuevo Cliente conserva sus textos aunque reciba el contexto de alta laboral", () => {
+    renderWizard({ role: "customer", employeeRegistration: true });
 
     expect(screen.getByText("Datos principales del cliente")).toBeTruthy();
     expect(screen.getByText("Tipo de identificación")).toBeTruthy();
     expect(screen.getByText("Razón social")).toBeTruthy();
   });
 
-  it("Nuevo Proveedor renderiza el formulario desde el estado inicial", () => {
-    renderWizard({ role: "supplier" });
+  it("Nuevo Proveedor conserva sus textos aunque reciba el contexto de alta laboral", () => {
+    renderWizard({ role: "supplier", employeeRegistration: true });
 
     expect(screen.getByText("Datos principales del proveedor")).toBeTruthy();
     expect(screen.getByText("Tipo de identificación")).toBeTruthy();

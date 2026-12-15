@@ -1,5 +1,5 @@
 import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef, type BaseSyntheticEvent } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { cajaService } from "../api/cajaService";
@@ -42,6 +42,7 @@ export function useCajaPage() {
   const [statusFilter, setStatusFilter] = useState("");
   const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
+  const closingInFlight = useRef(false);
 
   // ── Current session ────────────────────────────────────────────────
   const [mySession, setMySession] = useState<CashSessionDto | null>(null);
@@ -300,9 +301,17 @@ export function useCajaPage() {
 
   // ── Close session ──────────────────────────────────────────────────
   const startClose = useCallback(() => {
+    if (closingInFlight.current || tab === "cerrar") return;
+    setSaveError("");
     closeForm.reset({ closingCounts: defaultClosingCounts(), closeNotes: "" });
     setTab("cerrar");
-  }, []);
+  }, [closeForm, tab]);
+
+  const cancelClose = () => {
+    if (closingInFlight.current || saving || closeForm.formState.isSubmitting) return;
+    setTab("detalle");
+    setSaveError("");
+  };
 
   // Sin useMemo: al escribir en un input registrado RHF muta el array en su lugar y watch()
   // devuelve la misma referencia, así que un memo sobre ella dejaba el total en $0.00 (R3).
@@ -315,9 +324,8 @@ export function useCajaPage() {
   // CRITICAL-CONFIRMATIONS-CASH-02: cerrar caja finaliza el turno y bloquea nuevos
   // movimientos — confirmación fuerte con el mismo resumen (esperado/contado/diferencia) ya
   // visible en pantalla, advertencia reforzada (variant danger) si hay descuadre.
-  const handleClose = closeForm.handleSubmit(async (data) => {
+  const submitClose = closeForm.handleSubmit(async (data) => {
     if (!viewing || saving) return;
-
     const expected = viewing.currentBalance;
     const counted = countedTotal;
     const difference = counted - expected;
@@ -379,6 +387,17 @@ export function useCajaPage() {
     setSaving(false);
   });
 
+  const handleClose = async (event?: BaseSyntheticEvent) => {
+    event?.preventDefault();
+    if (closingInFlight.current) return;
+    closingInFlight.current = true;
+    try {
+      await submitClose(event);
+    } finally {
+      closingInFlight.current = false;
+    }
+  };
+
   return {
     tab,
     setTab,
@@ -432,6 +451,7 @@ export function useCajaPage() {
     closeForm,
     handleClose,
     startClose,
+    cancelClose,
     countedTotal,
     loadDetail,
     fetchList,

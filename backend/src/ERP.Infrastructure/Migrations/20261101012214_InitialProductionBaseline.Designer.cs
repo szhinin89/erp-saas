@@ -5676,15 +5676,15 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnName("website");
 
                     b.Property<bool>("WithholdsRenta")
-                        .ValueGeneratedOnAdd()
+                        .ValueGeneratedNever()
                         .HasColumnType("boolean")
-                        .HasDefaultValue(true)
+                        .HasDefaultValue(false)
                         .HasColumnName("withholds_renta");
 
                     b.Property<bool>("WithholdsVat")
-                        .ValueGeneratedOnAdd()
+                        .ValueGeneratedNever()
                         .HasColumnType("boolean")
-                        .HasDefaultValue(true)
+                        .HasDefaultValue(false)
                         .HasColumnName("withholds_iva");
 
                     b.HasKey("Id");

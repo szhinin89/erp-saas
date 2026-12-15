@@ -76,7 +76,7 @@ function renderModal(canViewCatalogs = true) {
   );
 }
 
-const partnerBox = () => screen.getByRole("combobox", { name: "Socio de negocio con rol Empleado" });
+const partnerBox = () => screen.getByRole("combobox", { name: "Persona" });
 
 async function pickPartner() {
   fireEvent.focus(partnerBox());
@@ -84,9 +84,10 @@ async function pickPartner() {
   fireEvent.click(await screen.findByRole("option", { name: /Ana Pérez/ }));
 }
 
-const submit = () => fireEvent.click(screen.getByRole("button", { name: "Crear ficha" }));
+const continueToEmployment = () => fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+const submit = () => fireEvent.click(screen.getByRole("button", { name: "Crear empleado" }));
 const openWizard = () =>
-  fireEvent.click(screen.getByRole("button", { name: /Registrar o asignar rol Empleado/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Registrar o vincular persona/ }));
 async function searchInWizard() {
   fireEvent.change(screen.getByPlaceholderText("Cédula, pasaporte o nombres…"), {
     target: { value: "0102030400" },
@@ -109,7 +110,7 @@ beforeEach(() => {
         { code: "06", name: "Pasaporte" },
       ] as never;
     if (url.startsWith("/api/v1/employees/specialties"))
-      return { items: [], totalCount: 0 } as never;
+      return { items: [{ id: "sp-1", name: "Colorista", isActive: true, rowVersion: 1 }], totalCount: 1 } as never;
     if (url.startsWith("/api/v1/employees/"))
       return {
         items: [
@@ -131,9 +132,10 @@ afterEach(() => {
 describe("alta de empleado", () => {
   it("busca solo socios activos con rol Employee y crea la ficha sin datos personales", async () => {
     renderModal();
+    await pickPartner();
+    continueToEmployment();
     await screen.findAllByRole("option", { name: "Estilista" });
     expect(screen.queryByRole("option", { name: "Retirado" })).toBeNull();
-    await pickPartner();
     expect(urls().find((u) => u.startsWith(`${PARTNERS}?`))).toContain("isActive=true");
     expect(urls().find((u) => u.startsWith(`${PARTNERS}?`))).toContain("roles=3");
 
@@ -153,10 +155,16 @@ describe("alta de empleado", () => {
 
   it("exige socio y fecha antes de enviar", async () => {
     renderModal();
+    expect((screen.getByRole("button", { name: "Continuar" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByLabelText(/Fecha de ingreso/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Crear empleado" })).toBeNull();
+    fireEvent.submit(partnerBox().closest("form")!);
+    expect(apiPost).not.toHaveBeenCalled();
+    await pickPartner();
+    continueToEmployment();
     fireEvent.change(screen.getByLabelText(/Fecha de ingreso/), { target: { value: "" } });
     submit();
-    expect(await screen.findByText("Seleccione un socio de negocio.")).toBeTruthy();
-    expect(screen.getByText("Indique una fecha válida.")).toBeTruthy();
+    expect(await screen.findByText("Indique una fecha válida.")).toBeTruthy();
     expect(apiPost).not.toHaveBeenCalled();
   });
 
@@ -166,6 +174,7 @@ describe("alta de empleado", () => {
     );
     renderModal();
     await pickPartner();
+    continueToEmployment();
     submit();
     expect(await screen.findByText("El tercero ya tiene una ficha.")).toBeTruthy();
     expect(onCreated).not.toHaveBeenCalled();
@@ -175,18 +184,48 @@ describe("alta de empleado", () => {
     grant("employees.create");
     renderModal(false);
     expect(screen.getByText(/necesita el permiso de consulta de socios/)).toBeTruthy();
-    expect(screen.queryByRole("combobox", { name: /Socio de negocio/ })).toBeNull();
-    expect((screen.getByRole("button", { name: "Crear ficha" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("combobox", { name: "Persona" })).toBeNull();
+    expect((screen.getByRole("button", { name: "Continuar" }) as HTMLButtonElement).disabled).toBe(true);
     expect(apiGet).not.toHaveBeenCalled();
   });
 
   it("sin consulta de catálogos no los pide y permite el alta mínima", async () => {
     grant(VIEW);
     renderModal(false);
-    expect(screen.getByText(/pueden asignarse después/)).toBeTruthy();
     expect(urls().some((u) => u.startsWith("/api/v1/employees/"))).toBe(false);
-    expect(screen.queryByRole("button", { name: /Registrar o asignar rol/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Registrar o vincular persona/ })).toBeNull();
     expect(screen.getByText(/quien administre Datos Maestros/)).toBeTruthy();
+    await pickPartner();
+    continueToEmployment();
+    expect(screen.getByText(/pueden asignarse después/)).toBeTruthy();
+    submit();
+    await waitFor(() => expect(onCreated).toHaveBeenCalledOnce());
+  });
+
+  it("conserva la persona y los datos laborales al volver entre pasos, sin crear todavía", async () => {
+    renderModal();
+    await pickPartner();
+    continueToEmployment();
+    await screen.findAllByRole("option", { name: "Estilista" });
+    fireEvent.change(screen.getByLabelText(/Fecha de ingreso/), { target: { value: "2026-02-01" } });
+    fireEvent.change(screen.getByLabelText("Cargo"), { target: { value: "jp-1" } });
+    fireEvent.change(screen.getByLabelText("Profesión"), { target: { value: "jp-1" } });
+    const specialties = screen.getByRole("combobox", { name: "Especialidades" });
+    fireEvent.focus(specialties);
+    fireEvent.change(specialties, { target: { value: "Color" } });
+    fireEvent.click(await screen.findByRole("option", { name: /Colorista/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Atrás" }));
+    expect(screen.getByText("Paso 1 de 2 — Identificación")).toBeTruthy();
+    expect(screen.getByText(/Ana Pérez · 0102030400/)).toBeTruthy();
+    expect(screen.queryByLabelText(/Fecha de ingreso/)).toBeNull();
+    expect(message.confirm).not.toHaveBeenCalled();
+    continueToEmployment();
+    expect((screen.getByLabelText(/Fecha de ingreso/) as HTMLInputElement).value).toBe("2026-02-01");
+    expect((screen.getByLabelText("Cargo") as HTMLSelectElement).value).toBe("jp-1");
+    expect((screen.getByLabelText("Profesión") as HTMLSelectElement).value).toBe("jp-1");
+    expect(screen.getByText("Colorista")).toBeTruthy();
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(apiPost).not.toHaveBeenCalled();
   });
 
   it("con cambios, cerrar pide confirmación y solo descarta si se confirma", async () => {
@@ -205,7 +244,8 @@ describe("wizard de MasterData con rol Employee (D-1)", () => {
   it("filtra los tipos de identificación por Employee y asigna el rol a un socio existente", async () => {
     renderModal();
     openWizard();
-    expect(screen.getByText("Nuevo Empleado")).toBeTruthy();
+    expect(screen.getByText("Registrar o vincular persona")).toBeTruthy();
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
     await waitFor(() =>
       expect(urls().some((u) => u.includes("sri-id-types/by-usage/employee"))).toBe(true),
     );
@@ -213,11 +253,12 @@ describe("wizard de MasterData con rol Employee (D-1)", () => {
     expect(await screen.findByText(/Asígnele el rol Empleado si aún no lo tiene/)).toBeTruthy();
     expect(screen.queryByText(/Tipo de Proveedor/)).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Asignar como Empleado" }));
+    fireEvent.click(screen.getByRole("button", { name: "Vincular persona" }));
 
     await waitFor(() => expect(partnerBox).toThrow());
-    await waitFor(() => expect(screen.getByText("Ana Pérez")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Ana Pérez · 0102030400/)).toBeTruthy());
     expect(apiPost).toHaveBeenCalledExactlyOnceWith(`${PARTNERS}/bp-1/roles`, { roleType: 3 });
+    continueToEmployment();
     submit();
     await waitFor(() =>
       expect(vi.mocked(apiPost).mock.calls.at(-1)?.[1]).toMatchObject({ businessPartnerId: "bp-1" }),
@@ -245,7 +286,7 @@ describe("wizard de MasterData con rol Employee (D-1)", () => {
     openWizard();
     await searchInWizard();
     expect(await screen.findByText(/no admite el rol Empleado/)).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: "Asignar como Empleado" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Vincular persona" })).toHaveLength(1);
     expect(apiPost).not.toHaveBeenCalled();
   });
 
@@ -258,8 +299,8 @@ describe("wizard de MasterData con rol Employee (D-1)", () => {
       target: { value: "0102030400001" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Buscar" }));
-    await screen.findByText(/Completa los datos/);
-    fireEvent.click(screen.getByRole("button", { name: /Crear Empleado/ }));
+    await screen.findByText(/Complete los datos/);
+    fireEvent.click(screen.getByRole("button", { name: /Registrar persona$/ }));
     expect(await screen.findByText(/Cédula inválida/)).toBeTruthy();
     expect(screen.getByText("Ingrese nombres y apellidos (entre 2 y 200 caracteres).")).toBeTruthy();
     expect(apiPost).not.toHaveBeenCalled();
@@ -272,11 +313,11 @@ describe("wizard de MasterData con rol Employee (D-1)", () => {
     openWizard();
     await screen.findByRole("option", { name: /Cédula/ });
     await searchInWizard();
-    await screen.findByText(/Completa los datos para registrar un nuevo empleado/);
+    await screen.findByText(/Complete los datos para registrar una persona/);
     fireEvent.change(screen.getByLabelText(/Nombres y apellidos/, { selector: "input" }), {
       target: { value: "Ana Pérez" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Crear Empleado/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Registrar persona$/ }));
 
     await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(2));
     expect(vi.mocked(apiPost).mock.calls[0]).toEqual([
@@ -289,7 +330,14 @@ describe("wizard de MasterData con rol Employee (D-1)", () => {
       }),
     ]);
     expect(vi.mocked(apiPost).mock.calls[1]).toEqual([`${PARTNERS}/bp-1/roles`, { roleType: 3 }]);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Crear ficha" })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Continuar" })).toBeTruthy());
+    expect(vi.mocked(apiPost).mock.calls.some(([url]) => url === "/api/v1/employees")).toBe(false);
+    expect(screen.getByText(/identidad permanece registrada aunque cancele/)).toBeTruthy();
+    vi.mocked(message.confirm).mockResolvedValueOnce(true);
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    expect(apiPost).toHaveBeenCalledTimes(2);
+    expect(onCreated).not.toHaveBeenCalled();
   });
 
   it("sin permiso de creación no envía el alta del socio y lo explica", async () => {
@@ -299,11 +347,11 @@ describe("wizard de MasterData con rol Employee (D-1)", () => {
     openWizard();
     await screen.findByRole("option", { name: /Cédula/ });
     await searchInWizard();
-    await screen.findByText(/Completa los datos/);
+    await screen.findByText(/Complete los datos/);
     fireEvent.change(screen.getByLabelText(/Nombres y apellidos/, { selector: "input" }), {
       target: { value: "Ana Pérez" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Crear Empleado/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Registrar persona$/ }));
     expect(await screen.findByText(/No tiene permiso para crear socios/)).toBeTruthy();
     expect(apiPost).not.toHaveBeenCalled();
   });
@@ -315,7 +363,7 @@ describe("wizard de MasterData con rol Employee (D-1)", () => {
     renderModal();
     openWizard();
     await searchInWizard();
-    fireEvent.click(await screen.findByRole("button", { name: "Asignar como Empleado" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Vincular persona" }));
     expect(await screen.findByText(/ya está activo/)).toBeTruthy();
   });
 });

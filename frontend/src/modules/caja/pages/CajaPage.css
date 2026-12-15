@@ -104,28 +104,6 @@
 .cj-arqueo-table {
   max-width: 400px;
 }
-.cj-arqueo-input {
-  width: 80px;
-  text-align: center;
-}
-.cj-arqueo-total {
-  text-align: right;
-  font-weight: 700;
-}
-
-/* ── Close summary ── */
-.cj-close-summary {
-  display: flex;
-  gap: var(--space-6);
-  margin-bottom: var(--space-4);
-}
-.cj-close-diff--mismatch {
-  color: var(--color-error);
-}
-.cj-close-diff--ok {
-  color: var(--color-success);
-}
-
 /* ── Close notes ── */
 .cj-close-notes {
   color: var(--color-text-secondary);

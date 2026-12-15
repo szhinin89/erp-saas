@@ -54,14 +54,14 @@ export const HELP_REGISTRY: Record<HelpKeyId, HelpContent> = {
   [HELP_KEYS.COMPANY_FISCAL_WITHHOLDS_RENTA]: {
     i18nPrefix: "help.companyFiscal.withholdsRenta",
     title: "Retención de renta",
-    short: "Indicador operativo de que la empresa practica retenciones de impuesto a la renta. Actívelo cuando corresponda a sus obligaciones y operaciones.",
-    long: "El ERP lo consulta para evaluar si procede retener renta en compras, junto con las demás reglas aplicables. Es independiente de comercio exterior y de IVA; no acredita una designación oficial del SRI como agente de retención."
+    short: "Active esta opción si la empresa debe efectuar retenciones de Impuesto a la Renta a sus proveedores. El ERP evaluará si corresponde retener en cada operación",
+    long: "El ERP lo consulta para evaluar si procede retener renta en compras, junto con las demás reglas aplicables. Es independiente de comercio exterior y de IVA; esta configuración no sustituye y no acredita una designación oficial del SRI como agente de retención."
   },
   [HELP_KEYS.COMPANY_FISCAL_WITHHOLDS_VAT]: {
     i18nPrefix: "help.companyFiscal.withholdsVat",
     title: "Retención de IVA",
-    short: "Indicador operativo de que la empresa practica retenciones de IVA. Actívelo cuando corresponda a sus obligaciones y operaciones.",
-    long: "El ERP lo consulta para evaluar si procede retener IVA en compras, junto con las demás reglas aplicables. Es independiente de comercio exterior y de renta; no acredita una designación oficial del SRI como agente de retención."
+    short: "Active esta opción si la empresa debe efectuar retenciones de IVA a sus proveedores. El ERP evaluará si corresponde retener en cada operación",
+    long: "El ERP lo consulta para evaluar si procede retener IVA en compras, junto con las demás reglas aplicables. Es independiente de comercio exterior y de renta; esta configuración no sustituye y no acredita una designación oficial del SRI como agente de retención."
   },
 
   [HELP_KEYS.SALES_CUSTOMER_CONSUMER_FINAL]: {

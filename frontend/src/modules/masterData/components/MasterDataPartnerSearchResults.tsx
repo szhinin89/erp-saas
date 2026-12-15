@@ -54,6 +54,7 @@ interface Props {
   results: BusinessPartnerSummaryDto[];
   assigning: string | null;
   submitting: boolean;
+  assignLabel?: string;
   onAssign: (bp: BusinessPartnerSummaryDto) => void;
 }
 
@@ -62,6 +63,7 @@ export function MasterDataPartnerSearchResults({
   results,
   assigning,
   submitting,
+  assignLabel,
   onAssign,
 }: Props) {
   const { t } = useI18n();
@@ -123,7 +125,7 @@ export function MasterDataPartnerSearchResults({
               >
                 {busy
                   ? t("masterdata.wizard.search.assigning", "Asignando…")
-                  : t("masterdata.wizard.search.assign", { role: roleLabel })}
+                  : assignLabel ?? t("masterdata.wizard.search.assign", { role: roleLabel })}
               </ZHBtn>
             )}
           </li>

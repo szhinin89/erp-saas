@@ -8,7 +8,6 @@ import { ZHIconButton } from "../../../components/zh/ZHIconButton";
 import { ZHDataTable, type ZHDataTableColumn } from "../../../components/zh/ZHDataTable";
 import {
   ZhDecimalInput,
-  ZhNumberInput,
   ZhTextarea,
   ZhSelect,
 } from "../../../components/zh/inputs";
@@ -32,6 +31,7 @@ import type {
 } from "../api/cajaService";
 import { cashMovementTypeLabel } from "../constants/cashMovementTypes";
 import { ManualCashMovementModal } from "../components/ManualCashMovementModal";
+import { CashSessionCloseModal } from "../components/CashSessionCloseModal";
 import { CashBankDepositModal } from "../components/CashBankDepositModal";
 import { CashFundingRequestsPendingNotice } from "../components/CashFundingRequestsPendingNotice";
 import { CashRegisterOpeningReadinessNotice } from "../components/CashRegisterOpeningReadinessNotice";
@@ -258,7 +258,7 @@ export function CajaPage() {
           />
         )}
 
-        {ctx.saveError && (
+        {ctx.saveError && ctx.tab !== "cerrar" && (
           <ZHPageNotice variant="error" message={ctx.saveError} />
         )}
 
@@ -507,7 +507,7 @@ export function CajaPage() {
         )}
 
         {/* ═══════════════════════ DETALLE ═══════════════════════════ */}
-        {ctx.tab === "detalle" && ctx.viewing && (
+        {(ctx.tab === "detalle" || ctx.tab === "cerrar") && ctx.viewing && (
           <div className="prd-section">
             <div className="cj-detail-header">
               <ZHBtn
@@ -758,110 +758,20 @@ export function CajaPage() {
           </div>
         )}
 
-        {/* ═══════════════════════ CERRAR CAJA ═══════════════════════ */}
         {ctx.tab === "cerrar" && ctx.viewing && (
-          <div className="prd-section cj-close-narrow">
-            <div className="cj-detail-header">
-              <ZHBtn
-                variant="secondary"
-                size="sm"
-                onClick={() => ctx.setTab("detalle")}
-              >
-                <span className="material-symbols-outlined zh-icon-md">
-                  arrow_back
-                </span>{" "}
-                {t("common.back")}
-              </ZHBtn>
-              <h3>{t("caja.session.closeCount")}</h3>
-            </div>
-
-            <div className="cj-close-summary">
-              <div>
-                <strong>{t("caja.session.expectedBalance")}:</strong>{" "}
-                {formatMoneyWithSymbol(ctx.viewing.currentBalance, moneyDecimals)}
-              </div>
-              <div>
-                <strong>{t("caja.session.counted")}:</strong>{" "}
-                {formatMoneyWithSymbol(ctx.countedTotal, moneyDecimals)}
-              </div>
-              <div
-                className={
-                  ctx.countedTotal - ctx.viewing.currentBalance !== 0
-                    ? "cj-close-diff--mismatch"
-                    : "cj-close-diff--ok"
-                }
-              >
-                <strong>{t("caja.session.difference")}:</strong>{" "}
-                {formatMoneyWithSymbol(ctx.countedTotal - ctx.viewing.currentBalance, moneyDecimals)}
-              </div>
-            </div>
-
-            <form onSubmit={ctx.handleClose}>
-              <table className="table table--compact table--neutral zh-mb-16">
-                <thead>
-                  <tr>
-                    <th>{t("caja.session.denomination")}</th>
-                    <th className="zh-text-align-center">{t("caja.session.quantity")}</th>
-                    <th className="zh-text-align-right">{t("common.total")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ctx.closeForm.watch("closingCounts").map((c, i) => (
-                    <tr key={c._key}>
-                      <td>{c.denominationLabel}</td>
-                      <td className="zh-text-align-center">
-                        <ZhNumberInput
-                          positiveOnly
-                          className="cj-arqueo-input"
-                          {...ctx.closeForm.register(
-                            `closingCounts.${i}.quantity`,
-                            { valueAsNumber: true },
-                          )}
-                        />
-                      </td>
-                      <td className="zh-table-cell--num">
-                        {formatMoneyWithSymbol(c.denominationValue * c.quantity, moneyDecimals)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <td colSpan={2} className="cj-arqueo-total">
-                      {t("caja.session.totalCounted")}
-                    </td>
-                    <td className="zh-table-cell--num cj-arqueo-total">
-                      {formatMoneyWithSymbol(ctx.countedTotal, moneyDecimals)}
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-
-              <ZHField
-                density="compact"
-                className="zh-mb-12"
-                label={t("caja.session.closeNotes")}
-              >
-                <ZhTextarea {...ctx.closeForm.register("closeNotes")} rows={2} />
-              </ZHField>
-
-              <div className="cj-actions">
-                <ZHBtn
-                  variant="destructive"
-                  type="submit"
-                  disabled={ctx.saving}
-                >
-                  {ctx.saving ? t("caja.session.closingProgress") : t("caja.session.confirmClose")}
-                </ZHBtn>
-                <ZHBtn
-                  variant="secondary"
-                  onClick={() => ctx.setTab("detalle")}
-                >
-                  {t("common.cancel")}
-                </ZHBtn>
-              </div>
-            </form>
-          </div>
+          <CashSessionCloseModal
+            branchName={ctx.branchName ?? "—"}
+            registerName={`${ctx.viewing.cashRegisterCodeSnapshot} — ${ctx.viewing.cashRegisterNameSnapshot}`}
+            expected={ctx.viewing.currentBalance}
+            countedTotal={ctx.countedTotal}
+            counts={ctx.closeForm.watch("closingCounts")}
+            register={ctx.closeForm.register}
+            errors={ctx.closeForm.formState.errors}
+            saving={ctx.saving || ctx.closeForm.formState.isSubmitting}
+            saveError={ctx.saveError}
+            onSubmit={ctx.handleClose}
+            onClose={ctx.cancelClose}
+          />
         )}
       </div>
     </PageShell>

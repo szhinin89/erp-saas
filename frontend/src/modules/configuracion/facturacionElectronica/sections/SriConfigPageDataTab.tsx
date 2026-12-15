@@ -69,7 +69,8 @@ export function SriConfigPageDataTab({
   const { t } = useI18n();
 
   return (
-    <>
+    <div className="sri-config-layout">
+      <ZHGrid cols={2}>
       <div className="pg-section sri-section-mb">
         <div className="pg-section-header">
           <div className="pg-section-header-left">
@@ -164,6 +165,7 @@ export function SriConfigPageDataTab({
           ) : (
             <div className="sri-block-mt">
               <ZhFileUpload
+                compact
                 accept=".p12,.pfx"
                 disabled={saving || !canEdit}
                 uploading={certUploading}
@@ -218,7 +220,8 @@ export function SriConfigPageDataTab({
                   disabled={saving || !canEdit}
                   {...register("certPassword")}
                 />
-                <button
+                <ZHBtn
+                  variant="ghost"
                   type="button"
                   className="sri-pass-toggle"
                   onClick={() => setShowPass((p) => !p)}
@@ -232,7 +235,7 @@ export function SriConfigPageDataTab({
                   <span className="material-symbols-outlined pg-icon-18">
                     {showPass ? "visibility_off" : "visibility"}
                   </span>
-                </button>
+                </ZHBtn>
               </div>
             </ZHField>
           </div>
@@ -300,6 +303,8 @@ export function SriConfigPageDataTab({
         </div>
       </div>
 
+      </ZHGrid>
+
       <div className="pg-section sri-section-mb">
         <div className="pg-section-header">
           <div className="pg-section-header-left">
@@ -312,7 +317,7 @@ export function SriConfigPageDataTab({
           </div>
         </div>
         <div className="pg-section-body">
-          <ZHGrid cols={1}>
+          <div className="sri-wsdl-controls">
             <ZHField
               label={t("settings.electronicInvoicing.sri.wsdlUrl")}
               required
@@ -324,7 +329,6 @@ export function SriConfigPageDataTab({
                 {...register("wsdlUrl")}
               />
             </ZHField>
-          </ZHGrid>
           <div className="sri-wsdl-actions">
             <ZHBtn
               variant="ghost"
@@ -345,19 +349,23 @@ export function SriConfigPageDataTab({
               {t("settings.electronicInvoicing.sri.useProdUrl")}
             </ZHBtn>
           </div>
+          </div>
           <div className="sri-wsdl-hint">
+            <div>
             <strong>
               {t("settings.electronicInvoicing.sri.environmentTest")}:
             </strong>{" "}
             <span className="mono">{SRI_WSDL_DEFAULTS.pruebas}</span>
-            <br />
+            </div>
+            <div>
             <strong>
               {t("settings.electronicInvoicing.sri.environmentProd")}:
             </strong>{" "}
             <span className="mono">{SRI_WSDL_DEFAULTS.produccion}</span>
+            </div>
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
 }

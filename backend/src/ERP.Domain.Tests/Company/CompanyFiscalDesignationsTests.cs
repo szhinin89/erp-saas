@@ -17,6 +17,24 @@ public sealed class CompanyFiscalDesignationsTests
     private static CompanyEntity NewCompany() =>
         CompanyEntity.CreateManaged(Guid.NewGuid(), "1790016919001", "Empresa S.A.", createdBy: UserId);
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void New_company_starts_without_withholdings_and_can_enable_them(bool fromTenant)
+    {
+        var company = fromTenant
+            ? CompanyEntity.CreateFromTenant(Guid.NewGuid(), "1790016919001", "Empresa S.A.")
+            : NewCompany();
+
+        company.WithholdsRenta.Should().BeFalse();
+        company.WithholdsVat.Should().BeFalse();
+
+        company.UpdateFiscalSettings(null, false, null, false, true, true, UserId);
+
+        company.WithholdsRenta.Should().BeTrue();
+        company.WithholdsVat.Should().BeTrue();
+    }
+
     [Fact]
     public void Una_empresa_nueva_no_tiene_designaciones()
     {

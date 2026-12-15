@@ -38,8 +38,8 @@ public class Company : ITenantScopedEntity
     public bool IsAccountingReq { get; set; }
     public string? SpecialTaxpayerNo { get; set; }
     public bool IsForeignTrade { get; set; }
-    public bool WithholdsRenta { get; set; } = true;
-    public bool WithholdsVat { get; set; } = true;
+    public bool WithholdsRenta { get; set; } = false;
+    public bool WithholdsVat { get; set; } = false;
 
     // ── Designaciones del emisor por resolución SRI (Ficha Técnica 2.34) ─────────────────────
     // Independientes de WithholdsRenta/WithholdsVat (práctica operativa de retener) y de

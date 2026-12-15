@@ -822,9 +822,13 @@ no se admite CSS local del encabezado ni selectores `:has`.
 explícita: se usa cuando una pantalla demuestra una regresión real con el compacto, con el motivo
 comentado en el consumidor y listado aquí. **Excepciones vigentes: ninguna.**
 
-Fuera de este contrato y sin cambios: la cabecera propia de `ReportPage` y las pantallas que no
-usan `PageShell`/`ErpPageTemplate` (autenticación/setup, Carga inicial por entidad, POS y hub de
-empresas).
+`ReportPage` también delega su cabecera en `PageShell` y `ZHScreenHeading` compacto, sin
+presentar el breadcrumb redundante «ERP › REPORTES». Conserva las acciones, un único H1 y
+`document.title` mediante `PageShell`, con un único `.pg-page` para el cuerpo. La plantilla
+especializada `ReportPageTemplate` continúa vigente para KPIs, filtros, gráficos y tablas.
+
+Fuera de este contrato y sin cambios: las pantallas que no usan `PageShell`/`ErpPageTemplate`
+(autenticación/setup, Carga inicial por entidad, POS y hub de empresas).
 
 ### KPI compactos predeterminados (UIUX-GLOBAL-KPI-DEFAULT-01)
 
