@@ -144,16 +144,22 @@ Ampliaciones futuras sin autorización: [ROADMAP](../roadmap.md). Estado de cada
   [plan F0–F8](../specifications/spa-v1.1-implementation-plan.md)); estado en [STATUS](../../STATUS.md#spa).
 - ZH-PLATFORM-F4 (A y B publicados en `ac1394616`, CI #1312 SUCCESS): auditoría independiente y aceptación no
   acreditadas; publicación y CI no sustituyen aceptación ni cierre.
-- ZH-PLATFORM-F5-A, F5-B1 y F5-B2 (**IMPLEMENTADAS / PENDIENTES DE AUDITORÍA**; autorizadas por el propietario;
-  versionadas en `18383da5e`, sin CI acreditado): auditoría, aceptación y CI; F6 validación integral; cierre de la
-  caja dedicada (decisión operativa); comprobación normativa del momento tributario de emisión en servicios
-  recurrentes y confirmación normativa profesional antes de producción. Reglas en
+- ZH-PLATFORM-F5-A, F5-B1 y F5-B2 (**PUBLICADAS / PENDIENTES DE AUDITORÍA**; autorizadas por el propietario;
+  `18383da5e`, CI #1313 SUCCESS): auditoría independiente y aceptación; cierre de la caja dedicada (decisión
+  operativa); comprobación normativa del momento tributario de emisión en servicios recurrentes y confirmación
+  normativa profesional antes de producción. Reglas en
   [Seguridad](../security/security.md#frontera-financiera-zh-platform-f5-a) y
   [ADR-058](../decisions/ADR-058-financial-integration-security-boundary.md); decisiones F5-D01–F5-D16 en el
   [contrato F0](../platform/erp-platform-integration-architecture.md#decisiones-complementarias-f5-f5-decisions-01).
   `identity_users.kind` está en la baseline: bases ya migradas requieren instalación limpia o SQL aditivo autorizado.
-- ZH-PLATFORM-F5-C (**IMPLEMENTADA / PENDIENTE DE VERIFICACIÓN Y AUDITORÍA**; versionada en `18383da5e`, sin CI
-  acreditado): pruebas creadas sin ejecutar; el propietario ejecuta suites, compilación, Architecture Tests,
-  guardrails y `git diff --check`. Reglas en [Seguridad](../security/security.md#cobros-integrados-zh-platform-f5-c).
+- ZH-PLATFORM-F5-C (**PUBLICADA / PENDIENTE DE AUDITORÍA**; `18383da5e`, CI #1313 SUCCESS): auditoría
+  independiente y aceptación. Reglas en [Seguridad](../security/security.md#cobros-integrados-zh-platform-f5-c).
   Fuera del contrato: reversas, anticipos, retenciones, conciliación bancaria y lista de cuentas bancarias
-  autorizadas por cliente técnico; F6.
+  autorizadas por cliente técnico.
+- ZH-PLATFORM-F6-A (**PRUEBAS CREADAS / SIN EJECUCIÓN ACREDITADA**, autorizada por el propietario 2026-12-14;
+  sin cambios de código productivo): `PlatformManagedSaasLifecycleHttpTests` (tenant aprovisionado bajo techo,
+  límites, suspensión y recuperación) y `PlatformFinanceStandaloneTransversalHttpTests` (Standalone sin
+  configuración de Platform, matriz de identidades administrativa/financiera, flujo factura–cartera–cobro–
+  contabilidad con recuperación idempotente y sustitución del emisor sin redirección). Pendiente: ejecución por el
+  propietario, CI, auditoría; validación cruzada con Platform real y rendimiento (F6). No cierra la integración
+  real con Platform ni añade requisitos de producción del ERP Standalone.

@@ -12,7 +12,7 @@ SRI en Pruebas no constituyen conformidad tributaria definitiva ni permiso de de
 | Producción | **NO-GO**; [requisitos obligatorios](#requisitos-previos-a-producción) y [cola §C](docs/agent/work-queue.md#c-requisitos-previos-a-producción-producción-no-go) |
 | Actuaciones abiertas | [WORK_QUEUE](docs/agent/work-queue.md); figurar allí no autoriza implementaciones |
 | Ampliaciones futuras | [ROADMAP](docs/roadmap.md); no reabren V1 |
-| Platform | F0 aprobado; F1–F4 publicados; F5 implementada y versionada en `18383da5e`, con verificación, auditoría y CI pendientes; F6 pendiente |
+| Platform | F0 aprobado; F1–F5 publicados (F5 en `18383da5e`, CI #1313 SUCCESS; auditoría independiente y aceptación pendientes); F6-A con pruebas transversales creadas sin ejecución acreditada; integración real con Platform no cerrada |
 
 **Cómo leer este documento.** Cada ficha resume el estado vigente y remite a su SSOT; las reglas funcionales
 solo están en las SSOT. La [evidencia de aceptación V1](#evidencia-de-aceptación-v1) conserva los registros
@@ -409,9 +409,9 @@ ERP FIRST y Standalone independiente se mantienen; Platform no añade requisitos
 | F2 | AUDITADO Y PUBLICADO (`3ea9c7945`); falla de matriz de CI #1308 corregida en F3 | [Seguridad](docs/security/security.md#identidad-técnica-de-integración-zh-platform-f2--implementado-pendiente-de-auditoría-y-ci) | Revocación por variables exige reiniciar instancias; límite por identidad distribuido solo con Redis |
 | F3 | PUBLICADO / CERRADO TÉCNICAMENTE (`b80963745`, `37aabf580`, `6d097f57b`; CI #1311) | [ADR-055](docs/decisions/ADR-055-commercial-entitlements-local-enforcement.md) | Revocación entre instancias depende de Redis; `AppLayout.test.tsx` falla desde `3e19e593b` (ajeno a F3) |
 | F4 (A y B) | PUBLICADO (`ac1394616`, CI #1312 SUCCESS) | [ADR-056](docs/decisions/ADR-056-commercial-quantitative-limits.md), [ADR-057](docs/decisions/ADR-057-automated-tenant-provisioning.md) | Auditoría independiente y aceptación no acreditadas; códigos comerciales no declarados en OpenAPI |
-| F5-A, F5-B1, F5-B2 | IMPLEMENTADAS, versionadas en `18383da5e`; verificación local del agente acreditada | [ADR-058](docs/decisions/ADR-058-financial-integration-security-boundary.md), [Seguridad](docs/security/security.md#frontera-financiera-zh-platform-f5-a) | Auditoría, aceptación y CI; cierre de la caja dedicada; comprobación normativa del momento de emisión en servicios recurrentes |
-| F5-C | IMPLEMENTADA, versionada en `18383da5e`; pruebas creadas sin ejecución acreditada (API 12, Application 5) | [Seguridad](docs/security/security.md#cobros-integrados-zh-platform-f5-c) | Verificación, auditoría y CI; reversas, anticipos, retenciones, conciliación bancaria y cuentas autorizadas fuera del contrato |
-| F6 | Pendiente, sin autorización | — | Validación integral |
+| F5-A, F5-B1, F5-B2 | PUBLICADAS (`18383da5e`, CI #1313 SUCCESS) | [ADR-058](docs/decisions/ADR-058-financial-integration-security-boundary.md), [Seguridad](docs/security/security.md#frontera-financiera-zh-platform-f5-a) | Auditoría independiente y aceptación del propietario no acreditadas; cierre de la caja dedicada (decisión operativa); comprobación normativa del momento de emisión en servicios recurrentes (requisito previo a producción) |
+| F5-C | PUBLICADA (`18383da5e`, CI #1313 SUCCESS; sus pruebas API 12 y Application 5 forman parte de ese CI) | [Seguridad](docs/security/security.md#cobros-integrados-zh-platform-f5-c) | Auditoría independiente y aceptación no acreditadas; limitaciones vigentes: reversas, anticipos, retenciones, conciliación bancaria y cuentas autorizadas por cliente técnico fuera del contrato |
+| F6-A | Pruebas transversales ERP creadas (2026-12-14), sin ejecución acreditada; sin cambios de código productivo | `PlatformManagedSaasLifecycleHttpTests` (api-01), `PlatformFinanceStandaloneTransversalHttpTests` (api-03) | Ejecución por el propietario y CI; validación cruzada con Platform real (F6, no implementada) y medición de rendimiento |
 
 Bases ya migradas no reciben `identity_users.kind`, las columnas `max_*` ni las tablas de F3 (misma baseline);
 toda instalación limpia o SQL aditivo exige autorización expresa.
