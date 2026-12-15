@@ -77,9 +77,12 @@ su cumplimiento.
 ## C. Requisitos previos a producción (Producción NO-GO)
 
 - SALES-RETURN-CONSUMER-FINAL-NC-01 (**PENDING obligatorio previo a producción**): definir un
-  procedimiento de regularización de devoluciones con rechazo fiscal definitivo. Decisión del
-  propietario del 2026-12-09: F1 permanece CLOSED; implementación general F2 diferida (§D).
-  Se preserva íntegra la excepción fiscal NC-003 (DEV-1cef7f35e2, NC 001-001-000000003,
+  procedimiento ante devoluciones con efectos económicos ejecutados y rechazo fiscal definitivo.
+  Su condición obligatoria se conserva hasta autorización expresa del propietario para reclasificarla.
+  Decisión del propietario del 2026-12-09: F1 permanece CLOSED, con prevención ya implementada en
+  `SalesReturnInvoiceEligibility` para creación, modificación y autorización ([SSOT Ventas](../functional/sales.md));
+  regularización automática general F2 FUTURE, sin autorización de implementación.
+  Se preserva íntegra la incidencia histórica de Pruebas NC-003, no de producción (DEV-1cef7f35e2, NC 001-001-000000003,
   6.70 USD, SRI 1 de pruebas), con sus efectos internos; no hay regularización ejecutada.
   La consulta de solo lectura del propietario en `erp_zh_dev` identificó una única devolución
   Authorized con documento Rejected; no descarta rechazos futuros ni acredita conformidad tributaria.
@@ -87,14 +90,25 @@ su cumplimiento.
 
 - Confirmaciones tributarias y contables profesionales (**PENDING obligatorio previo a producción**, sin
   confirmación obtenida): (1) D3 de [ADR-053](../decisions/ADR-053-sales-fiscal-calculation-engine.md), importes
-  declarados (§20 (1)); (2) [ADR-054 §3](../decisions/ADR-054-purchase-non-recoverable-taxes-inventory-cost.md):
-  marco contable aplicable a cada empresa, tratamiento tributario del ICE para fabricantes e importadores y base de
-  retención de renta con ICE. Los supuestos especiales de §3 quedan fuera del alcance aprobado; no repetir ni
-  reabrir Compras. Evidencia (OV-04 PASS) en [STATUS](../../STATUS.md#compras).
+  declarados cuando el total declarado difiere del redondeo directo del total matemático exacto (§20 (1));
+  motor fiscal, precisión, conversiones, liquidación y consistencia financiera permanecen CLOSED técnicamente,
+  sin nueva auditoría ni modificación del motor. (2) [ADR-054 §3](../decisions/ADR-054-purchase-non-recoverable-taxes-inventory-cost.md):
+  marco NIIF aplicable según las características de cada empresa; tratamiento del ICE en los supuestos especiales
+  de fabricantes e importadores, diferenciados del alcance ordinario de comercializadores; y base de retención
+  de renta respecto del ICE. `PurchaseRetentionSource.IncomeRetainableBase` suma `Lines.TaxableBase`;
+  el comentario de `RetentionCalculator.Calculate` sobre añadir ICE no acredita el comportamiento efectivo.
+  La composición de `TaxableBase` requiere verificación focal antes de concluir conformidad o defecto;
+  no hay incompatibilidad tributaria demostrada. Costo de inventario e impuestos no recuperables permanecen
+  CLOSED dentro del alcance aprobado. Los supuestos especiales de §3 siguen fuera de ese alcance; no reabrir
+  Compras. Evidencia (OV-04 PASS) en [STATUS](../../STATUS.md#compras).
 
 - RIDE-V1-RECONCILIATION-01 / COR-02 (**PENDING tributario**, implementación CLOSED técnico y funcional): resolver antes del GO de producción
-  la exigencia de plazo/unidadTiempo en los pagos conservados sin plazo por compatibilidad cuando
-  no existe asignación inequívoca. La autorización del propietario permite preservar la operación
+  el criterio tributario de plazo/unidadTiempo en las salidas excepcionales: ausencia de cronograma, métodos
+  no encontrados, códigos de crédito distintos o asignaciones no utilizables, según la SSOT enlazada.
+  `SalesElectronicPaymentProjection` ya proyecta las cuotas originales con asignación inequívoca;
+  RIDE, XML y proyección ordinaria de plazos permanecen CLOSED técnicamente. La alcanzabilidad de esas
+  excepciones en los flujos actuales requiere comprobación; no se consideran exclusivamente históricas.
+  La autorización del propietario permite preservar la operación
   previa; no acredita conformidad tributaria. La validación XSD es insuficiente. Contrato y alcance:
   [Backend — RIDE](../architecture/backend.md#ride); [evidencia](../evidence/RIDE-V1-RECONCILIATION-01.md#corrección-cor-01-y-cor-02).
 
@@ -156,10 +170,12 @@ Ampliaciones futuras sin autorización: [ROADMAP](../roadmap.md). Estado de cada
   independiente y aceptación. Reglas en [Seguridad](../security/security.md#cobros-integrados-zh-platform-f5-c).
   Fuera del contrato: reversas, anticipos, retenciones, conciliación bancaria y lista de cuentas bancarias
   autorizadas por cliente técnico.
-- ZH-PLATFORM-F6-A (**PRUEBAS CREADAS / SIN EJECUCIÓN ACREDITADA**, autorizada por el propietario 2026-12-14;
+- ZH-PLATFORM-F6-A (**PUBLICADA** en `40a7abd6dbc9a6109861d0d7c479343b55cb5800`; pruebas locales 4/4;
+  [CI #1320 SUCCESS](https://github.com/szhinin89/erp-saas/actions/runs/49446396516), verificado en GitHub; autorizada por el propietario 2026-12-14;
   sin cambios de código productivo): `PlatformManagedSaasLifecycleHttpTests` (tenant aprovisionado bajo techo,
   límites, suspensión y recuperación) y `PlatformFinanceStandaloneTransversalHttpTests` (Standalone sin
   configuración de Platform, matriz de identidades administrativa/financiera, flujo factura–cartera–cobro–
-  contabilidad con recuperación idempotente y sustitución del emisor sin redirección). Pendiente: ejecución por el
-  propietario, CI, auditoría; validación cruzada con Platform real y rendimiento (F6). No cierra la integración
-  real con Platform ni añade requisitos de producción del ERP Standalone.
+  contabilidad con recuperación idempotente y sustitución del emisor sin redirección). Pendientes: auditoría,
+  aceptación no acreditada y medición de rendimiento. No cierra la integración real con Platform.
+- ZH-PLATFORM-F6-B (**PENDING de Platform operativo**): validación cruzada con Platform real;
+  no añade requisitos de producción del ERP Standalone. Se preservan las aceptaciones residuales no acreditadas.

@@ -12,7 +12,7 @@ SRI en Pruebas no constituyen conformidad tributaria definitiva ni permiso de de
 | Producción | **NO-GO**; [requisitos obligatorios](#requisitos-previos-a-producción) y [cola §C](docs/agent/work-queue.md#c-requisitos-previos-a-producción-producción-no-go) |
 | Actuaciones abiertas | [WORK_QUEUE](docs/agent/work-queue.md); figurar allí no autoriza implementaciones |
 | Ampliaciones futuras | [ROADMAP](docs/roadmap.md); no reabren V1 |
-| Platform | F0 aprobado; F1–F5 publicados (F5 en `18383da5e`, CI #1313 SUCCESS; auditoría independiente y aceptación pendientes); F6-A con pruebas transversales creadas sin ejecución acreditada; integración real con Platform no cerrada |
+| Platform | F0 aprobado; F1–F5 publicados (F5 en `18383da5e`, CI #1313 SUCCESS; auditoría independiente y aceptación pendientes); F6-A publicada, pruebas locales 4/4 y CI #1320 SUCCESS; F6-B pendiente de Platform operativo; integración real con Platform no cerrada |
 
 **Cómo leer este documento.** Cada ficha resume el estado vigente y remite a su SSOT; las reglas funcionales
 solo están en las SSOT. La [evidencia de aceptación V1](#evidencia-de-aceptación-v1) conserva los registros
@@ -48,11 +48,13 @@ ZH-SALES-ORDER-UI-01 en `85487c975`, `058386cc4`, `3e8ae4916` y `2a4a190a2`; **C
   [CI #1287 SUCCESS](https://github.com/szhinin89/erp-saas/actions/runs/48389927664); gate del propietario
   29/29 PASS y aprobación visual. **COR-02 tributario sigue siendo requisito obligatorio previo al GO**.
   [Evidencia](docs/evidence/RIDE-V1-RECONCILIATION-01.md#cierre-del-alcance-aprobado).
-- **SALES-RETURN-CONSUMER-FINAL-NC-01:** F1 de prevención **CLOSED** (CI #1267). La implementación general
-  de **F2 queda DIFERIDA** por decisión del propietario, sin necesidad operativa demostrada ni autorización
+- **SALES-RETURN-CONSUMER-FINAL-NC-01:** F1 de prevención **CLOSED** (CI #1267), implementada mediante
+  `SalesReturnInvoiceEligibility`, compartida por creación, modificación y autorización ([SSOT Ventas](docs/functional/sales.md)). La implementación general
+  de **F2 permanece FUTURE / DIFERIDA** por decisión del propietario, sin necesidad operativa demostrada ni autorización
   de desarrollo. Permanece **obligatorio antes de producción** definir el procedimiento de regularización de
-  devoluciones con rechazo fiscal definitivo.
-- **Excepción fiscal NC-003, preservada íntegra:** `DEV-1cef7f35e2`, NC `001-001-000000003`, 6.70 USD,
+  devoluciones con efectos económicos ejecutados y rechazo fiscal definitivo. La condición obligatoria se
+  conserva hasta autorización expresa del propietario para reclasificarla.
+- **Incidencia histórica de Pruebas NC-003, preservada íntegra (no es incidencia de producción):** `DEV-1cef7f35e2`, NC `001-001-000000003`, 6.70 USD,
   2026-12-07, SRI ambiente 1 (pruebas), error 69 (NC no admitida para Consumidor Final). Efectos internos
   conservados (devoluciones 5.98, IVA 0.74, ICE 0.20, IRBPNR 0.02, Caja −6.70, Inventario +4.07); **sin
   regularización ejecutada** ni ajuste de datos. La consulta de solo lectura del propietario en `erp_zh_dev`
@@ -67,8 +69,8 @@ Producción **NO-GO** hasta satisfacerlos. Detalle y responsables en la
 
 | Requisito | Ámbito | Ficha |
 |---|---|---|
-| Procedimiento de regularización de devoluciones con rechazo fiscal definitivo (SALES-RETURN-CONSUMER-FINAL-NC-01; NC-003 sin regularizar) | Tributario | [Ventas](#ventas-caja-y-devoluciones) |
-| COR-02: plazo/unidadTiempo en pagos conservados sin plazo | Tributario | [SRI](#facturación-electrónica-sri-ride-y-retenciones) |
+| Procedimiento ante devoluciones con efectos económicos ejecutados y rechazo fiscal definitivo (SALES-RETURN-CONSUMER-FINAL-NC-01) | Tributario | [Ventas](#ventas-caja-y-devoluciones) |
+| COR-02: criterio tributario de las salidas excepcionales sin plazo/unidadTiempo | Tributario | [SRI](#facturación-electrónica-sri-ride-y-retenciones) |
 | Confirmación tributaria definitiva de D3 (ADR-053) y supuestos profesionales de ADR-054 §3 | Tributario / contable | [Ventas](#ventas-caja-y-devoluciones), [Compras](#compras) |
 | Pendientes SRI externos: resoluciones reales del piloto, variantes R21/R22/R23, obligaciones administrativas | Tributario | [SRI](#facturación-electrónica-sri-ride-y-retenciones) |
 | SEC-A01: proxy/IP real, Redis e instancias, BCrypt, límites y bloqueo dirigido | Seguridad / despliegue | [Identidad](#identidad-seguridad-y-sesión) |
@@ -241,7 +243,10 @@ cumplimiento exhaustivo de todos los módulos.
   aceptación ampliada de ProductPicker (63 archivos); PURCHASES-SERVICE-LINES-POSTING-DEBT es FUTURE en
   [ROADMAP](docs/roadmap.md#etapa-1--ampliaciones-futuras-del-erp-core).
 - **Producción:** marco contable por empresa, tratamiento del ICE para fabricantes e importadores y base de
-  retención de renta con ICE (ADR-054 §3); revisión de perfiles productivos con `purchases.view`.
+  retención de renta respecto del ICE (confirmación y verificación focal pendientes, ADR-054 §3);
+  costo inventariable e impuestos no recuperables permanecen CLOSED dentro del alcance aprobado.
+  Detalle residual en la [cola §C](docs/agent/work-queue.md#c-requisitos-previos-a-producción-producción-no-go);
+  revisión de perfiles productivos con `purchases.view`.
 
 <a id="purchases-expenses-scope-v1-01--closed-documental-2026-12-09"></a>
 
@@ -283,8 +288,10 @@ Inventario/Kardex permanece CLOSED. Se mantienen íntegros los requisitos de D3 
 - **Pendientes:** CI remoto de `892da328d` sin ejecución; D2 como pendiente funcional sujeto a autorización;
   RECEIVABLES-MULTI-COLLECTION-01 (mejora); F2 de devoluciones diferida en
   [ROADMAP](docs/roadmap.md#etapa-1--ampliaciones-futuras-del-erp-core).
-- **Producción:** confirmación tributaria definitiva de D3; procedimiento de regularización de devoluciones con
-  rechazo fiscal definitivo y excepción [NC-003](#cierre-documental-conjunto-2026-12-09).
+- **Producción:** únicamente confirmación tributaria de D3 sobre importes declarados cuando el total declarado
+  difiere del redondeo directo del total matemático exacto. Motor fiscal, precisión, conversiones, liquidación
+  y consistencia financiera permanecen CLOSED técnicamente, sin nueva auditoría ni modificación del motor;
+  procedimiento residual de devoluciones según la [cola §C](docs/agent/work-queue.md#c-requisitos-previos-a-producción-producción-no-go).
 
 <a id="adr-053--ov-10-y-ov-11-ejecutados-conciliación-integral-pass-2026-12-07"></a>
 
@@ -327,7 +334,9 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
   `Signed` sin evidencia de recepción; hosts no oficiales bajo responsabilidad de configuración.
 - **Pendientes:** incidencias sin causa confirmada: facturas 010–013 del 01/11 con error del SRI en Recepción
   de Pruebas.
-- **Producción:** COR-02; resoluciones reales del piloto; variantes R21/R22/R23 (salidas con
+- **Producción:** COR-02 limitado a las salidas excepcionales de [Backend — RIDE](docs/architecture/backend.md#ride);
+  RIDE, XML y proyección ordinaria de plazos permanecen CLOSED técnicamente. Alcanzabilidad actual de las
+  excepciones pendiente de comprobación, sin calificarlas como exclusivamente históricas; resoluciones reales del piloto; variantes R21/R22/R23 (salidas con
   `contribuyenteEspecial`, `agenteRetencion` y «Gran Contribuyente» sin aceptación real); obligaciones
   administrativas y tributarias del [cierre SRI §5](docs/sri/sri-2.34-compliance-closure.md#5-limitaciones-externas-y-puntos-blocked).
 
@@ -411,7 +420,8 @@ ERP FIRST y Standalone independiente se mantienen; Platform no añade requisitos
 | F4 (A y B) | PUBLICADO (`ac1394616`, CI #1312 SUCCESS) | [ADR-056](docs/decisions/ADR-056-commercial-quantitative-limits.md), [ADR-057](docs/decisions/ADR-057-automated-tenant-provisioning.md) | Auditoría independiente y aceptación no acreditadas; códigos comerciales no declarados en OpenAPI |
 | F5-A, F5-B1, F5-B2 | PUBLICADAS (`18383da5e`, CI #1313 SUCCESS) | [ADR-058](docs/decisions/ADR-058-financial-integration-security-boundary.md), [Seguridad](docs/security/security.md#frontera-financiera-zh-platform-f5-a) | Auditoría independiente y aceptación del propietario no acreditadas; cierre de la caja dedicada (decisión operativa); comprobación normativa del momento de emisión en servicios recurrentes (requisito previo a producción) |
 | F5-C | PUBLICADA (`18383da5e`, CI #1313 SUCCESS; sus pruebas API 12 y Application 5 forman parte de ese CI) | [Seguridad](docs/security/security.md#cobros-integrados-zh-platform-f5-c) | Auditoría independiente y aceptación no acreditadas; limitaciones vigentes: reversas, anticipos, retenciones, conciliación bancaria y cuentas autorizadas por cliente técnico fuera del contrato |
-| F6-A | Pruebas transversales ERP creadas (2026-12-14), sin ejecución acreditada; sin cambios de código productivo | `PlatformManagedSaasLifecycleHttpTests` (api-01), `PlatformFinanceStandaloneTransversalHttpTests` (api-03) | Ejecución por el propietario y CI; validación cruzada con Platform real (F6, no implementada) y medición de rendimiento |
+| F6-A | PUBLICADA en `40a7abd6dbc9a6109861d0d7c479343b55cb5800`; pruebas locales 4/4; [CI #1320 SUCCESS](https://github.com/szhinin89/erp-saas/actions/runs/49446396516), verificado en GitHub; sin cambios de código productivo | `PlatformManagedSaasLifecycleHttpTests` (api-01), `PlatformFinanceStandaloneTransversalHttpTests` (api-03) | Auditoría y aceptación no acreditadas; medición de rendimiento pendiente |
+| F6-B | PENDING de Platform operativo | [contrato F0](docs/platform/erp-platform-integration-architecture.md) | Validación cruzada con Platform real; no es requisito de producción del ERP Standalone |
 
 Bases ya migradas no reciben `identity_users.kind`, las columnas `max_*` ni las tablas de F3 (misma baseline);
 toda instalación limpia o SQL aditivo exige autorización expresa.
