@@ -1,6 +1,6 @@
 # ZH-LABEL-ENGINE-01 — Alcance de impresión de etiquetas V1
 
-Fecha: 2026-12-15. Diseño V1; el propietario autorizó exclusivamente completar L1 el 2026-12-16. L1 cerrada técnicamente: revisión independiente aprobada y CI #1330 SUCCESS, commit `7ea6fa406`. Autorizado además exclusivamente L2-A (composición y barcode, sin PDF); resto de L2, L3–L5 y despliegue no autorizados. V1 se refiere a Label Engine, no modifica la matriz ERP V1 congelada. Arquitectura y reglas técnicas: [contrato Labels](../architecture/label-engine.md); decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Este documento conserva alcance, fases y aceptación, no es SSOT de comportamiento implementado.
+Fecha: 2026-12-15. Diseño V1; L1 cerrada técnicamente: revisión independiente aprobada y CI #1330 SUCCESS, commit `7ea6fa406`. Autorizadas específicamente L2-A y L2-B según §4; L3–L5 y despliegue no autorizados. V1 se refiere a Label Engine, no modifica la matriz ERP V1 congelada. Arquitectura y reglas técnicas: [contrato Labels](../architecture/label-engine.md); decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Este documento conserva alcance, fases y aceptación, no es SSOT de comportamiento implementado.
 
 ## 1. Objetivo
 
@@ -60,7 +60,7 @@ No anticipar tablas, workers, permisos o adaptadores para FUTURE. Todas las exte
 | L4 | Compras e Inventario | Reutilización comprobada, cantidades correctas, cero efectos operativos. |
 | L5 | Validación física, aceptación y documentación de operación | Pruebas afectadas, guardrails, CI y aceptación del propietario acreditados. |
 
-Este documento no autoriza fases de código; con L1 cerrada técnicamente, la autorización expresa vigente se limita a L2-A. No exigir commit por fase ni repetir suites ajenas al impacto.
+El propietario autorizó exclusivamente L2-B (renderizador PDF) el 2026-12-16, sobre L2-A publicada en `173013a9a`, con auditoría aprobada y CI definitivo pendiente. Implementación y limitaciones: [L2-B](../architecture/label-engine.md#implementación-local-l2-b). No declara cerradas L0/L2-A/L2 ni autoriza fases posteriores. No exigir commit por fase ni repetir suites ajenas al impacto.
 
 ## 5. Criterios de aceptación
 

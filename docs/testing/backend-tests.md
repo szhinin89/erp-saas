@@ -1,5 +1,51 @@
 # Backend CI: distribución y resultados
 
+## Labels L2-B — renderizador PDF
+
+Autorizado el 2026-12-16. Base L2-A `173013a9a`, auditoría aprobada y CI definitivo
+pendiente; no se declara cierre de fases. Inventario aditivo: 16 casos en
+`LabelPdfRenderingTests.cs`, parte de la clase parcial existente
+`LabelBarcodeCompositionTests`, ya asignada a `infrastructure-01`.
+No cambia manifiesto, workflows, dependencias ni casos L2-A.
+
+| Cobertura nueva | Casos |
+|---|---:|
+| MediaBox A4/personalizado/rollo, posiciones, márgenes, separaciones, copias y última hoja parcial | 3 |
+| PDF rasterizado y decodificado: EAN13/EAN8/Code128/Internal × 203/300 DPI | 8 |
+| Texto acentuado y precio comparados con glifos Skia, logo, figuras y orden de pintura | 1 |
+| Composición inválida y cancelación previa | 1 |
+| Presupuesto de 30 s con reloj controlado y cancelación durante generación | 1 |
+| Stream acotado: 20 MB exactos y rechazo del byte adicional | 1 |
+| 1.000 páginas/copias, logo corrupto y límite de memoria del logo | 1 |
+
+Windows/.NET SDK 10.0.404: 16/16 PASS; muestra de 1.000 copias en menos de 30 s.
+Evidencia local no versionada: `.local/labels-l2b-results/labels-l2b.trx` y
+`.local/labels-l2b-final-tests.log`. Las pruebas de stream/reloj no acreditan
+interrupción ni límite de memoria nativos. Precisión física y limitaciones:
+[contrato Labels](../architecture/label-engine.md#implementación-local-l2-b).
+
+```powershell
+dotnet test backend/src/ERP.Infrastructure.Tests/ERP.Infrastructure.Tests.csproj --no-restore --filter 'FullyQualifiedName~LabelBarcodeCompositionTests.Pdf_|FullyQualifiedName~Decodifica_el_PDF_real'
+node tools/architecture/run-all.mjs
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/architecture/check-architecture-guardrails.ps1 -SkipFrontendChunk
+git diff --check
+```
+
+Guardrails afectados: layering Application/Infrastructure, precisión, stack
+allowlist, cobertura CI por clase y referencias documentales. `run-all.mjs`:
+PASS, cero infracciones nuevas; `check-architecture-guardrails.ps1
+-SkipFrontendChunk`: PASS con Windows PowerShell. No se ejecutaron suites generales
+ni pruebas de persistencia fuera del impacto.
+
+Pendiente concreto: ejecutar el filtro en Linux y comprobar que el runner dispone
+de rasterizador PDF real. El helper usa `pdftoppm` solo si está instalado; su ausencia
+falla la prueba, sin skip ni instalación automática. No se autoriza instalarlo ni
+modificar CI. Los nativos Linux presentes en NuGet y la evidencia previa de RIDE no
+sustituyen una ejecución de L2-B. CI de esta entrega, gate del propietario, licencia
+aplicable y validación física no se declaran satisfechos.
+
+## Distribución vigente
+
 Vigente desde `161128d3f` (CI-BACKEND-API-OPTIMIZATION-01), validado con CI #1303 SUCCESS. Las reglas
 (agrupación, cobertura fail-closed, precarga y diagnóstico de bloqueos) se mantienen en
 [Enforcement — Suite backend agrupada](../architecture/enforcement.md#suite-backend-agrupada); este

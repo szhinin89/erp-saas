@@ -1,6 +1,6 @@
 # ZH Label Engine — contrato arquitectónico L0
 
-Estado: arquitectura aceptada mediante ADR-059; implementación local L1 bajo autorización expresa del propietario (2026-12-16), cerrada técnicamente (CI #1330 SUCCESS, commit `7ea6fa406`). Composición y barcode (L2-A) implementados localmente bajo autorización expresa del propietario, pendientes de revisión independiente. El resto del contrato sigue siendo diseño. Decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Alcance y aceptación: [especificación V1](../specifications/label-engine-v1-design.md). No autoriza desarrollo ni altera el freeze ERP V1. Las secciones de implementación local identifican el código L1 y L2-A; los demás componentes siguen siendo contratos de diseño.
+Estado: arquitectura aceptada mediante ADR-059; L1 cerrada técnicamente (CI #1330 SUCCESS, commit `7ea6fa406`). L2-A publicada en `173013a9a`, con auditoría aprobada y CI definitivo pendiente según el propietario. L2-B (renderizador PDF) autorizada expresamente por el propietario el 2026-12-16 e implementada localmente, pendiente de revisión independiente y evidencia Linux. El resto del contrato sigue siendo diseño. Decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Alcance y aceptación: [especificación V1](../specifications/label-engine-v1-design.md). Las autorizaciones específicas no alteran el freeze ERP V1 ni cierran fases pendientes.
 
 ## Implementación local L1
 
@@ -65,6 +65,54 @@ identifica la fila. Los límites de filas, copias y elementos se comprueban ante
   | EAN8 | 30,41 × 20,74 mm | 27,44 × 18,71 mm |
 
 - El texto legible opcional ocupa la parte inferior de la caja, a 8 pt con la fuente del runtime.
+
+## Implementación local L2-B
+
+Autorización del propietario: 2026-12-16, exclusivamente renderizador PDF. No cierra
+L2-A, L0, L2 ni fases posteriores. Sin proveedores comerciales, endpoints, frontend,
+impresión directa ni persistencia.
+
+`ILabelPdfRenderer` (Application) consume `LabelComposition`; `QuestPdfLabelRenderer`
+(Infrastructure) se registra en DI. Usa QuestPDF 2025.4.0 existente, sin alterar
+licencia, fuentes globales ni RIDE. Cada página recibe las dimensiones de la
+composición y su dibujo ordenado; las posiciones ya incluyen márgenes y separaciones.
+La conversión mm → pt (72/25.4) se concentra en el adaptador.
+
+Texto y texto legible del barcode se pintan como contornos vectoriales Skia con
+la misma familia, tamaño, peso, métricas lineales sin hinting y líneas base de L2-A.
+No se recomponen ni truncan; los contornos conservan apariencia, pero no ofrecen
+selección ni extracción de texto en el PDF. Las barras son rectángulos vectoriales
+desde los módulos y zonas de silencio de `LabelBarcodeSymbol`, sin bitmap ni
+interpolación. Logos autorizados se validan antes de decodificar y se incluyen
+proporcionalmente; líneas y bordes interiores conservan su geometría.
+
+Límites del adaptador: PDF de hasta 20.000.000 bytes, presupuesto monotónico de
+30 segundos y cancelación cooperativa entre páginas, primitivas, líneas de texto,
+barras y antes de entregar. Se acotan también página gráfica y logo codificado/
+decodificado a 20 MB (imagen decodificada: hasta 5 millones de píxeles).
+No existe tarea que continúe después del retorno.
+
+Limitaciones comprobadas del stack existente:
+
+- `GeneratePdf` 2025.4.0 no acepta `CancellationToken`; su semáforo interno y las
+  operaciones nativas no son interrumpibles desde el adaptador. Un presupuesto
+  vencido o cancelación impide entregar el PDF, pero no garantiza retorno en 30 s.
+  La versión almacena internamente el PDF antes de copiarlo al stream: el límite
+  de salida no constituye un techo de memoria nativa. No se acredita límite duro
+  de tiempo/memoria para llamadas nativas.
+- En Windows, `MediaBox` se redondea hacia arriba a cuartos de punto (desviación
+  menor de 0,089 mm por eje); las coordenadas vectoriales permanecen sin escalar.
+  Las pruebas verifican dimensiones reales con ese margen técnico. No se cambia
+  la geometría de L1/L2-A para compensarlo.
+- Las pruebas rasterizan los bytes PDF a 203/300 DPI mediante Windows.Data.Pdf
+  del sistema, compensando los DIPs de pantalla y comprobando el tamaño de imagen.
+  En Linux requieren `pdftoppm` ya instalado; no lo instalan ni agregan dependencias.
+  Su disponibilidad en el runner actual no está acreditada.
+- Los paquetes existentes incluyen nativos Linux, pero no se ejecutó L2-B en Linux:
+  solo está disponible WSL docker-desktop y las imágenes locales carecen de runtime
+  .NET. Esto no acredita compatibilidad Linux, licencia comercial ni validación física.
+
+Inventario y evidencia: [Backend CI — Labels L2-B](../testing/backend-tests.md#labels-l2-b--renderizador-pdf).
 
 ## 1. Frontera y dependencias
 

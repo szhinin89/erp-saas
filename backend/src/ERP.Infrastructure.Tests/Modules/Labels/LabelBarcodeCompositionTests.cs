@@ -8,7 +8,7 @@ using ZXing.Common;
 namespace ERP.Infrastructure.Tests.Modules.Labels;
 
 /// <summary>Adaptadores reales de Labels: geometría del símbolo y decodificación del modelo gráfico rasterizado.</summary>
-public sealed class LabelBarcodeCompositionTests
+public sealed partial class LabelBarcodeCompositionTests
 {
     private static readonly ZXingLabelBarcodeEncoder Encoder = new();
     private static readonly SkiaLabelTextMeasurer Measurer = new();
