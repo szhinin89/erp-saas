@@ -274,6 +274,9 @@ public static class DependencyInjection
         services.AddScoped<IBusinessPartnerRoleRepository, BusinessPartnerRoleRepository>();
         services.AddScoped<IBusinessPartnerEmploymentGuard, ERP.Infrastructure.Persistence.Repositories.Employees.BusinessPartnerEmploymentGuard>();
         services.AddScoped<ERP.Domain.Modules.Employees.Interfaces.IEmployeeRepository, ERP.Infrastructure.Persistence.Repositories.Employees.EmployeeRepository>();
+        services.AddScoped<ERP.Application.Modules.Labels.LabelSupport>();
+        services.AddScoped<ERP.Domain.Modules.Labels.Interfaces.ILabelRepository, ERP.Infrastructure.Persistence.Repositories.Labels.LabelRepository>();
+        services.AddSingleton<ERP.Application.Modules.Labels.ILabelFontCatalog, ERP.Infrastructure.Labels.LabelFontCatalog>();
         services.AddScoped<ERP.Domain.Modules.Employees.Interfaces.IEmployeeCatalogRepository, ERP.Infrastructure.Persistence.Repositories.Employees.EmployeeCatalogRepository>();
         services.AddScoped<ERP.Domain.Modules.Employees.Interfaces.IEmployeeBusinessPartnerReader, ERP.Infrastructure.Persistence.Repositories.Employees.EmployeeBusinessPartnerReader>();
         services.AddScoped<ERP.Domain.Modules.Employees.Interfaces.IEmployeeBranchReader, ERP.Infrastructure.Persistence.Repositories.Employees.EmployeeBranchReader>();

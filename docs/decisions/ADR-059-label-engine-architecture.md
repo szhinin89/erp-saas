@@ -1,6 +1,6 @@
 # ADR-059 — ZH Label Engine como capacidad transversal
 
-Estado: ACCEPTED — decisión aprobada por el propietario el 2026-12-15; no implementada. Fecha: 2026-12-15. La aprobación de documentación no autoriza código ni producción.
+Estado: ACCEPTED — decisión aprobada por el propietario el 2026-12-15. L1 cuenta con autorización expresa posterior (2026-12-16) e implementación revisada y aprobada técnicamente; ver [contrato Labels](../architecture/label-engine.md#implementación-local-l1). Fecha: 2026-12-15. La aprobación de documentación no autoriza código ni producción.
 
 ## Contexto
 

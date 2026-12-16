@@ -1,5 +1,7 @@
 # Estado vigente — ERP ZH V1
 
+ZH-LABEL-ENGINE-01: L1 implementada, revisión técnica aprobada para publicación, sin aceptación final; [alcance y contrato](docs/architecture/label-engine.md#implementación-local-l1). Pruebas focales: dominio 20, PostgreSQL Labels 6, contratos HTTP 2, preservación SQL 24 y arquitectura 15 PASS. Gate del propietario pendiente.
+
 **ERP FIRST · desarrollo funcional terminado y congelado · producción NO-GO.**
 ERP Standalone es independiente de Platform. Las aceptaciones funcionales, el CI y las autorizaciones
 SRI en Pruebas no constituyen conformidad tributaria definitiva ni permiso de despliegue.

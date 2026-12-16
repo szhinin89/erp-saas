@@ -1,5 +1,7 @@
 # Features — ERP ZH V1
 
+Labels: ampliación L1 implementada y revisada técnicamente; [contrato](docs/architecture/label-engine.md#implementación-local-l1). Sin generación PDF ni UI.
+
 Aceptaciones funcionales V1 y evidencias: [STATUS](STATUS.md#evidencia-de-aceptación-v1).
 Este catálogo enlaza las SSOT y no declara nuevos cierres.
 

@@ -38,7 +38,7 @@ Gates/cierres: [STATUS](../../STATUS.md). Futuro: [ROADMAP](../roadmap.md).
 | [ADR-020](ADR-020-entity-tracking-infrastructure.md) | ADR-020: Infraestructura de seguimiento de entidades (EF Core Change Tracking) |
 | [ADR-022](ADR-022-audit-infrastructure-entity-vs-process.md) | ADR-022: Infraestructura de Auditoría por Dominio — Entity Audit (FROZEN) + Process Audit (futuro) |
 | [ADR-039](ADR-039-communications-architecture.md) | ADR-039 — Communications como capacidad transversal |
-| [ADR-059](ADR-059-label-engine-architecture.md) | ZH Label Engine como capacidad transversal: ACCEPTED (2026-12-15); no implementado |
+| [ADR-059](ADR-059-label-engine-architecture.md) | ZH Label Engine como capacidad transversal: ACCEPTED (2026-12-15); L1 implementada |
 | [ADR-043](ADR-043-background-processing-ssot.md) | ADR-043 — Orquestación recurrente única |
 
 ## Frontend y experiencia de usuario

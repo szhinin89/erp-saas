@@ -1,6 +1,40 @@
 # ZH Label Engine — contrato arquitectónico L0
 
-Estado: arquitectura aceptada mediante ADR-059, no implementada. Decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Alcance y aceptación: [especificación V1](../specifications/label-engine-v1-design.md). No autoriza desarrollo ni altera el freeze ERP V1. Los nombres nuevos son contratos de diseño, no declaraciones de código existente.
+Estado: arquitectura aceptada mediante ADR-059; implementación local L1 bajo autorización expresa del propietario (2026-12-16), revisada y aprobada técnicamente. El resto del contrato sigue siendo diseño. Decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Alcance y aceptación: [especificación V1](../specifications/label-engine-v1-design.md). No autoriza desarrollo ni altera el freeze ERP V1. La sección de implementación local identifica el código L1; los demás componentes siguen siendo contratos de diseño.
+
+## Implementación local L1
+
+El propietario autorizó completar L1 el 2026-12-16. La base de dominio local se
+reutiliza; esta autorización no incluye L2, UI ni cambios de dominios comerciales.
+Revisión independiente aprobada; CI remoto y gate del propietario pendientes.
+
+- API administrativa `api/v1/labels`, protegida por `labels.manage`: listado y alta
+  de `templates`, consulta de `templates/{id}/versions` y comandos en
+  `templates/{id}/changes` (`UpdateDraft`, `CreateDraft`, `Publish`, `Rename`,
+  `Activate`, `Deactivate`, `Duplicate`). Las mutaciones existentes exigen `rowVersion`;
+  las operaciones sobre versiones exigen también `versionId` y `versionRowVersion`.
+- `paper-formats`: GET/POST, PUT por identidad y POST `{id}/active`.
+  `defaults/{context}`: GET/PUT para `Central`, `Items`, `Purchases`, `Inventory`.
+  El alta del default usa `rowVersion=null`; su reemplazo exige el token leído.
+  El perfil integrado contiene nombre y 203/300 DPI. El GET informa `isValid=false`
+  si plantilla/formato ya no son utilizables; conserva las referencias y no reasigna.
+- `labels.generate` queda registrado separadamente en Kernel, sin endpoint de
+  generación en L1. No se anticipan pantallas ni navegación de L3.
+- Cinco tablas propias: plantillas, versiones, formatos, defaults y auditoría de
+  configuración mediante `IAuditService`/`AuditRecordBase`. Cambios y auditoría se
+  guardan en la misma transacción EF. JSONB cerrado y versionado; familias de fuente
+  validadas contra las instaladas mediante SkiaSharp, sin descarga de fuentes.
+- Filtros globales `EnterpriseQueryFilterConfigurator`, predicados explícitos
+  tenant/company, referencias compuestas entre registros Labels, nombres normalizados
+  con el algoritmo de catálogos, unicidades y concurrencia PostgreSQL `xmin`.
+  La baseline única se amplía para instalaciones nuevas, conservando su SQL previo;
+  no se aplican cambios a bases operativas.
+
+Verificaciones L0 aplicables a L1: convenciones EF/repositorio y filtros contrastadas
+con Employees; permisos Kernel, CQRS, errores oficiales y auditoría reutilizados.
+Precio por presentación, proveedores comerciales, salida binaria/metadatos, EAN,
+licencia y runtime Linux del renderer continúan como condiciones de sus fases
+consumidoras; L1 no los implementa ni acredita. No se declara cierre de L0 ni aceptación final.
 
 ## 1. Frontera y dependencias
 

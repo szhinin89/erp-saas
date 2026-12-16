@@ -1,6 +1,6 @@
 # ZH-LABEL-ENGINE-01 — Alcance de impresión de etiquetas V1
 
-Fecha: 2026-12-15. Diseño planificado, no implementado; documentación autorizada, desarrollo y despliegue no autorizados. V1 se refiere a Label Engine, no modifica la matriz ERP V1 congelada. Arquitectura y reglas técnicas: [contrato Labels](../architecture/label-engine.md); decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Este documento conserva alcance, fases y aceptación, no es SSOT de comportamiento implementado.
+Fecha: 2026-12-15. Diseño V1; el propietario autorizó exclusivamente completar L1 el 2026-12-16. Implementación L1 con revisión independiente aprobada; CI remoto y gate del propietario pendientes; L2–L5 y despliegue no autorizados. V1 se refiere a Label Engine, no modifica la matriz ERP V1 congelada. Arquitectura y reglas técnicas: [contrato Labels](../architecture/label-engine.md); decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Este documento conserva alcance, fases y aceptación, no es SSOT de comportamiento implementado.
 
 ## 1. Objetivo
 
@@ -60,7 +60,7 @@ No anticipar tablas, workers, permisos o adaptadores para FUTURE. Todas las exte
 | L4 | Compras e Inventario | Reutilización comprobada, cantidades correctas, cero efectos operativos. |
 | L5 | Validación física, aceptación y documentación de operación | Pruebas afectadas, guardrails, CI y aceptación del propietario acreditados. |
 
-Ninguna fase de código está autorizada por este documento. No exigir commit por fase ni repetir suites ajenas al impacto.
+Este documento no autoriza fases de código; la autorización expresa vigente se limita a completar L1. No exigir commit por fase ni repetir suites ajenas al impacto.
 
 ## 5. Criterios de aceptación
 

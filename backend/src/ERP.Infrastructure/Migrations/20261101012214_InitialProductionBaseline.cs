@@ -12780,11 +12780,252 @@ namespace ERP.Infrastructure.Migrations
                 );
                 """
             );
+            migrationBuilder.CreateTable(
+                name: "label_configuration_audit",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    company_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    resource = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    entity_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    action = table.Column<string>(type: "character varying(80)", maxLength: 80, nullable: false),
+                    user_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    user_name = table.Column<string>(type: "character varying(254)", maxLength: 254, nullable: false),
+                    occurred_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    correlation_id = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    request_id = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    source = table.Column<int>(type: "integer", nullable: false),
+                    reason = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_label_configuration_audit", x => x.id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "label_paper_formats",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    company_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    name = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: false),
+                    normalized_name = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: false),
+                    is_active = table.Column<bool>(type: "boolean", nullable: false),
+                    is_roll = table.Column<bool>(type: "boolean", nullable: false),
+                    width_mm = table.Column<decimal>(type: "numeric(5,2)", precision: 5, scale: 2, nullable: false),
+                    height_mm = table.Column<decimal>(type: "numeric(5,2)", precision: 5, scale: 2, nullable: false),
+                    left_mm = table.Column<decimal>(type: "numeric(5,2)", precision: 5, scale: 2, nullable: false),
+                    top_mm = table.Column<decimal>(type: "numeric(5,2)", precision: 5, scale: 2, nullable: false),
+                    right_mm = table.Column<decimal>(type: "numeric(5,2)", precision: 5, scale: 2, nullable: false),
+                    bottom_mm = table.Column<decimal>(type: "numeric(5,2)", precision: 5, scale: 2, nullable: false),
+                    columns = table.Column<int>(type: "integer", nullable: false),
+                    rows = table.Column<int>(type: "integer", nullable: false),
+                    gap_x_mm = table.Column<decimal>(type: "numeric(5,2)", precision: 5, scale: 2, nullable: false),
+                    gap_y_mm = table.Column<decimal>(type: "numeric(5,2)", precision: 5, scale: 2, nullable: false),
+                    xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    created_by = table.Column<Guid>(type: "uuid", nullable: false),
+                    updated_by = table.Column<Guid>(type: "uuid", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_label_paper_formats", x => x.id);
+                    table.UniqueConstraint("AK_label_paper_formats_tenant_id_company_id_id", x => new { x.tenant_id, x.company_id, x.id });
+                    table.CheckConstraint("ck_label_paper_geometry", "width_mm BETWEEN 10 AND 500 AND height_mm BETWEEN 10 AND 500 AND left_mm >= 0 AND top_mm >= 0 AND right_mm >= 0 AND bottom_mm >= 0 AND left_mm + right_mm < width_mm AND top_mm + bottom_mm < height_mm AND columns > 0 AND rows > 0 AND gap_x_mm >= 0 AND gap_y_mm >= 0 AND (NOT is_roll OR (rows = 1 AND columns = 1))");
+                });
+
+            migrationBuilder.CreateTable(
+                name: "label_context_defaults",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    company_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    context = table.Column<int>(type: "integer", nullable: false),
+                    template_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    paper_format_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    profile_name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    dpi = table.Column<int>(type: "integer", nullable: false),
+                    xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    created_by = table.Column<Guid>(type: "uuid", nullable: false),
+                    updated_by = table.Column<Guid>(type: "uuid", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_label_context_defaults", x => x.id);
+                    table.UniqueConstraint("AK_label_context_defaults_tenant_id_company_id_id", x => new { x.tenant_id, x.company_id, x.id });
+                    table.CheckConstraint("ck_label_default_profile", "context BETWEEN 0 AND 3 AND dpi IN (203, 300)");
+                    table.ForeignKey(
+                        name: "FK_label_context_defaults_label_paper_formats_tenant_id_compan~",
+                        columns: x => new { x.tenant_id, x.company_id, x.paper_format_id },
+                        principalTable: "label_paper_formats",
+                        principalColumns: new[] { "tenant_id", "company_id", "id" },
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "label_template_versions",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    company_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    template_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    version_number = table.Column<int>(type: "integer", nullable: false),
+                    schema_version = table.Column<int>(type: "integer", nullable: false),
+                    width_mm = table.Column<decimal>(type: "numeric(5,2)", precision: 5, scale: 2, nullable: false),
+                    height_mm = table.Column<decimal>(type: "numeric(5,2)", precision: 5, scale: 2, nullable: false),
+                    definition_json = table.Column<string>(type: "jsonb", nullable: false),
+                    is_published = table.Column<bool>(type: "boolean", nullable: false),
+                    published_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    published_by = table.Column<Guid>(type: "uuid", nullable: true),
+                    xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    created_by = table.Column<Guid>(type: "uuid", nullable: false),
+                    updated_by = table.Column<Guid>(type: "uuid", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_label_template_versions", x => x.id);
+                    table.UniqueConstraint("AK_label_template_versions_tenant_id_company_id_id", x => new { x.tenant_id, x.company_id, x.id });
+                    table.UniqueConstraint("AK_label_template_versions_tenant_id_company_id_template_id_id", x => new { x.tenant_id, x.company_id, x.template_id, x.id });
+                    table.CheckConstraint("ck_label_publication", "(is_published AND published_at IS NOT NULL AND published_by IS NOT NULL) OR (NOT is_published AND published_at IS NULL AND published_by IS NULL)");
+                    table.CheckConstraint("ck_label_version_number", "version_number > 0 AND schema_version = 1");
+                    table.CheckConstraint("ck_label_version_size", "width_mm BETWEEN 10 AND 500 AND height_mm BETWEEN 10 AND 500");
+                });
+
+            migrationBuilder.CreateTable(
+                name: "label_templates",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    company_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    name = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: false),
+                    normalized_name = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: false),
+                    is_active = table.Column<bool>(type: "boolean", nullable: false),
+                    current_published_version_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    draft_version_number = table.Column<int>(type: "integer", nullable: true),
+                    last_version_number = table.Column<int>(type: "integer", nullable: false),
+                    xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    created_by = table.Column<Guid>(type: "uuid", nullable: false),
+                    updated_by = table.Column<Guid>(type: "uuid", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_label_templates", x => x.id);
+                    table.UniqueConstraint("AK_label_templates_tenant_id_company_id_id", x => new { x.tenant_id, x.company_id, x.id });
+                    table.CheckConstraint("ck_label_template_numbers", "last_version_number > 0 AND (draft_version_number IS NULL OR draft_version_number > 0)");
+                    table.ForeignKey(
+                        name: "FK_label_templates_label_template_versions_tenant_id_company_i~",
+                        columns: x => new { x.tenant_id, x.company_id, x.id, x.current_published_version_id },
+                        principalTable: "label_template_versions",
+                        principalColumns: new[] { "tenant_id", "company_id", "template_id", "id" },
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_label_configuration_audit_entity_occurred_at",
+                table: "label_configuration_audit",
+                columns: new[] { "tenant_id", "entity_id", "occurred_at_utc" });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_label_configuration_audit_user_occurred_at",
+                table: "label_configuration_audit",
+                columns: new[] { "tenant_id", "user_id", "occurred_at_utc" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_label_context_defaults_tenant_id_company_id_context",
+                table: "label_context_defaults",
+                columns: new[] { "tenant_id", "company_id", "context" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_label_context_defaults_tenant_id_company_id_paper_format_id",
+                table: "label_context_defaults",
+                columns: new[] { "tenant_id", "company_id", "paper_format_id" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_label_context_defaults_tenant_id_company_id_template_id",
+                table: "label_context_defaults",
+                columns: new[] { "tenant_id", "company_id", "template_id" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_label_paper_formats_tenant_id_company_id_normalized_name",
+                table: "label_paper_formats",
+                columns: new[] { "tenant_id", "company_id", "normalized_name" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_label_template_versions_tenant_id_company_id_template_id",
+                table: "label_template_versions",
+                columns: new[] { "tenant_id", "company_id", "template_id" },
+                unique: true,
+                filter: "NOT is_published");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_label_template_versions_tenant_id_company_id_template_id_ve~",
+                table: "label_template_versions",
+                columns: new[] { "tenant_id", "company_id", "template_id", "version_number" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_label_templates_tenant_id_company_id_id_current_published_v~",
+                table: "label_templates",
+                columns: new[] { "tenant_id", "company_id", "id", "current_published_version_id" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_label_templates_tenant_id_company_id_normalized_name",
+                table: "label_templates",
+                columns: new[] { "tenant_id", "company_id", "normalized_name" },
+                unique: true);
+
+            migrationBuilder.AddForeignKey(
+                name: "FK_label_context_defaults_label_templates_tenant_id_company_id~",
+                table: "label_context_defaults",
+                columns: new[] { "tenant_id", "company_id", "template_id" },
+                principalTable: "label_templates",
+                principalColumns: new[] { "tenant_id", "company_id", "id" },
+                onDelete: ReferentialAction.Restrict);
+
+            migrationBuilder.AddForeignKey(
+                name: "FK_label_template_versions_label_templates_tenant_id_company_i~",
+                table: "label_template_versions",
+                columns: new[] { "tenant_id", "company_id", "template_id" },
+                principalTable: "label_templates",
+                principalColumns: new[] { "tenant_id", "company_id", "id" },
+                onDelete: ReferentialAction.Restrict);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.DropForeignKey(
+                name: "FK_label_template_versions_label_templates_tenant_id_company_i~",
+                table: "label_template_versions");
+
+            migrationBuilder.DropTable(
+                name: "label_configuration_audit");
+
+            migrationBuilder.DropTable(
+                name: "label_context_defaults");
+
+            migrationBuilder.DropTable(
+                name: "label_paper_formats");
+
+            migrationBuilder.DropTable(
+                name: "label_templates");
+
+            migrationBuilder.DropTable(
+                name: "label_template_versions");
             // Raw SQL en orden inverso al Up (bloque final del Up).
             migrationBuilder.Sql(
                 """

@@ -50,6 +50,11 @@ dos NavItems residuales exclusivos; no había AppFeatures residuales. PaymentTer
 restante navegación, permisos comparados e historial EF conservados. Sin reset ni
 migraciones incrementales; la baseline ya aplicada no se volvió a ejecutar.
 
+ZH-LABEL-ENGINE-01 L1 (2026-12-16): ampliación local de la baseline, Designer y
+snapshot con cinco tablas Labels. Se conserva íntegro el SQL preexistente; no se
+agregan objetos raw ni migraciones incrementales. Ver [contrato Labels](../architecture/label-engine.md#implementación-local-l1).
+No aplicada a bases operativas; revisión independiente aprobada; CI remoto y gate del propietario pendientes.
+
 Migración única: `20261101012214_InitialProductionBaseline`, la definición inicial vigente de todo el esquema,
 incluidos los catálogos GLOBAL con todas sus correcciones SRI (`HasData`) y los objetos raw SQL de la tabla siguiente.
 La geografía INEC llega aparte, por el único script de `Seeding/InstallData` (CGE 2026). No existe upgrade-path:
