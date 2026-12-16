@@ -556,6 +556,9 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     /// <summary>PEDIDOS-VENTA-V1 F1: Órdenes de Pedido en borrador (8), documentadas desde su creación.</summary>
     private static readonly string[] Phase2B8SalesOrders = ["SalesOrders"];
 
+    /// <summary>ZH-LABEL-ENGINE-01 L1: diez operaciones administrativas, sin generación ni navegación.</summary>
+    private static readonly string[] LabelsControllers = ["Labels"];
+
     /// <summary>
     /// Único controlador sin metadatos añadidos: <c>OrgConfig</c> (API pública congelada, ya cumplía).
     /// </summary>
@@ -577,6 +580,7 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
                 .. Phase2B6Employees,
                 .. Phase2B7CustomerAdvances,
                 .. Phase2B8SalesOrders,
+                .. LabelsControllers,
             ]
         );
 
@@ -683,6 +687,46 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     }
 
     [Fact]
+    public void Las_diez_operaciones_administrativas_de_Labels_estan_documentadas()
+    {
+        (string Method, string Path, string Action, string Success, bool HasBody)[] expected =
+        [
+            ("get", "/api/v1/labels/templates", "Templates", "200", false),
+            ("get", "/api/v1/labels/templates/{id}/versions", "Versions", "200", false),
+            ("post", "/api/v1/labels/templates", "Create", "201", true),
+            ("post", "/api/v1/labels/templates/{id}/changes", "Change", "200", true),
+            ("get", "/api/v1/labels/paper-formats", "Papers", "200", false),
+            ("post", "/api/v1/labels/paper-formats", "CreatePaper", "201", true),
+            ("put", "/api/v1/labels/paper-formats/{id}", "UpdatePaper", "200", true),
+            ("post", "/api/v1/labels/paper-formats/{id}/active", "SetPaperActive", "200", true),
+            ("get", "/api/v1/labels/defaults/{context}", "Default", "200", false),
+            ("put", "/api/v1/labels/defaults/{context}", "SetDefault", "200", true),
+        ];
+        var labels = OperationsOf(LabelsControllers).ToList();
+        labels.Should().HaveCount(10);
+        labels.Select(o => (o.Method, o.Path, o.Op["operationId"]!.GetValue<string>()))
+            .Should().BeEquivalentTo(expected.Select(e => (e.Method, e.Path, "Labels_" + e.Action)));
+
+        foreach (var e in expected)
+        {
+            var op = FindOperation(e.Path, e.Method);
+            op["summary"]?.GetValue<string>().Should().NotBeNullOrWhiteSpace(e.Action);
+            op["description"]?.GetValue<string>().Should().NotBeNullOrWhiteSpace(e.Action);
+            op["x-required-permissions"]!.AsArray().Select(p => p!.GetValue<string>())
+                .Should().Equal(ERP.Domain.Kernel.Permissions.LabelsPermissions.Manage);
+            var success = op["responses"]!.AsObject().Where(r => r.Key.StartsWith('2')).ToList();
+            success.Should().ContainSingle().Which.Key.Should().Be(e.Success);
+            success[0].Value!["content"]!["application/json"]!["schema"]!["$ref"]!
+                .GetValue<string>().Should().Contain("/ApiResponseOf");
+            (op["requestBody"] is not null).Should().Be(e.HasBody, e.Action);
+            if (e.HasBody)
+                op["requestBody"]!["description"]?.GetValue<string>().Should().NotBeNullOrWhiteSpace(e.Action);
+            foreach (var parameter in op["parameters"]?.AsArray() ?? [])
+                parameter!["description"]?.GetValue<string>().Should().NotBeNullOrWhiteSpace(e.Action);
+        }
+    }
+
+    [Fact]
     public void Operaciones_documentadas_tienen_summary_contrato_2xx_tipado_y_respuestas_descritas()
     {
         foreach (var (path, method, op) in DocumentedOperations())
@@ -746,11 +790,11 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     public void El_inventario_total_no_omite_ni_duplica_operaciones()
     {
         var all = Operations().ToList();
-        all.Should().HaveCount(580); // ZH-PLATFORM-F1: + GET /api/integration/v1/catalog; F2: + POST /api/integration/v1/token; F3: + PUT/GET entitlements; F4-A: + GET usage; F4-B: + 4 provisioning y accept-invitation; F5-A: + GET finance/context; F5-B2: + POST/GET finance/invoices; F5-C: + POST/GET finance/collections
+        all.Should().HaveCount(590); // ZH-LABEL-ENGINE-01 L1: + 10 operaciones administrativas.
         all.Select(o => o.Op["operationId"]!.GetValue<string>()).Should().OnlyHaveUniqueItems();
         all.Select(o => $"{o.Method} {o.Path}").Should().OnlyHaveUniqueItems();
 
-        DocumentedOperations().Should().HaveCount(576); // ZH-PLATFORM-F3: + PUT/GET entitlements; F4-A: + GET usage; F4-B: + 5; F5-A: + 1; F5-B2: + 2
+        DocumentedOperations().Should().HaveCount(586); // ZH-LABEL-ENGINE-01 L1: + 10; OrgConfig conserva sus cuatro excepciones.
         OperationsOf(Phase2B8SalesOrders).Should().HaveCount(15);
         OperationsOf(Phase2B7CustomerAdvances).Should().HaveCount(11);
         OperationsOf(Phase2B6Employees).Should().HaveCount(18);

@@ -300,13 +300,13 @@ public sealed partial class OpenApiContractTests
     [Fact]
     public void Las_cifras_de_respuestas_2xx_concilian_por_respuesta_y_no_por_tipo_de_medio()
     {
-        // Una respuesta 2xx por operación (580; ZH-PLATFORM-F2: + POST /api/integration/v1/token; F3: + PUT/GET entitlements; F4-A: + GET usage; F4-B: + 5; F5-A: + 1; F5-B2: + 2; F5-C: + 2). Las de datos tipados repiten el esquema en tres tipos de medio
+        // Una respuesta 2xx por operación (590; ZH-LABEL-ENGINE-01 L1: + 10). Las de datos tipados repiten el esquema en tres tipos de medio
         // (application/json, text/plain, text/json): contar por tipo de medio da más entradas que respuestas.
         var success = Operations()
             .SelectMany(o => o.Op["responses"]!.AsObject().Where(r => r.Key.StartsWith('2')).Select(r => (Id: o.Op["operationId"]!.GetValue<string>(), Response: r.Value!)))
             .ToList();
 
-        success.Should().HaveCount(580);
+        success.Should().HaveCount(590);
         success.Select(s => s.Id).Should().OnlyHaveUniqueItems("exactamente una respuesta 2xx por operación");
 
         var withoutEnvelope = success
@@ -316,7 +316,7 @@ public sealed partial class OpenApiContractTests
             .ToList();
 
         withoutEnvelope.Should().Equal(NonEnvelopeSuccess.Order(StringComparer.Ordinal));
-        (success.Count - withoutEnvelope.Count).Should().Be(572); // ZH-PLATFORM-F3: + PUT/GET entitlements; F4-A: + GET usage; F4-B: + 5; F5-A: + 1; F5-B2: + 2; F5-C: + 2
+        (success.Count - withoutEnvelope.Count).Should().Be(582); // Labels añade diez respuestas con envelope.
         withoutEnvelope.Should().HaveCount(8);
     }
 

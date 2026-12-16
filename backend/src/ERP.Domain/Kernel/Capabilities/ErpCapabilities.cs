@@ -215,6 +215,7 @@ public static class ErpCapabilities
         "Parámetros del sistema",
         CapabilityKind.OperationalDependency,
         Description = "Parámetros generales y ubicaciones geográficas.",
+        OperationPermissionsCsv = LabelsPermissions.Manage,
         SortOrder = 180
     )]
     public const string SettingsSystem = "settings.system";
