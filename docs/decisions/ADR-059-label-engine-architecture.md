@@ -1,6 +1,6 @@
 # ADR-059 — ZH Label Engine como capacidad transversal
 
-Estado: PROPOSED — decisión preparada para formalización por el propietario; no implementada. Fecha: 2026-12-15. La aprobación de documentación no autoriza código ni producción.
+Estado: ACCEPTED — decisión aprobada por el propietario el 2026-12-15; no implementada. Fecha: 2026-12-15. La aprobación de documentación no autoriza código ni producción.
 
 ## Contexto
 

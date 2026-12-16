@@ -1,6 +1,6 @@
 # ZH Label Engine — contrato arquitectónico L0
 
-Estado: diseño técnico propuesto, no implementado. Decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Alcance y aceptación: [especificación V1](../specifications/label-engine-v1-design.md). No autoriza desarrollo ni altera el freeze ERP V1. Los nombres nuevos son contratos de diseño, no declaraciones de código existente.
+Estado: arquitectura aceptada mediante ADR-059, no implementada. Decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Alcance y aceptación: [especificación V1](../specifications/label-engine-v1-design.md). No autoriza desarrollo ni altera el freeze ERP V1. Los nombres nuevos son contratos de diseño, no declaraciones de código existente.
 
 ## 1. Frontera y dependencias
 
