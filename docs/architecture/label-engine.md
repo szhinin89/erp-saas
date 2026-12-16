@@ -1,0 +1,108 @@
+# ZH Label Engine — contrato arquitectónico L0
+
+Estado: diseño técnico propuesto, no implementado. Decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Alcance y aceptación: [especificación V1](../specifications/label-engine-v1-design.md). No autoriza desarrollo ni altera el freeze ERP V1. Los nombres nuevos son contratos de diseño, no declaraciones de código existente.
+
+## 1. Frontera y dependencias
+
+Vertical `Labels` según [patrón Accounting](architecture.md#patrón-de-referencia-módulo-accounting). Domain contiene únicamente reglas propias de plantillas y configuración; Application orquesta casos de uso y contratos; Infrastructure implementa EF, composición gráfica dependiente de bibliotecas y salida; API autentica y entrega; frontend consume la fachada pública del módulo. No ERP.Shared, microservicio, base separada ni dependencia de Platform. Aplicar ADR-001/002/004/013 y [Backend](backend.md).
+
+```mermaid
+flowchart LR
+  UI[Consumidores ERP] --> F[Formulario compartido Labels]
+  F --> A[API / casos de uso Labels]
+  C[Configuración Labels] --> A
+  A --> P[Proveedores autorizados]
+  P --> O[Contratos de Ítems / Compras / Inventario / Pricing]
+  A --> T[Plantillas y formatos]
+  A --> L[Composición declarativa]
+  L --> R[Renderizador PDF]
+  R --> F
+```
+
+Los módulos consumidores no importan repositorios ni implementaciones de Labels; comunicación mediante contratos/fachadas, MediatR u orquestación permitida. Labels no accede a tablas de otros dominios ni invoca sus endpoints HTTP internamente. No realizar impresión dentro de transacciones comerciales, no emitir eventos de negocio ni generar asientos, movimientos o documentos fiscales. Un error de impresión no revierte una operación confirmada.
+
+## 2. Modelo propio y persistencia
+
+Todos los registros editables tienen scope Company con TenantId y CompanyId obtenidos del contexto autenticado. Aplicar [arquitectura](architecture.md), [persistencia](../database/database.md), [seguridad](../security/security.md) y auditoría vigente. IDs opacos, referencias verificadas por empresa, filtros globales y restricciones de BD; ninguna referencia entre empresas. No duplicar maestros comerciales.
+
+| Concepto | Campos lógicos mínimos y restricciones |
+|---|---|
+| LabelTemplate | Id, nombre, estado activo/inactivo, familia de datos `Product`, versión publicada actual nullable, datos de auditoría y concurrencia. Nombre no vacío y único por empresa según normalización canónica. |
+| LabelTemplateVersion | TemplateId, número de versión positivo único por plantilla, schemaVersion, estado Draft/Published, ancho/alto de etiqueta, definición declarativa, datos de auditoría. Máximo un borrador por plantilla. Publicada inmutable. |
+| LabelPaperFormat | Id, nombre, estado, ancho/alto de página, márgenes, filas/columnas, separación horizontal/vertical. Concurrencia optimista. |
+| LabelPrintProfile | Parámetros lógicos PDF: resolución objetivo y nombre; no almacena impresora, dirección IP, driver o credenciales. Puede ser configuración estructurada sin entidad separada si no tiene ciclo de vida propio. |
+| Defaults por contexto | Una asignación por empresa y contexto registrado: plantilla, formato y perfil compatible. No crear scopes adicionales. |
+
+Los conceptos no obligan a cinco tablas. Para L1 se propone persistir plantilla, versión, formato y asignación de defaults; perfil PDF como parte de la asignación/configuración validada mientras no necesite administración independiente. Definición declarativa como documento JSON estructurado versionado, no EAV. Persistir referencias relacionales fuera del JSON cuando requieran integridad referencial. Usar el patrón vigente de concurrencia optimista EF; publicar mediante transacción propia y protección de unicidad de borrador/número, sin locks de negocio. No borrar físicamente versiones publicadas. Desactivar plantilla o formato no borra versiones ni reasigna defaults silenciosamente; un default inválido se informa y exige selección válida. Sin migración de datos de Ítems ni cambio de baseline hasta autorización de implementación y aplicación del procedimiento de migraciones.
+
+Ciclo: crear plantilla y borrador → validar → publicar (inmutable y vigente) → editar creando borrador a partir de versión vigente → publicar nueva versión. Duplicar crea identidad independiente y borrador. Desactivar bloquea nuevas generaciones; no invalida artefactos ya entregados. Las versiones anteriores quedan disponibles para consulta administrativa, no para impresión operativa en V1. El preview de diseño puede usar borrador y datos ficticios; la impresión operativa exige versión publicada vigente. Publicación y modificación concurrente deben rechazar versión obsoleta, sin pérdida de datos. No hay historial de trabajos ni snapshots comerciales.
+
+## 3. Configuración y defaults
+
+Configuración específica de Labels bajo Configuración del ERP; reutilizar [configuración organizacional](../functional/company-configuration.md#configuración-organizacional) donde aplique. La asignación de referencias plantilla/formato se mantiene en Labels para preservar integridad relacional; no replicar un resolver jerárquico ni introducir claves dinámicas de OrgSettings. Branding se obtiene del contrato existente `ICompanyBrandingResolver` y recursos de empresa autorizados; no duplicar logotipo. Si se necesita una preferencia escalar de negocio en OrgSettings, emplear catálogo de definiciones, resolver tipado y escritura oficial; nunca acceso directo al repositorio desde Labels.
+
+Orden V1: elección explícita válida del usuario → default válido del contexto empresa → selección requerida. Sin fallback implícito a otra empresa o sucursal ni primer registro arbitrario. Contextos registrados: formulario central, Ítems, Compras, Inventario; familia Product común. Un cambio en defaults no modifica plantillas ni trabajos abiertos. Recursos iniciales opcionales de solo lectura se copian a borrador de empresa; no catálogo global editable.
+
+## 4. Plantilla declarativa
+
+Schema V1 cerrado, con `schemaVersion=1`, dimensiones decimales en mm, lista ordenada de elementos con identificador estable único, tipo, x/y, ancho/alto y propiedades tipadas. Origen arriba izquierda; x/y no negativos, ancho/alto positivos; caja completa dentro de etiqueta. Orden de lista = orden de pintura. Sin rotación arbitraria de elementos en V1; orientación física mediante dimensiones. Coordenadas y tamaños con máximo dos decimales de mm; rechazar exceso, no redondear silenciosamente. Fuente de tamaño en puntos, familia permitida instalada en runtime, alineación izquierda/centro/derecha y negrita. No fuentes remotas.
+
+| Tipo | Propiedades adicionales |
+|---|---|
+| Text | Texto fijo limitado o clave de campo autorizada; alineación, tamaño, negrita, política de desbordamiento. |
+| Barcode | Clave de campo barcode, representación de texto legible opcional; simbología resuelta desde datos registrados, no desde texto arbitrario. |
+| Logo | Recurso de branding de empresa, ajuste proporcional dentro de caja; si ausente, aviso y espacio vacío. |
+| Line | Grosor positivo, orientación horizontal/vertical. |
+| Rectangle | Grosor de borde positivo, sin contenido ejecutable. |
+
+Claves Product propuestas: `product.name`, `product.sku`, `product.brand`, `presentation.name`, `presentation.baseQuantity`, `price.final`, `barcode.value`. Los nombres son un catálogo cerrado en código, no rutas de propiedades. Precio y barcode faltantes son errores si la plantilla los requiere. Otros campos descriptivos opcionales vacíos generan aviso. Texto descriptivo: wrap o truncamiento explícito con aviso; precio/barcode nunca truncados. Validar solapamiento de cajas que oculten símbolos o precio; admitir superposición decorativa que no comprometa legibilidad. Rechazar propiedades desconocidas, HTML/CSS, SQL, scripts, reflexión, expresiones, URL y binarios arbitrarios. Validación al guardar, publicar y generar; preview de borrador no es publicación.
+
+## 5. Proveedores de datos y contrato de consumo
+
+Caso de uso único de preparación/generación. Entrada lógica: contexto registrado, selección (IDs de ítem/variante/presentación o documento y líneas de origen), copias enteras por fila, versión publicada, formato, perfil y selección de lista de precios si procede. El cliente no aporta tenant/company ni valores de barcode/precio como autoridad. El backend verifica permisos, pertenencia, estado y compatibilidad antes de resolver datos en lote. Las filas devuelven identidad de selección, campos tipados, avisos y errores. El motor recibe exclusivamente modelo de datos resuelto, sin entidades EF. Un proveedor nuevo añade contrato/registro y claves permitidas, no cambia composición ni PDF.
+
+| Contexto | Resolución |
+|---|---|
+| Central / Ítems | IDs de producto activo, variante y presentación activas compatibles, consultas oficiales de Ítems. |
+| Compras | Documento confirmado visible y líneas persistidas; validar sucursal. Resolver producto/presentación contra maestro vigente; cantidad sugerida solo si entero inequívoco; sin redondeo propio. Servicios y líneas inválidas requieren exclusión explícita. |
+| Inventario | Productos seleccionados dentro del contexto autorizado; no derivar copias automáticamente de stock ni modificarlo. |
+
+El proveedor de Compras/Inventario reutiliza la proyección Product para no duplicar nombre, barcode o precio. Mantener diferenciadas selección de origen y tipo de dato de plantilla. Si una fila falla, impedir PDF completo hasta corregir o excluir explícitamente. Mantener orden solicitado y cantidad exacta, sin deduplicar filas silenciosamente. Permitir cancelar y volver a seleccionar.
+
+### Precio
+
+Fuente [ADR-021](../decisions/ADR-021-pricing-engine-ssot.md), [ADR-053](../decisions/ADR-053-sales-fiscal-calculation-engine.md) y [precisión](data-standards.md). Resolver lista explícita permitida o default oficial; no inventar cliente ni promociones. Utilizar `IPricingResolver` mediante contrato permitido y `SalesLineCommercialRules.PresentationUnitPrice` como autoridad de precio sin impuestos por presentación (ADR-053 §21). La cotización fiscal existente `QuoteSaleUnitPriceQuery` corresponde a una unidad base sin descuento; no demuestra por sí sola la cotización final de una caja, particularmente con impuestos específicos. Resolver el total final de la presentación con la configuración fiscal y las reglas de línea oficiales, sin multiplicar el PVP final de unidad por el factor. El código consultado confirma que `SalesUnitPriceQuoter` es `internal static` en Sales y que los casos de uso de cotización/búsqueda lo consumen: no importarlo desde Labels ni convertirlo en API pública improvisada. Antes de L1/L2 definir y verificar una consulta/adaptador de lectura en el dominio propietario que reutilice cálculo existente para datos persistidos y presentación; no reutilizar directamente el endpoint de cotización de edición como autoridad de valores del cliente. Si no existe contrato exacto, extender únicamente la superficie de lectura con autorización; no duplicar fórmulas ni modificar el motor fiscal. Verificar contexto comercial, impuesto incluido, moneda y representación oficial. Falta de cotización válida = error cuando se solicita precio; precio cero válido no equivale a dato ausente. No aplicar multiplicación de empaque, impuestos ni redondeo en Labels. Sin guardar precio en plantilla.
+
+### Barcode
+
+[Ítems](../functional/items.md) es autoridad de identidad y catálogo. Seed `BarcodeTypeDefinitionConfiguration.cs` consultado: EAN13, EAN8, QR, Code128, Internal, Other. V1 admite EAN13/EAN8 con longitud, dígitos y checksum válidos; Code128/Internal compatibles con Code 128. QR/Other no soportados V1; UPC no es tipo independiente en el seed. No inferir tipo por longitud, normalizar, sustituir, truncar ni completar valor; mantener ceros iniciales. Verificar el barcode de variante o empaque exacto, nunca sustituir código de unidad para caja. Si falta barcode válido de presentación, ofrecer plantilla sin símbolo o corregir el dato en Ítems por su flujo oficial. Internal largo requiere dimensión suficiente; no acortar GUID.
+
+## 6. Geometría, composición y PDF
+
+Modelo gráfico independiente de tecnología: cajas físicas, texto resuelto, imagen autorizada y símbolos con dimensiones. Calcular capacidad por página con la desigualdad: márgenes + columnas × ancho de etiqueta + (columnas−1) × separación ≤ ancho de página; equivalente para filas/alto. Rollo V1: una etiqueta por página, tamaño de página incluye márgenes declarados. Hoja: llenar filas de izquierda a derecha, arriba a abajo; última página parcial; sin etiquetas ficticias. Prohibir escalado automático, recorte y cambio de orientación implícito. Convertir mm a puntos PDF mediante 72/25.4 solo en renderer; redondeo técnico no cambia datos de negocio. Validar dimensiones del PDF generado.
+
+Símbolos: módulo entero en resolución objetivo (203/300 DPI como perfiles iniciales propuestos), zona de silencio y altura suficientes según simbología y biblioteca. No estirar bitmap para encajar. Si no cabe, error accionable. Verificar geometría, decodificación digital del PDF rasterizado y lectura física; la primera no sustituye la segunda. Sin afirmación de cumplimiento GS1 avanzado.
+
+Stack ya autorizado: QuestPDF, ZXing.Net, SkiaSharp ([stack](stack.md), [desarrollo](../development/development.md)). Se ha localizado `ERP.Infrastructure/Codes/Barcodes/Code128BarcodeGenerator.cs` y su contrato en `ERP.Application.Codes.Barcodes`; su implementación actual acepta exclusivamente Code128, genera PNG con ZXing/SkiaSharp y margen fijo de 5. `BarcodeSymbology` solo contiene Code128. Reutilizar para Code128/Internal si acredita geometría; EAN13/EAN8 requieren implementaciones aditivas específicas conforme al patrón de extensión del generador (sin alterar el generador Code128 consumido por RIDE). QuestPDF se usa en RIDE; crear renderer Labels independiente, no modificar renderer ni diseños fiscales congelados. Verificar API, licencia aplicable, fuentes/runtime Linux y salida de prueba antes de confirmar adaptador. Si el generador existente no sirve para EAN o geometría requerida, extensión aislada y autorizada dentro del stack; no dependencia nueva sin procedimiento oficial. No crear ZPL/TSPL ni adaptadores vacíos.
+
+## 7. API y ciclo de artefacto
+
+Superficie propuesta (rutas/DTO definitivos sujetos a convenciones y verificación del código): consultas de plantillas/formatos/defaults, comandos de borrador/publicación/desactivación/duplicación/configuración, preparación de selección y generación PDF. Usar CQRS, FluentValidation, Result, políticas Kernel y contrato de errores [Backend](backend.md), [API](../integration/contracts.md). No segundo envelope; éxito binario según patrón oficial de archivos, errores JSON oficiales. No HTTP interno ni exposición de datos de otros dominios.
+
+Generación sin persistencia durable V1: backend resuelve, compone y devuelve un PDF autorizado; frontend conserva Blob en memoria asociado a la solicitud actual, muestra ese mismo Blob y usa esos mismos bytes para descargar/imprimir. Metadatos mínimos (recuento, avisos, momento de resolución) se exponen por contrato de respuesta acordado con el mecanismo de archivos existente; no duplicar payload base64 ni inventar protocolo antes de verificarlo. Preparación anterior es informativa; generación vuelve a autorizar y validar; si cambió información material desde preparación, exigir revisión explícita, sin imprimir automáticamente. Tras cambiar selección/configuración, empresa, sesión o permisos conocidos, invalidar Blob, cancelar solicitudes y revocar URL temporal. No URLs públicas, caché compartida ni persistencia en localStorage. `Cache-Control: no-store` para PDF. Reimpresión nueva consulta datos actuales; no prometer reproducción histórica ni confirmar impresión física por diálogo.
+
+## 8. Frontend y navegación
+
+Vertical `frontend/src/modules/labels`, fachada pública específica de apertura (candidata `labelPrintNavigationFacade.ts`, conforme a [naming](naming.md)) y tipos; configuración y formulario central usan los mismos hooks/servicios. Consumidores pasan referencias y contexto, no lógica de etiquetas. Componentes oficiales ZH, formularios, mensajes, i18n, accesibilidad y wrappers de página conforme a [Frontend](../frontend/frontend.md). Configuración de plantillas/formatos/defaults en Configuración; operación central y acciones desde Ítems/Compras/Inventario; ubicación y permisos definitivos mediante Kernel y [mapa de menú](../navigation/menu-map.md). Sin menú duplicado por consumidor. Estados: selección, preparación, edición de cantidades, generación, preview listo, error/cancelado. Deshabilitar imprimir sin PDF vigente; doble clic no inicia múltiples generaciones; abortar/ignorar respuestas obsoletas. Preview del diseñador con datos ficticios, preview operativo del PDF real; impresión por diálogo, instrucciones de escala 100 % y desactivar ajuste de página.
+
+## 9. Seguridad y límites
+
+Aplicar [seguridad](../security/security.md) y registro Kernel: permisos distintos para administrar y generar, más lectura del origen y acceso a precios cuando aplique. Verificar contexto de empresa y sucursal al resolver cada fila; acceso a configuración no concede lectura comercial. No exponer costo, datos privados ni identificadores de otras empresas en errores. No acceso a red local, archivos arbitrarios, URL remotas o comandos raw; logos solo desde almacenamiento autorizado. Auditoría de modificaciones de configuración mediante infraestructura existente, sin crear Process Audit ni historial de impresiones. No enviar documentos a Platform.
+
+Límites iniciales de diseño, sujetos a prueba representativa antes de aceptación: 200 filas, 1.000 copias totales, 50 elementos por plantilla, 20 MB de PDF, 30 s de generación, dimensiones físicas entre 10 y 500 mm por eje de etiqueta y página hasta 500 mm por eje, máximo 500 caracteres por texto fijo, máximo dos generaciones simultáneas por usuario/empresa. Aplicar también límites globales de API y recursos; usar el más restrictivo. Validar antes de expandir copias; cancelación propagada, memoria acotada, consultas batched sin N+1, no colas nuevas. Si límites son incompatibles con necesidades reales, ajustar con evidencia y actualizar este contrato antes de implementar/aceptar; no elevar sin control. No registrar contenido completo de PDF ni datos sensibles en logs.
+
+## 10. Extensión y condiciones de implementación
+
+Futuro: nuevos proveedores, símbolos, renderizadores y preferencias por los puntos de extensión anteriores, no entidades preventivas. Mantener contratos globales y freeze; no alterar F0–F6, SRI, Accounting, Pricing o inventario. El alcance y las pruebas pertenecen a la [especificación](../specifications/label-engine-v1-design.md).
+
+Pendientes técnicos antes de autorizar código: verificar firmas exactas de consultas de Ítems/Compras/Inventario y contrato de precio de presentación, permisos y ruta de navegación, mecanismo binario y metadatos, diseño de extensión EAN y geometría de generador, licencia/runtime QuestPDF, convenciones EF y guardrails de la vertical. Son verificaciones acotadas, no autorización para modificar Core. No declarar L0 cerrado técnicamente mientras esos puntos sigan abiertos. No publicar una SSOT funcional de Labels hasta que exista comportamiento implementado y validado.
