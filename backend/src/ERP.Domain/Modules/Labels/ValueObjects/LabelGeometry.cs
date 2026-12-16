@@ -17,7 +17,7 @@ public static class LabelGeometry
 
     public static void ValidateMeasure(decimal value, decimal minimum, decimal maximum)
     {
-        if (value < minimum || value > maximum || decimal.Round(value, MillimeterDecimals) != value)
+        if (value < minimum || value > maximum || !ERP.Domain.Common.DecimalScale.Fits(value, MillimeterDecimals))
             throw new DomainRuleViolationException("Dimensión de etiqueta inválida; use milímetros con hasta dos decimales.");
     }
 
