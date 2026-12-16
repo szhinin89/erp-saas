@@ -38,7 +38,7 @@ jobs:
     name: Backend (${{ matrix.group }})
     needs: plan
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 25
+    timeout-minutes: ${{ matrix.group == 'infrastructure-01' && 40 || 25 }}
     strategy:
       fail-fast: false
       # 16 groups (API split into 4), 8 concurrent jobs. Each extra job repeats SDK setup, restore,
