@@ -39,6 +39,19 @@ Ampliaciones posteriores al alcance V1 congelado; no son funcionalidades faltant
 
 ## Etapa 2 — Consolidar plataforma técnica del ERP
 
+### ZH Label Engine - ZH-LABEL-ENGINE-01
+
+Arquitectura transversal, modular, centralizada e independiente para
+la configuracion, generacion e impresion de etiquetas reutilizables
+desde los modulos autorizados del ERP.
+
+Alcance V1 y ampliaciones FUTURE:
+[Diseno ZH Label Engine](specifications/label-engine-v1-design.md).
+
+No implementado. Sin autorizacion de implementacion.
+No reabre el alcance ERP V1 congelado ni constituye un requisito
+previo a produccion.
+
 ### Configuración jerárquica
 
 Punto de partida: [Configuración organizacional](functional/company-configuration.md#configuración-organizacional) y

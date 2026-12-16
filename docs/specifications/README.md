@@ -31,3 +31,8 @@ Los siguientes conservan decisiones referenciadas y no sustituyen las SSOT:
 | [Registro de decisiones](spa-v1.1-approved-decisions.md) | SPA-DEC-115/116 históricas recuperadas, O-25/O-15 literales, Empleados aplicable y DIR-SSOT-01 | Evidencia de alcance limitado; no aprobación global |
 
 Los seis antecedentes previos (RECOVERY-01, OPERATIONS-SPEC-DRAFT-01, CARE-PRIVACY-SPEC-DRAFT-01, SECURITY-COMPLIANCE-DRAFT-01, matriz de consolidación y normalización) se retiraron tras consolidar su contenido en estos cuatro documentos; sus versiones previas están en el historial Git.
+
+
+## ZH Label Engine
+
+- [ZH Label Engine V1](label-engine-v1-design.md): arquitectura transversal, alcance V1 y ampliaciones FUTURE. No implementado. Sin autorizacion de implementacion.
