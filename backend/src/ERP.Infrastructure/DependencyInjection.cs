@@ -277,6 +277,9 @@ public static class DependencyInjection
         services.AddScoped<ERP.Application.Modules.Labels.LabelSupport>();
         services.AddScoped<ERP.Domain.Modules.Labels.Interfaces.ILabelRepository, ERP.Infrastructure.Persistence.Repositories.Labels.LabelRepository>();
         services.AddSingleton<ERP.Application.Modules.Labels.ILabelFontCatalog, ERP.Infrastructure.Labels.LabelFontCatalog>();
+        services.AddSingleton<ERP.Application.Modules.Labels.ILabelTextMeasurer, ERP.Infrastructure.Labels.SkiaLabelTextMeasurer>();
+        services.AddSingleton<ERP.Application.Modules.Labels.ILabelBarcodeEncoder, ERP.Infrastructure.Labels.ZXingLabelBarcodeEncoder>();
+        services.AddSingleton<ERP.Application.Modules.Labels.LabelComposer>();
         services.AddScoped<ERP.Domain.Modules.Employees.Interfaces.IEmployeeCatalogRepository, ERP.Infrastructure.Persistence.Repositories.Employees.EmployeeCatalogRepository>();
         services.AddScoped<ERP.Domain.Modules.Employees.Interfaces.IEmployeeBusinessPartnerReader, ERP.Infrastructure.Persistence.Repositories.Employees.EmployeeBusinessPartnerReader>();
         services.AddScoped<ERP.Domain.Modules.Employees.Interfaces.IEmployeeBranchReader, ERP.Infrastructure.Persistence.Repositories.Employees.EmployeeBranchReader>();

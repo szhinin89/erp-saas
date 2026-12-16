@@ -1,12 +1,12 @@
 # ZH Label Engine — contrato arquitectónico L0
 
-Estado: arquitectura aceptada mediante ADR-059; implementación local L1 bajo autorización expresa del propietario (2026-12-16), revisada y aprobada técnicamente. El resto del contrato sigue siendo diseño. Decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Alcance y aceptación: [especificación V1](../specifications/label-engine-v1-design.md). No autoriza desarrollo ni altera el freeze ERP V1. La sección de implementación local identifica el código L1; los demás componentes siguen siendo contratos de diseño.
+Estado: arquitectura aceptada mediante ADR-059; implementación local L1 bajo autorización expresa del propietario (2026-12-16), cerrada técnicamente (CI #1330 SUCCESS, commit `7ea6fa406`). Composición y barcode (L2-A) implementados localmente bajo autorización expresa del propietario, pendientes de revisión independiente. El resto del contrato sigue siendo diseño. Decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Alcance y aceptación: [especificación V1](../specifications/label-engine-v1-design.md). No autoriza desarrollo ni altera el freeze ERP V1. Las secciones de implementación local identifican el código L1 y L2-A; los demás componentes siguen siendo contratos de diseño.
 
 ## Implementación local L1
 
 El propietario autorizó completar L1 el 2026-12-16. La base de dominio local se
 reutiliza; esta autorización no incluye L2, UI ni cambios de dominios comerciales.
-Revisión independiente aprobada; CI remoto y gate del propietario pendientes.
+Cierre técnico de L1: revisión independiente aprobada y CI #1330 SUCCESS, commit `7ea6fa406`.
 
 - API administrativa `api/v1/labels`, protegida por `labels.manage`: listado y alta
   de `templates`, consulta de `templates/{id}/versions` y comandos en
@@ -35,6 +35,36 @@ con Employees; permisos Kernel, CQRS, errores oficiales y auditoría reutilizado
 Precio por presentación, proveedores comerciales, salida binaria/metadatos, EAN,
 licencia y runtime Linux del renderer continúan como condiciones de sus fases
 consumidoras; L1 no los implementa ni acredita. No se declara cierre de L0 ni aceptación final.
+
+## Implementación local L2-A
+
+Composición en memoria, sin PDF, endpoint, proveedores comerciales ni persistencia.
+`LabelComposer` (Application) recibe datos ya resueltos y devuelve un modelo gráfico en
+milímetros; un rechazo impide el trabajo completo con `DomainRuleViolationException` e
+identifica la fila. Los límites de filas, copias y elementos se comprueban antes de expandir.
+
+- Datos: ausencia = null. Precio y barcode ausentes son error solo si la plantilla los usa;
+  el precio final debe caber en `FiscalPrecision.TaxAmount` y nunca se redondea. Un campo
+  descriptivo vacío, un texto truncado o un logotipo ausente generan aviso.
+- Texto: medido con las fuentes instaladas (SkiaSharp). `Truncate` deja una línea con puntos
+  suspensivos y aviso; `Reject` y `Wrap` rechazan lo que exceda la caja, sin reducir la letra.
+- Barcode: `ZXingLabelBarcodeEncoder`, independiente de `Code128BarcodeGenerator`, obtiene de
+  ZXing solo los módulos. EAN exige longitud exacta y dígito verificador; Code128/Internal
+  admiten ASCII imprimible, porque ZXing codifica caracteres como «ñ» como funciones FNC.
+- Geometría del símbolo: mayor módulo entero en puntos que quepa en la caja. Zonas de silencio
+  en módulos (izquierda/derecha): EAN13 11/7, EAN8 7/7, Code 128 10/10. Módulo entre 0,264 mm
+  (EAN) o 0,19 mm (Code 128) y 0,66 mm.
+- Altura mínima, solo de barras y sin el texto legible: en EAN, proporcional al módulo efectivo
+  (EAN13 22,85 mm y EAN8 18,23 mm × módulo / 0,330 mm); en Code 128/Internal, el mayor entre
+  5 mm y el 15 % del ancho de barras. Se elige el mayor módulo que cumpla ancho y altura; si
+  ninguno cumple, se rechaza. No acredita conformidad GS1 integral ni lectura física.
+
+  | Símbolo mínimo (ancho con silencios × alto de barras) | 203 DPI | 300 DPI |
+  |---|---|---|
+  | EAN13 | 42,42 × 26,00 mm | 38,27 × 23,46 mm |
+  | EAN8 | 30,41 × 20,74 mm | 27,44 × 18,71 mm |
+
+- El texto legible opcional ocupa la parte inferior de la caja, a 8 pt con la fuente del runtime.
 
 ## 1. Frontera y dependencias
 

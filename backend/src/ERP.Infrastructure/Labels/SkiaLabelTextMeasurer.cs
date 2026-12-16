@@ -1,0 +1,40 @@
+using System.Collections.Concurrent;
+using ERP.Application.Modules.Labels;
+using SkiaSharp;
+namespace ERP.Infrastructure.Labels;
+
+/// <summary>Mide con las mismas fuentes instaladas que publica <see cref="LabelFontCatalog"/>.</summary>
+public sealed class SkiaLabelTextMeasurer : ILabelTextMeasurer
+{
+    private const decimal MmPerPoint = 25.4m / 72m;
+    private readonly ConcurrentDictionary<(string Family, bool Bold), SKTypeface> typefaces = new();
+
+    public string DefaultFamily { get; } = SKTypeface.Default.FamilyName;
+
+    public LabelFontMetrics Metrics(LabelTextStyle style)
+    {
+        using var font = Font(style);
+        var metrics = font.Metrics;
+        // Skia expresa el ascenso como desplazamiento negativo respecto de la línea base.
+        return new(Mm(-metrics.Ascent), Mm(metrics.Descent - metrics.Ascent + metrics.Leading));
+    }
+
+    public decimal WidthMm(string text, LabelTextStyle style)
+    {
+        using var font = Font(style);
+        return Mm(font.MeasureText(font.Typeface.GetGlyphs(text)));
+    }
+
+    private SKFont Font(LabelTextStyle style) => new(
+        typefaces.GetOrAdd((style.FontFamily, style.Bold), static key =>
+            SKTypeface.FromFamilyName(key.Family, key.Bold ? SKFontStyle.Bold : SKFontStyle.Normal)),
+        (float)style.SizePt)
+    {
+        // Medida física: sin ajuste a la rejilla de una pantalla.
+        Subpixel = true,
+        LinearMetrics = true,
+        Hinting = SKFontHinting.None,
+    };
+
+    private static decimal Mm(float points) => (decimal)points * MmPerPoint;
+}
