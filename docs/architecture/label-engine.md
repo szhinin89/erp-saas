@@ -79,7 +79,9 @@ composición y su dibujo ordenado; las posiciones ya incluyen márgenes y separa
 La conversión mm → pt (72/25.4) se concentra en el adaptador.
 
 Texto y texto legible del barcode se pintan como contornos vectoriales Skia con
-la misma familia, tamaño, peso, métricas lineales sin hinting y líneas base de L2-A.
+la misma familia, peso, glifos y métricas lineales sin hinting de L2-A. Medición y
+contornos usan una referencia fija de 1.000 pt y el mismo factor tamaño solicitado / 1.000
+para avances, ascenso, alto de línea y geometría; se preservan las líneas base físicas.
 No se recomponen ni truncan; los contornos conservan apariencia, pero no ofrecen
 selección ni extracción de texto en el PDF. Las barras son rectángulos vectoriales
 desde los módulos y zonas de silencio de `LabelBarcodeSymbol`, sin bitmap ni
@@ -106,8 +108,9 @@ Limitaciones comprobadas del stack existente:
   la geometría de L1/L2-A para compensarlo.
 - Las pruebas rasterizan los bytes PDF a 203/300 DPI mediante Windows.Data.Pdf
   del sistema, compensando los DIPs de pantalla y comprobando el tamaño de imagen.
-  En Linux requieren `pdftoppm` ya instalado; no lo instalan ni agregan dependencias.
-  Su disponibilidad en el runner actual no está acreditada.
+  En Linux requieren `pdftoppm`: Backend CI instala `poppler-utils` solo en Linux y
+  `infrastructure-01` si falta el ejecutable, y comprueba su versión antes de las pruebas.
+  Es una dependencia exclusiva de pruebas CI, sin incorporación al runtime ni a NuGet.
 - Los paquetes existentes incluyen nativos Linux, pero no se ejecutó L2-B en Linux:
   solo está disponible WSL docker-desktop y las imágenes locales carecen de runtime
   .NET. Esto no acredita compatibilidad Linux, licencia comercial ni validación física.

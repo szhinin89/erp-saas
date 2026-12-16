@@ -122,16 +122,23 @@ public sealed partial class LabelBarcodeCompositionTests
         Encode(value, "Internal").Value.Should().Be(value);
     }
 
-    [Fact]
-    public void La_medicion_de_texto_es_fisica_y_proporcional()
+    [Theory]
+    [InlineData(8, false)]
+    [InlineData(8, true)]
+    [InlineData(7.25, false)]
+    [InlineData(7.25, true)]
+    public void La_medicion_de_texto_es_fisica_y_proporcional(double size, bool bold)
     {
-        var small = new LabelTextStyle(Measurer.DefaultFamily, 8, false);
-        var large = small with { SizePt = 16 };
-        Measurer.WidthMm("Etiqueta", large).Should().BeApproximately(2 * Measurer.WidthMm("Etiqueta", small), 0.01m);
+        var small = new LabelTextStyle(Measurer.DefaultFamily, (decimal)size, bold);
+        var large = small with { SizePt = 2 * small.SizePt };
+        foreach (var text in new[] { "Etiqueta", "Etiqueta áéñ", "$ 123.45", "WiWi ilil" })
+            Measurer.WidthMm(text, large).Should().BeApproximately(2 * Measurer.WidthMm(text, small), 0.01m);
         Measurer.WidthMm("", small).Should().Be(0);
         var metrics = Measurer.Metrics(small);
         metrics.AscentMm.Should().BePositive().And.BeLessThan(metrics.LineHeightMm);
         metrics.LineHeightMm.Should().BeInRange(2.5m, 5m);
+        Measurer.Metrics(large).AscentMm.Should().BeApproximately(2 * metrics.AscentMm, 0.01m);
+        Measurer.Metrics(large).LineHeightMm.Should().BeApproximately(2 * metrics.LineHeightMm, 0.01m);
         new LabelFontCatalog().Families.Should().Contain(Measurer.DefaultFamily);
     }
 

@@ -6,7 +6,13 @@ Autorizado el 2026-12-16. Base L2-A `173013a9a`, auditoría aprobada y CI defini
 pendiente; no se declara cierre de fases. Inventario aditivo: 16 casos en
 `LabelPdfRenderingTests.cs`, parte de la clase parcial existente
 `LabelBarcodeCompositionTests`, ya asignada a `infrastructure-01`.
-No cambia manifiesto, workflows, dependencias ni casos L2-A.
+El manifiesto conserva la asignación existente. Para corregir CI #1335 (`df68dc2e5`),
+Backend CI instala condicionalmente `poppler-utils` antes de las pruebas únicamente
+en Linux e `infrastructure-01`, si falta `pdftoppm`; comprueba después su versión.
+La dependencia es exclusiva de pruebas CI, sin cambios de runtime, Docker productivo ni NuGet.
+La medición proporcional conserva la tolerancia de 0,01 mm y cubre peso normal/negrita,
+tamaños enteros/fraccionarios, avances, ascenso y alto de línea. Medición y contornos
+comparten métricas normalizadas a 1.000 pt según el [contrato Labels](../architecture/label-engine.md#implementación-local-l2-b).
 
 | Cobertura nueva | Casos |
 |---|---:|

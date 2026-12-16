@@ -86,8 +86,8 @@ internal static class LabelPageSvg
         {
             using var typeface = SKTypeface.FromFamilyName(text.Style.FontFamily,
                 text.Style.Bold ? SKFontStyle.Bold : SKFontStyle.Normal);
-            using var font = new SKFont(typeface, (float)text.Style.SizePt)
-            { Subpixel = true, LinearMetrics = true, Hinting = SKFontHinting.None };
+            using var font = SkiaLabelTextMeasurer.ReferenceFont(typeface);
+            var scale = SkiaLabelTextMeasurer.Scale(text.Style).ToString(CultureInfo.InvariantCulture);
             foreach (var line in text.Lines)
             {
                 check();
@@ -100,7 +100,7 @@ internal static class LabelPageSvg
                     using var glyph = font.GetGlyphPath(glyphs[i]);
                     if (glyph is not null) path.AddPath(glyph, offsets[i], 0);
                 }
-                svg.Append($"<path transform='translate({N(line.XMm)} {N(line.BaselineYMm)})' d='{path.ToSvgPathData()}' fill='black'/>");
+                svg.Append($"<path transform='translate({N(line.XMm)} {N(line.BaselineYMm)}) scale({scale})' d='{path.ToSvgPathData()}' fill='black'/>");
             }
         }
     }

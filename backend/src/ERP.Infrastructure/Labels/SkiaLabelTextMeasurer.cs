@@ -13,22 +13,26 @@ public sealed class SkiaLabelTextMeasurer : ILabelTextMeasurer
 
     public LabelFontMetrics Metrics(LabelTextStyle style)
     {
-        using var font = Font(style);
+        using var font = ReferenceFont(Typeface(style));
         var metrics = font.Metrics;
         // Skia expresa el ascenso como desplazamiento negativo respecto de la línea base.
-        return new(Mm(-metrics.Ascent), Mm(metrics.Descent - metrics.Ascent + metrics.Leading));
+        return new(Mm(-metrics.Ascent, style), Mm(metrics.Descent - metrics.Ascent + metrics.Leading, style));
     }
 
     public decimal WidthMm(string text, LabelTextStyle style)
     {
-        using var font = Font(style);
-        return Mm(font.MeasureText(font.Typeface.GetGlyphs(text)));
+        using var font = ReferenceFont(Typeface(style));
+        return Mm(font.MeasureText(font.Typeface.GetGlyphs(text)), style);
     }
 
-    private SKFont Font(LabelTextStyle style) => new(
+    private SKTypeface Typeface(LabelTextStyle style) =>
         typefaces.GetOrAdd((style.FontFamily, style.Bold), static key =>
-            SKTypeface.FromFamilyName(key.Family, key.Bold ? SKFontStyle.Bold : SKFontStyle.Normal)),
-        (float)style.SizePt)
+            SKTypeface.FromFamilyName(key.Family, key.Bold ? SKFontStyle.Bold : SKFontStyle.Normal));
+
+    // Normalizar también los contornos evita redondeos de avances dependientes del tamaño nativo.
+    internal static decimal Scale(LabelTextStyle style) => style.SizePt / 1000m;
+
+    internal static SKFont ReferenceFont(SKTypeface typeface) => new(typeface, 1000)
     {
         // Medida física: sin ajuste a la rejilla de una pantalla.
         Subpixel = true,
@@ -36,5 +40,5 @@ public sealed class SkiaLabelTextMeasurer : ILabelTextMeasurer
         Hinting = SKFontHinting.None,
     };
 
-    private static decimal Mm(float points) => (decimal)points * MmPerPoint;
+    private static decimal Mm(float points, LabelTextStyle style) => (decimal)points * Scale(style) * MmPerPoint;
 }
