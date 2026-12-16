@@ -128,7 +128,7 @@ Esta sección mantiene la lista y versiones oficiales. La [política de herramie
 
 | Área | Herramienta | Nota |
 |------|-------------|------|
-| Backend | .NET SDK **≥ 10.0.204** (`rollForward: latestFeature`) | `global.json` (raíz) — fuente única, aplica a todo subdirectorio. CI: `setup-dotnet` con `global-json-file: global.json` (instala la última 10.0.x). `backend/Dockerfile`: `sdk:10.0.402` exacto; runtime `aspnet:10.0-noble` independiente |
+| Backend y agente de impresión | .NET SDK **≥ 10.0.204** (`rollForward: latestFeature`) | `global.json` (raíz) — fuente única, aplica a todo subdirectorio. CI: `setup-dotnet` con `global-json-file: global.json` (instala la última 10.0.x). El backend y todos los proyectos de `print-agent` usan `net10.0`; `backend/Dockerfile`: `sdk:10.0.402` exacto y runtime `aspnet:10.0-noble` independiente |
 | ORM | EF Core + Npgsql | PostgreSQL |
 | CQRS | MediatR | |
 | Validación | FluentValidation | Pipeline MediatR |

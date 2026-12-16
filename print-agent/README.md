@@ -209,7 +209,7 @@ siguen disponibles para instalación manual/avanzada o para depurar el servicio 
 
 ### Construir el instalador
 
-Requiere el SDK de .NET 8 y [Inno Setup 6](https://jrsoftware.org/isdl.php) (`ISCC.exe`) instalados en la
+Requiere el SDK de .NET 10 y [Inno Setup 6](https://jrsoftware.org/isdl.php) (`ISCC.exe`) instalados en la
 máquina de build (no en la caja destino).
 
 ```powershell
@@ -221,7 +221,7 @@ máquina de build (no en la caja destino).
   (limpia el `publish` anterior, y borra `appsettings.Development.json` de la salida si el SDK lo copió).
   Self-contained se eligió a propósito: una caja recién formateada no tiene por qué traer el runtime de
   .NET preinstalado, y el objetivo es doble-clic-y-listo. Para un build framework-dependent (requiere
-  tener ya el ASP.NET Core Runtime 8 en cada caja) usar `-SelfContained:$false`.
+  tener ya el ASP.NET Core Runtime 10 en cada caja) usar `-SelfContained:$false`.
 - `build-installer.ps1` verifica que `ISCC.exe` exista (si no, falla con instrucciones para instalarlo),
   ejecuta `publish-win-x64.ps1` automáticamente si falta la publicación, compila
   `installers\windows\inno\ZH.PrintAgent.iss` y confirma que el resultado exista en:

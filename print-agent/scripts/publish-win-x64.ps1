@@ -5,7 +5,7 @@ Publishes ZH.PrintAgent.App as a self-contained win-x64 build ready to be packag
 .DESCRIPTION
 Self-contained is used on purpose: cash-register PCs are not expected to have the matching .NET runtime
 preinstalled, and the goal is a double-click installer with zero manual prerequisites. Pass
--SelfContained:$false to produce a framework-dependent build instead (requires the .NET 8 ASP.NET Core
+-SelfContained:$false to produce a framework-dependent build instead (requires the .NET 10 ASP.NET Core
 Runtime to already be installed on the target machine - only do this if you know every till already has it).
 #>
 param(
