@@ -68,6 +68,9 @@ jobs:
     needs: [changes, architecture]
     if: needs.changes.outputs.backend == 'true'
     uses: ./.github/workflows/backend-ci.yml
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
 
   frontend:
     needs: [changes, architecture]

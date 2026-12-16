@@ -2,6 +2,11 @@ name: Backend CI
 
 on:
   workflow_call:
+    secrets:
+      DOCKERHUB_USERNAME:
+        required: false
+      DOCKERHUB_TOKEN:
+        required: false
 
 permissions:
   contents: read
@@ -112,6 +117,18 @@ jobs:
           python-version: '3.13'
       # Docker Hub failures (HTTP 500/504) are retried with backoff and reported as external,
       # before any test starts. Images come from the group's Testcontainers builders and Ryuk.
+      - name: Authenticate Docker Hub
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -n "$DOCKERHUB_USERNAME" ] && [ -n "$DOCKERHUB_TOKEN" ]; then
+            printf '%s' "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
+          else
+            echo "::warning::Docker Hub credentials unavailable; using anonymous access."
+          fi
       - name: Preload container images
         run: python tools/ci/backend_tests.py --group ${{ matrix.group }} --pull-images
       - name: Restore, build, verify inventory and test group
