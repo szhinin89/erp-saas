@@ -1,6 +1,6 @@
 # Features — ERP ZH V1
 
-Labels: L1, composición L2-A y renderizador PDF L2-B aprobados técnicamente; administración frontend L3-A implementada y validada localmente, pendiente de auditoría independiente. [Contrato](docs/architecture/label-engine.md) y [estado](STATUS.md).
+Labels: L1, composición L2-A, renderizador PDF L2-B y administración L3-A técnicamente CLOSED. Diseñador estructurado y preview administrativo L3-B implementados localmente, pendientes de revisión independiente. [Contrato](docs/architecture/label-engine.md) y [estado](STATUS.md).
 
 Aceptaciones funcionales V1 y evidencias: [STATUS](STATUS.md#evidencia-de-aceptación-v1).
 Este catálogo enlaza las SSOT y no declara nuevos cierres.

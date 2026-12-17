@@ -34,7 +34,7 @@ bajo la jerarquía global y la misma cobertura del guardrail documental.
 | Documento | Contenido |
 |-----------|-----------|
 | [backend.md](./backend.md) | .NET, CQRS, API envelope, multi-tenant backend, AI/Analytics prohibiciones, tarifas SRI |
-| [label-engine.md](label-engine.md) | ZH Label Engine: L1 y L2 aprobadas técnicamente; administración L3-A local |
+| [label-engine.md](label-engine.md) | ZH Label Engine: L1–L3-A técnicamente CLOSED; diseñador y preview L3-B locales |
 | [contracts.md](../integration/contracts.md) | Fuente de contratos API: registro parcial por dominio; operaciones ejecutables definidas por controllers, contratos Application y OpenAPI efectivos |
 | [data-standards.md](./data-standards.md) | Precisión numérica y contrato temporal único |
 | [naming.md](./naming.md) | Convenciones de nombres (BD, código, i18n, CSS) |

@@ -30,6 +30,8 @@ export function LabelsSettingsPage() {
   const { t } = useI18n();
   const { canShow } = usePermissionsUi();
   const epoch = useAuthStore(s => s.companySessionVersion);
+  const userId = useAuthStore(s => s.user?.userId);
+  const authenticated = useAuthStore(s => s.isAuthenticated);
   if (!canShow("labels.manage")) return <NoAccessPage title={t("labels.title")} />;
-  return <LabelsAdministration key={epoch} />;
+  return <LabelsAdministration key={`${epoch}-${userId}-${authenticated}`} />;
 }

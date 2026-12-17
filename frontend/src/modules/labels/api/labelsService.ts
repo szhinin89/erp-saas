@@ -1,4 +1,5 @@
 import { apiGet, apiPost, apiPut } from "../../lib/apiEnvelope";
+import { api } from "../../lib/api";
 
 export type LabelTemplate = { id: string; name: string; isActive: boolean; currentPublishedVersionId: string | null; draftVersionNumber: number | null; rowVersion: number };
 export type LabelVersion = { id: string; versionNumber: number; isPublished: boolean; definitionJson: string; rowVersion: number };
@@ -7,8 +8,9 @@ export type LabelPaper = { id: string; name: string; isActive: boolean; definiti
 export const labelContexts = ["Central", "Items", "Purchases", "Inventory"] as const;
 export type LabelContext = typeof labelContexts[number];
 export type LabelDefault = { context: LabelContext; templateId: string; paperFormatId: string; profileName: string; dpi: number; rowVersion: number; isValid: boolean };
-export type TemplateAction = "CreateDraft" | "Publish" | "Rename" | "Activate" | "Deactivate" | "Duplicate";
-export type TemplateChange = { action: TemplateAction; rowVersion: number; versionId?: string; versionRowVersion?: number; name?: string };
+export type TemplateAction = "CreateDraft" | "Publish" | "Rename" | "Activate" | "Deactivate" | "Duplicate" | "UpdateDraft";
+export type TemplateChange = { action: TemplateAction; rowVersion: number; versionId?: string; versionRowVersion?: number; name?: string; definitionJson?: string };
+export type LabelPreviewNotice = { code: "EmptyField" | "TruncatedText" | "MissingLogo"; elementId: string; selectionId: string | null };
 export type DefaultAssignment = { templateId: string; paperFormatId: string; profileName: string; dpi: number; rowVersion: number | null };
 
 const BASE = "/api/v1/labels";
@@ -16,6 +18,18 @@ const BASE = "/api/v1/labels";
 export const initialLabelDefinition = JSON.stringify({ schemaVersion: 1, widthMm: 10, heightMm: 10, elements: [] });
 
 export const labelsService = {
+  fonts: (signal?: AbortSignal) => apiGet<string[]>(`${BASE}/fonts`, { signal }),
+  async preview(definitionJson: string, dpi: number, signal: AbortSignal): Promise<{ blob: Blob; notices: LabelPreviewNotice[] }> {
+    try {
+      const response = await api.post<Blob>(`${BASE}/designer/preview`, { definitionJson, dpi }, { responseType: "blob", signal });
+      return { blob: response.data, notices: JSON.parse(String(response.headers["x-label-notices"] ?? "[]")) as LabelPreviewNotice[] };
+    } catch (error) {
+      // Binary success uses the existing client; failures retain the official JSON envelope.
+      const response = (error as { response?: { data: unknown } }).response;
+      if (response?.data instanceof Blob && response.data.type.includes("json")) response.data = JSON.parse(await response.data.text());
+      throw error;
+    }
+  },
   templates: (skip: number, take: number, signal?: AbortSignal) => apiGet<LabelTemplate[]>(`${BASE}/templates`, { params: { skip, take }, signal }),
   createTemplate: (name: string) => apiPost<LabelTemplate>(`${BASE}/templates`, { name, definitionJson: initialLabelDefinition }),
   versions: (id: string, signal?: AbortSignal) => apiGet<LabelVersion[]>(`${BASE}/templates/${id}/versions`, { signal }),

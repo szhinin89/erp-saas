@@ -10,6 +10,7 @@ import { useLabelsRequest } from "../hooks/useLabelsRequest";
 import { useLabelsTransition } from "../hooks/useLabelsTransition";
 import { TemplateNameForm } from "./TemplateNameForm";
 import { TemplateVersions } from "./TemplateVersions";
+import { LabelDesigner } from "../designer/LabelDesigner";
 
 type Editor = { action: "Create" | "Rename" | "Duplicate"; template?: LabelTemplate; version?: LabelVersion };
 const LABEL_PAGE_SIZE = 20;
@@ -24,6 +25,7 @@ export function LabelTemplatesSection({ onBusyChange }: { onBusyChange?: (busy: 
   const [editor, setEditor] = useState<Editor>({ action: "Create" });
   const [selected, setSelected] = useState<LabelTemplate | null>(null);
   const [versions, setVersions] = useState<LabelVersion[]>([]);
+  const [design, setDesign] = useState<{ template: LabelTemplate; version: LabelVersion } | null>(null);
   const [loading, setLoading] = useState(true);
   const { run, setError } = request;
   useEffect(() => {
@@ -49,6 +51,9 @@ export function LabelTemplatesSection({ onBusyChange }: { onBusyChange?: (busy: 
       ? () => message.confirm({ title: t(`labels.${action}`), message: t(action === "Publish" ? "labels.publishConfirm" : "labels.deactivateConfirm"), variant: "warning" })
       : undefined });
   };
+  if (design) return <LabelDesigner {...design} onBusyChange={onBusyChange} onClose={() => { setDesign(null); reload(); }} onSaved={(updated, history) => {
+    setRows(items => items.map(item => item.id === updated.id ? updated : item)); setSelected(updated); setVersions(history);
+  }} />;
   return <>
     {request.error && <ZHPageNotice variant="error" message={request.error} />}
     <div className="zh-form-actions">
@@ -71,7 +76,7 @@ export function LabelTemplatesSection({ onBusyChange }: { onBusyChange?: (busy: 
             <ZHBtn disabled={request.busy} onClick={() => void act(r.isActive ? "Deactivate" : "Activate", r)}>{t(r.isActive ? "labels.Deactivate" : "labels.Activate")}</ZHBtn>
           </div> },
         ]} />
-        {selected && <section aria-label={t("labels.versions")}><h2>{selected.name}</h2><TemplateVersions template={selected} versions={versions} busy={request.busy} act={(action, version) => void act(action, selected, version)} /></section>}
+        {selected && <section aria-label={t("labels.versions")}><h2>{selected.name}</h2><TemplateVersions template={selected} versions={versions} busy={request.busy} act={(action, version) => void act(action, selected, version)} editDesign={version => setDesign({ template: selected, version })} /></section>}
       </>} />
   </>;
 }

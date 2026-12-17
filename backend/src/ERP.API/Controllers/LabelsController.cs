@@ -14,6 +14,34 @@ namespace ERP.API.Controllers;
 [Produces("application/json")]
 public sealed class LabelsController(IMediator mediator) : ControllerBase
 {
+    /// <summary>Familias tipográficas autorizadas del runtime, en orden ordinal.</summary>
+    /// <response code="200">Catálogo oficial; requiere labels.manage y empresa operativa.</response>
+    [HttpGet("fonts")]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<string>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> Fonts(CancellationToken ct) =>
+        this.ToOkOrBadRequest(await mediator.Send(new LabelFontsQuery(), ct));
+
+    /// <summary>Preview PDF de una etiqueta con datos ficticios del servidor; no guarda ni publica.</summary>
+    /// <remarks>Una fila y copia, papel de dimensiones exactas, sin márgenes. DPI: 203 o 300.
+    /// Avisos JSON en X-Label-Notices (code, elementId, selectionId); sin logo de muestra se informa MissingLogo.
+    /// Cache-Control: no-store. Máximo dos previews activos por usuario/empresa; límites del renderer vigentes.</remarks>
+    /// <response code="200">PDF binario; los avisos viajan en X-Label-Notices.</response>
+    /// <response code="422">Definición, fuente, geometría, DPI o límite de concurrencia inválidos.</response>
+    [HttpPost("designer/preview")]
+    [Produces("application/pdf", "application/json")]
+    [ProducesResponseType(typeof(byte[]), StatusCodes.Status200OK, "application/pdf")]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> Preview(LabelDesignerPreviewCommand request, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var result = await mediator.Send(request, ct);
+        if (!result.IsSuccess) return this.ApiFailure(result);
+        Response.Headers["X-Label-Notices"] = System.Text.Json.JsonSerializer.Serialize(result.Value!.Notices,
+            HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Options.IOptions<JsonOptions>>().Value.JsonSerializerOptions);
+        Response.Headers["Access-Control-Expose-Headers"] = "X-Label-Notices";
+        return File(result.Value.Content, "application/pdf");
+    }
+
     /// <summary>Lista las plantillas de etiquetas de la empresa operativa.</summary>
     /// <param name="skip">Registros a omitir; mínimo cero.</param>
     /// <param name="take">Registros a devolver, entre 1 y 200; por defecto 50.</param>

@@ -15,7 +15,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace ERP.API.Tests.Labels;
 
 [Trait("Category", "PostgreSql")]
-public sealed class LabelsHttpTests : IAsyncLifetime
+public sealed partial class LabelsHttpTests : IAsyncLifetime
 {
     private readonly PostgreSqlTestWebAppFactory factory = new(useHttpCompanyContext: true);
     private Guid tenant, company, branch, otherCompany, otherBranch, manager, generator, outsider;

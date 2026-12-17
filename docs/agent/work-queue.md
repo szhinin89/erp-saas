@@ -18,10 +18,10 @@ su cumplimiento.
 
 ## A. Aceptaciones y validaciones funcionales
 
-- LABELS-L3-A: administración frontend implementada y validada localmente, pendiente
-  de auditoría independiente, gate del propietario y publicación. L2-A/L2-B aprobadas técnicamente en `aef95f3ae`, CI #1338
-  SUCCESS, run `50049868721`, confirmado por el propietario. L3-B/L3-C autorizadas
-  para etapas posteriores, sin ejecución aquí; L4/L5 fuera de alcance. [Estado](../../STATUS.md)
+- LABELS-L3-B: diseñador estructurado y preview administrativo implementados y validados localmente,
+  pendientes de revisión independiente, gate del propietario y publicación. L3-A técnicamente CLOSED en
+  `5842e0f9e`, CI #1340 SUCCESS, run `50119090767`, según confirmación del propietario.
+  L3-C/L4/L5 no iniciadas. [Estado](../../STATUS.md)
   y [contrato](../architecture/label-engine.md).
 
 - IAM-V1-F2 (IMPLEMENTADO, pendiente solo la aceptación del propietario; CI #1144 SUCCESS; sin siguiente fase

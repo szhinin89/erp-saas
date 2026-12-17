@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-17T13:11:10.695Z",
+  "generatedAt": "2026-12-17T19:06:35.523Z",
   "summary": {
-    "total": 158,
-    "allowed": 158,
+    "total": 161,
+    "allowed": 161,
     "legacyViolations": 0,
     "allowlistViolations": 0
   },
@@ -900,6 +900,22 @@
       "allowed": true
     },
     {
+      "endpoint": "/api/v1/labels/designer/preview",
+      "files": [
+        "frontend/src/modules/labels/api/labelsService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/labels/fonts",
+      "files": [
+        "frontend/src/modules/labels/api/labelsService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
       "endpoint": "/api/v1/labels/paper-formats",
       "files": [
         "frontend/src/modules/labels/api/labelsService.test.ts"
@@ -925,6 +941,14 @@
     },
     {
       "endpoint": "/api/v1/labels/templates",
+      "files": [
+        "frontend/src/modules/labels/api/labelsService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/labels/templates/t/changes",
       "files": [
         "frontend/src/modules/labels/api/labelsService.test.ts"
       ],

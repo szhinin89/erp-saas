@@ -64,6 +64,7 @@ describe("Labels administration", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Crear borrador" }));
     await waitFor(() => expect(labelsService.changeTemplate).toHaveBeenCalledWith("t1", { action: "CreateDraft", rowVersion: 10, versionId: "v1", versionRowVersion: 11 }));
     expect(screen.queryByRole("button", { name: "Publicar borrador" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Editar diseño" })).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
   });
   it("publishes only a current draft after confirmation", async () => {

@@ -1,5 +1,29 @@
 # Backend CI: distribución y resultados
 
+## Labels L3-B — diseñador administrativo
+
+Base aprobada por el propietario: `5842e0f9e`, CI #1340 SUCCESS, run `50119090767`,
+24 jobs aprobados; L3-A técnicamente CLOSED. Entrega local L3-B pendiente de revisión
+independiente; no se repiten suites aprobadas del compositor, PDF, RIDE o fiscalidad.
+
+- `LabelDesignerTests` (Application): 7 casos PASS para catálogo del runtime,
+  geometría de una única copia, MissingLogo, esquema/DPI, contexto/cancelación y
+  particiones de concurrencia con liberación de slots. Más 18 casos afectados de
+  `IntegrationCatalogTests`: PASS.
+- `LabelsHttpTests` conserva su clase y asignación `api-03` existente; el nuevo
+  archivo parcial Designer agrega 8 casos, sin crear otra entrada de manifiesto.
+  Sus 10 casos nuevos/afectados y el caso del catálogo HTTP de integración pasan
+  sobre PostgreSQL real: permisos, contexto, PDF/no-store, dimensiones con la
+  tolerancia física ya aprobada en L2-B, texto/barcode de muestra a 203/300 DPI,
+  validaciones, avisos y ausencia de escrituras de plantillas/auditoría.
+- Kernel conserva 98 entradas, 32 categorías y 66 pantallas: no hay permisos,
+  menús ni capacidades nuevos. El catálogo Application y HTTP mantiene contrato
+  1.0, determinismo y trazabilidad con los dos endpoints Labels nuevos.
+
+La clase Application se incluye por el grupo completo `application`; la clase
+HTTP ya está inventariada. No se altera la distribución de CI ni se añaden
+excepciones. Contrato implementado: [Labels L3-B](../architecture/label-engine.md#implementación-local-l3-b).
+
 ## Labels L2-B — renderizador PDF
 
 Autorizado el 2026-12-16. L2-A y L2-B aprobadas técnicamente sobre `aef95f3ae`,

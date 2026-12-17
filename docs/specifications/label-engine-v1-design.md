@@ -1,6 +1,6 @@
 # ZH-LABEL-ENGINE-01 — Alcance de impresión de etiquetas V1
 
-Fecha: 2026-12-15. Diseño V1; L1 cerrada técnicamente: revisión independiente aprobada y CI #1330 SUCCESS, commit `7ea6fa406`. L2-A y L2-B aprobadas técnicamente sobre `aef95f3ae`, CI #1338 SUCCESS, run `50049868721`, según confirmación del propietario. L3-A autorizada para administración; L3-B y L3-C autorizadas para etapas posteriores. L4 y L5 fuera de esta tarea; despliegue no autorizado. V1 se refiere a Label Engine, no modifica la matriz ERP V1 congelada. Arquitectura y reglas técnicas: [contrato Labels](../architecture/label-engine.md); decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Este documento conserva alcance, fases y aceptación, no es SSOT de comportamiento implementado.
+Fecha: 2026-12-15. Diseño V1; L1 cerrada técnicamente: revisión independiente aprobada y CI #1330 SUCCESS, commit `7ea6fa406`. L2-A y L2-B aprobadas técnicamente sobre `aef95f3ae`, CI #1338 SUCCESS, run `50049868721`. L3-A técnicamente CLOSED sobre `5842e0f9e`, CI #1340 SUCCESS, run `50119090767`, 24 jobs aprobados, según confirmación del propietario. L3-B implementada localmente y pendiente de revisión independiente. L3-C, L4 y L5 no iniciadas; despliegue no autorizado. V1 se refiere a Label Engine, no modifica la matriz ERP V1 congelada. Arquitectura y reglas técnicas: [contrato Labels](../architecture/label-engine.md); decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Este documento conserva alcance, fases y aceptación, no es SSOT de comportamiento implementado.
 
 ## 1. Objetivo
 
@@ -60,7 +60,7 @@ No anticipar tablas, workers, permisos o adaptadores para FUTURE. Todas las exte
 | L4 | Compras e Inventario | Reutilización comprobada, cantidades correctas, cero efectos operativos. |
 | L5 | Validación física, aceptación y documentación de operación | Pruebas afectadas, guardrails, CI y aceptación del propietario acreditados. |
 
-El propietario confirmó el cierre técnico de L2-A y L2-B sobre `aef95f3ae`, CI #1338 SUCCESS, run `50049868721`, en LABELS-L3-A. Implementación y limitaciones: [L2-B](../architecture/label-engine.md#implementación-local-l2-b). L3-A administra identidades, versiones, estados, formatos y defaults; L3-B modifica contenido y diseño; L3-C queda para una etapa posterior. La orden autoriza únicamente ejecutar L3-A en esta entrega, sin L4/L5. No cierra L0 ni autoriza producción. No exigir commit por fase ni repetir suites ajenas al impacto.
+El propietario confirmó el cierre técnico de L2-A y L2-B sobre `aef95f3ae`, CI #1338 SUCCESS, run `50049868721`, y de L3-A sobre `5842e0f9e`, CI #1340 SUCCESS, run `50119090767`. Implementación y limitaciones: [L2-B](../architecture/label-engine.md#implementación-local-l2-b) y [L3-B](../architecture/label-engine.md#implementación-local-l3-b). La orden vigente autoriza ejecutar exclusivamente L3-B como una entrega de diseñador estructurado, catálogo tipográfico y preview administrativo con datos ficticios, sin generación operativa. No inicia L3-C/L4/L5, no cierra L0 ni autoriza producción. No exigir commit por fase ni repetir suites ajenas al impacto.
 
 ## 5. Criterios de aceptación
 

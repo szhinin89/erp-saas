@@ -1,6 +1,6 @@
 # ZH Label Engine — contrato arquitectónico L0
 
-Estado: arquitectura aceptada mediante ADR-059; L1 cerrada técnicamente (CI #1330 SUCCESS, commit `7ea6fa406`). L2-A y L2-B aprobadas técnicamente sobre `aef95f3ae`, CI #1338 SUCCESS, run `50049868721`, confirmado por el propietario en LABELS-L3-A. L3-A implementada y validada localmente, pendiente de auditoría independiente; L3-B y L3-C autorizadas para etapas posteriores y no iniciadas aquí. L4 y L5 fuera de esta tarea. El resto del contrato sigue siendo diseño. Decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Alcance y aceptación: [especificación V1](../specifications/label-engine-v1-design.md). Estas aprobaciones no alteran el freeze ERP V1 ni autorizan producción.
+Estado: arquitectura aceptada mediante ADR-059; L1 cerrada técnicamente (CI #1330 SUCCESS, commit `7ea6fa406`). L2-A y L2-B aprobadas técnicamente sobre `aef95f3ae`, CI #1338 SUCCESS, run `50049868721`. L3-A técnicamente CLOSED sobre `5842e0f9e`, CI #1340 SUCCESS, run `50119090767`, 24 jobs aprobados, confirmado por el propietario en LABELS-L3-B. L3-B implementada localmente, pendiente de revisión independiente. L3-C, L4 y L5 no iniciadas. El resto del contrato sigue siendo diseño. Decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Alcance y aceptación: [especificación V1](../specifications/label-engine-v1-design.md). Estas aprobaciones no alteran el freeze ERP V1 ni autorizan producción.
 
 ## Implementación local L1
 
@@ -151,7 +151,7 @@ El alta crea una definición V1 vacía de 10 × 10 mm, válida para borrador. No
 agrega contenido ficticio ni elude la prohibición backend de publicar sin
 elementos. La consulta de versiones permite duplicar una versión, crear borrador
 desde la publicada vigente y publicar el borrador conforme al estado oficial.
-Sin editor de contenido, JSON visible ni preview: corresponden a L3-B.
+La edición de contenido y el preview se describen en L3-B; no hay editor JSON visible.
 
 La geometría física usa entradas ZH de texto decimal exacto, independientes de
 `PrecisionKind` comercial; RHF/Zod rechaza más de dos decimales sin redondear.
@@ -162,6 +162,48 @@ lecturas se cancelan y las respuestas de componentes desmontados se descartan.
 
 El registro oficial de endpoints frontend admite el prefijo exacto `/api/labels`,
 correspondiente al controller existente, sin alterar sus contratos ni permisos.
+
+## Implementación local L3-B
+
+Diseñador estructurado bajo Configuración → Sistema → Etiquetas → Plantillas,
+exclusivamente para el borrador vigente de una plantilla activa. Publicadas
+inmutables: se utiliza CreateDraft antes de editar. Documento V1 tipado y validado
+con RHF/Zod: dimensiones, cinco tipos de elementos, propiedades admitidas, UUID
+estable, selección, eliminación y orden de pintura por arreglo. No drag-and-drop,
+JSON editable, canvas ni motor gráfico frontend. Las medidas físicas conservan
+el contrato de milímetros sin redondeo; no modifican la precisión comercial.
+
+`GET /api/v1/labels/fonts` devuelve el catálogo `ILabelFontCatalog.Families` en
+orden ordinal, con envelope oficial. `POST /api/v1/labels/designer/preview` admite
+solo `definitionJson` y DPI 203/300. Ambos requieren `labels.manage` y empresa
+operativa mediante los mecanismos existentes. El caso de uso compone una única
+etiqueta/fila/copia con papel sintético del tamaño exacto, sin márgenes ni huecos.
+Reutiliza compositor y renderer aprobados, con cancelación y límites existentes.
+Máximo dos previews activos por tenant/empresa/usuario, sin cola y sin retener
+particiones inactivas. Es un límite local al proceso, no un control distribuido.
+
+Los datos ficticios son constantes del servidor: producto, SKU, marca,
+presentación, cantidad base 1, precio de muestra 12,50 y EAN13 válido. No se
+consultan productos, precios, inventario ni documentos reales. No se dispone de
+logo de muestra: cada Logo conserva el aviso MissingLogo y su espacio vacío.
+El preview no guarda, publica ni genera auditoría de configuración.
+
+El éxito usa el mecanismo de archivos existente: PDF binario `application/pdf`,
+`Cache-Control: no-store`, sin envelope ni base64. La cabecera `X-Label-Notices`
+contiene un arreglo JSON de `{code, elementId, selectionId}`, con códigos
+EmptyField/TruncatedText/MissingLogo; se expone para el frontend mediante CORS en
+esa respuesta. Los errores conservan el envelope JSON oficial. El frontend usa
+el cliente HTTP oficial, muestra el PDF del servidor y conserva Blob/URL solo
+en memoria. Cambios de definición, DPI o sesión/empresa cancelan solicitudes,
+descartan respuestas obsoletas y revocan la URL previa. Sin flujo comercial de
+descarga, generación operativa ni impresión.
+
+Guardar usa UpdateDraft con tokens de plantilla y versión. Tras persistir se
+leen las versiones y se adoptan los tokens nuevos; un conflicto o una lectura
+fallida después de guardar exige recarga explícita. Los errores conservan el
+documento local; el descarte requiere confirmación oficial. Preview, guardar y
+publicar son operaciones distintas. Mientras se edita no se ofrece Publish;
+el bloqueo local protege mutaciones y confirmaciones sin estado global nuevo.
 
 ## 1. Frontera y dependencias
 

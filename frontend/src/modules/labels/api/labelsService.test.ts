@@ -1,10 +1,27 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiGet, apiPost, apiPut } from "../../lib/apiEnvelope";
+import { api } from "../../lib/api";
 import { initialLabelDefinition, labelsService } from "./labelsService";
 
 vi.mock("../../lib/apiEnvelope", () => ({ apiGet: vi.fn(), apiPost: vi.fn(), apiPut: vi.fn() }));
+vi.mock("../../lib/api", () => ({ api: { post: vi.fn() } }));
 beforeEach(() => vi.clearAllMocks());
 describe("Labels administrative HTTP contracts", () => {
+  it("saves the designer definition with both official tokens", async () => {
+    const change = { action: "UpdateDraft" as const, rowVersion: 10, versionId: "v", versionRowVersion: 11, definitionJson: initialLabelDefinition };
+    await labelsService.changeTemplate("t", change);
+    expect(apiPost).toHaveBeenCalledWith("/api/v1/labels/templates/t/changes", change);
+  });
+  it("uses the official binary client and separate preview metadata without base64", async () => {
+    const blob = new Blob(["PDF"], { type: "application/pdf" });
+    const notices = [{ code: "MissingLogo", elementId: "e", selectionId: null }];
+    vi.mocked(api.post).mockResolvedValueOnce({ data: blob, headers: { "x-label-notices": JSON.stringify(notices) } });
+    const signal = new AbortController().signal;
+    await expect(labelsService.preview(initialLabelDefinition, 300, signal)).resolves.toEqual({ blob, notices });
+    expect(api.post).toHaveBeenCalledWith("/api/v1/labels/designer/preview", { definitionJson: initialLabelDefinition, dpi: 300 }, { responseType: "blob", signal });
+    await labelsService.fonts(signal);
+    expect(apiGet).toHaveBeenCalledWith("/api/v1/labels/fonts", { signal });
+  });
   it("paginates both catalogs and propagates cancellation", async () => {
     const signal = new AbortController().signal;
     await labelsService.templates(20, 20, signal);
