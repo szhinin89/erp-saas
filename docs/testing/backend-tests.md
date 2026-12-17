@@ -2,8 +2,10 @@
 
 ## Labels L2-B — renderizador PDF
 
-Autorizado el 2026-12-16. Base L2-A `173013a9a`, auditoría aprobada y CI definitivo
-pendiente; no se declara cierre de fases. Inventario aditivo: 16 casos en
+Autorizado el 2026-12-16. L2-A y L2-B aprobadas técnicamente sobre `aef95f3ae`,
+CI #1338 SUCCESS ([run 50049868721](https://github.com/szhinin89/erp-saas/actions/runs/50049868721)),
+según confirmación del propietario en LABELS-L3-A. Sin repetir pruebas aprobadas.
+Inventario aditivo: 16 casos en
 `LabelPdfRenderingTests.cs`, parte de la clase parcial existente
 `LabelBarcodeCompositionTests`, ya asignada a `infrastructure-01`.
 El manifiesto conserva la asignación existente. Para corregir CI #1335 (`df68dc2e5`),
@@ -43,12 +45,11 @@ PASS, cero infracciones nuevas; `check-architecture-guardrails.ps1
 -SkipFrontendChunk`: PASS con Windows PowerShell. No se ejecutaron suites generales
 ni pruebas de persistencia fuera del impacto.
 
-Pendiente concreto: ejecutar el filtro en Linux y comprobar que el runner dispone
-de rasterizador PDF real. El helper usa `pdftoppm` solo si está instalado; su ausencia
-falla la prueba, sin skip ni instalación automática. No se autoriza instalarlo ni
-modificar CI. Los nativos Linux presentes en NuGet y la evidencia previa de RIDE no
-sustituyen una ejecución de L2-B. CI de esta entrega, gate del propietario, licencia
-aplicable y validación física no se declaran satisfechos.
+El cierre técnico mediante CI #1338 SUCCESS sustituye el pendiente de CI de L2
+registrado anteriormente. El helper requiere `pdftoppm` en Linux y falla sin
+rasterizador real; la instalación condicional de CI descrita arriba permanece.
+No se añaden conteos ni resultados locales nuevos. Licencia aplicable, validación
+física y autorización de producción no se declaran satisfechas.
 
 ## Distribución vigente
 

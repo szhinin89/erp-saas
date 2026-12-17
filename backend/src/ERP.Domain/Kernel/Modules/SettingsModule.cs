@@ -8,6 +8,17 @@ namespace ERP.Domain.Kernel.Modules;
 [Module("settings", Icon = "⚙", SortOrder = 110, GroupId = "f2d0ca10-0000-4000-8000-000000000008")]
 public static class SettingsModule
 {
+    [NavItem(
+        "Etiquetas",
+        Permission = LabelsPermissions.Manage,
+        FeatureKey = ErpCapabilities.SettingsSystem,
+        RequiresExternalEntitlement = false,
+        LabelKey = "app.nav.item.settings.labels",
+        SortOrder = 105,
+        Id = "a54b1836-976a-40ef-a69f-997cc92792d4"
+    )]
+    public const string Labels = "/settings/labels";
+
     /// <summary>
     /// Configuración de la empresa activa (datos de empresa, fiscales, branding, documentos,
     /// operación), no usuarios/perfiles/delegación/sesiones/actividad.

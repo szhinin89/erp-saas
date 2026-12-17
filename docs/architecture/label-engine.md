@@ -1,6 +1,6 @@
 # ZH Label Engine — contrato arquitectónico L0
 
-Estado: arquitectura aceptada mediante ADR-059; L1 cerrada técnicamente (CI #1330 SUCCESS, commit `7ea6fa406`). L2-A publicada en `173013a9a`, con auditoría aprobada y CI definitivo pendiente según el propietario. L2-B (renderizador PDF) autorizada expresamente por el propietario el 2026-12-16 e implementada localmente, pendiente de revisión independiente y evidencia Linux. El resto del contrato sigue siendo diseño. Decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Alcance y aceptación: [especificación V1](../specifications/label-engine-v1-design.md). Las autorizaciones específicas no alteran el freeze ERP V1 ni cierran fases pendientes.
+Estado: arquitectura aceptada mediante ADR-059; L1 cerrada técnicamente (CI #1330 SUCCESS, commit `7ea6fa406`). L2-A y L2-B aprobadas técnicamente sobre `aef95f3ae`, CI #1338 SUCCESS, run `50049868721`, confirmado por el propietario en LABELS-L3-A. L3-A implementada y validada localmente, pendiente de auditoría independiente; L3-B y L3-C autorizadas para etapas posteriores y no iniciadas aquí. L4 y L5 fuera de esta tarea. El resto del contrato sigue siendo diseño. Decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Alcance y aceptación: [especificación V1](../specifications/label-engine-v1-design.md). Estas aprobaciones no alteran el freeze ERP V1 ni autorizan producción.
 
 ## Implementación local L1
 
@@ -83,8 +83,9 @@ validado una vez por proceso; instalar fuentes requiere reiniciar el servidor.
 
 ## Implementación local L2-B
 
-Autorización del propietario: 2026-12-16, exclusivamente renderizador PDF. No cierra
-L2-A, L0, L2 ni fases posteriores. Sin proveedores comerciales, endpoints, frontend,
+Autorización del propietario: 2026-12-16, exclusivamente renderizador PDF. Cierre
+técnico de L2-A y L2-B confirmado sobre `aef95f3ae`, CI #1338 SUCCESS, run `50049868721`.
+No cierra L0 ni fases posteriores. Sin proveedores comerciales, endpoints, frontend,
 impresión directa ni persistencia.
 
 `ILabelPdfRenderer` (Application) consume `LabelComposition`; `QuestPdfLabelRenderer`
@@ -126,11 +127,41 @@ Limitaciones comprobadas del stack existente:
   En Linux requieren `pdftoppm`: Backend CI instala `poppler-utils` solo en Linux y
   `infrastructure-01` si falta el ejecutable, y comprueba su versión antes de las pruebas.
   Es una dependencia exclusiva de pruebas CI, sin incorporación al runtime ni a NuGet.
-- Los paquetes existentes incluyen nativos Linux, pero no se ejecutó L2-B en Linux:
-  solo está disponible WSL docker-desktop y las imágenes locales carecen de runtime
-  .NET. Esto no acredita compatibilidad Linux, licencia comercial ni validación física.
+- El cierre técnico incorpora CI #1338 SUCCESS comunicado por el propietario; no se
+  repiten aquí las pruebas aprobadas de L2. No acredita licencia comercial ni validación física.
 
 Inventario y evidencia: [Backend CI — Labels L2-B](../testing/backend-tests.md#labels-l2-b--renderizador-pdf).
+
+## Implementación local L3-A
+
+Administración en `modules/labels`, ruta `/settings/labels`, menú oficial bajo
+Configuración y permiso `labels.manage` tanto en navegación como en pantalla.
+`labels.generate` no concede administración. Reutiliza `ErpPageTemplate`,
+`ConfigTabsLayout`, tablas, campos, botones y confirmaciones oficiales ZH,
+`apiEnvelope`, RHF/Zod y el registro oficial de cambios sin guardar.
+
+Tres secciones: plantillas/versiones, formatos de papel y defaults para los cuatro
+contextos existentes. Listados con `skip`/`take`; mutaciones con los tokens leídos
+de plantilla, versión, papel o default. HTTP 409 exige recarga explícita, sin
+reintentar escrituras. Solo HTTP 404 del default se interpreta como ausencia.
+Las opciones del default recorren la paginación y ofrecen plantillas activas
+publicadas y formatos activos; la compatibilidad permanece en el backend.
+
+El alta crea una definición V1 vacía de 10 × 10 mm, válida para borrador. No
+agrega contenido ficticio ni elude la prohibición backend de publicar sin
+elementos. La consulta de versiones permite duplicar una versión, crear borrador
+desde la publicada vigente y publicar el borrador conforme al estado oficial.
+Sin editor de contenido, JSON visible ni preview: corresponden a L3-B.
+
+La geometría física usa entradas ZH de texto decimal exacto, independientes de
+`PrecisionKind` comercial; RHF/Zod rechaza más de dos decimales sin redondear.
+Filas y columnas usan `ZhNumberInput`. No se modifica la política de precisión
+ni se replica el motor de encaje geométrico. El backend valida la geometría final.
+El cambio de `companySessionVersion` desmonta el estado administrativo; las
+lecturas se cancelan y las respuestas de componentes desmontados se descartan.
+
+El registro oficial de endpoints frontend admite el prefijo exacto `/api/labels`,
+correspondiente al controller existente, sin alterar sus contratos ni permisos.
 
 ## 1. Frontera y dependencias
 

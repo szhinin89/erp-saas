@@ -60,6 +60,7 @@
     "/api/finance",
     "/api/initial-load",
     "/api/inventory",
+    "/api/labels",
     "/api/item-types",
     "/api/logistics",
     "/api/me",

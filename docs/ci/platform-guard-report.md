@@ -1,6 +1,6 @@
 # Platform Control Plane — CI Guard Report
 
-**Generated:** 2026-12-10T20:21:13.116Z
+**Generated:** 2026-12-17T13:11:11.076Z
 **Status:** PASS
 **Violations:** 0
 
@@ -21,8 +21,8 @@ _No violations detected._
 
 ```json
 {
-  "total": 150,
-  "allowed": 150,
+  "total": 158,
+  "allowed": 158,
   "legacyViolations": 0,
   "allowlistViolations": 0
 }

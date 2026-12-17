@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-10T20:21:12.710Z",
+  "generatedAt": "2026-12-17T13:11:10.695Z",
   "summary": {
-    "total": 150,
-    "allowed": 150,
+    "total": 158,
+    "allowed": 158,
     "legacyViolations": 0,
     "allowlistViolations": 0
   },
@@ -33,6 +33,7 @@
     "/api/finance",
     "/api/initial-load",
     "/api/inventory",
+    "/api/labels",
     "/api/item-types",
     "/api/logistics",
     "/api/me",
@@ -870,6 +871,70 @@
       "endpoint": "/api/v1/items/sale-price-quote",
       "files": [
         "frontend/src/modules/items/api/itemService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/labels",
+      "files": [
+        "frontend/src/modules/labels/api/labelsService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/labels/defaults/Inventory",
+      "files": [
+        "frontend/src/modules/labels/api/labelsService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/labels/defaults/Purchases",
+      "files": [
+        "frontend/src/modules/labels/api/labelsService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/labels/paper-formats",
+      "files": [
+        "frontend/src/modules/labels/api/labelsService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/labels/paper-formats/paper",
+      "files": [
+        "frontend/src/modules/labels/api/labelsService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/labels/paper-formats/paper/active",
+      "files": [
+        "frontend/src/modules/labels/api/labelsService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/labels/templates",
+      "files": [
+        "frontend/src/modules/labels/api/labelsService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/labels/templates/template/changes",
+      "files": [
+        "frontend/src/modules/labels/api/labelsService.test.ts"
       ],
       "legacy": false,
       "allowed": true

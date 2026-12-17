@@ -1,6 +1,11 @@
 import { Route, Navigate } from "react-router-dom";
 import { lazyNamedPage } from "./lazyPage";
 
+const LabelsSettingsPage = lazyNamedPage(
+  () => import("../modules/labels/pages/LabelsSettingsPage"),
+  "LabelsSettingsPage",
+);
+
 const DashboardPage = lazyNamedPage(
   () => import("../modules/dashboard/pages/DashboardPage"),
   "DashboardPage",
@@ -267,6 +272,7 @@ export const mainRoutes = [
     path="/settings/document-flows"
     element={<DocumentFlowPoliciesPage />}
   />,
+  <Route key="settings-labels" path="/settings/labels" element={<LabelsSettingsPage />} />,
 
   // -- Carga Inicial (INITIAL-LOAD-ARCH-01) ------------------------------
   <Route key="initial-load-hub" path="/initial-load" element={<InitialLoadHubPage />} />,

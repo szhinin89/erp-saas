@@ -1,6 +1,6 @@
 # Estado vigente — ERP ZH V1
 
-ZH-LABEL-ENGINE-01: L1 implementada, revisión técnica aprobada para publicación, sin aceptación final; [alcance y contrato](docs/architecture/label-engine.md#implementación-local-l1). Pruebas focales: dominio 20, PostgreSQL Labels 6, contratos HTTP 2, preservación SQL 24 y arquitectura 15 PASS. Gate del propietario pendiente.
+ZH-LABEL-ENGINE-01: L1 aprobada técnicamente; L2-A y L2-B aprobadas técnicamente sobre `aef95f3ae`, CI #1338 SUCCESS ([run 50049868721](https://github.com/szhinin89/erp-saas/actions/runs/50049868721)), según confirmación del propietario en LABELS-L3-A. [Alcance y contrato](docs/architecture/label-engine.md). L3-A implementada localmente y lista para auditoría independiente: 38 pruebas frontend nuevas, 24 afectadas y 1 nueva de navegación Kernel PASS; lint (0 errores, 36 advertencias preexistentes), TypeScript, build, architecture:check (204 pruebas y cero infracciones nuevas), guardrails PowerShell y diff --check PASS. Auditoría independiente, gate del propietario y publicación pendientes; sin declarar L3 completo. L3-B y L3-C autorizadas para etapas posteriores, sin ejecución en esta entrega. L4 y L5 fuera de alcance; sin aceptación física ni autorización de producción.
 
 **ERP FIRST · desarrollo funcional terminado y congelado · producción NO-GO.**
 ERP Standalone es independiente de Platform. Las aceptaciones funcionales, el CI y las autorizaciones

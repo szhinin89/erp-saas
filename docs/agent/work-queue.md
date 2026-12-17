@@ -18,6 +18,12 @@ su cumplimiento.
 
 ## A. Aceptaciones y validaciones funcionales
 
+- LABELS-L3-A: administración frontend implementada y validada localmente, pendiente
+  de auditoría independiente, gate del propietario y publicación. L2-A/L2-B aprobadas técnicamente en `aef95f3ae`, CI #1338
+  SUCCESS, run `50049868721`, confirmado por el propietario. L3-B/L3-C autorizadas
+  para etapas posteriores, sin ejecución aquí; L4/L5 fuera de alcance. [Estado](../../STATUS.md)
+  y [contrato](../architecture/label-engine.md).
+
 - IAM-V1-F2 (IMPLEMENTADO, pendiente solo la aceptación del propietario; CI #1144 SUCCESS; sin siguiente fase
   IAM autorizada): administración de Perfiles, Permisos y Usuarios, visibilidad fail-closed y protección de
   rutas por permisos efectivos. Estado y evidencia en [STATUS](../../STATUS.md#identidad-seguridad-y-sesión).
