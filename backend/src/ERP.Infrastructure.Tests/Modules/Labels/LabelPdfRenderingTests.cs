@@ -107,18 +107,39 @@ public sealed partial class LabelBarcodeCompositionTests
         IsBlack(raster, 45, 25, 300).Should().BeFalse();
         Pixel(raster, 70, 26, 300).Red.Should().BeGreaterThan(200);
         Pixel(raster, 70, 10, 300).Red.Should().BeGreaterThan(200);
-        Pixel(raster, 70, 10, 300).Green.Should().BeLessThan(40);
-        // Comparación contra glifos Skia y líneas base de L2-A, sobre los bytes PDF rasterizados.
+        var logoPixel = Pixel(raster, 70, 10, 300);
+        ((int)logoPixel.Red - logoPixel.Green).Should().BeGreaterThan(150);
+        ((int)logoPixel.Red - logoPixel.Blue).Should().BeGreaterThan(150);
+        // Referencia independiente del renderizador: DrawText de Skia a 1.000 pt escalado por el canvas,
+        // con las líneas base de L2-A, contra los bytes PDF rasterizados.
         using var expected = new SKBitmap(raster.Width, raster.Height, SKColorType.Bgra8888, SKAlphaType.Opaque);
         using (var canvas = new SKCanvas(expected))
         using (var typeface = SKTypeface.FromFamilyName(style.FontFamily, SKFontStyle.Bold))
-        using (var font = new SKFont(typeface, 12 * 300f / 72) { Subpixel = true, LinearMetrics = true, Hinting = SKFontHinting.None })
+        using (var font = new SKFont(typeface, 1000) { Subpixel = true, LinearMetrics = true, Hinting = SKFontHinting.None })
         using (var paint = new SKPaint { Color = SKColors.Black, IsAntialias = true })
         {
             canvas.Clear(SKColors.White);
             foreach (var line in ((LabelTextGraphic)graphics[0]).Lines)
-                canvas.DrawText(line.Text, (float)(line.XMm * 300 / 25.4m), (float)(line.BaselineYMm * 300 / 25.4m), font, paint);
+            {
+                var glyphs = typeface.GetGlyphs(line.Text);
+                ((decimal)font.MeasureText(glyphs) * style.SizePt / 1000m * 25.4m / 72m)
+                    .Should().BeApproximately(Measurer.WidthMm(line.Text, style), 0.01m);
+                for (var i = 0; i < glyphs.Length; i++)
+                {
+                    if (char.IsWhiteSpace(line.Text[i])) continue;
+                    using var outline = font.GetGlyphPath(glyphs[i]);
+                    (outline is { IsEmpty: false }).Should().BeTrue("la fuente '{0}' debe tener contorno para '{1}'", typeface.FamilyName, line.Text[i]);
+                }
+                canvas.Save();
+                canvas.Translate((float)(line.XMm * 300 / 25.4m), (float)(line.BaselineYMm * 300 / 25.4m));
+                canvas.Scale((float)style.SizePt / 1000 * 300 / 72);
+                canvas.DrawText(line.Text, 0, 0, font, paint);
+                canvas.Restore();
+            }
         }
+        // Presencia por región: distingue texto ausente de texto desplazado.
+        InkPixels(raster, 5, 6, 55, 11.4m, 300).Should().BeGreaterThan(100, "el nombre debe estar pintado (fuente '{0}')", style.FontFamily);
+        InkPixels(raster, 5, 11.8m, 55, 17.2m, 300).Should().BeGreaterThan(100, "el precio debe estar pintado (fuente '{0}')", style.FontFamily);
         var expectedInk = 0;
         var matchingInk = 0;
         for (var y = 0; y < 20 * 300 / 25.4; y++)
@@ -149,6 +170,14 @@ public sealed partial class LabelBarcodeCompositionTests
     private static SKColor Pixel(SKBitmap bitmap, decimal x, decimal y, int dpi) =>
         bitmap.GetPixel((int)(x * dpi / 25.4m), (int)(y * dpi / 25.4m));
     private static bool IsBlack(SKBitmap bitmap, decimal x, decimal y, int dpi) => Pixel(bitmap, x, y, dpi).Red < 80;
+    private static int InkPixels(SKBitmap bitmap, decimal left, decimal top, decimal right, decimal bottom, int dpi)
+    {
+        var count = 0;
+        for (var y = (int)(top * dpi / 25.4m); y < (int)(bottom * dpi / 25.4m); y++)
+        for (var x = (int)(left * dpi / 25.4m); x < (int)(right * dpi / 25.4m); x++)
+            if (bitmap.GetPixel(x, y).Red < 160) count++;
+        return count;
+    }
 
     [Fact]
     public void Pdf_aplica_presupuesto_y_cancelacion_durante_la_generacion()
