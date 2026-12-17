@@ -15,7 +15,8 @@ public static class SettingsModule
         RequiresExternalEntitlement = false,
         LabelKey = "app.nav.item.settings.labels",
         SortOrder = 105,
-        Id = "a54b1836-976a-40ef-a69f-997cc92792d4"
+        Id = "a54b1836-976a-40ef-a69f-997cc92792d4",
+        ParentId = "5ece43ac-3228-445b-9bd8-cf86baef2fa8"
     )]
     public const string Labels = "/settings/labels";
 
@@ -239,7 +240,7 @@ public static class SettingsModule
     )]
     public const string CommunicationsEmail = "/settings/communications/email";
 
-    // NAV-HIERARCHY-UNIFY-01: contenedor "Sistema" — Parámetros generales + Carga inicial.
+    // NAV-HIERARCHY-UNIFY-01: contenedor "Sistema" — Parámetros generales, Carga inicial y Etiquetas.
     [NavItem(
         "Sistema",
         LabelKey = "app.nav.item.settings.systemGroup",
@@ -248,6 +249,8 @@ public static class SettingsModule
         PermissionsAnyCsv = OperationalPreferencesPermissions.View
             + ","
             + InitialLoadPermissions.View
+            + ","
+            + LabelsPermissions.Manage
     )]
     public const string SystemGroup = "/settings/system-group";
 

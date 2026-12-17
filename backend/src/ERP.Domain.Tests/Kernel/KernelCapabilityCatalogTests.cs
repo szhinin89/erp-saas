@@ -72,12 +72,12 @@ public sealed class KernelCapabilityCatalogTests
     [Fact]
     public void Registry_counts_reconcile_modules_categories_and_screens()
     {
-        // Conciliación F1.1: 97 entradas = 32 categorías (contenedores) + 65 pantallas. El
-        // inventario previo (96/64) omitía /suppliers/credits por un comentario dentro del atributo.
+        // 98 entradas = 32 categorías (contenedores) + 66 pantallas, incluida
+        // /settings/labels dentro de la categoría Sistema existente.
         KernelRegistry.Modules.Should().HaveCount(13);
-        KernelRegistry.Navigation.Should().HaveCount(97);
+        KernelRegistry.Navigation.Should().HaveCount(98);
         KernelRegistry.Navigation.Count(n => n.PermissionKey is null).Should().Be(32);
-        Screens.Should().HaveCount(65);
+        Screens.Should().HaveCount(66);
         Screens.Select(n => n.RoutePath).Should().Contain("/suppliers/credits");
     }
 

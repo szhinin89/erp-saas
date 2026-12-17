@@ -10,6 +10,14 @@ public sealed class LabelsNavigationTests
     public void Labels_administration_is_registered_under_settings_with_manage_permission()
     {
         var entry = KernelRegistry.Navigation.Single(n => n.RoutePath == "/settings/labels");
+        var category = KernelRegistry.Navigation.Single(n => n.RoutePath == "/settings/system-group");
+        entry.Id.Should().Be(Guid.Parse("a54b1836-976a-40ef-a69f-997cc92792d4"));
+        entry.ParentItemId.Should().Be(category.Id);
+        category.GroupCode.Should().Be("settings");
+        category.ParentItemId.Should().BeNull();
+        category.PermissionKey.Should().BeNull();
+        System.Text.Json.JsonSerializer.Deserialize<string[]>(category.PermissionKeysAnyJson!)
+            .Should().Contain(LabelsPermissions.Manage);
         entry.GroupCode.Should().Be("settings");
         entry.PermissionKey.Should().Be(LabelsPermissions.Manage);
         entry.PermissionKey.Should().NotBe(LabelsPermissions.Generate);
