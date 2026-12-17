@@ -84,14 +84,13 @@ internal static class LabelPageSvg
 
         void Text(LabelTextGraphic text)
         {
-            using var typeface = SKTypeface.FromFamilyName(text.Style.FontFamily,
-                text.Style.Bold ? SKFontStyle.Bold : SKFontStyle.Normal);
-            using var font = SkiaLabelTextMeasurer.ReferenceFont(typeface);
+            var typeface = LabelTypeface.Resolve(text.Style.FontFamily, text.Style.Bold);
+            using var font = typeface.ReferenceFont();
             var scale = (float)SkiaLabelTextMeasurer.Scale(text.Style);
             foreach (var line in text.Lines)
             {
                 check();
-                var glyphs = typeface.GetGlyphs(line.Text);
+                var glyphs = typeface.Glyphs(line.Text);
                 var offsets = new float[glyphs.Length];
                 font.GetGlyphOffsets(glyphs, offsets);
                 using var path = new SKPath();

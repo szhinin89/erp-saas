@@ -1,3 +1,6 @@
+using System.Buffers.Binary;
+using System.Reflection;
+using System.Text;
 using ERP.Application.Modules.Labels;
 using ERP.Domain.Exceptions;
 using ERP.Infrastructure.Labels;
@@ -140,6 +143,102 @@ public sealed partial class LabelBarcodeCompositionTests
         Measurer.Metrics(large).AscentMm.Should().BeApproximately(2 * metrics.AscentMm, 0.01m);
         Measurer.Metrics(large).LineHeightMm.Should().BeApproximately(2 * metrics.LineHeightMm, 0.01m);
         new LabelFontCatalog().Families.Should().Contain(Measurer.DefaultFamily);
+    }
+
+    [Fact]
+    public void La_fuente_predeterminada_y_el_catalogo_tienen_contornos_en_normal_y_negrita()
+    {
+        var families = new LabelFontCatalog().Families;
+        families.Should().Contain(Measurer.DefaultFamily).And.OnlyHaveUniqueItems();
+        new SkiaLabelTextMeasurer().DefaultFamily.Should().Be(Measurer.DefaultFamily);
+        foreach (var family in families)
+        foreach (var style in new[] { SKFontStyle.Normal, SKFontStyle.Bold })
+        {
+            using var typeface = SKTypeface.FromFamilyName(family, style);
+            typeface.FamilyName.Should().BeEquivalentTo(family);
+            using var font = new SKFont(typeface, 100);
+            foreach (var glyph in typeface.GetGlyphs("EÑñáü059$€…"))
+            {
+                using var path = font.GetGlyphPath(glyph);
+                (glyph != 0 && path is { IsEmpty: false }).Should().BeTrue("la familia publicada es «{0}»", family);
+            }
+        }
+    }
+
+    [Fact]
+    public void Una_fuente_con_glifos_pero_sin_contornos_se_excluye_y_se_rechaza()
+    {
+        // La misma fuente instalada, con su tabla de posiciones vaciada: conserva caracteres y avances, no contornos.
+        var (original, temporary) = new LabelFontCatalog().Families.Select(Hollow).First(pair => pair.Hollow is not null);
+        using var hollow = temporary!;
+        hollow.GetGlyphs("E")[0].Should().NotBe(0);
+        Internal<bool>("IsCompatible", original).Should().BeTrue();
+        Internal<bool>("IsCompatible", hollow).Should().BeFalse();
+
+        var constructor = Typefaces.GetConstructor(BindingFlags.NonPublic | BindingFlags.Instance, [typeof(SKTypeface)])!;
+        var resolved = constructor.Invoke([hollow]);
+        var glyphs = Typefaces.GetMethod("Glyphs")!.CreateDelegate<Func<string, ushort[]>>(resolved);
+        glyphs(" ").Should().ContainSingle();
+        Rejects(() => glyphs("E"), "*no puede imprimir el carácter «E» (U+0045)*");
+    }
+
+    [Fact]
+    public void Un_caracter_sin_glifo_se_rechaza_al_medir_componer_y_dibujar()
+    {
+        const string character = "\U0010FFFD";
+        const string message = "*(U+10FFFD)*";
+        var style = new LabelTextStyle(Measurer.DefaultFamily, 8, false);
+        Measurer.WidthMm("Café 1 kg", style).Should().BePositive();
+        Rejects(() => Measurer.WidthMm("Café " + character, style), message);
+        var json = $$"""
+            {"schemaVersion":1,"widthMm":60,"heightMm":20,"elements":[
+            {"id":"11111111-1111-1111-1111-111111111111","type":"Text","xMm":0,"yMm":0,"widthMm":60,"heightMm":20,"field":"product.name","fontFamily":"{{style.FontFamily}}","fontSizePt":8,"alignment":"Left","bold":false,"overflow":"Truncate"}]}
+            """;
+        Rejects(() => new LabelComposer(new LabelFontCatalog(), Measurer, Encoder).Compose(new(json,
+            new("Rollo", true, 60, 20, 0, 0, 0, 0, 1, 1, 0, 0), new("PDF", 203),
+            [new(Guid.NewGuid(), 1, new(ProductName: "Café " + character))])), "Fila 1: " + message);
+        Rejects(() => Pdf(OneLine("Café " + character, style)), message);
+    }
+
+    [Fact]
+    public void Sin_familia_compatible_se_informa_un_error_explicito()
+    {
+        var missing = new LabelTextStyle("Fuente inexistente", 8, false);
+        Rejects(() => Measurer.WidthMm("A", missing), "*«Fuente inexistente» no está disponible*");
+        Rejects(() => Measurer.Metrics(missing), "*«Fuente inexistente» no está disponible*");
+        Rejects(() => Pdf(OneLine("A", missing)), "*«Fuente inexistente» no está disponible*");
+        Internal<string>("SelectDefault", (object)new[] { "Zeta", "Beta" }).Should().Be("Beta");
+        Rejects(() => Internal<string>("SelectDefault", (object)Array.Empty<string>()), "*no dispone de fuentes compatibles*");
+    }
+
+    private static readonly Type Typefaces = typeof(LabelFontCatalog).Assembly.GetType("ERP.Infrastructure.Labels.LabelTypeface")!;
+
+    private static T Internal<T>(string method, params object[] arguments) =>
+        (T)Typefaces.GetMethod(method, BindingFlags.NonPublic | BindingFlags.Static)!
+            .Invoke(null, BindingFlags.DoNotWrapExceptions, null, arguments, null)!;
+
+    private static LabelComposition OneLine(string text, LabelTextStyle style) => new(60, 20, 1, [new([new(0, 0,
+        new(Guid.NewGuid(), 60, 20, [new LabelTextGraphic(Guid.NewGuid(), new(0, 0, 60, 20), style, [new(text, 2, 10)])]))])], []);
+
+    private static (SKTypeface Original, SKTypeface? Hollow) Hollow(string family)
+    {
+        // Instancia compartida con el catálogo: no se libera aquí.
+        var original = SKTypeface.FromFamilyName(family);
+        using var stream = original.OpenStream(out _);
+        var bytes = new byte[stream?.Length ?? 0];
+        if (bytes.Length == 0 || stream!.Read(bytes, bytes.Length) != bytes.Length)
+            return (original, null);
+        // Directorio TrueType: registros de 16 bytes desde el 12; una colección o CFF no contiene «loca» aquí.
+        for (var i = 0; i < BinaryPrimitives.ReadUInt16BigEndian(bytes.AsSpan(4)) && 28 + 16 * i <= bytes.Length; i++)
+        {
+            var entry = bytes.AsSpan(12 + 16 * i, 16);
+            if (Encoding.ASCII.GetString(entry[..4]) != "loca") continue;
+            bytes.AsSpan((int)BinaryPrimitives.ReadUInt32BigEndian(entry[8..]),
+                (int)BinaryPrimitives.ReadUInt32BigEndian(entry[12..])).Clear();
+            using var data = SKData.CreateCopy(bytes);
+            return (original, SKTypeface.FromData(data));
+        }
+        return (original, null);
     }
 
     private static void Rejects(Action act, string message) =>

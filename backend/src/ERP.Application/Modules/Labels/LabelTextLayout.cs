@@ -28,7 +28,14 @@ internal static class LabelTextLayout
                 $"{where}: el texto no cabe en su espacio; amplíe el elemento o reduzca la letra en la plantilla.");
         return (new LabelTextGraphic(elementId, box, style, lines.Select(Place).ToArray()), truncated);
 
-        bool Fits(string value) => measurer.WidthMm(value, style) <= box.WidthMm;
+        bool Fits(string value)
+        {
+            try { return measurer.WidthMm(value, style) <= box.WidthMm; }
+            catch (DomainRuleViolationException ex)
+            {
+                throw new DomainRuleViolationException($"{where}: {ex.Message}", ex);
+            }
+        }
 
         LabelTextLine Place(string line, int index)
         {

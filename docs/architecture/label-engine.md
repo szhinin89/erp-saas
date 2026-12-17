@@ -23,7 +23,7 @@ Cierre técnico de L1: revisión independiente aprobada y CI #1330 SUCCESS, comm
 - Cinco tablas propias: plantillas, versiones, formatos, defaults y auditoría de
   configuración mediante `IAuditService`/`AuditRecordBase`. Cambios y auditoría se
   guardan en la misma transacción EF. JSONB cerrado y versionado; familias de fuente
-  validadas contra las instaladas mediante SkiaSharp, sin descarga de fuentes.
+  validadas contra el [catálogo tipográfico](#contrato-tipográfico), sin descarga de fuentes.
 - Filtros globales `EnterpriseQueryFilterConfigurator`, predicados explícitos
   tenant/company, referencias compuestas entre registros Labels, nombres normalizados
   con el algoritmo de catálogos, unicidades y concurrencia PostgreSQL `xmin`.
@@ -46,7 +46,7 @@ identifica la fila. Los límites de filas, copias y elementos se comprueban ante
 - Datos: ausencia = null. Precio y barcode ausentes son error solo si la plantilla los usa;
   el precio final debe caber en `FiscalPrecision.TaxAmount` y nunca se redondea. Un campo
   descriptivo vacío, un texto truncado o un logotipo ausente generan aviso.
-- Texto: medido con las fuentes instaladas (SkiaSharp). `Truncate` deja una línea con puntos
+- Texto: medido según el [contrato tipográfico](#contrato-tipográfico). `Truncate` deja una línea con puntos
   suspensivos y aviso; `Reject` y `Wrap` rechazan lo que exceda la caja, sin reducir la letra.
 - Barcode: `ZXingLabelBarcodeEncoder`, independiente de `Code128BarcodeGenerator`, obtiene de
   ZXing solo los módulos. EAN exige longitud exacta y dígito verificador; Code128/Internal
@@ -64,7 +64,22 @@ identifica la fila. Los límites de filas, copias y elementos se comprueban ante
   | EAN13 | 42,42 × 26,00 mm | 38,27 × 23,46 mm |
   | EAN8 | 30,41 × 20,74 mm | 27,44 × 18,71 mm |
 
-- El texto legible opcional ocupa la parte inferior de la caja, a 8 pt con la fuente del runtime.
+- El texto legible opcional ocupa la parte inferior de la caja, a 8 pt con la fuente predeterminada
+  del [contrato tipográfico](#contrato-tipográfico).
+
+### Contrato tipográfico
+
+Catálogo, medición y dibujo comparten un único criterio (`LabelTypeface`, Infrastructure),
+validado una vez por proceso; instalar fuentes requiere reiniciar el servidor.
+
+- Solo se publican familias instaladas cuyos estilos normal y negrita resuelven a la misma
+  familia y tienen glifo y contorno vectorial para ASCII imprimible, alfabeto español,
+  signos de uso común, «…» y `$ € £ ¥ ¢`. Se excluyen fuentes de mapa de bits o color.
+  Si la familia carece de variante negrita, se usa su variante más próxima, sin simularla.
+- Predeterminada: la primera disponible de una lista fija de preferencia; si no hay ninguna,
+  la primera compatible en orden ordinal. Sin familias compatibles, error explícito.
+- Una familia no publicada se rechaza, nunca se sustituye. También se rechaza un carácter sin
+  glifo o sin contorno; solo espacios y caracteres de formato con glifo pueden carecer de tinta.
 
 ## Implementación local L2-B
 
