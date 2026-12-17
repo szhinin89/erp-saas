@@ -1,5 +1,42 @@
 # Backend CI: distribución y resultados
 
+## Labels L3-C.1 — proveedor comercial
+
+Entrega local pendiente de revisión independiente; no se repiten suites aprobadas de
+composición, renderizado, Pricing ni fiscalidad.
+
+- `LabelCommercialDataTests` (Application, grupo completo `application`): 19 casos PASS.
+  Unidad base y presentación, orden e identidad, variante/presentación ajenas o
+  inactivas, producto inactivo o ajeno, barcode exacto con ceros iniciales, sin
+  sustitución ni inferencia para presentaciones, ambigüedad y marca `NO_APLICA`;
+  precio cero frente a ausente, presentación ADR-053 con IRBPNR específico igual a la
+  línea oficial de factura, paridad con `QuoteSaleUnitPriceHandler` con ICE e IRBPNR
+  específicos, responsabilidad tributaria, lista predeterminada y explícita agrupadas,
+  catálogo SRI una vez por código, plantilla sin precio/barcode,
+  permisos previos a toda lectura, límites, contexto y cancelación.
+- `LabelCommercialIdentityPostgreSqlTests` (Infrastructure, PostgreSQL real): 2 casos
+  PASS. Aislamiento tenant/empresa, valores exactos, mismo número de consultas para
+  1 y 12 productos, solo `SELECT` y sin entidades seguidas.
+- `LabelCompanyLogoSourceTests` (Infrastructure): 3 casos PASS.
+- `PricingExplicitListBatchPostgreSqlTests` (Infrastructure, PostgreSQL real): 4 casos
+  PASS. Paridad ítem a ítem con `ResolveAsync(item, lista)` para listas activa, vencida,
+  futura, inactiva, sin asignaciones, inexistente y de otra empresa; regla de ítem,
+  regla general, asignación inactiva, precio cero y ausente; aislamiento tenant/empresa
+  y mismo número de consultas para 1 y 6 productos, solo `SELECT`.
+- `LabelCommercialBarcodeValidationTests` (Infrastructure, codificador real): 12 casos
+  PASS. Rechazo de QR, Other, EAN con dígito o longitud inválidos y caracteres no
+  admitidos; aceptación exacta de EAN13 con ceros iniciales, EAN8, Code128 e Internal;
+  sin validación cuando la plantilla no usa barcode.
+- Afectadas: `SearchItemsForInvoiceContextualPricingTests` 10 PASS (consumidor del
+  cotizador), `LabelComposerTests`, `PricingBatchResolutionParityTests` y
+  `PricingOperationalPrecisionTests` PASS, `LabelBarcodeCompositionTests` PASS,
+  `ERP.Architecture.Tests` 173 PASS, un caso de `LabelsHttpTests` que arranca el host
+  con los registros DI nuevos PASS.
+
+Las clases Infrastructure de Labels se asignan al grupo de `LabelsPostgreSqlTests` y la
+de Pricing al de `PriceListCustomerRepositoryIntegrationTests` en
+`tools/ci/backend-test-groups.json`.
+
 ## Labels L3-B — diseñador administrativo
 
 Base aprobada por el propietario: `5842e0f9e`, CI #1340 SUCCESS, run `50119090767`,

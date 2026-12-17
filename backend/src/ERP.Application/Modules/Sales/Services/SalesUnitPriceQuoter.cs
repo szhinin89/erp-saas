@@ -52,17 +52,23 @@ internal sealed record SalesUnitTaxConfig(string VatCode, string? IceCode, strin
 /// </summary>
 internal static class SalesUnitPriceQuoter
 {
-    /// <summary>Resultado oficial de una unidad al precio sin impuestos <paramref name="unitPrice"/>.</summary>
+    /// <summary>
+    /// Resultado oficial de una unidad al precio sin impuestos <paramref name="unitPrice"/>.
+    /// <paramref name="conversionFactor"/> es la cantidad base de la presentación vendida (1 = unidad
+    /// base): la misma línea que la factura construye para esa presentación, de modo que los impuestos
+    /// específicos se calculan sobre sus unidades base (ADR-053 §21, ADR-032).
+    /// </summary>
     public static async Task<(FiscalDocumentResult? Result, string? Error)> QuoteAsync(
         Guid tenantId,
         decimal unitPrice,
         SalesUnitTaxConfig taxes,
         ISriTaxResolver taxResolver,
         FiscalOperationalScale scale,
-        CancellationToken ct
+        CancellationToken ct,
+        decimal conversionFactor = 1m
     )
     {
-        var (line, error) = await ConfigureAsync(tenantId, unitPrice, taxes, taxResolver, ct);
+        var (line, error) = await ConfigureAsync(tenantId, unitPrice, taxes, taxResolver, ct, conversionFactor);
         if (line is null)
             return (null, error);
         try
@@ -106,7 +112,8 @@ internal static class SalesUnitPriceQuoter
         decimal unitPrice,
         SalesUnitTaxConfig taxes,
         ISriTaxResolver taxResolver,
-        CancellationToken ct
+        CancellationToken ct,
+        decimal conversionFactor = 1m
     )
     {
         var line = SalesInvoiceDetail.Create(
@@ -117,7 +124,8 @@ internal static class SalesUnitPriceQuoter
             unitPrice,
             taxes.VatCode,
             "UNIT",
-            iceCode: taxes.IceCode
+            iceCode: taxes.IceCode,
+            conversionFactor: conversionFactor
         );
         var error = await SalesLineTaxResolver.ResolveTaxesAsync(line, taxResolver, taxes.IrbpnrCode, ct);
         return error is null ? (line, null) : (null, error);

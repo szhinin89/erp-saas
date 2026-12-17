@@ -23,6 +23,11 @@ su cumplimiento.
   `5842e0f9e`, CI #1340 SUCCESS, run `50119090767`, según confirmación del propietario.
   L3-C/L4/L5 no iniciadas. [Estado](../../STATUS.md)
   y [contrato](../architecture/label-engine.md).
+- LABELS-L3-C.1: proveedor comercial Central/Ítems implementado localmente, pendiente de revisión
+  independiente y gate del propietario. Decisiones aprobadas por el propietario: `pricing.view` para
+  `price.final`, moneda ISO, barcode principal y cotización fiscal por presentación. Limitación
+  vigente: barcode de presentación sin tipo registrado en Ítems, sin cambio de modelo autorizado.
+  [Contrato](../architecture/label-engine.md#implementación-local-l3-c1).
 
 - IAM-V1-F2 (IMPLEMENTADO, pendiente solo la aceptación del propietario; CI #1144 SUCCESS; sin siguiente fase
   IAM autorizada): administración de Perfiles, Permisos y Usuarios, visibilidad fail-closed y protección de

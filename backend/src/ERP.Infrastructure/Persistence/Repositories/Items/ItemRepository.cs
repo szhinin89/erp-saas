@@ -120,6 +120,23 @@ public sealed class ItemRepository : IItemRepository
                 .Where(x => ids.Contains(x.Id))
                 .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Item>> GetByIdsWithCommercialIdentityAsync(
+        IReadOnlyCollection<Guid> ids,
+        Guid tenantId,
+        CancellationToken cancellationToken = default
+    ) =>
+        ids.Count == 0
+            ? []
+            : await Scoped(tenantId)
+                .AsNoTracking()
+                .Include(x => x.Variants)
+                    .ThenInclude(v => v.Barcodes)
+                .Include(x => x.PackagingLevels)
+                .Include(x => x.SpecialTaxConfigurations)
+                .Where(x => ids.Contains(x.Id))
+                .AsSplitQuery()
+                .ToListAsync(cancellationToken);
+
     public async Task<Item?> GetBySkuAsync(
         string sku,
         Guid tenantId,

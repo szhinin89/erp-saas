@@ -95,6 +95,11 @@ public static class DependencyInjection
             ERP.Application.Modules.Ride.Communications.RidePdfCommunicationAttachmentProvider
         >();
         services.AddScoped<IRuntimePermissionAuthorizer, RuntimePermissionAuthorizer>();
+        // LABELS-L3-C.1 — superficies de lectura de Ítems y Sales consumidas por Labels; implementaciones internas.
+        services.AddScoped<ERP.Application.Items.Commercial.IItemCommercialIdentityReader,
+            ERP.Application.Items.Commercial.ItemCommercialIdentityReader>();
+        services.AddScoped<ERP.Application.Modules.Sales.Commercial.ISalesPresentationPriceReader,
+            ERP.Application.Modules.Sales.Commercial.SalesPresentationPriceReader>();
         // ZH-PLATFORM-F3 — puerto comercial único: Standalone por defecto (sin restricciones ni Platform);
         // Infrastructure (registrada antes) aporta el adaptador de la proyección local, que resuelve la
         // modalidad efectiva; TryAdd conserva ese registro.

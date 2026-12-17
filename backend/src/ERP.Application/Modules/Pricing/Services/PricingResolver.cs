@@ -272,6 +272,64 @@ public sealed class PricingResolver : IPricingResolver
     }
 
     /// <summary>
+    /// LABELS-L3-C.1: ResolveAsync(itemId, priceListId) para N ítems. Mismas consultas que la ruta
+    /// individual, una sola vez: ítems en batch, la lista, la fecha de la empresa y, solo si la lista
+    /// aplica, sus asignaciones activas y reglas activas (las mismas que usa ResolveManyAsync). La
+    /// decisión por ítem es en memoria con los mismos núcleos BuildResultForList/BasePriceResult.
+    /// </summary>
+    public async Task<Result<IReadOnlyDictionary<Guid, PricingResult>>> ResolveManyForPriceListAsync(
+        IReadOnlyList<Guid> itemIds,
+        Guid priceListId,
+        CancellationToken ct = default
+    )
+    {
+        var tenantId = _t.TenantId;
+        var ids = itemIds.Distinct().ToList();
+        var results = new Dictionary<Guid, PricingResult>();
+        if (ids.Count == 0)
+            return Result<IReadOnlyDictionary<Guid, PricingResult>>.Success(results);
+
+        var basePriceByItemId = (await _items.GetByIdsLightAsync(ids, tenantId, ct))
+            .Where(i => i.BaseSalePrice.HasValue)
+            .ToDictionary(i => i.Id, i => i.BaseSalePrice!.Value);
+        var priceDecimals = (await _precision.GetEffectiveAsync(ct)).SalesUnitPriceDecimals;
+        var priceList = await _priceLists.GetByIdAsync(tenantId, priceListId, ct);
+        var companyToday = await _companyClock.TodayAsync(_c.CompanyId, tenantId, ct);
+        var listApplies =
+            priceList is not null && priceList.IsActive && priceList.IsValidOn(companyToday);
+
+        var assigned = new HashSet<Guid>();
+        var rulesByItem = new Dictionary<Guid, PricingRule>();
+        if (listApplies)
+        {
+            assigned = (await _assignments.GetByPriceListAsync(tenantId, priceListId, ct))
+                .Select(a => a.ItemId)
+                .ToHashSet();
+            rulesByItem = (await _rules.GetByPriceListAsync(tenantId, priceListId, ct))
+                .ToDictionary(r => r.ItemId);
+        }
+
+        foreach (var itemId in ids)
+        {
+            if (!basePriceByItemId.TryGetValue(itemId, out var basePrice))
+                continue;
+            results[itemId] = listApplies && assigned.Contains(itemId)
+                ? BuildResultForList(
+                    itemId,
+                    priceList!,
+                    basePrice,
+                    rulesByItem.GetValueOrDefault(itemId),
+                    null,
+                    _strategies,
+                    priceDecimals
+                )
+                : BasePriceResult(itemId, basePrice, priceList?.CurrencyCode, priceDecimals);
+        }
+
+        return Result<IReadOnlyDictionary<Guid, PricingResult>>.Success(results);
+    }
+
+    /// <summary>
     /// PRICING-LIST-ASSIGNMENT-ENFORCEMENT-02: la regla de una PriceList (general o excepción)
     /// solo aplica a ítems asignados y activos en ESA lista. Null = el ítem no está asignado (o
     /// la asignación está deshabilitada) — el llamador decide el siguiente paso (lista default,

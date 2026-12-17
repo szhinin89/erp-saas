@@ -86,4 +86,10 @@ public readonly record struct LabelBar(int StartModule, int WidthModules);
 public interface ILabelBarcodeEncoder
 {
     LabelBarcodeSymbol Encode(LabelBarcodeRequest request);
+
+    /// <summary>
+    /// Simbología y contenido admitidos por Labels V1, con la misma regla que <see cref="Encode"/> y sin
+    /// geometría: rechaza con <c>DomainRuleViolationException</c> lo que nunca podría codificarse.
+    /// </summary>
+    void Validate(LabelBarcodeData data);
 }

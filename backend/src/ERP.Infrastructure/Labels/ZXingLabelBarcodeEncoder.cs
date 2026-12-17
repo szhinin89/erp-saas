@@ -24,13 +24,7 @@ public sealed class ZXingLabelBarcodeEncoder : ILabelBarcodeEncoder
     {
         ArgumentNullException.ThrowIfNull(request);
         var value = request.Data.Value;
-        var (modules, left, right, minModule, eanHeight) = request.Data.TypeCode switch
-        {
-            "EAN13" => (Ean(new EAN13Writer(), value, 13), 11, 7, MinEanModuleMm, NominalEan13HeightMm),
-            "EAN8" => (Ean(new EAN8Writer(), value, 8), 7, 7, MinEanModuleMm, NominalEan8HeightMm),
-            "Code128" or "Internal" => (Code128(value), 10, 10, MinCode128ModuleMm, (decimal?)null),
-            _ => throw new DomainRuleViolationException("el tipo de código de barras no se admite en etiquetas."),
-        };
+        var (modules, left, right, minModule, eanHeight) = Symbology(request.Data);
 
         // Mayor módulo entero que cumple ancho y altura: nunca se estira ni se comprime el símbolo.
         for (var dots = (int)(MaxModuleMm * request.Dpi / 25.4m); dots * 25.4m / request.Dpi >= minModule; dots--)
@@ -45,6 +39,22 @@ public sealed class ZXingLabelBarcodeEncoder : ILabelBarcodeEncoder
         throw new DomainRuleViolationException(
             $"el código de barras no cabe en su espacio a {request.Dpi} DPI; amplíe el elemento en la plantilla.");
     }
+
+    public void Validate(LabelBarcodeData data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        _ = Symbology(data);
+    }
+
+    /// <summary>Única decisión de tipo y contenido: módulos y parámetros de la simbología registrada.</summary>
+    private static (bool[] Modules, int Left, int Right, decimal MinModule, decimal? EanHeight) Symbology(LabelBarcodeData data) =>
+        data.TypeCode switch
+        {
+            "EAN13" => (Ean(new EAN13Writer(), data.Value, 13), 11, 7, MinEanModuleMm, NominalEan13HeightMm),
+            "EAN8" => (Ean(new EAN8Writer(), data.Value, 8), 7, 7, MinEanModuleMm, NominalEan8HeightMm),
+            "Code128" or "Internal" => (Code128(data.Value), 10, 10, MinCode128ModuleMm, (decimal?)null),
+            _ => throw new DomainRuleViolationException("el tipo de código de barras no se admite en etiquetas."),
+        };
 
     /// <summary>ZXing completaría un dígito omitido: se exige la longitud exacta para no alterar el dato.</summary>
     private static bool[] Ean(OneDimensionalCodeWriter writer, string value, int length)

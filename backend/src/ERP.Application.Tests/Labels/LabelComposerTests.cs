@@ -29,6 +29,7 @@ public sealed class LabelComposerTests
             Requests.Add(request);
             return new(request.Data.Value, request.Dpi, 2, 113, 11, 7, [new(11, 1)]);
         }
+        public void Validate(LabelBarcodeData data) { }
     }
     private sealed class Fonts : ILabelFontCatalog { public IReadOnlyCollection<string> Families => ["TestFont"]; }
 

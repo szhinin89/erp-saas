@@ -70,4 +70,17 @@ public interface IPricingResolver
         PricingBatchContext context,
         CancellationToken ct = default
     );
+
+    /// <summary>
+    /// LABELS-L3-C.1: misma decisión exacta que <see cref="ResolveAsync(Guid, Guid?, CancellationToken)"/>
+    /// con una lista explícita (vigencia, activación, asignación activa, regla, PVP y moneda), aplicada a
+    /// N ítems con consultas de lista, asignaciones y reglas en batch. Ítems inexistentes o sin
+    /// <c>BaseSalePrice</c> no aparecen en el resultado: exactamente los casos en que el método
+    /// individual falla.
+    /// </summary>
+    Task<Result<IReadOnlyDictionary<Guid, PricingResult>>> ResolveManyForPriceListAsync(
+        IReadOnlyList<Guid> itemIds,
+        Guid priceListId,
+        CancellationToken ct = default
+    );
 }

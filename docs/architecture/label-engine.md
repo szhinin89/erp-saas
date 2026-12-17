@@ -1,6 +1,6 @@
 # ZH Label Engine — contrato arquitectónico L0
 
-Estado: arquitectura aceptada mediante ADR-059; L1 cerrada técnicamente (CI #1330 SUCCESS, commit `7ea6fa406`). L2-A y L2-B aprobadas técnicamente sobre `aef95f3ae`, CI #1338 SUCCESS, run `50049868721`. L3-A técnicamente CLOSED sobre `5842e0f9e`, CI #1340 SUCCESS, run `50119090767`, 24 jobs aprobados, confirmado por el propietario en LABELS-L3-B. L3-B implementada localmente, pendiente de revisión independiente. L3-C, L4 y L5 no iniciadas. El resto del contrato sigue siendo diseño. Decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Alcance y aceptación: [especificación V1](../specifications/label-engine-v1-design.md). Estas aprobaciones no alteran el freeze ERP V1 ni autorizan producción.
+Estado: arquitectura aceptada mediante ADR-059; L1 cerrada técnicamente (CI #1330 SUCCESS, commit `7ea6fa406`). L2-A y L2-B aprobadas técnicamente sobre `aef95f3ae`, CI #1338 SUCCESS, run `50049868721`. L3-A técnicamente CLOSED sobre `5842e0f9e`, CI #1340 SUCCESS, run `50119090767`, 24 jobs aprobados, confirmado por el propietario en LABELS-L3-B. L3-B implementada localmente, pendiente de revisión independiente. L3-C.1 (proveedor comercial Central/Ítems) implementada localmente, pendiente de revisión independiente; el resto de L3-C, L4 y L5 no iniciados. El resto del contrato sigue siendo diseño. Decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Alcance y aceptación: [especificación V1](../specifications/label-engine-v1-design.md). Estas aprobaciones no alteran el freeze ERP V1 ni autorizan producción.
 
 ## Implementación local L1
 
@@ -204,6 +204,58 @@ fallida después de guardar exige recarga explícita. Los errores conservan el
 documento local; el descarte requiere confirmación oficial. Preview, guardar y
 publicar son operaciones distintas. Mientras se edita no se ofrece Publish;
 el bloqueo local protege mutaciones y confirmaciones sin estado global nuevo.
+
+## Implementación local L3-C.1
+
+Resolución de datos comerciales reales para los contextos Central e Ítems, sin
+endpoint, formulario, navegación ni PDF operativo. `ILabelCommercialDataProvider`
+(Application/Labels) recibe contexto, definición validada, selecciones y lista de
+precios opcional, y devuelve `LabelRow`/`LabelProductData` y logotipo para el
+compositor. Solo resuelve los campos que la plantilla usa.
+
+- Orden previo a cualquier lectura: contexto autenticado con tenant, empresa y
+  usuario; contexto Central/Ítems; 1–200 filas, copias ≥ 1, ≤ 1.000 en total,
+  identificadores no vacíos y `SelectionId` único; definición contra el catálogo
+  tipográfico. Permisos mediante `IRuntimePermissionAuthorizer`: `labels.generate`
+  e `items.view`, más `pricing.view` solo si la plantilla usa `price.final`.
+- Ítems: `IItemCommercialIdentityReader` (pública, implementación interna) usa una
+  sola consulta nueva `IItemRepository.GetByIdsWithCommercialIdentityAsync`: batch,
+  sin tracking, split query de variantes/barcodes, presentaciones e impuestos
+  especiales, con el alcance tenant/empresa del repositorio. Rechaza producto
+  inexistente o de otra empresa (mismo mensaje), inactivo, variante o presentación
+  ajena o inactiva. Variante null = predeterminada activa; presentación null =
+  unidad base. Nombre = nombre comercial (`ShortName`); SKU = SKU de variante; la
+  marca sistema `NO_APLICA` es ausencia. Barcode de unidad: el principal activo de la
+  variante o su único activo; varios sin principal se rechazan como ambiguos. Valor y
+  tipo exactos del registro, sin normalizar. Si la plantilla usa barcode, el proveedor
+  lo valida con `ILabelBarcodeEncoder.Validate`, la misma decisión de tipo y contenido
+  que `Encode` (QR, Other, EAN inválido o caracteres no admitidos por Code 128 se
+  rechazan); la geometría sigue en el compositor.
+- Una presentación no base nunca usa el barcode de la unidad. Ítems guarda su código
+  sin tipo de catálogo y la simbología no se infiere: una plantilla con barcode se
+  rechaza para esa presentación. Imprimirlo exige que Ítems registre el tipo
+  (cambio de modelo fuera de esta fase).
+- Precio: `ISalesPresentationPriceReader` (Sales, implementación interna) orquesta
+  `IPricingResolver`, `SalesLinePackagingResolver`,
+  `SalesLineCommercialRules.PresentationUnitPrice`, `SalesUnitTaxConfig`,
+  `SalesFiscalScale` y `SalesUnitPriceQuoter`. El cotizador recibe ahora el factor
+  de la presentación (opcional, 1 por defecto, sin cambio para sus consumidores) y
+  construye la misma línea que la factura: IRBPNR/ICE específicos se calculan sobre
+  las unidades base de la caja. Lista predeterminada: `ResolveManyAsync` agrupado.
+  Lista explícita: `IPricingResolver.ResolveManyForPriceListAsync`, extensión aditiva
+  con la decisión exacta de `ResolveAsync(item, lista)` (lista inexistente, inactiva o
+  no vigente cae al PVP con la moneda de la lista; asignación y regla activas; ítem
+  sin precio base ausente) y consultas constantes, reutilizando los núcleos de Pricing. Producto no vendible, sin IVA de venta o sin precio base:
+  error; cero es un precio válido. Catálogo SRI memorizado solo dentro de la
+  lectura; sin caché global. Moneda = código ISO del precio resuelto (`USD `): el
+  ERP no tiene catálogo oficial de símbolos.
+- Errores de fila: todos los afectados en un único rechazo 422 con su número de fila;
+  ninguna fila se excluye. Precio/barcode ausentes solo si la plantilla los usa;
+  descriptivos ausentes quedan en null para el aviso del compositor.
+- Logotipo: `LabelCompanyLogoSource` (Infrastructure) con `ICompanyBrandingResolver`
+  e `IFileStorage`; lectura acotada a 20.000.000 bytes y dimensiones por cabecera
+  Skia. Sin logo configurado o almacenado = null (aviso MissingLogo del compositor).
+- Sin escrituras, tablas, migraciones ni dependencias nuevas. Cancelación propagada.
 
 ## 1. Frontera y dependencias
 

@@ -58,6 +58,16 @@ public interface IItemRepository
         CancellationToken cancellationToken = default
     );
 
+    /// <summary>
+    /// Identidad comercial en batch, solo lectura y sin seguimiento: variantes con sus barcodes,
+    /// presentaciones e impuestos especiales (ICE/IRBPNR). Una consulta por colección, nunca por ítem.
+    /// </summary>
+    Task<IReadOnlyList<Item>> GetByIdsWithCommercialIdentityAsync(
+        IReadOnlyCollection<Guid> ids,
+        Guid tenantId,
+        CancellationToken cancellationToken = default
+    );
+
     Task<Item?> GetBySkuAsync(
         string sku,
         Guid tenantId,
