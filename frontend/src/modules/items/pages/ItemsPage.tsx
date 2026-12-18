@@ -1,5 +1,5 @@
 import { useI18n } from "../../../i18n/i18n";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { usePermissionsUi } from "../../../access/usePermissionsUi";
 import { NoAccessPage } from "../../../components/PageShell";
@@ -11,13 +11,15 @@ import { ZHTabBar } from "../../../components/zh/ZHTabBar";
 import { message } from "../../../lib/messages";
 import { ReportKpiCard } from "../../../components/ReportPageTemplate";
 import { normalizeOptionalCode } from "../../../lib/sanitizers";
+import { useAuthStore } from "../../../store/authStore";
+import { LABEL_PRINT_MAX_REFERENCES, useOpenLabelPrint } from "../../labels/facades/labelPrintNavigationFacade";
 import "../../../styles/shared/items-catalog.css";
 
 import { useItems } from "../hooks/useItems";
 import { useItemTypeOptions } from "../hooks/useItemTypeOptions";
 import { useItemUiStore } from "../store/itemUiStore";
 import { ItemFormTabs } from "../components/ItemForm/ItemFormTabs";
-import { ItemListTable } from "../components/ItemListTable";
+import { ItemListTable, type ItemListSelection } from "../components/ItemListTable";
 import type { CreateItemFormValues } from "../schemas/createItemSchema";
 import type { CreateItemRequest, UpdateItemRequest } from "../api/itemService";
 import type { ItemDto } from "../../../types/items";
@@ -51,6 +53,12 @@ export function ItemsPage() {
   const canView = canShow("items.view");
   const canCreate = canShow("items.create");
   const canEdit = canShow("items.edit");
+  // Label generation needs both permissions; only references travel (labels navigation facade).
+  const canLabels = canShow("items.view") && canShow("labels.generate");
+  const openLabelPrint = useOpenLabelPrint();
+  const companySession = useAuthStore((s) => s.companySessionVersion);
+  const [labelSelection, setLabelSelection] = useState<string[]>([]);
+  useEffect(() => setLabelSelection([]), [companySession]);
 
   const searchTerm = useItemUiStore((s) => s.searchTerm);
   const filterIsActive = useItemUiStore((s) => s.filterIsActive);
@@ -185,6 +193,28 @@ export function ItemsPage() {
 
   const anyError = error || toggleError;
 
+  // Active items only, up to the label engine limit; the server re-validates everything on prepare.
+  const labelLimitReached = labelSelection.length >= LABEL_PRINT_MAX_REFERENCES;
+  const selection: ItemListSelection | undefined = canLabels
+    ? {
+        selectedIds: new Set(labelSelection),
+        canSelect: (item) => item.isActive && !labelLimitReached,
+        onToggle: (item) =>
+          setLabelSelection((current) =>
+            current.includes(item.id)
+              ? current.filter((id) => id !== item.id)
+              : current.length < LABEL_PRINT_MAX_REFERENCES && item.isActive
+                ? [...current, item.id]
+                : current,
+          ),
+        label: t("items.labels.select", "Seleccionar para etiquetas"),
+      }
+    : undefined;
+  const handleGenerateLabels = () => {
+    if (!canLabels || labelSelection.length === 0) return;
+    openLabelPrint(labelSelection.map((itemId) => ({ itemId })));
+  };
+
   return (
     <ErpPageTemplate
       kicker={t("app.nav.group.inventario", "Inventario")}
@@ -292,6 +322,27 @@ export function ItemsPage() {
               </ZhSelect>
             </div>
 
+            {canLabels && (
+              <div className="zh-form-actions">
+                <ZHBtn
+                  variant="secondary"
+                  size="md"
+                  type="button"
+                  disabled={labelSelection.length === 0}
+                  onClick={handleGenerateLabels}
+                >
+                  <span className="material-symbols-outlined">label</span>
+                  {`${t("items.labels.generate", "Generar etiquetas")} (${labelSelection.length})`}
+                </ZHBtn>
+              </div>
+            )}
+            {labelLimitReached && (
+              <ZHPageNotice
+                variant="info"
+                message={t("items.labels.limit", "Puede seleccionar hasta 200 productos para etiquetas.")}
+              />
+            )}
+
             <ItemListTable
               items={items}
               loading={loading}
@@ -300,6 +351,7 @@ export function ItemsPage() {
               onEdit={handleEdit}
               onToggle={handleToggle}
               toggling={toggling}
+              selection={selection}
             />
           </div>
         )}

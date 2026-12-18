@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -15,6 +16,7 @@ import { useItemUiStore } from "../store/itemUiStore";
 import { invalidateItemTypeOptionsCache } from "../hooks/useItemTypeOptions";
 import { message } from "../../../lib/messages";
 import type { ItemDto } from "../../../types/items";
+import { useAuthStore } from "../../../store/authStore";
 
 vi.mock("../../../i18n/i18n", () => ({
   useI18n: () => ({
@@ -22,9 +24,16 @@ vi.mock("../../../i18n/i18n", () => ({
   }),
 }));
 
+const permissionState = vi.hoisted(() => ({ denied: new Set<string>() }));
+const openLabelPrint = vi.hoisted(() => vi.fn((_rows: { itemId: string }[]) => true));
+vi.mock("../../labels/facades/labelPrintNavigationFacade", () => ({
+  LABEL_PRINT_MAX_REFERENCES: 200,
+  useOpenLabelPrint: () => openLabelPrint,
+}));
+
 vi.mock("../../../access/usePermissionsUi", () => ({
   usePermissionsUi: () => ({
-    canShow: () => true,
+    canShow: (key: string) => !permissionState.denied.has(key),
   }),
 }));
 
@@ -133,6 +142,7 @@ beforeEach(() => {
   invalidateItemTypeOptionsCache();
   openListTab();
   vi.mocked(message.confirm).mockResolvedValue(true);
+  permissionState.denied.clear();
 });
 
 describe("ItemsPage listado", () => {
@@ -364,5 +374,69 @@ describe("ItemsPage — pestañas responsive automáticas (UIUX-GLOBAL-TABS-DEFA
     expect(nuevo.querySelector(".prd-tab-label--mobile")?.textContent).toBe("Nuevo");
     fireEvent.click(nuevo);
     expect(nuevo.getAttribute("aria-selected")).toBe("true");
+  });
+});
+
+describe("ItemsPage — generar etiquetas (LABELS-L3-C.3)", () => {
+  const item = (n: number, isActive = true): ItemDto => ({ ...ACTIVE_ITEM, id: `item-${n}`, sku: `SKU-${n}`, shortName: `Producto ${n}`, isActive });
+  const generateButton = () => screen.getByRole("button", { name: /Generar etiquetas \(\d+\)/ }) as HTMLButtonElement;
+  const box = (sku: string) => screen.getByRole("checkbox", { name: `Seleccionar para etiquetas ${sku}` }) as HTMLInputElement;
+  function listItems(items: ItemDto[]) {
+    vi.mocked(itemService.getAll).mockResolvedValue({ items, totalCount: items.length, pageNumber: 1, pageSize: 50 });
+  }
+
+  it("con labels.generate e items.view traslada solo las referencias seleccionadas", async () => {
+    listItems([item(1), item(2)]);
+    await renderItemsPage();
+    await screen.findByText("Producto 1");
+    expect(generateButton().disabled).toBe(true);
+    fireEvent.click(box("SKU-2"));
+    fireEvent.click(box("SKU-1"));
+    fireEvent.click(box("SKU-2"));
+    expect(generateButton().textContent).toContain("(1)");
+    fireEvent.click(generateButton());
+    expect(openLabelPrint).toHaveBeenCalledTimes(1);
+    expect(openLabelPrint).toHaveBeenCalledWith([{ itemId: "item-1" }]);
+  });
+
+  it("sin labels.generate no muestra la acción ni la selección", async () => {
+    permissionState.denied.add("labels.generate");
+    listItems([item(1)]);
+    await renderItemsPage();
+    await screen.findByText("Producto 1");
+    expect(screen.queryByRole("button", { name: /Generar etiquetas/ })).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
+  it("no permite seleccionar ítems inactivos", async () => {
+    listItems([item(1, false)]);
+    await renderItemsPage();
+    await screen.findByText("Producto 1");
+    expect(box("SKU-1").disabled).toBe(true);
+  });
+
+  it("limita la selección a 200 productos", async () => {
+    listItems(Array.from({ length: 201 }, (_, i) => item(i + 1)));
+    await renderItemsPage();
+    await screen.findByText("Producto 1");
+    const boxes = Array.from(document.querySelectorAll<HTMLInputElement>("input[type=checkbox]"));
+    expect(boxes).toHaveLength(201);
+    boxes.slice(0, 200).forEach((input) => fireEvent.click(input));
+    expect(boxes[200].disabled).toBe(true);
+    fireEvent.click(boxes[200]);
+    expect(screen.getByText("Puede seleccionar hasta 200 productos para etiquetas.")).toBeTruthy();
+    fireEvent.click(generateButton());
+    expect(vi.mocked(openLabelPrint).mock.calls[0][0]).toHaveLength(200);
+  }, 60000);
+
+  it("descarta la selección al cambiar de empresa o sesión", async () => {
+    listItems([item(1)]);
+    await renderItemsPage();
+    await screen.findByText("Producto 1");
+    fireEvent.click(box("SKU-1"));
+    expect(generateButton().textContent).toContain("(1)");
+    act(() => useAuthStore.setState({ companySessionVersion: useAuthStore.getState().companySessionVersion + 1 }));
+    await waitFor(() => expect(generateButton().textContent).toContain("(0)"));
+    expect(box("SKU-1").checked).toBe(false);
   });
 });

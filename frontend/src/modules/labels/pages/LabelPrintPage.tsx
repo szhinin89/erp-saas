@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
+import { useLocation } from "react-router-dom";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { NoAccessPage } from "../../../components/PageShell";
 import { ZHBtn, ZHField, ZHFormSection, ZHGrid } from "../../../components/zh/ZHForm";
@@ -12,7 +13,8 @@ import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
 import { useAuthStore } from "../../../store/authStore";
 import { useI18n } from "../../../i18n/i18n";
 import { priceListLookupFacade, type PriceListDto } from "../../pricing/facades/priceListLookupFacade";
-import { collectPages, labelPrintingService, type LabelPrintDefault, type LabelPrintPaper, type LabelPrintRequest, type LabelPrintTemplate } from "../api/labelsService";
+import { collectPages, labelPrintingService, type LabelPrintContext, type LabelPrintDefault, type LabelPrintPaper, type LabelPrintRequest, type LabelPrintTemplate } from "../api/labelsService";
+import { readLabelPrintSelection, type LabelPrintReference } from "../facades/labelPrintNavigationFacade";
 import { useLabelPrint } from "../hooks/useLabelPrint";
 import { labelPrintFormSchema, type LabelPrintFormValues } from "../schemas/labelSchemas";
 import { LabelPrintSelection } from "../components/LabelPrintSelection";
@@ -20,13 +22,15 @@ import { LabelPrintResult } from "../components/LabelPrintResult";
 import "../../../styles/shared/items-catalog.css";
 
 type Catalogs = { templates: LabelPrintTemplate[]; papers: LabelPrintPaper[]; central: LabelPrintDefault | null; priceLists: PriceListDto[] };
+/** Workspace origin: direct access (Central, empty) or a validated selection received from Items. */
+type Origin = { context: LabelPrintContext; rows: Required<LabelPrintReference>[] };
 const emptyForm: LabelPrintFormValues = { templateId: "", paperFormatId: "", profileName: "", dpi: "", priceListId: "", rows: [] };
 
-/** Explicit components only; omitted ones are resolved by the server from the valid Central default. */
-function toRequest(v: LabelPrintFormValues, templates: LabelPrintTemplate[]): LabelPrintRequest {
+/** Explicit components only; omitted ones are resolved by the server from the valid default of the context. */
+function toRequest(v: LabelPrintFormValues, templates: LabelPrintTemplate[], context: LabelPrintContext): LabelPrintRequest {
   const template = templates.find(x => x.id === v.templateId);
   return {
-    context: "Central",
+    context,
     rows: v.rows.map(r => ({ selectionId: r.selectionId, itemId: r.itemId, variantId: r.variantId || null, packagingLevelId: r.packagingLevelId || null, copies: Number(r.copies) })),
     ...(template ? { templateId: template.id, templateVersionId: template.versionId } : {}),
     ...(v.paperFormatId ? { paperFormatId: v.paperFormatId } : {}),
@@ -35,14 +39,14 @@ function toRequest(v: LabelPrintFormValues, templates: LabelPrintTemplate[]): La
   };
 }
 
-function LabelPrintWorkspace({ canItems, canPricing }: { canItems: boolean; canPricing: boolean }) {
+function LabelPrintWorkspace({ origin, canItems, canPricing }: { origin: Origin; canItems: boolean; canPricing: boolean }) {
   const { t } = useI18n();
   const [catalogs, setCatalogs] = useState<Catalogs | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [refresh, setRefresh] = useState(0);
   useEffect(() => {
     const abort = new AbortController();
-    const central = labelPrintingService.centralDefault(abort.signal).catch(e => {
+    const central = labelPrintingService.contextDefault(origin.context, abort.signal).catch(e => {
       if (axios.isAxiosError(e) && e.response?.status === 404) return null;
       throw e;
     });
@@ -51,22 +55,26 @@ function LabelPrintWorkspace({ canItems, canPricing }: { canItems: boolean; canP
       .then(([templates, papers, value, lists]) => { if (!abort.signal.aborted) setCatalogs({ templates, papers, central: value, priceLists: lists }); })
       .catch(() => { if (!abort.signal.aborted) setLoadError(true); });
     return () => abort.abort();
-  }, [canPricing, refresh]);
+  }, [canPricing, origin.context, refresh]);
 
   if (loadError) return <>
     <ZHPageNotice variant="error" message={t("labels.requestError")} />
     <ZHBtn type="button" onClick={() => { setLoadError(false); setCatalogs(null); setRefresh(v => v + 1); }}>{t("labels.reload")}</ZHBtn>
   </>;
   if (!catalogs) return <ZHPageNotice variant="info" message={t("labels.print.loading")} />;
-  return <LabelPrintForm catalogs={catalogs} canItems={canItems} canPricing={canPricing} />;
+  return <LabelPrintForm origin={origin} catalogs={catalogs} canItems={canItems} canPricing={canPricing} />;
 }
 
-function LabelPrintForm({ catalogs, canItems, canPricing }: { catalogs: Catalogs; canItems: boolean; canPricing: boolean }) {
+function LabelPrintForm({ origin, catalogs, canItems, canPricing }: { origin: Origin; catalogs: Catalogs; canItems: boolean; canPricing: boolean }) {
   const { t } = useI18n();
   const { templates, papers, central, priceLists } = catalogs;
   const defaultValid = central?.isValid === true;
   const schema = useMemo(() => labelPrintFormSchema(defaultValid), [defaultValid]);
-  const form = useForm<LabelPrintFormValues>({ resolver: zodResolver(schema), defaultValues: emptyForm, mode: "onChange" });
+  // Preloaded references keep their explicit variant/presentation; every row starts with one copy.
+  const [initial] = useState<LabelPrintFormValues>(() => ({ ...emptyForm, rows: origin.rows.map(r => ({
+    selectionId: crypto.randomUUID(), itemId: r.itemId, itemLabel: "", variantId: r.variantId ?? "", packagingLevelId: r.packagingLevelId ?? "", copies: "1",
+  })) }));
+  const form = useForm<LabelPrintFormValues>({ resolver: zodResolver(schema), defaultValues: initial, mode: "onChange" });
   const { register, handleSubmit, control, formState: { errors, isDirty } } = form;
   useUnsavedChangesGuard(isDirty);
   const values = useWatch({ control }) as LabelPrintFormValues;
@@ -74,17 +82,19 @@ function LabelPrintForm({ catalogs, canItems, canPricing }: { catalogs: Catalogs
   // Only a complete, valid selection becomes a request; any change produces a new one and invalidates the preparation.
   const request = useMemo(() => {
     const parsed = schema.safeParse(JSON.parse(valuesKey));
-    return parsed.success ? toRequest(parsed.data, templates) : null;
-  }, [schema, valuesKey, templates]);
+    return parsed.success ? toRequest(parsed.data, templates, origin.context) : null;
+  }, [schema, valuesKey, templates, origin.context]);
   const print = useLabelPrint(request);
   const busy = print.busy !== null;
   const templateName = (id: string) => templates.find(v => v.id === id)?.name ?? t("labels.unavailable");
   const paperName = (id: string) => papers.find(v => v.id === id)?.name ?? t("labels.unavailable");
-  const defaultOption = (name: string) => defaultValid ? t("labels.print.useDefault").replace("{name}", name) : t("labels.select");
+  const contextName = t(`labels.context.${origin.context}`);
+  const defaultOption = (name: string) => defaultValid ? t("labels.print.useDefault").replace("{context}", contextName).replace("{name}", name) : t("labels.select");
 
   return <FormProvider {...form}>
-    {!central && <ZHPageNotice variant="warning" message={t("labels.print.defaultMissing")} />}
-    {central && !central.isValid && <ZHPageNotice variant="warning" message={t("labels.print.defaultInvalid")} />}
+    {origin.context === "Items" && <ZHPageNotice variant="info" message={t("labels.print.fromItems")} />}
+    {!central && <ZHPageNotice variant="warning" message={t("labels.print.defaultMissing").replace("{context}", contextName)} />}
+    {central && !central.isValid && <ZHPageNotice variant="warning" message={t("labels.print.defaultInvalid").replace("{context}", contextName)} />}
     <form onSubmit={handleSubmit(() => print.prepare())}>
       <ZHFormSection title={t("labels.print.configuration")}>
         <ZHGrid cols={2}>
@@ -128,11 +138,19 @@ export function LabelPrintPage() {
   const epoch = useAuthStore(s => s.companySessionVersion);
   const userId = useAuthStore(s => s.user?.userId);
   const authenticated = useAuthStore(s => s.isAuthenticated);
+  const location = useLocation();
+  // Each navigation is read against the current tenant, company, user and session: a selection
+  // from another company or session is discarded and the screen opens as direct Central access.
+  const received = useMemo(() => readLabelPrintSelection(location.state),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-read on every navigation and session change
+    [location.key, location.state, epoch, userId, authenticated]);
   if (!canShow("labels.generate")) return <NoAccessPage title={t("labels.print.title")} />;
   const canItems = canShow("items.view");
   const canPricing = canShow("pricing.view");
-  // Company, session or known permission changes remount: preparation, PDF and pending calls are discarded.
+  const origin: Origin = received.status === "accepted" ? { context: received.context, rows: received.rows } : { context: "Central", rows: [] };
+  // Company, session, navigation or known permission changes remount: preparation, PDF and pending calls are discarded.
   return <ErpPageTemplate title={t("labels.print.title")} subtitle={t("labels.print.subtitle")}>
-    <LabelPrintWorkspace key={`${epoch}-${userId}-${authenticated}-${canItems}-${canPricing}`} canItems={canItems} canPricing={canPricing} />
+    {received.status === "discarded" && <ZHPageNotice variant="warning" message={t("labels.print.selectionDiscarded")} />}
+    <LabelPrintWorkspace key={`${epoch}-${userId}-${authenticated}-${canItems}-${canPricing}-${location.key}`} origin={origin} canItems={canItems} canPricing={canPricing} />
   </ErpPageTemplate>;
 }

@@ -2,7 +2,7 @@
 
 ## Labels L3-C.2-A — API operativa
 
-Entrega local pendiente de revisión independiente; CI no ejecutado. Sin repetir suites
+Técnicamente CLOSED en `9e0246d0a`, CI #1344 SUCCESS. Sin repetir suites
 aprobadas de composición, renderizado, proveedor comercial ni Pricing.
 
 - `LabelPrintingTests` (Application, grupo completo `application`): 18 casos PASS.
@@ -33,7 +33,7 @@ Sin clases nuevas fuera de proyectos ya cubiertos: no cambia `tools/ci/backend-t
 
 ## Labels L3-C.1 — proveedor comercial
 
-Entrega local pendiente de revisión independiente; no se repiten suites aprobadas de
+Técnicamente CLOSED en `c539adc211`, CI #1343 SUCCESS; no se repiten suites aprobadas de
 composición, renderizado, Pricing ni fiscalidad.
 
 - `LabelCommercialDataTests` (Application, grupo completo `application`): 19 casos PASS.
@@ -71,8 +71,8 @@ de Pricing al de `PriceListCustomerRepositoryIntegrationTests` en
 ## Labels L3-B — diseñador administrativo
 
 Base aprobada por el propietario: `5842e0f9e`, CI #1340 SUCCESS, run `50119090767`,
-24 jobs aprobados; L3-A técnicamente CLOSED. Entrega local L3-B pendiente de revisión
-independiente; no se repiten suites aprobadas del compositor, PDF, RIDE o fiscalidad.
+24 jobs aprobados; L3-A técnicamente CLOSED. L3-B técnicamente CLOSED en `c539adc211`,
+CI #1343 SUCCESS; no se repiten suites aprobadas del compositor, PDF, RIDE o fiscalidad.
 
 - `LabelDesignerTests` (Application): 7 casos PASS para catálogo del runtime,
   geometría de una única copia, MissingLogo, esquema/DPI, contexto/cancelación y

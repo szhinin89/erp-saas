@@ -1,6 +1,6 @@
 # ZH Label Engine — contrato arquitectónico L0
 
-Estado: arquitectura aceptada mediante ADR-059; L1 cerrada técnicamente (CI #1330 SUCCESS, commit `7ea6fa406`). L2-A y L2-B aprobadas técnicamente sobre `aef95f3ae`, CI #1338 SUCCESS, run `50049868721`. L3-A técnicamente CLOSED sobre `5842e0f9e`, CI #1340 SUCCESS, run `50119090767`, 24 jobs aprobados, confirmado por el propietario en LABELS-L3-B. L3-B implementada localmente, pendiente de revisión independiente. L3-C.1 (proveedor comercial Central/Ítems) implementada localmente, pendiente de revisión independiente. L3-C.2-A (API operativa de preparación y generación PDF) implementada localmente, pendiente de revisión independiente. L3-C.2-B (pantalla operativa central y navegación Kernel) implementada localmente, pendiente de revisión independiente; integración desde Ítems, L4 y L5 no iniciados. El resto del contrato sigue siendo diseño. Decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Alcance y aceptación: [especificación V1](../specifications/label-engine-v1-design.md). Estas aprobaciones no alteran el freeze ERP V1 ni autorizan producción.
+Estado: arquitectura aceptada mediante ADR-059; L1 cerrada técnicamente (CI #1330 SUCCESS, commit `7ea6fa406`). L2-A y L2-B aprobadas técnicamente sobre `aef95f3ae`, CI #1338 SUCCESS, run `50049868721`. L3-A técnicamente CLOSED sobre `5842e0f9e`, CI #1340 SUCCESS, run `50119090767`, 24 jobs aprobados, confirmado por el propietario en LABELS-L3-B. L3-B y L3-C.1 (proveedor comercial Central/Ítems) técnicamente CLOSED sobre `c539adc211`, CI #1343 SUCCESS. L3-C.2-A (API operativa de preparación y generación PDF) técnicamente CLOSED sobre `9e0246d0a`, CI #1344 SUCCESS. L3-C.2-B (pantalla operativa central y navegación Kernel) publicada en `d3f559a0b`, pendiente de confirmación CI. L3-C.3 (integración desde Ítems) implementada localmente, pendiente de publicación. Integración desde Compras/Inventario, L4 y L5 no iniciados. El resto del contrato sigue siendo diseño. Decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Alcance y aceptación: [especificación V1](../specifications/label-engine-v1-design.md). Estas aprobaciones no alteran el freeze ERP V1 ni autorizan producción.
 
 ## Implementación local L1
 
@@ -308,8 +308,8 @@ Pantalla operativa única `/labels/print` (`LabelPrintPage`), registrada en Kern
 Configuración › Sistema con permiso `labels.generate` y la capacidad `settings.system` ya
 clasificada; el contenedor Sistema también se muestra con ese permiso. No concede
 `/settings/labels` ni `labels.manage`. Consume solo `api/v1/labels/printing`; sin cambios de
-endpoints, motores, composición, renderer ni dependencias. Sin integración desde Ítems,
-Compras o Inventario.
+endpoints, motores, composición, renderer ni dependencias. La apertura desde Ítems se describe en
+[L3-C.3](#implementación-local-l3-c3); sin Compras ni Inventario.
 
 - Selección con el picker oficial de Ítems (`itemPickerFacade`, requiere `items.view`):
   filas individuales y «Agregar presentaciones» (una fila por presentación activa restante del
@@ -330,6 +330,30 @@ Compras o Inventario.
 - PDF: un único Blob y una URL temporal (revocada al reemplazar, invalidar o desmontar) para
   preview, descarga e impresión (diálogo del sistema; instrucciones de escala 100 % y sin ajuste
   de página). Sin localStorage, base64 ni regeneración para descargar o imprimir.
+
+## Implementación local L3-C.3
+
+LABELS-L3-C.3: integración desde Ítems.
+
+Acción «Generar etiquetas» en el listado de `ItemsPage` mediante una columna de selección
+opcional de `ItemListTable` (solo ítems activos, máximo 200), visible con `items.view` y
+`labels.generate`. Reutiliza `/labels/print` y el mismo formulario; sin pantalla nueva ni
+cambios backend, Kernel, endpoints, motores o renderer.
+
+- Fachada pública `labelPrintNavigationFacade.ts` (`useOpenLabelPrint`,
+  `readLabelPrintSelection`): solo referencias (ítem y, si existen, variante/presentación
+  explícitas), sin precios, datos comerciales ni permisos. La selección se guarda en memoria
+  como ticket ligado a tenant, empresa, usuario y versión de sesión; el estado de navegación
+  lleva solo su identificador opaco. Abrir una nueva selección invalida los tickets anteriores;
+  el vigente puede leerse de nuevo. Selección vacía, mayor a 200 o con identificadores
+  inválidos se rechaza. Otra empresa o sesión, o un ticket desconocido (p. ej. tras recargar),
+  se descarta con aviso y la pantalla abre como acceso directo Central.
+- `/labels/print`: acceso directo = contexto Central sin filas; desde Ítems = contexto Items,
+  filas precargadas con una copia y referencias explícitas conservadas. Consulta el default
+  del contexto (`defaults/{context}`) y mantiene ese contexto en prepare y generate. Nombres y
+  presentaciones se leen del detalle oficial de Ítems. No prepara, genera ni imprime
+  automáticamente; límites, validaciones, invalidación, huella y ciclo de vida del PDF sin
+  cambios.
 
 ## 1. Frontera y dependencias
 

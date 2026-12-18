@@ -2,6 +2,15 @@
 import { Badge } from "../../../components/PageShell";
 import { ZHIconButton } from "../../../components/zh/ZHIconButton";
 import { ZHDataTable, type ZHDataTableColumn } from "../../../components/zh/ZHDataTable";
+import { ZhCheckbox } from "../../../components/zh/inputs";
+
+/** Opt-in row selection (e.g. label generation): the owner decides which rows are selectable. */
+export type ItemListSelection = {
+  selectedIds: ReadonlySet<string>;
+  onToggle: (item: ItemDto) => void;
+  canSelect: (item: ItemDto) => boolean;
+  label: string;
+};
 
 type Props = {
   items: ItemDto[];
@@ -11,6 +20,7 @@ type Props = {
   onEdit: (item: ItemDto) => void;
   onToggle: (item: ItemDto) => void;
   toggling: boolean;
+  selection?: ItemListSelection;
 };
 
 export function ItemListTable({
@@ -21,6 +31,7 @@ export function ItemListTable({
   onEdit,
   onToggle,
   toggling,
+  selection,
 }: Props) {
   if (loading) {
     return (
@@ -108,6 +119,24 @@ export function ItemListTable({
       ),
     },
   ];
+
+  if (selection) {
+    columns.unshift({
+      key: "select",
+      header: "",
+      render: (item) => {
+        const checked = selection.selectedIds.has(item.id);
+        return (
+          <ZhCheckbox
+            aria-label={`${selection.label} ${item.sku}`}
+            checked={checked}
+            disabled={!checked && !selection.canSelect(item)}
+            onChange={() => selection.onToggle(item)}
+          />
+        );
+      },
+    });
+  }
 
   return (
     <ZHDataTable

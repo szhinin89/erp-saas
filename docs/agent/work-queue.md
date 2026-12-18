@@ -18,24 +18,23 @@ su cumplimiento.
 
 ## A. Aceptaciones y validaciones funcionales
 
-- LABELS-L3-B: diseñador estructurado y preview administrativo implementados y validados localmente,
-  pendientes de revisión independiente, gate del propietario y publicación. L3-A técnicamente CLOSED en
-  `5842e0f9e`, CI #1340 SUCCESS, run `50119090767`, según confirmación del propietario.
-  L3-C/L4/L5 no iniciadas. [Estado](../../STATUS.md)
-  y [contrato](../architecture/label-engine.md).
-- LABELS-L3-C.1: proveedor comercial Central/Ítems implementado localmente, pendiente de revisión
-  independiente y gate del propietario. Decisiones aprobadas por el propietario: `pricing.view` para
+- LABELS-L3-B: técnicamente CLOSED en `c539adc211`, CI #1343 SUCCESS. L4/L5 no iniciadas.
+  [Estado](../../STATUS.md) y [contrato](../architecture/label-engine.md).
+- LABELS-L3-C.1: proveedor comercial Central/Ítems técnicamente CLOSED en `c539adc211`, CI #1343 SUCCESS. Decisiones aprobadas por el propietario: `pricing.view` para
   `price.final`, moneda ISO, barcode principal y cotización fiscal por presentación. Limitación
   vigente: barcode de presentación sin tipo registrado en Ítems, sin cambio de modelo autorizado.
   [Contrato](../architecture/label-engine.md#implementación-local-l3-c1).
 - LABELS-L3-C.2-A: API operativa `api/v1/labels/printing` (prepare/generate PDF con huella, Central/Ítems)
-  implementada localmente, pendiente de revisión independiente y gate del propietario; CI no ejecutado.
+  técnicamente CLOSED en `9e0246d0a`, CI #1344 SUCCESS.
   Decisión a confirmar por el propietario: `labels.generate` clasificado en la capacidad `settings.system`
-  (no comercial), igual que `labels.manage`.
+  (no comercial), igual que `labels.manage`. [Contrato](../architecture/label-engine.md#implementación-local-l3-c2-a).
 - LABELS-L3-C.2-B: pantalla operativa central `/labels/print` (Configuración › Sistema, `labels.generate`)
-  implementada localmente, pendiente de revisión independiente y gate del propietario; CI no ejecutado.
-  Integración desde Ítems, Compras e Inventario no iniciada. [Contrato](../architecture/label-engine.md#implementación-local-l3-c2-b).
-  [Contrato](../architecture/label-engine.md#implementación-local-l3-c2-a).
+  publicada en `d3f559a0b`, pendiente de confirmación CI.
+  [Contrato](../architecture/label-engine.md#implementación-local-l3-c2-b).
+- LABELS-L3-C.3: integración desde Ítems, acción «Generar etiquetas» en el listado de Ítems, contexto Items en
+  `/labels/print` mediante `labelPrintNavigationFacade` (selección en memoria ligada a empresa y sesión)
+  implementada localmente, pendiente de publicación y gate del propietario.
+  Compras e Inventario no iniciados. [Contrato](../architecture/label-engine.md#implementación-local-l3-c3).
 
 - IAM-V1-F2 (IMPLEMENTADO, pendiente solo la aceptación del propietario; CI #1144 SUCCESS; sin siguiente fase
   IAM autorizada): administración de Perfiles, Permisos y Usuarios, visibilidad fail-closed y protección de

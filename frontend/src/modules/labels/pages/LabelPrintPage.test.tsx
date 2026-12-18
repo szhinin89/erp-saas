@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { AxiosError } from "axios";
 import { I18nProvider } from "../../../i18n/i18n";
 import { useAuthStore } from "../../../store/authStore";
@@ -10,6 +10,7 @@ import { itemLookupFacade } from "../../items/facades/itemLookupFacade";
 import { priceListLookupFacade } from "../../pricing/facades/priceListLookupFacade";
 import { labelPrintingService, type LabelPreparation, type LabelPrintDefault, type LabelPrintPdf, type LabelPrintRequest } from "../api/labelsService";
 import { LabelPrintPage } from "./LabelPrintPage";
+import { readLabelPrintSelection, useOpenLabelPrint, type LabelPrintReference } from "../facades/labelPrintNavigationFacade";
 import { setPrecisionPolicyForTests } from "../../../lib/config/precisionPolicy.config";
 import { TEST_PRECISION_POLICY } from "../../../test/precisionPolicyFixture";
 
@@ -56,7 +57,7 @@ beforeEach(() => {
   createUrl.mockClear(); revokeUrl.mockClear();
   vi.spyOn(labelPrintingService, "templates").mockResolvedValue([template]);
   vi.spyOn(labelPrintingService, "papers").mockResolvedValue([paper]);
-  vi.spyOn(labelPrintingService, "centralDefault").mockResolvedValue(central);
+  vi.spyOn(labelPrintingService, "contextDefault").mockResolvedValue(central);
   vi.spyOn(labelPrintingService, "prepare").mockImplementation(async request => preparation(request));
   vi.spyOn(labelPrintingService, "generate").mockResolvedValue(pdf);
   vi.spyOn(priceListLookupFacade, "list").mockResolvedValue([]);
@@ -86,7 +87,7 @@ describe("Label printing (Central)", () => {
   });
 
   it("requires explicit choices when the default is missing and sends them jointly", async () => {
-    vi.mocked(labelPrintingService.centralDefault).mockRejectedValue(httpError(404));
+    vi.mocked(labelPrintingService.contextDefault).mockRejectedValue(httpError(404));
     mount();
     await screen.findByText(/no tiene configuración predeterminada/);
     await addRow();
@@ -103,7 +104,7 @@ describe("Label printing (Central)", () => {
   });
 
   it("shows an invalid default and blocks preparation without explicit components", async () => {
-    vi.mocked(labelPrintingService.centralDefault).mockResolvedValue({ ...central, templateVersionId: null, isValid: false });
+    vi.mocked(labelPrintingService.contextDefault).mockResolvedValue({ ...central, templateVersionId: null, isValid: false });
     mount();
     await screen.findByText(/no es válida/);
     await addRow();
@@ -245,5 +246,112 @@ describe("Label printing (Central)", () => {
     const price = document.querySelector(".zh-money-value") as HTMLElement;
     expect(price.querySelector(".zh-money-value__symbol")?.textContent).toBe("EUR ");
     expect(price.textContent).toMatch(/^EUR 0\.0+$/);
+  });
+});
+
+describe("Label printing opened from Items", () => {
+  const guid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+  const [item1, item2, variant, presentation] = [guid(1), guid(2), guid(3), guid(4)];
+  const opened: boolean[] = [];
+  function Opener({ rows }: { rows: LabelPrintReference[] }) {
+    const open = useOpenLabelPrint();
+    return <button type="button" onClick={() => opened.push(open(rows))}>open</button>;
+  }
+  function mountFromItems(rows: LabelPrintReference[]) {
+    return render(<MemoryRouter initialEntries={["/products/items"]}><I18nProvider><Routes>
+      <Route path="/products/items" element={<Opener rows={rows} />} />
+      <Route path="/labels/print" element={<LabelPrintPage />} />
+    </Routes></I18nProvider></MemoryRouter>);
+  }
+  const signIn = (companyId: string, version: number) =>
+    useAuthStore.setState({ isAuthenticated: true, companySessionVersion: version, user: { userId: "u1", tenantId: "t1", companyId } as never });
+  beforeEach(() => { opened.length = 0; signIn("c1", 1); });
+
+  it("preloads the references in context Items with one copy each and the Items default, without preparing", async () => {
+    mountFromItems([{ itemId: item1 }, { itemId: item2, variantId: variant, packagingLevelId: presentation }]);
+    fireEvent.click(screen.getByRole("button", { name: "open" }));
+    await screen.findByText(/Selección recibida desde Ítems/);
+    await waitFor(() => expect(screen.getAllByLabelText("Copias")).toHaveLength(2));
+    expect(opened).toEqual([true]);
+    expect(labelPrintingService.contextDefault).toHaveBeenCalledWith("Items", expect.anything());
+    expect(labelPrintingService.contextDefault).not.toHaveBeenCalledWith("Central", expect.anything());
+    expect(screen.getByRole("option", { name: "Default del contexto Ítems: Góndola" })).toBeTruthy();
+    expect(screen.getAllByLabelText("Copias").map(v => (v as HTMLInputElement).value)).toEqual(["1", "1"]);
+    await waitFor(() => expect(itemLookupFacade.getById).toHaveBeenCalledTimes(2));
+    expect((screen.getAllByLabelText("Presentación")[1] as HTMLSelectElement).value).toBe(presentation);
+    expect(labelPrintingService.prepare).not.toHaveBeenCalled();
+    expect(labelPrintingService.generate).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Preparar" }));
+    await screen.findByText("Revisión de datos preparados");
+    const request = vi.mocked(labelPrintingService.prepare).mock.calls[0][0];
+    expect(request.context).toBe("Items");
+    expect(request.rows.map(({ itemId, variantId, packagingLevelId, copies }) => ({ itemId, variantId, packagingLevelId, copies }))).toEqual([
+      { itemId: item1, variantId: null, packagingLevelId: null, copies: 1 },
+      { itemId: item2, variantId: variant, packagingLevelId: presentation, copies: 1 },
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Generar PDF" }));
+    await screen.findByTitle("Vista previa PDF");
+    expect(vi.mocked(labelPrintingService.generate).mock.calls[0][0]).toBe(request);
+  });
+
+  it("discards the selection when the company or session changes", async () => {
+    mountFromItems([{ itemId: item1 }]);
+    fireEvent.click(screen.getByRole("button", { name: "open" }));
+    await waitFor(() => expect(screen.getAllByLabelText("Copias")).toHaveLength(1));
+    act(() => signIn("c2", 2));
+    await screen.findByText(/no pertenece a la empresa o sesión vigente/);
+    await waitFor(() => expect(labelPrintingService.contextDefault).toHaveBeenLastCalledWith("Central", expect.anything()));
+    expect(screen.queryByLabelText("Copias")).toBeNull();
+    expect(screen.queryByText(/Selección recibida desde Ítems/)).toBeNull();
+  });
+
+  it("discards an unknown or reloaded navigation state and opens as Central", async () => {
+    render(<MemoryRouter initialEntries={[{ pathname: "/labels/print", state: { labelPrintSelection: guid(9) } }]}><I18nProvider><LabelPrintPage /></I18nProvider></MemoryRouter>);
+    await screen.findByText(/no pertenece a la empresa o sesión vigente/);
+    await waitFor(() => expect(labelPrintingService.contextDefault).toHaveBeenCalledWith("Central", expect.anything()));
+    expect(screen.queryByLabelText("Copias")).toBeNull();
+  });
+
+  it("rejects selections beyond the limit or with malformed references", async () => {
+    mountFromItems(Array.from({ length: 201 }, (_, i) => ({ itemId: guid(100 + i) })));
+    fireEvent.click(screen.getByRole("button", { name: "open" }));
+    expect(opened).toEqual([false]);
+    expect(screen.queryByRole("button", { name: "Preparar" })).toBeNull();
+    cleanup();
+    mountFromItems([{ itemId: "not-a-guid" }]);
+    fireEvent.click(screen.getByRole("button", { name: "open" }));
+    expect(opened).toEqual([false, false]);
+  });
+
+  it("a new ticket invalidates the previous one while the current one stays readable", async () => {
+    const states: unknown[] = [];
+    function Recorder() {
+      const location = useLocation();
+      const navigate = useNavigate();
+      states.push(location.state);
+      return <button type="button" onClick={() => void navigate("/products/items")}>back</button>;
+    }
+    render(<MemoryRouter initialEntries={["/products/items"]}><Routes>
+      <Route path="/products/items" element={<Opener rows={[{ itemId: item1 }]} />} />
+      <Route path="/labels/print" element={<Recorder />} />
+    </Routes></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: "open" }));
+    const first = states.at(-1);
+    fireEvent.click(await screen.findByRole("button", { name: "back" }));
+    fireEvent.click(await screen.findByRole("button", { name: "open" }));
+    const second = states.at(-1);
+    expect(opened).toEqual([true, true]);
+    expect(second).not.toEqual(first);
+    expect(readLabelPrintSelection(first).status).toBe("discarded");
+    expect(readLabelPrintSelection(second)).toEqual({ status: "accepted", context: "Items", rows: [{ itemId: item1, variantId: null, packagingLevelId: null }] });
+    expect(readLabelPrintSelection(second).status).toBe("accepted");
+  });
+
+  it("accepts exactly the 200-reference limit", async () => {
+    mountFromItems(Array.from({ length: 200 }, (_, i) => ({ itemId: guid(100 + i) })));
+    fireEvent.click(screen.getByRole("button", { name: "open" }));
+    expect(opened).toEqual([true]);
+    await waitFor(() => expect(screen.getAllByLabelText("Copias")).toHaveLength(200));
   });
 });

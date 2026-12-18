@@ -18,7 +18,8 @@ export type LabelPrintPaper = { id: string; name: string; definition: PaperDefin
 export type LabelPrintDefault = { context: LabelContext; templateId: string; templateVersionId: string | null; paperFormatId: string; profileName: string; dpi: number; isValid: boolean };
 export type LabelPrintSelection = { selectionId: string; itemId: string; variantId: string | null; packagingLevelId: string | null; copies: number };
 /** LabelPrintRequest: an omitted optional component lets the server apply the valid context default. */
-export type LabelPrintRequest = { context: "Central"; rows: LabelPrintSelection[]; templateId?: string; templateVersionId?: string; paperFormatId?: string; profileName?: string; dpi?: number; priceListId?: string };
+export type LabelPrintContext = "Central" | "Items";
+export type LabelPrintRequest = { context: LabelPrintContext; rows: LabelPrintSelection[]; templateId?: string; templateVersionId?: string; paperFormatId?: string; profileName?: string; dpi?: number; priceListId?: string };
 export type LabelConfigurationSource = "Explicit" | "Default";
 export type LabelEffectiveConfiguration = { context: LabelContext; templateId: string; templateName: string; templateVersionId: string; versionNumber: number; templateSource: LabelConfigurationSource; paperFormatId: string; paperName: string; paperSource: LabelConfigurationSource; profileName: string; dpi: number; profileSource: LabelConfigurationSource; priceListId: string | null };
 /** baseQuantity is an exact decimal string (ExactDecimal); every value is server-resolved and only displayed. */
@@ -73,11 +74,11 @@ export const labelsService = {
   setDefault: (context: LabelContext, assignment: DefaultAssignment) => apiPut<LabelDefault>(`${BASE}/defaults/${context}`, assignment),
 };
 
-/** Operational API (labels.generate): published templates, active papers, Central default, prepare and generate. */
+/** Operational API (labels.generate): published templates, active papers, Central/Items default, prepare and generate. */
 export const labelPrintingService = {
   templates: (skip: number, take: number, signal?: AbortSignal) => apiGet<LabelPrintTemplate[]>(`${PRINTING}/templates`, { params: { skip, take }, signal }),
   papers: (skip: number, take: number, signal?: AbortSignal) => apiGet<LabelPrintPaper[]>(`${PRINTING}/paper-formats`, { params: { skip, take }, signal }),
-  centralDefault: (signal?: AbortSignal) => apiGet<LabelPrintDefault>(`${PRINTING}/defaults/Central`, { signal }),
+  contextDefault: (context: LabelPrintContext, signal?: AbortSignal) => apiGet<LabelPrintDefault>(`${PRINTING}/defaults/${context}`, { signal }),
   prepare: (request: LabelPrintRequest, signal: AbortSignal) => apiPost<LabelPreparation>(`${PRINTING}/prepare`, request, { signal }),
   async generate(request: LabelPrintRequest, fingerprint: string, signal: AbortSignal): Promise<LabelPrintPdf> {
     const response = await binaryPost(`${PRINTING}/generate`, { request, fingerprint }, signal);
