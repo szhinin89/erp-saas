@@ -462,6 +462,7 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
         "PaymentTerms_List",
         "Ride_GetContent",
         "Labels_Preview",
+        "LabelPrinting_Generate",
     ];
 
     /// <summary>API-DOC-V1 / Fase 2B-4: Gastos (18), Precios (17) y Retenciones (7).</summary>
@@ -560,6 +561,9 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     /// <summary>ZH-LABEL-ENGINE-01 L1: diez operaciones administrativas, sin generación ni navegación.</summary>
     private static readonly string[] LabelsControllers = ["Labels"];
 
+    /// <summary>ZH-LABEL-ENGINE-01 L3-C.2: cinco operaciones operativas bajo labels.generate.</summary>
+    private static readonly string[] LabelPrintingControllers = ["LabelPrinting"];
+
     /// <summary>
     /// Único controlador sin metadatos añadidos: <c>OrgConfig</c> (API pública congelada, ya cumplía).
     /// </summary>
@@ -582,6 +586,7 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
                 .. Phase2B7CustomerAdvances,
                 .. Phase2B8SalesOrders,
                 .. LabelsControllers,
+                .. LabelPrintingControllers,
             ]
         );
 
@@ -740,6 +745,55 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     }
 
     [Fact]
+    public void Las_cinco_operaciones_operativas_de_Labels_estan_documentadas_bajo_labels_generate()
+    {
+        (string Method, string Path, string Action, bool HasBody)[] expected =
+        [
+            ("get", "/api/v1/labels/printing/templates", "Templates", false),
+            ("get", "/api/v1/labels/printing/paper-formats", "Papers", false),
+            ("get", "/api/v1/labels/printing/defaults/{context}", "Default", false),
+            ("post", "/api/v1/labels/printing/prepare", "Prepare", true),
+            ("post", "/api/v1/labels/printing/generate", "Generate", true),
+        ];
+        var printing = OperationsOf(LabelPrintingControllers).ToList();
+        printing.Should().HaveCount(5);
+        printing.Select(o => (o.Method, o.Path, o.Op["operationId"]!.GetValue<string>()))
+            .Should().BeEquivalentTo(expected.Select(e => (e.Method, e.Path, "LabelPrinting_" + e.Action)));
+
+        foreach (var e in expected)
+        {
+            var op = FindOperation(e.Path, e.Method);
+            op["summary"]?.GetValue<string>().Should().NotBeNullOrWhiteSpace(e.Action);
+            op["description"]?.GetValue<string>().Should().NotBeNullOrWhiteSpace(e.Action);
+            op["x-required-permissions"]!.AsArray().Select(p => p!.GetValue<string>())
+                .Should().Equal(ERP.Domain.Kernel.Permissions.LabelsPermissions.Generate);
+            var success = op["responses"]!.AsObject().Where(r => r.Key.StartsWith('2')).ToList();
+            success.Should().ContainSingle().Which.Key.Should().Be("200");
+            if (e.Action == "Generate")
+            {
+                // PDF binario sin envelope; 403/409/422 conservan el envelope JSON oficial.
+                var content = success[0].Value!["content"]!.AsObject();
+                content.Select(c => c.Key).Should().Equal("application/pdf");
+                content["application/pdf"]!["schema"]!["$ref"]?.GetValue<string>().Should().NotContain("/ApiResponseOf");
+                foreach (var code in new[] { "403", "409", "422" })
+                    op["responses"]![code]!["content"]!["application/json"]!["schema"]!["$ref"]!
+                        .GetValue<string>().Should().Contain("/ApiResponseOf", code);
+                var description = op["description"]!.GetValue<string>();
+                foreach (var header in new[] { "X-Label-Count", "X-Label-Pages", "X-Label-Resolved-At", "X-Label-Notice-Count", "no-store", "LABEL_PREPARATION_STALE" })
+                    description.Should().Contain(header);
+            }
+            else
+                success[0].Value!["content"]!["application/json"]!["schema"]!["$ref"]!
+                    .GetValue<string>().Should().Contain("/ApiResponseOf");
+            (op["requestBody"] is not null).Should().Be(e.HasBody, e.Action);
+            if (e.HasBody)
+                op["requestBody"]!["description"]?.GetValue<string>().Should().NotBeNullOrWhiteSpace(e.Action);
+            foreach (var parameter in op["parameters"]?.AsArray() ?? [])
+                parameter!["description"]?.GetValue<string>().Should().NotBeNullOrWhiteSpace(e.Action);
+        }
+    }
+
+    [Fact]
     public void Operaciones_documentadas_tienen_summary_contrato_2xx_tipado_y_respuestas_descritas()
     {
         foreach (var (path, method, op) in DocumentedOperations())
@@ -803,11 +857,12 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     public void El_inventario_total_no_omite_ni_duplica_operaciones()
     {
         var all = Operations().ToList();
-        all.Should().HaveCount(592); // ZH-LABEL-ENGINE-01 L1: + 10 operaciones administrativas; L3-B: + fonts y preview.
+        all.Should().HaveCount(597); // ZH-LABEL-ENGINE-01 L1: + 10 operaciones administrativas; L3-B: + fonts y preview; L3-C.2: + 5 operativas.
         all.Select(o => o.Op["operationId"]!.GetValue<string>()).Should().OnlyHaveUniqueItems();
         all.Select(o => $"{o.Method} {o.Path}").Should().OnlyHaveUniqueItems();
 
-        DocumentedOperations().Should().HaveCount(588); // ZH-LABEL-ENGINE-01 L1: + 10; L3-B: + 2; OrgConfig conserva sus cuatro excepciones.
+        DocumentedOperations().Should().HaveCount(593); // ZH-LABEL-ENGINE-01 L1: + 10; L3-B: + 2; L3-C.2: + 5; OrgConfig conserva sus cuatro excepciones.
+        OperationsOf(LabelPrintingControllers).Should().HaveCount(5);
         OperationsOf(Phase2B8SalesOrders).Should().HaveCount(15);
         OperationsOf(Phase2B7CustomerAdvances).Should().HaveCount(11);
         OperationsOf(Phase2B6Employees).Should().HaveCount(18);

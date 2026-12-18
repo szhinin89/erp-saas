@@ -23,6 +23,16 @@ public sealed class LabelRepository(ErpDbContext db) : ILabelRepository
         await Scoped<LabelTemplateVersion>(tenant, company).Where(x => x.TemplateId == template).OrderByDescending(x => x.VersionNumber).ToListAsync(ct);
     public async Task<IReadOnlyList<LabelPaperFormat>> Papers(Guid tenant, Guid company, int skip, int take, CancellationToken ct) =>
         await Scoped<LabelPaperFormat>(tenant, company).OrderBy(x => x.NormalizedName).ThenBy(x => x.Id).Skip(skip).Take(take).ToListAsync(ct);
+    public async Task<IReadOnlyList<(LabelTemplate Template, LabelTemplateVersion Version)>> PublishedTemplates(Guid tenant, Guid company, int skip, int take, CancellationToken ct) =>
+        (await (from t in Scoped<LabelTemplate>(tenant, company).AsNoTracking()
+                join v in Scoped<LabelTemplateVersion>(tenant, company).AsNoTracking()
+                    on new { TemplateId = t.Id, VersionId = t.CurrentPublishedVersionId } equals new { v.TemplateId, VersionId = (Guid?)v.Id }
+                where t.IsActive && v.IsPublished
+                orderby t.NormalizedName, t.Id
+                select new { t, v }).Skip(skip).Take(take).ToListAsync(ct)).Select(x => (x.t, x.v)).ToArray();
+    public async Task<IReadOnlyList<LabelPaperFormat>> ActivePapers(Guid tenant, Guid company, int skip, int take, CancellationToken ct) =>
+        await Scoped<LabelPaperFormat>(tenant, company).AsNoTracking().Where(x => x.IsActive)
+            .OrderBy(x => x.NormalizedName).ThenBy(x => x.Id).Skip(skip).Take(take).ToListAsync(ct);
     public void Add<T>(T entity) where T : AuditableEntity, ICompanyOperationalEntity => db.Set<T>().Add(entity);
     public uint RowVersion<T>(T entity) where T : AuditableEntity => db.Entry(entity).Property<uint>("xmin").CurrentValue;
     public void Expect<T>(T entity, uint version) where T : AuditableEntity => db.Entry(entity).Property<uint>("xmin").OriginalValue = version;

@@ -77,6 +77,8 @@ public sealed class ApiErrorContractTests
         [ApiResponseCodes.Employees.UserNotLinked] = 400,
         [ApiResponseCodes.Purchases.CancellationSubsequentInventoryExit] = 400,
         [ApiResponseCodes.Purchases.CostDistributionStale] = 409,
+        // ZH-LABEL-ENGINE-01 L3-C.2 — huella de preparación obsoleta.
+        [ApiResponseCodes.Labels.PreparationStale] = 409,
         [ApiResponseCodes.Common.NotFound] = 404,
         [ApiResponseCodes.Common.Conflict] = 409,
         [ApiResponseCodes.Common.UniqueViolation] = 409,

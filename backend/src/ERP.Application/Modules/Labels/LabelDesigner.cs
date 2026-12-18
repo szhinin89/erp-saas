@@ -31,7 +31,7 @@ public sealed class LabelFontsHandler(ILabelFontCatalog fonts)
 }
 
 public sealed class LabelDesignerPreviewHandler(IOperationalContext context, ILabelFontCatalog fonts,
-    LabelComposer composer, ILabelPdfRenderer renderer, LabelDesignerPreviewSlots slots)
+    LabelComposer composer, ILabelPdfRenderer renderer, LabelJobSlots slots)
     : IRequestHandler<LabelDesignerPreviewCommand, Result<LabelDesignerPreview>>
 {
     public Task<Result<LabelDesignerPreview>> Handle(LabelDesignerPreviewCommand request, CancellationToken ct)
@@ -53,8 +53,11 @@ public sealed class LabelDesignerPreviewHandler(IOperationalContext context, ILa
     }
 }
 
-/// <summary>Solo trabajos activos de Labels; sin cola, claves retenidas ni estado comercial.</summary>
-public sealed class LabelDesignerPreviewSlots
+/// <summary>
+/// Límite único de trabajos activos de Labels (preview del diseñador, preparación y generación operativa):
+/// dos por tenant/empresa/usuario, local al proceso; sin cola, claves retenidas ni estado comercial.
+/// </summary>
+public sealed class LabelJobSlots
 {
     private readonly object gate = new();
     private readonly Dictionary<(Guid Tenant, Guid Company, Guid User), int> active = [];
@@ -64,7 +67,7 @@ public sealed class LabelDesignerPreviewSlots
         lock (gate)
         {
             var count = active.GetValueOrDefault(key);
-            if (count >= 2) throw new DomainRuleViolationException("Ya hay dos previews en curso para este usuario y empresa.");
+            if (count >= 2) throw new DomainRuleViolationException("Ya hay dos trabajos de etiquetas en curso para este usuario y empresa.");
             active[key] = count + 1;
         }
         return new Lease(() => { lock (gate) { if (--active[key] == 0) active.Remove(key); } });

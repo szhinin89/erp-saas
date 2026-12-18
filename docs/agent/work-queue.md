@@ -28,6 +28,11 @@ su cumplimiento.
   `price.final`, moneda ISO, barcode principal y cotización fiscal por presentación. Limitación
   vigente: barcode de presentación sin tipo registrado en Ítems, sin cambio de modelo autorizado.
   [Contrato](../architecture/label-engine.md#implementación-local-l3-c1).
+- LABELS-L3-C.2-A: API operativa `api/v1/labels/printing` (prepare/generate PDF con huella, Central/Ítems)
+  implementada localmente, pendiente de revisión independiente y gate del propietario; CI no ejecutado.
+  Decisión a confirmar por el propietario: `labels.generate` clasificado en la capacidad `settings.system`
+  (no comercial), igual que `labels.manage`. Frontend, navegación e integración desde Ítems no iniciados.
+  [Contrato](../architecture/label-engine.md#implementación-local-l3-c2-a).
 
 - IAM-V1-F2 (IMPLEMENTADO, pendiente solo la aceptación del propietario; CI #1144 SUCCESS; sin siguiente fase
   IAM autorizada): administración de Perfiles, Permisos y Usuarios, visibilidad fail-closed y protección de

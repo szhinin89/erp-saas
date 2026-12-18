@@ -32,6 +32,13 @@ public static class ApiResponseCodes
             .ErrorCode;
     }
 
+    /// <summary>ZH-LABEL-ENGINE-01 L3-C.2 — generación operativa de etiquetas.</summary>
+    public static class Labels
+    {
+        /// <summary>La información material cambió desde prepare: el cliente prepara nuevamente.</summary>
+        public const string PreparationStale = "LABEL_PREPARATION_STALE";
+    }
+
     /// <summary>Códigos transversales (éxito genérico, errores HTTP comunes, infraestructura).</summary>
     public static class Common
     {

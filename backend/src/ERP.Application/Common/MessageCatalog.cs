@@ -34,6 +34,12 @@ public static class MessageCatalog
             "Stale purchase cost distribution revision.",
             ApiErrorCategory.Duplicate
         ),
+        [ApiResponseCodes.Labels.PreparationStale] = new(
+            ApiSeverity.Error,
+            "La información de las etiquetas cambió desde la preparación. Prepare nuevamente antes de generar.",
+            "Label preparation fingerprint no longer matches the current material data; prepare again.",
+            ApiErrorCategory.Duplicate
+        ),
         [ApiResponseCodes.Common.Ok] = new(
             ApiSeverity.Success,
             "Operación realizada correctamente.",

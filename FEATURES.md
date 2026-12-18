@@ -1,6 +1,6 @@
 # Features — ERP ZH V1
 
-Labels: L1, composición L2-A, renderizador PDF L2-B y administración L3-A técnicamente CLOSED. Diseñador estructurado y preview administrativo L3-B implementados localmente, pendientes de revisión independiente. Proveedor comercial L3-C.1 (Central/Ítems, sin endpoint ni UI) implementado localmente, pendiente de revisión independiente. [Contrato](docs/architecture/label-engine.md) y [estado](STATUS.md).
+Labels: L1, composición L2-A, renderizador PDF L2-B y administración L3-A técnicamente CLOSED. Diseñador estructurado y preview administrativo L3-B implementados localmente, pendientes de revisión independiente. Proveedor comercial L3-C.1 (Central/Ítems, sin endpoint ni UI) implementado localmente, pendiente de revisión independiente. API operativa L3-C.2-A (`api/v1/labels/printing`: consultas, prepare y PDF con huella, sin UI) implementada localmente, pendiente de revisión independiente. [Contrato](docs/architecture/label-engine.md) y [estado](STATUS.md).
 
 Aceptaciones funcionales V1 y evidencias: [STATUS](STATUS.md#evidencia-de-aceptación-v1).
 Este catálogo enlaza las SSOT y no declara nuevos cierres.

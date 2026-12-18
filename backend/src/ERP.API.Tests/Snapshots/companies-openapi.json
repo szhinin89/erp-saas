@@ -1394,6 +1394,10 @@
       "name": "Kardex"
     },
     {
+      "description": "Generaci\u00F3n operativa de etiquetas (contextos Central e Items). Separada de la administraci\u00F3n\r\n(\u0060labels.manage\u0060): solo expone plantillas publicadas vigentes y formatos activos.",
+      "name": "LabelPrinting"
+    },
+    {
       "description": "Alias de sesi\u00F3n para el usuario autenticado (\u0060/api/me/*\u0060).",
       "name": "Me"
     },

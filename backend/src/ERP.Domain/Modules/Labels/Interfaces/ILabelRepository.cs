@@ -12,6 +12,10 @@ public interface ILabelRepository
     Task<IReadOnlyList<LabelTemplate>> Templates(Guid tenant, Guid company, int skip, int take, CancellationToken ct);
     Task<IReadOnlyList<LabelTemplateVersion>> Versions(Guid tenant, Guid company, Guid template, CancellationToken ct);
     Task<IReadOnlyList<LabelPaperFormat>> Papers(Guid tenant, Guid company, int skip, int take, CancellationToken ct);
+    /// <summary>Operativo: plantillas activas con su versión publicada vigente, sin tracking.</summary>
+    Task<IReadOnlyList<(LabelTemplate Template, LabelTemplateVersion Version)>> PublishedTemplates(Guid tenant, Guid company, int skip, int take, CancellationToken ct);
+    /// <summary>Operativo: formatos activos, sin tracking.</summary>
+    Task<IReadOnlyList<LabelPaperFormat>> ActivePapers(Guid tenant, Guid company, int skip, int take, CancellationToken ct);
     void Add<T>(T entity) where T : AuditableEntity, ICompanyOperationalEntity;
     uint RowVersion<T>(T entity) where T : AuditableEntity;
     void Expect<T>(T entity, uint version) where T : AuditableEntity;

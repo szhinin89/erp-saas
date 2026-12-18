@@ -1,6 +1,6 @@
 # ZH Label Engine — contrato arquitectónico L0
 
-Estado: arquitectura aceptada mediante ADR-059; L1 cerrada técnicamente (CI #1330 SUCCESS, commit `7ea6fa406`). L2-A y L2-B aprobadas técnicamente sobre `aef95f3ae`, CI #1338 SUCCESS, run `50049868721`. L3-A técnicamente CLOSED sobre `5842e0f9e`, CI #1340 SUCCESS, run `50119090767`, 24 jobs aprobados, confirmado por el propietario en LABELS-L3-B. L3-B implementada localmente, pendiente de revisión independiente. L3-C.1 (proveedor comercial Central/Ítems) implementada localmente, pendiente de revisión independiente; el resto de L3-C, L4 y L5 no iniciados. El resto del contrato sigue siendo diseño. Decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Alcance y aceptación: [especificación V1](../specifications/label-engine-v1-design.md). Estas aprobaciones no alteran el freeze ERP V1 ni autorizan producción.
+Estado: arquitectura aceptada mediante ADR-059; L1 cerrada técnicamente (CI #1330 SUCCESS, commit `7ea6fa406`). L2-A y L2-B aprobadas técnicamente sobre `aef95f3ae`, CI #1338 SUCCESS, run `50049868721`. L3-A técnicamente CLOSED sobre `5842e0f9e`, CI #1340 SUCCESS, run `50119090767`, 24 jobs aprobados, confirmado por el propietario en LABELS-L3-B. L3-B implementada localmente, pendiente de revisión independiente. L3-C.1 (proveedor comercial Central/Ítems) implementada localmente, pendiente de revisión independiente. L3-C.2-A (API operativa de preparación y generación PDF) implementada localmente, pendiente de revisión independiente; el resto de L3-C (frontend, navegación e integración en Ítems), L4 y L5 no iniciados. El resto del contrato sigue siendo diseño. Decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Alcance y aceptación: [especificación V1](../specifications/label-engine-v1-design.md). Estas aprobaciones no alteran el freeze ERP V1 ni autorizan producción.
 
 ## Implementación local L1
 
@@ -256,6 +256,51 @@ compositor. Solo resuelve los campos que la plantilla usa.
   e `IFileStorage`; lectura acotada a 20.000.000 bytes y dimensiones por cabecera
   Skia. Sin logo configurado o almacenado = null (aviso MissingLogo del compositor).
 - Sin escrituras, tablas, migraciones ni dependencias nuevas. Cancelación propagada.
+
+## Implementación local L3-C.2-A
+
+API operativa `api/v1/labels/printing` (`LabelPrintingController`), política
+`labels.generate`, separada del controller administrativo y de `labels.manage`. Sin
+frontend, navegación Kernel ni integración desde Ítems. Solo contextos Central e Items;
+Compras/Inventario responden 422.
+
+- Consultas: GET `templates` (plantillas activas con versión publicada vigente: identidad,
+  número y dimensiones, sin definición ni borradores/históricas), GET `paper-formats`
+  (activos) con `skip`/`take` 1–200, y GET `defaults/{context}` (referencias, perfil,
+  versión vigente si es válido e `isValid`; sin tokens; 404 sin default). Lecturas sin tracking.
+- Configuración (`LabelPrintConfiguration`): por componente (plantilla con versión opcional,
+  formato, perfil con nombre y DPI juntos) se aplica selección explícita válida → default
+  válido del contexto → selección requerida (422). Una explícita inválida (inexistente,
+  ajena, inactiva, borrador, versión histórica o de otra plantilla) se rechaza sin
+  sustituirla. La compatibilidad física papel/versión se valida siempre. Tenant, empresa y
+  usuario salen del contexto autenticado; la lista de precios opcional pasa al proveedor.
+- Caso de uso compartido `LabelPrintPreparer`: autoriza `labels.generate` antes de leer,
+  resuelve configuración, invoca `ILabelCommercialDataProvider` (que vuelve a exigir
+  `labels.generate`, `items.view` y `pricing.view` si hay precio) y `LabelComposer`. POST
+  `prepare` devuelve con envelope la configuración efectiva y su origen, filas en el orden
+  y cantidades solicitados con los datos comerciales usados, etiquetas, páginas, avisos,
+  momento de resolución UTC y huella. No genera PDF ni persiste nada.
+- Huella (`LabelPrintFingerprint`): SHA-256 hexadecimal sobre representación canónica
+  versionada (`zh.labels.print-preparation/v1`), con nombre, longitud y valor por campo,
+  marca propia para null, decimales invariantes sin ceros de escala. Cubre tenant, empresa,
+  usuario, contexto, referencias solicitadas, plantilla/versión/número/definición
+  publicada, geometría del papel, perfil, lista de precios, filas (identidad, referencias,
+  copias, datos resueltos) y hash y dimensiones del logo. Excluye instantes, nombres de
+  configuración y tokens. Detecta cambios; no es credencial.
+- POST `generate` recibe `{fingerprint, request}`, vuelve a autorizar, resolver y componer;
+  si la huella difiere responde 409 `LABEL_PREPARATION_STALE` (envelope) sin PDF. Si
+  coincide, `ILabelPdfRenderer.Render` sobre la composición recién validada: PDF binario,
+  `Cache-Control: no-store`, headers `X-Label-Count`, `X-Label-Pages`,
+  `X-Label-Resolved-At` (UTC ISO 8601) y `X-Label-Notice-Count`, expuestos por CORS; el
+  detalle de avisos solo viaja en prepare. Sin base64, almacenamiento, URLs ni historial.
+- Recursos: `LabelJobSlots` (antes limitador del preview) es el singleton único para preview
+  del diseñador, prepare y generate: dos trabajos activos por tenant/empresa/usuario,
+  liberación garantizada ante error o cancelación. Presupuesto de 30 s por trabajo con
+  cancelación cooperativa vinculada a consultas, compositor y renderer; al vencer se lanza
+  `TimeoutException` y nada se entrega. Se conservan los límites de filas, copias,
+  elementos, PDF y geometría existentes. Sin escrituras ni consultas por fila.
+- `labels.generate` se declara en la capacidad `settings.system` mediante
+  `OperationPermissionsCsv`, igual que `labels.manage`, para su clasificación comercial.
 
 ## 1. Frontera y dependencias
 

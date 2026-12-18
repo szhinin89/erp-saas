@@ -63,7 +63,7 @@ public sealed class LabelDesignerTests
     [Fact]
     public void Concurrent_limit_is_partitioned_and_releases_slots()
     {
-        var slots = new LabelDesignerPreviewSlots(); var tenant = Guid.NewGuid(); var company = Guid.NewGuid(); var user = Guid.NewGuid();
+        var slots = new LabelJobSlots(); var tenant = Guid.NewGuid(); var company = Guid.NewGuid(); var user = Guid.NewGuid();
         using var a = slots.Acquire(tenant, company, user);
         using var b = slots.Acquire(tenant, company, user);
         Assert.Throws<DomainRuleViolationException>(() => slots.Acquire(tenant, company, user));

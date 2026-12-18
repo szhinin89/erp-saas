@@ -1,5 +1,36 @@
 # Backend CI: distribución y resultados
 
+## Labels L3-C.2-A — API operativa
+
+Entrega local pendiente de revisión independiente; CI no ejecutado. Sin repetir suites
+aprobadas de composición, renderizado, proveedor comercial ni Pricing.
+
+- `LabelPrintingTests` (Application, grupo completo `application`): 18 casos PASS.
+  Configuración explícita, default válido, inválido o de otro contexto, explícita inválida
+  sin sustitución; plantilla inactiva, borrador, histórica o ajena; contextos no
+  operativos; validación de perfil y huella; orden, `SelectionId`, copias y páginas;
+  prepare/generate consistentes; 409 ante cambio de copias, perfil, precio, logo, papel o
+  versión publicada; revalidación de `labels.generate` sin lecturas; rechazo comercial
+  completo; huella determinista e invariante a cultura y escala decimal, sensible a cada
+  valor material; límite compartido con el preview y liberación ante error; cancelación,
+  presupuesto vencido y descarte del PDF cancelado tras renderizar.
+- `LabelsHttpTests` (PostgreSQL real, clase parcial ya asignada a `api-03`): 5 casos
+  nuevos PASS (15 en la clase). Acceso operativo sin `labels.manage` y rechazo sin
+  `labels.generate`; solo plantillas publicadas activas y formatos activos; aislamiento
+  de empresa; permisos comerciales condicionales; PDF real con headers, `no-store` y
+  CORS; 409 `LABEL_PREPARATION_STALE` ante cambio de copias, precio y papel; errores JSON
+  y ausencia de escrituras en Labels, auditoría e Ítems.
+- `OpenApiContractTests` completa: 124 PASS (20,75 min). Inventario 597 operaciones,
+  593 documentadas, 587 con envelope y 10 sin envelope; OrgConfig conserva sus cuatro excepciones.
+- Afectadas PASS: `ApiErrorContractTests`, `ResultStatusMappingTests`,
+  `CommercialEntitlementsHttpTests`, `CompaniesApiSurfaceSnapshotTests` (snapshot con el
+  tag `LabelPrinting`), `ApiResponseContractSnapshotTests`, `InternalCapabilitiesHttpTests`
+  (410 en total); `LabelDesignerTests`, Kernel/Labels de Domain (91), catálogo de
+  integración y comercial de Application; `ERP.Architecture.Tests` 173;
+  `architecture:check` y `check-architecture-guardrails.ps1` PASS.
+
+Sin clases nuevas fuera de proyectos ya cubiertos: no cambia `tools/ci/backend-test-groups.json`.
+
 ## Labels L3-C.1 — proveedor comercial
 
 Entrega local pendiente de revisión independiente; no se repiten suites aprobadas de
