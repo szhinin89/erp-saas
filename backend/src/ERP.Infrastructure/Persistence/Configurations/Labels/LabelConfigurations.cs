@@ -82,6 +82,7 @@ public sealed class LabelContextDefaultConfiguration : IEntityTypeConfiguration<
         LabelMapping.Common(b, "label_context_defaults");
         b.Property(x => x.Context).HasConversion<int>();
         b.Property(x => x.ProfileName).HasMaxLength(100).IsRequired();
+        b.Property(x => x.IsActive).IsRequired();
         b.HasIndex(x => new { x.TenantId, x.CompanyId, x.Context }).IsUnique();
         b.HasOne<LabelTemplate>().WithMany().HasForeignKey(x => new { x.TenantId, x.CompanyId, x.TemplateId })
             .HasPrincipalKey(x => new { x.TenantId, x.CompanyId, x.Id }).OnDelete(DeleteBehavior.Restrict);

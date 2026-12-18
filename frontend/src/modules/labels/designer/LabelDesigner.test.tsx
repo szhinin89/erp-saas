@@ -7,53 +7,15 @@ import { I18nProvider } from "../../../i18n/i18n";
 import { useAuthStore } from "../../../store/authStore";
 import { useSessionStore } from "../../../store/sessionStore";
 import { message } from "../../../lib/messages";
-import { labelsService, type DesignerBarcodeSample, type LabelBarcodeCheck, type LabelVersion } from "../api/labelsService";
+import { labelsService, type LabelBarcodeCheck } from "../api/labelsService";
 import { LabelDesigner } from "./LabelDesigner";
 import { LabelsSettingsPage } from "../pages/LabelsSettingsPage";
+import { add, clickSave, serverCheck, stubDesignerServices, template, version } from "./LabelDesigner.testFixtures";
 
 vi.mock("../../../lib/messages", () => ({ message: { confirm: vi.fn().mockResolvedValue(true) } }));
-const definition = { schemaVersion: 1, widthMm: 100, heightMm: 100, elements: [] };
-const template = { id: "t", name: "Prueba", isActive: true, currentPublishedVersionId: null, draftVersionNumber: 1, rowVersion: 10 };
-const version: LabelVersion = { id: "v", versionNumber: 1, isPublished: false, definitionJson: JSON.stringify(definition), rowVersion: 11 };
 const close = vi.fn(); const saved = vi.fn();
-/** Test double of POST designer/barcode-check: fixed server minimums; the real geometry is verified by backend tests. */
-const minimums: Record<number, { withText: [number, number]; withoutText: [number, number] }> = { 203: { withText: [42.42, 29.39], withoutText: [42.42, 26] }, 300: { withText: [38.27, 26.85], withoutText: [38.27, 23.46] } };
-/** Code 128 minimums of the double, by sample value and DPI (values from the real-engine evidence). */
-const code128: Record<string, Record<number, [number, number, number]>> = {
-  "1234": { 203: [19.27, 8.76, 5], 300: [19.56, 8.76, 5] }, "123456": { 203: [22.03, 8.76, 5], 300: [22.36, 8.76, 5] },
-  "12345678": { 203: [24.78, 8.76, 5], 300: [25.15, 8.76, 5] }, "SKU-MUESTRA": { 203: [44.05, 9.61, 5.86], 300: [44.71, 9.7, 5.95] },
-  "SKU-MUESTRA-2026": { 203: [55.06, 11.27, 7.51], 300: [55.88, 11.38, 7.62] },
-};
-const invalidSample = () => new AxiosError("422", undefined, undefined, undefined, { status: 422, data: { message: "Código de ejemplo no válido: el código de barras contiene caracteres que Code 128 no admite." } } as never);
-function serverCheck(json: string, dpi: number, sample: DesignerBarcodeSample): LabelBarcodeCheck {
-  if (sample.value !== null && !(sample.value in code128)) throw invalidSample();
-  const doc = JSON.parse(json) as { widthMm: number; heightMm: number; elements: { id: string; type: string; xMm: number; yMm: number; widthMm: number; heightMm: number; showText?: boolean; overflow?: "Reject" | "Wrap" | "Truncate"; field?: string }[] };
-  const c = sample.type === "Code128" ? code128[sample.value ?? "SKU-MUESTRA"][dpi] : null;
-  const m = c ? { withText: [c[0], c[1]] as [number, number], withoutText: [c[0], c[2]] as [number, number] } : minimums[dpi];
-  return { sampleBarcodeType: sample.type, sampleValue: sample.value ?? "x", dpi, minimumWithText: { widthMm: m.withText[0], heightMm: m.withText[1] }, minimumWithoutText: { widthMm: m.withoutText[0], heightMm: m.withoutText[1] },
-    elements: doc.elements.filter(e => e.type === "Barcode").map(e => {
-      const [w, h] = e.showText ? m.withText : m.withoutText;
-      const fits = w <= doc.widthMm && h <= doc.heightMm;
-      return { elementId: e.id, available: { widthMm: e.widthMm, heightMm: e.heightMm }, required: { widthMm: w, heightMm: h }, compatible: e.widthMm >= w && e.heightMm >= h,
-        adjustment: fits ? { xMm: Math.min(e.xMm, doc.widthMm - w), yMm: Math.min(e.yMm, doc.heightMm - h), widthMm: w, heightMm: h } : null, adjustmentBlocker: fits ? null : "LabelTooSmall" as const };
-    }),
-    // Text double: one line of 3.26 mm and 26.5 mm of sample width; the real layout is verified by backend tests.
-    texts: doc.elements.filter(e => e.type === "Text").map(e => {
-      const overflow = e.overflow ?? "Wrap";
-      const wide = e.widthMm >= 26.5;
-      const status = e.heightMm < 3.26 ? "Overflow" as const : wide ? "Fits" as const : overflow === "Truncate" ? "Truncated" as const : overflow === "Wrap" && e.heightMm >= 6.52 ? "Fits" as const : "Overflow" as const;
-      return { elementId: e.id, status, overflow, available: { widthMm: e.widthMm, heightMm: e.heightMm }, required: { widthMm: overflow === "Wrap" ? e.widthMm : 26.5, heightMm: wide || overflow !== "Wrap" ? 3.26 : 6.52 }, lines: wide || overflow !== "Wrap" ? 1 : 2, lineHeightMm: 3.26 };
-    }) };
-}
-function mount() { return render(<MemoryRouter><I18nProvider><LabelDesigner template={template} version={version} onClose={close} onSaved={saved} /></I18nProvider></MemoryRouter>); }
-const typeName: Record<string, string> = { Text: "Texto", Barcode: "Código de barras", Logo: "Logotipo", Line: "Línea", Rectangle: "Rectángulo" };
-async function add(type: string) {
-  const button = () => screen.getByRole("button", { name: `Añadir ${typeName[type]}` }) as HTMLButtonElement;
-  await waitFor(() => expect(button().disabled).toBe(false));
-  fireEvent.click(button());
-  // A barcode is placed after the server returns its minimum: wait until the tools are enabled again.
-  await waitFor(() => expect(button().disabled).toBe(false));
-}
+/** A template whose only content is a draft (never published): it opens on that draft and Save publishes it. */
+function mount() { return render(<MemoryRouter><I18nProvider><LabelDesigner source={{ kind: "template", template, versions: [version] }} onClose={close} onSaved={saved} /></I18nProvider></MemoryRouter>); }
 /** In browsers the answer's microtasks run while window.event is still the click, so React commits before later ones; act() would hide it. */
 async function answerInsideClick(answer: () => void) {
   const environment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
@@ -71,12 +33,7 @@ beforeEach(() => {
   close.mockClear(); saved.mockClear();
   useAuthStore.setState({ isAuthenticated: true, companySessionVersion: 1 });
   vi.mocked(message.confirm).mockReset().mockResolvedValue(true);
-  URL.createObjectURL = vi.fn(() => "blob:sample"); URL.revokeObjectURL = vi.fn();
-  vi.spyOn(labelsService, "fonts").mockResolvedValue(["Arial"]);
-  vi.spyOn(labelsService, "preview").mockResolvedValue({ blob: new Blob(["PDF"], { type: "application/pdf" }), notices: [] });
-  vi.spyOn(labelsService, "barcodeCheck").mockImplementation(async (json, dpi, sample) => serverCheck(json, dpi, sample));
-  vi.spyOn(labelsService, "changeTemplate").mockResolvedValue({ ...template, rowVersion: 20 });
-  vi.spyOn(labelsService, "versions").mockResolvedValue([{ ...version, rowVersion: 21 }]);
+  stubDesignerServices();
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 describe("Structured designer", () => {
@@ -95,10 +52,11 @@ describe("Structured designer", () => {
     if (type === "Barcode") fireEvent.click(screen.getByLabelText("Mostrar texto legible"));
     if (type === "Line" || type === "Rectangle") fireEvent.change(screen.getByLabelText("Grosor de línea (mm)"), { target: { value: "0,5" } });
     if (type === "Line") fireEvent.change(screen.getByLabelText("Orientación"), { target: { value: "Vertical" } });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar borrador" }));
-    await waitFor(() => expect(labelsService.changeTemplate).toHaveBeenCalledTimes(1));
-    const payload = vi.mocked(labelsService.changeTemplate).mock.calls[0][1];
-    expect(payload).toMatchObject({ action: "UpdateDraft", rowVersion: 10, versionId: "v", versionRowVersion: 11 });
+    await clickSave();
+    await waitFor(() => expect(labelsService.saveTemplate).toHaveBeenCalledTimes(1));
+    const payload = vi.mocked(labelsService.saveTemplate).mock.calls[0][1];
+    expect(payload).toMatchObject({ rowVersion: 10, name: "Prueba", draftId: "v", draftRowVersion: 11 });
+    expect(labelsService.changeTemplate).not.toHaveBeenCalled();
     const doc = JSON.parse(payload.definitionJson!);
     expect(doc.elements[0]).toMatchObject({ type, xMm: 1.25 });
     expect(doc.elements[0].formKey).toBeUndefined();
@@ -111,9 +69,9 @@ describe("Structured designer", () => {
   });
   it("adds elements with a valid initial geometry stacked inside the label", async () => {
     mount(); await add("Text"); await add("Barcode");
-    fireEvent.click(screen.getByRole("button", { name: "Guardar borrador" }));
-    await waitFor(() => expect(labelsService.changeTemplate).toHaveBeenCalledTimes(1));
-    const [text, barcode] = JSON.parse(vi.mocked(labelsService.changeTemplate).mock.calls[0][1].definitionJson!).elements;
+    await clickSave();
+    await waitFor(() => expect(labelsService.saveTemplate).toHaveBeenCalledTimes(1));
+    const [text, barcode] = JSON.parse(vi.mocked(labelsService.saveTemplate).mock.calls[0][1].definitionJson).elements;
     expect(text).toMatchObject({ xMm: 0, yMm: 0, widthMm: 100, heightMm: 6 });
     // Server minimum with readable text, centred below the text; never a static size.
     expect(barcode).toMatchObject({ xMm: 28.79, yMm: 6, widthMm: 42.42, heightMm: 29.39 });
@@ -127,10 +85,12 @@ describe("Structured designer", () => {
     fireEvent.change(screen.getAllByLabelText("Ancho (mm)")[1], { target: { value: "30" } });
     await waitFor(() => expect(panel.textContent).toContain("Necesita más espacio"));
     expect(panel.textContent).toContain("El elemento mide 30 × 29.39 mm y el código de ejemplo necesita al menos 42.42 × 29.39 mm a 203 DPI. Use «Ajustar al tamaño mínimo» o aumente su ancho y alto.");
-    expect(screen.getByText(/No se puede imprimir: Código de barras 1\./)).toBeTruthy();
+    expect(screen.getByText(/Con el ejemplo de prueba actual no se pueden componer: Código de barras 1\./)).toBeTruthy();
+    expect(screen.getByText(/No es un error de la plantilla y no impide guardar/)).toBeTruthy();
     expect((screen.getByRole("button", { name: "Vista previa PDF" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByRole("button", { name: /Seleccionar Código de barras 1 — Necesita más espacio/ }).className).toContain("lbl-el--incompatible");
-    expect(screen.getByText("Revisar")).toBeTruthy();
+    // A sample incompatibility is not a template error: the layer says so and Save is not blocked by it.
+    expect(screen.getByText("Con el ejemplo")).toBeTruthy(); expect(screen.queryByText("Revisar")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Ajustar al tamaño mínimo" }));
     await waitFor(() => expect(panel.textContent).toContain("Compatible"));
     expect((screen.getAllByLabelText("Ancho (mm)")[1] as HTMLInputElement).value).toBe("42.42");
@@ -235,8 +195,9 @@ describe("Structured designer", () => {
     await waitFor(() => expect(panel.textContent).toContain("No cabe"));
     expect(panel.textContent).toContain("Texto 1 no cabe: una línea de esta letra mide 3.26 mm de alto y su espacio solo 3 mm. Aumente el alto al menos a 3.26 mm o reduzca la letra");
     expect(panel.textContent).toContain("La comprobación usa los datos de ejemplo. Al generar etiquetas se valida el texto real de cada producto.");
-    expect(screen.getByText(/No se puede imprimir: Texto 1\./)).toBeTruthy();
-    expect(screen.getByText("Revisar")).toBeTruthy();
+    expect(screen.getByText(/Con el ejemplo de prueba actual no se pueden componer: Texto 1\./)).toBeTruthy();
+    expect(screen.getByText("Con el ejemplo")).toBeTruthy(); expect(screen.queryByText("Revisar")).toBeNull();
+    expect(screen.queryByText("Corrija los errores marcados para guardar.")).toBeNull();
     expect(screen.getByRole("button", { name: "Seleccionar Texto 1 — No cabe" }).className).toContain("lbl-el--incompatible");
     expect((screen.getByRole("button", { name: "Vista previa PDF" }) as HTMLButtonElement).disabled).toBe(true);
     const call = vi.mocked(labelsService.barcodeCheck).mock.lastCall!;
@@ -244,7 +205,7 @@ describe("Structured designer", () => {
     // Correcting the height (no automatic font reduction) makes it compatible.
     fireEvent.change(screen.getAllByLabelText("Alto (mm)")[1], { target: { value: "3.3" } });
     await waitFor(() => expect(panel.textContent).toContain("Cabe"));
-    expect(screen.queryByText(/No se puede imprimir/)).toBeNull();
+    expect(screen.queryByText(/Con el ejemplo de prueba actual no se pueden componer/)).toBeNull();
     expect(JSON.parse(vi.mocked(labelsService.barcodeCheck).mock.lastCall![0]).elements[0].fontSizePt).toBe(8);
   });
   it("distinguishes permitted truncation, which does not block the PDF preview", async () => {
@@ -253,7 +214,7 @@ describe("Structured designer", () => {
     await waitFor(() => expect(panel.textContent).toContain("Se recorta con «…»"));
     expect(panel.textContent).toContain("está permitido y se avisa al generar. Para mostrarlo completo necesita 26.5 mm de ancho.");
     expect(screen.getByRole("button", { name: "Seleccionar Texto 1 — Se recorta con «…»" }).className).toContain("lbl-el--truncated");
-    expect(screen.queryByText(/No se puede imprimir/)).toBeNull();
+    expect(screen.queryByText(/Con el ejemplo de prueba actual no se pueden componer/)).toBeNull();
     expect((screen.getByRole("button", { name: "Vista previa PDF" }) as HTMLButtonElement).disabled).toBe(false);
   });
   it("explains line wrapping and price overflow without proposing truncation for the price", async () => {
@@ -331,9 +292,13 @@ describe("Structured designer", () => {
     expect(await screen.findByText("X + ancho = 101.25 mm supera el ancho de la etiqueta (100 mm). Reduzca X o el ancho.")).toBeTruthy();
     expect(screen.getByText("Revisar")).toBeTruthy();
     expect(screen.queryByText(/esquema/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Guardar borrador" }));
+    // A real definition error disables Save, says why and lets the user jump to the affected element.
     await waitFor(() => expect(screen.getByText(/Hay campos por corregir/)).toBeTruthy());
-    expect(labelsService.changeTemplate).not.toHaveBeenCalled();
+    expect((screen.getByRole("button", { name: "Guardar" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText("Corrija los errores marcados para guardar.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Ir a Texto 1" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(labelsService.saveTemplate).not.toHaveBeenCalled();
   });
   it("shows representative sample data instead of field names in the approximate view", async () => {
     mount(); await add("Text"); await add("Barcode");
@@ -382,16 +347,17 @@ describe("Structured designer", () => {
     expect(labelsService.preview).toHaveBeenCalledTimes(1);
   });
   it("preserves local changes on 409 and cancellation of discard", async () => {
-    vi.mocked(labelsService.changeTemplate).mockRejectedValueOnce(new AxiosError("409", undefined, undefined, undefined, { status: 409 } as never));
+    vi.mocked(labelsService.saveTemplate).mockRejectedValueOnce(new AxiosError("409", undefined, undefined, undefined, { status: 409 } as never));
     vi.mocked(message.confirm).mockResolvedValueOnce(false);
     mount(); await add("Rectangle");
-    fireEvent.click(screen.getByRole("button", { name: "Guardar borrador" }));
+    await clickSave();
     await screen.findByText(/Los datos cambiaron/);
     fireEvent.click(screen.getByRole("button", { name: "Recargar datos" }));
     await waitFor(() => expect(message.confirm).toHaveBeenCalled());
     expect(close).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Desde la izquierda (X) (mm)")).toBeTruthy();
-    expect(labelsService.changeTemplate).toHaveBeenCalledTimes(1);
+    expect(labelsService.saveTemplate).toHaveBeenCalledTimes(1);
+    expect(labelsService.versions).not.toHaveBeenCalled();
   });
   it("preserves UUIDs when moving elements in painting order", async () => {
     mount(); await add("Logo");
@@ -400,20 +366,21 @@ describe("Structured designer", () => {
     const id = JSON.parse(vi.mocked(labelsService.preview).mock.calls[0][0]).elements[0].id;
     await add("Rectangle");
     fireEvent.click(screen.getAllByRole("button", { name: "Subir" })[1]);
-    fireEvent.click(screen.getByRole("button", { name: "Guardar borrador" }));
-    await waitFor(() => expect(labelsService.changeTemplate).toHaveBeenCalledTimes(1));
-    const elements = JSON.parse(vi.mocked(labelsService.changeTemplate).mock.calls[0][1].definitionJson!).elements;
+    await clickSave();
+    await waitFor(() => expect(labelsService.saveTemplate).toHaveBeenCalledTimes(1));
+    const elements = JSON.parse(vi.mocked(labelsService.saveTemplate).mock.calls[0][1].definitionJson).elements;
     expect(elements.map((v: { type: string }) => v.type)).toEqual(["Rectangle", "Logo"]);
     expect(elements[1].id).toBe(id);
   });
-  it("uses refreshed template and version tokens for the next save", async () => {
+  it("uses the refreshed template token for the next save and no longer sends the consumed draft", async () => {
     mount(); await add("Rectangle");
-    fireEvent.click(screen.getByRole("button", { name: "Guardar borrador" }));
+    await clickSave();
     await waitFor(() => expect(saved).toHaveBeenCalledTimes(1));
     await add("Logo");
-    fireEvent.click(screen.getByRole("button", { name: "Guardar borrador" }));
-    await waitFor(() => expect(labelsService.changeTemplate).toHaveBeenCalledTimes(2));
-    expect(vi.mocked(labelsService.changeTemplate).mock.calls[1][1]).toMatchObject({ rowVersion: 20, versionRowVersion: 21 });
+    await clickSave();
+    await waitFor(() => expect(labelsService.saveTemplate).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(labelsService.saveTemplate).mock.calls[1][1]).toMatchObject({ rowVersion: 20 });
+    expect(vi.mocked(labelsService.saveTemplate).mock.calls[1][1].draftId).toBeUndefined();
   });
   it("blocks incompatible actions while confirming discard and releases the lock on cancellation", async () => {
     let answer!: (ok: boolean) => void;
@@ -421,12 +388,12 @@ describe("Structured designer", () => {
     mount(); await add("Logo");
     const cancel = screen.getByRole("button", { name: "Cancelar" });
     fireEvent.click(cancel); fireEvent.click(cancel);
-    fireEvent.click(screen.getByRole("button", { name: "Guardar borrador" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
     expect(message.confirm).toHaveBeenCalledTimes(1);
-    expect(labelsService.changeTemplate).not.toHaveBeenCalled();
+    expect(labelsService.saveTemplate).not.toHaveBeenCalled();
     await act(async () => answer(false));
     expect(close).not.toHaveBeenCalled();
-    expect((screen.getByRole("button", { name: "Guardar borrador" }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("button", { name: "Guardar" }) as HTMLButtonElement).disabled).toBe(false);
   });
   it.each([true, false])("restores navigation and administration after answering discard with %s", async discard => {
     let answer!: (ok: boolean) => void;
@@ -435,8 +402,7 @@ describe("Structured designer", () => {
     vi.spyOn(labelsService, "papers").mockResolvedValue([]);
     useSessionStore.setState({ isLoaded: true, authorization: { permissions: ["labels.manage"], roles: [] } });
     render(<MemoryRouter><I18nProvider><LabelsSettingsPage /></I18nProvider></MemoryRouter>);
-    fireEvent.click(await screen.findByRole("button", { name: "Historial de versiones" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Editar diseño" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Ver" }));
     fireEvent.change((await screen.findAllByLabelText("Ancho (mm)"))[0], { target: { value: "90" } });
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     const papers = () => screen.getByRole("tab", { name: "Formatos de papel" });
@@ -444,14 +410,16 @@ describe("Structured designer", () => {
     await answerInsideClick(() => answer(discard));
     await waitFor(() => expect(papers().getAttribute("aria-disabled")).not.toBe("true"));
     expect(message.confirm).toHaveBeenCalledTimes(1);
-    expect(labelsService.changeTemplate).not.toHaveBeenCalled();
+    expect(labelsService.saveTemplate).not.toHaveBeenCalled();
     if (!discard) {
       expect((screen.getAllByLabelText("Ancho (mm)")[0] as HTMLInputElement).value).toBe("90");
-      expect((screen.getByRole("button", { name: "Guardar borrador" }) as HTMLButtonElement).disabled).toBe(false);
+      // The draft has no elements yet: Save stays disabled and says why.
+      expect((screen.getByRole("button", { name: "Guardar" }) as HTMLButtonElement).disabled).toBe(true);
+      expect(screen.getByText("Añada al menos un elemento para guardar.")).toBeTruthy();
       return;
     }
-    expect(screen.queryByRole("button", { name: "Guardar borrador" })).toBeNull();
-    expect((await screen.findByRole("button", { name: "Renombrar" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByRole("button", { name: "Guardar" })).toBeNull();
+    expect((await screen.findByRole("button", { name: "Ver" }) as HTMLButtonElement).disabled).toBe(false);
     expect((screen.getByRole("button", { name: "Nueva plantilla" }) as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(papers());
     await waitFor(() => expect(labelsService.papers).toHaveBeenCalledTimes(1));
@@ -463,12 +431,11 @@ describe("Structured designer", () => {
     vi.spyOn(labelsService, "templates").mockResolvedValue([template]);
     useSessionStore.setState({ isLoaded: true, authorization: { permissions: ["labels.manage"], roles: [] } });
     render(<MemoryRouter><I18nProvider><LabelsSettingsPage /></I18nProvider></MemoryRouter>);
-    fireEvent.click(await screen.findByRole("button", { name: "Historial de versiones" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Editar diseño" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Ver" }));
     fireEvent.click(await screen.findByRole("button", { name: "Vista previa PDF" }));
     await waitFor(() => expect(labelsService.preview).toHaveBeenCalledTimes(1));
     act(() => useAuthStore.setState({ companySessionVersion: 2 }));
-    await screen.findByRole("button", { name: "Historial de versiones" });
+    await screen.findByRole("button", { name: "Nueva plantilla" });
     await act(async () => finish({ blob: new Blob(["OLD"]), notices: [] }));
     expect(URL.createObjectURL).not.toHaveBeenCalled();
     expect(screen.queryByTitle("Vista previa PDF")).toBeNull();

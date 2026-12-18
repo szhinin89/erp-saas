@@ -25522,6 +25522,10 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("dpi");
 
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
                     b.Property<Guid>("PaperFormatId")
                         .HasColumnType("uuid")
                         .HasColumnName("paper_format_id");

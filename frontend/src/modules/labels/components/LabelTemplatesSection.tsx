@@ -4,45 +4,44 @@ import { ZHBtn } from "../../../components/zh/ZHForm";
 import { ZHDataTable } from "../../../components/zh/ZHDataTable";
 import { ZHDataValue } from "../../../components/zh/ZHDataValue";
 import { ZHIconButton } from "../../../components/zh/ZHIconButton";
-import { ZHPageNotice } from "../../../components/zh/ZHPageNotice";
 import { ZHFieldHelp } from "../../../components/zh/help";
 import { HELP_KEYS } from "../../../help";
 import { useI18n } from "../../../i18n/i18n";
 import { message } from "../../../lib/messages";
-import { useAuthStore } from "../../../store/authStore";
-import { labelsService, type LabelTemplate, type LabelVersion } from "../api/labelsService";
+import { initialLabelDefinition, labelsService, type LabelTemplate, type LabelVersion } from "../api/labelsService";
 import { useLabelsRequest } from "../hooks/useLabelsRequest";
 import { useLabelsTransition } from "../hooks/useLabelsTransition";
-import { TemplateNameForm } from "./TemplateNameForm";
-import { TemplateVersions, type VersionAction } from "./TemplateVersions";
-import { LabelDesigner } from "../designer/LabelDesigner";
-import { draftPublishProblem } from "../designer/labelDefinition";
+import { TemplateVersions } from "./TemplateVersions";
+import { LabelDesigner, type DesignerSource } from "../designer/LabelDesigner";
+import { formatLabelSize } from "../designer/labelDefinition";
+import { LabelNextSteps, LabelRequestNotice } from "./LabelNotices";
 
-type NameEditor = { action: "Create" | "Rename" | "Duplicate"; template?: LabelTemplate; version?: LabelVersion };
-type Design = { template: LabelTemplate; version: LabelVersion };
 const LABEL_PAGE_SIZE = 20;
-const draftOf = (template: LabelTemplate, versions: LabelVersion[]) => versions.find(v => !v.isPublished && v.versionNumber === template.draftVersionNumber);
 
-/** Template states shown to the user: Inactive, Published / Unpublished and the current draft. */
-function TemplateStatus({ template }: { template: LabelTemplate }) {
+/** Printing availability: only an active template with a current publication is offered for printing. */
+function Availability({ template }: { template: LabelTemplate }) {
   const { t } = useI18n();
-  return <div className="lbl-badges">
-    {!template.isActive && <Badge variant="gray" label={t("labels.status.inactive")} />}
-    <Badge variant={template.currentPublishedVersionId ? "green" : "orange"} label={t(template.currentPublishedVersionId ? "labels.status.published" : "labels.status.unpublished")} />
-    {template.draftVersionNumber !== null && <Badge variant="blue" label={t("labels.status.draft").replace("{n}", String(template.draftVersionNumber))} />}
-  </div>;
+  if (!template.isActive) return <Badge variant="gray" label={t("labels.availability.inactive")} />;
+  return template.currentPublishedVersionId
+    ? <Badge variant="green" label={t("labels.availability.printable")} />
+    : <Badge variant="orange" label={t("labels.availability.unpublished")} />;
 }
 
-export function LabelTemplatesSection({ onBusyChange }: { onBusyChange?: (busy: boolean) => void }) {
+/**
+ * Template list: New, View (the same designer, editable), History and Activate/Deactivate. Opening or consulting
+ * never writes; Save inside the designer publishes a new version atomically.
+ */
+export function LabelTemplatesSection({ onBusyChange, openSection }: { onBusyChange?: (busy: boolean) => void; openSection?: (section: "papers" | "defaults") => void }) {
   const { t } = useI18n();
   const request = useLabelsRequest(onBusyChange);
   const transition = useLabelsTransition(request.busy);
+  const [next, setNext] = useState<string | null>(null);
   const [rows, setRows] = useState<LabelTemplate[]>([]);
   const [skip, setSkip] = useState(0);
   const [refresh, setRefresh] = useState(0);
-  const [nameEditor, setNameEditor] = useState<NameEditor | null>(null);
   const [history, setHistory] = useState<{ template: LabelTemplate; versions: LabelVersion[] } | null>(null);
-  const [design, setDesign] = useState<Design | null>(null);
+  // The key remounts the designer when its source changes (e.g. «Use as base» from a consulted version).
+  const [designer, setDesigner] = useState<{ source: DesignerSource; key: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const { run, setError, busy } = request;
   useEffect(() => {
@@ -52,101 +51,68 @@ export function LabelTemplatesSection({ onBusyChange }: { onBusyChange?: (busy: 
     }).catch(() => { if (!abort.signal.aborted) { setError(t("labels.requestError")); setLoading(false); } });
     return () => abort.abort();
   }, [skip, refresh, setError, t]);
-  const reload = () => { setNameEditor(null); setHistory(null); setError(""); setLoading(true); setRefresh(v => v + 1); };
-  /** Opens the designer on the current draft of the template returned by the server (new tokens). */
-  const openDraft = async (template: LabelTemplate): Promise<Design | null> => {
-    const version = draftOf(template, await labelsService.versions(template.id));
-    return version ? { template, version } : null;
-  };
-  const designOrReload = (value: Design | null) => { setNameEditor(null); setHistory(null); if (value) setDesign(value); else reload(); };
-
-  const save = async (name: string, failure: (e: unknown) => void) => {
-    if (!nameEditor) return;
-    const { action, template, version } = nameEditor;
-    if (action === "Rename") {
-      await run(() => labelsService.changeTemplate(template!.id, { action, rowVersion: template!.rowVersion, name }), reload, failure);
-      return;
-    }
-    // Create and Duplicate lead directly to the designer of the new draft.
-    await run(async () => openDraft(action === "Create" ? await labelsService.createTemplate(name)
-      : await labelsService.changeTemplate(template!.id, { action, rowVersion: template!.rowVersion, name, versionId: version!.id, versionRowVersion: version!.rowVersion })), designOrReload, failure);
+  const reload = () => { setHistory(null); setError(""); setLoading(true); setRefresh(v => v + 1); };
+  const design = (source: DesignerSource) => setDesigner(value => ({ source, key: (value?.key ?? 0) + 1 }));
+  /** View: reads the versions (no write) and opens the editable designer on the current publication. */
+  const view = (template: LabelTemplate) => {
+    void run(() => labelsService.versions(template.id), versions => design({ kind: "template", template, versions }), undefined, { blockNavigation: false });
   };
   const toggle = async (template: LabelTemplate) => {
     const action = template.isActive ? "Deactivate" : "Activate";
     await run(() => labelsService.changeTemplate(template.id, { action, rowVersion: template.rowVersion }), reload, undefined,
       { confirm: template.isActive ? () => message.confirm({ title: t("labels.Deactivate"), message: t("labels.deactivateConfirm"), variant: "warning" }) : undefined });
   };
-  /** Draft from the current publication (immutable versions), then its designer. */
-  const createDraft = async (template: LabelTemplate, published?: LabelVersion) => {
-    await run(async () => {
-      const source = published ?? (await labelsService.versions(template.id)).find(v => v.id === template.currentPublishedVersionId);
-      if (!source) throw new Error(t("labels.conflict"));
-      return openDraft(await labelsService.changeTemplate(template.id, { action: "CreateDraft", rowVersion: template.rowVersion, versionId: source.id, versionRowVersion: source.rowVersion }));
-    }, designOrReload);
-  };
-  const designDraft = async (template: LabelTemplate) => { await run(() => openDraft(template), designOrReload, undefined, { blockNavigation: false }); };
-  /** Publishing is checked locally (empty or invalid drafts) before the confirmation; the server validates again. */
-  const publish = async (template: LabelTemplate, known?: LabelVersion) => {
-    const epoch = useAuthStore.getState().companySessionVersion;
-    await run(async () => {
-      const draft = known ?? draftOf(template, await labelsService.versions(template.id));
-      if (!draft) throw new Error(t("labels.conflict"));
-      const problem = draftPublishProblem(draft.definitionJson);
-      if (problem) throw new Error(t(`labels.publishProblem.${problem}`));
-      if (!await message.confirm({ title: t("labels.Publish"), message: t("labels.publishConfirm"), variant: "warning" })) return false;
-      if (useAuthStore.getState().companySessionVersion !== epoch) return false;
-      await labelsService.changeTemplate(template.id, { action: "Publish", rowVersion: template.rowVersion, versionId: draft.id, versionRowVersion: draft.rowVersion });
-      return true;
-    }, done => { if (done) reload(); });
-  };
   const showHistory = (template: LabelTemplate) => {
     setHistory(null);
     void run(() => labelsService.versions(template.id), versions => setHistory({ template, versions }), undefined, { blockNavigation: false });
   };
-  const versionAction = (action: VersionAction, version: LabelVersion) => {
-    if (!history) return;
-    const { template } = history;
-    if (action === "Duplicate") setNameEditor({ action, template, version });
-    else if (action === "Design") designOrReload({ template, version });
-    else if (action === "CreateDraft") void createDraft(template, version);
-    else void publish(template, version);
-  };
+  const startFrom = (definitionJson: string) => { setHistory(null); design({ kind: "new", definitionJson }); };
 
-  if (design) return <LabelDesigner {...design} onBusyChange={onBusyChange} onClose={() => { setDesign(null); reload(); }} onSaved={updated => {
-    setRows(items => items.map(item => item.id === updated.id ? updated : item));
-  }} />;
-  const editorTitle = nameEditor ? t(`labels.${nameEditor.action}`) : "";
+  if (designer) {
+    const consulting = designer.source.kind === "version";
+    return <LabelDesigner key={designer.key} source={designer.source} onBusyChange={onBusyChange} onUseAsBase={startFrom}
+      // Closing a consulted version returns to its history; otherwise the list is read again.
+      onClose={() => { setDesigner(null); if (!consulting) reload(); }}
+      onSaved={updated => {
+        setRows(items => items.map(item => item.id === updated.id ? updated : item));
+        if (updated.isActive) setNext(updated.name);
+      }} />;
+  }
+  const modalRequest = { error: request.error, conflict: request.conflict, onReload: () => transition(reload) };
   return <>
-    {request.error && <ZHPageNotice variant="error" message={request.error} />}
+    {!history && <LabelRequestNotice {...modalRequest} onReload={undefined} busy={busy} />}
+    {next && <LabelNextSteps message={t("labels.nextStep.published").replace("{name}", next)} busy={busy} onDismiss={() => setNext(null)} actions={openSection ? [
+      { id: "papers", icon: "straighten", label: t("labels.nextStep.checkPapers"), onClick: () => transition(() => openSection("papers")) },
+      { id: "defaults", icon: "tune", label: t("labels.nextStep.configureDefaults"), onClick: () => transition(() => openSection("defaults")) },
+    ] : []} />}
     <div className="lbl-toolbar lbl-toolbar--compact">
       <div className="zh-help-section"><h3 className="zh-help-section__title lbl-toolbar__title">{t("labels.templatesTitle")}</h3><ZHFieldHelp helpKey={HELP_KEYS.LABELS_TEMPLATE_STATES} /></div>
       <div className="lbl-actions">
         <ZHIconButton icon="refresh" variant="ghost" title={t("labels.reload")} disabled={busy} onClick={() => transition(reload)} />
-        <ZHBtn variant="primary" icon="add" disabled={busy} onClick={() => transition(() => setNameEditor({ action: "Create" }))}>{t("labels.newTemplate")}</ZHBtn>
+        <ZHBtn variant="primary" icon="add" disabled={busy} onClick={() => transition(() => design({ kind: "new", definitionJson: initialLabelDefinition }))}>{t("labels.newTemplate")}</ZHBtn>
       </div>
     </div>
-    <ZHDataTable rows={rows} rowKey={r => r.id} loading={loading} tableClassName="table--compact table--align-top" emptyMessage={t("labels.emptyTemplates")}
+    <p className="zh-text-muted lbl-intro">{t("labels.templatesIntro")}</p>
+    <ZHDataTable rows={rows} rowKey={r => r.id} loading={loading} tableClassName="table--compact lbl-templates" emptyMessage={t("labels.emptyTemplates")}
       emptyAction={skip > 0 ? <ZHBtn disabled={busy} onClick={() => { setLoading(true); setSkip(Math.max(0, skip - LABEL_PAGE_SIZE)); }}>{t("labels.previous")}</ZHBtn> : undefined}
       page={skip / LABEL_PAGE_SIZE + 1} pageSize={LABEL_PAGE_SIZE} onPageChange={page => { if (!busy) { setLoading(true); setSkip((page - 1) * LABEL_PAGE_SIZE); } }} columns={[
-        { key: "name", header: t("labels.name"), render: r => <ZHDataValue variant="strong">{r.name}</ZHDataValue> },
-        { key: "state", header: t("labels.state"), render: r => <TemplateStatus template={r} /> },
-        { key: "actions", header: t("labels.actions"), render: r => <div className="lbl-actions">
-          {r.isActive && r.draftVersionNumber !== null && <>
-            <ZHBtn size="sm" variant="primary" icon="edit" disabled={busy} onClick={() => void designDraft(r)}>{t("labels.design.edit")}</ZHBtn>
-            <ZHBtn size="sm" icon="publish" disabled={busy} onClick={() => void publish(r)}>{t("labels.publish")}</ZHBtn>
-          </>}
-          {r.isActive && r.draftVersionNumber === null && r.currentPublishedVersionId &&
-            <ZHBtn size="sm" icon="edit_note" disabled={busy} onClick={() => void createDraft(r)}>{t("labels.createDraft")}</ZHBtn>}
+        { key: "name", header: t("labels.name"), render: r => <div className="lbl-summary">
+          <ZHDataValue variant="strong">{r.name}</ZHDataValue>
+          {r.draftVersionNumber !== null && r.currentPublishedVersionId && <ZHDataValue variant="muted">{t("labels.size.pendingDraft").replace("{n}", String(r.draftVersionNumber))}</ZHDataValue>}
+        </div> },
+        { key: "size", header: t("labels.labelSize"), render: r => {
+          const size = r.publishedSize ?? r.draftSize;
+          return size ? <ZHDataValue variant="numeric">{formatLabelSize(size)}</ZHDataValue> : <ZHDataValue variant="muted">—</ZHDataValue>;
+        } },
+        { key: "state", header: t("labels.state"), render: r => <Availability template={r} /> },
+        { key: "actions", header: t("labels.actions"), render: r => <div className="lbl-actions lbl-row-actions">
+          <ZHBtn size="sm" icon="visibility" disabled={busy} onClick={() => view(r)}>{t("labels.view")}</ZHBtn>
           <ZHIconButton icon="history" variant="ghost" title={t("labels.versions")} disabled={busy} onClick={() => showHistory(r)} />
-          <ZHIconButton icon="drive_file_rename_outline" variant="ghost" title={t("labels.Rename")} disabled={busy} onClick={() => setNameEditor({ action: "Rename", template: r })} />
           <ZHIconButton icon={r.isActive ? "block" : "check_circle"} variant={r.isActive ? "ghost" : "success"} title={t(r.isActive ? "labels.Deactivate" : "labels.Activate")} disabled={busy} onClick={() => void toggle(r)} />
         </div> },
       ]} />
-    {history && <TemplateVersions template={history.template} versions={history.versions} busy={busy} act={versionAction} close={() => setHistory(null)} />}
-    {nameEditor && <TemplateNameForm key={`${nameEditor.action}-${nameEditor.template?.id}-${nameEditor.version?.id}`}
-      title={editorTitle} subtitle={nameEditor.action === "Create" ? t("labels.initialDraft") : nameEditor.template?.name}
-      name={nameEditor.action === "Rename" ? nameEditor.template!.name : ""}
-      submitLabel={t(nameEditor.action === "Rename" ? "labels.save" : "labels.createAndDesign")}
-      busy={busy} save={save} cancel={() => transition(() => setNameEditor(null))} />}
+    {history && <TemplateVersions template={history.template} versions={history.versions} busy={busy}
+      view={version => design({ kind: "version", template: history.template, version })} onUseAsBase={v => startFrom(v.definitionJson)}
+      close={() => setHistory(null)} request={modalRequest} />}
   </>;
 }

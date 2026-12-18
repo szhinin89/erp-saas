@@ -23,17 +23,25 @@ internal static class LabelValidation
 }
 public sealed class ChangeLabelTemplateValidator : AbstractValidator<ChangeLabelTemplateCommand>
 {
-    public ChangeLabelTemplateValidator(ILabelFontCatalog fonts)
+    public ChangeLabelTemplateValidator()
     {
         RuleFor(x => x.Id).NotEmpty();
         RuleFor(x => x.RowVersion).GreaterThan(0u);
         RuleFor(x => x.Action).IsInEnum();
-        When(x => x.Action is LabelTemplateAction.UpdateDraft or LabelTemplateAction.CreateDraft or LabelTemplateAction.Publish or LabelTemplateAction.Duplicate, () => {
-            RuleFor(x => x.VersionId).NotNull().NotEqual(Guid.Empty);
-            RuleFor(x => x.VersionRowVersion).NotNull().GreaterThan(0u);
+    }
+}
+public sealed class SaveLabelTemplateValidator : AbstractValidator<SaveLabelTemplateCommand>
+{
+    public SaveLabelTemplateValidator(ILabelFontCatalog fonts)
+    {
+        RuleFor(x => x.Id).NotEmpty();
+        RuleFor(x => x.RowVersion).GreaterThan(0u);
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(150);
+        RuleFor(x => x.DefinitionJson).NotEmpty().MaximumLength(LabelTemplateDefinition.MaxJsonLength).Must(x => LabelValidation.ValidDefinition(x, fonts));
+        When(x => x.DraftId is not null, () => {
+            RuleFor(x => x.DraftId).NotEqual(Guid.Empty);
+            RuleFor(x => x.DraftRowVersion).NotNull().GreaterThan(0u);
         });
-        When(x => x.Action is LabelTemplateAction.Rename or LabelTemplateAction.Duplicate, () => RuleFor(x => x.Name).NotEmpty().MaximumLength(150));
-        When(x => x.Action == LabelTemplateAction.UpdateDraft, () => RuleFor(x => x.DefinitionJson).NotEmpty().MaximumLength(LabelTemplateDefinition.MaxJsonLength).Must(x => LabelValidation.ValidDefinition(x, fonts)));
     }
 }
 public sealed class PaperDefinitionValidator : AbstractValidator<PaperDefinition>
@@ -88,4 +96,8 @@ public sealed class ListLabelVersionsValidator : AbstractValidator<ListLabelVers
 public sealed class GetLabelDefaultValidator : AbstractValidator<GetLabelDefaultQuery>
 {
     public GetLabelDefaultValidator() { RuleFor(x => x.Context).IsInEnum(); }
+}
+public sealed class ClearLabelDefaultValidator : AbstractValidator<ClearLabelDefaultCommand>
+{
+    public ClearLabelDefaultValidator() { RuleFor(x => x.Context).IsInEnum(); RuleFor(x => x.RowVersion).GreaterThan(0u); }
 }

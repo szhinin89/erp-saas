@@ -39,6 +39,7 @@ public sealed class LabelsPostgreSqlTests : IAsyncLifetime
         services.AddScoped<IAuditService, AuditService>();
         services.AddScoped<ILabelRepository, LabelRepository>();
         services.AddScoped<LabelSupport>();
+        services.AddScoped<IUnitOfWork, ERP.Infrastructure.Persistence.UnitOfWork>();
         services.AddSingleton<ILabelFontCatalog, Fonts>();
         services.AddScoped<ERP.Application.Common.Persistence.IDatabaseExceptionTranslator, PostgresDatabaseExceptionTranslator>();
         services.AddDbContext<ErpDbContext>(o => o.UseNpgsql(postgres.GetConnectionString()));
@@ -93,6 +94,35 @@ public sealed class LabelsPostgreSqlTests : IAsyncLifetime
         Assert.Equal(versionId, saved.CurrentPublishedVersionId); Assert.Null(saved.DraftVersionNumber);
         Assert.True((await db.Set<LabelTemplateVersion>().SingleAsync(x => x.Id == versionId)).IsPublished);
         Assert.Equal(1, await db.Set<LabelConfigurationAudit>().CountAsync(x => x.EntityId == id));
+    }
+    [Fact]
+    public async Task Create_publishes_in_one_transaction_and_a_failed_publication_leaves_nothing()
+    {
+        Guid created;
+        await using (var scope = sp.CreateAsyncScope())
+        {
+            var handler = new CreateLabelTemplateHandler(scope.ServiceProvider.GetRequiredService<LabelSupport>(), scope.ServiceProvider.GetRequiredService<ILabelFontCatalog>());
+            var result = await handler.Handle(new CreateLabelTemplateCommand("Atómica", Json), default);
+            Assert.True(result.IsSuccess, result.Error); created = result.Value!.Id;
+        }
+        Guid failed;
+        await using (var scope = sp.CreateAsyncScope())
+        {
+            var support = scope.ServiceProvider.GetRequiredService<LabelSupport>();
+            var (t, d) = LabelTemplate.Create(tenant, company, "Fallida", Definition(), actor);
+            support.Repository.Add(t); support.Repository.Add(d); failed = t.Id;
+            await Assert.ThrowsAsync<DomainRuleViolationException>(() => support.SaveStaged(t.Id, "Template", "Create",
+                () => throw new DomainRuleViolationException("Publicación rechazada."), default));
+        }
+        await using var check = sp.CreateAsyncScope();
+        var db = check.ServiceProvider.GetRequiredService<ErpDbContext>();
+        var saved = await db.Set<LabelTemplate>().SingleAsync(x => x.Id == created);
+        var version = await db.Set<LabelTemplateVersion>().SingleAsync(x => x.TemplateId == created);
+        Assert.Equal((version.Id, (int?)null, true), (saved.CurrentPublishedVersionId!.Value, saved.DraftVersionNumber, version.IsPublished));
+        Assert.Equal(1, await db.Set<LabelConfigurationAudit>().CountAsync(x => x.EntityId == created));
+        Assert.False(await db.Set<LabelTemplate>().AnyAsync(x => x.Id == failed));
+        Assert.False(await db.Set<LabelTemplateVersion>().AnyAsync(x => x.TemplateId == failed));
+        Assert.False(await db.Set<LabelConfigurationAudit>().AnyAsync(x => x.EntityId == failed));
     }
     [Fact]
     public async Task Database_rejects_duplicate_normalized_name_and_cross_company_reference()

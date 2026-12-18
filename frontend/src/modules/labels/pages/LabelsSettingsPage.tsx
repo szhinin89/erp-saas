@@ -22,8 +22,8 @@ function LabelsAdministration() {
       if (id === tab) return;
       transition(() => setTab(id));
     }} />
-    {tab === "templates" && <LabelTemplatesSection onBusyChange={setBusy} />}
-    {tab === "papers" && <LabelPapersSection onBusyChange={setBusy} />}
+    {tab === "templates" && <LabelTemplatesSection onBusyChange={setBusy} openSection={setTab} />}
+    {tab === "papers" && <LabelPapersSection onBusyChange={setBusy} openSection={setTab} />}
     {tab === "defaults" && <LabelDefaultsSection onBusyChange={setBusy} openSection={setTab} />}
   </ErpPageTemplate>;
 }

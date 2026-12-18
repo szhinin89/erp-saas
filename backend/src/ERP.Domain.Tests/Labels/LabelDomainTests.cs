@@ -54,20 +54,6 @@ public sealed class LabelDomainTests
     }
 
     [Fact]
-    public void Duplicar_crea_identidad_y_borrador_independientes()
-    {
-        var (template, draft) = LabelTemplate.Create(Tenant, Company, "A", Definition(), Actor);
-        template.Publish(draft, Fonts, Actor);
-        var (copy, copyDraft) = template.Duplicate(draft, "Copia", Fonts, Actor);
-        Assert.NotEqual(template.Id, copy.Id);
-        Assert.NotEqual(draft.Id, copyDraft.Id);
-        Assert.Equal(copy.Id, copyDraft.TemplateId);
-        Assert.False(copyDraft.IsPublished);
-        Assert.Null(copy.CurrentPublishedVersionId);
-        Assert.Equal(draft.DefinitionJson, copyDraft.DefinitionJson);
-    }
-
-    [Fact]
     public void Borrador_vacio_permitido_pero_no_publicable()
     {
         var (template, draft) = LabelTemplate.Create(Tenant, Company, "A",

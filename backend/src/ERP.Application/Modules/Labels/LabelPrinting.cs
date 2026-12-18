@@ -155,7 +155,8 @@ public sealed class LabelPrintConfiguration(ILabelRepository repository, IOperat
     {
         var (tenant, company) = (context.TenantId, context.CompanyId);
         var d = await repository.Default(tenant, company, labelContext, ct);
-        if (d is null) return null;
+        // Un default retirado equivale a ausencia: selección explícita requerida.
+        if (d is null || !d.IsActive) return null;
         var t = await repository.Template(tenant, company, d.TemplateId, ct);
         var p = await repository.Paper(tenant, company, d.PaperFormatId, ct);
         var v = t?.CurrentPublishedVersionId is { } id ? await repository.Version(tenant, company, t.Id, id, ct) : null;

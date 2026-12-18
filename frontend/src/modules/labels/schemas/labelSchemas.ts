@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { LabelSize, PaperDefinition } from "../api/labelsService";
 
 export const labelNameSchema = z.object({ name: z.string().trim().min(1, "Ingrese un nombre.").max(150, "Use hasta 150 caracteres.") });
 // Physical millimeters follow LabelGeometry, independently of commercial precision.
@@ -30,6 +31,34 @@ export function paperCapacity(size: number, before: number, after: number, gap: 
 export function paperMaxLabel(size: number, before: number, after: number, gap: number, count: number) {
   const value = Math.floor((size - before - after - (count - 1) * gap) / count);
   return value > 0 ? value / 100 : null;
+}
+const hundredthsOf = (mm: number) => Math.round(mm * 100);
+/** Largest label a format admits per axis (null = no space left). A roll is one cell without separations. */
+export type LabelSpace = { widthMm: number | null; heightMm: number | null };
+export function paperLabelSpace(d: PaperDefinition): LabelSpace {
+  return {
+    widthMm: paperMaxLabel(hundredthsOf(d.widthMm), hundredthsOf(d.leftMm), hundredthsOf(d.rightMm), d.isRoll ? 0 : hundredthsOf(d.gapXMm), d.isRoll ? 1 : d.columns),
+    heightMm: paperMaxLabel(hundredthsOf(d.heightMm), hundredthsOf(d.topMm), hundredthsOf(d.bottomMm), d.isRoll ? 0 : hundredthsOf(d.gapYMm), d.isRoll ? 1 : d.rows),
+  };
+}
+/**
+ * Dimensional compatibility only (LabelGeometry.ValidateFit, exact hundredths): the label fits when it does not exceed the
+ * space of each axis. Content, resolution and physical printing are verified by the designer and the generation.
+ */
+export type LabelFit = { compatible: boolean; excessWidthMm: number; excessHeightMm: number };
+export function labelFit(label: LabelSize, space: LabelSpace): LabelFit {
+  const excess = (size: number, max: number | null) => Math.max(0, hundredthsOf(size) - (max === null ? 0 : hundredthsOf(max))) / 100;
+  const excessWidthMm = excess(label.widthMm, space.widthMm), excessHeightMm = excess(label.heightMm, space.heightMm);
+  return { compatible: excessWidthMm === 0 && excessHeightMm === 0, excessWidthMm, excessHeightMm };
+}
+/** Paper definition of form values, or null while any measure or count is still invalid. */
+export function paperFromForm(v: PaperFormValues): PaperDefinition | null {
+  const measureKeys = ["widthMm", "heightMm", "leftMm", "topMm", "rightMm", "bottomMm", "gapXMm", "gapYMm"] as const;
+  if (!measureKeys.every(k => /^\d+(?:[.,]\d{1,2})?$/.test(v[k] ?? ""))) return null;
+  const columns = Number(v.columns), rows = Number(v.rows);
+  if (!Number.isInteger(columns) || !Number.isInteger(rows) || columns < 1 || rows < 1) return null;
+  const mm = Object.fromEntries(measureKeys.map(k => [k, paperHundredths(v[k]) / 100])) as Record<typeof measureKeys[number], number>;
+  return { name: v.name, isRoll: v.isRoll, columns, rows, ...mm };
 }
 // Mirrors the server paper geometry so each error appears next to the field to correct; the server validates again.
 export const paperFormSchema = paperFields.superRefine((v, ctx) => {

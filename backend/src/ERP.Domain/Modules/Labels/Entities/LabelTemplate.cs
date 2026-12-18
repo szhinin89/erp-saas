@@ -64,14 +64,6 @@ public sealed class LabelTemplate : AuditableEntity, ICompanyOperationalEntity
         SetUpdated(actor);
     }
 
-    public (LabelTemplate Template, LabelTemplateVersion Draft) Duplicate(LabelTemplateVersion source,
-        string newName, IReadOnlyCollection<string> allowedFonts, Guid actor)
-    {
-        EnsureOwned(source);
-        return Create(TenantId, CompanyId, newName,
-            LabelTemplateDefinition.Parse(source.DefinitionJson, allowedFonts), actor);
-    }
-
     public void Rename(string name, Guid actor)
     {
         EnsureId(actor);

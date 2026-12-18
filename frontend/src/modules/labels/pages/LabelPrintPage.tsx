@@ -112,7 +112,8 @@ function LabelPrintForm({ origin, catalogs, canItems, canPricing }: { origin: Or
         {values.rows?.length > 0 && <p className="zh-text-muted">{t("labels.print.selectionTotals").replace("{rows}", countText(t, "row", values.rows.length)).replace("{labels}", countText(t, "label", copies))}</p>}
       </ZHFormSection>
       <ZHFormSection title={step(2, "labels.print.configuration")}>
-        {!central && <ZHPageNotice variant="warning" message={t("labels.print.defaultMissing").replace("{context}", contextName)} />}
+        {/* The default is an optional preference: its absence only asks for a manual selection. */}
+        {!central && <ZHPageNotice variant="info" message={t("labels.print.defaultMissing").replace("{context}", contextName)} />}
         {central && !central.isValid && <ZHPageNotice variant="warning" message={t("labels.print.defaultInvalid").replace("{context}", contextName)} />}
         {defaultValid && central && <div className="lbl-toolbar">
           <div className="lbl-summary">

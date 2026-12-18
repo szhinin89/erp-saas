@@ -10,7 +10,8 @@ const pct = (value: number, total: number) => `${(value / total) * 100}%`;
 const cq = (mm: number, total: number, axis: "cqw" | "cqh") => `max(1px, ${(mm / total) * 100}${axis})`;
 
 /** `incompatible`: barcodes the server engine rejects at the current resolution and sample (drawn distinctly, never as valid). */
-type Props = { widthMm: unknown; heightMm: unknown; elements: Partial<LabelElement>[]; selected: string | null; invalid: Set<string>; incompatible: Set<string>; truncated: Set<string>; barcodeSample: string; onSelect: (id: string) => void };
+/** Without `onSelect` the representation is read-only (published version consultation): elements are not interactive. */
+type Props = { widthMm: unknown; heightMm: unknown; elements: Partial<LabelElement>[]; selected: string | null; invalid: Set<string>; incompatible: Set<string>; truncated: Set<string>; barcodeSample: string; onSelect?: (id: string) => void };
 /**
  * Orientative, proportional representation of the label (no canvas, graphic engine or drag-and-drop).
  * Positions, sizes and painting order are faithful; measured text, barcode symbols and logos are drawn by
@@ -34,7 +35,7 @@ function LabelFrame({ W, H, elements, selected, invalid, incompatible, truncated
   </div>;
 }
 
-function ElementBox({ element: e, index, W, H, selected, invalid, incompatible, truncated, barcodeSample, onSelect }: { element: Partial<LabelElement>; index: number; W: number; H: number; selected: boolean; invalid: boolean; incompatible: boolean; truncated: boolean; barcodeSample: string; onSelect: (id: string) => void }) {
+function ElementBox({ element: e, index, W, H, selected, invalid, incompatible, truncated, barcodeSample, onSelect }: { element: Partial<LabelElement>; index: number; W: number; H: number; selected: boolean; invalid: boolean; incompatible: boolean; truncated: boolean; barcodeSample: string; onSelect?: (id: string) => void }) {
   const { t } = useI18n();
   const ref = useDynamicGeometry<HTMLButtonElement>({ left: pct(e.xMm!, W), top: pct(e.yMm!, H), width: pct(e.widthMm!, W), height: pct(e.heightMm!, H) });
   const name = `${t(`labels.design.${e.type}`)} ${index + 1}`;
@@ -42,15 +43,24 @@ function ElementBox({ element: e, index, W, H, selected, invalid, incompatible, 
   const verdict = incompatible ? t(e.type === "Text" ? "labels.design.text.state.Overflow" : "labels.design.barcode.state.incompatible")
     : truncated ? t("labels.design.text.state.Truncated") : null;
   const label = verdict ? `${name} — ${verdict}` : name;
+  if (!onSelect) return <span ref={ref} className={`lbl-el lbl-el--${e.type?.toLowerCase()} ${state}`} role="img" aria-label={label} title={label}>
+    <ElementContent element={e} W={W} H={H} incompatible={incompatible} truncated={truncated} barcodeSample={barcodeSample} />
+  </span>;
   return <button ref={ref} type="button" className={`lbl-el lbl-el--${e.type?.toLowerCase()} ${state}`}
     aria-pressed={selected} aria-label={t("labels.design.selectElement").replace("{name}", label)} title={label} onClick={() => onSelect(e.id!)}>
+    <ElementContent element={e} W={W} H={H} incompatible={incompatible} truncated={truncated} barcodeSample={barcodeSample} />
+  </button>;
+}
+
+function ElementContent({ element: e, W, H, incompatible, truncated, barcodeSample }: { element: Partial<LabelElement>; W: number; H: number; incompatible: boolean; truncated: boolean; barcodeSample: string }) {
+  return <>
     {e.type === "Text" && <TextBody element={e} H={H} />}
     {e.type === "Text" && (incompatible || truncated) && <span className="material-symbols-outlined lbl-el__alert" aria-hidden="true">{incompatible ? "warning" : "content_cut"}</span>}
     {e.type === "Barcode" && <span className="lbl-el__barcode" aria-hidden="true"><span className="lbl-el__bars" />{e.showText && <span className="lbl-el__digits">{barcodeSample}</span>}{incompatible && <span className="material-symbols-outlined lbl-el__alert">warning</span>}</span>}
     {e.type === "Logo" && <span className="material-symbols-outlined lbl-el__logo" aria-hidden="true">image</span>}
     {e.type === "Line" && <LineBody element={e} W={W} H={H} />}
     {e.type === "Rectangle" && <RectangleBody strokeMm={finite(e.strokeMm) ? e.strokeMm : 0} H={H} />}
-  </button>;
+  </>;
 }
 
 /** Text drawn with the label typeface and its physical size: data values of the design, not module typography. */

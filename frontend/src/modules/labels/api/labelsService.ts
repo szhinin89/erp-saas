@@ -1,15 +1,20 @@
 import { apiGet, apiPost, apiPut } from "../../lib/apiEnvelope";
 import { api } from "../../lib/api";
 
-export type LabelTemplate = { id: string; name: string; isActive: boolean; currentPublishedVersionId: string | null; draftVersionNumber: number | null; rowVersion: number };
-export type LabelVersion = { id: string; versionNumber: number; isPublished: boolean; definitionJson: string; rowVersion: number };
+/** publishedSize/draftSize: physical size of the current published version and of the current draft (server batch projection). */
+export type LabelTemplate = { id: string; name: string; isActive: boolean; currentPublishedVersionId: string | null; draftVersionNumber: number | null; rowVersion: number; publishedSize: LabelSize | null; draftSize: LabelSize | null };
+export type LabelVersion = { id: string; versionNumber: number; isPublished: boolean; definitionJson: string; rowVersion: number; widthMm: number; heightMm: number };
 export type PaperDefinition = { name: string; isRoll: boolean; widthMm: number; heightMm: number; leftMm: number; topMm: number; rightMm: number; bottomMm: number; columns: number; rows: number; gapXMm: number; gapYMm: number };
 export type LabelPaper = { id: string; name: string; isActive: boolean; definition: PaperDefinition; rowVersion: number };
 export const labelContexts = ["Central", "Items", "Purchases", "Inventory"] as const;
 export type LabelContext = typeof labelContexts[number];
+/** Contexts with operational printing today; Purchases and Inventory are reserved (their stored defaults and contracts are preserved). */
+export const operationalLabelContexts: readonly LabelContext[] = ["Central", "Items"];
 export type LabelDefault = { context: LabelContext; templateId: string; paperFormatId: string; profileName: string; dpi: number; rowVersion: number; isValid: boolean };
-export type TemplateAction = "CreateDraft" | "Publish" | "Rename" | "Activate" | "Deactivate" | "Duplicate" | "UpdateDraft";
-export type TemplateChange = { action: TemplateAction; rowVersion: number; versionId?: string; versionRowVersion?: number; name?: string; definitionJson?: string };
+export type TemplateAction = "Activate" | "Deactivate";
+export type TemplateChange = { action: TemplateAction; rowVersion: number };
+/** Save: name and complete definition; draftId/draftRowVersion identify the previous draft (required if it exists), which is replaced. */
+export type TemplateSave = { rowVersion: number; name: string; definitionJson: string; draftId?: string; draftRowVersion?: number };
 /** Fictitious designer sample only: never persisted in the template nor taken from Items. */
 export const sampleBarcodeTypes = ["EAN13", "EAN8", "Code128"] as const;
 export type SampleBarcodeType = typeof sampleBarcodeTypes[number];
@@ -67,7 +72,7 @@ async function binaryPost(url: string, body: unknown, signal: AbortSignal) {
     throw error;
   }
 }
-// Empty content is valid in schema V1. Designing content belongs to L3-B.
+// Starting point of a new template in the designer (never sent until Save, which requires content).
 export const initialLabelDefinition = JSON.stringify({ schemaVersion: 1, widthMm: 10, heightMm: 10, elements: [] });
 
 export const labelsService = {
@@ -79,7 +84,10 @@ export const labelsService = {
     return { blob: response.data, notices: JSON.parse(String(response.headers["x-label-notices"] ?? "[]")) as LabelPreviewNotice[] };
   },
   templates: (skip: number, take: number, signal?: AbortSignal) => apiGet<LabelTemplate[]>(`${BASE}/templates`, { params: { skip, take }, signal }),
-  createTemplate: (name: string) => apiPost<LabelTemplate>(`${BASE}/templates`, { name, definitionJson: initialLabelDefinition }),
+  /** Save of a new template: creates it and publishes version 1 in one server transaction. */
+  createTemplate: (name: string, definitionJson: string) => apiPost<LabelTemplate>(`${BASE}/templates`, { name, definitionJson }),
+  /** Save of an existing template: name and, if the definition changed, a new published version (one server transaction). */
+  saveTemplate: (id: string, save: TemplateSave) => apiPut<LabelTemplate>(`${BASE}/templates/${id}`, save),
   versions: (id: string, signal?: AbortSignal) => apiGet<LabelVersion[]>(`${BASE}/templates/${id}/versions`, { signal }),
   changeTemplate: (id: string, change: TemplateChange) => apiPost<LabelTemplate>(`${BASE}/templates/${id}/changes`, change),
   papers: (skip: number, take: number, signal?: AbortSignal) => apiGet<LabelPaper[]>(`${BASE}/paper-formats`, { params: { skip, take }, signal }),
@@ -88,6 +96,8 @@ export const labelsService = {
   setPaperActive: (id: string, rowVersion: number, active: boolean) => apiPost<LabelPaper>(`${BASE}/paper-formats/${id}/active`, { rowVersion, active }),
   getDefault: (context: LabelContext, signal?: AbortSignal) => apiGet<LabelDefault>(`${BASE}/defaults/${context}`, { signal }),
   setDefault: (context: LabelContext, assignment: DefaultAssignment) => apiPut<LabelDefault>(`${BASE}/defaults/${context}`, assignment),
+  /** Removes the optional preference of the context (logical removal); printing then requires an explicit selection. */
+  clearDefault: (context: LabelContext, rowVersion: number) => apiPost<boolean>(`${BASE}/defaults/${context}/clear`, { rowVersion }),
 };
 
 /** Operational API (labels.generate): published templates, active papers, Central/Items default, prepare and generate. */

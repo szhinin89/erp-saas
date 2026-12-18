@@ -10,7 +10,7 @@ Una capacidad única de configuración, diseño, generación e impresión de eti
 
 | Capacidad | Resultado funcional esperado |
 |---|---|
-| Administración | Crear, editar borrador, duplicar, validar, publicar versiones inmutables y desactivar plantillas de empresa. |
+| Administración | Crear, modificar y usar como base en un diseñador único; Guardar valida y publica versiones inmutables; desactivar plantillas de empresa. |
 | Diseñador | Configurador estructurado de posición, dimensiones, orden visual, alineación, tipografía y vista previa, sin drag-and-drop. |
 | Elementos | Texto fijo, nombre comercial, SKU, marca, presentación, precio de venta, barcode, logotipo, línea y rectángulo. |
 | Papel | Rollo individual y hojas multietiqueta A4/configurables, márgenes, separaciones, filas/columnas, orientación. |

@@ -107,7 +107,7 @@ describe("Label printing (Central)", () => {
   it("requires explicit choices when the default is missing and sends them jointly", async () => {
     vi.mocked(labelPrintingService.contextDefault).mockRejectedValue(httpError(404));
     mount();
-    await screen.findByText(/no tiene configuración predeterminada/);
+    await screen.findByText(/Sin configuración predeterminada para Central/);
     await addRow();
     fireEvent.click(screen.getByRole("button", { name: "Preparar" }));
     await screen.findByText("Seleccione una plantilla publicada.");

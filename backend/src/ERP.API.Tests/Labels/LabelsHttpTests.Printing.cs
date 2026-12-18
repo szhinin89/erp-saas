@@ -87,10 +87,9 @@ public sealed partial class LabelsHttpTests
         var created = (await (await admin.PostAsJsonAsync("/api/v1/labels/templates", new { name, definitionJson = definition }))
             .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data");
         var id = created.GetProperty("id").GetGuid();
+        // Guardar crea y publica la versión 1 en la misma operación.
         var v = (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/labels/templates/{id}/versions")).GetProperty("data")[0];
-        var publish = await admin.PostAsJsonAsync($"/api/v1/labels/templates/{id}/changes", new { rowVersion = created.GetProperty("rowVersion").GetUInt32(),
-            action = "Publish", versionId = v.GetProperty("id").GetGuid(), versionRowVersion = v.GetProperty("rowVersion").GetUInt32() });
-        Assert.Equal(HttpStatusCode.OK, publish.StatusCode);
+        Assert.True(v.GetProperty("isPublished").GetBoolean());
         var paper = (await (await admin.PostAsJsonAsync("/api/v1/labels/paper-formats", new { name = "Rollo " + name, isRoll = true,
             widthMm = 100, heightMm = 60, leftMm = 0, topMm = 0, rightMm = 0, bottomMm = 0, columns = 1, rows = 1, gapXMm = 0, gapYMm = 0 }))
             .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data");
@@ -145,8 +144,6 @@ public sealed partial class LabelsHttpTests
         var published = await Configure("Operativa", PrintDefinition(price: false));
         var inactive = await Configure("Inactiva", PrintDefinition(price: false), asDefault: false);
         using var admin = Client(manager);
-        var draftOnly = await admin.PostAsJsonAsync("/api/v1/labels/templates", new { name = "Solo borrador", definitionJson = PrintDefinition(price: false) });
-        Assert.Equal(HttpStatusCode.Created, draftOnly.StatusCode);
         var inactiveTemplate = (await admin.GetFromJsonAsync<JsonElement>("/api/v1/labels/templates")).GetProperty("data").EnumerateArray()
             .Single(t => t.GetProperty("id").GetGuid() == inactive.Template);
         Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync($"/api/v1/labels/templates/{inactive.Template}/changes",

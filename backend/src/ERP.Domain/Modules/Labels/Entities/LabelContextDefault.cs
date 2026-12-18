@@ -11,6 +11,8 @@ public sealed class LabelContextDefault : AuditableEntity, ICompanyOperationalEn
     public Guid PaperFormatId { get; private set; }
     public string ProfileName { get; private set; } = null!;
     public int Dpi { get; private set; }
+    /// <summary>False cuando el contexto quedó sin preferencia: la fila se conserva (sin borrado físico) y se reactiva al reasignar.</summary>
+    public bool IsActive { get; private set; }
     private LabelContextDefault() { }
     public static LabelContextDefault Create(LabelContext context, LabelTemplate template,
         LabelTemplateVersion version, LabelPaperFormat paper, LabelPrintProfile profile, Guid actor)
@@ -31,6 +33,15 @@ public sealed class LabelContextDefault : AuditableEntity, ICompanyOperationalEn
         PaperFormatId = paper.Id;
         ProfileName = profile.Name;
         Dpi = profile.Dpi;
+        IsActive = true;
+        SetUpdated(actor);
+    }
+    /// <summary>Quita la preferencia del contexto; conserva las últimas referencias como historial y no afecta plantillas ni formatos.</summary>
+    public void Clear(Guid actor)
+    {
+        if (actor == Guid.Empty) throw new DomainRuleViolationException("Asignación no disponible.");
+        if (!IsActive) throw new DomainRuleViolationException("El contexto no tiene una configuración predeterminada.");
+        IsActive = false;
         SetUpdated(actor);
     }
     public void ValidateReferences(LabelTemplate template, LabelTemplateVersion version, LabelPaperFormat paper)

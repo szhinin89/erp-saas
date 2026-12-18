@@ -8,7 +8,7 @@ import type { BarcodeCheckState } from "./useBarcodeCheck";
 
 type Status = Fit["status"] | "checking" | "error" | "unverified";
 const badge: Record<Status, "green" | "orange" | "red" | "gray"> = {
-  Fits: "green", Truncated: "orange", Overflow: "red", Unsupported: "red", Empty: "orange", checking: "gray", error: "orange", unverified: "orange",
+  Fits: "green", Truncated: "orange", Overflow: "orange", Unsupported: "orange", Empty: "orange", checking: "gray", error: "orange", unverified: "orange",
 };
 /** Verdict of one text for the current inputs; never a stale answer (see useBarcodeCheck). */
 function textStatus(check: BarcodeCheckState, fit: Fit | undefined): Status {
@@ -47,9 +47,9 @@ export function LabelTextFit({ name, fit, check, price }: Readonly<{ name: strin
     </dl>
     <p className="zh-field-hint">{t("labels.design.text.scope")}</p>
     <div role="status" aria-live="polite">
-      {status === "Overflow" && <p className="zh-field-hint zh-field-hint--error">{vars(t(`labels.design.text.overflow.${overflowKey}`))}</p>}
+      {status === "Overflow" && <p className="zh-field-hint zh-field-hint--warning">{vars(t(`labels.design.text.overflow.${overflowKey}`))}</p>}
       {status === "Truncated" && <p className="zh-field-hint zh-field-hint--warning">{vars(t("labels.design.text.truncated"))}</p>}
-      {status === "Unsupported" && <p className="zh-field-hint zh-field-hint--error">{t("labels.design.text.unsupported")}</p>}
+      {status === "Unsupported" && <p className="zh-field-hint zh-field-hint--warning">{t("labels.design.text.unsupported")}</p>}
       {status === "error" && check.status === "error" && <p className="zh-field-hint zh-field-hint--warning">{check.error}</p>}
       {status === "unverified" && <p className="zh-field-hint zh-field-hint--warning">{t("labels.design.text.unverified")}</p>}
     </div>

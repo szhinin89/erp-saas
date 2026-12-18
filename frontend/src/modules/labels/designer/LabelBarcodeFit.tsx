@@ -33,7 +33,7 @@ const size = (w: unknown, h: unknown) => `${typeof w === "number" ? formatMm(w) 
 export function LabelBarcodeFit({ name, widthMm, heightMm, dpi, check, fit, sampleType, sampleValue, onAdjust, disabled, labelWidthMm, labelHeightMm, onGoToSample }: Readonly<Props>) {
   const { t } = useI18n();
   const status = fitStatus(check, fit);
-  const badge = { compatible: "green", incompatible: "red", checking: "gray", error: "orange", unverified: "orange" } as const;
+  const badge = { compatible: "green", incompatible: "orange", checking: "gray", error: "orange", unverified: "orange" } as const;
   const adjustment = status === "compatible" || status === "incompatible" ? fit!.adjustment : null;
   // Already at the minimum size: the server keeps an in-bounds position, so nothing would change.
   const atMinimum = adjustment !== null && adjustment.widthMm === widthMm && adjustment.heightMm === heightMm;
@@ -53,7 +53,7 @@ export function LabelBarcodeFit({ name, widthMm, heightMm, dpi, check, fit, samp
     </dl>
     <p className="zh-field-hint">{t("labels.design.barcode.sampleScope")}</p>
     <div role="status" aria-live="polite">
-      {problem && <p className="zh-field-hint zh-field-hint--error">{vars(t(`labels.design.barcode.problem.${problem}`))}</p>}
+      {problem && <p className="zh-field-hint zh-field-hint--warning">{vars(t(`labels.design.barcode.problem.${problem}`))}</p>}
       {problem === "LabelTooSmall" && <SampleAdvice onGoToSample={onGoToSample} />}
       {status === "error" && check.status === "error" && <p className="zh-field-hint zh-field-hint--warning">{check.error}</p>}
       {status === "unverified" && <p className="zh-field-hint zh-field-hint--warning">{t("labels.design.barcode.unverified")}</p>}

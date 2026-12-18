@@ -693,7 +693,7 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     }
 
     [Fact]
-    public void Las_trece_operaciones_administrativas_de_Labels_estan_documentadas()
+    public void Las_quince_operaciones_administrativas_de_Labels_estan_documentadas()
     {
         (string Method, string Path, string Action, string Success, bool HasBody)[] expected =
         [
@@ -703,6 +703,7 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
             ("get", "/api/v1/labels/templates", "Templates", "200", false),
             ("get", "/api/v1/labels/templates/{id}/versions", "Versions", "200", false),
             ("post", "/api/v1/labels/templates", "Create", "201", true),
+            ("put", "/api/v1/labels/templates/{id}", "Save", "200", true),
             ("post", "/api/v1/labels/templates/{id}/changes", "Change", "200", true),
             ("get", "/api/v1/labels/paper-formats", "Papers", "200", false),
             ("post", "/api/v1/labels/paper-formats", "CreatePaper", "201", true),
@@ -710,9 +711,10 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
             ("post", "/api/v1/labels/paper-formats/{id}/active", "SetPaperActive", "200", true),
             ("get", "/api/v1/labels/defaults/{context}", "Default", "200", false),
             ("put", "/api/v1/labels/defaults/{context}", "SetDefault", "200", true),
+            ("post", "/api/v1/labels/defaults/{context}/clear", "ClearDefault", "200", true),
         ];
         var labels = OperationsOf(LabelsControllers).ToList();
-        labels.Should().HaveCount(13);
+        labels.Should().HaveCount(15);
         labels.Select(o => (o.Method, o.Path, o.Op["operationId"]!.GetValue<string>()))
             .Should().BeEquivalentTo(expected.Select(e => (e.Method, e.Path, "Labels_" + e.Action)));
 

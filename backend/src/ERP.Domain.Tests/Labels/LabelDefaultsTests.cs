@@ -39,4 +39,22 @@ public sealed class LabelDefaultsTests
         Assert.Throws<DomainRuleViolationException>(() => d.ValidateReferences(t, v, p));
         Assert.Equal(p.Id, d.PaperFormatId);
     }
+    [Fact]
+    public void Clearing_keeps_the_row_and_assigning_again_reactivates_it()
+    {
+        var tenant = Guid.NewGuid(); var company = Guid.NewGuid(); var actor = Guid.NewGuid();
+        var definition = LabelTemplateDefinition.Parse("""{"schemaVersion":1,"widthMm":50,"heightMm":30,"elements":[{"id":"11111111-1111-1111-1111-111111111111","type":"Rectangle","xMm":1,"yMm":1,"widthMm":10,"heightMm":10,"strokeMm":0.2}]}""", []);
+        var (t, v) = LabelTemplate.Create(tenant, company, "A", definition, actor);
+        t.Publish(v, [], actor);
+        var p = LabelPaperFormat.Create(tenant, company, "P", true, 50, 30, 0, 0, 0, 0, 1, 1, 0, 0, actor);
+        var d = LabelContextDefault.Create(LabelContext.Items, t, v, p, new LabelPrintProfile("PDF", 203), actor);
+        Assert.True(d.IsActive);
+        Assert.Throws<DomainRuleViolationException>(() => d.Clear(Guid.Empty));
+        d.Clear(actor);
+        Assert.False(d.IsActive);
+        Assert.Equal(t.Id, d.TemplateId);
+        Assert.Throws<DomainRuleViolationException>(() => d.Clear(actor));
+        d.Assign(t, v, p, new LabelPrintProfile("PDF", 300), actor);
+        Assert.True(d.IsActive); Assert.Equal(300, d.Dpi);
+    }
 }

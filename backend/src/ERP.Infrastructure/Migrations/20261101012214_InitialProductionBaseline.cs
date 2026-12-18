@@ -12848,6 +12848,7 @@ namespace ERP.Infrastructure.Migrations
                     paper_format_id = table.Column<Guid>(type: "uuid", nullable: false),
                     profile_name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                     dpi = table.Column<int>(type: "integer", nullable: false),
+                    is_active = table.Column<bool>(type: "boolean", nullable: false),
                     xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
                     tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
                     created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),

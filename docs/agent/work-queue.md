@@ -44,6 +44,14 @@ su cumplimiento.
   editable, resolución explicada).
   Implementada localmente; pendiente de revisión independiente y de la prueba integral del diseñador con
   sesión real del propietario. [Contrato](../architecture/label-engine.md#experiencia-de-usuario-labels-ux-02).
+- LABELS-UI-01-A: administración de etiquetas (tamaños publicado/borrador, compatibilidad dimensional de formatos
+  y predeterminados, contextos reservados, errores en el modal) y diseñador único de plantillas (Guardar con
+  publicación atómica, sin acciones manuales de borrador/publicación) y predeterminado opcional por contexto
+  (quitar con baja lógica `is_active`, reasignación como alta, textos de preferencia no restrictiva).
+  Implementada localmente; pendiente de aceptación funcional del propietario. El chunk inicial queda en
+  649.985 KB de 650 KB (P-01) por los textos `es`: nuevos textos de UI no tienen margen (15 bytes); una BD de
+  desarrollo ya migrada no recibe la columna `label_context_defaults.is_active` de la baseline única.
+  [Contrato](../architecture/label-engine.md#administración-de-etiquetas-labels-ui-01-a).
 
 - IAM-V1-F2 (IMPLEMENTADO, pendiente solo la aceptación del propietario; CI #1144 SUCCESS; sin siguiente fase
   IAM autorizada): administración de Perfiles, Permisos y Usuarios, visibilidad fail-closed y protección de

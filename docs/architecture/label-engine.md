@@ -1,6 +1,6 @@
 # ZH Label Engine — contrato arquitectónico L0
 
-Estado: arquitectura aceptada mediante ADR-059; L1 cerrada técnicamente (CI #1330 SUCCESS, commit `7ea6fa406`). L2-A y L2-B aprobadas técnicamente sobre `aef95f3ae`, CI #1338 SUCCESS, run `50049868721`. L3-A técnicamente CLOSED sobre `5842e0f9e`, CI #1340 SUCCESS, run `50119090767`, 24 jobs aprobados, confirmado por el propietario en LABELS-L3-B. L3-B y L3-C.1 (proveedor comercial Central/Ítems) técnicamente CLOSED sobre `c539adc211`, CI #1343 SUCCESS. L3-C.2-A (API operativa de preparación y generación PDF) técnicamente CLOSED sobre `9e0246d0a`, CI #1344 SUCCESS. L3-C.2-B (pantalla operativa central y navegación Kernel) publicada en `d3f559a0b`, pendiente de confirmación CI. L3-C.3 (integración desde Ítems) implementada localmente, pendiente de publicación. LABELS-UX-02 ([diseño asistido del código de barras](#experiencia-de-usuario-labels-ux-02)) implementada localmente, pendiente de revisión independiente. Integración desde Compras/Inventario, L4 y L5 no iniciados. El resto del contrato sigue siendo diseño. Decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Alcance y aceptación: [especificación V1](../specifications/label-engine-v1-design.md). Estas aprobaciones no alteran el freeze ERP V1 ni autorizan producción.
+Estado: arquitectura aceptada mediante ADR-059; L1 cerrada técnicamente (CI #1330 SUCCESS, commit `7ea6fa406`). L2-A y L2-B aprobadas técnicamente sobre `aef95f3ae`, CI #1338 SUCCESS, run `50049868721`. L3-A técnicamente CLOSED sobre `5842e0f9e`, CI #1340 SUCCESS, run `50119090767`, 24 jobs aprobados, confirmado por el propietario en LABELS-L3-B. L3-B y L3-C.1 (proveedor comercial Central/Ítems) técnicamente CLOSED sobre `c539adc211`, CI #1343 SUCCESS. L3-C.2-A (API operativa de preparación y generación PDF) técnicamente CLOSED sobre `9e0246d0a`, CI #1344 SUCCESS. L3-C.2-B (pantalla operativa central y navegación Kernel) publicada en `d3f559a0b`, pendiente de confirmación CI. L3-C.3 (integración desde Ítems) implementada localmente, pendiente de publicación. LABELS-UX-02 ([diseño asistido del código de barras](#experiencia-de-usuario-labels-ux-02)) implementada localmente, pendiente de revisión independiente. LABELS-UI-01-A ([administración](#administración-de-etiquetas-labels-ui-01-a)) implementada localmente, aceptación funcional pendiente. Integración desde Compras/Inventario, L4 y L5 no iniciados. El resto del contrato sigue siendo diseño. Decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Alcance y aceptación: [especificación V1](../specifications/label-engine-v1-design.md). Estas aprobaciones no alteran el freeze ERP V1 ni autorizan producción.
 
 ## Implementación local L1
 
@@ -8,13 +8,13 @@ El propietario autorizó completar L1 el 2026-12-16. La base de dominio local se
 reutiliza; esta autorización no incluye L2, UI ni cambios de dominios comerciales.
 Cierre técnico de L1: revisión independiente aprobada y CI #1330 SUCCESS, commit `7ea6fa406`.
 
-- API administrativa `api/v1/labels`, protegida por `labels.manage`: listado y alta
-  de `templates`, consulta de `templates/{id}/versions` y comandos en
-  `templates/{id}/changes` (`UpdateDraft`, `CreateDraft`, `Publish`, `Rename`,
-  `Activate`, `Deactivate`, `Duplicate`). Las mutaciones existentes exigen `rowVersion`;
-  las operaciones sobre versiones exigen también `versionId` y `versionRowVersion`.
+- API administrativa `api/v1/labels`, protegida por `labels.manage`: listado de `templates`,
+  consulta de `templates/{id}/versions`, Guardar (POST `templates` y PUT `templates/{id}`) y
+  `templates/{id}/changes` (`Activate`, `Deactivate`); contrato vigente en
+  [diseñador único](#diseñador-único-de-plantillas-labels-ui-01-a). Las mutaciones exigen `rowVersion`.
 - `paper-formats`: GET/POST, PUT por identidad y POST `{id}/active`.
-  `defaults/{context}`: GET/PUT para `Central`, `Items`, `Purchases`, `Inventory`.
+  `defaults/{context}`: GET/PUT para `Central`, `Items`, `Purchases`, `Inventory`, y POST
+  `defaults/{context}/clear` ([predeterminado opcional](#predeterminado-opcional-labels-ui-01-a)).
   El alta del default usa `rowVersion=null`; su reemplazo exige el token leído.
   El perfil integrado contiene nombre y 203/300 DPI. El GET informa `isValid=false`
   si plantilla/formato ya no son utilizables; conserva las referencias y no reasigna.
@@ -153,14 +153,13 @@ contextos existentes. Listados con `skip`/`take`; mutaciones con los tokens leí
 de plantilla, versión, papel o default. HTTP 409 exige recarga explícita, sin
 reintentar escrituras. Solo HTTP 404 del default se interpreta como ausencia.
 Las opciones del default recorren la paginación y ofrecen plantillas activas
-publicadas y formatos activos; la compatibilidad permanece en el backend.
+publicadas y formatos activos; el backend es la autoridad de compatibilidad (la comprobación dimensional
+previa de la interfaz se describe en [LABELS-UI-01-A](#administración-de-etiquetas-labels-ui-01-a)).
 
-El alta crea una definición V1 vacía de 10 × 10 mm, válida para borrador. No
-agrega contenido ficticio ni elude la prohibición backend de publicar sin
-elementos. La consulta de versiones permite duplicar una versión, crear borrador
-desde la publicada vigente y publicar el borrador conforme al estado oficial.
-La edición de contenido y el preview se describen en L3-B; no hay editor JSON visible.
-Desde LABELS-UX-01 crear o duplicar abre directamente el diseñador del borrador nuevo.
+Una plantilla nueva parte en el diseñador de una definición V1 vacía de 10 × 10 mm, sin
+contenido ficticio y sin persistir nada; Guardar exige al menos un elemento. La administración
+de versiones y el ciclo de guardado vigentes se describen en el
+[diseñador único](#diseñador-único-de-plantillas-labels-ui-01-a); no hay editor JSON visible.
 
 La geometría física usa entradas ZH de texto decimal exacto, independientes de
 `PrecisionKind` comercial; RHF/Zod rechaza más de dos decimales sin redondear.
@@ -174,9 +173,9 @@ correspondiente al controller existente, sin alterar sus contratos ni permisos.
 
 ## Implementación local L3-B
 
-Diseñador estructurado bajo Configuración → Sistema → Etiquetas → Plantillas,
-exclusivamente para el borrador vigente de una plantilla activa. Publicadas
-inmutables: se utiliza CreateDraft antes de editar. Documento V1 tipado y validado
+Diseñador estructurado bajo Configuración → Sistema → Etiquetas → Plantillas; apertura,
+edición y guardado según el [diseñador único](#diseñador-único-de-plantillas-labels-ui-01-a).
+Versiones publicadas inmutables. Documento V1 tipado y validado
 con RHF/Zod: dimensiones, cinco tipos de elementos, propiedades admitidas, UUID
 estable, selección, eliminación y orden de pintura por arreglo. No drag-and-drop,
 JSON editable, canvas ni motor gráfico frontend; la representación proporcional de
@@ -210,11 +209,9 @@ en memoria. Cambios de definición, DPI o sesión/empresa cancelan solicitudes,
 descartan respuestas obsoletas y revocan la URL previa. Sin flujo comercial de
 descarga, generación operativa ni impresión.
 
-Guardar usa UpdateDraft con tokens de plantilla y versión. Tras persistir se
-leen las versiones y se adoptan los tokens nuevos; un conflicto o una lectura
+Tras guardar se leen las versiones y se adoptan los tokens nuevos; un conflicto o una lectura
 fallida después de guardar exige recarga explícita. Los errores conservan el
-documento local; el descarte requiere confirmación oficial. Preview, guardar y
-publicar son operaciones distintas. Mientras se edita no se ofrece Publish;
+documento local; el descarte requiere confirmación oficial. El preview nunca guarda;
 el bloqueo local protege mutaciones y confirmaciones sin estado global nuevo.
 
 ## Implementación local L3-C.1
@@ -374,19 +371,14 @@ contratos, permisos, base de datos, motores ni renderer. Aceptación UX pendient
 manual del propietario.
 
 - **Administración** (`/settings/labels`): una sola navegación (`ZHTabBar`) entre Plantillas,
-  Formatos de papel y Configuración predeterminada; sin pestañas internas Lista/Nuevo. Alta,
-  renombrado, duplicado, formato y predeterminado se editan en `ZHModal` con el registro oficial
-  de cambios sin guardar; acciones secundarias como `ZHIconButton`.
+  Formatos de papel y Configuración predeterminada; sin pestañas internas Lista/Nuevo. Formato y
+  predeterminado se editan en `ZHModal` con el registro oficial de cambios sin guardar; las
+  plantillas, en el [diseñador único](#diseñador-único-de-plantillas-labels-ui-01-a); acciones
+  secundarias como `ZHIconButton`.
 - **Listado de plantillas**: cabecera compacta en una fila con el título «Plantillas», la ayuda
-  contextual oficial («Cómo diseñar y publicar») y las acciones Actualizar y Nueva plantilla.
-- **Plantillas**: estados con `Badge` (Publicada / Sin publicar, Borrador vN, Inactiva). Crear y
-  duplicar abren el diseñador del borrador nuevo; «Editar diseño» abre el borrador vigente;
-  «Crear borrador» parte de la publicada vigente y abre el diseñador. El historial (modal)
-  consulta y administra versiones. Publicar se ofrece en el listado y el historial, nunca dentro
-  del diseñador (L3-B); antes de confirmar se valida localmente la definición del borrador
-  (vacía o inválida se rechaza con indicación de cómo completarla) y el servidor vuelve a validar.
-- **Diseñador**: siete secciones con `ZHFormSection`: 1 Diseño de etiqueta (cabecera con nombre,
-  versión, estado y Guardar/Cancelar); en la columna izquierda, 2 Tamaño de la etiqueta y 3 Contenido
+  contextual oficial («Cómo diseñar y guardar») y las acciones Actualizar y Nueva plantilla.
+- **Diseñador**: siete secciones con `ZHFormSection`: 1 Diseño de etiqueta (cabecera con nombre editable,
+  versión, estado y Guardar/Cerrar o Cancelar); en la columna izquierda, 2 Tamaño de la etiqueta y 3 Contenido
   (añadir los cinco tipos y lista de capas: orden de pintura, subir/bajar, eliminar, marca de error);
   en la central, 4 Vista del diseño (representación proporcional orientativa: cajas HTML posicionadas
   en porcentaje, selección por clic), 6 Configuración de prueba y 7 Vista previa PDF del servidor,
@@ -400,7 +392,7 @@ manual del propietario.
   Zod refleja `LabelGeometry.ValidatePaper` (cuadrícula del rollo, celda mínima de 10 mm por eje)
   con el error junto al campo; el backend sigue siendo autoridad.
 - **Predeterminados**: resumen de los cuatro contextos con explicación, referencias (también las
-  inactivas, nombradas), perfil · DPI y estado (Configurado / Inválido / Sin configurar). Sin
+  inactivas, nombradas), perfil · DPI y estado (Configurado / Inválido / Sin configuración predeterminada). Sin
   plantillas publicadas o formatos activos se informa, se enlaza a la sección y no se guarda.
 - **Generación operativa** (`/labels/print`): 1 Productos y copias, 2 Configuración (con default
   válido se resume y la configuración explícita queda plegada, se abre ante un error), 3 Preparación
@@ -486,6 +478,110 @@ comerciales.
   quedar estrecho a 300 DPI (módulo de 3 puntos, 0,254 mm): el diseñador lo informa y el ajuste lo
   corrige. Vitest y `e2e/labels-ux.spec.ts` (API simulada: solo UX).
 
+## Administración de etiquetas LABELS-UI-01-A
+
+Organización de la administración (`/settings/labels`, `labels.manage`) sobre las tres pestañas existentes;
+implementada localmente, aceptación funcional pendiente del propietario. Sin cambios de persistencia ni
+migraciones (salvo el [predeterminado opcional](#predeterminado-opcional-labels-ui-01-a)), permisos, motores PDF/código/tipografía, precios ni pantalla operativa.
+
+- **Contrato administrativo**: `LabelTemplateDto` añade `publishedSize` y `draftSize` (`LabelSizeDto`, null si
+  no existe la versión); `LabelVersionDto` añade `widthMm`/`heightMm`. Se proyectan desde
+  `LabelTemplateVersion` con `ILabelRepository.CurrentVersionSizes`: una consulta por lote para la página o
+  la plantilla devuelta por un comando, nunca una por plantilla. No se usan endpoints de `labels.generate`.
+- **Plantillas**: listado, historial y edición según el [diseñador único](#diseñador-único-de-plantillas-labels-ui-01-a).
+- **Formatos de papel**: grupos Identificación, Tipo, Dimensiones, Márgenes (con su finalidad, distinta del
+  espacio interno del diseño), Distribución (oculta en rollo, que conserva una etiqueta por página) y
+  Resultado. Papel físico y espacio por etiqueta se muestran por separado y se recalculan con cada cambio.
+  Plantillas activas publicadas compatibles e incompatibles con su tamaño y el exceso por eje. Guardar no
+  exige plantillas compatibles y nunca se ajustan valores automáticamente.
+- **Geometría única**: `paperLabelSpace` y `labelFit` (`labelSchemas.ts`) sobre `paperMaxLabel` en centésimas
+  exactas: la misma desigualdad que `LabelGeometry.ValidateFit`. Es compatibilidad dimensional; contenido,
+  resolución e impresión física se verifican en el diseñador y al generar.
+- **Predeterminados**: finalidad de la preferencia (opcional; la impresión admite configuración explícita
+  válida), Central e Ítems operativos, Compras e Inventario «Reservado» (configuraciones y contratos
+  conservados). Opciones con tamaño de plantilla y espacio del formato; veredicto antes de guardar con
+  exceso por eje y acciones «Elegir otro formato», «Revisar márgenes» y «Revisar el diseño». Una combinación
+  conocida como incompatible no se envía; el servidor conserva la validación definitiva. Perfil y DPI se
+  explican como salida PDF, no como selección de impresora física.
+- **Errores y continuidad**: con un modal abierto los errores se muestran dentro de él (campo junto al
+  control, general en el aviso); 409 ofrece «Recargar datos» sin reintentar; los valores se conservan. Tras
+  guardar una plantilla, un formato o una preferencia se ofrecen acciones opcionales (formatos, predeterminados,
+  plantillas, impresión si hay `labels.generate`), sin navegación ni guardado automáticos; la navegación
+  respeta la protección de cambios sin guardar.
+- Evidencia: `LabelsHttpTests` (PostgreSQL real) para tamaños de lista, comando e historial; Vitest
+  (`LabelsSettingsCompatibility.test.tsx`: rollo 32 × 25 con y sin márgenes de 1 mm, A4 con distribución,
+  márgenes y separaciones, recálculo inmediato, borrador pendiente, consulta, 422 y 409 en modal,
+  contextos, siguiente paso, cambio de empresa) y `e2e/labels-ux.spec.ts` a 1440/390 px (API simulada).
+
+### Predeterminado opcional (LABELS-UI-01-A)
+
+El predeterminado de cada contexto es una preferencia opcional, nunca una restricción de impresión.
+Implementado localmente, aceptación funcional pendiente.
+
+- **Quitar**: POST `defaults/{context}/clear` (`labels.manage`) con el `rowVersion` leído. Baja lógica
+  (`LabelContextDefault.IsActive=false`, columna `is_active` en la baseline única), sin borrado físico ni cambios
+  en plantillas o formatos; auditoría `Default`/`Clear` en la misma transacción. Sin default activo: 404; token
+  obsoleto: 409; otra empresa: 404. Tras quitarlo, GET administrativo y operativo responden 404 y la impresión
+  exige selección explícita.
+- **Volver a asignar**: PUT con `rowVersion=null` reactiva la misma fila, protegido por su token persistido;
+  enviar el token del default retirado responde 409.
+- **Interfaz**: la sección explica que configurar es opcional y no restringe las plantillas disponibles; estado
+  «Sin configuración predeterminada»; «Quitar» con confirmación solo en contextos configurados (también
+  inválidos); 409 ofrece «Recargar datos». En `/labels/print` la ausencia se informa como aviso informativo y se
+  eligen manualmente plantilla activa publicada, formato activo y perfil; con default válido se precarga y
+  «Cambiar configuración» lo sustituye solo para esa impresión. Compatibilidad física validada por el servidor.
+- Evidencia: `LabelDefaultsTests` (dominio), `LabelsHttpTests.Defaults` (PostgreSQL real), contrato OpenAPI de
+  15 operaciones, `LabelsSettingsPage.test.tsx`, `LabelPrintPage.test.tsx` y `labelsService.test.ts`.
+
+### Diseñador único de plantillas (LABELS-UI-01-A)
+
+Un único diseñador (`LabelDesigner`) para crear, consultar y modificar plantillas; el versionado es interno.
+Implementado localmente, aceptación funcional pendiente. Sin migraciones, permisos nuevos ni cambios de
+motores PDF, códigos de barras, tipografía, precios o contabilidad.
+
+- **Listado**: nombre, dimensiones (publicación vigente; sin ella, la del borrador) y disponibilidad para
+  imprimir; acciones Nuevo, Ver, Historial y Activar/Desactivar. Un borrador previo con cambios se indica
+  («Borrador vN pendiente»). En móvil cada fila es un bloque (nombre; dimensiones y estado; acciones), sin
+  columnas comprimidas ni acciones cortadas; el historial sigue la misma disposición.
+- **Nuevo / Ver**: el mismo diseñador editable, con el nombre como campo de la cabecera. Nuevo parte de la
+  definición vacía de 10 × 10 mm; Ver lee las versiones (sin escrituras) y abre la publicación vigente.
+  Abrir, consultar o modificar controles nunca escribe ni crea borradores.
+- **Guardar**: deshabilitado sin cambios, sin nombre, con errores de la definición o sin elementos, con el
+  motivo junto a la acción. Una sola solicitud: POST `templates` (`name`, `definitionJson`) crea la plantilla
+  y publica la versión 1; PUT `templates/{id}` (`rowVersion`, `name`, `definitionJson` y, si existe un
+  borrador previo, `draftId`/`draftRowVersion`) aplica el nombre y, si la definición difiere semánticamente de
+  la publicada vigente, publica una versión nueva. Sin cambios no escribe. Todo ocurre en una transacción
+  (`LabelSupport.SaveStaged` con `IUnitOfWork.ExecuteInTransactionAsync` para el alta, que inserta la plantilla
+  antes de publicar por la referencia mutua plantilla↔versión; `SaveChanges` único para la edición) junto
+  con la auditoría; ante cualquier fallo se conserva la versión vigente y nada queda publicado a medias.
+  Las versiones anteriores se conservan; el estado activo/inactivo no cambia. Una plantilla inactiva se
+  consulta en solo lectura y el servidor rechaza publicarla (422). El nombre duplicado (409
+  `UNIQUE_VIOLATION`) se marca en el campo, sin recarga; un token obsoleto (409) exige recarga explícita.
+- **Cerrar / Cancelar**: Cerrar sale sin cambios pendientes; con cambios la acción es Cancelar y descarta
+  tras la confirmación oficial, sin escrituras. Los valores se conservan si Guardar falla.
+- **Borradores previos**: el dominio admite un borrador por plantilla. Si su contenido difiere de la
+  publicada, el diseñador lo identifica y ofrece «Recuperar borrador vN» (carga su definición sin pérdida).
+  Guardar consume el borrador (lo actualiza y publica, con su token); sin recuperarlo, reemplazarlo exige
+  confirmación. El servidor rechaza (409) un guardado que no identifique el borrador vigente.
+- **Historial**: versiones con tamaño y estado (vigente, anterior, borrador pendiente). «Consultar» reutiliza el
+  diseñador en solo lectura (configuración de prueba y vista previa disponibles); al cerrar vuelve al
+  historial. «Usar como base» abre el diseñador como plantilla nueva con esa definición, sin persistir hasta
+  Guardar.
+- **Validación diferenciada**: errores de la definición (bloquean Guardar, aviso con acceso a cada elemento y
+  error junto al campo); incompatibilidad del código o texto con el ejemplo de prueba (aviso «Con el ejemplo»,
+  no bloquea Guardar ni marca la plantilla como dañada; bloquea solo la vista previa PDF); compatibilidad
+  dimensional con formatos (Formatos de papel y predeterminados); validación definitiva de los datos reales al
+  preparar la impresión.
+- **API**: `templates/{id}/changes` admite solo `Activate`/`Deactivate`; `UpdateDraft`, `CreateDraft`,
+  `Publish`, `Rename` y `Duplicate` se retiraron (GREENFIELD). Los métodos de dominio de borrador y publicación
+  se conservan como implementación interna de Guardar.
+- Evidencia: `LabelsHttpTests` (parcial `.Saving`, PostgreSQL real: alta publicada, consulta y guardado sin
+  cambios sin escrituras, renombrado sin versión, versión nueva con historial intacto, 409 por token y por
+  nombre, 422 sin publicación ni renombrado parcial, borrador previo con y sin token, inactiva, permisos y
+  aislamiento entre empresas), `LabelsPostgreSqlTests` (alta y publicación en una transacción; fallo sin
+  restos), `OpenApiContractTests` (14 operaciones administrativas), Vitest (`LabelDesigner.saving.test.tsx`,
+  `LabelsSettingsPage.test.tsx`, `LabelsSettingsCompatibility.test.tsx`) y `e2e/labels-ux.spec.ts` a 1440/390 px.
+
 ## 1. Frontera y dependencias
 
 Vertical `Labels` según [patrón Accounting](architecture.md#patrón-de-referencia-módulo-accounting). Domain contiene únicamente reglas propias de plantillas y configuración; Application orquesta casos de uso y contratos; Infrastructure implementa EF, composición gráfica dependiente de bibliotecas y salida; API autentica y entrega; frontend consume la fachada pública del módulo. No ERP.Shared, microservicio, base separada ni dependencia de Platform. Aplicar ADR-001/002/004/013 y [Backend](backend.md).
@@ -519,7 +615,7 @@ Todos los registros editables tienen scope Company con TenantId y CompanyId obte
 
 Los conceptos no obligan a cinco tablas. Para L1 se propone persistir plantilla, versión, formato y asignación de defaults; perfil PDF como parte de la asignación/configuración validada mientras no necesite administración independiente. Definición declarativa como documento JSON estructurado versionado, no EAV. Persistir referencias relacionales fuera del JSON cuando requieran integridad referencial. Usar el patrón vigente de concurrencia optimista EF; publicar mediante transacción propia y protección de unicidad de borrador/número, sin locks de negocio. No borrar físicamente versiones publicadas. Desactivar plantilla o formato no borra versiones ni reasigna defaults silenciosamente; un default inválido se informa y exige selección válida. Sin migración de datos de Ítems ni cambio de baseline hasta autorización de implementación y aplicación del procedimiento de migraciones.
 
-Ciclo: crear plantilla y borrador → validar → publicar (inmutable y vigente) → editar creando borrador a partir de versión vigente → publicar nueva versión. Duplicar crea identidad independiente y borrador. Desactivar bloquea nuevas generaciones; no invalida artefactos ya entregados. Las versiones anteriores quedan disponibles para consulta administrativa, no para impresión operativa en V1. El preview de diseño puede usar borrador y datos ficticios; la impresión operativa exige versión publicada vigente. Publicación y modificación concurrente deben rechazar versión obsoleta, sin pérdida de datos. No hay historial de trabajos ni snapshots comerciales.
+Ciclo: Guardar valida y publica en una transacción una versión inmutable y vigente; cada modificación guardada publica una versión nueva y conserva las anteriores ([diseñador único](#diseñador-único-de-plantillas-labels-ui-01-a)). Usar una versión como base crea, al guardar, una identidad independiente. Desactivar bloquea nuevas generaciones; no invalida artefactos ya entregados. Las versiones anteriores quedan disponibles para consulta administrativa, no para impresión operativa en V1. El preview de diseño puede usar borrador y datos ficticios; la impresión operativa exige versión publicada vigente. Publicación y modificación concurrente deben rechazar versión obsoleta, sin pérdida de datos. No hay historial de trabajos ni snapshots comerciales.
 
 ## 3. Configuración y defaults
 

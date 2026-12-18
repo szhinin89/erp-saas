@@ -21,6 +21,14 @@ public sealed class LabelRepository(ErpDbContext db) : ILabelRepository
         await Scoped<LabelTemplate>(tenant, company).OrderBy(x => x.NormalizedName).ThenBy(x => x.Id).Skip(skip).Take(take).ToListAsync(ct);
     public async Task<IReadOnlyList<LabelTemplateVersion>> Versions(Guid tenant, Guid company, Guid template, CancellationToken ct) =>
         await Scoped<LabelTemplateVersion>(tenant, company).Where(x => x.TemplateId == template).OrderByDescending(x => x.VersionNumber).ToListAsync(ct);
+    public async Task<IReadOnlyList<(Guid TemplateId, bool IsPublished, decimal WidthMm, decimal HeightMm)>> CurrentVersionSizes(Guid tenant, Guid company, IReadOnlyCollection<Guid> templates, CancellationToken ct) =>
+        templates.Count == 0 ? [] :
+        (await (from t in Scoped<LabelTemplate>(tenant, company).AsNoTracking()
+                join v in Scoped<LabelTemplateVersion>(tenant, company).AsNoTracking() on t.Id equals v.TemplateId
+                where templates.Contains(t.Id) &&
+                    ((v.IsPublished && (Guid?)v.Id == t.CurrentPublishedVersionId) || (!v.IsPublished && (int?)v.VersionNumber == t.DraftVersionNumber))
+                select new { v.TemplateId, v.IsPublished, v.WidthMm, v.HeightMm }).ToListAsync(ct))
+            .Select(x => (x.TemplateId, x.IsPublished, x.WidthMm, x.HeightMm)).ToArray();
     public async Task<IReadOnlyList<LabelPaperFormat>> Papers(Guid tenant, Guid company, int skip, int take, CancellationToken ct) =>
         await Scoped<LabelPaperFormat>(tenant, company).OrderBy(x => x.NormalizedName).ThenBy(x => x.Id).Skip(skip).Take(take).ToListAsync(ct);
     public async Task<IReadOnlyList<(LabelTemplate Template, LabelTemplateVersion Version)>> PublishedTemplates(Guid tenant, Guid company, int skip, int take, CancellationToken ct) =>

@@ -84,15 +84,18 @@ public sealed partial class LabelsHttpTests : IAsyncLifetime
         var create = await client.PostAsJsonAsync("/api/v1/labels/templates", new { name = "Etiqueta", definitionJson = Definition });
         Assert.Equal(HttpStatusCode.Created, create.StatusCode);
         var body = await create.Content.ReadFromJsonAsync<JsonElement>();
-        var data = body.GetProperty("data"); var id = data.GetProperty("id").GetGuid(); var row = data.GetProperty("rowVersion").GetUInt32();
-        var versions = await client.GetFromJsonAsync<JsonElement>($"/api/v1/labels/templates/{id}/versions");
-        var v = versions.GetProperty("data")[0];
-        var publish = new { rowVersion = row, action = "Publish", versionId = v.GetProperty("id").GetGuid(), versionRowVersion = v.GetProperty("rowVersion").GetUInt32() };
-        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"/api/v1/labels/templates/{id}/changes", publish)).StatusCode);
-        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync($"/api/v1/labels/templates/{id}/changes", publish)).StatusCode);
+        var data = body.GetProperty("data"); var id = data.GetProperty("id").GetGuid();
+        // Guardar crea y publica en la misma operación: sin borrador intermedio.
+        Assert.NotEqual(JsonValueKind.Null, data.GetProperty("currentPublishedVersionId").ValueKind);
+        Assert.Equal(JsonValueKind.Null, data.GetProperty("draftVersionNumber").ValueKind);
+        Assert.True(data.GetProperty("isActive").GetBoolean());
         Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync("/api/v1/labels/templates", new { name = "  ETIQUETA ", definitionJson = Definition })).StatusCode);
         var invalid = await client.PostAsJsonAsync("/api/v1/labels/templates", new { name = "X", definitionJson = "{}" });
         Assert.Equal(HttpStatusCode.UnprocessableEntity, invalid.StatusCode);
+        var empty = await client.PostAsJsonAsync("/api/v1/labels/templates", new { name = "Vacía", definitionJson = """{"schemaVersion":1,"widthMm":50,"heightMm":30,"elements":[]}""" });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, empty.StatusCode);
+        Assert.DoesNotContain((await client.GetFromJsonAsync<JsonElement>("/api/v1/labels/templates")).GetProperty("data").EnumerateArray(),
+            x => x.GetProperty("name").GetString() == "Vacía");
         var paperResponse = await client.PostAsJsonAsync("/api/v1/labels/paper-formats", new {
             name = "Rollo", isRoll = true, widthMm = 50, heightMm = 30, leftMm = 0, topMm = 0,
             rightMm = 0, bottomMm = 0, columns = 1, rows = 1, gapXMm = 0, gapYMm = 0 });
@@ -110,5 +113,26 @@ public sealed partial class LabelsHttpTests : IAsyncLifetime
         using var other = Client(outsider, true);
         var missing = await other.GetAsync($"/api/v1/labels/templates/{id}/versions");
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+    }
+    [Fact]
+    public async Task Administrative_templates_expose_the_current_published_size_and_history_sizes()
+    {
+        using var client = Client(manager);
+        var created = (await (await client.PostAsJsonAsync("/api/v1/labels/templates", new { name = "Tamaños", definitionJson = Definition }))
+            .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data");
+        var id = created.GetProperty("id").GetGuid();
+        Assert.Equal(50m, created.GetProperty("publishedSize").GetProperty("widthMm").GetDecimal());
+        Assert.Equal(JsonValueKind.Null, created.GetProperty("draftSize").ValueKind);
+        var v1 = (await client.GetFromJsonAsync<JsonElement>($"/api/v1/labels/templates/{id}/versions")).GetProperty("data")[0];
+        var smaller = Definition.Replace("\"widthMm\":50,\"heightMm\":30", "\"widthMm\":32,\"heightMm\":25");
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync($"/api/v1/labels/templates/{id}", new {
+            rowVersion = created.GetProperty("rowVersion").GetUInt32(), name = "Tamaños", definitionJson = smaller })).StatusCode);
+        var listed = (await client.GetFromJsonAsync<JsonElement>("/api/v1/labels/templates?skip=0&take=50")).GetProperty("data").EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == id);
+        Assert.Equal((32m, 25m), (listed.GetProperty("publishedSize").GetProperty("widthMm").GetDecimal(), listed.GetProperty("publishedSize").GetProperty("heightMm").GetDecimal()));
+        Assert.Equal(JsonValueKind.Null, listed.GetProperty("draftSize").ValueKind);
+        var history = (await client.GetFromJsonAsync<JsonElement>($"/api/v1/labels/templates/{id}/versions")).GetProperty("data");
+        Assert.Equal([(2, 32m, 25m, true), (1, 50m, 30m, true)], history.EnumerateArray().Select(x => (x.GetProperty("versionNumber").GetInt32(),
+            x.GetProperty("widthMm").GetDecimal(), x.GetProperty("heightMm").GetDecimal(), x.GetProperty("isPublished").GetBoolean())).ToArray());
+        Assert.Equal(v1.GetProperty("definitionJson").GetString(), history[1].GetProperty("definitionJson").GetString());
     }
 }

@@ -7,10 +7,12 @@ vi.mock("../../lib/apiEnvelope", () => ({ apiGet: vi.fn(), apiPost: vi.fn(), api
 vi.mock("../../lib/api", () => ({ api: { post: vi.fn() } }));
 beforeEach(() => vi.clearAllMocks());
 describe("Labels administrative HTTP contracts", () => {
-  it("saves the designer definition with both official tokens", async () => {
-    const change = { action: "UpdateDraft" as const, rowVersion: 10, versionId: "v", versionRowVersion: 11, definitionJson: initialLabelDefinition };
-    await labelsService.changeTemplate("t", change);
-    expect(apiPost).toHaveBeenCalledWith("/api/v1/labels/templates/t/changes", change);
+  it("saves an existing template in one request with its token and, if present, the previous draft token", async () => {
+    const save = { rowVersion: 10, name: "Góndola", definitionJson: initialLabelDefinition, draftId: "d", draftRowVersion: 11 };
+    await labelsService.saveTemplate("t", save);
+    expect(apiPut).toHaveBeenCalledTimes(1);
+    expect(apiPut).toHaveBeenCalledWith("/api/v1/labels/templates/t", save);
+    expect(apiPost).not.toHaveBeenCalled();
   });
   it("uses the official binary client and separate preview metadata without base64", async () => {
     const blob = new Blob(["PDF"], { type: "application/pdf" });
@@ -31,15 +33,16 @@ describe("Labels administrative HTTP contracts", () => {
     expect(apiGet).toHaveBeenNthCalledWith(1, "/api/v1/labels/templates", { params: { skip: 20, take: 20 }, signal });
     expect(apiGet).toHaveBeenNthCalledWith(2, "/api/v1/labels/paper-formats", { params: { skip: 40, take: 20 }, signal });
   });
-  it("creates only an empty schema V1 draft without fabricated content", async () => {
-    await labelsService.createTemplate("Nombre");
+  it("creates a new template with the designer definition in one request; the starting point has no fabricated content", async () => {
+    const definition = JSON.stringify({ schemaVersion: 1, widthMm: 50, heightMm: 30, elements: [{ id: "e", type: "Rectangle" }] });
+    await labelsService.createTemplate("Nombre", definition);
     expect(JSON.parse(initialLabelDefinition)).toEqual({ schemaVersion: 1, widthMm: 10, heightMm: 10, elements: [] });
-    expect(apiPost).toHaveBeenCalledWith("/api/v1/labels/templates", { name: "Nombre", definitionJson: initialLabelDefinition });
+    expect(apiPost).toHaveBeenCalledTimes(1);
+    expect(apiPost).toHaveBeenCalledWith("/api/v1/labels/templates", { name: "Nombre", definitionJson: definition });
   });
-  it.each(["CreateDraft", "Publish", "Duplicate"] as const)("preserves both tokens for %s", async action => {
-    const change = { action, rowVersion: 45, versionId: "version", versionRowVersion: 63, ...(action === "Duplicate" ? { name: "Copia" } : {}) };
-    await labelsService.changeTemplate("template", change);
-    expect(apiPost).toHaveBeenCalledWith("/api/v1/labels/templates/template/changes", change);
+  it.each(["Activate", "Deactivate"] as const)("changes only the active state with the template token for %s", async action => {
+    await labelsService.changeTemplate("template", { action, rowVersion: 45 });
+    expect(apiPost).toHaveBeenCalledWith("/api/v1/labels/templates/template/changes", { action, rowVersion: 45 });
   });
   it("preserves paper and default tokens including null for an initial default", async () => {
     const definition = { name: "A4", isRoll: false, widthMm: 210, heightMm: 297, leftMm: 0, topMm: 0, rightMm: 0, bottomMm: 0, columns: 1, rows: 1, gapXMm: 0, gapYMm: 0 };
@@ -54,6 +57,8 @@ describe("Labels administrative HTTP contracts", () => {
     await labelsService.setDefault("Purchases", { ...assignment, rowVersion: 99 });
     expect(apiPut).toHaveBeenCalledWith("/api/v1/labels/defaults/Inventory", assignment);
     expect(apiPut).toHaveBeenCalledWith("/api/v1/labels/defaults/Purchases", { ...assignment, rowVersion: 99 });
+    await labelsService.clearDefault("Central", 41);
+    expect(apiPost).toHaveBeenCalledWith("/api/v1/labels/defaults/Central/clear", { rowVersion: 41 });
   });
   it("propagates HTTP errors without mutation retries", async () => {
     const conflict = new Error("409");

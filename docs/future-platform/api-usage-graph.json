@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-18T18:06:51.220Z",
+  "generatedAt": "2026-12-18T22:35:11.106Z",
   "summary": {
-    "total": 162,
-    "allowed": 162,
+    "total": 163,
+    "allowed": 163,
     "legacyViolations": 0,
     "allowlistViolations": 0
   },
@@ -884,6 +884,14 @@
       "allowed": true
     },
     {
+      "endpoint": "/api/v1/labels/defaults/Central/clear",
+      "files": [
+        "frontend/src/modules/labels/api/labelsService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
       "endpoint": "/api/v1/labels/defaults/Inventory",
       "files": [
         "frontend/src/modules/labels/api/labelsService.test.ts"
@@ -956,7 +964,7 @@
       "allowed": true
     },
     {
-      "endpoint": "/api/v1/labels/templates/t/changes",
+      "endpoint": "/api/v1/labels/templates/t",
       "files": [
         "frontend/src/modules/labels/api/labelsService.test.ts"
       ],

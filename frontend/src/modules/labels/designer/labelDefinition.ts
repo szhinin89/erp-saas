@@ -12,6 +12,8 @@ const exceeds = (start: number, size: number, limit: number) => {
 };
 /** Physical millimetres for display: decimal point (data-standards), exact value, never rounded. */
 export const formatMm = (v: number) => String(v);
+/** Physical size of a label or space: "W × H mm" with exact values. */
+export const formatLabelSize = (size: { widthMm: number; heightMm: number }) => `${formatMm(size.widthMm)} × ${formatMm(size.heightMm)} mm`;
 const fmt = formatMm;
 const box = { id: z.string().uuid().refine(v => v !== "00000000-0000-0000-0000-000000000000"), xMm: mm, yMm: mm, widthMm: positive, heightMm: positive };
 export const textFields = ["product.name", "product.sku", "product.brand", "presentation.name", "presentation.baseQuantity", "price.final"] as const;
@@ -106,13 +108,5 @@ export function placeLabelElement(doc: { widthMm: unknown; heightMm: unknown; el
   return { element: { ...element, xMm: x, yMm: y, widthMm: w, heightMm: h } };
 }
 
-/** Client check before publishing: the server also rejects empty or invalid drafts. */
-export function draftPublishProblem(definitionJson: string): "empty" | "invalid" | null {
-  let parsed: unknown;
-  try { parsed = JSON.parse(definitionJson); } catch { return "invalid"; }
-  const result = labelDefinitionSchema.safeParse(parsed);
-  if (!result.success) return "invalid";
-  return result.data.elements.length ? null : "empty";
-}
 export const physicalInput = { setValueAs: (value: string | number) => typeof value === "number" ? value : /^\d+(?:[.,]\d{1,2})?$/.test(value) ? Number(value.replace(",", ".")) : NaN };
 export const pointInput = { setValueAs: (value: string | number) => typeof value === "number" ? value : /^\d+(?:[.,]\d+)?$/.test(value) ? Number(value.replace(",", ".")) : NaN };

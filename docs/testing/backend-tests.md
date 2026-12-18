@@ -1,5 +1,23 @@
 # Backend CI: distribución y resultados
 
+## Labels LABELS-UI-01-A — tamaños administrativos
+
+- `LabelsHttpTests` (PostgreSQL real, clase ya asignada): `publishedSize`/`draftSize` en alta, lista y Guardar
+  (versión 50 × 30 y nueva versión 32 × 25) y `widthMm`/`heightMm` por versión sin alterar la definición anterior.
+- Diseñador único (Guardar atómico): `LabelsHttpTests` parcial `.Saving` (misma clase, sin cambio de manifiesto):
+  alta publicada, consulta y guardado sin cambios sin escrituras, renombrado sin versión, versión nueva con
+  historial intacto, 409 por token y por nombre, 422 sin publicación ni renombrado parcial, borrador previo con y
+  sin token, plantilla inactiva, permisos y aislamiento entre empresas. `LabelsPostgreSqlTests` (clase ya asignada):
+  alta y publicación en una transacción y fallo sin restos. `OpenApiContractTests`: 15 operaciones administrativas.
+- Predeterminado opcional: `LabelsHttpTests` parcial `.Defaults` (misma clase, sin cambio de manifiesto): quitar con
+  403 para `labels.generate`, 404 en otra empresa, 409 con token obsoleto, 422 con token cero; después GET
+  administrativo/operativo 404, prepare sin selección 422 y con selección explícita PASS; reasignación con token
+  retirado 409 y como alta PASS. `LabelDefaultsTests` (dominio): `Clear` conserva la fila y `Assign` la reactiva.
+  Resultados 2026-12-18: `LabelsHttpTests` + OpenAPI Labels 29 PASS, `LabelsPostgreSqlTests` 7 PASS, baseline vs
+  modelo EF PASS, `LabelDefaultsTests` 5 PASS.
+  Resultados 2026-12-18: `ERP.API.Tests` filtro Labels 28 PASS (incluye OpenAPI), `ERP.Infrastructure.Tests`
+  filtro Labels 121 PASS, `ERP.Application.Tests` filtro Labels 64 PASS, `ERP.Domain.Tests` filtro Labels 21 PASS.
+
 ## Labels LABELS-UX-02 — código de barras del diseñador
 
 - `LabelBarcodeCompositionTests` (parcial `.Designer`, clase ya asignada en

@@ -82,29 +82,41 @@ public sealed class LabelsController(IMediator mediator) : ControllerBase
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<LabelVersionDto>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> Versions(Guid id, CancellationToken ct) =>
         this.ToOkOrBadRequest(await mediator.Send(new ListLabelVersionsQuery(id), ct));
-    /// <summary>Crea una plantilla y su primer borrador en la empresa operativa.</summary>
-    /// <param name="request">Nombre único normalizado y definición declarativa JSON de esquema V1.</param>
+    /// <summary>Guarda una plantilla nueva: la crea y publica su primera versión en una única transacción.</summary>
+    /// <param name="request">Nombre único normalizado y definición declarativa JSON de esquema V1 con al menos un elemento.</param>
     /// <param name="ct">Token de cancelación.</param>
-    /// <response code="201">Plantilla creada con su token de concurrencia; todavía sin versión publicada.</response>
+    /// <response code="201">Plantilla creada y publicada (versión 1), con su token de concurrencia.</response>
     /// <response code="409">Nombre normalizado ya registrado en la empresa.</response>
-    /// <response code="422">Nombre o definición de plantilla inválidos.</response>
+    /// <response code="422">Nombre o definición inválidos, o plantilla sin elementos.</response>
     [HttpPost("templates")]
     [ProducesResponseType(typeof(ApiResponse<LabelTemplateDto>), StatusCodes.Status201Created)]
     public async Task<IActionResult> Create(CreateLabelTemplateCommand request, CancellationToken ct) =>
         this.ToCreatedOrBadRequest(await mediator.Send(request, ct));
-    /// <summary>Modifica el ciclo de vida de una plantilla o crea una copia independiente.</summary>
-    /// <param name="id">Identificador de la plantilla de origen.</param>
-    /// <param name="request">Acción y rowVersion de la plantilla. UpdateDraft, CreateDraft, Publish y Duplicate exigen versionId y versionRowVersion; Rename y Duplicate exigen name; UpdateDraft exige definitionJson.</param>
+    /// <summary>Guarda una plantilla existente: nombre y, si la definición cambió, una versión nueva publicada, en una única transacción.</summary>
+    /// <param name="id">Identificador de la plantilla.</param>
+    /// <param name="request">RowVersion leído, nombre y definición completa. draftId y draftRowVersion son obligatorios si la plantilla tiene un borrador previo, que se reemplaza.</param>
     /// <param name="ct">Token de cancelación.</param>
-    /// <response code="200">Plantilla resultante y token actualizado; Duplicate devuelve la nueva identidad.</response>
-    /// <response code="404">Plantilla o versión inexistente o fuera del ámbito autorizado.</response>
-    /// <response code="409">Token obsoleto, nombre duplicado o conflicto de unicidad de versión o borrador.</response>
-    /// <response code="422">Acción, definición o transición de estado inválida; una versión publicada es inmutable.</response>
+    /// <response code="200">Plantilla resultante con su token actualizado; sin cambios no escribe.</response>
+    /// <response code="404">Plantilla inexistente o fuera del ámbito autorizado.</response>
+    /// <response code="409">Token de plantilla o de borrador obsoleto, o nombre duplicado.</response>
+    /// <response code="422">Nombre o definición inválidos, plantilla sin elementos o inactiva.</response>
+    [HttpPut("templates/{id:guid}")]
+    [ProducesResponseType(typeof(ApiResponse<LabelTemplateDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> Save(Guid id, SaveLabelTemplateRequest request, CancellationToken ct) =>
+        this.ToOkOrBadRequest(await mediator.Send(new SaveLabelTemplateCommand(id, request.RowVersion, request.Name,
+            request.DefinitionJson, request.DraftId, request.DraftRowVersion), ct));
+    /// <summary>Activa o desactiva una plantilla; no modifica sus versiones.</summary>
+    /// <param name="id">Identificador de la plantilla.</param>
+    /// <param name="request">Acción (Activate o Deactivate) y rowVersion de la plantilla.</param>
+    /// <param name="ct">Token de cancelación.</param>
+    /// <response code="200">Plantilla resultante y token actualizado.</response>
+    /// <response code="404">Plantilla inexistente o fuera del ámbito autorizado.</response>
+    /// <response code="409">Token obsoleto.</response>
+    /// <response code="422">Acción o transición de estado inválida.</response>
     [HttpPost("templates/{id:guid}/changes")]
     [ProducesResponseType(typeof(ApiResponse<LabelTemplateDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> Change(Guid id, ChangeLabelTemplateRequest request, CancellationToken ct) =>
-        this.ToOkOrBadRequest(await mediator.Send(new ChangeLabelTemplateCommand(id, request.RowVersion, request.Action,
-            request.VersionId, request.VersionRowVersion, request.Name, request.DefinitionJson), ct));
+        this.ToOkOrBadRequest(await mediator.Send(new ChangeLabelTemplateCommand(id, request.RowVersion, request.Action), ct));
     /// <summary>Lista los formatos de papel de la empresa operativa.</summary>
     /// <param name="skip">Registros a omitir; mínimo cero.</param>
     /// <param name="take">Registros a devolver, entre 1 y 200; por defecto 50.</param>
@@ -172,9 +184,24 @@ public sealed class LabelsController(IMediator mediator) : ControllerBase
     public async Task<IActionResult> SetDefault(LabelContext context, LabelDefaultRequest request, CancellationToken ct) =>
         this.ToOkOrBadRequest(await mediator.Send(new SetLabelDefaultCommand(context, request.TemplateId,
             request.PaperFormatId, request.ProfileName, request.Dpi, request.RowVersion), ct));
+    /// <summary>Quita la configuración predeterminada de un contexto; la impresión exige entonces selección explícita.</summary>
+    /// <remarks>Baja lógica: la asignación se conserva inactiva, sin modificar plantillas ni formatos. GET responde 404 y un
+    /// PUT posterior con rowVersion=null vuelve a asignarla.</remarks>
+    /// <param name="context">Contexto registrado: Central, Items, Purchases o Inventory.</param>
+    /// <param name="request">RowVersion del default leído.</param>
+    /// <param name="ct">Token de cancelación.</param>
+    /// <response code="200">Configuración predeterminada quitada.</response>
+    /// <response code="404">El contexto no tiene un default en la empresa operativa.</response>
+    /// <response code="409">El token de concurrencia está obsoleto.</response>
+    /// <response code="422">Contexto no registrado o token inválido.</response>
+    [HttpPost("defaults/{context}/clear")]
+    [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ClearDefault(LabelContext context, LabelRowVersionRequest request, CancellationToken ct) =>
+        this.ToOkOrBadRequest(await mediator.Send(new ClearLabelDefaultCommand(context, request.RowVersion), ct));
 }
-public sealed record ChangeLabelTemplateRequest(uint RowVersion, LabelTemplateAction Action, Guid? VersionId = null,
-    uint? VersionRowVersion = null, string? Name = null, string? DefinitionJson = null);
+public sealed record LabelRowVersionRequest(uint RowVersion);
+public sealed record ChangeLabelTemplateRequest(uint RowVersion, LabelTemplateAction Action);
+public sealed record SaveLabelTemplateRequest(uint RowVersion, string Name, string DefinitionJson, Guid? DraftId = null, uint? DraftRowVersion = null);
 public sealed record UpdateLabelPaperRequest(uint RowVersion, PaperDefinition Definition);
 public sealed record LabelActiveRequest(uint RowVersion, bool Active);
 public sealed record LabelDefaultRequest(Guid TemplateId, Guid PaperFormatId, string ProfileName, int Dpi, uint? RowVersion);

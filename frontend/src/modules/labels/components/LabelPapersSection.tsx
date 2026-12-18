@@ -4,31 +4,32 @@ import { ZHBtn } from "../../../components/zh/ZHForm";
 import { ZHDataTable } from "../../../components/zh/ZHDataTable";
 import { ZHDataValue } from "../../../components/zh/ZHDataValue";
 import { ZHIconButton } from "../../../components/zh/ZHIconButton";
-import { ZHPageNotice } from "../../../components/zh/ZHPageNotice";
 import { useI18n } from "../../../i18n/i18n";
 import { message } from "../../../lib/messages";
-import { labelsService, type LabelPaper, type PaperDefinition } from "../api/labelsService";
+import { collectPages, labelsService, type LabelPaper, type LabelTemplate, type PaperDefinition } from "../api/labelsService";
 import { useLabelsRequest } from "../hooks/useLabelsRequest";
 import { useLabelsTransition } from "../hooks/useLabelsTransition";
 import { LabelPaperForm } from "./LabelPaperForm";
-import { formatMm } from "../designer/labelDefinition";
-import { paperMaxLabel } from "../schemas/labelSchemas";
+import { LabelNextSteps, LabelRequestNotice } from "./LabelNotices";
+import { formatLabelSize } from "../designer/labelDefinition";
+import { paperLabelSpace } from "../schemas/labelSchemas";
 import { countText } from "../labelCounts";
 
 const LABEL_PAGE_SIZE = 20;
-const mm = formatMm;
-const h = (v: number) => Math.round(v * 100);
 
-export function LabelPapersSection({ onBusyChange }: { onBusyChange?: (busy: boolean) => void }) {
+export function LabelPapersSection({ onBusyChange, openSection }: { onBusyChange?: (busy: boolean) => void; openSection?: (section: "templates" | "defaults") => void }) {
   const { t } = useI18n();
-  const { run, busy, error, setError } = useLabelsRequest(onBusyChange);
+  const { run, busy, error, conflict, setError } = useLabelsRequest(onBusyChange);
   const transition = useLabelsTransition(busy);
   const [rows, setRows] = useState<LabelPaper[]>([]);
   const [skip, setSkip] = useState(0);
   const [refresh, setRefresh] = useState(0);
   const [loading, setLoading] = useState(true);
+  /** Administrative templates (labels.manage) with their published size, for the compatibility of the editor; null = unavailable, undefined = loading. */
+  const [templates, setTemplates] = useState<LabelTemplate[] | null | undefined>(undefined);
   /** null = closed; undefined paper = new format. */
   const [editor, setEditor] = useState<{ paper?: LabelPaper } | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
   useEffect(() => {
     const abort = new AbortController();
     labelsService.papers(skip, LABEL_PAGE_SIZE, abort.signal).then(result => {
@@ -36,24 +37,35 @@ export function LabelPapersSection({ onBusyChange }: { onBusyChange?: (busy: boo
     }).catch(() => { if (!abort.signal.aborted) { setError(t("labels.requestError")); setLoading(false); } });
     return () => abort.abort();
   }, [skip, refresh, setError, t]);
+  useEffect(() => {
+    const abort = new AbortController();
+    collectPages(labelsService.templates, abort.signal).then(result => { if (!abort.signal.aborted) setTemplates(result); })
+      .catch(() => { if (!abort.signal.aborted) setTemplates(null); });
+    return () => abort.abort();
+  }, [refresh]);
   const reload = () => { setEditor(null); setError(""); setLoading(true); setRefresh(v => v + 1); };
-  const save = async (definition: PaperDefinition, failure: (e: unknown) => void) => {
+  const save = async (definition: PaperDefinition, failure: (e: unknown) => boolean) => {
     const editing = editor?.paper;
-    await run(() => editing ? labelsService.updatePaper(editing.id, editing.rowVersion, definition) : labelsService.createPaper(definition), reload, failure);
+    await run(() => editing ? labelsService.updatePaper(editing.id, editing.rowVersion, definition) : labelsService.createPaper(definition),
+      paper => { reload(); setSaved(paper.name); }, failure);
   };
   const toggle = async (row: LabelPaper) => {
     await run(() => labelsService.setPaperActive(row.id, row.rowVersion, !row.isActive), reload, undefined,
       { confirm: row.isActive ? () => message.confirm({ title: t("labels.Deactivate"), message: t("labels.deactivateConfirm"), variant: "warning" }) : undefined });
   };
   /** Labels per page and the largest label each one admits (margins and separations considered, truncated). */
-  const layout = (d: PaperDefinition) => {
-    const count = d.isRoll ? t("labels.paperLayout.roll") : t("labels.paperLayout.sheet").replace("{labels}", countText(t, "label", d.columns * d.rows)).replace("{c}", String(d.columns)).replace("{r}", String(d.rows));
-    const w = paperMaxLabel(h(d.widthMm), h(d.leftMm), h(d.rightMm), d.isRoll ? 0 : h(d.gapXMm), d.isRoll ? 1 : d.columns);
-    const ht = paperMaxLabel(h(d.heightMm), h(d.topMm), h(d.bottomMm), d.isRoll ? 0 : h(d.gapYMm), d.isRoll ? 1 : d.rows);
-    return w !== null && ht !== null ? `${count} · ${t("labels.paperLayout.max").replace("{w}", mm(w)).replace("{h}", mm(ht))}` : count;
+  const layout = (d: PaperDefinition) => d.isRoll ? t("labels.paperLayout.roll") : t("labels.paperLayout.sheet").replace("{labels}", countText(t, "label", d.columns * d.rows)).replace("{c}", String(d.columns)).replace("{r}", String(d.rows));
+  const space = (d: PaperDefinition) => {
+    const s = paperLabelSpace(d);
+    return s.widthMm !== null && s.heightMm !== null ? formatLabelSize({ widthMm: s.widthMm, heightMm: s.heightMm }) : t("labels.paperSpace.none");
   };
+  const request = { error, conflict, onReload: () => transition(reload) };
   return <>
-    {error && <ZHPageNotice variant="error" message={error} />}
+    {!editor && <LabelRequestNotice {...request} onReload={undefined} busy={busy} />}
+    {saved && <LabelNextSteps message={t("labels.nextStep.paperSaved").replace("{name}", saved)} busy={busy} onDismiss={() => setSaved(null)} actions={openSection ? [
+      { id: "defaults", icon: "tune", label: t("labels.nextStep.configureDefaults"), onClick: () => transition(() => openSection("defaults")) },
+      { id: "templates", icon: "label", label: t("labels.nextStep.reviewTemplates"), onClick: () => transition(() => openSection("templates")) },
+    ] : []} />}
     <div className="lbl-toolbar">
       <p className="zh-text-muted">{t("labels.papersIntro")}</p>
       <div className="lbl-actions">
@@ -68,13 +80,17 @@ export function LabelPapersSection({ onBusyChange }: { onBusyChange?: (busy: boo
           <ZHDataValue variant="strong">{r.name}</ZHDataValue>
           <ZHDataValue variant="muted">{t(r.definition.isRoll ? "labels.roll" : "labels.sheet")} · {layout(r.definition)}</ZHDataValue>
         </div> },
-        { key: "size", header: t("labels.paperSize"), render: r => <ZHDataValue variant="numeric">{`${mm(r.definition.widthMm)} × ${mm(r.definition.heightMm)} mm`}</ZHDataValue> },
+        { key: "size", header: t("labels.paperSizes"), render: r => <div className="lbl-summary">
+          <ZHDataValue variant="numeric">{t("labels.paperSpace.physical").replace("{size}", formatLabelSize(r.definition))}</ZHDataValue>
+          <ZHDataValue variant="muted">{t("labels.paperSpace.available").replace("{size}", space(r.definition))}</ZHDataValue>
+        </div> },
         { key: "state", header: t("labels.state"), render: r => <Badge variant={r.isActive ? "green" : "gray"} label={t(r.isActive ? "labels.active" : "labels.inactive")} /> },
         { key: "actions", header: t("labels.actions"), render: r => <div className="lbl-actions">
           <ZHIconButton icon="edit" variant="ghost" title={t("labels.editPaper")} ariaLabel={t("labels.editPaper")} disabled={busy} onClick={() => setEditor({ paper: r })} />
           <ZHIconButton icon={r.isActive ? "block" : "check_circle"} variant={r.isActive ? "ghost" : "success"} title={t(r.isActive ? "labels.Deactivate" : "labels.Activate")} disabled={busy} onClick={() => void toggle(r)} />
         </div> },
       ]} />
-    {editor && <LabelPaperForm key={editor.paper?.id ?? "new"} title={t(editor.paper ? "labels.editPaper" : "labels.newPaper")} paper={editor.paper?.definition} busy={busy} save={save} cancel={() => transition(() => setEditor(null))} />}
+    {editor && <LabelPaperForm key={editor.paper?.id ?? "new"} title={t(editor.paper ? "labels.editPaper" : "labels.newPaper")} paper={editor.paper?.definition} templates={templates}
+      busy={busy} save={save} cancel={() => transition(() => setEditor(null))} request={request} />}
   </>;
 }

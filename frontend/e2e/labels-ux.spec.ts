@@ -32,13 +32,14 @@ const design = {
   ],
 };
 const templates = [
-  { id: id(1), name: "Góndola 60 × 40", isActive: true, currentPublishedVersionId: id(11), draftVersionNumber: 3, rowVersion: 7 },
-  { id: id(2), name: "Precio oferta", isActive: true, currentPublishedVersionId: null, draftVersionNumber: 1, rowVersion: 3 },
-  { id: id(3), name: "Caja master", isActive: false, currentPublishedVersionId: id(31), draftVersionNumber: null, rowVersion: 5 },
+  { id: id(1), name: "Góndola 60 × 40", isActive: true, currentPublishedVersionId: id(11), draftVersionNumber: 3, rowVersion: 7, publishedSize: { widthMm: 60, heightMm: 40 }, draftSize: { widthMm: 62, heightMm: 40 } },
+  { id: id(2), name: "Precio oferta", isActive: true, currentPublishedVersionId: null, draftVersionNumber: 1, rowVersion: 3, publishedSize: null, draftSize: { widthMm: 10, heightMm: 10 } },
+  { id: id(4), name: "Precio 32 × 25", isActive: true, currentPublishedVersionId: id(51), draftVersionNumber: null, rowVersion: 4, publishedSize: { widthMm: 32, heightMm: 25 }, draftSize: null },
+  { id: id(3), name: "Caja master", isActive: false, currentPublishedVersionId: id(31), draftVersionNumber: null, rowVersion: 5, publishedSize: { widthMm: 100, heightMm: 50 }, draftSize: null },
 ];
 const versions = [
-  { id: id(11), versionNumber: 2, isPublished: true, definitionJson: JSON.stringify(design), rowVersion: 8 },
-  { id: id(12), versionNumber: 3, isPublished: false, definitionJson: JSON.stringify(design), rowVersion: 9 },
+  { id: id(11), versionNumber: 2, isPublished: true, definitionJson: JSON.stringify(design), rowVersion: 8, widthMm: 60, heightMm: 40 },
+  { id: id(12), versionNumber: 3, isPublished: false, definitionJson: JSON.stringify({ ...design, widthMm: 62 }), rowVersion: 9, widthMm: 62, heightMm: 40 },
 ];
 const paper = (n: number, name: string, isRoll: boolean, w: number, h: number, columns: number, rows: number, active = true, vertical = 12.5) => ({
   id: id(n), name, isActive: active, rowVersion: n,
@@ -47,7 +48,7 @@ const paper = (n: number, name: string, isRoll: boolean, w: number, h: number, c
 // Geometry compatible with the 60 × 40 mm template: roll 60 × 40 (one exact cell) and A4 3 × 7 with 5 mm top/bottom
 // margins, whose cells admit up to 63.33 × 41 mm ((210 − 15 − 5) / 3 and (297 − 10) / 7).
 const SHEET_CELLS = 21;
-const papers = [paper(21, "Rollo térmico 60 × 40", true, 60, 40, 1, 1), paper(22, "Hoja A4 3 × 7", false, 210, 297, 3, 7, true, 5), paper(23, "Hoja carta antigua", false, 216, 279, 2, 5, false)];
+const papers = [paper(21, "Rollo térmico 60 × 40", true, 60, 40, 1, 1), paper(24, "Rollo 32 × 25", true, 32, 25, 1, 1), paper(22, "Hoja A4 3 × 7", false, 210, 297, 3, 7, true, 5), paper(23, "Hoja carta antigua", false, 216, 279, 2, 5, false)];
 const defaults: Record<string, unknown> = {
   Central: { context: "Central", templateId: id(1), paperFormatId: id(21), profileName: "Térmica mostrador", dpi: 203, rowVersion: 4, isValid: true },
   Items: { context: "Items", templateId: id(1), paperFormatId: id(22), profileName: "Láser oficina", dpi: 300, rowVersion: 2, isValid: true },
@@ -146,10 +147,16 @@ async function reachable(page: Page, locator: ReturnType<Page["locator"]>) {
 for (const [width, label] of [[1440, "desktop"], [390, "mobile"]] as const) {
   test(`${label}: diseñador con datos de ejemplo y formatos con tamaño máximo`, async ({ page }) => {
     await open(page, width, "settings");
-    await expect(page.getByRole("button", { name: "Editar diseño" }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Ver", exact: true }).first()).toBeVisible();
     await shot(page, `${label}-00-plantillas`);
-    await page.getByRole("button", { name: "Editar diseño" }).first().click();
-    const view = page.getByRole("group", { name: "Etiqueta de 60 × 40 mm" });
+    // Ver opens the single designer on the current publication (60 × 40) and identifies the previous draft v3.
+    await page.getByRole("button", { name: "Ver", exact: true }).first().click();
+    await expect(page.getByRole("group", { name: "Etiqueta de 60 × 40 mm" })).toBeVisible();
+    await expect(page.getByText(/Borrador v3 con cambios sin publicar/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Guardar" })).toBeDisabled();
+    await expect(page.getByText("Sin cambios para guardar.")).toBeVisible();
+    await page.getByRole("button", { name: "Recuperar borrador v3" }).click();
+    const view = page.getByRole("group", { name: "Etiqueta de 62 × 40 mm" });
     await expect(view).toContainText("Producto de muestra");
     await expect(view).toContainText("$12.50");
     await expect(view).toContainText("5901234123457");
@@ -162,13 +169,16 @@ for (const [width, label] of [[1440, "desktop"], [390, "mobile"]] as const) {
     await expect(page.getByRole("button", { name: /Seleccionar Código de barras 5 — Necesita más espacio/ })).toHaveClass(/lbl-el--incompatible/);
     await expect(page.getByRole("group", { name: /Compatibilidad del código de barras/ })).toContainText("42.42 × 29.39 mm");
     await expect(page.getByRole("button", { name: "Vista previa PDF" })).toBeDisabled();
+    // The sample incompatibility is not a template error: Save stays available for the recovered changes.
+    await expect(page.getByText(/No es un error de la plantilla y no impide guardar/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Guardar" })).toBeEnabled();
     await expect(page.getByRole("combobox", { name: "Resolución de la impresora" })).toContainText("203 DPI — Resolución estándar");
     await shot(page, `${label}-01b-codigo-barras`);
 
     // LABELS-UX-02: small labels with an editable Code 128 sample (name, price and barcode).
     for (const [w, h, code, shotName] of [["20", "20", "1234", "01c-pequena-20x20"], ["32", "25", "12345678", "01d-pequena-32x25"]] as const) {
       await open(page, width, "settings");
-      await page.getByRole("button", { name: "Editar diseño" }).first().click();
+      await page.getByRole("button", { name: "Ver", exact: true }).first().click();
       await expect(page.getByRole("button", { name: /^Eliminar elemento/ })).toHaveCount(5);
       while (await page.getByRole("button", { name: /^Eliminar elemento/ }).count()) await page.getByRole("button", { name: /^Eliminar elemento/ }).first().click();
       await page.getByLabel("Ancho (mm)").first().fill(w);
@@ -188,11 +198,12 @@ for (const [width, label] of [[1440, "desktop"], [390, "mobile"]] as const) {
 
     await open(page, width, "settings");
     await page.getByRole("tab", { name: "Formatos de papel" }).click();
-    await expect(page.getByText(/21 etiquetas \(3 × 7\) · máx\. 63\.33 × 41 mm por etiqueta/)).toBeVisible();
+    await expect(page.getByText("Espacio por etiqueta: 63.33 × 41 mm")).toBeVisible();
     await shot(page, `${label}-02-formatos`);
-    await page.getByRole("button", { name: "Editar formato" }).nth(1).click();
-    await page.getByText("Cada etiqueta puede medir hasta 63.33 × 41 mm.").scrollIntoViewIfNeeded();
-    await expect(page.getByText("Cada etiqueta puede medir hasta 63.33 × 41 mm.")).toBeVisible();
+    await page.getByRole("row", { name: /Hoja A4 3 × 7/ }).getByRole("button", { name: "Editar formato" }).click();
+    const sheetSpace = page.getByRole("dialog").getByText("Espacio por etiqueta: 63.33 × 41 mm");
+    await sheetSpace.scrollIntoViewIfNeeded();
+    await expect(sheetSpace).toBeVisible();
     await shot(page, `${label}-03-formato-hoja`);
     await page.locator(".zh-toggle-tile", { hasText: "Rollo" }).click();
     await page.getByText(/Un rollo imprime una etiqueta tras otra/).scrollIntoViewIfNeeded();
@@ -204,7 +215,7 @@ for (const [width, label] of [[1440, "desktop"], [390, "mobile"]] as const) {
   test(`${label}: predeterminados utilizables sin desplazamiento horizontal`, async ({ page }) => {
     await open(page, width, "settings");
     await page.getByRole("tab", { name: "Configuración predeterminada" }).click();
-    await expect(page.getByText("Sin configurar", { exact: true })).toBeVisible();
+    await expect(page.getByText("Sin configuración predeterminada", { exact: true })).toBeVisible();
     expect(await tablesFit(page)).toBe(true);
     for (const context of ["Central", "Ítems", "Compras", "Inventario"]) await reachable(page, page.getByRole("button", { name: `Configurar ${context}` }));
     await reachable(page, page.getByText("Inválido"));
@@ -213,6 +224,63 @@ for (const [width, label] of [[1440, "desktop"], [390, "mobile"]] as const) {
     await page.getByRole("button", { name: "Configurar Central" }).click();
     await expect(page.getByLabel(/^Nombre del perfil de impresión/)).toHaveValue("Térmica mostrador");
     await shot(page, `${label}-06-predeterminado-central`);
+  });
+
+  test(`${label}: administración con dimensiones, compatibilidad y consulta de versiones`, async ({ page }) => {
+    await open(page, width, "settings");
+    // Published size and a different draft size; availability for printing.
+    // Name, size and printing availability; the list offers only Ver, Historial and Activar/Desactivar.
+    await expect(page.getByText("Borrador v3 pendiente: ábrala con Ver para recuperarlo")).toBeVisible();
+    await expect(page.getByText("Disponible para imprimir").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Editar diseño" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Publicar borrador" })).toHaveCount(0);
+    expect(await tablesFit(page)).toBe(true);
+    for (const row of ["Góndola 60 × 40", "Precio oferta", "Precio 32 × 25", "Caja master"]) {
+      const actions = page.getByRole("row", { name: new RegExp(row) });
+      await reachable(page, actions.getByRole("button", { name: "Ver", exact: true }));
+      await reachable(page, actions.getByRole("button", { name: "Historial de versiones" }));
+      await reachable(page, actions.getByRole("button", { name: /^(Activar|Desactivar)$/ }));
+    }
+    await shot(page, `${label}-10-plantillas-dimensiones`);
+    await page.getByRole("row", { name: /Góndola 60 × 40/ }).getByRole("button", { name: "Historial de versiones" }).click();
+    await expect(page.getByRole("dialog").getByText("62 × 40 mm")).toBeVisible();
+    expect(await tablesFit(page)).toBe(true);
+    await reachable(page, page.getByRole("dialog").getByRole("button", { name: "Usar como base" }).first());
+    await shot(page, `${label}-11-historial-dimensiones`);
+    // History reuses the designer read-only; closing returns to the history.
+    await page.getByRole("dialog").getByRole("button", { name: "Consultar" }).first().click();
+    await expect(page.getByText("Versión v2 · solo lectura")).toBeVisible();
+    await expect(page.getByRole("group", { name: "Etiqueta de 60 × 40 mm" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Guardar" })).toHaveCount(0);
+    await shot(page, `${label}-12-version-publicada`);
+    await page.getByRole("button", { name: "Cerrar" }).click();
+    await expect(page.getByRole("dialog").getByText("62 × 40 mm")).toBeVisible();
+
+    // Roll 32 × 25: compatible without margins; 1 mm margins leave 30 × 23 mm and the template no longer fits.
+    await open(page, width, "settings");
+    await page.getByRole("tab", { name: "Formatos de papel" }).click();
+    await page.getByRole("row", { name: /Rollo 32 × 25/ }).getByRole("button", { name: "Editar formato" }).click();
+    const dialog = page.getByRole("dialog");
+    const fit = dialog.locator(".lbl-fit-list li", { hasText: "Precio 32 × 25" });
+    await expect(fit).toContainText("Compatible");
+    for (const margin of ["Margen superior (mm)", "Margen derecho (mm)", "Margen inferior (mm)", "Margen izquierdo (mm)"]) await dialog.getByLabel(margin).fill("1");
+    await expect(dialog.getByText("Espacio por etiqueta: 30 × 23 mm")).toBeVisible();
+    await expect(fit).toContainText("excede 2 mm de ancho y 2 mm de alto");
+    await fit.scrollIntoViewIfNeeded();
+    await shot(page, `${label}-13-rollo-margenes-incompatible`);
+    await dialog.getByRole("button", { name: "Cancelar" }).last().click();
+
+    // Defaults: an incompatible combination shows the excess per axis and cannot be saved.
+    await open(page, width, "settings");
+    await page.getByRole("tab", { name: "Configuración predeterminada" }).click();
+    await expect(page.getByText("Reservado").first()).toBeVisible();
+    await page.getByRole("button", { name: "Configurar Ítems" }).click();
+    await page.getByLabel(/^Plantilla publicada/).selectOption({ index: 1 });
+    await page.getByLabel(/^Formato de papel/).selectOption({ label: "Rollo 32 × 25 · espacio 32 × 25 mm" });
+    await expect(page.getByRole("dialog").getByText(/Incompatible: plantilla 60 × 40 mm/)).toBeVisible();
+    await expect(page.getByRole("dialog").getByRole("button", { name: "Guardar" })).toBeDisabled();
+    await reachable(page, page.getByRole("dialog").getByRole("button", { name: "Elegir otro formato" }));
+    await shot(page, `${label}-14-predeterminado-incompatible`);
   });
 
   test(`${label}: selección y revisión utilizables sin desplazamiento horizontal`, async ({ page }) => {

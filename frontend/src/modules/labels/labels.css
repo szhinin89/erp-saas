@@ -565,3 +565,123 @@
 .lbl-copies {
   width: 6.5rem;
 }
+
+/* ── Administration (LABELS-UI-01-A) ──────────────────────────────────── */
+
+/* Notice with its actions (request error with reload, next step after an operation). */
+.lbl-notice {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.lbl-intro {
+  margin: 0 0 var(--space-2);
+}
+
+.lbl-paper-form__result {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Physical paper vs. available space per label: two separate lines, never merged. */
+.lbl-facts {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.lbl-facts > p {
+  margin: 0;
+}
+
+.lbl-fit-list {
+  display: grid;
+  gap: var(--space-2);
+  max-height: 16rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lbl-fit-list > li {
+  display: grid;
+  gap: 2px;
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+
+/* ── Single designer and template list (LABELS-UI-01-A, diseñador único) ─ */
+
+/* Header: the template name is an editable field; the reason Save is disabled sits under the actions. */
+.lbl-designer__title > .zh-field {
+  flex: 1 1 18rem;
+  min-width: 0;
+  max-width: 32rem;
+}
+
+.lbl-designer__commands {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-1);
+}
+
+.lbl-designer__commands > .zh-field-hint {
+  margin: 0;
+  text-align: right;
+}
+
+/* List and history: actions stay on one line and values are never split mid-word. */
+.lbl-row-actions {
+  flex-wrap: nowrap;
+}
+
+.lbl-templates td,
+.lbl-versions td {
+  overflow-wrap: normal;
+}
+
+@media (max-width: 768px) {
+  .lbl-designer__commands {
+    justify-items: stretch;
+  }
+
+  .lbl-designer__commands > .zh-field-hint {
+    text-align: left;
+  }
+
+  /* One block per row instead of compressed columns: name (full width), size and state, then the actions. */
+  .lbl-templates thead,
+  .lbl-versions thead {
+    display: none;
+  }
+
+  .lbl-templates tr,
+  .lbl-versions tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    padding-block: var(--space-2);
+    border-bottom: var(--border-width) solid var(--color-border-light);
+  }
+
+  .lbl-templates td,
+  .lbl-versions td {
+    display: block;
+    padding: 0 var(--density-table-cell-padding-x);
+    border-bottom: 0;
+  }
+
+  .lbl-templates td:first-child,
+  .lbl-templates td:last-child,
+  .lbl-versions td:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .lbl-row-actions {
+    flex-wrap: wrap;
+  }
+}

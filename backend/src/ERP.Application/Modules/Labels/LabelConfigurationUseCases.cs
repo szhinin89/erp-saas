@@ -61,11 +61,26 @@ public sealed class SetLabelDefaultHandler(LabelSupport s) : IRequestHandler<Set
         }
         else
         {
-            if (s.Repository.RowVersion(entry) != q.RowVersion) return LabelSupport.Conflict<LabelDefaultDto>();
-            s.Repository.Expect(entry, q.RowVersion!.Value);
+            // Un default retirado se lee como ausente: se reactiva como alta (sin token) protegido por el token persistido.
+            var expected = entry.IsActive ? q.RowVersion : q.RowVersion is null ? s.Repository.RowVersion(entry) : null;
+            if (expected is null || s.Repository.RowVersion(entry) != expected) return LabelSupport.Conflict<LabelDefaultDto>();
+            s.Repository.Expect(entry, expected.Value);
             entry.Assign(t, v, p, profile, s.Context.UserId);
         }
         return await s.Save(entry.Id, "Default", "Assign", ct)
             ? Result<LabelDefaultDto>.Success(s.DefaultDto(entry)) : s.SaveFailure<LabelDefaultDto>();
+    }
+}
+/// <summary>Quita la preferencia de un contexto sin borrar la fila: el contexto pasa a «sin configuración predeterminada».</summary>
+public sealed class ClearLabelDefaultHandler(LabelSupport s) : IRequestHandler<ClearLabelDefaultCommand, Result<bool>>
+{
+    public async Task<Result<bool>> Handle(ClearLabelDefaultCommand q, CancellationToken ct)
+    {
+        var entry = await s.Repository.Default(s.Context.TenantId, s.Context.CompanyId, q.Context, ct);
+        if (entry is null || !entry.IsActive) return LabelSupport.Missing<bool>();
+        if (s.Repository.RowVersion(entry) != q.RowVersion) return LabelSupport.Conflict<bool>();
+        s.Repository.Expect(entry, q.RowVersion);
+        entry.Clear(s.Context.UserId);
+        return await s.Save(entry.Id, "Default", "Clear", ct) ? Result<bool>.Success(true) : s.SaveFailure<bool>();
     }
 }
