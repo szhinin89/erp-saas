@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-17T19:06:35.523Z",
+  "generatedAt": "2026-12-18T18:06:51.220Z",
   "summary": {
-    "total": 161,
-    "allowed": 161,
+    "total": 162,
+    "allowed": 162,
     "legacyViolations": 0,
     "allowlistViolations": 0
   },
@@ -893,6 +893,14 @@
     },
     {
       "endpoint": "/api/v1/labels/defaults/Purchases",
+      "files": [
+        "frontend/src/modules/labels/api/labelsService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/labels/designer/barcode-check",
       "files": [
         "frontend/src/modules/labels/api/labelsService.test.ts"
       ],

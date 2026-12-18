@@ -79,6 +79,100 @@ public sealed partial class LabelsHttpTests
         Assert.True((await response.Content.ReadAsByteArrayAsync()).Length > 0);
     }
 
+    private static string BarcodeDesign(decimal width, decimal height, decimal boxWidth, decimal boxHeight) =>
+        JsonSerializer.Serialize(new { schemaVersion = 1, widthMm = width, heightMm = height, elements = new object[] {
+            new { id = "33333333-3333-4333-8333-333333333333", type = "Barcode", xMm = 0, yMm = 0, widthMm = boxWidth, heightMm = boxHeight, field = "barcode.value", showText = true } } });
+
+    [Theory]
+    [InlineData("EAN13", 203)]
+    [InlineData("EAN8", 300)]
+    [InlineData("Code128", 203)]
+    public async Task Designer_barcode_check_matches_the_preview_engine(string type, int dpi)
+    {
+        using var client = Client(manager);
+        var small = BarcodeDesign(20, 20, 20, 20);
+        using var check = await client.PostAsJsonAsync("/api/v1/labels/designer/barcode-check", new { definitionJson = small, dpi, sampleBarcodeType = type });
+        Assert.Equal(HttpStatusCode.OK, check.StatusCode);
+        var data = (await check.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data");
+        Assert.Equal(type, data.GetProperty("sampleBarcodeType").GetString());
+        var element = data.GetProperty("elements")[0];
+        Assert.False(element.GetProperty("compatible").GetBoolean());
+        Assert.Equal("LabelTooSmall", element.GetProperty("adjustmentBlocker").GetString());
+        using var rejected = await client.PostAsJsonAsync("/api/v1/labels/designer/preview", new { definitionJson = small, dpi, sampleBarcodeType = type });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, rejected.StatusCode);
+        var message = await rejected.Content.ReadAsStringAsync();
+        Assert.Contains("Código de barras 1", message);
+        Assert.DoesNotContain("Fila", message);
+
+        // El tamaño mínimo informado compone el PDF con el mismo motor.
+        var required = element.GetProperty("required");
+        var fitted = BarcodeDesign(100, 60, required.GetProperty("widthMm").GetDecimal(), required.GetProperty("heightMm").GetDecimal());
+        using var ok = await client.PostAsJsonAsync("/api/v1/labels/designer/preview", new { definitionJson = fitted, dpi, sampleBarcodeType = type });
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        Assert.StartsWith("%PDF-", Encoding.ASCII.GetString(await ok.Content.ReadAsByteArrayAsync()));
+    }
+
+    [Theory]
+    [InlineData(203)]
+    [InlineData(300)]
+    public async Task Designer_code128_sample_value_drives_check_and_preview(int dpi)
+    {
+        using var client = Client(manager);
+        var small = BarcodeDesign(20, 20, 20, 20);
+        var body = new { definitionJson = small, dpi, sampleBarcodeType = "Code128", sampleBarcodeValue = "1234" };
+        using var check = await client.PostAsJsonAsync("/api/v1/labels/designer/barcode-check", body);
+        Assert.Equal(HttpStatusCode.OK, check.StatusCode);
+        var data = (await check.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data");
+        Assert.Equal("1234", data.GetProperty("sampleValue").GetString());
+        Assert.True(data.GetProperty("elements")[0].GetProperty("compatible").GetBoolean());
+        using var pdf = await client.PostAsJsonAsync("/api/v1/labels/designer/preview", body);
+        Assert.Equal(HttpStatusCode.OK, pdf.StatusCode);
+
+        foreach (var invalid in new object[] {
+            new { definitionJson = small, dpi, sampleBarcodeType = "Code128", sampleBarcodeValue = "Añejo" },
+            new { definitionJson = small, dpi, sampleBarcodeType = "EAN13", sampleBarcodeValue = "5901234123457" },
+            new { definitionJson = small, dpi, sampleBarcodeType = "Code128", sampleBarcodeValue = "" } })
+        {
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, (await client.PostAsJsonAsync("/api/v1/labels/designer/barcode-check", invalid)).StatusCode);
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, (await client.PostAsJsonAsync("/api/v1/labels/designer/preview", invalid)).StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task Designer_check_reports_text_overflow_like_the_preview()
+    {
+        using var client = Client(manager);
+        using var scope = factory.Services.CreateScope();
+        var families = scope.ServiceProvider.GetRequiredService<ILabelFontCatalog>().Families;
+        var font = families.Contains("Arial") ? "Arial" : families.First();
+        string Doc(decimal height) => JsonSerializer.Serialize(new { schemaVersion = 1, widthMm = 32, heightMm = 25, elements = new object[] {
+            new { id = "44444444-4444-4444-8444-444444444444", type = "Text", xMm = 2, yMm = 1, widthMm = 28, heightMm = height, field = "product.name", fontFamily = font, fontSizePt = 8, alignment = "Left", bold = false, overflow = "Truncate" } } });
+        using var check = await client.PostAsJsonAsync("/api/v1/labels/designer/barcode-check", new { definitionJson = Doc(3), dpi = 203 });
+        Assert.Equal(HttpStatusCode.OK, check.StatusCode);
+        var text = (await check.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data").GetProperty("texts")[0];
+        Assert.Equal("Overflow", text.GetProperty("status").GetString());
+        var lineHeight = text.GetProperty("lineHeightMm").GetDecimal();
+        Assert.True(lineHeight > 3);
+        using var rejected = await client.PostAsJsonAsync("/api/v1/labels/designer/preview", new { definitionJson = Doc(3), dpi = 203 });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, rejected.StatusCode);
+        Assert.Contains("Texto 1", await rejected.Content.ReadAsStringAsync());
+        using var fixedHeight = await client.PostAsJsonAsync("/api/v1/labels/designer/preview", new { definitionJson = Doc(lineHeight), dpi = 203 });
+        Assert.Equal(HttpStatusCode.OK, fixedHeight.StatusCode);
+    }
+
+    [Fact]
+    public async Task Designer_barcode_check_rejects_unknown_sample_and_requires_manage()
+    {
+        using var client = Client(manager);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await client.PostAsJsonAsync("/api/v1/labels/designer/barcode-check",
+            new { definitionJson = Definition, dpi = 203, sampleBarcodeType = "QR" })).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await client.PostAsJsonAsync("/api/v1/labels/designer/preview",
+            new { definitionJson = Definition, dpi = 203, sampleBarcodeType = "QR" })).StatusCode);
+        using var other = Client(generator);
+        Assert.Equal(HttpStatusCode.Forbidden, (await other.PostAsJsonAsync("/api/v1/labels/designer/barcode-check",
+            new { definitionJson = Definition, dpi = 203 })).StatusCode);
+    }
+
     [Fact]
     public async Task Designer_rejects_unknown_fonts_and_missing_operating_company()
     {

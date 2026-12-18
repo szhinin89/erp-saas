@@ -63,6 +63,8 @@ export const HELP_KEYS = {
   LABELS_DESIGN_TYPOGRAPHY: "labels.design.typography",
   LABELS_DESIGN_OVERFLOW: "labels.design.overflow",
   LABELS_DESIGN_SCHEMATIC: "labels.design.schematic",
+  LABELS_DESIGN_RESOLUTION: "labels.design.resolution",
+  LABELS_DESIGN_BARCODE: "labels.design.barcode",
   LABELS_PAPER_KIND: "labels.paper.kind",
   LABELS_PAPER_PAGE: "labels.paper.page",
   LABELS_PAPER_MARGINS: "labels.paper.margins",

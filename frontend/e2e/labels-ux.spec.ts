@@ -79,6 +79,21 @@ async function open(page: Page, width: number, screen: "settings" | "print") {
   await page.route(u => u.pathname.startsWith("/api/"), async route => {
     const url = new URL(route.request().url()), path = url.pathname;
     if (path.endsWith("/labels/fonts")) return json(route, ["DejaVu Sans", "Liberation Sans"]);
+    // Simulated verdict (UX only): barcode geometry is accepted against the real backend, never against this mock.
+    if (path.endsWith("/labels/designer/barcode-check")) {
+      const body = route.request().postDataJSON() as { definitionJson: string; dpi: number; sampleBarcodeType: string; sampleBarcodeValue?: string };
+      const doc = JSON.parse(body.definitionJson) as { elements: { id: string; type: string; widthMm: number; heightMm: number; xMm: number; yMm: number }[] };
+      // Real-engine minimums at 203 DPI (LABELS-UX-02 evidence) for the Code 128 samples used here; EAN-13 otherwise.
+      const code128: Record<string, [number, number]> = { "1234": [19.27, 8.76], "12345678": [24.78, 8.76] };
+      const c = body.sampleBarcodeType === "Code128" ? code128[body.sampleBarcodeValue ?? ""] : undefined;
+      const required = c ? { widthMm: c[0], heightMm: c[1] } : { widthMm: 42.42, heightMm: 29.39 };
+      return json(route, { sampleBarcodeType: body.sampleBarcodeType, sampleValue: body.sampleBarcodeValue ?? "5901234123457", dpi: body.dpi, minimumWithText: required, minimumWithoutText: { widthMm: required.widthMm, heightMm: c ? 5 : 26 },
+        elements: doc.elements.filter(e => e.type === "Barcode").map(e => ({ elementId: e.id, available: { widthMm: e.widthMm, heightMm: e.heightMm }, required,
+          ...(e.widthMm >= required.widthMm && e.heightMm >= required.heightMm
+            ? { compatible: true, adjustment: { xMm: e.xMm, yMm: e.yMm, ...required }, adjustmentBlocker: null }
+            : { compatible: false, adjustment: null, adjustmentBlocker: "Overlap" }) })),
+        texts: doc.elements.filter(e => e.type === "Text").map(e => ({ elementId: e.id, status: "Fits", overflow: "Wrap", available: { widthMm: e.widthMm, heightMm: e.heightMm }, required: { widthMm: e.widthMm, heightMm: 4 }, lines: 1, lineHeightMm: 4 })) });
+    }
     if (/\/labels\/templates\/[^/]+\/versions$/.test(path)) return json(route, versions);
     if (path.endsWith("/labels/templates")) return json(route, Number(url.searchParams.get("skip")) ? [] : templates);
     if (path.endsWith("/labels/paper-formats")) return json(route, Number(url.searchParams.get("skip")) ? [] : papers);
@@ -131,6 +146,8 @@ async function reachable(page: Page, locator: ReturnType<Page["locator"]>) {
 for (const [width, label] of [[1440, "desktop"], [390, "mobile"]] as const) {
   test(`${label}: diseñador con datos de ejemplo y formatos con tamaño máximo`, async ({ page }) => {
     await open(page, width, "settings");
+    await expect(page.getByRole("button", { name: "Editar diseño" }).first()).toBeVisible();
+    await shot(page, `${label}-00-plantillas`);
     await page.getByRole("button", { name: "Editar diseño" }).first().click();
     const view = page.getByRole("group", { name: "Etiqueta de 60 × 40 mm" });
     await expect(view).toContainText("Producto de muestra");
@@ -140,6 +157,34 @@ for (const [width, label] of [[1440, "desktop"], [390, "mobile"]] as const) {
     await page.getByRole("button", { name: "Seleccionar Texto 3" }).click();
     await expect(page.getByLabel("Desde la izquierda (X) (mm)")).toHaveValue("2");
     await shot(page, `${label}-01-disenador`);
+    // LABELS-UX-02: a 48 × 17 mm barcode is reported as incompatible (simulated verdict), never drawn as valid.
+    await page.getByRole("button", { name: /Seleccionar Código de barras 5/ }).click();
+    await expect(page.getByRole("button", { name: /Seleccionar Código de barras 5 — Necesita más espacio/ })).toHaveClass(/lbl-el--incompatible/);
+    await expect(page.getByRole("group", { name: /Compatibilidad del código de barras/ })).toContainText("42.42 × 29.39 mm");
+    await expect(page.getByRole("button", { name: "Vista previa PDF" })).toBeDisabled();
+    await expect(page.getByRole("combobox", { name: "Resolución de la impresora" })).toContainText("203 DPI — Resolución estándar");
+    await shot(page, `${label}-01b-codigo-barras`);
+
+    // LABELS-UX-02: small labels with an editable Code 128 sample (name, price and barcode).
+    for (const [w, h, code, shotName] of [["20", "20", "1234", "01c-pequena-20x20"], ["32", "25", "12345678", "01d-pequena-32x25"]] as const) {
+      await open(page, width, "settings");
+      await page.getByRole("button", { name: "Editar diseño" }).first().click();
+      await expect(page.getByRole("button", { name: /^Eliminar elemento/ })).toHaveCount(5);
+      while (await page.getByRole("button", { name: /^Eliminar elemento/ }).count()) await page.getByRole("button", { name: /^Eliminar elemento/ }).first().click();
+      await page.getByLabel("Ancho (mm)").first().fill(w);
+      await page.getByLabel("Alto (mm)").first().fill(h);
+      await page.getByRole("combobox", { name: "Tipo de código de ejemplo" }).selectOption("Code128");
+      await page.getByRole("textbox", { name: "Código de ejemplo" }).fill(code);
+      await page.getByRole("button", { name: "Añadir Texto" }).click();
+      await page.getByRole("button", { name: "Añadir Código de barras" }).click();
+      await page.getByRole("button", { name: /Seleccionar Código de barras 2/ }).click();
+      const panel = page.getByRole("group", { name: /Compatibilidad del código de barras/ });
+      await expect(panel).toContainText("Compatible");
+      await expect(panel).toContainText(`Code 128 · ${code}`);
+      await expect(page.getByRole("group", { name: `Etiqueta de ${w} × ${h} mm` })).toContainText(code);
+      await expect(page.getByRole("button", { name: "Vista previa PDF" })).toBeEnabled();
+      await shot(page, `${label}-${shotName}`);
+    }
 
     await open(page, width, "settings");
     await page.getByRole("tab", { name: "Formatos de papel" }).click();

@@ -9,6 +9,16 @@
   margin-block: var(--space-3);
 }
 
+/* Compact list header: title with contextual help on the left, actions on the right (one row when it fits). */
+.lbl-toolbar--compact {
+  /* The page template already spaces its children: no extra vertical band. */
+  margin-block: 0;
+}
+
+.lbl-toolbar__title {
+  margin: 0;
+}
+
 .lbl-actions,
 .lbl-badges {
   display: flex;
@@ -53,18 +63,34 @@
 .lbl-designer__header {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--space-3);
   padding-bottom: var(--space-3);
   border-bottom: 1px solid var(--color-border);
 }
 
 .lbl-designer__identity {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.lbl-designer__eyebrow {
+  margin: 0;
+  font-size: var(--text-overline-size);
+  font-weight: var(--text-overline-weight);
+  letter-spacing: var(--text-overline-spacing);
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.lbl-designer__title {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  flex: 1 1 16rem;
   min-width: 0;
 }
 
@@ -77,7 +103,7 @@
 
 .lbl-designer__size {
   display: grid;
-  grid-template-columns: repeat(2, 7rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
 }
 
@@ -85,24 +111,85 @@
   margin: 0;
 }
 
+/* Three columns: label (size, content) · view and test · selected element. Mobile follows sections 2 → 7. */
 .lbl-designer__workspace {
   display: grid;
   grid-template-columns: minmax(14rem, 17rem) minmax(0, 1fr) minmax(16rem, 20rem);
-  gap: var(--space-4);
+  grid-template-areas: "tools stage props" "tools test props";
+  grid-template-rows: auto 1fr;
+  gap: var(--space-3) var(--space-4);
   align-items: start;
 }
 
+.lbl-designer__tools { grid-area: tools; }
+.lbl-designer__stage { grid-area: stage; }
+.lbl-designer__props { grid-area: props; }
+.lbl-designer__test { grid-area: test; }
+
 .lbl-designer__panel {
   display: grid;
-  gap: var(--space-3);
+  gap: 0;
   min-width: 0;
-  padding: var(--space-3);
+  padding: 0 var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   background: var(--color-surface);
 }
 
-.lbl-designer__panel > h3 {
+/* Official sections (ZHFormSection) separate the panels internally; their own padding gives the vertical rhythm. */
+.lbl-designer__workspace .zh-form-section > * + * {
+  margin-top: var(--space-2);
+}
+
+.lbl-designer__stage > .zh-form-section {
+  padding-block: 0;
+  border-bottom: 0;
+}
+
+.lbl-designer__element {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--text-title-sm-size);
+  font-weight: var(--text-title-sm-weight);
+  overflow-wrap: anywhere;
+}
+
+.lbl-designer__note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.lbl-designer__note p {
+  margin: 0;
+}
+
+/* Transient test parameters: tinted region, never part of the saved template. */
+.lbl-designer__test {
+  min-width: 0;
+  padding-inline: var(--space-3);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-container-low);
+}
+
+.lbl-designer__advice {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+}
+
+.lbl-designer__transient {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.lbl-designer__transient p {
+  flex: 1 1 14rem;
   margin: 0;
 }
 
@@ -235,6 +322,68 @@
   outline-offset: -2px;
 }
 
+/* LABELS-UX-02: barcode rejected by the server engine — hatched and dashed, never drawn as a valid symbol. */
+.lbl-el--incompatible {
+  outline: 2px dashed var(--color-error);
+  outline-offset: -2px;
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--color-error) 14%, transparent) 0 6px, transparent 6px 12px);
+}
+
+.lbl-el--incompatible .lbl-el__bars {
+  opacity: 0.25;
+}
+
+/* Text that the engine cuts with «…» (permitted Truncate policy): a warning, not an error. */
+.lbl-el--truncated {
+  outline: 2px dashed var(--color-warning);
+  outline-offset: -2px;
+}
+
+.lbl-el--truncated .lbl-el__alert {
+  color: var(--color-warning);
+}
+
+.lbl-el__barcode {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  width: 100%;
+  height: 100%;
+}
+
+.lbl-el__alert {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  color: var(--color-error);
+  font-size: var(--font-size-base);
+}
+
+/* Barcode compatibility summary in the properties panel. */
+.lbl-fit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-2);
+  margin: var(--space-2) 0;
+  align-items: center;
+}
+
+.lbl-fit dt {
+  color: var(--color-text-secondary);
+}
+
+.lbl-fit dd.lbl-fit__sample {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.lbl-fit dd {
+  margin: 0;
+  justify-self: end;
+  text-align: end;
+  white-space: nowrap;
+}
+
 .lbl-el__text {
   width: 100%;
   height: 100%;
@@ -246,13 +395,6 @@
 .lbl-el__text--single {
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-.lbl-el__barcode {
-  display: grid;
-  grid-template-rows: 1fr auto;
-  width: 100%;
-  height: 100%;
 }
 
 .lbl-el__bars {
@@ -291,13 +433,24 @@
 
 .lbl-preview-bar {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
+  flex-direction: column;
+  align-items: flex-start;
   gap: var(--space-2);
 }
 
+/* Designer preview parameters (resolution, sample type and code): aligned at the top, whatever their hints. */
+.lbl-preview-bar__settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  align-items: start;
+  gap: var(--space-2);
+  width: 100%;
+}
+
 .lbl-preview-bar .zh-field {
-  width: 7rem;
+  /* Fits «203 DPI — Resolución estándar» without truncation; never wider than the stage. */
+  width: 100%;
+  min-width: 0;
 }
 
 .lbl-pdf {
@@ -384,10 +537,8 @@
 @media (max-width: 1180px) {
   .lbl-designer__workspace {
     grid-template-columns: minmax(14rem, 17rem) minmax(0, 1fr);
-  }
-
-  .lbl-designer__workspace > :last-child {
-    grid-column: 1 / -1;
+    grid-template-areas: "tools stage" "tools test" "props props";
+    grid-template-rows: auto auto auto;
   }
 }
 
@@ -397,14 +548,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .lbl-designer__stage {
-    --lbl-stage-height: 14rem;
-    order: -1;
+  .lbl-designer__workspace {
+    grid-template-areas: "tools" "stage" "props" "test";
   }
 
-  .lbl-designer__size {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: 100%;
+  .lbl-designer__stage {
+    --lbl-stage-height: 14rem;
   }
 
   .lbl-pdf {

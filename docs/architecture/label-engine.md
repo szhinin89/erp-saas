@@ -1,6 +1,6 @@
 # ZH Label Engine — contrato arquitectónico L0
 
-Estado: arquitectura aceptada mediante ADR-059; L1 cerrada técnicamente (CI #1330 SUCCESS, commit `7ea6fa406`). L2-A y L2-B aprobadas técnicamente sobre `aef95f3ae`, CI #1338 SUCCESS, run `50049868721`. L3-A técnicamente CLOSED sobre `5842e0f9e`, CI #1340 SUCCESS, run `50119090767`, 24 jobs aprobados, confirmado por el propietario en LABELS-L3-B. L3-B y L3-C.1 (proveedor comercial Central/Ítems) técnicamente CLOSED sobre `c539adc211`, CI #1343 SUCCESS. L3-C.2-A (API operativa de preparación y generación PDF) técnicamente CLOSED sobre `9e0246d0a`, CI #1344 SUCCESS. L3-C.2-B (pantalla operativa central y navegación Kernel) publicada en `d3f559a0b`, pendiente de confirmación CI. L3-C.3 (integración desde Ítems) implementada localmente, pendiente de publicación. Integración desde Compras/Inventario, L4 y L5 no iniciados. El resto del contrato sigue siendo diseño. Decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Alcance y aceptación: [especificación V1](../specifications/label-engine-v1-design.md). Estas aprobaciones no alteran el freeze ERP V1 ni autorizan producción.
+Estado: arquitectura aceptada mediante ADR-059; L1 cerrada técnicamente (CI #1330 SUCCESS, commit `7ea6fa406`). L2-A y L2-B aprobadas técnicamente sobre `aef95f3ae`, CI #1338 SUCCESS, run `50049868721`. L3-A técnicamente CLOSED sobre `5842e0f9e`, CI #1340 SUCCESS, run `50119090767`, 24 jobs aprobados, confirmado por el propietario en LABELS-L3-B. L3-B y L3-C.1 (proveedor comercial Central/Ítems) técnicamente CLOSED sobre `c539adc211`, CI #1343 SUCCESS. L3-C.2-A (API operativa de preparación y generación PDF) técnicamente CLOSED sobre `9e0246d0a`, CI #1344 SUCCESS. L3-C.2-B (pantalla operativa central y navegación Kernel) publicada en `d3f559a0b`, pendiente de confirmación CI. L3-C.3 (integración desde Ítems) implementada localmente, pendiente de publicación. LABELS-UX-02 ([diseño asistido del código de barras](#experiencia-de-usuario-labels-ux-02)) implementada localmente, pendiente de revisión independiente. Integración desde Compras/Inventario, L4 y L5 no iniciados. El resto del contrato sigue siendo diseño. Decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Alcance y aceptación: [especificación V1](../specifications/label-engine-v1-design.md). Estas aprobaciones no alteran el freeze ERP V1 ni autorizan producción.
 
 ## Implementación local L1
 
@@ -66,6 +66,13 @@ identifica la fila. Los límites de filas, copias y elementos se comprueban ante
 
 - El texto legible opcional ocupa la parte inferior de la caja, a 8 pt con la fuente predeterminada
   del [contrato tipográfico](#contrato-tipográfico).
+- Caja mínima del elemento (LABELS-UX-02): `ILabelBarcodeEncoder.Minimum` devuelve el símbolo del
+  menor módulo entero del mismo recorrido que `Encode` (ancho con silencios y alto de barras);
+  `LabelComposer.BarcodeRequirement` añade el texto legible (alto de línea y ancho del valor, que
+  también debe caber) y redondea hacia arriba a `LabelGeometry.MillimeterDecimals`. `Compose`
+  rechaza con esa misma regla antes de codificar, con las medidas requeridas y disponibles: una
+  caja es compatible si y solo si iguala o supera ambas medidas. Diseñador y generación no
+  pueden discrepar porque no existe otro cálculo.
 
 ### Contrato tipográfico
 
@@ -178,7 +185,7 @@ el contrato de milímetros sin redondeo; no modifican la precisión comercial.
 
 `GET /api/v1/labels/fonts` devuelve el catálogo `ILabelFontCatalog.Families` en
 orden ordinal, con envelope oficial. `POST /api/v1/labels/designer/preview` admite
-solo `definitionJson` y DPI 203/300. Ambos requieren `labels.manage` y empresa
+solo `definitionJson`, DPI 203/300, `sampleBarcodeType` y `sampleBarcodeValue` (LABELS-UX-02). Ambos requieren `labels.manage` y empresa
 operativa mediante los mecanismos existentes. El caso de uso compone una única
 etiqueta/fila/copia con papel sintético del tamaño exacto, sin márgenes ni huecos.
 Reutiliza compositor y renderer aprobados, con cancelación y límites existentes.
@@ -186,7 +193,9 @@ Máximo dos previews activos por tenant/empresa/usuario, sin cola y sin retener
 particiones inactivas. Es un límite local al proceso, no un control distribuido.
 
 Los datos ficticios son constantes del servidor: producto, SKU, marca,
-presentación, cantidad base 1, precio de muestra 12,50 y EAN13 válido. No se
+presentación, cantidad base 1, precio de muestra 12,50 y código de barras válido del
+tipo de ejemplo (`LabelDesignerSamples`: EAN13 predeterminado, EAN8 o Code128; en Code128, el código
+de ejemplo indicado en el diseñador). No se
 consultan productos, precios, inventario ni documentos reales. No se dispone de
 logo de muestra: cada Logo conserva el aviso MissingLogo y su espacio vacío.
 El preview no guarda, publica ni genera auditoría de configuración.
@@ -368,18 +377,23 @@ manual del propietario.
   Formatos de papel y Configuración predeterminada; sin pestañas internas Lista/Nuevo. Alta,
   renombrado, duplicado, formato y predeterminado se editan en `ZHModal` con el registro oficial
   de cambios sin guardar; acciones secundarias como `ZHIconButton`.
+- **Listado de plantillas**: cabecera compacta en una fila con el título «Plantillas», la ayuda
+  contextual oficial («Cómo diseñar y publicar») y las acciones Actualizar y Nueva plantilla.
 - **Plantillas**: estados con `Badge` (Publicada / Sin publicar, Borrador vN, Inactiva). Crear y
   duplicar abren el diseñador del borrador nuevo; «Editar diseño» abre el borrador vigente;
   «Crear borrador» parte de la publicada vigente y abre el diseñador. El historial (modal)
   consulta y administra versiones. Publicar se ofrece en el listado y el historial, nunca dentro
   del diseñador (L3-B); antes de confirmar se valida localmente la definición del borrador
   (vacía o inválida se rechaza con indicación de cómo completarla) y el servidor vuelve a validar.
-- **Diseñador**: cabecera con nombre, estado, dimensiones y Guardar/Cancelar; panel izquierdo para
-  añadir los cinco tipos y la lista de capas (orden de pintura, subir/bajar, eliminar, marca de
-  error); área central con la representación proporcional orientativa (cajas HTML posicionadas en
-  porcentaje, selección por clic) y la vista previa PDF del servidor, explícitamente definitiva;
-  panel derecho con propiedades agrupadas (posición y tamaño, contenido, tipografía, alineación y
-  ajuste, trazo). Elementos nuevos con geometría válida apilada dentro de la etiqueta; sin espacio
+- **Diseñador**: siete secciones con `ZHFormSection`: 1 Diseño de etiqueta (cabecera con nombre,
+  versión, estado y Guardar/Cancelar); en la columna izquierda, 2 Tamaño de la etiqueta y 3 Contenido
+  (añadir los cinco tipos y lista de capas: orden de pintura, subir/bajar, eliminar, marca de error);
+  en la central, 4 Vista del diseño (representación proporcional orientativa: cajas HTML posicionadas
+  en porcentaje, selección por clic), 6 Configuración de prueba y 7 Vista previa PDF del servidor,
+  explícitamente definitiva; en la derecha, 5 Propiedades del elemento seleccionado (posición y
+  tamaño, contenido, tipografía, alineación y ajuste, trazo y compatibilidad del código). Las secciones
+  6 y 7 forman una zona tenue con borde discontinuo y la marca «No se guarda en la plantilla»:
+  parámetros transitorios frente a las propiedades que sí se guardan. En móvil el orden es 1 → 7. Elementos nuevos con geometría válida apilada dentro de la etiqueta; sin espacio
   compatible se informa cómo corregirlo. Errores Zod por campo y elemento, validados en vivo.
 - **Formatos de papel**: rollo u hoja con `ZHToggleTile`; rollo fija una fila, una columna y
   separaciones cero (campos deshabilitados); esquema orientativo de página, márgenes y celdas.
@@ -404,6 +418,73 @@ manual del propietario.
   vía i18n y ayuda oficial; medidas visibles con punto decimal ([estándar](data-standards.md)).
 - Evidencia: pruebas Vitest de Labels y `e2e/labels-ux.spec.ts` (páginas y CSS reales con API
   simulada, 1440 px y 390 px, sin desborde horizontal). No acredita aceptación UX ni física.
+
+## Experiencia de usuario LABELS-UX-02
+
+Diseño asistido del código de barras con la regla única del motor
+([caja mínima](#implementación-local-l2-a)); implementado localmente, pendiente de revisión
+independiente y aceptación del propietario. Sin cambios de persistencia, permisos ni dominios
+comerciales.
+
+- `POST /api/v1/labels/designer/barcode-check` (`labels.manage`, empresa operativa, envelope oficial):
+  `definitionJson`, DPI 203/300, `sampleBarcodeType` (EAN13 predeterminado, EAN8, Code128) y
+  `sampleBarcodeValue` opcional. Devuelve
+  la muestra, las cajas mínimas con y sin texto legible y, por elemento Barcode en orden: caja
+  actual (`available`), mínima (`required`), `compatible` y `adjustment`. El ajuste usa el tamaño
+  mínimo desde la posición actual, desplazando solo el propio elemento lo necesario para quedar dentro
+  de la etiqueta, y se valida con `LabelTemplateDefinition.Parse` (límites y reserva de espacio); nunca
+  mueve otros elementos. Sin ajuste, `adjustmentBlocker` es `LabelTooSmall` u `Overlap`. Sin PDF ni
+  escrituras; no ocupa `LabelJobSlots`.
+- Compatibilidad tipográfica: la misma solicitud devuelve `texts`, un resultado por elemento Text obtenido
+  por `LabelComposer.FitText` con `LabelTextLayout` y las métricas del servidor sobre el valor de muestra:
+  `Fits`, `Truncated` (permitido, solo con «Cortar con «…» y avisar»), `Overflow`, `Unsupported` (carácter
+  sin glifo) o `Empty`. Informa la caja actual, el ancho y alto del texto completo (en Wrap, el ancho actual),
+  las líneas y el alto de línea, medidos componiendo el mismo texto sin límite de caja. No reduce la letra
+  ni modifica otros elementos; el precio sigue sin admitir truncado. Es la regla del preview y de la
+  generación, que conserva la validación de los datos reales.
+- Orientación en el diseñador: el código de barras distingue etiqueta más pequeña que el ejemplo
+  (`LabelTooSmall`, con enlace a «Configuración de prueba» y aclaración de que el ejemplo no cambia el
+  código real), elemento insuficiente (ajuste al mínimo) y superposición (`Overlap`). Cada texto muestra
+  su estado en propiedades («Ajuste del texto»), en la lista (Revisar / Se recorta con «…») y en la vista
+  (marca de error o de truncamiento); la corrección depende del caso: más alto si una línea no cabe,
+  más espacio, letra menor o un tratamiento permitido. El aviso de elementos por corregir permite
+  seleccionar cada uno y bloquea la vista previa PDF hasta corregirlos.
+- Identificación de rechazos (`LabelIssueScope`): el preview del diseñador nombra el elemento como
+  la interfaz («Código de barras 2»: tipo y posición en la lista), nunca «Fila 1»; la generación
+  operativa conserva «Fila N» y, en el rechazo de tamaño del código, el producto afectado.
+- Código de ejemplo: EAN13 y EAN8 usan siempre su ejemplo válido fijo; Code128 admite un valor propio
+  (`sampleBarcodeValue`, 1 a 100 caracteres) para representar códigos numéricos o alfanuméricos reales
+  sin la incompatibilidad artificial de un ejemplo fijo largo. `LabelDesignerSamples.Barcode` lo valida con
+  `ILabelBarcodeEncoder.Validate` en verificación y preview (mismo mensaje «Código de ejemplo no
+  válido: …»); otro tipo con valor propio se rechaza. Tipo y código son estado transitorio del
+  diseñador en memoria: no se guardan en la plantilla, la base de datos ni los datos comerciales ni
+  alteran Ítems. Representación, verificación y preview usan el mismo tipo y valor; la compatibilidad
+  corresponde al ejemplo y la generación operativa valida el código real de cada producto.
+- Frontend: «Resolución de la impresora» (203 DPI — Resolución estándar, 300 DPI — Alta resolución)
+  con ayuda oficial que pide la resolución real de la impresora; junto a ella, tipo y código de ejemplo
+  (editable solo en Code 128), disponibles antes de añadir el primer código. Al seleccionar un código:
+  código de ejemplo, dimensiones actuales y mínimas del servidor, estado, alcance de la compatibilidad
+  y «Ajustar al tamaño mínimo». Un código
+  nuevo se coloca con la caja mínima del servidor; sin espacio se informa con las medidas reales y no
+  se añade. La verificación se repite tras 300 ms sin cambios de definición, resolución, tipo, código
+  de ejemplo o texto legible; cada cambio cancela la solicitud pendiente y descarta su respuesta. Un documento inválido
+  queda «Sin verificar»; un código de ejemplo vacío también y bloquea la vista previa. Un código incompatible se marca (trama y borde discontinuo) en la vista
+  aproximada y en la lista, y la vista previa PDF se bloquea hasta corregirlo; el servidor vuelve a
+  validar. No hay cálculo geométrico del código en TypeScript; las medidas estáticas
+  aproximadas se eliminaron.
+- Evidencia tipográfica (motor real, Arial): etiqueta 32 × 25 con nombre de 28 × 3 mm a 8 pt no cabe en
+  ninguno de los tres tratamientos (una línea mide 3,25 mm) y el PDF lo rechaza igual; con 3,3 mm de alto o
+  7 pt cabe. Compatible, desbordamiento a lo ancho, truncamiento permitido, salto de línea con y sin alto,
+  precio compatible e incompatible: verificación y preview PDF coinciden.
+- Evidencia: `LabelBarcodeCompositionTests` (codificador, medidor y compositor reales): para
+  20 × 20, 30 × 20, 45 × 30 con elemento 42 × 26 y 60 × 40, a 203/300 DPI, EAN13/EAN8/Code128, con
+  y sin texto, la compatibilidad informada coincide con `Compose` y el mínimo es exacto al centésimo;
+  ajuste con y sin espacio. `LabelsHttpTests` (PostgreSQL real): verificación y preview coinciden
+  y el preview nombra el elemento. Code 128 de ejemplo (motor real): 4 dígitos en 20 × 20; 6 y 8
+  dígitos en 30 × 20 y 32 × 25, a 203 y 300 DPI, compatibles y con PDF; alfanumérico que excede
+  30 × 20 incompatible igual que el PDF; ejemplos inválidos rechazados. Un mínimo de 203 DPI puede
+  quedar estrecho a 300 DPI (módulo de 3 puntos, 0,254 mm): el diseñador lo informa y el ajuste lo
+  corrige. Vitest y `e2e/labels-ux.spec.ts` (API simulada: solo UX).
 
 ## 1. Frontera y dependencias
 

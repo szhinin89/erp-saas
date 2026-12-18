@@ -30,6 +30,7 @@ public sealed class LabelComposerTests
             return new(request.Data.Value, request.Dpi, 2, 113, 11, 7, [new(11, 1)]);
         }
         public void Validate(LabelBarcodeData data) { }
+        public LabelBarcodeMinimum Minimum(LabelBarcodeData data, int dpi) => new(1, 1);
     }
     private sealed class Fonts : ILabelFontCatalog { public IReadOnlyCollection<string> Families => ["TestFont"]; }
 

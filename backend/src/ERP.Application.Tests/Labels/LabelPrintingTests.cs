@@ -353,7 +353,7 @@ public sealed class LabelPrintingTests
         {
             await FluentActions.Awaiting(() => Prepare(Explicit())).Should().ThrowAsync<DomainRuleViolationException>();
             await FluentActions.Awaiting(() => Generate(Explicit(), new string('a', 64))).Should().ThrowAsync<DomainRuleViolationException>();
-            var preview = new LabelDesignerPreviewHandler(context.Object, fonts.Object, Composer(), renderer.Object, slots);
+            var preview = new LabelDesignerPreviewHandler(context.Object, fonts.Object, Mock.Of<ILabelBarcodeEncoder>(), Composer(), renderer.Object, slots);
             await FluentActions.Awaiting(() => preview.Handle(new(Rect, 203), default)).Should().ThrowAsync<DomainRuleViolationException>();
         }
         commercial.Setup(x => x.ResolveAsync(It.IsAny<LabelCommercialRequest>(), It.IsAny<CancellationToken>()))

@@ -17,8 +17,10 @@ describe("Labels administrative HTTP contracts", () => {
     const notices = [{ code: "MissingLogo", elementId: "e", selectionId: null }];
     vi.mocked(api.post).mockResolvedValueOnce({ data: blob, headers: { "x-label-notices": JSON.stringify(notices) } });
     const signal = new AbortController().signal;
-    await expect(labelsService.preview(initialLabelDefinition, 300, signal)).resolves.toEqual({ blob, notices });
-    expect(api.post).toHaveBeenCalledWith("/api/v1/labels/designer/preview", { definitionJson: initialLabelDefinition, dpi: 300 }, { responseType: "blob", signal });
+    await expect(labelsService.preview(initialLabelDefinition, 300, { type: "EAN8", value: null }, signal)).resolves.toEqual({ blob, notices });
+    expect(api.post).toHaveBeenCalledWith("/api/v1/labels/designer/preview", { definitionJson: initialLabelDefinition, dpi: 300, sampleBarcodeType: "EAN8" }, { responseType: "blob", signal });
+    await labelsService.barcodeCheck(initialLabelDefinition, 203, { type: "Code128", value: "1234" }, signal);
+    expect(apiPost).toHaveBeenCalledWith("/api/v1/labels/designer/barcode-check", { definitionJson: initialLabelDefinition, dpi: 203, sampleBarcodeType: "Code128", sampleBarcodeValue: "1234" }, { signal });
     await labelsService.fonts(signal);
     expect(apiGet).toHaveBeenCalledWith("/api/v1/labels/fonts", { signal });
   });

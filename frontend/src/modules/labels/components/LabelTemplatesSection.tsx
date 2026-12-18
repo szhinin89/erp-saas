@@ -118,8 +118,8 @@ export function LabelTemplatesSection({ onBusyChange }: { onBusyChange?: (busy: 
   const editorTitle = nameEditor ? t(`labels.${nameEditor.action}`) : "";
   return <>
     {request.error && <ZHPageNotice variant="error" message={request.error} />}
-    <div className="lbl-toolbar">
-      <div className="zh-help-section"><span className="zh-help-section__title">{t("labels.templatesHelp")}</span><ZHFieldHelp helpKey={HELP_KEYS.LABELS_TEMPLATE_STATES} /></div>
+    <div className="lbl-toolbar lbl-toolbar--compact">
+      <div className="zh-help-section"><h3 className="zh-help-section__title lbl-toolbar__title">{t("labels.templatesTitle")}</h3><ZHFieldHelp helpKey={HELP_KEYS.LABELS_TEMPLATE_STATES} /></div>
       <div className="lbl-actions">
         <ZHIconButton icon="refresh" variant="ghost" title={t("labels.reload")} disabled={busy} onClick={() => transition(reload)} />
         <ZHBtn variant="primary" icon="add" disabled={busy} onClick={() => transition(() => setNameEditor({ action: "Create" }))}>{t("labels.newTemplate")}</ZHBtn>

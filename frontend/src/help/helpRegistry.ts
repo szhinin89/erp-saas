@@ -290,7 +290,7 @@ export const HELP_REGISTRY: Record<HelpKeyId, HelpContent> = {
   },
   [HELP_KEYS.LABELS_TEMPLATE_STATES]: {
     i18nPrefix: "help.labels.templateStates",
-    title: "Estados de una plantilla",
+    title: "Cómo diseñar y publicar",
     short: "Borrador: versión editable en el diseñador. Publicada: versión vigente e inmutable que se usa para imprimir. Sin publicar: aún no tiene versión vigente. Inactiva: no se ofrece para imprimir.",
     long: "Para publicar: diseñe el borrador, añada al menos un elemento, guárdelo y pulse Publicar. Para cambiar una plantilla publicada cree un borrador desde ella; la versión vigente no se modifica hasta publicar el nuevo borrador.",
   },
@@ -323,6 +323,18 @@ export const HELP_REGISTRY: Record<HelpKeyId, HelpContent> = {
     title: "Vista aproximada",
     short: "Muestra la etiqueta a escala, con datos de ejemplo, la posición y el tamaño de cada elemento. Haga clic en un elemento para editarlo.",
     long: "No es el resultado final: el servidor mide el texto y dibuja el código de barras y el logotipo. Use Vista previa PDF para ver el documento exacto.",
+  },
+  [HELP_KEYS.LABELS_DESIGN_RESOLUTION]: {
+    i18nPrefix: "help.labels.designResolution",
+    title: "Resolución de la impresora",
+    short: "Seleccione la resolución real de la impresora que imprimirá las etiquetas: 203 DPI (estándar) o 300 DPI (alta resolución).",
+    long: "No elija la resolución que permita acomodar más contenido: si no coincide con la impresora, las barras se imprimen con otro ancho y el código puede no leerse. La resolución cambia las dimensiones mínimas del código de barras.",
+  },
+  [HELP_KEYS.LABELS_DESIGN_BARCODE]: {
+    i18nPrefix: "help.labels.designBarcode",
+    title: "Compatibilidad del código de barras",
+    short: "El servidor calcula el espacio mínimo con las mismas reglas con las que imprime: tipo de código, resolución, zonas de silencio y texto legible.",
+    long: "El código de ejemplo solo sirve para diseñar. Si el espacio es menor que el mínimo, la etiqueta no se puede imprimir: aumente el elemento, use «Ajustar al tamaño mínimo» o una etiqueta más grande. El código nunca se comprime ni se deforma.",
   },
   [HELP_KEYS.LABELS_PAPER_KIND]: {
     i18nPrefix: "help.labels.paperKind",

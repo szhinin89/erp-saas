@@ -1,5 +1,27 @@
 # Backend CI: distribución y resultados
 
+## Labels LABELS-UX-02 — código de barras del diseñador
+
+- `LabelBarcodeCompositionTests` (parcial `.Designer`, clase ya asignada en
+  `backend-test-groups.json`): 74 PASS en la clase. Matriz 20 × 20, 30 × 20, 45 × 30 con elemento
+  42 × 26 y 60 × 40 × 203/300 DPI × EAN13/EAN8/Code128 × texto legible: compatibilidad informada =
+  resultado de `Compose`; mínimo exacto al centésimo; ajuste con espacio, `LabelTooSmall` y `Overlap`;
+  mensajes por elemento (diseñador) y por fila y producto (generación).
+- `LabelsHttpTests.Designer` (PostgreSQL real): verificación y preview coinciden para EAN13/EAN8/Code128,
+  PDF con el mínimo informado, tipo no admitido 422 y permiso `labels.manage`. Código de ejemplo de
+  Code 128 (`sampleBarcodeValue`) a 203/300 DPI; valor inválido, vacío o en EAN13 → 422 (14 PASS).
+- Código de ejemplo editable (`LabelBarcodeCompositionTests`, 83 PASS en la clase): Code 128 de 4 dígitos en
+  20 × 20 y de 6/8 dígitos en 30 × 20 y 32 × 25 compatibles a 203/300 DPI con PDF real, mínimo exacto;
+  alfanumérico que excede el espacio incompatible igual que el PDF; ajuste sin invadir otros elementos;
+  ejemplos inválidos rechazados por el codificador oficial en verificación y preview.
+- Compatibilidad tipográfica (`LabelBarcodeCompositionTests` parcial `.Text`, misma clase ya asignada; 97 PASS en
+  la clase): caso del propietario 32 × 25 con nombre de 28 × 3 mm a 8 pt en Truncate/Wrap/Reject, compatible,
+  desbordamiento, truncamiento, salto de línea, precio compatible e incompatible; verificación = preview PDF real
+  y la medida requerida informada compone. `LabelsHttpTests.Designer`: el mismo caso por HTTP (`texts`, 422
+  con «Texto 1» y PDF al alto de línea informado).
+- `OpenApiContractTests`: 13 operaciones administrativas de Labels; inventario 598 operaciones
+  (594 documentadas), 588 respuestas 2xx con envelope.
+
 ## Labels L3-C.2-A — API operativa
 
 Técnicamente CLOSED en `9e0246d0a`, CI #1344 SUCCESS. Sin repetir suites

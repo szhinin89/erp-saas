@@ -24,9 +24,11 @@ public sealed class LabelsController(IMediator mediator) : ControllerBase
 
     /// <summary>Preview PDF de una etiqueta con datos ficticios del servidor; no guarda ni publica.</summary>
     /// <remarks>Una fila y copia, papel de dimensiones exactas, sin márgenes. DPI: 203 o 300.
+    /// Código ficticio sampleBarcodeType: EAN13 (predeterminado), EAN8 o Code128; sampleBarcodeValue opcional solo para
+    /// Code128, validado por el codificador oficial y nunca persistido. Los rechazos nombran el elemento.
     /// Avisos JSON en X-Label-Notices (code, elementId, selectionId); sin logo de muestra se informa MissingLogo.
     /// Cache-Control: no-store. Máximo dos previews activos por usuario/empresa; límites del renderer vigentes.</remarks>
-    /// <param name="request">Definición declarativa JSON de la etiqueta y DPI objetivo (203 o 300).</param>
+    /// <param name="request">Definición declarativa JSON, DPI objetivo (203 o 300), tipo y código de ejemplo.</param>
     /// <param name="ct">Token de cancelación.</param>
     /// <response code="200">PDF binario; los avisos viajan en X-Label-Notices.</response>
     /// <response code="422">Definición, fuente, geometría, DPI o límite de concurrencia inválidos.</response>
@@ -44,6 +46,22 @@ public sealed class LabelsController(IMediator mediator) : ControllerBase
         Response.Headers["Access-Control-Expose-Headers"] = "X-Label-Notices";
         return File(result.Value.Content, "application/pdf");
     }
+
+    /// <summary>Compatibilidad de los códigos de barras y textos del borrador con el motor de etiquetas.</summary>
+    /// <remarks>Por elemento Barcode: caja actual, caja mínima del motor (símbolo, zonas de silencio, módulo entero y
+    /// texto legible, redondeada hacia arriba al centésimo de mm), compatibilidad y ajuste al tamaño mínimo validado con
+    /// las reglas de la plantilla. Mismas reglas que el preview y la generación; sin PDF, escrituras ni datos reales.
+    /// Por elemento Text (texts): resultado de LabelTextLayout con los datos de muestra y las métricas del servidor (Fits,
+    /// Truncated, Overflow, Unsupported, Empty), caja actual, medida del texto completo, líneas y alto de línea.</remarks>
+    /// <param name="request">Definición declarativa JSON, DPI (203 o 300), tipo de código de ejemplo (EAN13, EAN8, Code128) y
+    /// código de ejemplo opcional, solo para Code128 (1 a 100 caracteres admitidos por el codificador oficial).</param>
+    /// <param name="ct">Token de cancelación.</param>
+    /// <response code="200">Resultado por código de barras y por texto, y cajas mínimas con y sin texto legible.</response>
+    /// <response code="422">Definición, fuente, DPI, tipo o código de ejemplo inválidos.</response>
+    [HttpPost("designer/barcode-check")]
+    [ProducesResponseType(typeof(ApiResponse<LabelDesignerBarcodeCheckDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> BarcodeCheck(LabelDesignerBarcodeCheckCommand request, CancellationToken ct) =>
+        this.ToOkOrBadRequest(await mediator.Send(request, ct));
 
     /// <summary>Lista las plantillas de etiquetas de la empresa operativa.</summary>
     /// <param name="skip">Registros a omitir; mínimo cero.</param>

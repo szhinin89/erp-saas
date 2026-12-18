@@ -1,3 +1,4 @@
+import type { SampleBarcodeType } from "../api/labelsService";
 import { z } from "zod";
 
 const number = z.number({ invalid_type_error: "Use una medida entre 0 y 500 mm, con hasta dos decimales." }).finite().min(0, "Use una medida no negativa.").max(500, "Use como máximo 500 mm.");
@@ -45,12 +46,14 @@ export const labelDefinitionSchema = z.object({ schemaVersion: z.literal(1), wid
 export type LabelDefinition = z.infer<typeof labelDefinitionSchema>;
 /**
  * Sample values of the designer representation: the same fictitious constants the server uses for the PDF
- * preview (LabelDesigner.cs), shown as plain text only. Price text follows the composer: symbol + amount.
+ * preview (LabelDesignerSamples), shown as plain text only. Price text follows the composer: symbol + amount.
  */
-export const designerSample: Record<(typeof textFields)[number] | "barcode.value", string> = {
+export const designerSample: Record<(typeof textFields)[number], string> = {
   "product.name": "Producto de muestra", "product.sku": "SKU-MUESTRA", "product.brand": "Marca de muestra",
-  "presentation.name": "Unidad", "presentation.baseQuantity": "1", "price.final": "$12.50", "barcode.value": "5901234123457",
+  "presentation.name": "Unidad", "presentation.baseQuantity": "1", "price.final": "$12.50",
 };
+/** Fictitious barcode of each designer sample type: the server constants of LabelDesignerSamples. */
+export const designerBarcodeSample: Record<SampleBarcodeType, string> = { EAN13: "5901234123457", EAN8: "96385074", Code128: "SKU-MUESTRA" };
 export type LabelElement = z.infer<typeof labelElementSchema>;
 export type LabelElementType = LabelElement["type"];
 export const labelElementTypes: LabelElementType[] = ["Text", "Barcode", "Logo", "Line", "Rectangle"];
@@ -65,14 +68,17 @@ export function newLabelElement(type: LabelElementType, fontFamily: string): Lab
   }
 }
 
-/** Desired and minimum initial box per type (mm). Rectangle frames the whole label (decorative overlap is allowed). */
-const initialBox: Record<Exclude<LabelElementType, "Rectangle">, { width: number; height: number; minWidth: number; minHeight: number }> = {
+/**
+ * Desired and minimum initial box per type (mm). Rectangle frames the whole label (decorative overlap is allowed).
+ * Barcode has no static size: it is placed with the minimum box computed by the server for the current sample.
+ */
+const initialBox: Record<Exclude<LabelElementType, "Rectangle" | "Barcode">, { width: number; height: number; minWidth: number; minHeight: number }> = {
   Text: { width: 500, height: 6, minWidth: 5, minHeight: 3 },
-  Barcode: { width: 45, height: 27, minWidth: 20, minHeight: 10 },
   Logo: { width: 15, height: 10, minWidth: 5, minHeight: 5 },
   Line: { width: 500, height: 1, minWidth: 5, minHeight: 0.2 },
 };
-export type PlacementFailure = { reason: "invalidLabel" } | { reason: "tooNarrow" | "noSpace"; minWidth: number; minHeight: number };
+/** `barcode`: no free box of the server minimum for a new barcode (minWidth × minHeight). */
+export type PlacementFailure = { reason: "invalidLabel" } | { reason: "tooNarrow" | "noSpace" | "barcode"; minWidth: number; minHeight: number };
 const valid = (v: unknown): v is number => typeof v === "number" && mm.safeParse(v).success;
 const floor2 = (v: number) => Math.floor(Math.round(v * 1000) / 10) / 100;
 const ceil2 = (v: number) => Math.ceil(Math.round(v * 1000) / 10) / 100;
@@ -80,12 +86,15 @@ const ceil2 = (v: number) => Math.ceil(Math.round(v * 1000) / 10) / 100;
  * New element with a valid initial geometry: stacked below the lowest valid element, inside the label.
  * Without compatible space it reports why, so the user can enlarge the label or free space.
  */
-export function placeLabelElement(doc: { widthMm: unknown; heightMm: unknown; elements: Partial<LabelElement>[] }, type: LabelElementType, fontFamily: string): { element: LabelElement } | PlacementFailure {
+/** Label width and height the server accepts (schema V1: at least 10 mm, two decimals). */
+export const isValidLabelSize = (doc: { widthMm: unknown; heightMm: unknown }) => valid(doc.widthMm) && valid(doc.heightMm) && doc.widthMm >= 10 && doc.heightMm >= 10;
+export function placeLabelElement(doc: { widthMm: unknown; heightMm: unknown; elements: Partial<LabelElement>[] }, type: LabelElementType, fontFamily: string, barcodeMinimum?: { widthMm: number; heightMm: number }): { element: LabelElement } | PlacementFailure {
   const { widthMm: width, heightMm: height } = doc;
-  if (!valid(width) || !valid(height) || width < 10 || height < 10) return { reason: "invalidLabel" };
+  if (!isValidLabelSize(doc) || !valid(width) || !valid(height)) return { reason: "invalidLabel" };
   const element = newLabelElement(type, fontFamily);
   if (type === "Rectangle") return { element: { ...element, widthMm: width, heightMm: height } };
-  const size = initialBox[type];
+  if (type === "Barcode" && !barcodeMinimum) throw new Error("Barcode placement requires the server minimum.");
+  const size = type === "Barcode" ? { width: barcodeMinimum!.widthMm, height: barcodeMinimum!.heightMm, minWidth: barcodeMinimum!.widthMm, minHeight: barcodeMinimum!.heightMm } : initialBox[type];
   if (width < size.minWidth) return { reason: "tooNarrow", minWidth: size.minWidth, minHeight: size.minHeight };
   const top = doc.elements.reduce((max, e) => e.type !== "Rectangle" && valid(e.yMm) && valid(e.heightMm) ? Math.max(max, e.yMm + e.heightMm) : max, 0);
   const y = ceil2(top);

@@ -9,7 +9,8 @@ const pct = (value: number, total: number) => `${(value / total) * 100}%`;
 /** Physical millimetres in container units of the label (cqw/cqh), so strokes and text scale with it. */
 const cq = (mm: number, total: number, axis: "cqw" | "cqh") => `max(1px, ${(mm / total) * 100}${axis})`;
 
-type Props = { widthMm: unknown; heightMm: unknown; elements: Partial<LabelElement>[]; selected: string | null; invalid: Set<string>; onSelect: (id: string) => void };
+/** `incompatible`: barcodes the server engine rejects at the current resolution and sample (drawn distinctly, never as valid). */
+type Props = { widthMm: unknown; heightMm: unknown; elements: Partial<LabelElement>[]; selected: string | null; invalid: Set<string>; incompatible: Set<string>; truncated: Set<string>; barcodeSample: string; onSelect: (id: string) => void };
 /**
  * Orientative, proportional representation of the label (no canvas, graphic engine or drag-and-drop).
  * Positions, sizes and painting order are faithful; measured text, barcode symbols and logos are drawn by
@@ -22,26 +23,30 @@ export function LabelSchematic({ widthMm, heightMm, ...rest }: Props) {
   return <div className="lbl-schematic"><LabelFrame W={widthMm} H={heightMm} {...rest} /></div>;
 }
 
-function LabelFrame({ W, H, elements, selected, invalid, onSelect }: Omit<Props, "widthMm" | "heightMm"> & { W: number; H: number }) {
+function LabelFrame({ W, H, elements, selected, invalid, incompatible, truncated, barcodeSample, onSelect }: Omit<Props, "widthMm" | "heightMm"> & { W: number; H: number }) {
   const { t } = useI18n();
   // Fits the label inside the stage keeping its aspect ratio.
   const ref = useDynamicGeometry<HTMLDivElement>({ "aspect-ratio": `${W} / ${H}`, width: `min(100%, calc(var(--lbl-stage-height) * ${W / H}))` });
   return <div ref={ref} className="lbl-schematic__label" role="group" aria-label={t("labels.design.schematic").replace("{w}", formatMm(W)).replace("{h}", formatMm(H))}>
     {elements.map((e, i) => e.id && finite(e.xMm) && finite(e.yMm) && finite(e.widthMm) && finite(e.heightMm)
-      ? <ElementBox key={e.id} element={e} index={i} W={W} H={H} selected={e.id === selected} invalid={invalid.has(e.id)} onSelect={onSelect} />
+      ? <ElementBox key={e.id} element={e} index={i} W={W} H={H} selected={e.id === selected} invalid={invalid.has(e.id)} incompatible={incompatible.has(e.id)} truncated={truncated.has(e.id)} barcodeSample={barcodeSample} onSelect={onSelect} />
       : null)}
   </div>;
 }
 
-function ElementBox({ element: e, index, W, H, selected, invalid, onSelect }: { element: Partial<LabelElement>; index: number; W: number; H: number; selected: boolean; invalid: boolean; onSelect: (id: string) => void }) {
+function ElementBox({ element: e, index, W, H, selected, invalid, incompatible, truncated, barcodeSample, onSelect }: { element: Partial<LabelElement>; index: number; W: number; H: number; selected: boolean; invalid: boolean; incompatible: boolean; truncated: boolean; barcodeSample: string; onSelect: (id: string) => void }) {
   const { t } = useI18n();
   const ref = useDynamicGeometry<HTMLButtonElement>({ left: pct(e.xMm!, W), top: pct(e.yMm!, H), width: pct(e.widthMm!, W), height: pct(e.heightMm!, H) });
   const name = `${t(`labels.design.${e.type}`)} ${index + 1}`;
-  const state = [selected ? "lbl-el--selected" : "", invalid ? "lbl-el--invalid" : ""].filter(Boolean).join(" ");
+  const state = [selected ? "lbl-el--selected" : "", invalid ? "lbl-el--invalid" : "", incompatible ? "lbl-el--incompatible" : "", truncated ? "lbl-el--truncated" : ""].filter(Boolean).join(" ");
+  const verdict = incompatible ? t(e.type === "Text" ? "labels.design.text.state.Overflow" : "labels.design.barcode.state.incompatible")
+    : truncated ? t("labels.design.text.state.Truncated") : null;
+  const label = verdict ? `${name} — ${verdict}` : name;
   return <button ref={ref} type="button" className={`lbl-el lbl-el--${e.type?.toLowerCase()} ${state}`}
-    aria-pressed={selected} aria-label={t("labels.design.selectElement").replace("{name}", name)} title={name} onClick={() => onSelect(e.id!)}>
+    aria-pressed={selected} aria-label={t("labels.design.selectElement").replace("{name}", label)} title={label} onClick={() => onSelect(e.id!)}>
     {e.type === "Text" && <TextBody element={e} H={H} />}
-    {e.type === "Barcode" && <span className="lbl-el__barcode" aria-hidden="true"><span className="lbl-el__bars" />{e.showText && <span className="lbl-el__digits">{designerSample["barcode.value"]}</span>}</span>}
+    {e.type === "Text" && (incompatible || truncated) && <span className="material-symbols-outlined lbl-el__alert" aria-hidden="true">{incompatible ? "warning" : "content_cut"}</span>}
+    {e.type === "Barcode" && <span className="lbl-el__barcode" aria-hidden="true"><span className="lbl-el__bars" />{e.showText && <span className="lbl-el__digits">{barcodeSample}</span>}{incompatible && <span className="material-symbols-outlined lbl-el__alert">warning</span>}</span>}
     {e.type === "Logo" && <span className="material-symbols-outlined lbl-el__logo" aria-hidden="true">image</span>}
     {e.type === "Line" && <LineBody element={e} W={W} H={H} />}
     {e.type === "Rectangle" && <RectangleBody strokeMm={finite(e.strokeMm) ? e.strokeMm : 0} H={H} />}

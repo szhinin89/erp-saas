@@ -693,12 +693,13 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     }
 
     [Fact]
-    public void Las_doce_operaciones_administrativas_de_Labels_estan_documentadas()
+    public void Las_trece_operaciones_administrativas_de_Labels_estan_documentadas()
     {
         (string Method, string Path, string Action, string Success, bool HasBody)[] expected =
         [
             ("get", "/api/v1/labels/fonts", "Fonts", "200", false),
             ("post", "/api/v1/labels/designer/preview", "Preview", "200", true),
+            ("post", "/api/v1/labels/designer/barcode-check", "BarcodeCheck", "200", true),
             ("get", "/api/v1/labels/templates", "Templates", "200", false),
             ("get", "/api/v1/labels/templates/{id}/versions", "Versions", "200", false),
             ("post", "/api/v1/labels/templates", "Create", "201", true),
@@ -711,7 +712,7 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
             ("put", "/api/v1/labels/defaults/{context}", "SetDefault", "200", true),
         ];
         var labels = OperationsOf(LabelsControllers).ToList();
-        labels.Should().HaveCount(12);
+        labels.Should().HaveCount(13);
         labels.Select(o => (o.Method, o.Path, o.Op["operationId"]!.GetValue<string>()))
             .Should().BeEquivalentTo(expected.Select(e => (e.Method, e.Path, "Labels_" + e.Action)));
 
@@ -857,11 +858,11 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     public void El_inventario_total_no_omite_ni_duplica_operaciones()
     {
         var all = Operations().ToList();
-        all.Should().HaveCount(597); // ZH-LABEL-ENGINE-01 L1: + 10 operaciones administrativas; L3-B: + fonts y preview; L3-C.2: + 5 operativas.
+        all.Should().HaveCount(598); // ZH-LABEL-ENGINE-01 L1: + 10 operaciones administrativas; L3-B: + fonts y preview; L3-C.2: + 5 operativas; LABELS-UX-02: + barcode-check.
         all.Select(o => o.Op["operationId"]!.GetValue<string>()).Should().OnlyHaveUniqueItems();
         all.Select(o => $"{o.Method} {o.Path}").Should().OnlyHaveUniqueItems();
 
-        DocumentedOperations().Should().HaveCount(593); // ZH-LABEL-ENGINE-01 L1: + 10; L3-B: + 2; L3-C.2: + 5; OrgConfig conserva sus cuatro excepciones.
+        DocumentedOperations().Should().HaveCount(594); // ZH-LABEL-ENGINE-01 L1: + 10; L3-B: + 2; L3-C.2: + 5; LABELS-UX-02: + 1; OrgConfig conserva sus cuatro excepciones.
         OperationsOf(LabelPrintingControllers).Should().HaveCount(5);
         OperationsOf(Phase2B8SalesOrders).Should().HaveCount(15);
         OperationsOf(Phase2B7CustomerAdvances).Should().HaveCount(11);

@@ -4,7 +4,7 @@ namespace ERP.Application.Modules.Labels;
 
 /// <summary>Trabajo con datos ya resueltos y autorizados por el servidor; el motor no consulta otros dominios.</summary>
 public sealed record LabelCompositionRequest(string DefinitionJson, PaperDefinition Paper, LabelPrintProfile Profile,
-    IReadOnlyList<LabelRow> Rows, LabelLogo? Logo = null);
+    IReadOnlyList<LabelRow> Rows, LabelLogo? Logo = null, LabelIssueScope IssueScope = LabelIssueScope.Row);
 
 /// <summary>Fila solicitada. <paramref name="SelectionId"/> identifica la selección de origen en avisos y salida.</summary>
 public sealed record LabelRow(Guid SelectionId, int Copies, LabelProductData Data);
@@ -83,9 +83,47 @@ public sealed record LabelBarcodeSymbol(string Value, int Dpi, int ModuleDots, i
 }
 public readonly record struct LabelBar(int StartModule, int WidthModules);
 
+/// <summary>Símbolo mínimo exacto del codificador (mm), antes de añadir el texto legible.</summary>
+public readonly record struct LabelBarcodeMinimum(decimal WidthMm, decimal BarHeightMm);
+
+/// <summary>
+/// Caja mínima de un elemento Barcode, redondeada hacia arriba a la precisión de la plantilla: símbolo con
+/// zonas de silencio y, si se muestra, el texto legible. Una caja de la plantilla es compatible si y solo si
+/// iguala o supera ambas medidas.
+/// </summary>
+public readonly record struct LabelBarcodeRequirement(decimal WidthMm, decimal HeightMm)
+{
+    public bool Admits(LabelBox box) => box.WidthMm >= WidthMm && box.HeightMm >= HeightMm;
+}
+
+/// <summary>
+/// Cómo identifican los rechazos su origen: <c>Row</c> (generación operativa: fila y producto) o
+/// <c>Element</c> (diseñador: nombre del elemento, con su posición en la lista).
+/// </summary>
+public enum LabelIssueScope { Row, Element }
+
+/// <summary>
+/// Resultado tipográfico de un elemento Text con el valor de muestra: <c>Fits</c> compone completo,
+/// <c>Truncated</c> compone con «…» (solo con la política Truncate), <c>Overflow</c> se rechaza por espacio,
+/// <c>Unsupported</c> contiene un carácter sin glifo y <c>Empty</c> no tiene valor (aviso EmptyField).
+/// </summary>
+public enum LabelTextFitStatus { Fits, Truncated, Overflow, Unsupported, Empty }
+
+/// <param name="RequiredWidthMm">Ancho para el texto completo (en Wrap, el ancho actual).</param>
+/// <param name="RequiredHeightMm">Alto de todas las líneas del texto completo.</param>
+/// <param name="Lines">Líneas del texto completo con la política del elemento.</param>
+public sealed record LabelTextFit(LabelTextFitStatus Status, decimal RequiredWidthMm, decimal RequiredHeightMm,
+    int Lines, decimal LineHeightMm);
+
 public interface ILabelBarcodeEncoder
 {
     LabelBarcodeSymbol Encode(LabelBarcodeRequest request);
+
+    /// <summary>
+    /// Símbolo más pequeño que <see cref="Encode"/> admite para el dato y la resolución, sin redondear:
+    /// ancho con zonas de silencio y alto de barras sin texto legible. Mismas reglas y mismo módulo entero.
+    /// </summary>
+    LabelBarcodeMinimum Minimum(LabelBarcodeData data, int dpi);
 
     /// <summary>
     /// Simbología y contenido admitidos por Labels V1, con la misma regla que <see cref="Encode"/> y sin

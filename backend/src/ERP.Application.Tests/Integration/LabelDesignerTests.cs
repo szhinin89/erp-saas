@@ -21,7 +21,7 @@ public sealed class LabelDesignerTests
         context.SetupGet(x => x.CompanyId).Returns(Guid.NewGuid());
         context.SetupGet(x => x.UserId).Returns(Guid.NewGuid());
     }
-    private LabelDesignerPreviewHandler Handler() => new(context.Object, fonts.Object,
+    private LabelDesignerPreviewHandler Handler() => new(context.Object, fonts.Object, Mock.Of<ILabelBarcodeEncoder>(),
         new LabelComposer(fonts.Object, Mock.Of<ILabelTextMeasurer>(), Mock.Of<ILabelBarcodeEncoder>()), renderer.Object, new());
 
     [Fact]

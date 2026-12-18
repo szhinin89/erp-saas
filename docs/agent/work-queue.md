@@ -39,6 +39,11 @@ su cumplimiento.
   en tres paneles con representación orientativa, formatos rollo/hoja, resumen de predeterminados y
   generación en cuatro pasos), sin cambios backend. Implementada localmente; pendiente de revisión visual
   e independiente y de aceptación UX del propietario. [Contrato](../architecture/label-engine.md#experiencia-de-usuario-labels-ux-01).
+- LABELS-UX-02: diseño asistido y validación real del código de barras (mínimo del motor, endpoint
+  `designer/barcode-check`, ajuste al tamaño mínimo, muestras EAN13/EAN8 y Code128 con código de ejemplo
+  editable, resolución explicada).
+  Implementada localmente; pendiente de revisión independiente y de la prueba integral del diseñador con
+  sesión real del propietario. [Contrato](../architecture/label-engine.md#experiencia-de-usuario-labels-ux-02).
 
 - IAM-V1-F2 (IMPLEMENTADO, pendiente solo la aceptación del propietario; CI #1144 SUCCESS; sin siguiente fase
   IAM autorizada): administración de Perfiles, Permisos y Usuarios, visibilidad fail-closed y protección de

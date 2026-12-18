@@ -10,6 +10,20 @@ export type LabelContext = typeof labelContexts[number];
 export type LabelDefault = { context: LabelContext; templateId: string; paperFormatId: string; profileName: string; dpi: number; rowVersion: number; isValid: boolean };
 export type TemplateAction = "CreateDraft" | "Publish" | "Rename" | "Activate" | "Deactivate" | "Duplicate" | "UpdateDraft";
 export type TemplateChange = { action: TemplateAction; rowVersion: number; versionId?: string; versionRowVersion?: number; name?: string; definitionJson?: string };
+/** Fictitious designer sample only: never persisted in the template nor taken from Items. */
+export const sampleBarcodeTypes = ["EAN13", "EAN8", "Code128"] as const;
+export type SampleBarcodeType = typeof sampleBarcodeTypes[number];
+/** Designer sample: `value` is the editable Code 128 example (null = the server sample of the type). Never persisted. */
+export type DesignerBarcodeSample = { type: SampleBarcodeType; value: string | null };
+const sampleBody = (sample: DesignerBarcodeSample) => ({ sampleBarcodeType: sample.type, ...(sample.value === null ? {} : { sampleBarcodeValue: sample.value }) });
+export type LabelSize = { widthMm: number; heightMm: number };
+export type LabelBoxSize = LabelSize & { xMm: number; yMm: number };
+/** Server verdict per Barcode element (LabelComposer.BarcodeRequirement): the same rule as the PDF preview and generation. */
+export type LabelBarcodeFit = { elementId: string; available: LabelSize; required: LabelSize; compatible: boolean; adjustment: LabelBoxSize | null; adjustmentBlocker: "LabelTooSmall" | "Overlap" | null };
+/** Server text layout (LabelTextLayout) of each Text element with the sample data: same rule as the PDF preview. */
+export type LabelTextFitStatus = "Fits" | "Truncated" | "Overflow" | "Unsupported" | "Empty";
+export type LabelTextFit = { elementId: string; status: LabelTextFitStatus; overflow: "Reject" | "Wrap" | "Truncate"; available: LabelSize; required: LabelSize; lines: number; lineHeightMm: number };
+export type LabelBarcodeCheck = { sampleBarcodeType: SampleBarcodeType; sampleValue: string; dpi: number; minimumWithText: LabelSize; minimumWithoutText: LabelSize; elements: LabelBarcodeFit[]; texts: LabelTextFit[] };
 export type LabelPreviewNotice = { code: "EmptyField" | "TruncatedText" | "MissingLogo"; elementId: string; selectionId: string | null };
 export type DefaultAssignment = { templateId: string; paperFormatId: string; profileName: string; dpi: number; rowVersion: number | null };
 
@@ -58,8 +72,10 @@ export const initialLabelDefinition = JSON.stringify({ schemaVersion: 1, widthMm
 
 export const labelsService = {
   fonts: (signal?: AbortSignal) => apiGet<string[]>(`${BASE}/fonts`, { signal }),
-  async preview(definitionJson: string, dpi: number, signal: AbortSignal): Promise<{ blob: Blob; notices: LabelPreviewNotice[] }> {
-    const response = await binaryPost(`${BASE}/designer/preview`, { definitionJson, dpi }, signal);
+  barcodeCheck: (definitionJson: string, dpi: number, sample: DesignerBarcodeSample, signal: AbortSignal) =>
+    apiPost<LabelBarcodeCheck>(`${BASE}/designer/barcode-check`, { definitionJson, dpi, ...sampleBody(sample) }, { signal }),
+  async preview(definitionJson: string, dpi: number, sample: DesignerBarcodeSample, signal: AbortSignal): Promise<{ blob: Blob; notices: LabelPreviewNotice[] }> {
+    const response = await binaryPost(`${BASE}/designer/preview`, { definitionJson, dpi, ...sampleBody(sample) }, signal);
     return { blob: response.data, notices: JSON.parse(String(response.headers["x-label-notices"] ?? "[]")) as LabelPreviewNotice[] };
   },
   templates: (skip: number, take: number, signal?: AbortSignal) => apiGet<LabelTemplate[]>(`${BASE}/templates`, { params: { skip, take }, signal }),
