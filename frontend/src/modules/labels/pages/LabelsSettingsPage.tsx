@@ -10,6 +10,7 @@ import { LabelTemplatesSection } from "../components/LabelTemplatesSection";
 import { LabelPapersSection } from "../components/LabelPapersSection";
 import { LabelDefaultsSection } from "../components/LabelDefaultsSection";
 import "../../../styles/shared/items-catalog.css";
+import "../labels.css";
 
 function LabelsAdministration() {
   const { t } = useI18n();
@@ -23,7 +24,7 @@ function LabelsAdministration() {
     }} />
     {tab === "templates" && <LabelTemplatesSection onBusyChange={setBusy} />}
     {tab === "papers" && <LabelPapersSection onBusyChange={setBusy} />}
-    {tab === "defaults" && <LabelDefaultsSection onBusyChange={setBusy} />}
+    {tab === "defaults" && <LabelDefaultsSection onBusyChange={setBusy} openSection={setTab} />}
   </ErpPageTemplate>;
 }
 export function LabelsSettingsPage() {

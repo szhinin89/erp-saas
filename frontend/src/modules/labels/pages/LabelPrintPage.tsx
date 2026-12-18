@@ -3,10 +3,13 @@ import axios from "axios";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { useLocation } from "react-router-dom";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { NoAccessPage } from "../../../components/PageShell";
 import { ZHBtn, ZHField, ZHFormSection, ZHGrid } from "../../../components/zh/ZHForm";
 import { ZhSelect, ZhTextInput } from "../../../components/zh/inputs";
 import { ZHPageNotice } from "../../../components/zh/ZHPageNotice";
+import { ZHDataValue } from "../../../components/zh/ZHDataValue";
+import { ZHFieldHelp } from "../../../components/zh/help";
+import { Badge, NoAccessPage } from "../../../components/PageShell";
+import { HELP_KEYS } from "../../../help";
 import { ErpPageTemplate } from "../../../templates/ErpPageTemplate";
 import { usePermissionsUi } from "../../../access/usePermissionsUi";
 import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
@@ -18,8 +21,10 @@ import { readLabelPrintSelection, type LabelPrintReference } from "../facades/la
 import { useLabelPrint } from "../hooks/useLabelPrint";
 import { labelPrintFormSchema, type LabelPrintFormValues } from "../schemas/labelSchemas";
 import { LabelPrintSelection } from "../components/LabelPrintSelection";
-import { LabelPrintResult } from "../components/LabelPrintResult";
+import { LabelPrintDocument, LabelPrintReview } from "../components/LabelPrintResult";
+import { countText } from "../labelCounts";
 import "../../../styles/shared/items-catalog.css";
+import "../labels.css";
 
 type Catalogs = { templates: LabelPrintTemplate[]; papers: LabelPrintPaper[]; central: LabelPrintDefault | null; priceLists: PriceListDto[] };
 /** Workspace origin: direct access (Central, empty) or a validated selection received from Items. */
@@ -91,44 +96,70 @@ function LabelPrintForm({ origin, catalogs, canItems, canPricing }: { origin: Or
   const contextName = t(`labels.context.${origin.context}`);
   const defaultOption = (name: string) => defaultValid ? t("labels.print.useDefault").replace("{context}", contextName).replace("{name}", name) : t("labels.select");
 
+  // Only pertinent controls: with a valid default the explicit configuration stays folded (still registered).
+  const [customize, setCustomize] = useState(!defaultValid);
+  // A configuration error is never hidden: the panel opens to show it next to its field.
+  const open = customize || Boolean(errors.templateId || errors.paperFormatId || errors.profileName || errors.dpi);
+  const custom = Boolean(values.templateId || values.paperFormatId || values.profileName || values.dpi);
+  const copies = (values.rows ?? []).reduce((total, r) => total + (Number(r.copies) || 0), 0);
+  const step = (n: number, key: string) => `${n}. ${t(key)}`;
+
   return <FormProvider {...form}>
     {origin.context === "Items" && <ZHPageNotice variant="info" message={t("labels.print.fromItems")} />}
-    {!central && <ZHPageNotice variant="warning" message={t("labels.print.defaultMissing").replace("{context}", contextName)} />}
-    {central && !central.isValid && <ZHPageNotice variant="warning" message={t("labels.print.defaultInvalid").replace("{context}", contextName)} />}
-    <form onSubmit={handleSubmit(() => print.prepare())}>
-      <ZHFormSection title={t("labels.print.configuration")}>
-        <ZHGrid cols={2}>
-          <ZHField label={t("labels.template")} error={errors.templateId?.message}><ZhSelect {...register("templateId")} disabled={busy}>
-            <option value="">{defaultOption(central ? templateName(central.templateId) : "")}</option>
-            {templates.map(v => <option key={v.id} value={v.id}>{`${v.name} v${v.versionNumber}`}</option>)}
-          </ZhSelect></ZHField>
-          <ZHField label={t("labels.paper")} error={errors.paperFormatId?.message}><ZhSelect {...register("paperFormatId")} disabled={busy}>
-            <option value="">{defaultOption(central ? paperName(central.paperFormatId) : "")}</option>
-            {papers.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
-          </ZhSelect></ZHField>
-          <ZHField label={t("labels.profile")} error={errors.profileName?.message} hint={defaultValid && central ? t("labels.print.defaultProfile").replace("{name}", central.profileName).replace("{dpi}", String(central.dpi)) : null}>
-            <ZhTextInput {...register("profileName")} disabled={busy} />
-          </ZHField>
-          <ZHField label="DPI" error={errors.dpi?.message}><ZhSelect {...register("dpi")} disabled={busy}>
-            <option value="">{defaultValid ? t("labels.print.serverDefault") : t("labels.select")}</option>
-            <option value="203">203</option><option value="300">300</option>
-          </ZhSelect></ZHField>
-          {canPricing && <ZHField label={t("labels.print.priceList")}><ZhSelect {...register("priceListId")} disabled={busy}>
-            <option value="">{t("labels.print.noPriceList")}</option>
-            {priceLists.map(v => <option key={v.id} value={v.id}>{`${v.code} · ${v.name}`}</option>)}
-          </ZhSelect></ZHField>}
-        </ZHGrid>
-      </ZHFormSection>
-      <ZHFormSection title={t("labels.print.selection")}>
+    <form className="lbl-steps" noValidate onSubmit={handleSubmit(() => print.prepare())}>
+      <ZHFormSection title={step(1, "labels.print.selection")} description={t("labels.print.selectionHint")}>
         <LabelPrintSelection busy={busy} canSearch={canItems} />
+        {values.rows?.length > 0 && <p className="zh-text-muted">{t("labels.print.selectionTotals").replace("{rows}", countText(t, "row", values.rows.length)).replace("{labels}", countText(t, "label", copies))}</p>}
       </ZHFormSection>
-      <div className="zh-form-actions"><ZHBtn type="submit" disabled={busy}>{t("labels.print.prepare")}</ZHBtn></div>
+      <ZHFormSection title={step(2, "labels.print.configuration")}>
+        {!central && <ZHPageNotice variant="warning" message={t("labels.print.defaultMissing").replace("{context}", contextName)} />}
+        {central && !central.isValid && <ZHPageNotice variant="warning" message={t("labels.print.defaultInvalid").replace("{context}", contextName)} />}
+        {defaultValid && central && <div className="lbl-toolbar">
+          <div className="lbl-summary">
+            <ZHDataValue variant="muted">{t("labels.print.defaultOf").replace("{context}", contextName)}</ZHDataValue>
+            <ZHDataValue>{`${templateName(central.templateId)} · ${paperName(central.paperFormatId)} · ${central.profileName} (${central.dpi} DPI)`}</ZHDataValue>
+            {custom && <Badge variant="blue" label={t("labels.print.customized")} />}
+          </div>
+          <div className="lbl-actions">
+            <ZHFieldHelp helpKey={HELP_KEYS.LABELS_PRINT_CONFIGURATION} />
+            <ZHBtn type="button" size="sm" expanded={open} aria-controls="label-print-configuration" disabled={busy} onClick={() => setCustomize(v => !v)}>{t("labels.print.customize")}</ZHBtn>
+          </div>
+        </div>}
+        <div id="label-print-configuration" hidden={!open}>
+          <ZHGrid cols={2}>
+            <ZHField label={t("labels.template")} error={errors.templateId?.message}><ZhSelect {...register("templateId")} disabled={busy}>
+              <option value="">{defaultOption(central ? templateName(central.templateId) : "")}</option>
+              {templates.map(v => <option key={v.id} value={v.id}>{`${v.name} v${v.versionNumber}`}</option>)}
+            </ZhSelect></ZHField>
+            <ZHField label={t("labels.paper")} error={errors.paperFormatId?.message}><ZhSelect {...register("paperFormatId")} disabled={busy}>
+              <option value="">{defaultOption(central ? paperName(central.paperFormatId) : "")}</option>
+              {papers.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+            </ZhSelect></ZHField>
+            <ZHField label={t("labels.profile")} error={errors.profileName?.message} hint={defaultValid && central ? t("labels.print.defaultProfile").replace("{name}", central.profileName).replace("{dpi}", String(central.dpi)) : null}>
+              <ZhTextInput {...register("profileName")} maxLength={100} disabled={busy} />
+            </ZHField>
+            <ZHField label={t("labels.dpi")} error={errors.dpi?.message}><ZhSelect {...register("dpi")} disabled={busy}>
+              <option value="">{defaultValid ? t("labels.print.serverDefault") : t("labels.select")}</option>
+              <option value="203">203</option><option value="300">300</option>
+            </ZhSelect></ZHField>
+          </ZHGrid>
+        </div>
+        {canPricing && <ZHGrid cols={2}><ZHField label={t("labels.print.priceList")}><ZhSelect {...register("priceListId")} disabled={busy}>
+          <option value="">{t("labels.print.noPriceList")}</option>
+          {priceLists.map(v => <option key={v.id} value={v.id}>{`${v.code} · ${v.name}`}</option>)}
+        </ZhSelect></ZHField></ZHGrid>}
+      </ZHFormSection>
+      <ZHFormSection title={step(3, "labels.print.prepareStep")} description={t("labels.print.prepareHint")}>
+        <div className="lbl-actions"><ZHBtn type="submit" variant={print.prepared ? "secondary" : "primary"} icon="fact_check" disabled={busy}>{t("labels.print.prepare")}</ZHBtn></div>
+        {print.busy === "prepare" && <p className="zh-text-muted" role="status">{t("labels.print.preparing")}</p>}
+        {print.stale && <ZHPageNotice variant="warning" message={t("labels.print.stale")} />}
+        {print.error && <ZHPageNotice variant="error" message={print.error} />}
+        {print.prepared && <LabelPrintReview prepared={print.prepared} />}
+      </ZHFormSection>
     </form>
-    {print.stale && <ZHPageNotice variant="warning" message={t("labels.print.stale")} />}
-    {print.error && <ZHPageNotice variant="error" message={print.error} />}
-    {print.prepared && <ZHFormSection title={t("labels.print.review")}>
-      <LabelPrintResult prepared={print.prepared} document={print.document} busy={busy} onGenerate={() => void print.generate()} />
-    </ZHFormSection>}
+    <ZHFormSection title={step(4, "labels.print.documentStep")} description={t(print.prepared ? "labels.print.documentHint" : "labels.print.documentPending")}>
+      {print.prepared && <LabelPrintDocument document={print.document} busy={busy} generating={print.busy === "generate"} onGenerate={() => void print.generate()} />}
+    </ZHFormSection>
   </FormProvider>;
 }
 

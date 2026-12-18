@@ -56,6 +56,20 @@ export const HELP_KEYS = {
   EXPENSES_DOCUMENT_CONCEPTS: "expenses.document.concepts",
   EXPENSES_TAX_SUPPORT: "expenses.document.taxSupport",
   EXPENSES_RETENTION_EVALUATION: "expenses.document.retentionEvaluation",
+  // LABELS-UX-01: estados de plantilla, diseñador, papel, predeterminados e impresión.
+  LABELS_TEMPLATE_STATES: "labels.templates.states",
+  LABELS_DESIGN_GEOMETRY: "labels.design.geometry",
+  LABELS_DESIGN_LAYERS: "labels.design.layers",
+  LABELS_DESIGN_TYPOGRAPHY: "labels.design.typography",
+  LABELS_DESIGN_OVERFLOW: "labels.design.overflow",
+  LABELS_DESIGN_SCHEMATIC: "labels.design.schematic",
+  LABELS_PAPER_KIND: "labels.paper.kind",
+  LABELS_PAPER_PAGE: "labels.paper.page",
+  LABELS_PAPER_MARGINS: "labels.paper.margins",
+  LABELS_PAPER_GRID: "labels.paper.grid",
+  LABELS_DEFAULT_CONTEXTS: "labels.defaults.contexts",
+  LABELS_PRINT_PROFILE: "labels.defaults.profile",
+  LABELS_PRINT_CONFIGURATION: "labels.print.configuration",
 } as const;
 
 export type HelpKeyId = (typeof HELP_KEYS)[keyof typeof HELP_KEYS];

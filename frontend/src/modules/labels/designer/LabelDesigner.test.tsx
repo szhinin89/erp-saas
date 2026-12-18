@@ -17,10 +17,11 @@ const template = { id: "t", name: "Prueba", isActive: true, currentPublishedVers
 const version: LabelVersion = { id: "v", versionNumber: 1, isPublished: false, definitionJson: JSON.stringify(definition), rowVersion: 11 };
 const close = vi.fn(); const saved = vi.fn();
 function mount() { return render(<MemoryRouter><I18nProvider><LabelDesigner template={template} version={version} onClose={close} onSaved={saved} /></I18nProvider></MemoryRouter>); }
+const typeName: Record<string, string> = { Text: "Texto", Barcode: "Código de barras", Logo: "Logotipo", Line: "Línea", Rectangle: "Rectángulo" };
 async function add(type: string) {
-  fireEvent.change(screen.getByLabelText("Tipo de elemento"), { target: { value: type } });
-  await waitFor(() => expect((screen.getByRole("button", { name: "Añadir elemento" }) as HTMLButtonElement).disabled).toBe(false));
-  fireEvent.click(screen.getByRole("button", { name: "Añadir elemento" }));
+  const button = () => screen.getByRole("button", { name: `Añadir ${typeName[type]}` }) as HTMLButtonElement;
+  await waitFor(() => expect(button().disabled).toBe(false));
+  fireEvent.click(button());
 }
 /** In browsers the answer's microtasks run while window.event is still the click, so React commits before later ones; act() would hide it. */
 async function answerInsideClick(answer: () => void) {
@@ -49,17 +50,18 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 describe("Structured designer", () => {
   it.each(["Text", "Barcode", "Logo", "Line", "Rectangle"])("edits and saves %s using both tokens and no unknown properties", async type => {
     mount(); await add(type);
-    fireEvent.change(screen.getByLabelText("Posición X (mm)"), { target: { value: "1,25" } });
+    fireEvent.change(screen.getAllByLabelText("Ancho (mm)")[1], { target: { value: "40" } });
+    fireEvent.change(screen.getByLabelText("Desde la izquierda (X) (mm)"), { target: { value: "1,25" } });
     if (type === "Text") {
-      fireEvent.change(screen.getByLabelText("Origen del texto"), { target: { value: "text" } });
+      fireEvent.change(screen.getByLabelText("Qué mostrar"), { target: { value: "text" } });
       fireEvent.change(await screen.findByLabelText("Texto fijo"), { target: { value: "Muestra" } });
       fireEvent.change(screen.getByLabelText("Tamaño de letra (pt)"), { target: { value: "12,5" } });
       fireEvent.change(screen.getByLabelText("Alineación"), { target: { value: "Center" } });
-      fireEvent.change(screen.getByLabelText("Desbordamiento"), { target: { value: "Reject" } });
+      fireEvent.change(screen.getByLabelText("Si el texto no cabe"), { target: { value: "Reject" } });
       fireEvent.click(screen.getByLabelText("Negrita"));
     }
     if (type === "Barcode") fireEvent.click(screen.getByLabelText("Mostrar texto legible"));
-    if (type === "Line" || type === "Rectangle") fireEvent.change(screen.getByLabelText("Grosor (mm)"), { target: { value: "0,5" } });
+    if (type === "Line" || type === "Rectangle") fireEvent.change(screen.getByLabelText("Grosor de línea (mm)"), { target: { value: "0,5" } });
     if (type === "Line") fireEvent.change(screen.getByLabelText("Orientación"), { target: { value: "Vertical" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar borrador" }));
     await waitFor(() => expect(labelsService.changeTemplate).toHaveBeenCalledTimes(1));
@@ -74,6 +76,50 @@ describe("Structured designer", () => {
     if (type === "Line") expect(doc.elements[0].orientation).toBe("Vertical");
     await waitFor(() => expect(saved).toHaveBeenCalled());
     expect(labelsService.versions).toHaveBeenCalledWith("t");
+  });
+  it("adds elements with a valid initial geometry stacked inside the label", async () => {
+    mount(); await add("Text"); await add("Barcode");
+    fireEvent.click(screen.getByRole("button", { name: "Guardar borrador" }));
+    await waitFor(() => expect(labelsService.changeTemplate).toHaveBeenCalledTimes(1));
+    const [text, barcode] = JSON.parse(vi.mocked(labelsService.changeTemplate).mock.calls[0][1].definitionJson!).elements;
+    expect(text).toMatchObject({ xMm: 0, yMm: 0, widthMm: 100, heightMm: 6 });
+    expect(barcode).toMatchObject({ xMm: 27.5, yMm: 6, widthMm: 45, heightMm: 27 });
+  });
+  it("explains how to free space when no compatible space remains", async () => {
+    mount(); await add("Barcode"); await add("Barcode"); await add("Barcode");
+    fireEvent.change(screen.getAllByLabelText("Alto (mm)")[0], { target: { value: "20" } });
+    await add("Logo");
+    expect(await screen.findByText(/No queda espacio libre debajo de los elementos/)).toBeTruthy();
+  });
+  it("identifies the element and field to correct, without technical schema messages", async () => {
+    mount(); await add("Text");
+    fireEvent.change(screen.getByLabelText("Desde la izquierda (X) (mm)"), { target: { value: "1,25" } });
+    expect(await screen.findByText("X + ancho = 101.25 mm supera el ancho de la etiqueta (100 mm). Reduzca X o el ancho.")).toBeTruthy();
+    expect(screen.getByText("Revisar")).toBeTruthy();
+    expect(screen.queryByText(/esquema/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Guardar borrador" }));
+    await waitFor(() => expect(screen.getByText(/Hay campos por corregir/)).toBeTruthy());
+    expect(labelsService.changeTemplate).not.toHaveBeenCalled();
+  });
+  it("shows representative sample data instead of field names in the approximate view", async () => {
+    mount(); await add("Text"); await add("Barcode");
+    const label = screen.getByRole("group", { name: "Etiqueta de 100 × 100 mm" });
+    expect(label.textContent).toContain("Producto de muestra");
+    expect(label.textContent).toContain("5901234123457");
+    expect(label.textContent).not.toMatch(/[{}]/);
+    fireEvent.click(screen.getByRole("button", { name: "Seleccionar Texto 1" }));
+    fireEvent.change(screen.getByLabelText(/^Dato/), { target: { value: "price.final" } });
+    fireEvent.change(screen.getByLabelText("Si el texto no cabe"), { target: { value: "Reject" } });
+    await waitFor(() => expect(label.textContent).toContain("$12.50"));
+  });
+  it("selects elements from the proportional representation and reflects property changes", async () => {
+    mount(); await add("Logo"); await add("Rectangle");
+    const label = screen.getByRole("group", { name: "Etiqueta de 100 × 100 mm" });
+    fireEvent.click(screen.getByRole("button", { name: "Seleccionar Logotipo 1" }));
+    expect(screen.getByRole("heading", { name: "Logotipo 1" })).toBeTruthy();
+    fireEvent.change(screen.getAllByLabelText("Ancho (mm)")[1], { target: { value: "50" } });
+    await waitFor(() => expect((screen.getByRole("button", { name: "Seleccionar Logotipo 1" }) as HTMLElement).style.width).toBe("50%"));
+    expect(label.getAttribute("aria-label")).toBe("Etiqueta de 100 × 100 mm");
   });
   it("invalidates and revokes preview after dimensions, DPI changes and close", async () => {
     const view = mount(); await add("Logo");
@@ -110,7 +156,7 @@ describe("Structured designer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Recargar datos" }));
     await waitFor(() => expect(message.confirm).toHaveBeenCalled());
     expect(close).not.toHaveBeenCalled();
-    expect(screen.getByLabelText("Posición X (mm)")).toBeTruthy();
+    expect(screen.getByLabelText("Desde la izquierda (X) (mm)")).toBeTruthy();
     expect(labelsService.changeTemplate).toHaveBeenCalledTimes(1);
   });
   it("preserves UUIDs when moving elements in painting order", async () => {

@@ -137,8 +137,9 @@ Inventario y evidencia: [Backend CI — Labels L2-B](../testing/backend-tests.md
 Administración en `modules/labels`, ruta `/settings/labels`, menú oficial bajo
 Configuración y permiso `labels.manage` tanto en navegación como en pantalla.
 `labels.generate` no concede administración. Reutiliza `ErpPageTemplate`,
-`ConfigTabsLayout`, tablas, campos, botones y confirmaciones oficiales ZH,
-`apiEnvelope`, RHF/Zod y el registro oficial de cambios sin guardar.
+tablas, modales, campos, botones y confirmaciones oficiales ZH, `apiEnvelope`,
+RHF/Zod y el registro oficial de cambios sin guardar. Organización de pantallas:
+[experiencia de usuario](#experiencia-de-usuario-labels-ux-01).
 
 Tres secciones: plantillas/versiones, formatos de papel y defaults para los cuatro
 contextos existentes. Listados con `skip`/`take`; mutaciones con los tokens leídos
@@ -152,6 +153,7 @@ agrega contenido ficticio ni elude la prohibición backend de publicar sin
 elementos. La consulta de versiones permite duplicar una versión, crear borrador
 desde la publicada vigente y publicar el borrador conforme al estado oficial.
 La edición de contenido y el preview se describen en L3-B; no hay editor JSON visible.
+Desde LABELS-UX-01 crear o duplicar abre directamente el diseñador del borrador nuevo.
 
 La geometría física usa entradas ZH de texto decimal exacto, independientes de
 `PrecisionKind` comercial; RHF/Zod rechaza más de dos decimales sin redondear.
@@ -170,7 +172,8 @@ exclusivamente para el borrador vigente de una plantilla activa. Publicadas
 inmutables: se utiliza CreateDraft antes de editar. Documento V1 tipado y validado
 con RHF/Zod: dimensiones, cinco tipos de elementos, propiedades admitidas, UUID
 estable, selección, eliminación y orden de pintura por arreglo. No drag-and-drop,
-JSON editable, canvas ni motor gráfico frontend. Las medidas físicas conservan
+JSON editable, canvas ni motor gráfico frontend; la representación proporcional de
+[LABELS-UX-01](#experiencia-de-usuario-labels-ux-01) es orientativa y no compone ni mide. Las medidas físicas conservan
 el contrato de milímetros sin redondeo; no modifican la precisión comercial.
 
 `GET /api/v1/labels/fonts` devuelve el catálogo `ILabelFontCatalog.Families` en
@@ -354,6 +357,53 @@ cambios backend, Kernel, endpoints, motores o renderer.
   presentaciones se leen del detalle oficial de Ítems. No prepara, genera ni imprime
   automáticamente; límites, validaciones, invalidación, huella y ciclo de vida del PDF sin
   cambios.
+
+## Experiencia de usuario LABELS-UX-01
+
+Reorganización exclusivamente frontend de las pantallas existentes, sin cambios de endpoints,
+contratos, permisos, base de datos, motores ni renderer. Aceptación UX pendiente de revisión
+manual del propietario.
+
+- **Administración** (`/settings/labels`): una sola navegación (`ZHTabBar`) entre Plantillas,
+  Formatos de papel y Configuración predeterminada; sin pestañas internas Lista/Nuevo. Alta,
+  renombrado, duplicado, formato y predeterminado se editan en `ZHModal` con el registro oficial
+  de cambios sin guardar; acciones secundarias como `ZHIconButton`.
+- **Plantillas**: estados con `Badge` (Publicada / Sin publicar, Borrador vN, Inactiva). Crear y
+  duplicar abren el diseñador del borrador nuevo; «Editar diseño» abre el borrador vigente;
+  «Crear borrador» parte de la publicada vigente y abre el diseñador. El historial (modal)
+  consulta y administra versiones. Publicar se ofrece en el listado y el historial, nunca dentro
+  del diseñador (L3-B); antes de confirmar se valida localmente la definición del borrador
+  (vacía o inválida se rechaza con indicación de cómo completarla) y el servidor vuelve a validar.
+- **Diseñador**: cabecera con nombre, estado, dimensiones y Guardar/Cancelar; panel izquierdo para
+  añadir los cinco tipos y la lista de capas (orden de pintura, subir/bajar, eliminar, marca de
+  error); área central con la representación proporcional orientativa (cajas HTML posicionadas en
+  porcentaje, selección por clic) y la vista previa PDF del servidor, explícitamente definitiva;
+  panel derecho con propiedades agrupadas (posición y tamaño, contenido, tipografía, alineación y
+  ajuste, trazo). Elementos nuevos con geometría válida apilada dentro de la etiqueta; sin espacio
+  compatible se informa cómo corregirlo. Errores Zod por campo y elemento, validados en vivo.
+- **Formatos de papel**: rollo u hoja con `ZHToggleTile`; rollo fija una fila, una columna y
+  separaciones cero (campos deshabilitados); esquema orientativo de página, márgenes y celdas.
+  Zod refleja `LabelGeometry.ValidatePaper` (cuadrícula del rollo, celda mínima de 10 mm por eje)
+  con el error junto al campo; el backend sigue siendo autoridad.
+- **Predeterminados**: resumen de los cuatro contextos con explicación, referencias (también las
+  inactivas, nombradas), perfil · DPI y estado (Configurado / Inválido / Sin configurar). Sin
+  plantillas publicadas o formatos activos se informa, se enlaza a la sección y no se guarda.
+- **Generación operativa** (`/labels/print`): 1 Productos y copias, 2 Configuración (con default
+  válido se resume y la configuración explícita queda plegada, se abre ante un error), 3 Preparación
+  y revisión, 4 PDF, descarga e impresión (solo tras preparar). Contratos de solicitud, huella,
+  invalidación y ciclo de vida del PDF sin cambios.
+- Ayuda contextual mediante `HELP_KEYS`/`helpRegistry` (`labels.*`) con textos i18n es/en.
+  Geometría calculada aplicada por `ref` (`useDynamicGeometry`), sin `style` en JSX; CSS de
+  composición en `modules/labels/labels.css` (prefijo `lbl-`). Sin dependencias nuevas.
+- Observaciones de aceptación visual: tablas de predeterminados, selección y revisión agrupadas por
+  significado (ZH-DS-TABLE-DENSITY-01), sin desplazamiento horizontal a 390 px; la vista aproximada
+  muestra los mismos datos ficticios que la vista previa del servidor (texto plano, sin componer);
+  los formatos indican etiquetas por hoja y tamaño máximo por etiqueta (márgenes y espacios
+  descontados, truncado a centésimas, nunca al alza); en rollo los cuatro controles de distribución
+  se sustituyen por una explicación y conservan sus valores; terminología para usuarios no técnicos
+  vía i18n y ayuda oficial; medidas visibles con punto decimal ([estándar](data-standards.md)).
+- Evidencia: pruebas Vitest de Labels y `e2e/labels-ux.spec.ts` (páginas y CSS reales con API
+  simulada, 1440 px y 390 px, sin desborde horizontal). No acredita aceptación UX ni física.
 
 ## 1. Frontera y dependencias
 

@@ -19,7 +19,14 @@ function httpError(status: number) {
   return new AxiosError("Rejected", undefined, undefined, undefined, { status, data: {}, statusText: "Rejected", headers: {}, config: { headers: {} } } as never);
 }
 function mount() { return render(<MemoryRouter><I18nProvider><LabelsSettingsPage /></I18nProvider></MemoryRouter>); }
-async function defaults() { fireEvent.click(screen.getByRole("tab", { name: "Configuración predeterminada" })); await screen.findByLabelText("Nombre del perfil PDF"); }
+const validDraft = JSON.stringify({ schemaVersion: 1, widthMm: 50, heightMm: 30, elements: [{ id: "6f9b0c1e-1d2a-4c3b-9e8f-7a6b5c4d3e2f", type: "Logo", xMm: 0, yMm: 0, widthMm: 10, heightMm: 10 }] });
+const nameField = () => screen.findByLabelText(/^Nombre/);
+async function defaults(context = "Central") {
+  fireEvent.click(screen.getByRole("tab", { name: "Configuración predeterminada" }));
+  fireEvent.click(await screen.findByRole("button", { name: `Configurar ${context}` }));
+  await screen.findByLabelText(/^Nombre del perfil de impresión/);
+}
+const save = () => fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Guardar" }));
 beforeEach(() => {
   localStorage.clear();
   useAuthStore.setState({ user: null, isAuthenticated: false, companySessionVersion: 1 });
@@ -47,32 +54,61 @@ describe("Labels administration", () => {
   it("loads with labels.manage and creates an initial draft by name", async () => {
     mount(); await screen.findByText(template.name);
     fireEvent.click(screen.getByRole("button", { name: "Nueva plantilla" }));
-    fireEvent.change(await screen.findByLabelText("Nombre"), { target: { value: "Nueva" } });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    fireEvent.change(await nameField(), { target: { value: "Nueva" } });
+    fireEvent.click(screen.getByRole("button", { name: "Crear y diseñar" }));
     await waitFor(() => expect(labelsService.createTemplate).toHaveBeenCalledWith("Nueva"));
+  });
+  it("opens the designer of the new draft right after creating a template", async () => {
+    const created = { ...template, id: "t2", name: "Nueva", currentPublishedVersionId: null, draftVersionNumber: 1 };
+    vi.mocked(labelsService.createTemplate).mockResolvedValue(created);
+    vi.mocked(labelsService.versions).mockResolvedValue([{ id: "d1", versionNumber: 1, isPublished: false, definitionJson: JSON.stringify({ schemaVersion: 1, widthMm: 10, heightMm: 10, elements: [] }), rowVersion: 5 }]);
+    vi.spyOn(labelsService, "fonts").mockResolvedValue(["Arial"]);
+    mount(); await screen.findByText(template.name);
+    fireEvent.click(screen.getByRole("button", { name: "Nueva plantilla" }));
+    fireEvent.change(await nameField(), { target: { value: "Nueva" } });
+    fireEvent.click(screen.getByRole("button", { name: "Crear y diseñar" }));
+    await screen.findByRole("button", { name: "Guardar borrador" });
+    expect(labelsService.versions).toHaveBeenCalledWith("t2");
+    expect(screen.getByRole("heading", { name: "Nueva" })).toBeTruthy();
+  });
+  it("shows understandable template states", async () => {
+    vi.mocked(labelsService.templates).mockResolvedValue([{ ...template, draftVersionNumber: 2 }, { ...template, id: "t3", name: "Otra", isActive: false, currentPublishedVersionId: null, draftVersionNumber: 1 }]);
+    mount(); await screen.findByText("Otra");
+    for (const text of ["Publicada", "Borrador v2", "Sin publicar", "Inactiva", "Borrador v1"]) expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Editar diseño" })).toHaveLength(1);
+  });
+  it("blocks publishing an empty draft and explains how to complete it", async () => {
+    vi.mocked(labelsService.templates).mockResolvedValue([{ ...template, draftVersionNumber: 2 }]);
+    vi.mocked(labelsService.versions).mockResolvedValue([published, { ...published, id: "v2", versionNumber: 2, rowVersion: 12, isPublished: false, definitionJson: JSON.stringify({ schemaVersion: 1, widthMm: 10, heightMm: 10, elements: [] }) }]);
+    mount(); await screen.findByText(template.name);
+    fireEvent.click(screen.getByRole("button", { name: "Publicar borrador" }));
+    await screen.findByText(/El borrador no tiene elementos/);
+    expect(message.confirm).not.toHaveBeenCalled();
+    expect(labelsService.changeTemplate).not.toHaveBeenCalled();
   });
   it("renames using the template token", async () => {
     mount(); await screen.findByText(template.name);
     fireEvent.click(screen.getByRole("button", { name: "Renombrar" }));
-    fireEvent.change(await screen.findByLabelText("Nombre"), { target: { value: "Otro" } });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    fireEvent.change(await nameField(), { target: { value: "Otro" } });
+    save();
     await waitFor(() => expect(labelsService.changeTemplate).toHaveBeenCalledWith("t1", { action: "Rename", rowVersion: 10, name: "Otro" }));
   });
   it("keeps published versions immutable and creates a draft from the current publication", async () => {
     mount(); await screen.findByText(template.name);
     fireEvent.click(screen.getByRole("button", { name: "Historial de versiones" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Crear borrador" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).queryByRole("button", { name: "Publicar borrador" })).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: "Editar diseño" })).toBeNull();
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Crear borrador" }));
     await waitFor(() => expect(labelsService.changeTemplate).toHaveBeenCalledWith("t1", { action: "CreateDraft", rowVersion: 10, versionId: "v1", versionRowVersion: 11 }));
-    expect(screen.queryByRole("button", { name: "Publicar borrador" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Editar diseño" })).toBeNull();
-    expect(screen.queryByRole("textbox")).toBeNull();
   });
   it("publishes only a current draft after confirmation", async () => {
     vi.mocked(labelsService.templates).mockResolvedValue([{ ...template, draftVersionNumber: 2 }]);
-    vi.mocked(labelsService.versions).mockResolvedValue([published, { ...published, id: "v2", versionNumber: 2, rowVersion: 12, isPublished: false }]);
+    vi.mocked(labelsService.versions).mockResolvedValue([published, { ...published, id: "v2", versionNumber: 2, rowVersion: 12, isPublished: false, definitionJson: validDraft }]);
     mount(); await screen.findByText(template.name);
     fireEvent.click(screen.getByRole("button", { name: "Historial de versiones" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Publicar borrador" }));
+    fireEvent.click(await within(await screen.findByRole("dialog")).findByRole("button", { name: "Publicar borrador" }));
     await waitFor(() => expect(labelsService.changeTemplate).toHaveBeenCalledWith("t1", { action: "Publish", rowVersion: 10, versionId: "v2", versionRowVersion: 12 }));
     expect(message.confirm).toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Crear borrador" })).toBeNull();
@@ -81,8 +117,8 @@ describe("Labels administration", () => {
     mount(); await screen.findByText(template.name);
     fireEvent.click(screen.getByRole("button", { name: "Historial de versiones" }));
     fireEvent.click(await screen.findByRole("button", { name: "Duplicar esta versión" }));
-    fireEvent.change(await screen.findByLabelText("Nombre"), { target: { value: "Copia" } });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    fireEvent.change(await nameField(), { target: { value: "Copia" } });
+    fireEvent.click(screen.getByRole("button", { name: "Crear y diseñar" }));
     await waitFor(() => expect(labelsService.changeTemplate).toHaveBeenCalledWith("t1", { action: "Duplicate", rowVersion: 10, versionId: "v1", versionRowVersion: 11, name: "Copia" }));
   });
   it("reports 409 without retrying and reloads on request", async () => {
@@ -99,43 +135,100 @@ describe("Labels administration", () => {
     mount(); fireEvent.click(screen.getByRole("tab", { name: "Formatos de papel" }));
     fireEvent.click(await screen.findByRole("button", { name: "Editar formato" }));
     fireEvent.change(await screen.findByLabelText("Margen izquierdo (mm)"), { target: { value: "1,25" } });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    save();
     await waitFor(() => expect(labelsService.updatePaper).toHaveBeenCalledWith("p1", 20, { ...paper.definition, leftMm: 1.25 }));
   });
   it("creates a paper format with all official fields", async () => {
     mount(); fireEvent.click(screen.getByRole("tab", { name: "Formatos de papel" }));
     await screen.findByText("A4");
     fireEvent.click(screen.getByRole("button", { name: "Nuevo formato" }));
-    fireEvent.change(await screen.findByLabelText("Nombre"), { target: { value: "Nuevo" } });
+    fireEvent.change(await nameField(), { target: { value: "Nuevo" } });
     fireEvent.change(screen.getByLabelText("Ancho (mm)"), { target: { value: "100" } });
     fireEvent.change(screen.getByLabelText("Alto (mm)"), { target: { value: "200" } });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    save();
     await waitFor(() => expect(labelsService.createPaper).toHaveBeenCalledWith({ ...paper.definition, name: "Nuevo", widthMm: 100, heightMm: 200 }));
+  });
+  it("fixes a roll to one row, one column and no separations", async () => {
+    mount(); fireEvent.click(screen.getByRole("tab", { name: "Formatos de papel" }));
+    await screen.findByText("A4");
+    fireEvent.click(screen.getByRole("button", { name: "Nuevo formato" }));
+    fireEvent.change(await nameField(), { target: { value: "Rollo 50" } });
+    fireEvent.change(screen.getByLabelText("Ancho (mm)"), { target: { value: "50" } });
+    fireEvent.change(screen.getByLabelText("Alto (mm)"), { target: { value: "30" } });
+    fireEvent.change(screen.getByLabelText("Columnas"), { target: { value: "3" } });
+    const rollTile = screen.getByText("Rollo", { selector: ".zh-toggle-tile__title" }).closest("button")!;
+    fireEvent.click(rollTile);
+    // The four layout controls are replaced by an explanation; their contract values are still sent.
+    await screen.findByText(/Un rollo imprime una etiqueta tras otra/);
+    expect(screen.queryByLabelText("Columnas")).toBeNull();
+    expect(screen.queryByLabelText("Espacio entre columnas (mm)")).toBeNull();
+    expect(rollTile.getAttribute("aria-pressed")).toBe("true");
+    save();
+    await waitFor(() => expect(labelsService.createPaper).toHaveBeenCalledWith({ ...paper.definition, name: "Rollo 50", isRoll: true, widthMm: 50, heightMm: 30 }));
+  });
+  it("shows the labels per sheet and the largest label each one admits, truncated", async () => {
+    mount(); fireEvent.click(screen.getByRole("tab", { name: "Formatos de papel" }));
+    await screen.findByText("A4");
+    fireEvent.click(screen.getByRole("button", { name: "Nuevo formato" }));
+    fireEvent.change(await nameField(), { target: { value: "A4" } });
+    fireEvent.change(screen.getByLabelText("Ancho (mm)"), { target: { value: "210" } });
+    fireEvent.change(screen.getByLabelText("Alto (mm)"), { target: { value: "297" } });
+    fireEvent.change(screen.getByLabelText("Columnas"), { target: { value: "3" } });
+    fireEvent.change(screen.getByLabelText("Filas"), { target: { value: "7" } });
+    fireEvent.change(screen.getByLabelText("Margen izquierdo (mm)"), { target: { value: "7.5" } });
+    fireEvent.change(screen.getByLabelText("Margen derecho (mm)"), { target: { value: "7.5" } });
+    fireEvent.change(screen.getByLabelText("Espacio entre columnas (mm)"), { target: { value: "2.5" } });
+    // (210 − 15 − 2 × 2.5) / 3 = 63.333… → 63.33 (never rounded up); 297 / 7 = 42.428… → 42.42.
+    expect(await screen.findByText("21 etiquetas por hoja (3 columnas × 7 filas).")).toBeTruthy();
+    expect(screen.getByText("Cada etiqueta puede medir hasta 63.33 × 42.42 mm.")).toBeTruthy();
+  });
+  it("validates paper geometry next to the field before sending", async () => {
+    mount(); fireEvent.click(screen.getByRole("tab", { name: "Formatos de papel" }));
+    await screen.findByText("A4");
+    fireEvent.click(screen.getByRole("button", { name: "Nuevo formato" }));
+    fireEvent.change(await nameField(), { target: { value: "Hoja" } });
+    fireEvent.change(screen.getByLabelText("Ancho (mm)"), { target: { value: "50" } });
+    fireEvent.change(screen.getByLabelText("Alto (mm)"), { target: { value: "30" } });
+    fireEvent.change(screen.getByLabelText("Columnas"), { target: { value: "6" } });
+    save();
+    await screen.findByText("Con estas medidas caben como máximo 5 columnas de 10 mm. Reduzca columnas, márgenes o separación.");
+    expect(labelsService.createPaper).not.toHaveBeenCalled();
   });
   it("distinguishes a missing default and sends null for the first assignment", async () => {
     vi.mocked(labelsService.getDefault).mockRejectedValue(httpError(404));
     mount(); await defaults();
-    expect(screen.getByText(/todavía no tiene configuración/)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Plantilla publicada"), { target: { value: "t1" } });
-    fireEvent.change(screen.getByLabelText("Formato de papel"), { target: { value: "p1" } });
-    fireEvent.change(screen.getByLabelText("Nombre del perfil PDF"), { target: { value: "Nuevo perfil" } });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(screen.getAllByText("Sin configurar")).toHaveLength(4);
+    fireEvent.change(screen.getByLabelText(/^Plantilla publicada/), { target: { value: "t1" } });
+    fireEvent.change(screen.getByLabelText(/^Formato de papel/), { target: { value: "p1" } });
+    fireEvent.change(screen.getByLabelText(/^Nombre del perfil de impresión/), { target: { value: "Nuevo perfil" } });
+    save();
     await waitFor(() => expect(labelsService.setDefault).toHaveBeenCalledWith("Central", { templateId: "t1", paperFormatId: "p1", profileName: "Nuevo perfil", dpi: 203, rowVersion: null }));
   });
   it("shows invalid defaults, retains their token and updates the assignment", async () => {
     vi.mocked(labelsService.getDefault).mockResolvedValue({ ...assignment, isValid: false });
     mount(); await defaults();
     expect(screen.getByText(/configuración guardada es inválida/)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("DPI"), { target: { value: "300" } });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    fireEvent.change(screen.getByLabelText(/^Resolución de la impresora/), { target: { value: "300" } });
+    save();
     await waitFor(() => expect(labelsService.setDefault).toHaveBeenCalledWith("Central", { templateId: "t1", paperFormatId: "p1", profileName: "Perfil", dpi: 300, rowVersion: 30 }));
   });
   it("does not interpret other default errors as absence", async () => {
     vi.mocked(labelsService.getDefault).mockRejectedValue(httpError(403));
     mount(); fireEvent.click(screen.getByRole("tab", { name: "Configuración predeterminada" }));
     await screen.findByText(/No se pudo completar/);
-    expect(screen.queryByText(/todavía no tiene configuración/)).toBeNull();
-    expect(screen.queryByRole("button", { name: "Guardar" })).toBeNull();
+    expect(screen.queryByText("Sin configurar")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Configurar Central" })).toBeNull();
+  });
+  it("informs about missing published templates, links to them and blocks incomplete defaults", async () => {
+    vi.mocked(labelsService.templates).mockResolvedValue([{ ...template, currentPublishedVersionId: null, draftVersionNumber: 1 }]);
+    vi.mocked(labelsService.getDefault).mockRejectedValue(httpError(404));
+    mount(); await defaults();
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText(/No hay plantillas activas publicadas/)).toBeTruthy();
+    expect((within(dialog).getByRole("button", { name: "Guardar" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Ir a Plantillas" }));
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Plantillas" }).getAttribute("aria-selected")).toBe("true"));
+    expect(labelsService.setDefault).not.toHaveBeenCalled();
   });
   it("discards old-company reads and reloads in the new operating company", async () => {
     let resolveOld!: (value: LabelTemplate[]) => void;
@@ -182,20 +275,21 @@ describe("Labels administration", () => {
     vi.mocked(labelsService.createTemplate).mockRejectedValueOnce(error);
     mount(); await screen.findByText(template.name);
     fireEvent.click(screen.getByRole("button", { name: "Nueva plantilla" }));
-    fireEvent.change(await screen.findByLabelText("Nombre"), { target: { value: "Conservar" } });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    fireEvent.change(await nameField(), { target: { value: "Conservar" } });
+    fireEvent.click(screen.getByRole("button", { name: "Crear y diseñar" }));
     await screen.findAllByText("El nombre no está disponible.");
     expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("Conservar");
   });
   it("loads and updates all four registered contexts", async () => {
-    mount(); await defaults();
-    for (const context of ["Items", "Purchases", "Inventory"] as const) {
-      fireEvent.change(screen.getByLabelText("Contexto"), { target: { value: context } });
-      await waitFor(() => expect(labelsService.getDefault).toHaveBeenLastCalledWith(context, expect.any(AbortSignal)));
-      await screen.findByLabelText("Nombre del perfil PDF");
-      fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    mount(); fireEvent.click(screen.getByRole("tab", { name: "Configuración predeterminada" }));
+    await screen.findByRole("button", { name: "Configurar Central" });
+    for (const context of ["Central", "Items", "Purchases", "Inventory"] as const) expect(labelsService.getDefault).toHaveBeenCalledWith(context, expect.any(AbortSignal));
+    for (const [context, name] of [["Items", "Ítems"], ["Purchases", "Compras"], ["Inventory", "Inventario"]] as const) {
+      fireEvent.click(await screen.findByRole("button", { name: `Configurar ${name}` }));
+      await screen.findByLabelText(/^Nombre del perfil de impresión/);
+      save();
       await waitFor(() => expect(labelsService.setDefault).toHaveBeenLastCalledWith(context, { templateId: "t1", paperFormatId: "p1", profileName: "Perfil", dpi: 203, rowVersion: 30 }));
-      await waitFor(() => expect((screen.getByRole("button", { name: "Guardar" }) as HTMLButtonElement).disabled).toBe(false));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     }
   });
   it("ignores an old-company mutation response after a switch", async () => {
@@ -215,7 +309,7 @@ describe("Labels administration", () => {
     vi.mocked(message.confirm).mockResolvedValueOnce(false);
     mount(); await screen.findByText(template.name);
     fireEvent.click(screen.getByRole("button", { name: "Nueva plantilla" }));
-    fireEvent.change(await screen.findByLabelText("Nombre"), { target: { value: "Pendiente" } });
+    fireEvent.change(await nameField(), { target: { value: "Pendiente" } });
     fireEvent.click(screen.getByRole("tab", { name: "Formatos de papel" }));
     await waitFor(() => expect(message.confirm).toHaveBeenCalled());
     expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("Pendiente");
@@ -227,7 +321,7 @@ describe("Labels administration", () => {
     if (section === "defaults") {
       await defaults();
       vi.mocked(labelsService.setDefault).mockImplementationOnce(() => new Promise(resolve => { finish = () => resolve(assignment); }));
-      fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+      save();
       await waitFor(() => expect(labelsService.setDefault).toHaveBeenCalledTimes(1));
     } else if (section === "papers") {
       fireEvent.click(screen.getByRole("tab", { name: "Formatos de papel" }));

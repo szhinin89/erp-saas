@@ -35,6 +35,10 @@ su cumplimiento.
   `/labels/print` mediante `labelPrintNavigationFacade` (selección en memoria ligada a empresa y sesión)
   implementada localmente, pendiente de publicación y gate del propietario.
   Compras e Inventario no iniciados. [Contrato](../architecture/label-engine.md#implementación-local-l3-c3).
+- LABELS-UX-01: reorganización UX frontend de Etiquetas (administración sin pestañas internas, diseñador
+  en tres paneles con representación orientativa, formatos rollo/hoja, resumen de predeterminados y
+  generación en cuatro pasos), sin cambios backend. Implementada localmente; pendiente de revisión visual
+  e independiente y de aceptación UX del propietario. [Contrato](../architecture/label-engine.md#experiencia-de-usuario-labels-ux-01).
 
 - IAM-V1-F2 (IMPLEMENTADO, pendiente solo la aceptación del propietario; CI #1144 SUCCESS; sin siguiente fase
   IAM autorizada): administración de Perfiles, Permisos y Usuarios, visibilidad fail-closed y protección de

@@ -79,11 +79,29 @@ describe("Label printing (Central)", () => {
     mount();
     const select = await screen.findByLabelText("Plantilla publicada");
     expect((select as HTMLSelectElement).value).toBe("");
+    // Only pertinent controls: the valid default is summarised and the explicit configuration stays folded.
+    expect(screen.getByText("Góndola · Rollo · Térmica (203 DPI)")).toBeTruthy();
+    const customize = screen.getByRole("button", { name: "Cambiar configuración" });
+    expect(customize.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("option", { name: "Default del contexto Central: Góndola" })).toBeNull();
+    fireEvent.click(customize);
     expect(screen.getByRole("option", { name: "Default del contexto Central: Góndola" })).toBeTruthy();
     await prepared();
     const request = vi.mocked(labelPrintingService.prepare).mock.calls[0][0];
     expect(request).toEqual({ context: "Central", rows: [{ selectionId: expect.any(String), itemId: "i1", variantId: null, packagingLevelId: null, copies: 1 }] });
     expect(screen.getByText(/Texto truncado en la etiqueta \(fila 1\)/)).toBeTruthy();
+  });
+
+  it("presents the flow in four ordered steps and enables the PDF step only after preparing", async () => {
+    mount(); await screen.findByText("Góndola · Rollo · Térmica (203 DPI)");
+    const titles = [...document.querySelectorAll(".zh-form-section-title")].map(v => v.textContent);
+    expect(titles).toEqual(["1. Productos y presentaciones", "2. Configuración", "3. Preparación y revisión", "4. PDF, descarga e impresión"]);
+    expect(screen.getByText("Disponible después de preparar y revisar los datos.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Generar PDF" })).toBeNull();
+    await prepared();
+    expect(screen.getByText("1 fila · 1 etiqueta")).toBeTruthy();
+    expect(screen.getByText("1 etiqueta en 1 página")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Generar PDF" })).toBeTruthy();
   });
 
   it("requires explicit choices when the default is missing and sends them jointly", async () => {
@@ -96,8 +114,8 @@ describe("Label printing (Central)", () => {
     expect(labelPrintingService.prepare).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText(/^Plantilla publicada/), { target: { value: "t1" } });
     fireEvent.change(screen.getByLabelText(/^Formato de papel/), { target: { value: "p1" } });
-    fireEvent.change(screen.getByLabelText(/^Nombre del perfil PDF/), { target: { value: "Láser" } });
-    fireEvent.change(screen.getByLabelText(/^DPI/), { target: { value: "300" } });
+    fireEvent.change(screen.getByLabelText(/^Nombre del perfil de impresión/), { target: { value: "Láser" } });
+    fireEvent.change(screen.getByLabelText(/^Resolución de la impresora/), { target: { value: "300" } });
     fireEvent.click(screen.getByRole("button", { name: "Preparar" }));
     await waitFor(() => expect(labelPrintingService.prepare).toHaveBeenCalledTimes(1));
     expect(vi.mocked(labelPrintingService.prepare).mock.calls[0][0]).toMatchObject({ templateId: "t1", templateVersionId: "v1", paperFormatId: "p1", profileName: "Láser", dpi: 300 });
@@ -275,6 +293,7 @@ describe("Label printing opened from Items", () => {
     expect(opened).toEqual([true]);
     expect(labelPrintingService.contextDefault).toHaveBeenCalledWith("Items", expect.anything());
     expect(labelPrintingService.contextDefault).not.toHaveBeenCalledWith("Central", expect.anything());
+    fireEvent.click(screen.getByRole("button", { name: "Cambiar configuración" }));
     expect(screen.getByRole("option", { name: "Default del contexto Ítems: Góndola" })).toBeTruthy();
     expect(screen.getAllByLabelText("Copias").map(v => (v as HTMLInputElement).value)).toEqual(["1", "1"]);
     await waitFor(() => expect(itemLookupFacade.getById).toHaveBeenCalledTimes(2));
