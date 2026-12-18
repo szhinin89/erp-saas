@@ -15,6 +15,7 @@ namespace ERP.API.Controllers;
 public sealed class LabelsController(IMediator mediator) : ControllerBase
 {
     /// <summary>Familias tipográficas autorizadas del runtime, en orden ordinal.</summary>
+    /// <param name="ct">Token de cancelación.</param>
     /// <response code="200">Catálogo oficial; requiere labels.manage y empresa operativa.</response>
     [HttpGet("fonts")]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<string>>), StatusCodes.Status200OK)]
@@ -25,6 +26,8 @@ public sealed class LabelsController(IMediator mediator) : ControllerBase
     /// <remarks>Una fila y copia, papel de dimensiones exactas, sin márgenes. DPI: 203 o 300.
     /// Avisos JSON en X-Label-Notices (code, elementId, selectionId); sin logo de muestra se informa MissingLogo.
     /// Cache-Control: no-store. Máximo dos previews activos por usuario/empresa; límites del renderer vigentes.</remarks>
+    /// <param name="request">Definición declarativa JSON de la etiqueta y DPI objetivo (203 o 300).</param>
+    /// <param name="ct">Token de cancelación.</param>
     /// <response code="200">PDF binario; los avisos viajan en X-Label-Notices.</response>
     /// <response code="422">Definición, fuente, geometría, DPI o límite de concurrencia inválidos.</response>
     [HttpPost("designer/preview")]

@@ -461,6 +461,7 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
         "Retentions_GetRidePdf",
         "PaymentTerms_List",
         "Ride_GetContent",
+        "Labels_Preview",
     ];
 
     /// <summary>API-DOC-V1 / Fase 2B-4: Gastos (18), Precios (17) y Retenciones (7).</summary>
@@ -687,10 +688,12 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     }
 
     [Fact]
-    public void Las_diez_operaciones_administrativas_de_Labels_estan_documentadas()
+    public void Las_doce_operaciones_administrativas_de_Labels_estan_documentadas()
     {
         (string Method, string Path, string Action, string Success, bool HasBody)[] expected =
         [
+            ("get", "/api/v1/labels/fonts", "Fonts", "200", false),
+            ("post", "/api/v1/labels/designer/preview", "Preview", "200", true),
             ("get", "/api/v1/labels/templates", "Templates", "200", false),
             ("get", "/api/v1/labels/templates/{id}/versions", "Versions", "200", false),
             ("post", "/api/v1/labels/templates", "Create", "201", true),
@@ -703,7 +706,7 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
             ("put", "/api/v1/labels/defaults/{context}", "SetDefault", "200", true),
         ];
         var labels = OperationsOf(LabelsControllers).ToList();
-        labels.Should().HaveCount(10);
+        labels.Should().HaveCount(12);
         labels.Select(o => (o.Method, o.Path, o.Op["operationId"]!.GetValue<string>()))
             .Should().BeEquivalentTo(expected.Select(e => (e.Method, e.Path, "Labels_" + e.Action)));
 
@@ -716,8 +719,18 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
                 .Should().Equal(ERP.Domain.Kernel.Permissions.LabelsPermissions.Manage);
             var success = op["responses"]!.AsObject().Where(r => r.Key.StartsWith('2')).ToList();
             success.Should().ContainSingle().Which.Key.Should().Be(e.Success);
-            success[0].Value!["content"]!["application/json"]!["schema"]!["$ref"]!
-                .GetValue<string>().Should().Contain("/ApiResponseOf");
+            if (e.Action == "Preview")
+            {
+                // PDF binario sin envelope; los errores conservan el contrato JSON oficial.
+                var content = success[0].Value!["content"]!.AsObject();
+                content.Select(c => c.Key).Should().Equal("application/pdf");
+                content["application/pdf"]!["schema"]!["$ref"]?.GetValue<string>().Should().NotContain("/ApiResponseOf");
+                op["responses"]!["422"]!["content"]!["application/json"]!["schema"]!["$ref"]!
+                    .GetValue<string>().Should().Contain("/ApiResponseOf");
+            }
+            else
+                success[0].Value!["content"]!["application/json"]!["schema"]!["$ref"]!
+                    .GetValue<string>().Should().Contain("/ApiResponseOf");
             (op["requestBody"] is not null).Should().Be(e.HasBody, e.Action);
             if (e.HasBody)
                 op["requestBody"]!["description"]?.GetValue<string>().Should().NotBeNullOrWhiteSpace(e.Action);
@@ -790,11 +803,11 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     public void El_inventario_total_no_omite_ni_duplica_operaciones()
     {
         var all = Operations().ToList();
-        all.Should().HaveCount(590); // ZH-LABEL-ENGINE-01 L1: + 10 operaciones administrativas.
+        all.Should().HaveCount(592); // ZH-LABEL-ENGINE-01 L1: + 10 operaciones administrativas; L3-B: + fonts y preview.
         all.Select(o => o.Op["operationId"]!.GetValue<string>()).Should().OnlyHaveUniqueItems();
         all.Select(o => $"{o.Method} {o.Path}").Should().OnlyHaveUniqueItems();
 
-        DocumentedOperations().Should().HaveCount(586); // ZH-LABEL-ENGINE-01 L1: + 10; OrgConfig conserva sus cuatro excepciones.
+        DocumentedOperations().Should().HaveCount(588); // ZH-LABEL-ENGINE-01 L1: + 10; L3-B: + 2; OrgConfig conserva sus cuatro excepciones.
         OperationsOf(Phase2B8SalesOrders).Should().HaveCount(15);
         OperationsOf(Phase2B7CustomerAdvances).Should().HaveCount(11);
         OperationsOf(Phase2B6Employees).Should().HaveCount(18);

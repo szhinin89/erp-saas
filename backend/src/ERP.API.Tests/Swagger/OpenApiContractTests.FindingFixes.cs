@@ -306,6 +306,7 @@ public sealed partial class OpenApiContractTests
                 "CompanyProfile_GetLogoAltContent",
                 "CompanyProfile_GetLogoContent",
                 "InitialLoad_DownloadTemplate",
+                "Labels_Preview",
                 "Retentions_GetElectronicXml",
                 "Retentions_GetRidePdf",
                 "Ride_GetContent"
