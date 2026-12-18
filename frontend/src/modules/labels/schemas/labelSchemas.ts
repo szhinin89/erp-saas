@@ -21,3 +21,26 @@ export const defaultFormSchema = z.object({
   profileName: z.string().trim().min(1, "Ingrese el nombre del perfil.").max(100, "Use hasta 100 caracteres."),
   dpi: z.coerce.number().refine(v => v === 203 || v === 300, "Seleccione 203 o 300 DPI."),
 });
+
+// Operational printing (LabelPrintRequest). An empty component means "use the valid Central default";
+// without a valid default the user must choose it explicitly. Limits mirror the server.
+export const LABEL_PRINT_MAX_ROWS = 200;
+export const LABEL_PRINT_MAX_COPIES = 1000;
+const printRowSchema = z.object({
+  selectionId: z.string().min(1), itemId: z.string().min(1), itemLabel: z.string(),
+  variantId: z.string(), packagingLevelId: z.string(),
+  copies: z.string().trim().regex(/^[1-9]\d{0,3}$/, "Ingrese copias enteras positivas."),
+});
+export const labelPrintFormSchema = (defaultValid: boolean) => z.object({
+  templateId: z.string(), paperFormatId: z.string(), profileName: z.string().trim().max(100, "Use hasta 100 caracteres."),
+  dpi: z.enum(["", "203", "300"]), priceListId: z.string(),
+  rows: z.array(printRowSchema).min(1, "Agregue al menos un producto.").max(LABEL_PRINT_MAX_ROWS, `Use hasta ${LABEL_PRINT_MAX_ROWS} filas.`),
+}).superRefine((v, ctx) => {
+  if (!defaultValid && !v.templateId) ctx.addIssue({ code: "custom", path: ["templateId"], message: "Seleccione una plantilla publicada." });
+  if (!defaultValid && !v.paperFormatId) ctx.addIssue({ code: "custom", path: ["paperFormatId"], message: "Seleccione un formato activo." });
+  if (!v.profileName !== !v.dpi) ctx.addIssue({ code: "custom", path: [v.profileName ? "dpi" : "profileName"], message: "El perfil explícito requiere nombre y DPI." });
+  else if (!defaultValid && !v.profileName) ctx.addIssue({ code: "custom", path: ["profileName"], message: "Ingrese el perfil y su DPI." });
+  const copies = v.rows.reduce((total, row) => total + (Number(row.copies) || 0), 0);
+  if (copies > LABEL_PRINT_MAX_COPIES) ctx.addIssue({ code: "custom", path: ["rows"], message: `Use hasta ${LABEL_PRINT_MAX_COPIES} copias en total.` });
+});
+export type LabelPrintFormValues = z.infer<ReturnType<typeof labelPrintFormSchema>>;

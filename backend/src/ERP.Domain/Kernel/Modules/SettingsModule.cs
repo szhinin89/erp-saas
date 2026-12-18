@@ -20,6 +20,21 @@ public static class SettingsModule
     )]
     public const string Labels = "/settings/labels";
 
+    // LABELS-L3-C.2-B: pantalla operativa central (preparar, revisar y generar PDF). Mismo
+    // contenedor Sistema y capacidad settings.system ya clasificada; permiso labels.generate,
+    // que no concede la administración de /settings/labels.
+    [NavItem(
+        "Impresión de etiquetas",
+        Permission = LabelsPermissions.Generate,
+        FeatureKey = ErpCapabilities.SettingsSystem,
+        RequiresExternalEntitlement = false,
+        LabelKey = "app.nav.item.settings.labelsPrint",
+        SortOrder = 106,
+        Id = "6f1d2c8e-4b7a-4e39-9a51-0c3b7d2e8f41",
+        ParentId = "5ece43ac-3228-445b-9bd8-cf86baef2fa8"
+    )]
+    public const string LabelsPrint = "/labels/print";
+
     /// <summary>
     /// Configuración de la empresa activa (datos de empresa, fiscales, branding, documentos,
     /// operación), no usuarios/perfiles/delegación/sesiones/actividad.
@@ -251,6 +266,8 @@ public static class SettingsModule
             + InitialLoadPermissions.View
             + ","
             + LabelsPermissions.Manage
+            + ","
+            + LabelsPermissions.Generate
     )]
     public const string SystemGroup = "/settings/system-group";
 

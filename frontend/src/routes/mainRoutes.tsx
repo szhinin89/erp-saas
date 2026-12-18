@@ -5,6 +5,10 @@ const LabelsSettingsPage = lazyNamedPage(
   () => import("../modules/labels/pages/LabelsSettingsPage"),
   "LabelsSettingsPage",
 );
+const LabelPrintPage = lazyNamedPage(
+  () => import("../modules/labels/pages/LabelPrintPage"),
+  "LabelPrintPage",
+);
 
 const DashboardPage = lazyNamedPage(
   () => import("../modules/dashboard/pages/DashboardPage"),
@@ -273,6 +277,7 @@ export const mainRoutes = [
     element={<DocumentFlowPoliciesPage />}
   />,
   <Route key="settings-labels" path="/settings/labels" element={<LabelsSettingsPage />} />,
+  <Route key="labels-print" path="/labels/print" element={<LabelPrintPage />} />,
 
   // -- Carga Inicial (INITIAL-LOAD-ARCH-01) ------------------------------
   <Route key="initial-load-hub" path="/initial-load" element={<InitialLoadHubPage />} />,

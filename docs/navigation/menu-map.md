@@ -136,7 +136,9 @@ Configuración                               [Module("settings")]
 │  └─ Correo electrónico                    /settings/communications/email
 └─ Sistema
    ├─ Parámetros generales                  /settings/operations
-   └─ Carga inicial                         /initial-load
+   ├─ Carga inicial                         /initial-load
+   ├─ Etiquetas                             /settings/labels
+   └─ Impresión de etiquetas                /labels/print
 
 Administración                              [Module("admin")]
 ├─ Usuarios y roles

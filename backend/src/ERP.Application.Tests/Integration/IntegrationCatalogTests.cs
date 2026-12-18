@@ -104,7 +104,7 @@ public sealed class IntegrationCatalogTests
 
         catalog.Modules.Should().HaveCount(KernelRegistry.Modules.Count);
         catalog.Categories.Should().HaveCount(32);
-        catalog.Screens.Should().HaveCount(66);
+        catalog.Screens.Should().HaveCount(67);
         catalog.Capabilities.Select(c => c.Key)
             .Should()
             .BeEquivalentTo(KernelRegistry.Capabilities.Select(c => c.Key));
@@ -500,7 +500,7 @@ public sealed class IntegrationCatalogTests
             snapshot.AccessFor(capability).Should().Be(CapabilityAccess.Full);
 
         // Sin operaciones disponibles (p. ej. host sin MVC) el catálogo sigue construyéndose.
-        Build([]).Screens.Should().HaveCount(66);
+        Build([]).Screens.Should().HaveCount(67);
     }
 
     private sealed class FixedOperationSource(IReadOnlyList<IntegrationOperationDescriptor> operations)

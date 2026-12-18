@@ -31,7 +31,10 @@ su cumplimiento.
 - LABELS-L3-C.2-A: API operativa `api/v1/labels/printing` (prepare/generate PDF con huella, Central/Ítems)
   implementada localmente, pendiente de revisión independiente y gate del propietario; CI no ejecutado.
   Decisión a confirmar por el propietario: `labels.generate` clasificado en la capacidad `settings.system`
-  (no comercial), igual que `labels.manage`. Frontend, navegación e integración desde Ítems no iniciados.
+  (no comercial), igual que `labels.manage`.
+- LABELS-L3-C.2-B: pantalla operativa central `/labels/print` (Configuración › Sistema, `labels.generate`)
+  implementada localmente, pendiente de revisión independiente y gate del propietario; CI no ejecutado.
+  Integración desde Ítems, Compras e Inventario no iniciada. [Contrato](../architecture/label-engine.md#implementación-local-l3-c2-b).
   [Contrato](../architecture/label-engine.md#implementación-local-l3-c2-a).
 
 - IAM-V1-F2 (IMPLEMENTADO, pendiente solo la aceptación del propietario; CI #1144 SUCCESS; sin siguiente fase

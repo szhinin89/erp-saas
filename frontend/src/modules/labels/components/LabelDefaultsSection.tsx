@@ -4,20 +4,11 @@ import { ZHBtn, ZHField } from "../../../components/zh/ZHForm";
 import { ZhSelect } from "../../../components/zh/inputs";
 import { ZHPageNotice } from "../../../components/zh/ZHPageNotice";
 import { useI18n } from "../../../i18n/i18n";
-import { labelsService, labelContexts, type DefaultAssignment, type LabelContext, type LabelDefault, type LabelPaper, type LabelTemplate } from "../api/labelsService";
+import { collectPages as collect, labelsService, labelContexts, type DefaultAssignment, type LabelContext, type LabelDefault, type LabelPaper, type LabelTemplate } from "../api/labelsService";
 import { useLabelsRequest } from "../hooks/useLabelsRequest";
 import { useLabelsTransition } from "../hooks/useLabelsTransition";
 import { LabelDefaultForm } from "./LabelDefaultForm";
 
-async function collect<T>(page: (skip: number, take: number, signal: AbortSignal) => Promise<T[]>, signal: AbortSignal): Promise<T[]> {
-  const result: T[] = [];
-  for (let skip = 0; !signal.aborted; skip += 200) {
-    const rows = await page(skip, 200, signal);
-    result.push(...rows);
-    if (rows.length < 200) return result;
-  }
-  throw new DOMException("Aborted", "AbortError");
-}
 export function LabelDefaultsSection({ onBusyChange }: { onBusyChange?: (busy: boolean) => void }) {
   const { t } = useI18n();
   const { busy, error, run, setError } = useLabelsRequest(onBusyChange);

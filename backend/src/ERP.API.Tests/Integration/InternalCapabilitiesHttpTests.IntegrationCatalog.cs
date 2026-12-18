@@ -78,7 +78,7 @@ public sealed partial class InternalCapabilitiesHttpTests
 
         first.GetProperty("modules").GetArrayLength().Should().Be(KernelRegistry.Modules.Count);
         first.GetProperty("categories").GetArrayLength().Should().Be(32);
-        first.GetProperty("screens").GetArrayLength().Should().Be(66);
+        first.GetProperty("screens").GetArrayLength().Should().Be(67);
         first.GetProperty("capabilities").GetArrayLength().Should().Be(KernelRegistry.Capabilities.Count);
 
         // Operaciones tomadas de los endpoints reales, con su permiso y capacidad.

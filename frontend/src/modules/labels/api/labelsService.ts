@@ -13,22 +13,53 @@ export type TemplateChange = { action: TemplateAction; rowVersion: number; versi
 export type LabelPreviewNotice = { code: "EmptyField" | "TruncatedText" | "MissingLogo"; elementId: string; selectionId: string | null };
 export type DefaultAssignment = { templateId: string; paperFormatId: string; profileName: string; dpi: number; rowVersion: number | null };
 
+export type LabelPrintTemplate = { id: string; name: string; versionId: string; versionNumber: number; widthMm: number; heightMm: number };
+export type LabelPrintPaper = { id: string; name: string; definition: PaperDefinition };
+export type LabelPrintDefault = { context: LabelContext; templateId: string; templateVersionId: string | null; paperFormatId: string; profileName: string; dpi: number; isValid: boolean };
+export type LabelPrintSelection = { selectionId: string; itemId: string; variantId: string | null; packagingLevelId: string | null; copies: number };
+/** LabelPrintRequest: an omitted optional component lets the server apply the valid context default. */
+export type LabelPrintRequest = { context: "Central"; rows: LabelPrintSelection[]; templateId?: string; templateVersionId?: string; paperFormatId?: string; profileName?: string; dpi?: number; priceListId?: string };
+export type LabelConfigurationSource = "Explicit" | "Default";
+export type LabelEffectiveConfiguration = { context: LabelContext; templateId: string; templateName: string; templateVersionId: string; versionNumber: number; templateSource: LabelConfigurationSource; paperFormatId: string; paperName: string; paperSource: LabelConfigurationSource; profileName: string; dpi: number; profileSource: LabelConfigurationSource; priceListId: string | null };
+/** baseQuantity is an exact decimal string (ExactDecimal); every value is server-resolved and only displayed. */
+export type LabelPreparedData = { productName: string | null; sku: string | null; brand: string | null; presentationName: string | null; baseQuantity: string | null; finalPrice: number | null; currencyCode: string | null; barcodeValue: string | null; barcodeType: string | null };
+export type LabelPreparedRow = { selectionId: string; itemId: string; variantId: string | null; packagingLevelId: string | null; copies: number; data: LabelPreparedData };
+export type LabelPreparation = { configuration: LabelEffectiveConfiguration; rows: LabelPreparedRow[]; labelCount: number; pageCount: number; notices: LabelPreviewNotice[]; resolvedAtUtc: string; fingerprint: string };
+export type LabelPrintPdf = { blob: Blob; labelCount: number; pageCount: number; resolvedAtUtc: string; noticeCount: number };
+
 const BASE = "/api/v1/labels";
+const PRINTING = `${BASE}/printing`;
+export const LABEL_PREPARATION_STALE = "LABEL_PREPARATION_STALE";
+
+/** Reads every page (take = 200, the server maximum) until a short page. */
+export async function collectPages<T>(page: (skip: number, take: number, signal: AbortSignal) => Promise<T[]>, signal: AbortSignal): Promise<T[]> {
+  const result: T[] = [];
+  for (let skip = 0; !signal.aborted; skip += 200) {
+    const rows = await page(skip, 200, signal);
+    result.push(...rows);
+    if (rows.length < 200) return result;
+  }
+  throw new DOMException("Aborted", "AbortError");
+}
+
+/** Binary success uses the existing client; failures retain the official JSON envelope. */
+async function binaryPost(url: string, body: unknown, signal: AbortSignal) {
+  try {
+    return await api.post<Blob>(url, body, { responseType: "blob", signal });
+  } catch (error) {
+    const response = (error as { response?: { data: unknown } }).response;
+    if (response?.data instanceof Blob && response.data.type.includes("json")) response.data = JSON.parse(await response.data.text());
+    throw error;
+  }
+}
 // Empty content is valid in schema V1. Designing content belongs to L3-B.
 export const initialLabelDefinition = JSON.stringify({ schemaVersion: 1, widthMm: 10, heightMm: 10, elements: [] });
 
 export const labelsService = {
   fonts: (signal?: AbortSignal) => apiGet<string[]>(`${BASE}/fonts`, { signal }),
   async preview(definitionJson: string, dpi: number, signal: AbortSignal): Promise<{ blob: Blob; notices: LabelPreviewNotice[] }> {
-    try {
-      const response = await api.post<Blob>(`${BASE}/designer/preview`, { definitionJson, dpi }, { responseType: "blob", signal });
-      return { blob: response.data, notices: JSON.parse(String(response.headers["x-label-notices"] ?? "[]")) as LabelPreviewNotice[] };
-    } catch (error) {
-      // Binary success uses the existing client; failures retain the official JSON envelope.
-      const response = (error as { response?: { data: unknown } }).response;
-      if (response?.data instanceof Blob && response.data.type.includes("json")) response.data = JSON.parse(await response.data.text());
-      throw error;
-    }
+    const response = await binaryPost(`${BASE}/designer/preview`, { definitionJson, dpi }, signal);
+    return { blob: response.data, notices: JSON.parse(String(response.headers["x-label-notices"] ?? "[]")) as LabelPreviewNotice[] };
   },
   templates: (skip: number, take: number, signal?: AbortSignal) => apiGet<LabelTemplate[]>(`${BASE}/templates`, { params: { skip, take }, signal }),
   createTemplate: (name: string) => apiPost<LabelTemplate>(`${BASE}/templates`, { name, definitionJson: initialLabelDefinition }),
@@ -40,4 +71,18 @@ export const labelsService = {
   setPaperActive: (id: string, rowVersion: number, active: boolean) => apiPost<LabelPaper>(`${BASE}/paper-formats/${id}/active`, { rowVersion, active }),
   getDefault: (context: LabelContext, signal?: AbortSignal) => apiGet<LabelDefault>(`${BASE}/defaults/${context}`, { signal }),
   setDefault: (context: LabelContext, assignment: DefaultAssignment) => apiPut<LabelDefault>(`${BASE}/defaults/${context}`, assignment),
+};
+
+/** Operational API (labels.generate): published templates, active papers, Central default, prepare and generate. */
+export const labelPrintingService = {
+  templates: (skip: number, take: number, signal?: AbortSignal) => apiGet<LabelPrintTemplate[]>(`${PRINTING}/templates`, { params: { skip, take }, signal }),
+  papers: (skip: number, take: number, signal?: AbortSignal) => apiGet<LabelPrintPaper[]>(`${PRINTING}/paper-formats`, { params: { skip, take }, signal }),
+  centralDefault: (signal?: AbortSignal) => apiGet<LabelPrintDefault>(`${PRINTING}/defaults/Central`, { signal }),
+  prepare: (request: LabelPrintRequest, signal: AbortSignal) => apiPost<LabelPreparation>(`${PRINTING}/prepare`, request, { signal }),
+  async generate(request: LabelPrintRequest, fingerprint: string, signal: AbortSignal): Promise<LabelPrintPdf> {
+    const response = await binaryPost(`${PRINTING}/generate`, { request, fingerprint }, signal);
+    const header = (name: string) => response.headers[name] as string | undefined;
+    return { blob: response.data, labelCount: Number(header("x-label-count")), pageCount: Number(header("x-label-pages")),
+      resolvedAtUtc: header("x-label-resolved-at") ?? "", noticeCount: Number(header("x-label-notice-count")) };
+  },
 };

@@ -1,6 +1,6 @@
 # ZH Label Engine — contrato arquitectónico L0
 
-Estado: arquitectura aceptada mediante ADR-059; L1 cerrada técnicamente (CI #1330 SUCCESS, commit `7ea6fa406`). L2-A y L2-B aprobadas técnicamente sobre `aef95f3ae`, CI #1338 SUCCESS, run `50049868721`. L3-A técnicamente CLOSED sobre `5842e0f9e`, CI #1340 SUCCESS, run `50119090767`, 24 jobs aprobados, confirmado por el propietario en LABELS-L3-B. L3-B implementada localmente, pendiente de revisión independiente. L3-C.1 (proveedor comercial Central/Ítems) implementada localmente, pendiente de revisión independiente. L3-C.2-A (API operativa de preparación y generación PDF) implementada localmente, pendiente de revisión independiente; el resto de L3-C (frontend, navegación e integración en Ítems), L4 y L5 no iniciados. El resto del contrato sigue siendo diseño. Decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Alcance y aceptación: [especificación V1](../specifications/label-engine-v1-design.md). Estas aprobaciones no alteran el freeze ERP V1 ni autorizan producción.
+Estado: arquitectura aceptada mediante ADR-059; L1 cerrada técnicamente (CI #1330 SUCCESS, commit `7ea6fa406`). L2-A y L2-B aprobadas técnicamente sobre `aef95f3ae`, CI #1338 SUCCESS, run `50049868721`. L3-A técnicamente CLOSED sobre `5842e0f9e`, CI #1340 SUCCESS, run `50119090767`, 24 jobs aprobados, confirmado por el propietario en LABELS-L3-B. L3-B implementada localmente, pendiente de revisión independiente. L3-C.1 (proveedor comercial Central/Ítems) implementada localmente, pendiente de revisión independiente. L3-C.2-A (API operativa de preparación y generación PDF) implementada localmente, pendiente de revisión independiente. L3-C.2-B (pantalla operativa central y navegación Kernel) implementada localmente, pendiente de revisión independiente; integración desde Ítems, L4 y L5 no iniciados. El resto del contrato sigue siendo diseño. Decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Alcance y aceptación: [especificación V1](../specifications/label-engine-v1-design.md). Estas aprobaciones no alteran el freeze ERP V1 ni autorizan producción.
 
 ## Implementación local L1
 
@@ -301,6 +301,35 @@ Compras/Inventario responden 422.
   elementos, PDF y geometría existentes. Sin escrituras ni consultas por fila.
 - `labels.generate` se declara en la capacidad `settings.system` mediante
   `OperationPermissionsCsv`, igual que `labels.manage`, para su clasificación comercial.
+
+## Implementación local L3-C.2-B
+
+Pantalla operativa única `/labels/print` (`LabelPrintPage`), registrada en Kernel bajo
+Configuración › Sistema con permiso `labels.generate` y la capacidad `settings.system` ya
+clasificada; el contenedor Sistema también se muestra con ese permiso. No concede
+`/settings/labels` ni `labels.manage`. Consume solo `api/v1/labels/printing`; sin cambios de
+endpoints, motores, composición, renderer ni dependencias. Sin integración desde Ítems,
+Compras o Inventario.
+
+- Selección con el picker oficial de Ítems (`itemPickerFacade`, requiere `items.view`):
+  filas individuales y «Agregar presentaciones» (una fila por presentación activa restante del
+  mismo ítem/variante). Variante y presentación vacías = default del servidor. Copias enteras
+  positivas; máximo 200 filas y 1.000 copias totales. Sin cálculos comerciales: precio,
+  barcode y cantidades se muestran tal como los resuelve prepare.
+- Configuración: plantillas publicadas y formatos activos paginados (`take` 200 hasta página
+  corta). Valor vacío = default válido de Central (se omite en la solicitud); nunca se elige la
+  primera opción. Default ausente (404) o inválido se informa y exige plantilla, formato y
+  perfil explícitos. Perfil y DPI se envían juntos. Lista de precios opcional solo con
+  `pricing.view` (`priceListLookupFacade`).
+- Flujo (`useLabelPrint`): toda modificación de selección o configuración invalida preparación
+  y PDF y aborta la solicitud en curso; respuestas tardías u obsoletas se ignoran (incluido
+  cambio de empresa). Prepare y generate no se duplican. Generate envía exactamente la solicitud
+  preparada y su huella; 409 `LABEL_PREPARATION_STALE` descarta preparación y PDF, informa y
+  exige nueva preparación explícita. Cambio de empresa, sesión o permisos conocidos remonta la
+  pantalla.
+- PDF: un único Blob y una URL temporal (revocada al reemplazar, invalidar o desmontar) para
+  preview, descarga e impresión (diálogo del sistema; instrucciones de escala 100 % y sin ajuste
+  de página). Sin localStorage, base64 ni regeneración para descargar o imprimir.
 
 ## 1. Frontera y dependencias
 

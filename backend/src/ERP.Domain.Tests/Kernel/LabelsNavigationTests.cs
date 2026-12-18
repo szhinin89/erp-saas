@@ -25,4 +25,20 @@ public sealed class LabelsNavigationTests
         KernelRegistry.Navigation.Select(n => n.Id).Should().OnlyHaveUniqueItems();
         KernelRegistry.Navigation.Select(n => n.RoutePath).Should().OnlyHaveUniqueItems();
     }
+
+    [Fact]
+    public void Labels_operational_printing_is_a_single_screen_under_system_with_generate_permission()
+    {
+        var entry = KernelRegistry.Navigation.Single(n => n.RoutePath == "/labels/print");
+        var category = KernelRegistry.Navigation.Single(n => n.RoutePath == "/settings/system-group");
+        entry.Id.Should().Be(Guid.Parse("6f1d2c8e-4b7a-4e39-9a51-0c3b7d2e8f41"));
+        entry.ParentItemId.Should().Be(category.Id);
+        entry.GroupCode.Should().Be("settings");
+        entry.PermissionKey.Should().Be(LabelsPermissions.Generate);
+        entry.FeatureKey.Should().Be(ERP.Domain.Kernel.Capabilities.ErpCapabilities.SettingsSystem);
+        entry.RequiresExternalEntitlement.Should().BeFalse();
+        System.Text.Json.JsonSerializer.Deserialize<string[]>(category.PermissionKeysAnyJson!)
+            .Should().Contain([LabelsPermissions.Manage, LabelsPermissions.Generate]);
+        KernelRegistry.Navigation.Count(n => n.PermissionKey == LabelsPermissions.Generate).Should().Be(1);
+    }
 }
