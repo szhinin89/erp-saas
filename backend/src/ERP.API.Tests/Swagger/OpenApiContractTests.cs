@@ -860,11 +860,11 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     public void El_inventario_total_no_omite_ni_duplica_operaciones()
     {
         var all = Operations().ToList();
-        all.Should().HaveCount(598); // ZH-LABEL-ENGINE-01 L1: + 10 operaciones administrativas; L3-B: + fonts y preview; L3-C.2: + 5 operativas; LABELS-UX-02: + barcode-check.
+        all.Should().HaveCount(600); // ZH-LABEL-ENGINE-01 L1: + 10 operaciones administrativas; L3-B: + fonts y preview; L3-C.2: + 5 operativas; LABELS-UX-02: + barcode-check; LABELS-UI-01-A: + PUT templates/{id} y defaults/{context}/clear.
         all.Select(o => o.Op["operationId"]!.GetValue<string>()).Should().OnlyHaveUniqueItems();
         all.Select(o => $"{o.Method} {o.Path}").Should().OnlyHaveUniqueItems();
 
-        DocumentedOperations().Should().HaveCount(594); // ZH-LABEL-ENGINE-01 L1: + 10; L3-B: + 2; L3-C.2: + 5; LABELS-UX-02: + 1; OrgConfig conserva sus cuatro excepciones.
+        DocumentedOperations().Should().HaveCount(596); // ZH-LABEL-ENGINE-01 L1: + 10; L3-B: + 2; L3-C.2: + 5; LABELS-UX-02: + 1; LABELS-UI-01-A: + 2; OrgConfig conserva sus cuatro excepciones.
         OperationsOf(LabelPrintingControllers).Should().HaveCount(5);
         OperationsOf(Phase2B8SalesOrders).Should().HaveCount(15);
         OperationsOf(Phase2B7CustomerAdvances).Should().HaveCount(11);
