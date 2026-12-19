@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import { I18nProvider } from "./i18n/i18n";
 import { ensureLocaleLoaded, safeGetStoredLocale } from "./i18n/dictionaries";
-import { LoadingState } from "./components/PageShell";
+import { LoadingState } from "./components/LoadingState";
 
 const App = lazy(() => import("./App.tsx"));
 

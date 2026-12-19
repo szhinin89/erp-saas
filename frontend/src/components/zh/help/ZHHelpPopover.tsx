@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useAnchoredOverlayPosition } from "../useAnchoredOverlayPosition";
+import { restoreHelpTriggerFocus } from "./helpTriggerFocus";
 
 interface ZHHelpPopoverProps {
   open: boolean;
@@ -14,7 +15,7 @@ interface ZHHelpPopoverProps {
 }
 
 /** Portal fijo con medición previa y colisiones de viewport (useAnchoredOverlayPosition, patrón de
- * ZhWarehouseSelector). Conserva pointerdown en captura y Escape. */
+ * ZhWarehouseSelector). Conserva pointerdown en captura; Escape en captura cierra solo la ayuda. */
 export function ZHHelpPopover({
   open,
   onClose,
@@ -45,9 +46,12 @@ export function ZHHelpPopover({
       if (pop?.contains(target)) return;
       onClose();
     };
+    // Captura + stopPropagation: Escape cierra primero la ayuda y no llega al overlay propietario
+    // (p. ej. ZHModal escucha Escape en window, fase burbuja).
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        anchorRef.current?.focus({ preventScroll: true });
+        e.stopPropagation();
+        restoreHelpTriggerFocus(anchorRef.current);
         onClose();
       }
     };
@@ -56,7 +60,7 @@ export function ZHHelpPopover({
     };
 
     window.addEventListener("pointerdown", onDown as unknown as EventListener, true);
-    window.addEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
     const anchor = anchorRef.current;
     const pop = popoverRef.current;
     if (closeOnMouseLeave) {
@@ -65,7 +69,7 @@ export function ZHHelpPopover({
     }
     return () => {
       window.removeEventListener("pointerdown", onDown as unknown as EventListener, true);
-      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onKey, true);
       if (closeOnMouseLeave) {
         anchor?.removeEventListener("mouseleave", onLeave);
         pop?.removeEventListener("mouseleave", onLeave);

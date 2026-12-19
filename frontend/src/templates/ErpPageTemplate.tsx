@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { PageShell } from "../components/PageShell";
 import type { ZHScreenHeadingVariant } from "../components/zh/ZHLayout";
+import type { HelpKeyId } from "../help/helpKeys";
 
 /**
  * Plantilla estándar para pantallas ERP (suscriptor) dentro de AppLayout + LayoutFrame.
@@ -14,6 +15,8 @@ export type ErpPageTemplateProps = {
   subtitle?: string;
   action?: ReactNode;
   headingVariant?: ZHScreenHeadingVariant;
+  /** Ayuda general de la pantalla (DS-HELP-01); sin clave no se renderiza icono. */
+  helpKey?: HelpKeyId;
   /** Envuelve el cuerpo en `.pg-page` (ritmo vertical estándar). Default: true. */
   usePgPage?: boolean;
   /** Clase extra en `.pg-page` (p. ej. prefijo de página `dsh-page`). */
@@ -27,6 +30,7 @@ export function ErpPageTemplate({
   subtitle,
   action,
   headingVariant,
+  helpKey,
   usePgPage = true,
   pageClassName,
   children,
@@ -46,6 +50,7 @@ export function ErpPageTemplate({
       subtitle={subtitle}
       action={action}
       headingVariant={headingVariant}
+      helpKey={helpKey}
     >
       {body}
     </PageShell>

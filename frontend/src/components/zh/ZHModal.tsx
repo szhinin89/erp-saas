@@ -1,5 +1,7 @@
 import { ZHBrandMark } from "./ZHBrandMark";
 import { useEffect, useRef, type ReactNode } from "react";
+import type { HelpKeyId } from "../../help/helpKeys";
+import { ZHLazyGeneralHelp } from "./help/ZHLazyGeneralHelp";
 
 export type ZHModalSize = "sm" | "md" | "lg" | "xl" | "2xl" | "full";
 
@@ -14,6 +16,8 @@ interface ZHModalProps {
   closeLabel?: string;
   ariaLabel?: string;
   closeOnBackdrop?: boolean;
+  /** Ayuda general del formulario (DS-HELP-01): icono oficial junto al título, carga diferida. */
+  helpKey?: HelpKeyId;
 }
 
 export function ZHModal({
@@ -27,6 +31,7 @@ export function ZHModal({
   closeLabel = "Cerrar",
   ariaLabel,
   closeOnBackdrop = true,
+  helpKey,
 }: ZHModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
 
@@ -54,8 +59,9 @@ export function ZHModal({
     };
     window.addEventListener("keydown", onKey);
 
+    // El icono de ayuda general (DS-HELP-01) no recibe el foco inicial: su onFocus abriría la ayuda.
     const firstFocusable = dialogRef.current?.querySelector<HTMLElement>(
-      'input:not([disabled]),select:not([disabled]),textarea:not([disabled]),button:not([disabled]),[tabindex]:not([tabindex="-1"])',
+      'input:not([disabled]),select:not([disabled]),textarea:not([disabled]),button:not([disabled]):not(.zh-help-icon),[tabindex]:not([tabindex="-1"])',
     );
     firstFocusable?.focus();
 
@@ -88,7 +94,14 @@ export function ZHModal({
   <ZHBrandMark />
 </div>
             <div className="zh-form-header-text">
-              <h2 className="zh-form-title">{title}</h2>
+              {helpKey ? (
+                <div className="zh-form-title-row">
+                  <h2 className="zh-form-title">{title}</h2>
+                  <ZHLazyGeneralHelp helpKey={helpKey} />
+                </div>
+              ) : (
+                <h2 className="zh-form-title">{title}</h2>
+              )}
               {subtitle && <p className="zh-form-subtitle">{subtitle}</p>}
             </div>
           </div>

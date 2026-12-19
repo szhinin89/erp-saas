@@ -48,10 +48,13 @@ su cumplimiento.
   y predeterminados, contextos reservados, errores en el modal) y diseñador único de plantillas (Guardar con
   publicación atómica, sin acciones manuales de borrador/publicación) y predeterminado opcional por contexto
   (quitar con baja lógica `is_active`, reasignación como alta, textos de preferencia no restrictiva).
-  Implementada localmente; pendiente de aceptación funcional del propietario. El chunk inicial queda en
-  649.985 KB de 650 KB (P-01) por los textos `es`: nuevos textos de UI no tienen margen (15 bytes); una BD de
+  Implementada localmente; pendiente de aceptación funcional del propietario. Una BD de
   desarrollo ya migrada no recibe la columna `label_context_defaults.is_active` de la baseline única.
   [Contrato](../architecture/label-engine.md#administración-de-etiquetas-labels-ui-01-a).
+- DS-HELP-01: estándar compartido de ayuda general (`helpKey` en encabezados y `ZHModal`, carga diferida,
+  Escape/foco en modales). Implementado localmente; pendiente de revisión del propietario. Chunk inicial
+  646.9 KB de 650 KB (P-01). Aplicación a Etiquetas y migración de otros módulos no autorizadas en esta entrega.
+  [Contrato](../frontend/frontend.md#ayuda-general-de-pantalla-y-formulario-ds-help-01).
 
 - IAM-V1-F2 (IMPLEMENTADO, pendiente solo la aceptación del propietario; CI #1144 SUCCESS; sin siguiente fase
   IAM autorizada): administración de Perfiles, Permisos y Usuarios, visibilidad fail-closed y protección de

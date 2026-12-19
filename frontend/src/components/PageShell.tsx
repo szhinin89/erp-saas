@@ -2,6 +2,9 @@
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { ZHScreenHeading, type ZHScreenHeadingVariant } from "./zh/ZHLayout";
 import { ZHCard as Card } from "./zh/ZHCard";
+import type { HelpKeyId } from "../help/helpKeys";
+
+export { LoadingState } from "./LoadingState";
 
 interface Props {
   title: string;
@@ -10,6 +13,8 @@ interface Props {
   subtitle?: string;
   action?: React.ReactNode;
   headingVariant?: ZHScreenHeadingVariant;
+  /** Ayuda general de la pantalla (DS-HELP-01): icono junto al título. */
+  helpKey?: HelpKeyId;
   children: React.ReactNode;
 }
 
@@ -20,6 +25,7 @@ export function PageShell({
   subtitle,
   action,
   headingVariant,
+  helpKey,
   children,
 }: Props) {
   // Punto único de sincronización del título de la pestaña del navegador:
@@ -36,6 +42,7 @@ export function PageShell({
           subtitle={subtitle}
           right={action}
           variant={headingVariant}
+          helpKey={helpKey}
         />
       </div>
       {children}
@@ -102,11 +109,6 @@ export function ErrorState({ message }: { message: string }) {
       {t("common.errorPrefix")} {message}
     </div>
   );
-}
-
-export function LoadingState() {
-  const { t } = useI18n();
-  return <div className="loading-state">{t("common.loading")}</div>;
 }
 
 export function NoAccessPage({ title }: { title: string }) {

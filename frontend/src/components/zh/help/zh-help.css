@@ -46,9 +46,43 @@
   font: inherit;
 }
 
+/* DS-HELP-01 — Ayuda general junto al título de pantalla/modal: objetivo de 24 px y área táctil
+   ampliada con pseudo-elemento (sin alterar la altura de la fila del título). */
+.zh-help-icon--general {
+  position: relative;
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.zh-help-icon--general .material-symbols-outlined {
+  font-size: 18px;
+}
+@media (pointer: coarse) {
+  .zh-help-icon--general::after {
+    content: "";
+    position: absolute;
+    inset: calc(var(--space-2) * -1);
+  }
+}
+
+/* Cabecera de formulario/modal (fondo --gradient-brand): mismo contraste que .zh-form-header-close. */
+.zh-form-header .zh-help-icon {
+  color: var(--color-on-primary);
+}
+.zh-form-header .zh-help-icon:hover,
+.zh-form-header .zh-help-icon[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--color-on-primary) 22%, transparent);
+  color: var(--color-on-primary);
+}
+.zh-form-header .zh-help-icon:focus-visible {
+  outline: var(--focus-outline-width) solid var(--color-on-primary);
+  outline-offset: 1px;
+}
+
 /* z-index: no existe una escala de z-index formal en el proyecto (auditoría ZH-HELP-ARCH-01).
-   1200 se elige por encima de dropdowns/header (~30-50) y por debajo de overlays de módulo
-   tipo ZHModal/ZHAppLauncher (~2000), para no competir con ellos. */
+   1200 queda por encima de dropdowns/header (~30-600) y de .zh-modal-overlay/.zh-drawer (1000),
+   de modo que la ayuda abierta dentro de un modal se ve sobre él, y por debajo de los toasts
+   (.zh-toast-container, 2000). */
 .zh-help-popover {
   position: fixed;
   z-index: 1200;

@@ -1,3 +1,6 @@
+import type { HelpKeyId } from "../../help/helpKeys";
+import { ZHLazyGeneralHelp } from "./help/ZHLazyGeneralHelp";
+
 /** `compact` (default) o `stacked`: diseño apilado anterior, solo como excepción justificada. */
 export type ZHScreenHeadingVariant = "compact" | "stacked";
 
@@ -11,8 +14,11 @@ export function ZHScreenHeading(props: {
   right?: React.ReactNode;
   /** Compact (default): título y descripción alineados, apilados hasta 768 px. */
   variant?: ZHScreenHeadingVariant;
+  /** Ayuda general de la pantalla (DS-HELP-01): icono oficial junto al título, carga diferida. */
+  helpKey?: HelpKeyId;
 }) {
-  const { title, subtitle, right, variant = "compact" } = props;
+  const { title, subtitle, right, variant = "compact", helpKey } = props;
+  const heading = <h1 className="zh-screen-heading-title">{title}</h1>;
   return (
     <header
       className={variant === "compact"
@@ -23,7 +29,12 @@ export function ZHScreenHeading(props: {
         <div className="zh-screen-heading-main">
           <span className="zh-screen-heading-chip" aria-hidden="true" />
           <div className="zh-screen-heading-copy">
-            <h1 className="zh-screen-heading-title">{title}</h1>
+            {helpKey ? (
+              <div className="zh-screen-heading-title-row">
+                {heading}
+                <ZHLazyGeneralHelp helpKey={helpKey} />
+              </div>
+            ) : heading}
             {subtitle ? (
               <p className="zh-screen-heading-sub">{subtitle}</p>
             ) : null}

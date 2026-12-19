@@ -742,6 +742,32 @@ Checks según el cambio y distribución CI/E2E: [enforcement](../architecture/en
 y [Desarrollo](../development/development.md#e2e-playwright). El workflow frontend no ejecuta Playwright.
 
 
+### Ayuda general de pantalla y formulario (DS-HELP-01)
+
+Estándar compartido para la ayuda general de una pantalla o formulario. Reutiliza el sistema de
+ayuda existente (`HELP_KEYS`/`HELP_REGISTRY` como fuentes oficiales, `resolveHelp`, catálogo i18n
+por `i18nPrefix`, `ZHHelpIcon`, `ZHHelpPopover`, `useHelpDisclosure`); no existe otro sistema.
+
+- **API:** `helpKey?: HelpKeyId` en `ErpPageTemplate` → `PageShell` → `ZHScreenHeading`, y en
+  `ZHModal`. Con clave, el icono oficial queda inmediatamente junto al título en la misma fila
+  (`.zh-screen-heading-title-row` / `.zh-form-title-row`), sin duplicar el título ni añadir filas.
+  Sin clave, el render y el comportamiento no cambian.
+- **Una ayuda general por pantalla o formulario.** `ZHFieldHelp` y `ZHSectionHelp` conservan su
+  finalidad (campo y sección); no repiten la ayuda general.
+- **Contenido de la entrada (`title`/`short`/`long`, con `i18nPrefix` y textos es/en):** `title` es
+  el nombre de la pantalla o formulario; `short` su finalidad; `long` las acciones disponibles,
+  instrucciones de uso, consecuencias de las acciones y precauciones relevantes. Solo describe
+  comportamiento implementado.
+- **Carga diferida:** los encabezados usan `ZHLazyGeneralHelp` (`React.lazy` + `Suspense` sin
+  fallback visible); `ZHGeneralHelp` y el registro se cargan en un chunk propio y no entran en el
+  chunk inicial (P-01). `LoadingState` vive en su propio módulo para que el entry no arrastre `PageShell`.
+- **Dentro de modales:** el popover (portal, `z-index` 1200) queda sobre `.zh-modal-overlay` (1000) y
+  bajo los toasts (2000). Escape se atiende en captura y cierra primero la ayuda sin cerrar el modal;
+  el foco vuelve al icono sin reabrirla. El icono no recibe el foco inicial del modal y la ayuda se
+  cierra al tocar fuera sin bloquear los campos editables.
+- **Estilos:** solo tokens. `zh-help-icon--general` (24 px; área táctil ampliada con `pointer: coarse`
+  sin alterar la fila); sobre `.zh-form-header` el icono usa `--color-on-primary`, como el botón cerrar.
+
 ### Ayuda fiscal de Empresa
 
 En Empresa → Fiscal / Tributario, comercio exterior, retención de renta y retención

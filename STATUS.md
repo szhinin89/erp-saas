@@ -182,6 +182,11 @@ cumplimiento exhaustivo de todos los módulos.
   los `<Navigate>` existentes no conservan query/hash; excepciones vigentes del DS (controles nativos de Ítems
   y Compras, pestañas de `ConfigTabsLayout` y Kardex, [ADR-047](docs/decisions/ADR-047-historical-tsx-size-debt.md));
   accesibilidad con tecnología asistiva no validada.
+- **DS-HELP-01:** estándar de ayuda general (`helpKey` en `ErpPageTemplate`/`PageShell`/`ZHScreenHeading`/`ZHModal`,
+  carga diferida, Escape y foco dentro de modales) implementado localmente; Vitest de ayuda/encabezados/modal y
+  consumidores afectados, TypeScript, ESLint, build, `architecture:check` y guardrails PASS; chunk inicial
+  646.9 KB de 650 KB. Sin pantallas consumidoras todavía (Etiquetas y migraciones no iniciadas); pendiente de
+  revisión del propietario: [contrato](docs/frontend/frontend.md#ayuda-general-de-pantalla-y-formulario-ds-help-01).
 - **Pendientes:** ninguno funcional; UIUX-GLOBAL-ARCHITECTURE-02 bloques 4–5 en
   [ROADMAP](docs/roadmap.md#ampliaciones-trasladadas-desde-la-cola-v1).
 

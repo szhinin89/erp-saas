@@ -2031,6 +2031,18 @@ select.zh-input--compact {
   color: var(--color-text-primary);
   line-height: var(--text-headline-md-height);
 }
+/* DS-HELP-01 — Título + icono de ayuda general en la misma línea (solo con helpKey). */
+.zh-screen-heading-title-row,
+.zh-form-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.zh-screen-heading-title-row > .zh-screen-heading-title,
+.zh-form-title-row > .zh-form-title {
+  min-width: 0;
+}
 .zh-screen-heading-sub {
   margin: var(--space-1) 0 0;
   font-size: var(--text-body-md-size);
