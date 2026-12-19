@@ -108,7 +108,7 @@ export function LabelPaperForm({ title, paper, templates, busy, save, cancel, re
     {/* Physical geometry has no commercial PrecisionKind. Keep exact text; schema rejects excess scale without rounding. */}
     <ZhTextInput inputMode="decimal" {...register(key)} disabled={busy || disabled} />
   </ZHField>;
-  return <ZHModal open size="xl" title={title} subtitle={t("labels.paperSubtitle")} closeLabel={t("labels.cancel")} onClose={() => { if (!busy) cancel(); }}
+  return <ZHModal open size="xl" title={title} subtitle={t("labels.paperSubtitle")} helpKey={HELP_KEYS.LABELS_PAPER_FORM} closeLabel={t("labels.cancel")} onClose={() => { if (!busy) cancel(); }}
     footer={<>
       <ZHBtn type="button" disabled={busy} onClick={cancel}>{t("labels.cancel")}</ZHBtn>
       <ZHBtn type="submit" form={FORM_ID} variant="primary" disabled={busy}>{t("labels.save")}</ZHBtn>

@@ -51,9 +51,13 @@ su cumplimiento.
   Implementada localmente; pendiente de aceptación funcional del propietario. Una BD de
   desarrollo ya migrada no recibe la columna `label_context_defaults.is_active` de la baseline única.
   [Contrato](../architecture/label-engine.md#administración-de-etiquetas-labels-ui-01-a).
+- LABELS-UI-01: presentación uniforme de Etiquetas y ayuda general DS-HELP-01 (pestañas, diseñador, modales e
+  impresión), sin cambios funcionales. Implementada localmente; pendiente de aceptación visual del propietario.
+  [Contrato](../architecture/label-engine.md#presentación-y-ayuda-general-labels-ui-01).
 - DS-HELP-01: estándar compartido de ayuda general (`helpKey` en encabezados y `ZHModal`, carga diferida,
-  Escape/foco en modales). Implementado localmente; pendiente de revisión del propietario. Chunk inicial
-  646.9 KB de 650 KB (P-01). Aplicación a Etiquetas y migración de otros módulos no autorizadas en esta entrega.
+  Escape/foco en modales). Publicado en `f1bb83897`; pendiente de revisión del propietario. Aplicado a Etiquetas
+  (LABELS-UI-01); migración de otros módulos no autorizada. Chunk inicial 649.7 KB de 650 KB (P-01): el catálogo
+  español viaja en el chunk inicial, así que nuevas ayudas exigen antes recuperar margen.
   [Contrato](../frontend/frontend.md#ayuda-general-de-pantalla-y-formulario-ds-help-01).
 
 - IAM-V1-F2 (IMPLEMENTADO, pendiente solo la aceptación del propietario; CI #1144 SUCCESS; sin siguiente fase

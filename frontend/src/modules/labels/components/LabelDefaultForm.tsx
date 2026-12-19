@@ -56,13 +56,12 @@ export function LabelDefaultForm({ context, current, templates, papers, busy, sa
   const missing = !templates.length || !papers.length;
   const reserved = !operationalLabelContexts.includes(context);
   return <ZHModal open size="md" title={t("labels.defaultEditor").replace("{context}", t(`labels.context.${context}`))} subtitle={t(`labels.contextHint.${context}`)}
-    closeLabel={t("labels.cancel")} onClose={() => { if (!busy) cancel(); }}
+    helpKey={HELP_KEYS.LABELS_DEFAULT_FORM} closeLabel={t("labels.cancel")} onClose={() => { if (!busy) cancel(); }}
     footer={<>
       <ZHBtn type="button" disabled={busy} onClick={cancel}>{t("labels.cancel")}</ZHBtn>
       <ZHBtn type="submit" form={FORM_ID} variant="primary" disabled={busy || missing || incompatible} title={incompatible ? t("labels.fit.blocked") : undefined}>{t("labels.save")}</ZHBtn>
     </>}>
     <LabelRequestNotice {...request} busy={busy} />
-    <p className="zh-text-muted">{t("labels.defaultPurpose").replace("{context}", t(`labels.context.${context}`))}</p>
     {reserved && <ZHPageNotice variant="info" message={t("labels.reservedContext")} />}
     {current && !current.isValid && <ZHPageNotice variant="warning" message={t("labels.invalidDefault")} />}
     {!templates.length && <ZHPageNotice variant="warning" message={t("labels.noPublishedTemplates")} />}

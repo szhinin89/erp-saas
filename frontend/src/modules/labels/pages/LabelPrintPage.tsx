@@ -181,7 +181,7 @@ export function LabelPrintPage() {
   const canPricing = canShow("pricing.view");
   const origin: Origin = received.status === "accepted" ? { context: received.context, rows: received.rows } : { context: "Central", rows: [] };
   // Company, session, navigation or known permission changes remount: preparation, PDF and pending calls are discarded.
-  return <ErpPageTemplate title={t("labels.print.title")} subtitle={t("labels.print.subtitle")}>
+  return <ErpPageTemplate title={t("labels.print.title")} subtitle={t("labels.print.subtitle")} helpKey={HELP_KEYS.LABELS_PRINT_OVERVIEW}>
     {received.status === "discarded" && <ZHPageNotice variant="warning" message={t("labels.print.selectionDiscarded")} />}
     <LabelPrintWorkspace key={`${epoch}-${userId}-${authenticated}-${canItems}-${canPricing}-${location.key}`} origin={origin} canItems={canItems} canPricing={canPricing} />
   </ErpPageTemplate>;

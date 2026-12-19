@@ -56,8 +56,7 @@ export const HELP_KEYS = {
   EXPENSES_DOCUMENT_CONCEPTS: "expenses.document.concepts",
   EXPENSES_TAX_SUPPORT: "expenses.document.taxSupport",
   EXPENSES_RETENTION_EVALUATION: "expenses.document.retentionEvaluation",
-  // LABELS-UX-01: estados de plantilla, diseñador, papel, predeterminados e impresión.
-  LABELS_TEMPLATE_STATES: "labels.templates.states",
+  // LABELS-UX-01: ayudas de campo y sección del diseñador, papel, predeterminados e impresión.
   LABELS_DESIGN_GEOMETRY: "labels.design.geometry",
   LABELS_DESIGN_LAYERS: "labels.design.layers",
   LABELS_DESIGN_TYPOGRAPHY: "labels.design.typography",
@@ -69,9 +68,17 @@ export const HELP_KEYS = {
   LABELS_PAPER_PAGE: "labels.paper.page",
   LABELS_PAPER_MARGINS: "labels.paper.margins",
   LABELS_PAPER_GRID: "labels.paper.grid",
-  LABELS_DEFAULT_CONTEXTS: "labels.defaults.contexts",
   LABELS_PRINT_PROFILE: "labels.defaults.profile",
   LABELS_PRINT_CONFIGURATION: "labels.print.configuration",
+  // LABELS-UI-01: ayuda general (DS-HELP-01) de cada pestaña, diseñador, modal y pantalla de impresión.
+  LABELS_TEMPLATES_OVERVIEW: "labels.templates.overview",
+  LABELS_TEMPLATES_HISTORY: "labels.templates.history",
+  LABELS_PAPERS_OVERVIEW: "labels.papers.overview",
+  LABELS_PAPER_FORM: "labels.papers.form",
+  LABELS_DEFAULTS_OVERVIEW: "labels.defaults.overview",
+  LABELS_DEFAULT_FORM: "labels.defaults.form",
+  LABELS_DESIGN_OVERVIEW: "labels.design.overview",
+  LABELS_PRINT_OVERVIEW: "labels.print.overview",
 } as const;
 
 export type HelpKeyId = (typeof HELP_KEYS)[keyof typeof HELP_KEYS];

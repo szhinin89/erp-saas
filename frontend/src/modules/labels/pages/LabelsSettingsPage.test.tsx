@@ -223,11 +223,11 @@ describe("Labels administration", () => {
     expect(screen.queryByText("Sin configuración predeterminada")).toBeNull();
     expect(screen.queryByRole("button", { name: "Configurar Central" })).toBeNull();
   });
-  it("explains that the default is optional and offers removal only for configured contexts", async () => {
+  it("shows contexts without default and offers removal only for configured contexts", async () => {
     vi.mocked(labelsService.getDefault).mockImplementation(async context => { if (context === "Central") return assignment; throw httpError(404); });
     mount(); fireEvent.click(screen.getByRole("tab", { name: "Configuración predeterminada" }));
     await screen.findByRole("button", { name: "Configurar Central" });
-    expect(screen.getByText(/Preferencia opcional por origen: .* sin restringir las plantillas disponibles/)).toBeTruthy();
+    expect(screen.getAllByText("Sin configurar todavía.")).toHaveLength(3);
     expect(screen.getAllByText("Sin configuración predeterminada")).toHaveLength(3);
     expect(screen.getByRole("button", { name: "Quitar predeterminado de Central" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Quitar predeterminado de Ítems" })).toBeNull();

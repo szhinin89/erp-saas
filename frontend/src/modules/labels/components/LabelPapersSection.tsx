@@ -66,14 +66,13 @@ export function LabelPapersSection({ onBusyChange, openSection }: { onBusyChange
       { id: "defaults", icon: "tune", label: t("labels.nextStep.configureDefaults"), onClick: () => transition(() => openSection("defaults")) },
       { id: "templates", icon: "label", label: t("labels.nextStep.reviewTemplates"), onClick: () => transition(() => openSection("templates")) },
     ] : []} />}
-    <div className="lbl-toolbar">
-      <p className="zh-text-muted">{t("labels.papersIntro")}</p>
+    <div className="lbl-toolbar lbl-toolbar--compact">
       <div className="lbl-actions">
         <ZHIconButton icon="refresh" variant="ghost" title={t("labels.reload")} disabled={busy} onClick={() => transition(reload)} />
         <ZHBtn variant="primary" icon="add" disabled={busy} onClick={() => transition(() => setEditor({}))}>{t("labels.newPaper")}</ZHBtn>
       </div>
     </div>
-    <ZHDataTable rows={rows} rowKey={r => r.id} loading={loading} tableClassName="table--compact table--align-top" emptyMessage={t("labels.emptyPapers")}
+    <ZHDataTable rows={rows} rowKey={r => r.id} loading={loading} tableClassName="table--compact lbl-table" emptyMessage={t("labels.emptyPapers")}
       emptyAction={skip > 0 ? <ZHBtn disabled={busy} onClick={() => { setLoading(true); setSkip(Math.max(0, skip - LABEL_PAGE_SIZE)); }}>{t("labels.previous")}</ZHBtn> : undefined}
       page={skip / LABEL_PAGE_SIZE + 1} pageSize={LABEL_PAGE_SIZE} onPageChange={page => { if (!busy) { setLoading(true); setSkip((page - 1) * LABEL_PAGE_SIZE); } }} columns={[
         { key: "name", header: `${t("labels.name")} · ${t("labels.paperKind")}`, render: r => <div className="lbl-summary">
@@ -85,8 +84,8 @@ export function LabelPapersSection({ onBusyChange, openSection }: { onBusyChange
           <ZHDataValue variant="muted">{t("labels.paperSpace.available").replace("{size}", space(r.definition))}</ZHDataValue>
         </div> },
         { key: "state", header: t("labels.state"), render: r => <Badge variant={r.isActive ? "green" : "gray"} label={t(r.isActive ? "labels.active" : "labels.inactive")} /> },
-        { key: "actions", header: t("labels.actions"), render: r => <div className="lbl-actions">
-          <ZHIconButton icon="edit" variant="ghost" title={t("labels.editPaper")} ariaLabel={t("labels.editPaper")} disabled={busy} onClick={() => setEditor({ paper: r })} />
+        { key: "actions", header: t("labels.actions"), render: r => <div className="lbl-actions lbl-row-actions">
+          <ZHBtn size="sm" icon="edit" aria-label={t("labels.editPaper")} disabled={busy} onClick={() => setEditor({ paper: r })}>{t("common.edit")}</ZHBtn>
           <ZHIconButton icon={r.isActive ? "block" : "check_circle"} variant={r.isActive ? "ghost" : "success"} title={t(r.isActive ? "labels.Deactivate" : "labels.Activate")} disabled={busy} onClick={() => void toggle(r)} />
         </div> },
       ]} />

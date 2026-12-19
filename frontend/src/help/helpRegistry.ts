@@ -288,12 +288,6 @@ export const HELP_REGISTRY: Record<HelpKeyId, HelpContent> = {
     short: "Indica si este gasto está sujeto a retención de IVA o de Renta con la configuración actual.",
     long: "Depende de la empresa, del proveedor y de los códigos de retención configurados. Si aplica, puede generar la retención al confirmar el gasto.",
   },
-  [HELP_KEYS.LABELS_TEMPLATE_STATES]: {
-    i18nPrefix: "help.labels.templateStates",
-    title: "Cómo diseñar y publicar",
-    short: "Borrador: versión editable en el diseñador. Publicada: versión vigente e inmutable que se usa para imprimir. Sin publicar: aún no tiene versión vigente. Inactiva: no se ofrece para imprimir.",
-    long: "Para publicar: diseñe el borrador, añada al menos un elemento, guárdelo y pulse Publicar. Para cambiar una plantilla publicada cree un borrador desde ella; la versión vigente no se modifica hasta publicar el nuevo borrador.",
-  },
   [HELP_KEYS.LABELS_DESIGN_GEOMETRY]: {
     i18nPrefix: "help.labels.designGeometry",
     title: "Posición y tamaño",
@@ -360,12 +354,6 @@ export const HELP_REGISTRY: Record<HelpKeyId, HelpContent> = {
     short: "Columnas y filas indican cuántas etiquetas hay en la hoja. Los espacios entre columnas y entre filas separan etiquetas vecinas.",
     long: "El tamaño máximo de cada etiqueta es el papel menos los márgenes y los espacios, repartido entre columnas y filas. La plantilla elegida al imprimir debe caber en ese tamaño.",
   },
-  [HELP_KEYS.LABELS_DEFAULT_CONTEXTS]: {
-    i18nPrefix: "help.labels.defaultContexts",
-    title: "Contextos operativos",
-    short: "Cada contexto es el lugar desde el que se imprimen etiquetas: Central (pantalla Impresión de etiquetas), Ítems (selección del listado de productos), Compras e Inventario.",
-    long: "Si el usuario no elige plantilla, formato o perfil al imprimir, se usa la configuración válida del contexto. Sin configuración válida, deberá elegirlos explícitamente.",
-  },
   [HELP_KEYS.LABELS_PRINT_PROFILE]: {
     i18nPrefix: "help.labels.printProfile",
     title: "Perfil de impresión y resolución",
@@ -377,5 +365,53 @@ export const HELP_REGISTRY: Record<HelpKeyId, HelpContent> = {
     title: "Configuración de impresión",
     short: "Por defecto se usa la configuración predeterminada del contexto. Cambie la plantilla, el formato o el perfil solo para esta impresión.",
     long: "Un campo vacío usa el predeterminado. El perfil y el DPI se indican juntos.",
+  },
+  [HELP_KEYS.LABELS_TEMPLATES_OVERVIEW]: {
+    i18nPrefix: "help.labels.templatesOverview",
+    title: "Plantillas de etiquetas",
+    short: "Reúne los diseños de etiqueta de la empresa, con su tamaño y si se pueden usar para imprimir.",
+    long: "«Nueva plantilla» y «Ver» abren el diseñador; abrirlo no modifica nada. Al guardar, los cambios se publican como una versión nueva y las anteriores quedan en el historial. Solo se imprime con plantillas activas que tengan una versión publicada. «Borrador pendiente» indica cambios anteriores sin publicar, recuperables con «Ver». Al desactivar una plantilla deja de ofrecerse para imprimir y los predeterminados que la usen quedan inválidos hasta que elija otra; no se elimina y puede activarla de nuevo.",
+  },
+  [HELP_KEYS.LABELS_TEMPLATES_HISTORY]: {
+    i18nPrefix: "help.labels.templatesHistory",
+    title: "Historial de versiones",
+    short: "Muestra todas las versiones de la plantilla: la vigente, las anteriores y, si existe, un borrador pendiente.",
+    long: "Al imprimir se usa la versión vigente. Las versiones guardadas no se modifican. «Consultar» abre la versión en solo lectura. «Usar como base» inicia una plantilla nueva con ese diseño: la plantilla original no cambia y nada se guarda hasta que pulse Guardar.",
+  },
+  [HELP_KEYS.LABELS_PAPERS_OVERVIEW]: {
+    i18nPrefix: "help.labels.papersOverview",
+    title: "Formatos de papel",
+    short: "Define el papel donde se imprimen las etiquetas: rollo continuo u hoja con varias etiquetas.",
+    long: "«Papel» es la medida física y «Espacio por etiqueta» es el tamaño máximo que admite cada una, ya descontados márgenes y separaciones. Una plantilla solo puede imprimirse en un formato donde quepa. Al desactivar un formato deja de ofrecerse para imprimir y los predeterminados que lo usen quedan inválidos hasta que elija otro; no se elimina y puede activarlo de nuevo.",
+  },
+  [HELP_KEYS.LABELS_PAPER_FORM]: {
+    i18nPrefix: "help.labels.paperForm",
+    title: "Formato de papel",
+    short: "Registra las medidas reales de un rollo u hoja para que las etiquetas se impriman en su lugar.",
+    long: "Elija rollo u hoja, indique las medidas, los márgenes y, en hojas, la distribución. El resultado se recalcula con cada cambio y muestra qué plantillas caben. Puede guardar aunque alguna no quepa: esa plantilla no se podrá imprimir en este formato. Los cambios se aplican a las próximas impresiones. Las medidas nunca se ajustan automáticamente.",
+  },
+  [HELP_KEYS.LABELS_DEFAULTS_OVERVIEW]: {
+    i18nPrefix: "help.labels.defaultsOverview",
+    title: "Configuración predeterminada",
+    short: "Preferencia opcional que propone plantilla, formato de papel y perfil según el lugar desde el que se imprime.",
+    long: "Central corresponde a la pantalla Impresión de etiquetas e Ítems a los productos seleccionados en su listado. Compras e Inventario están reservados: aún no imprimen. El predeterminado no restringe las plantillas disponibles y puede cambiarse en cada impresión. Sin predeterminado, o si es inválido, la configuración se elige manualmente al imprimir. «Quitar» retira solo la preferencia; la plantilla y el formato se conservan.",
+  },
+  [HELP_KEYS.LABELS_DEFAULT_FORM]: {
+    i18nPrefix: "help.labels.defaultForm",
+    title: "Predeterminado del contexto",
+    short: "Elige qué plantilla, formato de papel y perfil se propondrán al imprimir desde este lugar. Es opcional.",
+    long: "Se ofrecen plantillas activas publicadas y formatos activos. Si la plantilla no cabe en el formato, se indica cuánto excede y no se puede guardar: elija otro formato, revise sus márgenes o el diseño. Guardar reemplaza el predeterminado anterior de este contexto; quien imprime puede cambiarlo en cada impresión.",
+  },
+  [HELP_KEYS.LABELS_DESIGN_OVERVIEW]: {
+    i18nPrefix: "help.labels.designOverview",
+    title: "Diseñador de etiquetas",
+    short: "Define el tamaño de la etiqueta y los datos que muestra cada una.",
+    long: "Indique el tamaño en milímetros y añada elementos; seleccione uno en la vista o en la lista para cambiar su posición, tamaño o contenido. La vista previa PDF muestra el resultado exacto con datos de ejemplo: no guarda ni imprime. Guardar valida el diseño y publica una versión nueva, que se usará desde la próxima impresión; las anteriores quedan en el historial. Una incompatibilidad con el ejemplo de prueba no impide guardar: los datos reales se validan al preparar la impresión y el papel en Formatos de papel. Cancelar descarta los cambios sin guardar.",
+  },
+  [HELP_KEYS.LABELS_PRINT_OVERVIEW]: {
+    i18nPrefix: "help.labels.printOverview",
+    title: "Impresión de etiquetas",
+    short: "Genera un PDF con las etiquetas de los productos que elija, listo para descargar o imprimir.",
+    long: "1. Busque productos e indique presentación y copias. 2. Revise la configuración: si hay un predeterminado válido se propone y puede cambiarlo solo para esta impresión; si no, elija plantilla, formato, perfil y DPI. 3. Pulse Preparar para obtener los precios y códigos vigentes y revíselos. 4. Genere el PDF para verlo, descargarlo o imprimirlo. Cualquier cambio posterior exige preparar de nuevo. Imprima a escala 100 %, sin ajustar a la página.",
   },
 };

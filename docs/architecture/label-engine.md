@@ -513,6 +513,18 @@ migraciones (salvo el [predeterminado opcional](#predeterminado-opcional-labels-
   márgenes y separaciones, recálculo inmediato, borrador pendiente, consulta, 422 y 409 en modal,
   contextos, siguiente paso, cambio de empresa) y `e2e/labels-ux.spec.ts` a 1440/390 px (API simulada).
 
+### Presentación y ayuda general (LABELS-UI-01)
+
+Solo presentación, conforme a [DS-HELP-01](../frontend/frontend.md#ayuda-general-de-pantalla-y-formulario-ds-help-01);
+sin cambios de API, permisos, rutas, schemas, ciclo de vida ni motores. Implementado localmente.
+
+- **Ayuda general** (`LABELS_*_OVERVIEW`, `LABELS_TEMPLATES_HISTORY`, `LABELS_PAPER_FORM`, `LABELS_DEFAULT_FORM`):
+  una por pestaña activa en el encabezado, diseñador (junto a su propio encabezado), modales de historial, formato y
+  predeterminado, e impresión. Sustituye títulos repetidos e introducciones; las ayudas de campo y sección se conservan.
+- **Listados**: barra de acciones a la derecha y tabla común `lbl-table` con columna de acciones en las tres pestañas;
+  hasta 768 px cada fila es un bloque. Estados, motivos de bloqueo, avisos y compatibilidad siguen visibles.
+- Evidencia: `LabelsHelp.test.tsx` y `e2e/labels-ux.spec.ts` a 1440/390 px (API simulada).
+
 ### Predeterminado opcional (LABELS-UI-01-A)
 
 El predeterminado de cada contexto es una preferencia opcional, nunca una restricción de impresión.
@@ -525,7 +537,7 @@ Implementado localmente, aceptación funcional pendiente.
   exige selección explícita.
 - **Volver a asignar**: PUT con `rowVersion=null` reactiva la misma fila, protegido por su token persistido;
   enviar el token del default retirado responde 409.
-- **Interfaz**: la sección explica que configurar es opcional y no restringe las plantillas disponibles; estado
+- **Interfaz**: la ayuda general de la pestaña explica que configurar es opcional y no restringe las plantillas disponibles; estado
   «Sin configuración predeterminada»; «Quitar» con confirmación solo en contextos configurados (también
   inválidos); 409 ofrece «Recargar datos». En `/labels/print` la ausencia se informa como aviso informativo y se
   eligen manualmente plantilla activa publicada, formato activo y perfil; con default válido se precarga y

@@ -7,8 +7,6 @@ import { ZHDataTable } from "../../../components/zh/ZHDataTable";
 import { ZHDataValue } from "../../../components/zh/ZHDataValue";
 import { ZHIconButton } from "../../../components/zh/ZHIconButton";
 import { ZHPageNotice } from "../../../components/zh/ZHPageNotice";
-import { ZHFieldHelp } from "../../../components/zh/help";
-import { HELP_KEYS } from "../../../help";
 import { useI18n } from "../../../i18n/i18n";
 import { message } from "../../../lib/messages";
 import { collectPages as collect, labelsService, labelContexts, operationalLabelContexts, type DefaultAssignment, type LabelContext, type LabelDefault, type LabelPaper, type LabelTemplate } from "../api/labelsService";
@@ -86,16 +84,16 @@ export function LabelDefaultsSection({ onBusyChange, openSection }: { onBusyChan
     {!editing && <LabelRequestNotice {...request} onReload={undefined} busy={busy} />}
     {saved && <LabelNextSteps message={t("labels.nextStep.defaultSaved").replace("{context}", t(`labels.context.${saved}`))} busy={busy} onDismiss={() => setSaved(null)}
       actions={saved === "Central" && canShow("labels.generate") ? [{ id: "print", icon: "print", label: t("labels.nextStep.openPrint"), onClick: () => transition(() => navigate(LABEL_PRINT_ROUTE)) }] : []} />}
-    <div className="lbl-toolbar">
-      <div className="zh-help-section"><span className="zh-help-section__title">{t("labels.defaultsIntro")}</span><ZHFieldHelp helpKey={HELP_KEYS.LABELS_DEFAULT_CONTEXTS} /></div>
-      <ZHIconButton icon="refresh" variant="ghost" title={t("labels.reload")} disabled={busy || loading} onClick={() => transition(reload)} />
+    <div className="lbl-toolbar lbl-toolbar--compact">
+      <div className="lbl-actions">
+        <ZHIconButton icon="refresh" variant="ghost" title={t("labels.reload")} disabled={busy || loading} onClick={() => transition(reload)} />
+      </div>
     </div>
-    <p className="zh-text-muted lbl-intro">{t("labels.defaultsPurpose")}</p>
     {loading && <ZHPageNotice variant="info" message={t("labels.loading")} />}
     {data && <>
       {(!data.templates.length || !data.papers.length) && <ZHPageNotice variant="warning" message={t(!data.templates.length ? "labels.noPublishedTemplates" : "labels.noActivePapers")} />}
-      <ZHDataTable rows={[...labelContexts]} rowKey={c => c} tableClassName="table--compact table--align-top" columns={[
-        // Grouped by meaning (ZH-DS-TABLE-DENSITY-01): two columns keep context, state, configuration and action visible on mobile.
+      <ZHDataTable rows={[...labelContexts]} rowKey={c => c} tableClassName="table--compact lbl-table" columns={[
+        // Grouped by meaning (ZH-DS-TABLE-DENSITY-01); on mobile each context is one block (.lbl-table).
         { key: "context", header: `${t("labels.context")} · ${t("labels.state")}`, render: c => <div className="lbl-summary">
           <div className="lbl-badges"><ZHDataValue variant="strong">{t(`labels.context.${c}`)}</ZHDataValue>{status(data.defaults[c])}{!operationalLabelContexts.includes(c) && <Badge variant="gray" label={t("labels.contextReserved")} />}</div>
           <ZHDataValue variant="muted">{t(`labels.contextHint.${c}`)}</ZHDataValue>
@@ -108,10 +106,13 @@ export function LabelDefaultsSection({ onBusyChange, openSection }: { onBusyChan
               <ZHDataValue variant="muted">{paperName(v.paperFormatId)}</ZHDataValue>
               <ZHDataValue variant="muted">{t("labels.profileSummary").replace("{name}", v.profileName).replace("{dpi}", String(v.dpi))}</ZHDataValue>
             </> : <ZHDataValue variant="muted">{t("labels.defaultNone")}</ZHDataValue>}
-            <div className="lbl-actions">
-              <ZHBtn size="sm" icon="tune" disabled={busy} aria-label={t("labels.configureContext").replace("{context}", t(`labels.context.${c}`))} onClick={() => setEditing(c)}>{t("labels.configure")}</ZHBtn>
-              {v && <ZHBtn size="sm" icon="backspace" disabled={busy} aria-label={t("labels.clearFor").replace("{context}", t(`labels.context.${c}`))} onClick={() => void clear(c, v)}>{t("common.remove")}</ZHBtn>}
-            </div>
+          </div>;
+        } },
+        { key: "actions", header: t("labels.actions"), render: c => {
+          const v = data.defaults[c];
+          return <div className="lbl-actions lbl-row-actions">
+            <ZHBtn size="sm" icon="tune" disabled={busy} aria-label={t("labels.configureContext").replace("{context}", t(`labels.context.${c}`))} onClick={() => setEditing(c)}>{t("labels.configure")}</ZHBtn>
+            {v && <ZHBtn size="sm" icon="backspace" disabled={busy} aria-label={t("labels.clearFor").replace("{context}", t(`labels.context.${c}`))} onClick={() => void clear(c, v)}>{t("common.remove")}</ZHBtn>}
           </div>;
         } },
       ]} />

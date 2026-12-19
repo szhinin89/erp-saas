@@ -8,6 +8,7 @@ import { ZhSelect, ZhTextInput } from "../../../components/zh/inputs";
 import { ZHIconButton } from "../../../components/zh/ZHIconButton";
 import { ZHPageNotice } from "../../../components/zh/ZHPageNotice";
 import { ZHFieldHelp } from "../../../components/zh/help";
+import { ZHLazyGeneralHelp } from "../../../components/zh/help/ZHLazyGeneralHelp";
 import { HELP_KEYS } from "../../../help";
 import { useI18n } from "../../../i18n/i18n";
 import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
@@ -229,7 +230,7 @@ export function LabelDesigner({ source, onBusyChange, onClose, onSaved, onUseAsB
     {/* 1 · Diseño de etiqueta: nombre, versión vigente, estado y acciones. */}
     <header className="lbl-designer__header">
       <div className="lbl-designer__identity">
-        <p className="lbl-designer__eyebrow">{t("labels.design.section.design")}</p>
+        <div className="zh-help-section"><p className="lbl-designer__eyebrow">{t("labels.design.section.design")}</p><ZHLazyGeneralHelp helpKey={HELP_KEYS.LABELS_DESIGN_OVERVIEW} /></div>
         <div className="lbl-designer__title">
           <ZHField density="compact" label={t("labels.name")} required error={nameError}>
             <ZhTextInput {...nameForm.register("name")} maxLength={150} disabled={locked} aria-label={t("labels.name")} />
@@ -267,12 +268,11 @@ export function LabelDesigner({ source, onBusyChange, onClose, onSaved, onUseAsB
           {t("labels.design.selectBlocking").replace("{name}", v.name)}</ZHBtn>)}
       </div>}
     </div>}
-    <p className="zh-text-muted lbl-designer__guide">{t(readOnly ? "labels.design.guideReadOnly" : doc.elements.length ? "labels.design.guide" : "labels.design.guideEmpty")}</p>
-    <p className="zh-field-hint lbl-designer__guide">{t("labels.design.validationScope")}</p>
+    {(readOnly || doc.elements.length === 0) && <p className="zh-text-muted lbl-designer__guide">{t(readOnly ? "labels.design.guideReadOnly" : "labels.design.guideEmpty")}</p>}
     <div className="lbl-designer__workspace">
       {/* 2 · Tamaño y 3 · Contenido: se guardan en la plantilla. */}
       <aside className="lbl-designer__panel lbl-designer__tools" aria-label={t("labels.design.tools")}>
-        <ZHFormSection title={t("labels.design.section.size")} description={t("labels.design.section.sizeHint")}>
+        <ZHFormSection title={t("labels.design.section.size")}>
           <div className="lbl-designer__size">
             {(["widthMm", "heightMm"] as const).map(key => <ZHField key={key} density="compact" label={`${t(`labels.design.${key}`)} (mm)`} error={errors[key]?.message}>
               <ZhTextInput inputMode="decimal" {...register(key, physicalInput)} disabled={locked} />
@@ -356,7 +356,7 @@ export function LabelDesigner({ source, onBusyChange, onClose, onSaved, onUseAsB
               onType={setSampleType} onValue={setCode128Value} />
           </div>
         </ZHFormSection>
-        <ZHFormSection title={t("labels.design.section.pdf")} description={t("labels.design.previewHint")}>
+        <ZHFormSection title={t("labels.design.section.pdf")}>
           <div className="lbl-preview-bar">
             <ZHBtn type="button" icon="picture_as_pdf" disabled={preview.busy || busy || sampleMissing || incompatibleNames.length > 0} onClick={() => void handleSubmit(() => preview.generate())()}>{t("labels.design.preview")}</ZHBtn>
           </div>

@@ -4,8 +4,6 @@ import { ZHBtn } from "../../../components/zh/ZHForm";
 import { ZHDataTable } from "../../../components/zh/ZHDataTable";
 import { ZHDataValue } from "../../../components/zh/ZHDataValue";
 import { ZHIconButton } from "../../../components/zh/ZHIconButton";
-import { ZHFieldHelp } from "../../../components/zh/help";
-import { HELP_KEYS } from "../../../help";
 import { useI18n } from "../../../i18n/i18n";
 import { message } from "../../../lib/messages";
 import { initialLabelDefinition, labelsService, type LabelTemplate, type LabelVersion } from "../api/labelsService";
@@ -86,14 +84,12 @@ export function LabelTemplatesSection({ onBusyChange, openSection }: { onBusyCha
       { id: "defaults", icon: "tune", label: t("labels.nextStep.configureDefaults"), onClick: () => transition(() => openSection("defaults")) },
     ] : []} />}
     <div className="lbl-toolbar lbl-toolbar--compact">
-      <div className="zh-help-section"><h3 className="zh-help-section__title lbl-toolbar__title">{t("labels.templatesTitle")}</h3><ZHFieldHelp helpKey={HELP_KEYS.LABELS_TEMPLATE_STATES} /></div>
       <div className="lbl-actions">
         <ZHIconButton icon="refresh" variant="ghost" title={t("labels.reload")} disabled={busy} onClick={() => transition(reload)} />
         <ZHBtn variant="primary" icon="add" disabled={busy} onClick={() => transition(() => design({ kind: "new", definitionJson: initialLabelDefinition }))}>{t("labels.newTemplate")}</ZHBtn>
       </div>
     </div>
-    <p className="zh-text-muted lbl-intro">{t("labels.templatesIntro")}</p>
-    <ZHDataTable rows={rows} rowKey={r => r.id} loading={loading} tableClassName="table--compact lbl-templates" emptyMessage={t("labels.emptyTemplates")}
+    <ZHDataTable rows={rows} rowKey={r => r.id} loading={loading} tableClassName="table--compact lbl-table" emptyMessage={t("labels.emptyTemplates")}
       emptyAction={skip > 0 ? <ZHBtn disabled={busy} onClick={() => { setLoading(true); setSkip(Math.max(0, skip - LABEL_PAGE_SIZE)); }}>{t("labels.previous")}</ZHBtn> : undefined}
       page={skip / LABEL_PAGE_SIZE + 1} pageSize={LABEL_PAGE_SIZE} onPageChange={page => { if (!busy) { setLoading(true); setSkip((page - 1) * LABEL_PAGE_SIZE); } }} columns={[
         { key: "name", header: t("labels.name"), render: r => <div className="lbl-summary">

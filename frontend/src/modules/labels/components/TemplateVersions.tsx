@@ -3,6 +3,7 @@ import { ZHDataTable } from "../../../components/zh/ZHDataTable";
 import { ZHDataValue } from "../../../components/zh/ZHDataValue";
 import { ZHBtn } from "../../../components/zh/ZHForm";
 import { ZHModal } from "../../../components/zh/ZHModal";
+import { HELP_KEYS } from "../../../help";
 import { useI18n } from "../../../i18n/i18n";
 import type { LabelTemplate, LabelVersion } from "../api/labelsService";
 import { formatLabelSize as sizeText } from "../designer/labelDefinition";
@@ -25,10 +26,9 @@ export function TemplateVersions({ template, versions, busy, view, onUseAsBase, 
   onUseAsBase: (version: LabelVersion) => void; close: () => void; request: LabelRequestState;
 }) {
   const { t } = useI18n();
-  return <ZHModal open size="lg" title={t("labels.versions")} subtitle={template.name} closeLabel={t("labels.close")} onClose={() => { if (!busy) close(); }}
+  return <ZHModal open size="lg" title={t("labels.versions")} subtitle={template.name} helpKey={HELP_KEYS.LABELS_TEMPLATES_HISTORY} closeLabel={t("labels.close")} onClose={() => { if (!busy) close(); }}
     footer={<ZHBtn type="button" disabled={busy} onClick={close}>{t("labels.close")}</ZHBtn>}>
     <LabelRequestNotice {...request} busy={busy} />
-    <p className="zh-text-muted">{t("labels.versionsHint")}</p>
     <ZHDataTable rows={versions} rowKey={v => v.id} tableClassName="table--compact lbl-versions" emptyMessage={t("labels.noVersions")} columns={[
       { key: "version", header: t("labels.version"), render: v => <div className="lbl-summary">
         <ZHDataValue variant="strong">{`v${v.versionNumber}`}</ZHDataValue>
