@@ -1,0 +1,13 @@
+---
+description: Contrato de respuestas HTTP para controllers ERP.API
+globs: backend/src/ERP.API/Controllers/**/*.cs
+alwaysApply: false
+---
+
+# Backend API (adaptador Cursor)
+
+- [Reglas globales](../../CLAUDE.md).
+- [Controllers y contratos HTTP](../../docs/architecture/backend.md#controllers--apiresultextensions-obligatorio).
+- [Contrato de errores](../../docs/integration/error-handling.md).
+
+Este adaptador conserva su activación y remite a las fuentes oficiales; no define reglas propias.

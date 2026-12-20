@@ -1,0 +1,8 @@
+{
+  "$note": "F-04-css-reach (Paquete A4): dependencias CSS entre rutas. 'baseline' lista pares 'consumidor|hoja(s) propietaria(s)' conocidos y aún no resueltos; solo puede bajar (un par nuevo falla; un par resuelto que sigue aquí también). Ver check-css-reachability.mjs.",
+  "entry": "frontend/src/main.tsx",
+  "routeDirs": [
+    "frontend/src/routes/"
+  ],
+  "baseline": []
+}

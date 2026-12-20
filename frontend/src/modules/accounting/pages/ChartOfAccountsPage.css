@@ -1,0 +1,121 @@
+/* ACCOUNTING-CHART-UX-01 — Plan de cuentas: solo layout propio de la jerarquía. Filtros
+   (ZHFilterBar plain), tabla (ZHDataTable + table--compact), badges y KPI vienen del DS. */
+
+.acc-coa-list-card > .card-header {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.acc-coa-tree-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.acc-coa-list-summary-text {
+  margin: 0 0 var(--space-2);
+}
+
+.acc-coa-tree-name {
+  --account-tree-step: 14px;
+  --account-tree-elbow: 8px;
+  --account-tree-line-color: var(--color-outline-variant);
+
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 100%;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.acc-coa-tree-name--group .zh-account-ref__name {
+  font-weight: 600;
+}
+
+/* Hueco fijo del botón expandir/contraer: alinea código y nombre entre cuentas con y sin hijas. */
+.acc-coa-tree-toggle {
+  display: inline-flex;
+  flex: 0 0 52px;
+  justify-content: flex-start;
+}
+
+.acc-coa-tree-name__guides {
+  display: inline-flex;
+  align-items: stretch;
+  flex: 0 0 auto;
+  align-self: stretch;
+}
+
+.acc-coa-tree-name__guide {
+  position: relative;
+  display: block;
+  flex: 0 0 var(--account-tree-step);
+  width: var(--account-tree-step);
+}
+
+.acc-coa-tree-name__guide--branch {
+  flex-basis: calc(var(--account-tree-step) + var(--account-tree-elbow));
+  width: calc(var(--account-tree-step) + var(--account-tree-elbow));
+}
+
+.acc-coa-tree-name__guide::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--space-1) * -1);
+  bottom: calc(var(--space-1) * -1);
+  left: 50%;
+  width: 1px;
+  background: var(--account-tree-line-color);
+  opacity: 0.55;
+  transform: translateX(-50%);
+}
+
+.acc-coa-tree-name__guide--branch::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--account-tree-elbow);
+  height: 1px;
+  background: var(--account-tree-line-color);
+  opacity: 0.55;
+  transform: translateY(-50%);
+}
+
+.acc-coa-tree-name__label {
+  min-width: 0;
+}
+
+/* Ancestro mostrado solo como contexto de una coincidencia (además del texto "(contexto)"). */
+.acc-coa-row--context .zh-account-ref__name,
+.acc-coa-row--context .zh-account-ref__code {
+  color: var(--color-text-secondary);
+  font-weight: 400;
+}
+
+@media (max-width: 640px) {
+  .acc-coa-tree-actions {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  /* El nombre puede ajustarse en varias líneas, pero con un ancho legible: el resto de
+     columnas se desplaza dentro de .table-scroll (la página nunca desborda). */
+  .acc-coa-tree-name {
+    white-space: normal;
+  }
+
+  .acc-coa-tree-name__label {
+    flex-wrap: wrap;
+    min-width: 168px;
+  }
+
+  .acc-coa-tree-toggle {
+    flex-basis: 44px;
+  }
+}

@@ -1,0 +1,5 @@
+# ZH Technologies — ERP SaaS (monorepo)
+
+Reglas activas para Cursor: **`.cursor/rules/erp-unified-rules.mdc`**
+
+Documentación humana: **`CONTEXT.md`** → `STATUS.md`, `docs/architecture/system-overview.md`, `docs/development/development.md`.

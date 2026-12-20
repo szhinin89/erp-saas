@@ -1,0 +1,885 @@
+/* ============================================================
+   Sales Invoice Lines Grid — grilla horizontal compacta con cabecera de
+   columnas (SALES-INVOICE-LINES-GRID-COMPACT-DENSITY-01C / ROW-SEPARATORS-
+   ALIGNMENT-01F), mismo patrón visual y densidad que el buscador de
+   productos (SalesItemSearchResultsGrid, .sf-search-columns-header/.sf-result
+   en sales-invoice.css): un solo contenedor de tabla (.sfl-table) con la
+   cabecera pegada arriba y las filas una debajo de otra. Separación
+   horizontal (entre filas) marcada — border-bottom en cada fila, es lo que
+   distingue un registro del siguiente. Separación vertical (entre columnas)
+   solo por espacio (`column-gap`, --sfl-col-gap) — sin bordes verticales por
+   celda, para no verse como una hoja de cálculo. Sin gap entre filas, sin
+   sombra ni radio por fila, sin apariencia de tarjetas independientes.
+   --sfl-cols/--sfl-col-gap (definidas en .sf-products) son la ÚNICA fuente
+   de anchos/espaciado de columna — tanto el header (.sfl-header) como cada
+   fila (.sf-product) las referencian, así quedan siempre alineados por
+   construcción, nunca por coincidencia. Columnas: Línea | Producto | Precio
+   lista | Descuento | Precio facturado | Stock/Ubicación | Cantidad | Total.
+   ============================================================ */
+
+/* ── Products Container ───────────────────────────────────────── */
+.sf-products {
+  flex: 1;
+  /* POS-VIEWPORT-LAYOUT-01: ÚNICO contenedor con scroll vertical de la pantalla de venta — las
+     líneas crecen aquí dentro; buscador, panel izquierdo, cobro y barra inferior no se mueven.
+     Usa el scrollbar fino global (index.css). */
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  /* SALES-INVOICE-LINES-GRID-CONTAINER-SPACING-01J: padding superior reducido a --space-3 (era
+     20px) para que la grilla arranque pegada al buscador de arriba (.sf-searchbar, mismo padding
+     vertical) en vez de flotar separada; lateral/inferior se mantienen sobre el token equivalente
+     (--space-5/--space-4) sin cambiar el ancho ni la alineación izquierda con el buscador. */
+  padding: var(--space-1) var(--space-1) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  background: var(--color-surface-container-low);
+  --sfl-cols: 56px minmax(220px, 1.3fr) minmax(130px, 0.65fr)
+    minmax(96px, 0.5fr) minmax(150px, 0.7fr) minmax(210px, 0.95fr)
+    minmax(120px, 0.5fr) minmax(180px, 0.75fr);
+  /* SALES-INVOICE-LINES-GRID-ROW-SEPARATORS-ALIGNMENT-01F: separación entre columnas por
+     `column-gap`, no por `border-right` — mismo criterio que el buscador (.sf-result,
+     sales-invoice.css, que separa columnas con column-gap y ningún borde vertical). Una sola
+     variable, igual que --sfl-cols, para que cabecera (.sfl-header) y fila (.sf-product) usen
+     exactamente el mismo espaciado y no se desalineen entre sí. */
+  --sfl-col-gap: var(--space-3);
+}
+
+/* ── Tabla de líneas (SALES-INVOICE-LINES-GRID-COMPACT-DENSITY-01C) ──────────
+   Único contenedor con borde/radio — la cabecera y las filas viven dentro, sin gap entre
+   ellas, para que se vean como una sola grilla continua (criterio del buscador) en vez de
+   tarjetas sueltas. Sin `overflow:hidden`: el selector de bodega (ZhWarehouseSelector) abre un
+   panel desplegable posicionado en absoluto dentro de una fila — recortarlo lo dejaría
+   invisible (mismo motivo por el que antes tampoco lo tenía cada tarjeta individual). El radio
+   visual de las esquinas lo aportan `.sfl-header` (arriba) y `.sf-product-card:last-child`
+   (abajo) directamente, no un recorte del contenedor. */
+.sfl-table {
+  display: flex;
+  flex-direction: column;
+  /* SALES-INVOICE-LINES-GRID-ROW-SEPARATORS-ALIGNMENT-01F: el perímetro exterior vuelve a
+     --color-border (sutil) — el contraste fuerte se reserva para el separador entre filas
+     (border-bottom de .sf-product-card, más abajo), que es el que de verdad ayuda a distinguir
+     un registro del siguiente. Un borde exterior igual de marcado sumaba a la sensación de
+     "celdas/hoja de cálculo" que pidió corregir el usuario. */
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+/* ── Cabecera de columnas (SALES-INVOICE-LINES-GRID-HEADER-BLUE-01I) ──────────────────────
+   Mismo grid-template-columns/column-gap (var(--sfl-cols)/var(--sfl-col-gap)) que cada fila
+   (.sf-product) — nunca un valor propio que pueda desalinearse. Pegada al conjunto de filas: sin
+   margen ni borde propio aparte del inferior, el radio exterior lo aporta .sfl-table. Fondo
+   primario + texto on-primary — el mismo par de tokens que ya usa `.sf-tax-table thead th`
+   (sales-invoice.css, la tabla Impuesto/Base/Valor que citó el usuario como referencia): nunca
+   valores hardcodeados nuevos, se reutiliza el criterio de cabecera de tabla ya establecido. Las
+   filas (.sf-product-card) NO cambian de color — siguen con var(--color-surface); el contraste
+   fuerte queda reservado solo a esta banda de cabecera. */
+.sfl-header {
+  display: grid;
+  grid-template-columns: var(--sfl-cols);
+  column-gap: var(--sfl-col-gap);
+  align-items: center;
+  padding: 6px 14px;
+  background: var(--color-primary);
+  /* POS-VIEWPORT-LAYOUT-01: cabecera de columnas fija mientras se desplazan las líneas (el scroll
+     lo hace .sf-products). Sombra mínima del DS para separarla de la fila que pasa por debajo. */
+  position: sticky;
+  /* Pegada al borde superior del área scrolleable (compensa el padding-top de .sf-products). */
+  top: calc(var(--space-1) * -1);
+  z-index: 2;
+  box-shadow: var(--shadow-xs);
+  /* El límite cabecera→cuerpo ya lo da el salto de color (azul → superficie blanca de la primera
+     fila) — no hace falta un border-bottom adicional; uno del mismo tono que el fondo sería
+     invisible, y uno distinto competiría con el propio bloque de color. */
+  border-bottom: none;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+.sfl-header__cell {
+  position: relative;
+  font-size: var(--text-label-sm-size);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-on-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Divisores verticales suaves entre columnas (SALES-INVOICE-LINES-GRID-SOFT-VERTICAL-
+   DIVIDERS-01G) ──────────────────────────────────────────────────────────────────────
+   Reemplaza el `border-right` completo (que se sentía "tipo Excel", ver ALIGNMENT-01F) por una
+   línea parcial vía `::after`: no toca arriba/abajo (solo el 56% central de la altura de la
+   celda), color suave del Design System (--color-border, el más discreto disponible) y omitida
+   en la última columna (`:not(:last-child)`). Se centra exactamente en el `column-gap`
+   compartido (--sfl-col-gap) para no desplazar ningún dato — mismo selector aplicado a
+   `.sfl-header__cell` (cabecera) y a `.sf-product > *` (cada celda de fila) para que ambas
+   "sientan" la misma grilla de columnas, sin duplicar el criterio en dos lugares. El separador
+   horizontal entre filas (border-bottom, ver .sf-product-card) sigue siendo el más notorio — este
+   es solo una ayuda de lectura por columna, no un borde de celda. */
+.sfl-header__cell:not(:last-child)::after,
+.sf-product > *:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 22%;
+  bottom: 22%;
+  right: calc(var(--sfl-col-gap) / -2);
+  width: 1px;
+  background: var(--color-border);
+  pointer-events: none;
+}
+/* SALES-INVOICE-LINES-GRID-HEADER-BLUE-01I: --color-border (gris muy claro) queda invisible
+   sobre el nuevo fondo azul de la cabecera — mismo divisor parcial/centrado, pero con
+   --color-on-primary semitransparente (color-mix, no un tono nuevo) para que siga siendo
+   discreto sobre ese fondo, igual criterio que el resto de la fila sobre fondo claro. */
+.sfl-header__cell:not(:last-child)::after {
+  background: color-mix(in srgb, var(--color-on-primary) 35%, transparent);
+}
+
+/* ── Fila (antes "tarjeta" independiente — DS-LINE-CARD-UNIFY-01) ──────────
+   SALES-INVOICE-LINES-GRID-COMPACT-DENSITY-01C: ya no es una tarjeta con borde completo +
+   radio + sombra propia — es una fila de tabla continua, igual densidad que `.sf-result` (el
+   buscador): solo `border-bottom` como divisor entre filas (sin borde arriba/lados propio,
+   sin gap vertical entre filas — lo definido en .sf-products no aplica dentro de .sfl-table),
+   sin sombra (ni siquiera en hover, para no volver a sugerir "tarjeta flotante"). El acento de
+   color a la izquierda se mantiene pero más fino (3px, igual que el buscador) — es solo un
+   detalle visual, no aumenta la altura de la fila. `ZHLineCard` ya no recibe `rail`, así que
+   `.zh-line-card` solo aporta el `display:flex` de un único hijo (el body) — el borde/fondo real
+   los define este selector. */
+.sf-product-card.zh-line-card {
+  width: 100%;
+  max-width: none;
+  background: var(--color-surface);
+  border: none;
+  /* SALES-INVOICE-LINES-GRID-ROW-SEPARATORS-01E: separador entre filas más marcado
+     (--color-outline-variant, ver nota en .sfl-table) — antes casi invisible con --color-border,
+     costaba distinguir dónde terminaba una línea y empezaba la siguiente. */
+  border-bottom: 1px solid var(--color-outline-variant);
+  border-left: 3px solid var(--color-primary);
+  border-radius: 0;
+  /* Sin overflow:hidden a propósito: el selector de bodega (ZhWarehouseSelector) abre un panel
+     desplegable posicionado en absoluto dentro de esta fila — recortarlo lo dejaría invisible. */
+  overflow: visible;
+  box-shadow: none;
+  min-height: 64px;
+  /* SALES-INVOICE-LINES-GRID-HOVER-FOCUS-01D: solo transiciona el fondo — ya no hay
+     box-shadow/border-left que animar (border-left queda fijo en var(--color-primary), no es un
+     indicador de estado; el feedback de hover/focus es 100% el fondo). */
+  transition: background-color 0.12s ease;
+}
+.sfl-table .sf-product-card.zh-line-card:last-child {
+  border-bottom: none;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+
+/* ── Hover / focus de fila (SALES-INVOICE-LINES-GRID-HOVER-FOCUS-01D) ────────────────
+   Mismo criterio visual que el buscador (.sf-result:hover/.sf-result--focused,
+   sales-invoice.css): fondo sutil al pasar el mouse o al enfocar cualquier control interno
+   (input de cantidad/descuento/precio, selector de bodega, botón eliminar, link "Ver stock
+   global") — nunca cursor:pointer en la fila completa (no es una fila seleccionable/clickeable
+   como el resultado del buscador, es una fila editable: el click en espacio vacío no debe hacer
+   nada). `:focus-within` es justamente lo que evita tener que gestionar un estado de "línea
+   activa" a mano — la fila se ve activa mientras el foco real esté en cualquiera de sus
+   controles, y dejar de estarlo cuando el foco sale, sin JS ni clases adicionales. */
+.sf-product-card.zh-line-card:hover {
+  background: var(--color-surface-hover);
+}
+/* POS-VIEWPORT-LAYOUT-01: la línea en edición (foco en cualquiera de sus controles) se distingue
+   de un simple hover con el token de selección del DS — es fácil saber qué línea se edita. */
+.sf-product-card.zh-line-card:focus-within {
+  background: var(--color-surface-selected);
+}
+
+/* ── Columna Línea (número + eliminar) ────────────────────────────────
+   SALES-INVOICE-LINES-GRID-UX-01B: antes vivía en el slot `rail` de ZHLineCard, separado del
+   grid interno — eso impedía compartir un único grid-template-columns con la cabecera. Ahora es
+   la primera columna real del mismo grid que las demás (ZHLineCard ya no recibe `rail`; el
+   número+basurero se renderizan como el primer hijo directo de `.sf-product`, ver
+   SalesInvoiceLineGridRow). Compacta, centrada, sin label (la cabecera ya dice "Línea"). */
+.sf-product__line-cell {
+  align-items: center;
+  gap: 6px;
+}
+.sf-product__rail-index {
+  flex-shrink: 0;
+  font-size: var(--text-label-md-size);
+  font-weight: 800;
+  color: var(--color-text-secondary);
+}
+.sf-product__delete-btn.prd-icon-btn {
+  width: 32px;
+  height: 32px;
+}
+/* POS-VIEWPORT-LAYOUT-01: acción de línea menos ruidosa — neutra en reposo, roja solo al
+   apuntarla o enfocarla (sigue siendo inequívoca cuando se va a usar). */
+.sf-product__delete-btn .material-symbols-outlined {
+  font-size: 20px;
+  color: var(--color-text-secondary);
+  transition: color var(--motion-duration-fast) var(--motion-ease);
+}
+.sf-product__delete-btn:hover .material-symbols-outlined,
+.sf-product__delete-btn:focus-visible .material-symbols-outlined {
+  color: var(--color-error);
+}
+
+/* ── Product Card (grid interno, columna body de ZHLineCard) ──────
+   SALES-INVOICE-LINES-GRID-UX-01B: 8 columnas (Línea + los 7 datos) — grid-template-columns
+   viene de var(--sfl-cols), definida una sola vez en .sf-products y compartida con la cabecera
+   (.sfl-header) para que ambos queden alineados por construcción. Cada columna tiene un piso
+   mínimo (para que el total y la cantidad nunca se corten) y una fracción `fr` proporcional al
+   peso relativo que tiene en el blueprint — minmax() nunca baja del mínimo legible, y el aire
+   sobrante se reparte proporcionalmente en vez de acumularse en una sola columna. */
+.sf-product {
+  display: grid;
+  grid-template-columns: var(--sfl-cols);
+  column-gap: var(--sfl-col-gap);
+  row-gap: 0;
+  align-items: stretch;
+  height: 100%;
+}
+
+/* Cada columna directa de la fila: mismo padding, sin `border-right` de celda completa.
+   SALES-INVOICE-LINES-GRID-ROW-SEPARATORS-ALIGNMENT-01F: se quitó el `border-right` entre
+   columnas (era lo que daba la sensación de "hoja de cálculo" con celdas propias) — la
+   separación entre columnas es espacio (`column-gap`) más el divisor parcial vía `::after`
+   (SOFT-VERTICAL-DIVIDERS-01G, ver regla `.sf-product > *:not(:last-child)::after` arriba),
+   nunca un borde de arriba a abajo. `position: relative` es lo que permite posicionar ese
+   pseudo-elemento dentro de la celda. El separador que sí debe notarse es el horizontal, entre
+   filas (border-bottom de .sf-product-card). */
+.sf-product > * {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 8px 4px;
+  min-width: 0;
+}
+
+/* ── Columna 1: Producto (SKU + nombre) ────────
+   Columna propia con todo el ancho disponible para el nombre, que trunca lo menos posible. */
+.sf-product__info {
+  gap: 1px;
+}
+.sf-product__title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+/* Chip monoespaciado — mismo criterio visual que el código del buscador (.sf-result__sku,
+   sales-invoice.css) en vez de texto de color suelto (SALES-INVOICE-LINES-GRID-UX-01). */
+.sf-product__code {
+  display: inline-block;
+  font-size: var(--text-badge-size);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-text-secondary);
+  background: var(--color-surface-container-low);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 1px 6px;
+  line-height: 1.6;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sf-product__name {
+  font-size: var(--text-title-sm-size);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+}
+/* .sf-product__tax-tag ELIMINADO (FIX06H) — el badge de IVA junto al nombre se quitó a
+   pedido explícito del usuario; la tasa sigue visible en la columna de totales ("IVA 15%"). */
+
+/* ── Columna 3: Precio lista (izquierda, como code.html — sin centrar) ── */
+.sf-product__pricelist {
+  align-items: flex-start;
+  gap: 3px;
+}
+.sf-product__pricelist-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+/* Compuestas con .zh-field-label/.zh-money-value (DS-LINE-ATOM-MIGRATION-01): bump de
+   especificidad (2 clases) para que este look aprobado gane siempre sobre los estilos base
+   del átomo global, sin depender del orden de carga de los CSS (mismo criterio que
+   `.sf-product-card.zh-line-card`). .sf-product__pricelist-label ELIMINADO
+   (SALES-PAGE-CLEANUP-DUPLICATES-SAFETY-01) — sin consumidor TSX: la columna "Precio lista" no
+   lleva label propio (la cabecera de la grilla ya lo dice, ver SALES-INVOICE-LINES-GRID-UX-01B). */
+.sf-product__pricelist-value.zh-money-value {
+  font-size: var(--text-title-sm-size);
+  font-weight: 700;
+  color: var(--color-text-primary);
+  gap: 0;
+}
+.sf-product__pricelist-value--bold.zh-money-value {
+  font-weight: 800;
+  font-size: 17px;
+}
+.sf-product__pricelist-value.zh-money-value .zh-money-value__symbol {
+  color: inherit;
+}
+/* SALES-INVOICE-LINES-GRID-UX-01: nombre de la lista de precios, debajo del valor — dato
+   secundario y discreto (el detalle del descuento/regla ya no vive acá, ver Col. Descuento). */
+.sf-product__pricelist-name {
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+}
+
+/* ── Columna Descuento — % editable + insignia corta de la regla aplicada (si existe) ──
+   Antes compartía columna con Precio facturado en un bloque "negociado" — ahora es su propia
+   columna, mismo criterio de separación que el buscador (SalesItemSearchResultsGrid). */
+.sf-product__discount {
+  align-items: center;
+  gap: 6px;
+}
+/* Compuesta con .zh-field-label (DS-LINE-ATOM-MIGRATION-01): bump de especificidad (2 clases)
+   para que este look gane siempre sobre el átomo global, sin depender del orden de carga de
+   los CSS. Tamaño/peso heredados de .zh-field-label--sm (ZHFieldLabel size="sm", 12px/600) —
+   solo se mantiene localmente la convención POS de mayúsculas + tracking, ya documentada en
+   todo el módulo (SALES-DS-VISUAL-BASELINE-15); las demás reglas ".zh-field-label" de esta
+   ficha (stock, precio facturado, cantidad, etc.) repiten este mismo criterio. */
+.sf-product__disc-label.zh-field-label {
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+/* Insignia corta ("-5%"/"+3%"/"Ajuste aplicado") — mismo tono/peso que el buscador
+   (.sf-result__discount-tag, sales-invoice.css); el texto completo de la regla ("regla
+   general"/"excepción") solo vive en el title de la columna, nunca como texto principal. */
+.sf-product__discount-tag {
+  font-size: var(--text-label-sm-size);
+  font-weight: 700;
+  color: var(--color-warning);
+  white-space: nowrap;
+}
+/* SALES-DISCOUNT-SOURCE-DISTINCTION-01: variante readOnly — "Manual X%" (descuento manual de
+   línea) y "Regla -X%" (Pricing Engine v2) apilados, nunca combinados en un solo número. */
+.sf-product__discount-readonly {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.sf-product__discount-manual {
+  font-size: var(--text-label-sm-size);
+  font-weight: 700;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+/* Referencia secundaria (caso "ambos": descuento manual + precio lista ya venía de una regla) —
+   mismo tono que .sf-product__pricelist-name, deliberadamente más discreta que el badge normal. */
+.sf-product__discount-tag--muted {
+  color: var(--color-text-secondary);
+  font-weight: 500;
+  white-space: normal;
+}
+/* font-size ELIMINADO (SALES-DS-VISUAL-REAL-17) — el TSX ahora pasa `density="compact"`
+   (ZhDecimalInput) para este input, que aporta el font-size 13px vía `.zh-input--compact`
+   (zh-ui.css) en vez de repetirlo aquí; mismo criterio para .sf-product__price-input más abajo.
+   padding/width/border se mantienen locales a propósito: son la densidad angosta específica de
+   esta ficha (56px fijo para 2-3 dígitos), distinta del padding genérico de `.zh-input--compact`. */
+.sf-product__disc-input {
+  width: 56px;
+  padding: 7px 6px;
+  font-weight: 700;
+  text-align: center;
+  border: 1.5px solid var(--color-outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  transition: border-color 0.15s;
+}
+.sf-product__disc-input:focus {
+  border-color: var(--color-primary);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+
+.sf-product__price-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+/* Ver nota de .sf-product__disc-label.zh-field-label — mismo criterio. */
+.sf-product__price-label.zh-field-label {
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+/* ERP-DS-VISUAL-CONSISTENCY-CLOSEOUT-01 — wrapper migrado a <ZHInputGroup
+   prefix="$"> (zh-input-group en zh-ui.css): border/background/focus-within
+   del prefijo "$" ya no se redefinen aquí, vienen del componente global.
+   Solo queda layout específico de esta ficha (ancho fijo por densidad). */
+.sf-product__price-input {
+  width: 76px;
+  padding: 7px 8px 7px 4px;
+  font-weight: 700;
+  text-align: right;
+}
+
+/* ── Columna 4: Stock / Ubicación (SALES-INVOICE-LINES-STOCK-LOCATION-COLUMN-UX-01K) ──
+   Reorganizada en 3 grupos verticales apilados dentro de .sf-product__stock-data: (1) resumen
+   de stock — cabecera discreta (label + ayuda) + cantidad/unidad/badge como dato principal en
+   una sola línea; (2) ubicación — label + selector de bodega; (3) "Ver stock global", discreto.
+   Ya no hay ícono grande "assignment" a la izquierda (era decorativo, sin dato propio, y
+   competía visualmente con la cantidad) — la columna ya no necesita `flex-direction:row` de
+   dos bloques (ícono + data), es una sola columna vertical de principio a fin. */
+.sf-product__stock-box {
+  flex-direction: column;
+}
+.sf-product__stock-data {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  min-width: 0;
+  gap: 2px;
+}
+/* Cabecera del resumen de stock: label "Stock" + ayuda contextual en una sola fila discreta,
+   en vez de apiladas como si fueran dos datos independientes. */
+.sf-product__stock-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+/* Ver nota de .sf-product__disc-label.zh-field-label — mismo criterio (antes 9px, el
+   valor más chico de toda la ficha sin ninguna razón funcional distinta a los demás labels
+   compactos). */
+.sf-product__stock-label.zh-field-label {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-secondary);
+}
+/* Grupo 2 (Ubicación): separación superior respecto al grupo de stock — antes la venía dando
+   el margin-top del label "Ubicación" (:not(:first-child)), ahora vive en el propio wrapper
+   para no depender del orden de los hijos. */
+.sf-product__stock-location {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 6px;
+}
+/* Grupo 1 (resumen): cantidad + unidad + badge de estado en una sola línea — el dato principal
+   de toda la columna, sin compartir protagonismo con ningún ícono. */
+.sf-product__stock-summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.sf-product__stock-qty {
+  font-size: var(--text-title-sm-size);
+  font-weight: 800;
+  color: var(--color-text-primary);
+  display: inline-flex;
+  align-items: baseline;
+}
+.sf-product__stock-qty--empty {
+  color: var(--color-text-secondary);
+}
+.sf-product__stock-uom {
+  font-size: var(--text-label-sm-size);
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+  letter-spacing: var(--text-label-sm-spacing);
+}
+.sf-product__stock-wh {
+  font-size: var(--text-label-sm-size);
+  color: var(--color-secondary);
+}
+.sf-product__stock-warning {
+  font-size: var(--text-label-sm-size);
+  font-weight: 700;
+  color: var(--color-error);
+  margin-top: 2px;
+}
+/* Grupo 3 (acción secundaria): discreto, sin competir con el resumen de stock ni la bodega. */
+.sf-product__stock-global-link {
+  margin-top: 6px;
+  font-size: var(--text-label-sm-size);
+}
+
+/* ── Columna 5: Cantidad — grande, centrada, protagonista ─────────
+   Verificado en navegador real (Playwright) tras FIX06F: a 25px el texto de 4 decimales
+   ("2.0000") se recortaba dentro del input a 78px — se ensancha el input y se baja un punto
+   el tamaño de fuente para que el valor completo quede visible sin recortarse. */
+.sf-product__qty {
+  align-items: center;
+  gap: 6px;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+/* Ver nota de .sf-product__disc-label.zh-field-label — mismo criterio. */
+.sf-product__qty-label.zh-field-label {
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.sf-product__qty-input {
+  width: 100px;
+  padding: 12px 5px;
+  font-size: 21px;
+  font-weight: 800;
+  text-align: center;
+  border: 1.5px solid var(--color-outline-variant);
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+  transition: border-color 0.15s;
+}
+.sf-product__qty-input:focus {
+  border-color: var(--color-primary);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+
+/* SALES-PRESENTATIONS-03: selector de presentación + equivalencia en unidad base — mismo
+   criterio tipográfico secundario que .sf-product__stock-wh/.sf-product__stock-uom. */
+.sf-product__presentation-select {
+  width: 100%;
+  min-width: 140px;
+}
+.sf-product__presentation-equivalence {
+  font-size: var(--text-label-sm-size);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+.sf-product__presentation-tag {
+  font-size: var(--text-label-sm-size);
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+/* ── Columna 6: Base / IVA / Total línea ─────────────────────────
+   El total es el dato más fuerte: tamaño y color se diferencian de
+   Base/IVA con solo tipografía y un separador — igual criterio que
+   usa la referencia (sin panel de color aparte). */
+.sf-product__subtotal {
+  align-items: flex-end;
+  text-align: right;
+  gap: 1px;
+  /* Más aire hacia el borde derecho de la ficha — no debe sentirse pegada al borde. */
+  padding-right: 26px;
+}
+.sf-product__subtotal-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 6px;
+  font-size: var(--text-label-sm-size);
+}
+/* font-weight 600 ELIMINADO (SALES-DS-VISUAL-BASELINE-15) — redundante con
+   .zh-field-label--sm, que ya define var(--text-label-sm-weight) = 600. */
+.sf-product__subtotal-label.zh-field-label {
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.sf-product__subtotal-value.zh-money-value {
+  color: var(--color-text-secondary);
+  gap: 0;
+}
+.sf-product__subtotal-value.zh-money-value .zh-money-value__symbol {
+  color: inherit;
+}
+/* Tamaño normalizado al mismo token compacto (12px) que el resto de labels de la ficha;
+   peso 800 + color primario se mantienen como énfasis aprobado — es el label inmediatamente
+   sobre el Total línea, el valor más fuerte de la tarjeta (SALES-DS-VISUAL-BASELINE-15). */
+.sf-product__total-label.zh-field-label {
+  display: block;
+  font-weight: 800;
+  color: var(--color-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--color-border);
+  width: 100%;
+}
+.sf-product__total-amount.zh-money-value {
+  font-size: var(--text-headline-lg-size);
+  font-weight: 800;
+  color: var(--color-primary);
+  letter-spacing: -0.5px;
+  line-height: 1.2;
+  gap: 0;
+}
+.sf-product__total-amount.zh-money-value .zh-money-value__symbol {
+  color: inherit;
+}
+.sf-product__tax-incl {
+  font-size: var(--text-label-sm-size);
+  font-weight: var(--text-label-sm-weight);
+  color: var(--color-secondary);
+  text-transform: uppercase;
+  letter-spacing: var(--text-label-sm-spacing);
+  margin-top: 2px;
+}
+
+/* ── Empty state ──────────────────────────────────────────────── */
+/* POS-VIEWPORT-LAYOUT-01: empty state compacto y accionable — una franja, no una gran zona
+   vacía centrada. */
+.sf-products-empty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-2) var(--space-1) 0;
+  padding: var(--space-4) var(--space-5);
+  border: 1px dashed var(--color-outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--text-body-md-size);
+}
+.sf-products-empty__icon {
+  font-size: var(--text-headline-md-size);
+  color: var(--color-outline);
+}
+.sf-products-empty__text p {
+  margin: 0;
+}
+.sf-products-empty__title {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+.sf-products-empty__hint {
+  font-size: var(--text-help-size);
+}
+.sf-products-empty__kbd {
+  padding: 0 var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-low);
+  font-size: var(--text-help-size);
+  color: var(--color-text-primary);
+}
+
+/* ── Responsive ───────────────────────────────────────────────── */
+/* POS-VIEWPORT-LAYOUT-01: a 1280–1440px de ancho los mínimos de columna originales (~1250px)
+   desbordaban el área de detalle y escondían "Total". Se reducen solo los mínimos (las fracciones
+   `fr` siguen repartiendo el sobrante) y el espacio entre columnas baja un paso de la escala. */
+@media (max-width: 1440px) {
+  .sf-products {
+    --sfl-cols: 44px minmax(114px, 1.3fr) minmax(84px, 0.65fr)
+      minmax(76px, 0.5fr) minmax(112px, 0.7fr) minmax(164px, 0.95fr)
+      minmax(104px, 0.5fr) minmax(136px, 0.75fr);
+    --sfl-col-gap: var(--space-2);
+  }
+  /* Etiquetas cortas de la columna Total en una sola línea ("BASE SIN IVA", "TOTAL LÍNEA",
+     "IMP. INCLUIDOS") — evita que la fila crezca por wrap de palabras sueltas. */
+  .sf-product__subtotal-label,
+  .sf-product__total-label,
+  .sf-product__tax-incl {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 1100px) {
+  /* La cabecera solo tiene sentido mientras las filas son un grid real de una sola línea — en
+     este breakpoint las filas pasan a envolver en tarjeta (2 columnas), así que ya no hay
+     columnas fijas con las que alinearla (mismo criterio que ocultar el thead de una tabla
+     responsive). */
+  .sfl-header {
+    display: none;
+  }
+  .sf-product-card.zh-line-card {
+    min-height: 0;
+  }
+  .sf-product {
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    min-height: 0;
+  }
+  .sf-product > * {
+    border-bottom: 1px solid var(--color-outline-variant);
+  }
+  /* 8 columnas (Línea + 7 datos) — a 2 por fila, la última fila queda completa (2 elementos), así
+     que se necesitan los últimos 2 hijos del DOM para perder el borde inferior. */
+  .sf-product > *:nth-last-child(-n + 2) {
+    border-bottom: none;
+  }
+}
+@media (max-width: 768px) {
+  .sf-product {
+    grid-template-columns: 1fr;
+  }
+  .sf-product > *:nth-last-child(-n + 2) {
+    border-bottom: 1px solid var(--color-outline-variant);
+  }
+  .sf-product > *:last-child {
+    border-bottom: none;
+  }
+}
+/* Dense POS values: readable typography, no redundant internal headings. */
+@media (min-width: 1101px) {
+  .sf-product-card.zh-line-card {
+    flex-shrink: 0;
+    min-height: 72px;
+  }
+  .sf-product {
+    height: auto;
+    min-height: 71px;
+  }
+  .sf-product > * {
+    padding: 5px 4px;
+  }
+  .sf-product__code {
+    font-size: 11px;
+    line-height: 14px;
+    padding: 0 4px;
+  }
+  .sf-product__name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    font-size: 14px;
+    line-height: 18px;
+  }
+  .sf-product__line-cell {
+    gap: 1px;
+  }
+  .sf-product__discount,
+  .sf-product__price-block,
+  .sf-product__qty {
+    gap: 2px;
+  }
+  .sf-product__disc-input,
+  .sf-product__price-input {
+    height: 32px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .sf-product__qty {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+  .sf-product__qty-input {
+    height: 34px;
+    padding: 4px;
+    font-size: 16px;
+  }
+  .sf-product__stock-data {
+    position: relative;
+    width: 100%;
+    gap: 2px;
+  }
+  .sf-product__stock-summary {
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding-right: 22px;
+    min-height: 22px;
+  }
+  .sf-product__stock-qty {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .sf-product__stock-location {
+    margin-top: 0;
+  }
+  .sf-product__stock-location .zh-wh-selector {
+    min-width: 0;
+    width: 100%;
+  }
+  .sf-product__stock-location .zh-wh-selector__trigger {
+    height: 28px;
+    padding: 3px 6px;
+  }
+  .sf-product__stock-global-link {
+    position: absolute;
+    top: 0;
+    right: 0;
+    margin: 0;
+    width: 22px;
+    height: 22px;
+    justify-content: center;
+  }
+  .sf-product__subtotal {
+    gap: 2px;
+    padding-right: 12px;
+  }
+  .sf-product__total-amount.zh-money-value {
+    font-size: 22px;
+    line-height: 26px;
+  }
+  .sf-product__presentation-select {
+    min-width: 0;
+  }
+}
+.sf-product__tax-details {
+  position: relative;
+}
+.sf-product__tax-details summary {
+  cursor: pointer;
+  list-style: none;
+}
+.sf-product__tax-details summary::-webkit-details-marker {
+  display: none;
+}
+.sf-product__tax-details summary:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.sf-product__tax-base {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 3;
+  padding: 8px;
+  white-space: nowrap;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-xs);
+  font-size: 12px;
+}
+.sf-product__vat-label {
+  color: var(--color-text-secondary);
+}
+@media (min-width: 1101px) {
+  .sf-product__stock-summary .badge { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 1; }
+  .sf-product__stock-qty--empty { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .sf-product__stock-uom { margin-left: 3px; }
+  .sf-product__stock-global-link .material-symbols-outlined { width: 18px; overflow: hidden; }
+}
+/* Inline validation adds height only to invalid POS rows. */
+.sf-product-card--invalid.zh-line-card {
+  border-left-color: var(--color-error);
+  background: color-mix(in srgb, var(--color-error) 4%, var(--color-surface));
+}
+.sf-product-card--invalid.zh-line-card:focus-within {
+  background: color-mix(in srgb, var(--color-error) 9%, var(--color-surface));
+}
+.sf-product__errors {
+  margin-top: 4px;
+  color: var(--color-error);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: left;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.sf-product__error-message { display: block; font-weight: 700; }
+.sf-product__error-detail { display: block; font-weight: 400; }
+.sf-product [aria-invalid="true"] { border-color: var(--color-error); }
+.sf-line-error-summary {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-error);
+  color: var(--color-error);
+  font-size: 13px;
+  font-weight: 700;
+}
+.sales-emit-wrap [aria-disabled="true"] { opacity: var(--opacity-disabled); }

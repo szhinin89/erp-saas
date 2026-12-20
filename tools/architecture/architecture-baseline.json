@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "identity": {
+    "fields": [
+      "check",
+      "rule",
+      "file",
+      "message"
+    ],
+    "lineNumber": "excluded to keep identity stable across unrelated edits"
+  },
+  "summary": {
+    "violations": 0,
+    "byCheck": {}
+  },
+  "violations": []
+}

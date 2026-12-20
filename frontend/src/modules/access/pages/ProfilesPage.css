@@ -1,0 +1,413 @@
+/* ProfilesPage — listado + modal RBAC (prefijo prf-)
+   Base: .pg-*, .zh-modal*, .table, .zh-grid, .zh-toggle (globales) */
+
+.prf-row-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* ── PermissionsAssignmentPage — catálogo dinámico, layout compacto
+   (PERMISSIONS-ASSIGNMENT-UI-COMPACT-03) ──────────────────────────────
+   Reutiliza .pg-section/.pg-section-header/.pg-section-body (tarjeta con
+   header+body ya definida globalmente) — solo se ajusta densidad (padding)
+   y se agrega el grid de acciones. Reutiliza .badge/.zh-toggle sin tocarlos. */
+
+/* PERMISSIONS-ASSIGNMENT-HEADER-COMPACT-04 — barra de trabajo compacta en el slot
+   `action` del header: Perfil + Buscar en una sola fila, ancho acotado (el reset
+   global `input,select,textarea{width:100%}` de zh-ui.css los haría crecer y
+   envolver a dos líneas si no se fija un ancho aquí). Card sutil (superficie+borde)
+   para que el bloque se lea como una unidad, no como controles sueltos flotando. */
+.access-pa-header-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface-container-low);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+/* Label a la izquierda del control (en vez de arriba) — fila más corta, misma
+   altura que el buscador. Solo dentro de esta toolbar: no toca .zh-field global. */
+.access-pa-header-field.zh-field {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.access-pa-header-field .zh-field-label {
+  white-space: nowrap;
+}
+
+.access-pa-header-field .zh-field-control select {
+  width: 200px;
+}
+
+.access-pa-filter-input {
+  width: 200px;
+}
+
+@media (max-width: 640px) {
+  .access-pa-header-toolbar {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .access-pa-header-field .zh-field-control select,
+  .access-pa-filter-input {
+    width: 100%;
+  }
+}
+
+.access-pa-group {
+  margin-bottom: var(--space-5);
+}
+
+.access-pa-group-title {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-secondary);
+  margin: 0 0 var(--space-2);
+}
+
+/* ── Barra de acciones rápidas + leyenda ─────────────────────────────── */
+.access-pa-quick-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.access-pa-quick-actions-label {
+  font-size: var(--text-label-sm-size);
+  font-weight: var(--text-label-sm-weight);
+  color: var(--color-text-secondary);
+  margin-right: var(--space-1);
+}
+
+.access-pa-legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-left: auto;
+}
+
+.access-pa-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-label-sm-size);
+  color: var(--color-text-secondary);
+}
+
+.access-pa-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  flex-shrink: 0;
+}
+
+.access-pa-legend-dot--access {
+  background: var(--color-primary);
+}
+
+.access-pa-legend-dot--action {
+  background: var(--color-success);
+}
+
+/* ── Categoría (Nivel 2, NAV-HIERARCHY-UNIFY-01) — agrupa pantallas dentro de un grupo/módulo,
+   misma jerarquía que ya usa el menú lateral. Header sutil + selector masivo por categoría. ── */
+.access-pa-category {
+  margin-bottom: var(--space-4);
+}
+
+.access-pa-category-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--color-border-light);
+  margin-bottom: var(--space-2);
+}
+
+.access-pa-category-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.045em;
+  color: var(--color-text-secondary);
+}
+
+/* ── Bloque por pantalla (card compacta) ─────────────────────────────── */
+.access-pa-item-card {
+  margin-bottom: var(--space-3);
+}
+
+.access-pa-item-header {
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+
+.access-pa-item-header:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.access-pa-item-header-left {
+  min-width: 0;
+}
+
+.access-pa-item-chevron {
+  color: var(--color-text-secondary);
+}
+
+.access-pa-item-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.access-pa-item-title {
+  font-size: var(--text-label-md-size);
+  font-weight: var(--text-label-md-weight);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Grid de acciones — wrap automático, compacto ────────────────────── */
+.access-pa-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.access-pa-action-tile {
+  border-radius: var(--radius-lg);
+  border-left: 3px solid transparent;
+}
+
+.access-pa-action-tile .zh-toggle {
+  padding: 10px 12px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.access-pa-action-tile--access {
+  border-left-color: var(--color-primary);
+}
+
+.access-pa-action-tile--action {
+  border-left-color: var(--color-success);
+}
+
+/* ── Resumen inferior ─────────────────────────────────────────────────── */
+.access-pa-summary-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  padding: var(--space-3) 0;
+}
+
+.access-pa-summary-icon {
+  font-size: 18px;
+  color: var(--color-text-secondary);
+}
+
+.access-pa-summary-text {
+  margin-right: var(--space-2);
+}
+
+/* ── Modal: cuerpo dos columnas ──────────────────────────────── */
+.prf-modal-body-grid {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: var(--space-6);
+  align-items: start;
+}
+
+@media (max-width: 980px) {
+  .prf-modal-body-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.prf-modal-column-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.prf-modal-column-aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* ── Secciones internas (sin caja duplicada) ─────────────────── */
+.prf-modal-section-flush.pg-section {
+  padding: 0;
+  box-shadow: none;
+  border: none;
+}
+
+.prf-modal-section-icon {
+  font-size: 16px;
+}
+
+.prf-modal-field-offset {
+  margin-top: var(--space-3);
+}
+
+.prf-modal-loading {
+  padding: var(--space-4);
+}
+
+/* ── Panel lateral: tip ──────────────────────────────────────── */
+.prf-modal-tip.pg-section {
+  background: var(--color-surface-primary-tint);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 13%, transparent);
+}
+
+.prf-modal-tip-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.prf-modal-tip-icon {
+  flex-shrink: 0;
+  font-size: 20px;
+  color: var(--color-primary);
+}
+
+.prf-modal-tip-title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-label-sm-size);
+  font-weight: var(--text-label-sm-weight);
+  color: var(--color-primary);
+}
+
+.prf-modal-tip-body {
+  margin: 0;
+  font-size: var(--text-label-sm-size);
+  line-height: 1.5;
+}
+
+/* ── Badge seguridad ─────────────────────────────────────────── */
+.prf-modal-security.pg-section {
+  text-align: center;
+  padding: var(--space-6) var(--space-4);
+}
+
+.prf-modal-security-icon-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto var(--space-3);
+  border-radius: 14px;
+  background: var(--color-primary);
+  box-shadow: 0 4px 12px
+    color-mix(in srgb, var(--color-primary) 25%, transparent);
+}
+
+.prf-modal-security-icon {
+  font-size: 28px;
+  color: var(--color-surface);
+}
+
+.prf-modal-security-title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-label-sm-size);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+}
+
+.prf-modal-security-desc {
+  margin: 0;
+  font-size: var(--text-help-size);
+  line-height: 1.4;
+}
+
+/* ── Pie / errores ───────────────────────────────────────────── */
+.prf-modal-error-wrap {
+  padding: 0 var(--space-6);
+}
+
+/* ── IAM-V1-F2: árbol editable + resumen «Este perfil concede» ───────────────────────────── */
+.access-pa-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.access-pa-layout-aside {
+  min-width: 0;
+}
+
+@media (min-width: 1100px) {
+  .access-pa-layout {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: start;
+  }
+
+  .access-pa-layout-aside {
+    position: sticky;
+    top: var(--space-4);
+  }
+}
+
+/* ── IAM-V1-F2: función «Administrador de empresa» en Perfiles ───────────────────────────── */
+.access-admin-function-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+}
+
+.access-admin-function-icon {
+  color: var(--color-primary);
+}
+
+.access-admin-function-title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-label-sm-size);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.access-admin-function-text {
+  margin: 0;
+  color: var(--color-text-secondary);
+}

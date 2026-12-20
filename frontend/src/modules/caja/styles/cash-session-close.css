@@ -1,0 +1,36 @@
+.cj-closing-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-items: end;
+  text-align: right;
+}
+
+.cj-closing-difference--balanced { color: var(--color-success); }
+.cj-closing-difference--shortage { color: var(--color-error); }
+.cj-closing-difference--surplus { color: var(--color-warning); }
+
+.cj-closing-summary .zh-money-value--strong { color: inherit; }
+
+.cj-closing-denominations {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.cj-closing-denomination {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.cj-closing-amount {
+  display: grid;
+  gap: var(--space-1);
+  padding-bottom: var(--space-2);
+  text-align: right;
+}
+
+@media (max-width: 560px) {
+  .cj-closing-summary { grid-template-columns: minmax(0, 1fr); }
+}

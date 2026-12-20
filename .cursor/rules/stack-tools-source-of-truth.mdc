@@ -1,0 +1,12 @@
+---
+description: Restringe propuestas al stack oficial del proyecto
+alwaysApply: true
+---
+
+# Stack permitido (adaptador Cursor)
+
+- [Reglas globales](../../CLAUDE.md).
+- [Política de herramientas](../../docs/architecture/stack.md).
+- [Stack y versiones](../../docs/development/development.md#stack-oficial).
+
+Este adaptador conserva su activación y remite a las fuentes oficiales; no define reglas propias.

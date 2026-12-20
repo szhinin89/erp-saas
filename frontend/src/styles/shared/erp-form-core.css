@@ -1,0 +1,592 @@
+/* ============================================================
+   ERP Form Core — infraestructura compartida (Fase 3B)
+   Consumido por: Purchases, Sales, Caja, Kardex, PaymentTerms/PaymentMethods,
+   Pricing (picker). Todo lo específico de Compras se movió a
+   modules/purchases/styles/purchases-invoice.css.
+   Uses design-tokens.css variables exclusively.
+   ============================================================ */
+
+/* ── Section Cards ──────────────────────────────────────────── */
+.pf-card {
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card); /* contrato card (= .card/.pg-section) */
+  overflow: visible;
+  margin-bottom: var(--space-5);
+}
+.pf-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-5);
+  border-bottom: var(--border-width) solid var(--color-border);
+  /* Contrato de sección (zh-ui.css §9): header sin fondo tintado, = .card/.pg-section. */
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+}
+.pf-card__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  margin: 0;
+}
+.pf-card__title-icon {
+  font-size: 20px;
+  color: var(--color-primary);
+}
+.pf-card__body {
+  padding: var(--space-5);
+}
+
+/* ── Header Mini-Cards (multi-card layout) ─────────────────── */
+.pf-header-cards-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.pf-header-cards-row--mid {
+  grid-template-columns: 2fr 1fr;
+}
+@media (max-width: 1100px) {
+  .pf-header-cards-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .pf-header-cards-row--mid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .pf-header-cards-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Collapsible sections ── */
+.pf-collapsible {
+  margin-bottom: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+.pf-collapsible__toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  text-align: left;
+  transition: background var(--transition);
+}
+.pf-collapsible__toggle:hover {
+  background: var(--color-surface-container-low);
+}
+.pf-collapsible__chevron {
+  margin-left: auto;
+  font-size: 20px;
+  transition: transform var(--motion-duration-normal) var(--motion-ease);
+}
+.pf-collapsible__body {
+  padding: 0 var(--space-5) var(--space-4);
+}
+
+.pf-mini-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  box-shadow: var(--shadow-card); /* contrato card (ZH-DS-VISUAL-SIGNATURE-01) */
+}
+.pf-mini-card__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin: 0 0 var(--space-4) 0;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+.pf-mini-card__icon {
+  font-size: 20px;
+  color: var(--color-primary);
+}
+.pf-mini-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.pf-mini-card__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+.pf-mini-card__row--3col {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+@media (max-width: 800px) {
+  .pf-mini-card__row--3col {
+    grid-template-columns: 1fr;
+  }
+}
+.pf-mini-card__readonly {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface-container-low);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+}
+.pf-mini-card__badges {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: var(--space-1);
+}
+
+/* ── Fields ─────────────────────────────────────────────────── */
+/* .pf-field/.pf-field__* /.pf-label ELIMINADOS (Fase 3B) — consolidados en
+   <ZHField density="compact"> (components/zh/ZHForm.tsx + .zh-field--compact en zh-ui.css). */
+
+/* ── Badges ─────────────────────────────────────────────────── */
+/* .pf-badge/.pf-badge--* ELIMINADOS (Fase 3B/4B) — consolidados en <Badge>
+   (components/PageShell.tsx + .badge/.badge--* en zh-ui.css). .pf-badge__icon
+   se mantiene: sigue en uso como utilidad de tamaño de icono dentro de <Badge label>. */
+.pf-badge__icon {
+  font-size: 14px;
+}
+
+/* Row actions */
+/* .pf-row-actions ELIMINADO (Bloque 7B) — sin consumidores. */
+/* .pf-row-action/--danger ELIMINADOS (Bloque 7C) — consolidados en el
+   componente oficial <ZHIconButton> (components/zh/ZHIconButton.tsx). */
+
+/* ── Main Layout (content + totals sidebar) ─────────────────── */
+.pf-main-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* .pf-btn / .pf-btn--* / .pf-btn__icon ELIMINADOS (Bloque 4B) — sin consumidores;
+   equivalente vigente es <ZHBtn> (components/zh/ZHForm.tsx + .zh-btn / .zh-btn--* en zh-ui.css). */
+
+/* .pdl-container/.pdl-topbar* movidos a modules/purchases/styles/purchases-invoice.css */
+
+.pdl-search__wrap {
+  position: relative;
+  flex: 1;
+  max-width: 420px;
+}
+.pdl-search__input-wrap {
+  position: relative;
+}
+.pdl-search__icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 20px;
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+.pdl-search__input {
+  width: 100%;
+  padding: 9px 14px 9px 40px;
+  font-size: 13px;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  transition:
+    border-color var(--transition),
+    box-shadow var(--transition);
+}
+.pdl-search__input:focus {
+  border-color: var(--color-focus-border);
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.pdl-type-filter-select {
+  flex-shrink: 0;
+  width: auto;
+  max-width: 180px;
+}
+
+/* Search Dropdown */
+.pdl-search__dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  max-height: 320px;
+  overflow-y: auto;
+  margin-top: 4px;
+}
+.pdl-search__empty {
+  padding: var(--space-4);
+  text-align: center;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+.pdl-search__result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  font-size: 13px;
+  transition: background var(--transition);
+  border-bottom: 1px solid var(--color-surface-container-low);
+}
+.pdl-search__result:last-child {
+  border-bottom: none;
+}
+.pdl-search__result:hover,
+.pdl-search__result--focused {
+  background: var(--color-surface-container-low);
+}
+.pdl-search__result-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.pdl-search__result-row--meta {
+  gap: var(--space-2);
+}
+.pdl-search__result-sku {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-primary);
+  font-family: var(--font-family-mono);
+  background: var(--color-primary-fixed);
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+.pdl-search__result-name {
+  flex: 1;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* PURCHASES-DS-TYPOGRAPHY-03 — font-family mono ELIMINADA: envuelve un
+   <ZHMoneyValue> (precio PVP en el resultado del picker), no un código. */
+.pdl-search__result-price {
+  flex-shrink: 0;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+.pdl-search__result-type {
+  margin-left: auto;
+}
+
+/* Lines wrapper */
+.pdl-lines {
+}
+
+/* Line Card */
+.pdl-line {
+  border-top: 1px solid var(--color-border);
+}
+.pdl-line__main {
+  display: grid;
+  grid-template-columns: 40px 2fr 90px 1.2fr 1fr 110px 80px;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-4) var(--space-5);
+}
+.pdl-line__num {
+  /* NUM-001 (AI-RULES/PR-RULES-CATALOG.md#f-05) — secuencial numérico, alineado a la derecha. */
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  text-align: right;
+}
+.pdl-line__product {
+  min-width: 0;
+}
+.pdl-line__product-name {
+  font-size: var(--text-body-lg-size);
+  margin-bottom: var(--space-2);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.pdl-line__clear {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 2px;
+  color: var(--color-text-secondary);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+}
+.pdl-line__clear:hover {
+  color: var(--color-error);
+  background: color-mix(in srgb, var(--color-error) 6%, transparent);
+}
+.pdl-line__wh-select {
+  width: 100%;
+  font-size: 12px;
+  padding: 5px 8px;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+}
+/* NUM-001 (AI-RULES/PR-RULES-CATALOG.md#f-05) — cantidad/costo/descuento son datos numéricos, alineados a la derecha. */
+.pdl-line__qty {
+  text-align: right;
+}
+/* PURCHASES-DS-VISUAL-BASELINE-02 — .pdl-input ya no redefine border/radius/
+   background/focus/font-size: el input (ZhDecimalInput con density="compact")
+   los hereda de los selectores globales `input` y `.zh-input--compact` en
+   zh-ui.css. Solo queda layout (ancho por variante) — texto alineado a la
+   derecha ya lo da `.zh-numeric-input` (base de ZhDecimalInput). Único
+   consumidor real: Cantidad/Costo en PurchasesPage.tsx (confirmado por grep;
+   sin uso en Sales/Kardex pese a vivir en este archivo compartido). */
+.pdl-input--qty {
+  width: 80px;
+}
+/* PURCHASES-DS-TYPOGRAPHY-03 — font-family mono ELIMINADA: es un input
+   editable de moneda, no un código/secuencial; ya se alinea a la derecha
+   por .zh-numeric-input, sin necesitar monoespaciado. Coincide ahora con
+   Cantidad, que nunca tuvo mono. */
+.pdl-input--cost {
+  width: 100px;
+}
+.pdl-input--disc {
+  width: 64px;
+  text-align: right;
+}
+.pdl-line__cost-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.pdl-line__cost-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+.pdl-line__finance {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+.pdl-line__tax {
+  text-align: right;
+}
+/* PURCHASES-DS-GLOBAL-COMPONENT-04 — .pdl-line__tax-head ELIMINADA: el label
+   ahora es <ZHFieldLabel size="sm"> (global), sin wrapper de tipografía local. */
+/* .pdl-line__tax-amount: ya no define tipografía — el <ZHMoneyValue> que
+   envuelve usa emphasis="strong" (global) en vez de heredar font-size/weight/
+   color de este div. Solo queda layout (margin-bottom). */
+.pdl-line__tax-amount {
+  margin-bottom: 2px;
+}
+/* .pdl-line__tax-ice ELIMINADA (PURCHASES-DS-GLOBAL-COMPONENT-04 — revisión):
+   el label "ICE:"/"IRBPNR:" ahora es <ZHDataValue variant="muted" italic> y
+   el monto es <ZHMoneyValue emphasis="muted"> (ambos global, nuevos tiers
+   agregados en zh-ui.css) — sin wrapper local ni regla de inherit hacia
+   .zh-money-value. */
+/* .pdl-line__total: ya no define tipografía — el <ZHMoneyValue> que envuelve
+   usa emphasis="grand" (global, nuevo tier agregado en este mismo cambio).
+   Solo queda layout (alineación). */
+.pdl-line__total {
+  text-align: right;
+}
+.pdl-line__actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+/* ── Context Panel (always visible) ── */
+.pdl-line__context {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 0 var(--space-5) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.pdl-line__context--loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  margin: 0 var(--space-5) var(--space-4);
+  background: var(--color-surface-container-low);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.pdl-ctx-col {
+  background: var(--color-surface-container-low);
+  padding: var(--space-3) var(--space-4);
+  border-right: 1px solid var(--color-border);
+}
+.pdl-ctx-col:last-child {
+  border-right: none;
+}
+.pdl-ctx-col__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: var(--space-2);
+}
+.pdl-ctx-col__loading {
+  display: inline-flex;
+  align-items: center;
+  margin-left: var(--space-1);
+  color: var(--color-primary);
+}
+.pdl-ctx-col__badges {
+  display: flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-1);
+  flex-wrap: wrap;
+}
+/* .pdl-tag* movido a purchases-invoice.css */
+/* Solo layout: la tipografía (tamaño/color/itálica) ahora la da
+   <ZHDataValue variant="muted" italic> (global) en vez de esta clase local
+   (PURCHASES-DS-GLOBAL-COMPONENT-04 — revisión). */
+.pdl-ctx-col__desc {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* .pdl-ctx-col__stock / .pdl-stock-* /
+   .pdl-ctx-col__costs / .pdl-cost-* /
+   .pdl-ctx-col__margin / .pdl-margin-* / .pdl-add* / .pdl-empty movidos a
+   modules/purchases/styles/purchases-invoice.css */
+
+/* ── Bloques de presentación por línea (Producto XML / Item ERP / Info. Comercial) ── */
+.pdl-line__status {
+  display: flex;
+  margin: 0 var(--space-5) var(--space-2);
+}
+.pdl-blocks {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  gap: var(--space-3);
+  margin: 0 var(--space-5) var(--space-4);
+}
+.pdl-block {
+  background: var(--color-surface-container-low);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+}
+/* Bloque de análisis (stock/costos/rentabilidad): menor peso visual que Producto XML e Item ERP. */
+.pdl-block--muted {
+  background: transparent;
+  opacity: 0.85;
+}
+/* .pdl-block--muted .pdl-cost-val/.pdl-stock-val ELIMINADAS
+   (PURCHASES-DS-GLOBAL-COMPONENT-04) — ambas clases sin consumidores: sus
+   valores ahora son <ZHDataValue variant="numeric"> (global); el panel entero
+   ya se atenúa vía opacity de .pdl-block--muted arriba. */
+.pdl-block__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+  color: var(--color-text-secondary);
+}
+/* Empuja badges/acciones de estado al extremo del header, al mismo nivel del
+   título — reutilizable por cualquier consumidor de .pdl-block__header. */
+.pdl-block__header-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+}
+/* PURCHASES-DS-VISUAL-BASELINE-02 — tipografía movida a la utilidad global
+   .zh-section-title (zh-ui.css: 11px/700/uppercase/0.06em), agregada en JSX
+   junto a esta clase. .pdl-block__title solo queda como hook de layout
+   (margin) — reemplazaba una reimplementación local casi idéntica (10px/700/
+   0.05em) del mismo patrón ya resuelto por el DS. */
+.pdl-block__title {
+  margin: 0;
+}
+/* .pdl-block__hint: tipografía movida a <ZHDataValue variant="muted"> (global)
+   — solo queda el italic (excepción documentada, marca "nota informativa"; no
+   está en la lista de propiedades prohibidas) y el margin (layout). */
+.pdl-block__hint {
+  font-style: italic;
+  margin: 0 0 var(--space-2);
+}
+/* .pdl-cost-label--strong/.pdl-cost-val--strong ELIMINADAS
+   (PURCHASES-DS-GLOBAL-COMPONENT-04) — "Total línea" ahora usa
+   <ZHDataValue variant="strong"> (global) en vez de un modificador local. */
+
+/* ── Responsive (.pdl-line__*/
+.pdl-ctx compartidos con Kardex) ── */
+@media (max-width: 1100px) {
+  .pdl-line__main {
+    grid-template-columns: 40px 1fr;
+    gap: var(--space-3);
+  }
+  .pdl-line__context {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .pdl-blocks {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .pdl-line__main {
+    grid-template-columns: 1fr;
+  }
+  .pdl-blocks {
+    grid-template-columns: 1fr;
+  }
+  .pdl-line__context {
+    grid-template-columns: 1fr;
+  }
+}
+/* .pf-row-action--active ELIMINADO (Bloque 7B) — sin consumidores. */

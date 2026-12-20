@@ -1,0 +1,578 @@
+/* ============================================================
+   ZH Technologies — Page Template
+   Clases pg-* compartidas por TODAS las páginas de usuario.
+   Requiere: design-tokens.css
+
+   ÍNDICE
+   1.  Page Wrapper
+   2.  Page Header (breadcrumb + título + acciones)
+   3.  KPI / Stat Cards
+   4.  Section Card
+   5.  Form Grid dentro de secciones
+   6.  Controles de tabla (búsqueda, filtros, paginación)
+   7.  Pie de tabla (leyenda, timestamp)
+   8.  Actividad / Logs de movimiento
+   9.  Accent Card (promo / CTA azul)
+   10. Totales de factura / resumen
+   11. Barra de acciones inferior
+   12. Inputs editables inline (tablas de formulario)
+   ============================================================ */
+
+/* ── 1. PAGE WRAPPER ─────────────────────────────────────── */
+.pg-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+}
+
+/* ── 2. PAGE HEADER ──────────────────────────────────────── */
+.pg-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.pg-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pg-header-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.pg-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.pg-breadcrumb-item {
+  font-size: var(--text-label-sm-size);
+  font-weight: var(--text-label-sm-weight);
+  letter-spacing: var(--text-label-sm-spacing);
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.pg-breadcrumb-sep {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  vertical-align: middle;
+}
+
+/* .pg-kicker ELIMINADO (Bloque 12B) — sin consumidores. */
+
+.pg-result-count {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  align-self: center;
+}
+
+.pg-title {
+  font-size: var(--text-headline-md-size);
+  font-weight: var(--text-headline-md-weight);
+  letter-spacing: var(--text-headline-md-spacing);
+  line-height: var(--text-headline-md-height);
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.pg-subtitle {
+  font-size: var(--text-body-md-size);
+  line-height: var(--text-body-md-height);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+/* Header meta-fields (folio, fecha, moneda) */
+.pg-header-fields {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-4);
+}
+
+@media (max-width: 640px) {
+  .pg-header-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* .pg-header-field/.pg-header-field-label ELIMINADOS (Bloque 12B) — sin consumidores. */
+
+/* ── 3. KPI / STAT CARDS ─────────────────────────────────── */
+.pg-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-4);
+}
+
+@media (max-width: 900px) {
+  .pg-kpis {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .pg-kpis {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* UIUX-GLOBAL-KPI-DEFAULT-01 — columnas según la cantidad de indicadores (hijos directos):
+   1 ocupa todo el ancho; 2 y 3 se reparten el ancho sin columnas vacías hasta 480/640 px y
+   luego apilan (3 nunca deja una tarjeta huérfana en 2+1); 4 y 5+ conservan las reglas de
+   arriba. :where() mantiene la especificidad de .pg-kpis: una composición propia del
+   consumidor (p. ej. .cfg-opreadiness-capabilities) sigue mandando. */
+.pg-kpis:where(:has(> :only-child)) {
+  grid-template-columns: 1fr;
+}
+.pg-kpis:where(:has(> :nth-child(2):last-child)) {
+  grid-template-columns: repeat(2, 1fr);
+}
+.pg-kpis:where(:has(> :nth-child(3):last-child)) {
+  grid-template-columns: repeat(3, 1fr);
+}
+@media (max-width: 640px) {
+  .pg-kpis:where(:has(> :nth-child(3):last-child)) {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 480px) {
+  .pg-kpis:where(:has(> :nth-child(2):last-child)) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pg-kpi {
+  background: var(--color-surface);
+  padding: var(--density-card-padding);
+  border-radius: var(--radius-card);
+  border: var(--border-width) solid var(--color-border);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 112px;
+  position: relative;
+  overflow: hidden;
+}
+
+.pg-kpi-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.pg-kpi-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-lg);
+  /* Contorno interior del mismo tono (ZH-DS-VISUAL-SIGNATURE-01): superficie de ícono refinada. */
+  box-shadow: inset 0 0 0 var(--border-width) color-mix(in srgb, currentColor 16%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.pg-kpi-icon .material-symbols-outlined {
+  font-size: 22px;
+}
+.pg-kpi-icon--primary {
+  background: var(--color-primary-fixed);
+  color: var(--color-primary);
+}
+.pg-kpi-icon--secondary {
+  background: var(--color-secondary-fixed);
+  color: var(--color-secondary);
+}
+.pg-kpi-icon--tertiary {
+  background: var(--color-tertiary-fixed);
+  color: var(--color-tertiary);
+}
+/* Tonos de estado del ícono KPI = escala soft/strong (ZH-DS-ERP-PATTERNS-01). */
+.pg-kpi-icon--success {
+  background: var(--color-success-soft);
+  color: var(--color-success-strong);
+}
+.pg-kpi-icon--warning {
+  background: var(--color-warning-soft);
+  color: var(--color-warning-strong);
+}
+.pg-kpi-icon--error {
+  background: var(--color-error-soft);
+  color: var(--color-error-strong);
+}
+.pg-kpi-icon--neutral {
+  background: var(--color-neutral-soft);
+  color: var(--color-neutral-strong);
+}
+.pg-kpi-icon--info {
+  background: var(--color-info-soft);
+  color: var(--color-info-strong);
+}
+
+/* .pg-kpi-badge/--success/--warning/--error/--neutral ELIMINADOS (Bloque 11A)
+   — sin consumidores; ReportKpiCard compone <Badge> oficial desde el
+   Bloque 6D, y los 2 usos sueltos restantes (CompanyProfileSettingsSection,
+   OperationSettingsSection) migraron a <Badge> directo. */
+
+.pg-kpi-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Label suave (12px medium) para que el valor sea el protagonista. */
+.pg-kpi-label {
+  font-size: var(--text-label-sm-size);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+/* KPI ERP (ZH-DS-ERP-PATTERNS-01): label (13px secondary) → valor primario
+   (20px semibold, cifras tabulares) + unidad/contexto (.pg-kpi-unit) → delta
+   (.pg-kpi-trend) → estado (<Badge>) → ícono opcional (.pg-kpi-icon--tone).
+   Denso: padding --density-card-padding, sin tipografía display. */
+.pg-kpi-value {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--text-headline-lg-spacing);
+  line-height: var(--text-title-sm-height);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: var(--font-features-numeric);
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+/* Value tone (Bloque 12G-3) — color semántico opcional del valor numérico,
+   vía la prop `valueTone` de ReportKpiCard. Aditiva: solo toca color, nunca
+   tamaño/peso/spacing ya definidos por .pg-kpi-value. Cierra la última
+   diferencia visual detectada en la migración de edm-kpi-card (12G-2):
+   .edm-metric--success/--danger coloreaban el número directamente, algo que
+   ReportKpiCard no soportaba hasta ahora. */
+.pg-kpi-value--success {
+  color: var(--color-success-strong);
+}
+.pg-kpi-value--danger {
+  color: var(--color-error-strong);
+}
+
+/* ZH-DESIGN-SYSTEM-PRECISION-02C — un valor numérico del DS (<ZHNumberValue>/<ZHMoneyValue>)
+   dentro del KPI toma la tipografía y el tono (valueTone) de la tarjeta, que es quien define el
+   layout; el componente conserva su formato semántico, tabular-nums y nowrap. */
+.pg-kpi-value .zh-number-value,
+.pg-kpi-value .zh-money-value {
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+
+.pg-kpi-unit {
+  font-size: var(--text-help-size);
+  font-weight: var(--text-help-weight);
+  color: var(--color-text-secondary);
+  margin-left: var(--space-1);
+}
+
+/* Trend indicator (icon + texto), promovido desde .dsh-kpi-trend (Bloque 6D) */
+.pg-kpi-trend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-label-sm-size);
+  font-weight: var(--text-label-sm-weight);
+  margin-top: var(--space-1);
+}
+.pg-kpi-trend .material-symbols-outlined {
+  font-size: var(--font-size-lg);
+}
+/* Delta en texto 12px: tono --*-strong (warning base no llegaba a AA). */
+.pg-kpi-trend--success {
+  color: var(--color-success-strong);
+}
+.pg-kpi-trend--warning {
+  color: var(--color-warning-strong);
+}
+.pg-kpi-trend--neutral {
+  color: var(--color-text-secondary);
+}
+
+/* Variante horizontal (icon left, text right) — default de ReportKpiCard desde
+   UIUX-GLOBAL-KPI-DEFAULT-01: altura según contenido, sin el min-height del vertical. */
+.pg-kpi--h {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-4);
+  min-height: auto;
+}
+
+/* Interactive variant (Bloque 12G-1) — permite usar ReportKpiCard como
+   tarjeta KPI clicable (p. ej. un filtro por estado). Se activa
+   automáticamente cuando <ReportKpiCard onClick={...}> renderiza <button>
+   en vez de <div>. El área clicable es la tarjeta completa (ícono + badge +
+   label + value + trend), no solo el número — decisión de UX explícita para
+   evitar el problema detectado en 12G-0 (título fuera del área clicable en
+   edm-kpi-card). Aditiva: solo normaliza el reset nativo de <button> y
+   agrega hover/foco — nunca toca layout/spacing ya definidos por .pg-kpi.
+   Sin consumidores todavía (preparación de capacidad, Bloque 12G-1). */
+.pg-kpi--interactive {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  transition: var(--transition-control);
+}
+.pg-kpi--interactive:hover {
+  background: var(--color-surface-hover);
+  box-shadow: var(--shadow-md); /* elevación sobre --shadow-card */
+}
+.pg-kpi--interactive:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-outline-offset);
+}
+
+/* Active/selected state (Bloque 12G-1) — combina con .pg-kpi--interactive
+   cuando la prop `active` de ReportKpiCard es true, para reflejar qué
+   filtro está aplicado actualmente. Mismo tratamiento visual que tenía
+   .edm-kpi-card--active (borde + sombra primary), generalizado al SSOT. */
+.pg-kpi--active {
+  border-color: var(--color-border-selected);
+  box-shadow: 0 0 0 var(--border-width) var(--color-border-selected);
+}
+
+/* ── 4. SECTION CARD ─────────────────────────────────────── */
+.pg-section {
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  border: var(--border-width) solid var(--color-border);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.pg-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--density-card-padding);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.pg-section-header-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pg-section-icon {
+  font-size: 20px;
+  color: var(--color-primary);
+  vertical-align: middle;
+}
+
+.pg-section-label {
+  font-size: var(--text-label-md-size);
+  font-weight: var(--text-label-md-weight);
+  color: var(--color-text-primary);
+  text-transform: uppercase;
+  letter-spacing: var(--text-overline-spacing);
+  margin: 0;
+}
+
+.pg-section-body {
+  padding: var(--density-card-padding);
+}
+
+/* .pg-form-grid* / .pg-field / .pg-field-label ELIMINADOS (Bloque 12B) — sin consumidores. */
+
+/* ── 6. TABLE CONTROLS ───────────────────────────────────── */
+.pg-table-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  flex-wrap: wrap;
+}
+
+.pg-table-controls-left {
+  display: flex;
+  gap: var(--space-2);
+  flex: 1;
+  max-width: 440px;
+}
+
+.pg-table-controls-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* Search input */
+.pg-search {
+  position: relative;
+  flex: 1;
+}
+.pg-search .material-symbols-outlined {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 20px;
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+.pg-search input {
+  width: 100%;
+  padding-left: 36px;
+  padding-right: 12px;
+}
+
+/* Pagination inline controls */
+.pg-pagination-controls {
+  display: flex;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin-left: var(--space-2);
+}
+
+.pg-pagination-btn {
+  padding: 6px;
+  border: none;
+  background: var(--color-surface);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  color: var(--color-text-secondary);
+  transition: var(--transition-control);
+}
+.pg-pagination-btn:not(:last-child) {
+  border-right: 1px solid var(--color-border);
+}
+.pg-pagination-btn:hover:not(:disabled) {
+  background: var(--color-surface-container-low);
+  color: var(--color-text-primary);
+}
+.pg-pagination-btn:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+.pg-pagination-btn .material-symbols-outlined {
+  font-size: 18px;
+}
+
+/* Variante con texto visible (Bloque 10A) — para paginación con etiquetas
+   ("Anterior"/"Siguiente") + resumen ("Página X de Y"), a diferencia de
+   .pg-pagination-controls/.pg-pagination-btn que son solo-ícono. Los botones
+   en sí usan <ZHBtn> (ya oficial, sin CSS propio necesario) dentro de
+   .pg-pagination-actions; el texto de resumen usa .pg-pagination-summary. */
+.pg-pagination-summary {
+  font-size: var(--text-compact-size);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+.pg-pagination-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* ── 7. TABLE FOOTER ─────────────────────────────────────── */
+.pg-table-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* .pg-legend* ELIMINADOS (Bloque 12B) — sin consumidores. */
+
+.pg-table-timestamp {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  font-style: italic;
+}
+
+/* .pg-activity-* ELIMINADOS (Bloque 12B) — sin consumidores. */
+
+/* .pg-accent-card* ELIMINADOS (Bloque 12B) — sin consumidores. */
+
+/* .pg-totals* ELIMINADOS (Bloque 12B) — sin consumidores. */
+
+/* ── 11. ACTIONS BAR ─────────────────────────────────────── */
+.pg-actions-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+  flex-wrap: wrap;
+}
+
+.pg-actions-info {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-text-secondary);
+  background: var(--color-surface-container-low);
+  padding: 8px var(--space-4);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
+  font-size: 12px;
+  line-height: 1.4;
+  flex: 1;
+  min-width: 0;
+}
+.pg-actions-info .material-symbols-outlined {
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.pg-actions-buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+  .pg-actions-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .pg-actions-buttons {
+    justify-content: stretch;
+  }
+  .pg-actions-buttons .zh-btn {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+/* .pg-editable-input* / .pg-add-row / .pg-row-delete ELIMINADOS (Bloque 12B) — sin consumidores. */

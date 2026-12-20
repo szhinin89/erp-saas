@@ -1,0 +1,13 @@
+---
+description: Frontend React estricto por módulos, i18n y validación de formularios
+globs: frontend/src/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Frontend por módulos (adaptador Cursor)
+
+- [Reglas globales](../../CLAUDE.md).
+- [Frontend e i18n](../../docs/frontend/frontend.md).
+- [Formularios](../../docs/frontend/form-validation.md).
+
+Este adaptador conserva su activación y remite a las fuentes oficiales; no define reglas propias.

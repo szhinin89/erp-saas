@@ -1,0 +1,354 @@
+/* ── Franja superior: upload compacto + cards de resumen ──
+   Desktop: upload a la izquierda (ancho fijo, ver .zh-upload--compact) y las cards ocupando el
+   resto del ancho a la derecha. Mobile: se apilan, cards debajo del upload. */
+
+.pur-reception-top {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.pur-reception-upload {
+  flex: 0 0 auto;
+}
+
+.pur-reception-kpis {
+  /* Base de 320px: si no cabe junto al upload, `flex-wrap: wrap` del padre la baja de línea
+     automáticamente — sin breakpoint fijo para el apilado en sí. */
+  flex: 1 1 320px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+}
+
+@media (max-width: 900px) {
+  .pur-reception-upload,
+  .pur-reception-kpis {
+    flex-basis: 100%;
+  }
+}
+
+/* FASE 5 PURCHASE-UX — acciones del lote: fila compacta + progreso debajo solo si existe
+   (el gap de la columna no reserva espacio cuando el progreso no se renderiza). */
+.pur-reception-batch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.pur-reception-batch__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.pur-reception-batch__title {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.pur-reception-batch__count {
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+
+.pur-reception-batch__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pur-reception-batch .zh-batch-progress {
+  width: 100%;
+  max-width: 480px;
+}
+
+@media (max-width: 600px) {
+  .pur-reception-batch__bar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .pur-reception-kpis {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 420px) {
+  .pur-reception-kpis {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* PURCHASES-RECEPTION-FILTERS-01 — filtros compactos (ZHFilterBar plain). Segunda línea: atención,
+   "Más filtros", contador y "Limpiar filtros" (.zh-filterbar__clear lo lleva a la derecha). */
+.pur-reception-filters__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  width: 100%;
+}
+
+.pur-reception-filters__attention {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.pur-reception-filters__attention .zh-checkbox-label {
+  padding: 0;
+}
+
+/* Criterios avanzados: cuadrícula responsive en su propia fila. */
+.pur-reception-filters__advanced {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: var(--space-2) var(--space-3);
+  width: 100%;
+}
+
+/* Celda agrupada "Proveedor": nombre + RUC + estado ERP + acción de creación cuando falta —
+   evita una columna aparte solo para el estado del proveedor en el ERP. */
+.pur-supplier-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 180px;
+}
+
+.pur-supplier-name {
+  margin: 0;
+  font-weight: var(--text-label-md-weight);
+}
+
+.pur-supplier-ruc {
+  margin: 0;
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+}
+
+/* Celda agrupada "Documento": tipo de comprobante (hoy siempre Factura, preparado para Nota de
+   crédito) + número. */
+.pur-document-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.pur-document-number {
+  margin: 0;
+  font-size: var(--text-label-md-size);
+  font-weight: var(--text-label-md-weight);
+}
+
+.pur-document-affects {
+  margin: 0;
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+}
+
+/* "Afecta: <número>" como ZHBtn ghost cuando la factura afectada ya existe — se ve como texto
+   subrayado, no como botón grande, para no competir visualmente con el número de documento. */
+.pur-document-affects-link {
+  padding: 0;
+  height: auto;
+  min-height: 0;
+  font-size: var(--text-help-size);
+  text-decoration: underline;
+}
+
+.pur-document-affects-hint {
+  margin: 0;
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+}
+
+.pur-document-affects-hint--warning {
+  color: var(--color-warning);
+}
+
+/* Celda agrupada "Valores": subtotal/IVA de apoyo + total resaltado — nunca columnas aparte. */
+.pur-values-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 120px;
+}
+
+.pur-values-line {
+  margin: 0;
+  display: flex;
+  gap: var(--space-2);
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+}
+
+.pur-values-label {
+  color: var(--color-text-secondary);
+}
+
+.pur-values-total {
+  margin: 0;
+  font-size: var(--text-label-md-size);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+/* ZHMoneyValue (PURCHASES-DS-MONEY-01) hereda tamaño/peso/color de la celda
+   "Valores" en vez de imponer su propio look por defecto — mismo criterio que
+   SALES-DS-MONEY-12 en Ventas. */
+.pur-values-line .zh-money-value,
+.pur-values-total .zh-money-value {
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+}
+
+/* Celda agrupada "Proceso": lista compacta label/valor (Documento, Detalle, XML) — grid de 2
+   columnas para que labels y badges queden alineados en vez de badges sueltos en fila. No repite
+   el estado del proveedor, que ya vive en la columna Proveedor. */
+.pur-process-cell {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  max-width: 220px;
+  text-align: left;
+}
+
+.pur-process-label {
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.pur-process-value {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.pur-process-value--muted {
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+}
+
+/* Celda "Acciones": Consultar XML / Crear compra / Compra creada — nunca Crear proveedor, que
+   vive en la celda Proveedor. */
+.pur-actions-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* Explicación corta cuando "Crear compra" queda deshabilitado por falta de proveedor ERP — nunca
+   se oculta el botón en silencio, siempre se explica el motivo debajo. */
+.pur-actions-hint {
+  margin: 0;
+  max-width: 140px;
+  text-align: center;
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+}
+
+/* Modal "Ver XML" (FLOW-READY-02E.1) — vista de solo lectura del XML ya guardado. */
+.pur-xmlview-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.pur-xmlview-disclaimer {
+  margin: 0;
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+}
+
+.pur-xmlview-error {
+  margin: 0;
+  color: var(--color-error);
+}
+
+.pur-xmlview-muted {
+  margin: 0;
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+}
+
+.pur-xmlview-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3) var(--space-5);
+}
+
+.pur-xmlview-tax-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pur-xmlview-strong {
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.pur-xmlview-line-detail summary {
+  cursor: pointer;
+  font-size: var(--text-help-size);
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.pur-xmlview-line-detail__list {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+}
+
+.pur-xmlview-line-detail__list div {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.pur-xmlview-line-detail__list dt {
+  font-size: var(--text-help-size);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.pur-xmlview-line-detail__list dd {
+  margin: 0;
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+}
+
+.pur-xmlview-raw summary {
+  cursor: pointer;
+  font-size: var(--text-label-md-size);
+  font-weight: 600;
+  padding: var(--space-2) 0;
+}
+
+.pur-xmlview-raw-content {
+  max-height: 320px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-size: var(--text-help-size);
+  padding: var(--space-3);
+  background: var(--color-surface-container-low);
+  border-radius: var(--radius-md);
+}
+
+@media (max-width: 640px) {
+  .pur-xmlview-grid {
+    grid-template-columns: 1fr;
+  }
+}

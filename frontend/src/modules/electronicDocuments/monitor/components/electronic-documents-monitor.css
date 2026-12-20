@@ -1,0 +1,35 @@
+/* Electronic Documents Monitor — prefijo edm-* */
+
+/* .edm-kpi-card / .edm-kpi-card--active / .edm-kpi-btn ELIMINADOS
+   (Bloque 12G-2) — migrados a ReportKpiCard SSOT (onClick + active,
+   Bloque 12G-1) en ElectronicDocumentsDashboardCards.tsx.
+   .edm-metric / .edm-metric--success / .edm-metric--danger ELIMINADOS
+   (Bloque 12G-3) — migrados a ReportKpiCard SSOT (prop valueTone,
+   .pg-kpi-value--success/--danger en page-template.css) en
+   ElectronicDocumentsDashboardCards.tsx. Cierra la última excepción visual
+   del sistema paralelo edm-kpi-card. */
+
+/* .edm-dashboard-primary / .edm-dashboard-secondary(__title) ELIMINADOS
+   (SRI-MONITOR-UX-01) — los tres grupos del Resumen usan el grid oficial
+   .pg-kpis dentro de ZHCard. .edm-retry-suffix ELIMINADO: el número de
+   intentos vive solo en la columna «Intentos». */
+
+.edm-last-message {
+  display: block;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+}
+
+.edm-access-key {
+  font-size: var(--text-help-size);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* .edm-retry-btn / .edm-detail-grid ELIMINADOS (SRI-MONITOR-SHEET-01) — la ficha operativa
+   usa .zh-summary-grid y .zh-form-actions-row oficiales. */

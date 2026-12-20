@@ -1,0 +1,13 @@
+---
+description: Al actualizar STATUS.md, sincronizar documentación de producto involucrada
+globs: "{STATUS.md}"
+alwaysApply: false
+---
+
+# Documentación de avance (adaptador Cursor)
+
+- [Reglas globales](../../CLAUDE.md).
+- [Actualización de código, pruebas y documentación](../../docs/architecture/enforcement.md#ssot-por-módulo).
+- [Sincronización de avance](../../docs/architecture/enforcement.md#sincronización-docs-de-avance).
+
+Este adaptador conserva su activación y remite a las fuentes oficiales; no define reglas propias.

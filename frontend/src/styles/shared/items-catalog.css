@@ -1,0 +1,1137 @@
+/* ============================================================
+   Items / shared catalog & dashboard pages — prd-* namespace
+   Layout / header / table / badges / buttons → inherited tokens
+   ============================================================ */
+
+/* ── Animations ──────────────────────────────────────────── */
+@keyframes prd-fadein {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes prd-slidedown {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+    max-height: 0;
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    max-height: 80px;
+  }
+}
+
+.prd-fadein {
+  animation: prd-fadein 0.18s ease both;
+}
+/* .prd-slidedown ELIMINADO (Bloque 12B) — sin consumidores. */
+
+/* Tab bar (.prd-tabs/.prd-tab-btn/--fill/.prd-tab-icon) MOVIDO a zh-ui.css
+   (ZH-DS-GLOBAL-COMPONENTS-01): es el CSS de <ZHTabBar>/ConfigTabsLayout; las
+   pantallas que no cargaban este archivo recibían pestañas sin estilo. */
+/* .prd-tab-edit-badge ELIMINADO (Bloque 12B) — sin consumidores. */
+
+.prd-tab-content {
+  min-height: 320px;
+}
+
+/* .prd-kpi-grid ELIMINADO (UIUX-GLOBAL-KPI-DEFAULT-01) — su único consumidor (Resumen de
+   Clientes/Proveedores) usa el grid oficial .pg-kpis, que adapta columnas a la cantidad. */
+/* .prd-kpi-wide / .prd-sparkline* / .prd-kpi-trend-icon ELIMINADOS (Bloque 12B) — sin consumidores. */
+
+/* .prd-quick-stats / .prd-qs* ELIMINADOS (Bloque 12B) — sin consumidores. */
+
+/* ── Activity ────────────────────────────────────────────── */
+/* .prd-activity (base) / .prd-activity__header / __title / __empty ELIMINADOS (Bloque 12B) — sin
+   consumidores. Re-verificación (paso obligatorio de este bloque) detectó que la clase base
+   `.prd-activity` tampoco tenía consumidores directos: solo aparecía como subcadena de sus
+   elementos BEM vivos (__row, __dot, __info, __name, __action, __time, __list), lo cual la
+   auditoría original 12A no distinguió. */
+.prd-activity__list {
+  display: flex;
+  flex-direction: column;
+}
+.prd-activity__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--color-border-light);
+  transition: background 0.15s;
+}
+.prd-activity__row:last-child {
+  border-bottom: none;
+}
+.prd-activity__row:hover {
+  background: var(--color-surface-container-low);
+}
+
+.prd-activity__dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.prd-activity__dot--green {
+  background: color-mix(in srgb, var(--color-success) 12%, transparent);
+  color: var(--color-success);
+}
+.prd-activity__dot--blue {
+  background: var(--color-primary-fixed);
+  color: var(--color-primary);
+}
+.prd-activity__dot--red {
+  background: var(--color-error-container);
+  color: var(--color-error);
+}
+
+.prd-activity__info {
+  flex: 1;
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+}
+.prd-activity__name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prd-activity__action {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+.prd-activity__time {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ── Search bar (Listado) ────────────────────────────────── */
+.prd-search-wrap {
+  margin-bottom: var(--space-5);
+}
+.prd-search-box {
+  display: flex;
+  align-items: center;
+  background: var(--color-surface-container-low);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-3);
+  gap: var(--space-2);
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    box-shadow 0.15s;
+}
+.prd-search-box:focus-within {
+  border-color: var(--color-primary);
+  background: var(--color-surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 12%, transparent);
+}
+.prd-search-icon {
+  font-size: 20px;
+  color: var(--color-text-secondary);
+  transition: color 0.15s;
+  flex-shrink: 0;
+}
+.prd-search-icon--active,
+.prd-search-box:focus-within .prd-search-icon {
+  color: var(--color-primary);
+}
+.prd-search-input {
+  flex: 1;
+  border: none !important;
+  background: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  font-size: 15px;
+  padding: 12px 0;
+  color: var(--color-text-primary);
+}
+.prd-search-input::placeholder {
+  color: var(--color-text-secondary);
+}
+.prd-search-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  transition:
+    color 0.15s,
+    background 0.15s;
+  white-space: nowrap;
+}
+.prd-search-clear:hover {
+  color: var(--color-text-primary);
+  background: var(--color-surface-container-high);
+}
+
+.prd-search-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: var(--space-2);
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.prd-search-shortcut {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.prd-search-shortcut kbd {
+  display: inline-block;
+  padding: 2px 5px;
+  background: var(--color-surface-container-high);
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  font-size: 11px;
+  font-family: var(--font-family);
+}
+
+/* Search highlight */
+.prd-highlight {
+  background: color-mix(in srgb, var(--color-warning) 18%, transparent);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+/* ── Table tweaks ────────────────────────────────────────── */
+/* .prd-table-wrap ELIMINADA (Bloque 15A) — sin consumidores, duplicaba .table-scroll (ver zh-ui.css). */
+
+.prd-row--inactive {
+  opacity: 0.5;
+}
+
+/* .prd-product-cell / .prd-product-info / .prd-thumb / .prd-thumb-icon ELIMINADOS (Bloque 12B) — sin consumidores. */
+
+.prd-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+}
+.prd-sku {
+  font-size: 12px;
+  font-weight: 500;
+}
+.prd-desc-subtle {
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+}
+/* .prd-date-cell / .prd-footer-count ELIMINADOS (Bloque 12B) — sin consumidores. */
+
+.prd-status-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.prd-status-dot__bullet {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.prd-status-dot--active .prd-status-dot__bullet {
+  background: var(--color-success);
+}
+.prd-status-dot--inactive .prd-status-dot__bullet {
+  background: var(--color-text-secondary);
+}
+.prd-status-dot--active {
+  color: var(--color-success);
+}
+.prd-status-dot--inactive {
+  color: var(--color-text-secondary);
+}
+
+.prd-actions-cell {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+/* .prd-btn-mute / .prd-btn-activate ELIMINADOS (Bloque 13F) — migrados a
+   <ZHIconButton variant="danger"|"success"> en WarehouseListTab.tsx. */
+
+/* ── Empty state (search) ────────────────────────────────── */
+.prd-empty-search {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-10) var(--space-6);
+  gap: var(--space-3);
+  text-align: center;
+}
+.prd-empty-search__icon {
+  font-size: 48px;
+  color: var(--color-text-secondary);
+}
+.prd-empty-search__title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0;
+}
+.prd-empty-search__desc {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+/* ── Wizard ──────────────────────────────────────────────── */
+.prd-wizard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* .prd-wiz-progress / .prd-wiz-step* ELIMINADOS (ZH-MASTERDATA-PARTNER-FORM-UX-01) — stepper
+   numerado retirado a favor de un card único por secciones; sin consumidores TSX. */
+
+/* Panel */
+/* .prd-wiz-body ELIMINADO (Bloque 12B) — sin consumidores. */
+/* .prd-wiz-panel ELIMINADO (ZH-MASTERDATA-PARTNER-FORM-UX-01) — el padding ahora lo da
+   .pg-section-body; sin consumidores TSX. */
+/* .prd-wiz-panel__head / .prd-wiz-panel__icon* ELIMINADOS (Bloque 12B) — sin consumidores. */
+.prd-wiz-panel__title {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 4px;
+  color: var(--color-text-primary);
+}
+.prd-wiz-panel__desc {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+/* Grids */
+/* .prd-wiz-grid* / .prd-wiz-field / .prd-wiz-label / .prd-wiz-required / .prd-wiz-hint /
+   .prd-wiz-input-wrap / .prd-wiz-input* / .prd-wiz-textarea / .prd-wiz-select /
+   .prd-wiz-input__state* / .prd-wiz-skeleton* ELIMINADOS (Bloque 12B) — sin consumidores.
+   (.prd-wiz-error-msg se conserva: sí tiene consumidor real). */
+.prd-wiz-error-msg {
+  font-size: 10px;
+  color: var(--color-error);
+}
+
+@keyframes prd-skeleton {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* .prd-wiz-subsec* / .prd-opt-grid / .prd-opt-card* ELIMINADOS (Bloque 12B) — sin consumidores. */
+
+/* .prd-barcodes* / .prd-btn-remove ELIMINADOS (Bloque 12B) — sin consumidores. */
+
+/* Review step */
+/* .prd-review-card / .prd-review-card__title ELIMINADOS (Bloque 12B) — sin consumidores. */
+.prd-review-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+@media (max-width: 500px) {
+  .prd-review-grid {
+    grid-template-columns: 1fr;
+  }
+}
+/* .prd-review-row* ELIMINADOS (Bloque 12B) — sin consumidores. */
+
+.prd-review-warning {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  background: color-mix(in srgb, var(--color-warning) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-warning) 25%, transparent);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  font-size: 12px;
+  color: var(--color-warning);
+}
+
+/* Wizard footer */
+.prd-wiz-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface-container-low);
+}
+.prd-wiz-footer__left {
+  display: flex;
+  gap: var(--space-3);
+}
+.prd-wiz-footer__right {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+/* .prd-btn--success (+ :hover / :disabled) ELIMINADOS (Bloque 13G) —
+   migrado a variant="success" (nueva variante oficial de ZHBtn, zh-ui.css)
+   en MasterDataPartnerWizard.tsx. */
+
+/* Spinner */
+.prd-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid color-mix(in srgb, var(--color-on-primary) 35%, transparent);
+  border-top-color: var(--color-on-primary);
+  border-radius: 50%;
+  animation: prd-spin 0.7s linear infinite;
+  display: inline-block;
+}
+@keyframes prd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── Filters bar (Listado) ───────────────────────────────── */
+.prd-filters-bar {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.prd-filters-bar__search {
+  flex: 1;
+  min-width: 240px;
+}
+.prd-filters-bar select {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 180px;
+}
+
+/* ── Form wrap (Nuevo/Editar) ────────────────────────────── */
+/* Mismo ancho que .page-shell (100%, sin tope) — el form de Items ya no se
+   angosta a 900px, ocupa todo el espacio horizontal disponible de la página. */
+.prd-form-wrap {
+  width: 100%;
+  max-width: none;
+}
+
+/* ── Items — acordión (secciones opcionales, colapsadas por defecto) ── */
+.items-accordion-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+}
+.items-accordion-header__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+.items-accordion-header__title::before {
+  content: "";
+  width: 3px;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  flex-shrink: 0;
+}
+.items-accordion-header__chevron {
+  font-size: 20px;
+  color: var(--color-text-secondary);
+  transition: transform var(--transition);
+  flex-shrink: 0;
+}
+.items-accordion-header--open .items-accordion-header__chevron {
+  transform: rotate(180deg);
+}
+.items-accordion-body {
+  margin-top: var(--space-3);
+}
+
+/* ── List table cell helpers ─────────────────────────────── */
+.prd-badge-wrap {
+  display: flex;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+.prd-row-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Draft banner */
+.prd-draft-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  background: color-mix(in srgb, var(--color-warning) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-warning) 30%, transparent);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  font-size: 12px;
+  color: var(--color-warning);
+}
+/* .prd-draft-banner__actions ELIMINADO (Bloque 12B) — sin consumidores. */
+
+/* Responsive wizard footer */
+@media (max-width: 540px) {
+  .prd-wiz-footer {
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .prd-wiz-footer__left,
+  .prd-wiz-footer__right {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+/* ── Section container (shared CRUD pages) ──────────────── */
+.prd-section {
+  margin-bottom: var(--space-5);
+}
+
+/* ── CRUD table (shared across PriceLists, PaymentTerms, PaymentMethods) ── */
+.prd-crud-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.prd-crud-table thead tr {
+  border-bottom: 2px solid var(--color-border);
+  text-align: left;
+}
+.prd-crud-table thead th {
+  padding: var(--space-2) var(--space-3);
+}
+.prd-crud-table tbody tr {
+  border-bottom: 1px solid var(--color-surface-container-low);
+}
+.prd-crud-table tbody td {
+  padding: var(--space-2) var(--space-3);
+  vertical-align: middle;
+}
+.prd-crud-table tbody td.prd-td-code {
+  font-family: var(--font-family-mono);
+  font-weight: 600;
+}
+.prd-crud-table tbody td.prd-td-actions {
+  display: flex;
+  gap: 6px;
+}
+.prd-crud-table tbody tr.prd-empty-row td {
+  padding: var(--space-6);
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+/* ── CRUD toolbar (search bar + actions) ─────────────────── */
+.prd-crud-toolbar {
+  display: flex;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  align-items: center;
+}
+.prd-crud-toolbar input[type="text"] {
+  flex: 1;
+}
+.prd-status-filter {
+  max-width: 200px;
+}
+
+/* ── CRUD form actions row ───────────────────────────────── */
+.prd-crud-actions {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+/* ── CRUD form title ─────────────────────────────────────── */
+.prd-crud-title {
+  font-size: var(--text-title-sm-size);
+  font-weight: var(--text-title-sm-weight);
+  line-height: var(--text-title-sm-height);
+  margin-bottom: var(--space-4);
+}
+
+/* ── CRUD stat card ──────────────────────────────────────── */
+.prd-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-4);
+}
+.prd-stat-card {
+  background: var(--color-surface-container-low);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  text-align: center;
+}
+.prd-stat-card__value {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+.prd-stat-card__label {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  margin-top: var(--space-1);
+}
+
+/* ── CRUD form grid ──────────────────────────────────────── */
+.prd-crud-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+  max-width: 600px;
+}
+
+/* ── Items — fila de acciones inline (p. ej. marcar principal + quitar) ── */
+.items-row-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ── Items — input de moneda (prefijo de código, p. ej. USD) ── */
+.items-currency-input {
+  position: relative;
+}
+.items-currency-input__prefix {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-secondary);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0;
+  pointer-events: none;
+}
+.items-currency-input__field {
+  padding-left: 52px;
+}
+
+/* ── Items admin — responsive layout utilities ───────────── */
+.items-option-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.items-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+/* ── Items admin — resumen accionable de códigos en Principal ───────── */
+.items-principal-code-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.items-principal-code-summary__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.items-principal-code-summary__item,
+.items-principal-code-summary__empty {
+  width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container-low);
+  padding: var(--space-3);
+}
+
+.items-principal-code-summary__empty {
+  border-style: dashed;
+}
+
+.items-principal-code-summary__main,
+.items-principal-code-summary__meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.items-principal-code-summary__main {
+  justify-content: space-between;
+}
+
+.items-principal-code-summary__code,
+.items-principal-code-summary__supplier,
+.items-principal-code-summary__empty-title {
+  color: var(--color-text-primary);
+  font-weight: 700;
+}
+
+.items-principal-code-summary__code {
+  font-size: 12px;
+}
+
+.items-principal-code-summary__supplier {
+  font-size: 13px;
+}
+
+.items-principal-code-summary__meta,
+.items-principal-code-summary__empty-desc,
+.items-principal-code-summary__warning {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.items-principal-code-summary__warning {
+  color: var(--color-warning);
+}
+
+@media (max-width: 1200px) {
+  .items-metric-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  .items-option-grid,
+  .items-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .items-option-grid,
+  .items-metric-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Items — tabla de simulación de listas de precio ─────── */
+/* .prd-status-badge/--active/--inactive/--muted ELIMINADOS (Bloque 4B) —
+   sin consumidores; equivalente vigente es <Badge> (components/PageShell.tsx). */
+
+/* ── CRUD error banner ───────────────────────────────────── */
+.prd-error-banner {
+  padding: var(--space-3);
+  background: color-mix(in srgb, var(--color-error) 6%, transparent);
+  color: var(--color-error);
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--space-3);
+}
+
+/* .prd-icon-btn (base) MOVIDO a zh-ui.css §2 (ZH-DS-GLOBAL-COMPONENTS-01): es el CSS
+   propio de <ZHIconButton>; vivía aquí y las pantallas que no cargan este archivo
+   (p. ej. POS) mostraban el borde nativo del <button>. */
+
+/* ── CRUD checkbox area ──────────────────────────────────── */
+.prd-checkbox-field {
+  display: flex;
+  align-items: center;
+  padding-top: var(--space-6);
+}
+
+/* ── Entity configuration split layout (cfg-*) ───────────── */
+/* .cfg-split / .cfg-list-panel / .cfg-detail-panel ELIMINADOS (Bloque 12B) — sin consumidores. */
+/* .cfg-empty-panel (base) ELIMINADO (Bloque 12B) — sin consumidores directos: solo se usan sus
+   elementos BEM __icon/__title/__sub, detectado en la re-verificación obligatoria de este bloque. */
+.cfg-empty-panel__icon {
+  font-size: 48px;
+  color: var(--color-text-secondary);
+  opacity: 0.4;
+}
+.cfg-empty-panel__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+.cfg-empty-panel__sub {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  margin: 0;
+  opacity: 0.7;
+}
+
+/* Panel header (shows record title while editing) */
+.cfg-panel-hd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-container-low);
+}
+.cfg-panel-hd__icon {
+  font-size: 20px;
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+.cfg-panel-hd__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0;
+}
+.cfg-panel-hd__sub {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  margin: 0;
+  margin-top: 1px;
+}
+.cfg-panel-tabs {
+  padding: 0 var(--space-5);
+  margin-bottom: 0 !important;
+}
+.cfg-panel-body {
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow-y: auto;
+  max-height: calc(100vh - 320px);
+}
+.cfg-panel-error {
+  padding: var(--space-3) var(--space-5) 0;
+}
+
+/* Selected row highlight in list tables */
+tr.cfg-row--selected > td {
+  background: var(--color-primary-fixed, color-mix(in srgb, var(--color-primary) 8%, transparent)) !important;
+}
+tr.cfg-row--selected:hover > td {
+  background: var(--color-primary-fixed, color-mix(in srgb, var(--color-primary) 8%, transparent)) !important;
+}
+
+@media (max-width: 960px) {
+  .cfg-split {
+    grid-template-columns: 1fr;
+  }
+  .cfg-list-panel {
+    border-right: none;
+    border-bottom: 1px solid var(--color-border);
+    min-height: 0;
+  }
+  .cfg-detail-panel {
+    min-height: 0;
+  }
+  .cfg-empty-panel {
+    min-height: 240px;
+    padding: var(--space-6);
+  }
+}
+
+/* ── Shared list-section utilities (br-* — cross-module) ─── */
+/* Used by: BranchesListSection, EstablishmentsListSection,   */
+/* EmissionPointsListSection, CatalogListSection              */
+.br-actions-tight {
+  display: flex;
+  gap: var(--space-1);
+  justify-content: flex-end;
+}
+.br-list-name {
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+.br-list-sub {
+  font-size: var(--text-label-sm-size);
+  color: var(--color-text-secondary);
+}
+.br-list-contact {
+  font-size: var(--text-body-sm-size);
+  color: var(--color-text-secondary);
+}
+.br-list-footer-note {
+  font-size: 12px;
+  margin: 0;
+}
+
+/* ── ConfigTabsLayout — full-width tabs for config modules ─── */
+.cfg-tabs-content {
+  margin-top: var(--space-5);
+}
+
+/* Bordered box wrapping the form panel when rendered in a full-width tab */
+.cfg-tabs-form-wrap {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+/* Remove the split-panel scroll cap — page scrolls naturally in full-width mode */
+.cfg-tabs-form-wrap .cfg-panel-body {
+  max-height: none;
+  overflow-y: visible;
+}
+
+/* Empty state inside the editor tab — no fixed height needed */
+.cfg-tabs-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-10);
+  text-align: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+/* ============================================================
+   Variantes — chips de código de barras (VariantsSection)
+   ============================================================ */
+.items-barcode-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.items-barcode-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  background: var(--color-surface-container-low);
+  border: 1px solid var(--color-border);
+}
+
+.items-barcode-chip__code {
+  font-size: 11px;
+}
+
+.items-barcode-chip__remove {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--color-text-secondary);
+  padding: 0;
+  line-height: 1;
+}
+
+.items-barcode-chip__remove .material-symbols-outlined {
+  font-size: 14px;
+}
+
+.items-barcode-add {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.items-barcode-add__input {
+  width: 120px;
+  padding: 2px 6px;
+  font-size: var(--text-xs);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.items-barcode-add__select {
+  padding: 2px 4px;
+  font-size: 11px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.items-barcode-add__confirm,
+.items-barcode-add__cancel {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+.items-barcode-add__confirm {
+  color: var(--color-success);
+}
+.items-barcode-add__cancel {
+  color: var(--color-text-secondary);
+}
+
+.items-barcode-add__confirm .material-symbols-outlined,
+.items-barcode-add__cancel .material-symbols-outlined {
+  font-size: 18px;
+}
+
+.items-barcode-add-trigger {
+  background: none;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--color-text-secondary);
+  padding: 1px 6px;
+  font-size: var(--text-xs);
+}
+
+.items-barcode-add-trigger .material-symbols-outlined {
+  font-size: 14px;
+  vertical-align: -2px;
+}
+
+.items-variant-attrs-heading {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+/* ============================================================
+   Items — tarjetas métricas de precio/costo/rentabilidad
+   ============================================================ */
+.items-metric-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-container-low);
+  border: 1px solid var(--color-border);
+  text-align: left;
+}
+
+.items-metric-card--small {
+  padding: 10px 12px;
+}
+
+.items-metric-card__label {
+  display: block;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.items-metric-card__value {
+  display: block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 800;
+  font-family: var(--font-family-mono);
+  letter-spacing: 0;
+}
+
+.items-metric-card__value--success {
+  color: var(--color-success);
+}
+
+.items-metric-card__value--warning {
+  color: var(--color-warning);
+}
+
+.items-metric-card__value--error {
+  color: var(--color-error);
+}
+
+.items-metric-card__value--neutral {
+  color: var(--color-text-secondary);
+}
+
+.items-metric-card--small .items-metric-card__value {
+  font-size: 16px;
+}
+
+/* .prd-icon-btn--primary/--danger/--success/--ghost/--circle MOVIDOS a zh-ui.css §2
+   junto con la base de <ZHIconButton> (ZH-DS-GLOBAL-COMPONENTS-01). */
+
+.prd-form-grid {
+  max-width: 600px;
+}
+
+.pm-flags-panel {
+  max-width: 600px;
+  display: flex;
+  gap: var(--space-6);
+  padding: var(--space-4);
+}
+
+.pm-checkbox-option {
+  cursor: pointer;
+}
+
+.pm-checkbox-title {
+  font-weight: 600;
+}
+
+.ct-installment-sum {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ct-installment-sum--ok {
+  color: var(--color-success);
+}
+
+.ct-installment-sum--error {
+  color: var(--color-error);
+}
+
+.ct-installment-row {
+  justify-content: flex-start;
+}
+
+.ct-installment-number {
+  min-width: 30px;
+  font-weight: 600;
+}
+
+.ct-installment-days-input {
+  width: 100px;
+}
+
+.ct-installment-percent-input {
+  width: 120px;
+}
+
+/* .ct-installment-delete-btn ELIMINADO (Bloque 12B) — sin consumidores. */

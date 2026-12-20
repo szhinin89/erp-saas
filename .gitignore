@@ -1,0 +1,28 @@
+(empty)
+.aider*
+
+# Variables de entorno con secretos (las plantillas *.example sí se versionan)
+.env
+.env.app
+
+# .NET build artifacts
+**/bin/
+**/obj/
+
+backend/src/ERP.API/files/
+.api-startup.log
+backend/src/ERP.API/logs/
+
+backend/src/.vs/
+
+# Artefactos locales del desarrollador (harness, datos de prueba): nunca versionar
+/.local/
+
+# Reporte local regenerado por npm run architecture:check/report
+tools/architecture/architecture-report.json
+
+# Temporary owner-only database update; keep local, exclude from commits
+/scripts/sql/ICE-CAPITALIZADO-TRAZABILIDAD-01.sql
+
+# Evidencia local RIDE conservada para revisión; nunca incluir en el commit.
+/output/pdf/ride-reconciliation/

@@ -1,0 +1,1788 @@
+/* ============================================================
+   Compra Directa — específico de PurchasesPage (Fase 3B)
+   Extraído de erp-form-core.css: estas clases (.pdl-topbar/__header/
+   __tag/__stock/__cost/__margin/__add/__empty/__costs-*, .pf-plazos-
+   resumen-grid, .pf-totals*, .pf-footer, .pf-retention*) solo se usan
+   en PurchasesPage.tsx — verificado por grep en frontend/src/**/
+*.tsx.
+   Las familias .pdl-line/.pdl-ctx/.pdl-search siguen en erp-form-core.css
+   porque también las consume Kardex/Sales.
+   ============================================================ */
+
+/* ── Totals Panel ───────────────────────────────────────────── */
+/* .pf-icon--14/--18 ELIMINADOS (Bloque 4D) — equivalentes exactos
+   .zh-icon-sm (14px) / .zh-icon-lg (18px) en zh-ui.css. .pf-icon--20
+   ELIMINADA (Bloque 15A) — sin consumidores. .pf-icon--28 ELIMINADA
+   (PURCHASES-DS-FULL-SWEEP-01) — sin consumidores (confirmado por grep
+   en frontend/src/modules/purchases). --22 se mantiene: sin equivalente
+   en la escala oficial de iconos. */
+.pf-icon--22 { font-size: 22px; }
+
+
+.pdl-empty__icon {
+  font-size: 22px;
+  color: var(--color-text-secondary);
+}
+
+.pdl-block__icon { font-size: 16px; }
+.pdl-ctx-col__loading-icon { font-size: 13px; }
+.pdl-cost-alert__icon { font-size: 13px; }
+/* .pdl-product-menu__trigger-icon / .pdl-product-menu__item-icon ELIMINADOS
+   (PURCHASE-CLEANUP-RAIL-05) — sin consumidores; el trigger/panel del menú de
+   producto ahora es ZHLineAction kind="menu" (zh-ui.css). */
+
+.pf-badge--offset { margin-left: 8px; }
+.pf-validation-summary .zh-form-alert-detail { white-space: pre-line; }
+/* Cabecera de línea: .pdl-line__main envuelve una sola columna (.pdl-line__summary).
+ * Menú, número y Duplicar/Eliminar viven en la
+ * única banda lateral izquierda (.pdl-line-row__rail, hermana de .pdl-line__main
+ * dentro de .pdl-line-row) — ya no hay banda derecha. Producto/Bodega/Cantidad/
+ * Costo/Base/IVA-ICE/Total/Margen son columnas directas de .pdl-line__summary
+ * (grid real desde PURCHASE-LINE-HEADER-UX-03 — ver esa regla más abajo). */
+.pdl-container .pdl-line__main {
+  grid-template-columns: 1fr;
+  /* Compacta el padding vertical del wrapper principal (base: erp-form-core.css
+   * .pdl-line__main, compartida con Kardex/Sales) solo dentro de compras —
+   * el horizontal (var(--space-5)) no se toca. */
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-2);
+}
+/* PURCHASE-LINE-HEADER-UX-01 — zona de estado/alertas (badge de estado o los
+ * avisos de readiness) como banda propia, separada con un divisor suave del
+ * bloque identidad+métricas de arriba, en vez de sentirse pegada/flotante.
+ * Scoped a compras (base: erp-form-core.css .pdl-line__status, sin otros
+ * consumidores hoy — ver DS-LINE-CARD-UNIFY-02). */
+.pdl-container .pdl-line__status {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border-light);
+}
+/* Compacta el margen inferior de los bloques inferiores (base: erp-form-core.css
+ * .pdl-blocks, compartida con Kardex/Sales) solo dentro de compras — es el
+ * espacio "no esencial" antes del borde inferior de cada tarjeta de línea.
+ * align-items: start evita que el grid (stretch por defecto) estire cada
+ * bloque a la altura del más alto de los 3 — "Información comercial" tenía
+ * mucho aire vacío abajo por eso, no por su padding interno. */
+.pdl-container .pdl-blocks {
+  /* Sin margen propio arriba: la separación visual respecto a la cabecera ya
+     la da el padding-bottom de .pdl-line__main (o el margin-bottom de
+     .pdl-line__status cuando hay aviso de readiness) — sumar aquí encima
+     era aire vacío duplicado. El bottom sigue compacto. */
+  margin-top: 0;
+  margin-bottom: var(--space-3);
+  align-items: start;
+  /* Banda única de detalle (Producto recibido XML / Presentación e
+     inventario / Información comercial) en vez de 3 tarjetas sueltas con
+     gap entre ellas — separador horizontal contra la cabecera de arriba y
+     sin gap propio (los separadores entre columnas van en .pdl-block). */
+  gap: 0;
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-3);
+}
+/* Cada sección deja de ser una tarjeta independiente (sin fondo/borde/radio
+   propios) para leerse como una columna dentro de la misma franja — mismo
+   criterio ya usado en .pdl-line__metric: separador de un solo lado
+   (border-left), no un contorno completo duplicado. Solo dentro de
+   compras — .pdl-block es compartido con Kardex/Sales. */
+.pdl-container .pdl-block {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  /* Top en 0: las 3 columnas arrancan a la misma altura, justo debajo del
+     padding-top ya aplicado una sola vez en .pdl-blocks (evita headers
+     desalineados si cada columna sumara su propio padding-top). */
+  padding: 0 var(--space-4) var(--space-3);
+}
+.pdl-container .pdl-blocks .pdl-block:first-child {
+  padding-left: 0;
+}
+.pdl-container .pdl-blocks .pdl-block:last-child {
+  padding-right: 0;
+}
+.pdl-container .pdl-blocks .pdl-block + .pdl-block {
+  border-left: 1px solid var(--color-border);
+}
+/* PURCHASE-LINE-COMPACT-01 — columnas equilibradas solo en escritorio ancho: por debajo
+   de 1100px manda el responsive compartido de erp-form-core.css (2 → 1 columnas). */
+@media (min-width: 1101px) {
+  .pdl-container .pdl-blocks {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.1fr);
+  }
+}
+/* Fila de línea con control lateral: banda externa única (número, menú,
+   Duplicar, Eliminar — DESIGN-SYSTEM-LINE-RAIL-04; el colapso pasó al botón "Detalle", PURCHASE-LINE-COMPACT-01)
+   + componente de detalle de la línea (.pdl-line, sin cambios internos).
+   DS-LINE-CARD-UNIFY-02: el wrapper externo ahora es `ZHLineCard`
+   (`.zh-line-card` en zh-ui.css, con `className="pdl-line-card"`) — reemplaza
+   la caja local `.zh-detail-line pdl-line-row` (esa combinación ya no se usa
+   en el JSX; `.zh-detail-line` queda sin consumidores). El rail (número, menú,
+   duplicar, eliminar, colapso) se pasa como prop `rail` de `ZHLineCard`, que lo
+   envuelve en `.zh-line-card__rail` — aquí solo se sobreescribe scoped
+   (`.pdl-line-card ...`) lo específico de Compras: ancho/gap/padding/fondo del
+   rail y el gutter horizontal de esta pantalla (var(--space-5)). */
+.pdl-line-card.zh-line-card {
+  max-width: none;
+  margin-left: var(--space-5);
+  margin-right: var(--space-5);
+  /* Chrome exacto migrado desde `.zh-detail-line` (mismo valor de tokens, para
+     no alterar el look aprobado): radio/sombra/margen más chicos que el
+     default de `.zh-line-card` (pensado para Ventas), y sin overflow:hidden
+     — el panel del menú de producto (ProductLineActionMenu) se abre en
+     posición absoluta dentro de esta tarjeta y quedaría recortado. */
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+  margin-bottom: var(--space-2);
+  overflow: visible;
+}
+/* Mismo tono de identificación de filas del ERP; los controles conservan su foco. */
+.pdl-line-card.zh-line-card:is(:hover, :focus-within),
+.pdl-line-card:is(:hover, :focus-within) .pdl-line,
+.pdl-line-card:is(:hover, :focus-within) .zh-line-card__rail {
+  background: var(--color-surface-hover);
+}
+.pdl-line-card.zh-line-card:last-child {
+  margin-bottom: 0;
+}
+/* ZH-DS-LINE-ISSUES-01 — etiqueta de incidencias anclada al borde superior de la
+   tarjeta (ZHNoticeBadge), centrada sobre el borde. Mitad exterior (≈11px): la tarjeta con
+   incidencias separa 16px de la anterior (margin-top; colapsa con el margin-bottom de 8px de la
+   anterior, por eso no basta con sumar 4px). Mitad interior: la cabecera reserva 12px arriba
+   (en vez de 8px) para no tapar etiquetas de columnas cortas. z-index 1: por encima del
+   contenido de la línea, por debajo de menús, popovers (1200) y modales. */
+.pdl-line-card--has-issues.zh-line-card {
+  margin-top: var(--space-4);
+}
+.pdl-container .pdl-line-card--has-issues .pdl-line__main {
+  padding-top: var(--space-3);
+}
+.pdl-line-card .pdl-line {
+  position: relative;
+}
+.pdl-line-card .pdl-line {
+  flex: 1;
+  min-width: 0;
+  border-top: none;
+}
+.pdl-line-card .zh-line-card__rail {
+  flex-shrink: 0;
+  /* DESIGN-SYSTEM-LINE-RAIL-04A: 36px -> 40px. DESIGN-SYSTEM-LINE-RAIL-04B: 40px -> 44px
+     (el ícono eliminar, sin padding propio a diferencia de duplicar/ghost, seguía
+     viéndose apretado). La banda agrupa 5 controles (número, menú, duplicar, eliminar,
+     colapso) — 44px da margen sin angostar el contenido principal (flex:1 en
+     .pdl-line-card .pdl-line). */
+  width: 44px;
+  justify-content: flex-start;
+  /* PURCHASE-LINE-COMPACT-01: var(--space-3) -> var(--space-2) — el rail ya no apila el
+     toggle de colapso (pasó al botón "Detalle"); con 12px su altura fijaba el alto mínimo
+     de la línea colapsada por encima de su contenido. */
+  gap: var(--space-2);
+  /* Alineado con el nuevo padding-top compacto de .pdl-line__main (arriba);
+     padding-bottom agregado (DESIGN-SYSTEM-LINE-RAIL-04A) para que el último
+     control no quede pegado al borde inferior de la fila. */
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-2);
+  background: var(--color-surface-container-low);
+  border-right: 1px solid var(--color-border);
+  /* Redondea solo el borde izquierdo para que el relleno de la banda no se
+     salga del contorno redondeado de la tarjeta (sin overflow:hidden, que
+     recortaría el panel del menú al abrirse). */
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+/* DESIGN-SYSTEM-LINE-RAIL-04B: el botón eliminar (.zh-line-action__btn--lg.prd-icon-btn--danger,
+   zh-ui.css) no trae padding propio — a diferencia de duplicar (variante ghost, que sí trae
+   4px) se veía más apretado dentro del rail. Ajuste acotado a Compras vía selector con
+   .zh-line-card__rail (dentro de .pdl-line-card) como ancestro: NO se toca la clase global
+   .prd-icon-btn--danger, que sigue igual en Ventas y cualquier otro módulo que la use. */
+.pdl-line-card .zh-line-card__rail .zh-line-action__btn--lg.prd-icon-btn--danger {
+  padding: var(--space-1);
+}
+/* PURCHASE-LINE-COMPACT-02 — en escritorio el rail apilado (número, menú, duplicar,
+   eliminar ≈ 160px) fijaba la altura de la línea colapsada por encima de su contenido
+   (≈ 100px). Mismos controles y orden, en 2 columnas: número|menú, duplicar|eliminar
+   (+ desglosar cuando aplica). En móvil (≤640px) sigue apilado: allí el contenido ya es
+   más alto que el rail. */
+@media (min-width: 641px) {
+  .pdl-line-card .zh-line-card__rail {
+    display: grid;
+    grid-template-columns: repeat(2, 32px);
+    grid-auto-rows: auto;
+    align-content: start;
+    justify-items: center;
+    align-items: center;
+    width: auto;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-1);
+  }
+}
+/* Número de línea, arriba del menú, dentro de la misma banda lateral —
+   aislado del contenido principal (no es parte del menú ni del producto). */
+.pdl-line-row__num {
+  /* Referencia aprobada: el número se lee como una cifra grande, no como
+     una nota pequeña — mismo peso visual que .pdl-line__total. */
+  font-size: var(--text-headline-md-size);
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+/* .pdl-line-row__actions-rail ELIMINADO (DESIGN-SYSTEM-LINE-RAIL-04) — la banda
+   derecha (Duplicar/Eliminar) se unificó dentro de .pdl-line-row__rail (izquierda);
+   ya no queda ningún <div> en el JSX que use esta clase. Ver también la regla
+   mobile correspondiente, eliminada más abajo. */
+/* .pdl-product-menu / .pdl-product-menu__trigger* / .pdl-product-menu__panel /
+   .pdl-product-menu__item* ELIMINADOS (PURCHASE-CLEANUP-RAIL-05) — sin
+   consumidores en JSX (confirmado por grep en frontend/src). El trigger y el
+   panel del menú de producto de ProductLineActionMenu usan ZHLineAction
+   kind="menu" + ZHLineActionItem (zh-ui.css, .zh-line-action-menu*/
+   .zh-line-action-item) desde DESIGN-SYSTEM-LINE-ACTION-03.
+   .pdl-product-menu__picker se conserva: sí tiene consumidor real (el
+   contenedor del ProductPicker inline en ProductLineActionMenu). */
+.pdl-product-menu__picker {
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-low);
+}
+.pdl-line__product-name--muted {
+  color: var(--color-text-secondary);
+  font-weight: 600;
+}
+/* Compacta el espacio entre nombre del producto y la línea de SKU/código
+   proveedor (base: erp-form-core.css .pdl-line__product-name, compartida
+   con Kardex/Sales) solo dentro de compras. */
+.pdl-container .pdl-line__product-name {
+  margin-bottom: var(--space-1);
+}
+/* Línea secundaria de la cabecera: SKU + código proveedor, debajo del
+   nombre del producto y antes del selector de bodega. Margen reducido
+   (space-1 en vez de space-2) para acercar el selector de bodega.
+   PURCHASE-LINE-HEADER-UX-01: pasa de un solo bloque de texto mono a pares
+   label/valor (mismo criterio que .pdl-line__metric-label/-value) — el label
+   ya no compite en peso visual con el código real. */
+.pdl-line__product-meta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: var(--space-1);
+}
+.pdl-line__product-meta-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+/* PURCHASES-DS-GLOBAL-COMPONENT-04 — .pdl-line__product-meta-label/-value/-sep
+   ELIMINADAS: label ahora es <ZHFieldLabel size="sm">, el código (SKU/Cód.
+   proveedor) es <ZHDataValue variant="code"> (única excepción monoespaciada,
+   documentada en el componente global) y el separador "·" es
+   <ZHDataValue variant="muted">. Sin reglas de tipografía locales restantes
+   para este bloque. */
+/* Cabecera de línea como grid real de 8 columnas — mismo criterio visual que
+   .sf-product en Ventas (columnas con minmax(), separador vertical suave
+   entre cada una, contenido centrado en la altura de la fila), aplicado con
+   clases pdl-* propias de Compras, sin copiar sf-* ni depender de Ventas
+   (PURCHASE-LINE-HEADER-UX-03). Orden fijo, igual al JSX: Producto | Bodega |
+   Cantidad | Costo | Base imp. | IVA/ICE | Total neto | Margen. Los pisos
+   mínimos de cada columna reusan anchos ya validados en iteraciones previas
+   de esta cabecera (min-width de .pdl-line__metric, .pdl-line__warehouse) o
+   el ancho real de los inputs que contienen (.pdl-input--qty 80px,
+   .pdl-input--cost 100px) — no son valores nuevos arbitrarios. */
+.pdl-line__summary {
+  display: grid;
+  grid-template-columns:
+    minmax(220px, 1.5fr) /* Producto */
+    minmax(150px, 0.9fr) /* Bodega */
+    minmax(104px, 0.5fr) /* Cantidad (input 80px + padding) */
+    minmax(124px, 0.6fr) /* Costo (input 100px + padding) */
+    minmax(92px, 0.55fr) /* Base imp. */
+    minmax(110px, 0.65fr) /* IVA/ICE/IRBPNR */
+    minmax(96px, 0.55fr) /* Total neto */
+    minmax(80px, 0.45fr); /* Margen */
+  align-items: stretch;
+  gap: 0;
+  min-width: 0;
+}
+/* Cada columna directa: mismo padding/divisor vertical suave, salvo la
+   primera (Producto) — igual criterio que `.sf-product > *` en Ventas,
+   traducido a tokens/clases propias de Compras. */
+.pdl-line__summary > * {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 var(--space-3);
+  border-left: 1px solid var(--color-border);
+}
+.pdl-line__summary > *:first-child {
+  padding-left: 0;
+  border-left: none;
+}
+.pdl-line__identity {
+  min-width: 0;
+}
+/* PURCHASE-LINE-COMPACT-02 — estado + acciones de la línea (Recalcular desde XML,
+   "Detalle") en la columna de producto: la línea colapsada no necesita una franja
+   secundaria solo para ellos. */
+.pdl-line__identity-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-1);
+}
+/* Columna de bodega — mismo componente/handler que antes (ZhSelect +
+   ctx.updateLineWarehouse), solo reubicado visualmente (PURCHASE-LINE-HEADER-
+   UX-02) y ahora como columna real del grid (UX-03) en vez de un flex item
+   con ancho manual. */
+.pdl-line__warehouse {
+  gap: 2px;
+}
+/* .pdl-line__warehouse-label ELIMINADA (PURCHASES-DS-GLOBAL-COMPONENT-04) —
+   el label ahora es <ZHFieldLabel size="sm"> (global). */
+/* El selector llena su columna — el ancho real ya lo da el grid-template-
+   columns de arriba, no hace falta max-width propio. */
+.pdl-line__wh-select-compact {
+  width: 100%;
+}
+/* Cada métrica es su propia columna: label arriba, valor debajo, alineado a
+   la derecha (mismo criterio NUM-001 que ya usaban cantidad/costo/tax por
+   separado). El separador vertical y el padding ya los da la regla genérica
+   `.pdl-line__summary > *` de arriba — aquí solo queda la alineación
+   específica de datos numéricos. */
+.pdl-line__metric {
+  align-items: flex-end;
+  gap: 2px;
+}
+/* .pdl-line__metric-label ELIMINADA (PURCHASES-DS-GLOBAL-COMPONENT-04) — el
+   label ahora es <ZHFieldLabel size="sm"> (global). */
+.pdl-line__metric-value {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+/* .pdl-line__cost-group ELIMINADA (PURCHASES-DS-GLOBAL-COMPONENT-04) —
+   reemplazada por <ZHInputGroup prefix="$"> (global, zh-ui.css: mismos
+   tokens de borde/radio/foco que tenía esta clase local). Ya no hay ningún
+   wrapper de agrupación de input+prefijo local en Compras. */
+/* Base Imp./IVA/ICE/IRBPNR/Total Neto ya no dependen de heredar tipografía de
+   su contenedor: Total Neto usa <ZHMoneyValue emphasis="grand">, IVA usa
+   emphasis="strong", ICE/IRBPNR usan emphasis="muted" (los 3 tiers globales,
+   zh-ui.css) — sin ninguna regla `.zh-money-value { font-size/weight/color:
+   inherit }` local por pantalla (PURCHASES-DS-GLOBAL-COMPONENT-04). */
+/* .pdl-line__metric-unit ELIMINADA — el prefijo "$" del costo ahora es la
+   prop `prefix` de <ZHInputGroup> (global), no un span local. */
+/* Aligera el peso visual de los inputs dentro de las métricas — mismo
+   .pdl-input compartido (erp-form-core.css), solo se reduce su padding aquí
+   para que la franja se vea como resumen compacto y no como formulario
+   técnico pesado. font-size ya no se redefine aquí: coincide con el que da
+   density="compact" globalmente (.zh-input--compact, zh-ui.css), así que
+   queda una sola fuente de verdad para el tamaño. No se toca su borde/radio/
+   foco — eso ahora lo da el input global (PURCHASES-DS-VISUAL-BASELINE-02). */
+.pdl-line__metric .pdl-input {
+  padding: 5px 7px;
+}
+/* .pdl-container .pdl-line__total ELIMINADA (PURCHASES-DS-GLOBAL-COMPONENT-04)
+   — el tamaño 20px/800 que este override agregaba ahora vive en
+   <ZHMoneyValue emphasis="grand"> (zh-ui.css), como único tier global. */
+/* .pdl-line__margin-badge(--neg/--lg) ELIMINADAS (PURCHASES-DS-GLOBAL-COMPONENT-04)
+   — sin consumidores desde que Margen pasó a <Badge variant="success"|"error"
+   size="md"> (global); quedaron huérfanas en el cambio anterior, corregido aquí. */
+/* .pdl-line__action / .pdl-line__action-label(--danger) / .pdl-line__delete-btn
+   ELIMINADOS (PURCHASE-CLEANUP-RAIL-05) — sin consumidores; eran el rail
+   derecho de Duplicar/Eliminar, reemplazado por ZHLineAction/ZHRowDeleteAction
+   dentro de .pdl-line-row__rail desde DESIGN-SYSTEM-LINE-RAIL-04. */
+/* Pantallas medianas: la cabecera (8 columnas: Producto, Bodega, Cantidad,
+   Costo, Base, IVA/ICE, Total, Margen) pasa a grid de 2 columnas — mismo
+   criterio que Ventas a este ancho: el divisor vertical se convierte en
+   horizontal, y solo las últimas 2 celdas (última fila) se quedan sin borde
+   inferior. PURCHASE-LINE-HEADER-UX-03. */
+@media (max-width: 1100px) {
+  /* ZH-DS-LINE-ISSUES-01 — sin columnas centradas verticalmente, la esquina superior
+     derecha tiene contenido: se reserva la mitad interior de la etiqueta. */
+  .pdl-container .pdl-line-card--has-issues .pdl-line__main {
+    padding-top: var(--space-4);
+  }
+  .pdl-line__summary {
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+  }
+  .pdl-line__summary > * {
+    border-left: none;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .pdl-line__summary > *:nth-last-child(-n + 2) {
+    border-bottom: none;
+  }
+  /* .pdl-blocks pasa a 2 columnas (erp-form-core.css) — el 3er bloque
+     ("Información comercial") cae a una fila nueva en la columna 1, así
+     que su separador cambia de vertical (izquierda) a horizontal (arriba). */
+  .pdl-container .pdl-blocks .pdl-block:nth-child(3) {
+    border-left: none;
+    padding-left: 0;
+    border-top: 1px solid var(--color-border);
+    padding-top: var(--space-3);
+  }
+}
+/* ── Móvil real (<=640px): la tarjeta deja de ser 3 columnas rígidas ──
+   Causa raíz del fix anterior (FIX-02) siendo insuficiente: el wrapper
+   seguía siendo un flex-row con TRES hermanos lado a lado (rail izq 36px +
+   .pdl-line flex:1 + rail der 48-72px) EN TODOS los anchos — nunca se dejó
+   de "ver como tabla horizontal". Angostar el rail derecho no alcanzaba
+   porque el problema era la estructura de 3 columnas en sí, no el ancho de
+   una de ellas. Se convierte a CSS Grid de 2 columnas (rail izq | contenido).
+   DS-LINE-CARD-UNIFY-02: `.zh-line-card__rail` y `.zh-line-card__body`
+   (ambos hijos directos de `.pdl-line-card.zh-line-card`, generados por
+   `ZHLineCard`) reemplazan a `.pdl-line-row__rail`/`.pdl-line` como destino
+   del posicionamiento explícito de grid — mismo truco, mismo resultado
+   visual, sin reordenar el JSX/DOM. */
+@media (max-width: 640px) {
+  .pdl-line-card.zh-line-card {
+    display: grid;
+    /* DESIGN-SYSTEM-LINE-RAIL-04A: 44px -> 48px. DESIGN-SYSTEM-LINE-RAIL-04B: 48px -> 52px,
+       en línea con el ancho desktop de .zh-line-card__rail (40px -> 44px) — mismo margen
+       relativo alrededor del trigger del menú (32px), sin restar más de lo necesario al
+       ancho del contenido (columna 2, sigue siendo 1fr). */
+    grid-template-columns: 52px 1fr;
+    align-items: stretch;
+  }
+  .pdl-line-card .zh-line-card__rail {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    width: auto;
+  }
+  .pdl-line-card .zh-line-card__body {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  /* .pdl-line-row__actions-rail mobile override ELIMINADO (DESIGN-SYSTEM-LINE-RAIL-04)
+     — ya no existe ese rail; Duplicar/Eliminar viven en .pdl-line-row__rail (columna 1,
+     misma banda que en desktop), sin necesidad de reubicación por grid en mobile. */
+  /* Móvil real: la cabecera se apila en una sola columna (Producto, Bodega,
+     Cantidad, Costo, Base, IVA/ICE, Total, Margen, cada uno en su propia
+     fila) — mismo criterio que Ventas a este ancho. Los separadores pasan a
+     ser horizontales, sin borde tras la última celda. Reemplaza el esquema
+     previo de 2 tiers (grid 2 columnas a 640px + 1 columna a 480px): con la
+     cabecera unificada en un solo grid (UX-03), una sola columna desde
+     640px es más legible que un grid 2 columnas con celdas de ancho dispar
+     (Producto/Bodega no encajaban bien junto a Cantidad/Margen). */
+  .pdl-line__summary {
+    grid-template-columns: 1fr;
+  }
+  .pdl-line__summary > * {
+    border-left: none;
+    border-bottom: 1px solid var(--color-border);
+    padding: var(--space-2) 0;
+  }
+  .pdl-line__summary > *:last-child {
+    border-bottom: none;
+  }
+  /* Apilada a ancho completo, un valor numérico alineado a la derecha se lee
+     peor que alineado a la izquierda junto a su label — mismo criterio ya
+     usado antes de esta reorganización. */
+  .pdl-line__metric {
+    align-items: flex-start;
+  }
+  .pdl-line__wh-select-compact {
+    max-width: none;
+  }
+  /* .pdl-blocks pasa a 1 columna (erp-form-core.css) — las 3 secciones se
+     apilan, así que todos los separadores entre columnas se vuelven
+     horizontales (arriba), no verticales. */
+  .pdl-container .pdl-blocks .pdl-block + .pdl-block {
+    border-left: none;
+    padding-left: 0;
+    border-top: 1px solid var(--color-border);
+    padding-top: var(--space-3);
+  }
+}
+.pf-schedule-actions {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+/* Cabecera del cronograma: en móvil el título y las acciones pasan a otra línea en vez de salirse de la tarjeta. */
+.pf-schedule-header {
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+/* .pf-schedule-action-btn ELIMINADO (Bloque 13C) — reemplazado por
+   size="xs" (prop oficial de ZHBtn) en PurchasesPage.tsx. */
+.pf-schedule-action-icon { font-size: 14px; }
+.pf-schedule-setup {
+  display: flex;
+  gap: var(--space-5);
+  margin-bottom: var(--space-4);
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.pf-schedule-field--installments { width: 140px; }
+.pf-schedule-field--days-between { width: 180px; }
+.pf-schedule-total {
+  font-size: var(--text-label-sm-size);
+  color: var(--color-text-secondary);
+  padding-bottom: 8px;
+}
+.pf-schedule-col--number,
+.pf-schedule-col--actions { width: 50px; }
+.pf-schedule-col--amount { width: 130px; }
+.pf-schedule-installment-number { font-weight: 600; }
+.pf-schedule-installment-number--muted { color: var(--color-text-secondary); }
+.pf-schedule-notes {
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+}
+.pf-schedule-input--date { width: 150px; }
+.pf-schedule-input--amount { width: 110px; }
+.pf-schedule-input--notes { width: 160px; }
+/* .pf-schedule-remove-icon ELIMINADO (Bloque 7C) — su único consumidor
+   (botón "Eliminar cuota") migró a <ZHIconButton>, que fija su propio tamaño de icono. */
+.pf-schedule-footer {
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--text-label-sm-size);
+}
+.pf-schedule-footer__count { color: var(--color-text-secondary); }
+.pf-schedule-footer__amount .zh-money-value,
+.pf-schedule-footer__purchase-total .zh-money-value {
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+}
+.pf-schedule-footer__purchase-total {
+  color: var(--color-primary);
+}
+.pf-schedule-empty {
+  text-align: center;
+  padding: var(--space-5);
+  color: var(--color-text-secondary);
+  font-size: var(--text-label-sm-size);
+}
+.pf-schedule-empty__icon {
+  font-size: 32px;
+  display: block;
+  margin-bottom: var(--space-2);
+  color: var(--color-surface-container-high);
+}
+
+.pf-retention-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+/* .pf-retention-action-btn ELIMINADO (Bloque 13C) — reemplazado por
+   size="sm" (prop oficial de ZHBtn) en PurchasesPage.tsx. */
+.pf-retention-action-icon { font-size: 16px; }
+.pf-retention-amount { font-weight: 700; }
+.pf-retention-amount .zh-money-value {
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+}
+.pf-totals__title-icon--primary {
+  font-size: 20px;
+  color: var(--color-primary);
+}
+.pf-totals__value--warning { color: var(--color-warning); }
+.pf-totals__label--strong { font-weight: 600; }
+.pf-total-mini-card__label {
+  font-size: var(--text-label-sm-size);
+  color: var(--color-text-secondary);
+  font-weight: var(--text-label-sm-weight);
+  margin-bottom: 2px;
+}
+
+/* .pf-list-toolbar ELIMINADO (Bloque 8B) — consolidado en .pg-table-controls
+   (page-template.css), mismo patrón ya usado por SalesPage.tsx. */
+
+.pf-invoice-number {
+  font-weight: 600;
+}
+
+.pf-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 12px;
+  font-size: var(--text-label-sm-size);
+}
+
+.pf-pagination__summary { color: var(--color-text-secondary); }
+.pf-pagination__actions { display: flex; gap: 8px; }
+
+.pf-confirm-checklist {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.pf-confirm-checklist__intro,
+.pf-confirm-checklist__hint {
+  margin: 0;
+}
+
+.pf-confirm-checklist__hint {
+  color: var(--color-text-secondary);
+  font-size: var(--text-label-sm-size);
+}
+
+.pf-confirm-checklist__list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pf-confirm-checklist__item {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: start;
+  font-size: var(--text-body-md-size);
+}
+
+.pf-confirm-checklist__icon {
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.pf-confirm-checklist__detail {
+  display: block;
+  color: var(--color-text-secondary);
+  margin-top: 2px;
+}
+
+.pf-confirm-checklist__sublist {
+  display: grid;
+  gap: 2px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.pf-confirm-checklist__sublist .pf-confirm-checklist__detail {
+  margin-top: 0;
+}
+
+.pf-confirm-checklist__line {
+  color: var(--color-text-primary);
+  font-weight: 500;
+}
+
+.pf-confirm-checklist__item--success .pf-confirm-checklist__icon {
+  color: var(--color-success);
+}
+
+.pf-confirm-checklist__item--warning .pf-confirm-checklist__icon {
+  color: var(--color-warning);
+}
+
+.pf-confirm-checklist__item--danger .pf-confirm-checklist__icon {
+  color: var(--color-error);
+}
+
+.pf-confirm-checklist__item--neutral .pf-confirm-checklist__icon {
+  color: var(--color-text-secondary);
+}
+
+/* ── Plazos + Resumen Grid ──────────────────────────────────── */
+.pf-plazos-resumen-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: var(--space-5);
+  align-items: start;
+}
+@media (max-width: 960px) {
+  .pf-plazos-resumen-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pf-totals {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  position: sticky;
+  top: var(--space-5);
+}
+.pf-totals__header {
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-container-low);
+}
+.pf-totals__header h4 {
+  margin: 0;
+  font-size: var(--text-label-md-size);
+  font-weight: var(--text-label-md-weight);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.pf-totals__body {
+  padding: var(--space-4) var(--space-5);
+}
+/* PURCHASE-INVOICE-TOTALS-SUMMARY-PANEL-01 — desglose por tarifa IVA, reutiliza la tabla DS
+   (.table--compact .table--neutral, zh-ui.css) — solo se ajusta el padding/borde para que se lea
+   como sección propia dentro de la misma tarjeta .pf-totals, antes del resumen general. */
+.pf-totals__vat-breakdown {
+  padding: var(--space-3) var(--space-5) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.pf-totals__vat-breakdown table {
+  margin-bottom: var(--space-3);
+}
+.pf-totals__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-2) 0;
+}
+.pf-totals__label {
+  font-size: var(--text-label-sm-size);
+  color: var(--color-text-secondary);
+}
+.pf-totals__value {
+  font-size: var(--text-body-md-size);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+/* ZHMoneyValue (PURCHASES-DS-MONEY-01) hereda tamaño/peso/color del resumen de
+   totales en vez de imponer su propio look por defecto — mismo criterio que
+   SALES-DS-MONEY-12 en Ventas. */
+.pf-totals__value .zh-money-value {
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+}
+.pf-totals__divider {
+  height: 1px;
+  background: var(--color-border);
+  margin: var(--space-3) 0;
+}
+.pf-totals__grand {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-surface-primary-tint);
+  border-top: 2px solid var(--color-primary);
+}
+.pf-totals__grand-label {
+  font-size: var(--text-label-md-size);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+/* Alineado al mismo tier que <ZHMoneyValue emphasis="grand"> (.zh-money-value--grand,
+   zh-ui.css: 20px/800/-0.5px) — incluso sin envolver este total en el componente, usa
+   exactamente los mismos valores en vez de una escala "grand" propia de Compras. */
+.pf-totals__grand-value {
+  font-size: var(--text-headline-md-size);
+  font-weight: 800;
+  color: var(--color-primary);
+  letter-spacing: -0.5px;
+}
+.pf-totals__grand-value .zh-money-value {
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+/* ── Footer Actions ─────────────────────────────────────────── */
+.pf-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-5) 0;
+  border-top: 1px solid var(--color-border);
+  margin-top: var(--space-5);
+}
+
+/* ── Retention Section ──────────────────────────────────────── */
+.pf-retention {
+  margin-top: var(--space-5);
+}
+/* .pf-retention__header ELIMINADA (PURCHASES-DS-FULL-SWEEP-01) — sin
+   consumidores; RetentionSection usa .pf-card__header (compartido). */
+.pf-retention__skip {
+  padding: var(--space-3) var(--space-4);
+  background: color-mix(in srgb, var(--color-warning) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-warning) 20%, transparent);
+  border-radius: var(--radius-md);
+  font-size: var(--text-label-sm-size);
+  color: var(--color-warning);
+  margin-bottom: var(--space-4);
+}
+.pf-retention__total {
+  /* NUM-001 (AI-RULES/PR-RULES-CATALOG.md#f-05) — total numérico, alineado a la derecha. */
+  text-align: right;
+  margin-top: var(--space-3);
+  font-size: var(--text-title-sm-size);
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+.pf-retention__issued-meta {
+  display: flex;
+  gap: var(--space-5);
+  margin-bottom: var(--space-4);
+  flex-wrap: wrap;
+}
+.pf-retention__issued-item {
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+}
+.pf-retention__issued-totals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+@media (max-width: 640px) {
+  .pf-retention__issued-totals {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Top Bar: Title (específico, distinto de .pdl-search__* que sí es compartido) ── */
+.pdl-topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  flex-wrap: wrap;
+}
+.pdl-topbar__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-headline-sm-size);
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin: 0;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+/* .pdl-tag/.pdl-tag--accent ELIMINADAS (PURCHASES-DS-GLOBAL-COMPONENT-04) —
+   los chips "Cód. proveedor"/"Cód. auxiliar" ahora son <Badge variant="neutral"|
+   "warning" code> (global, PageShell.tsx + .badge--code en zh-ui.css) en vez de
+   un chip local. Sin badges/chips visuales propios de Compras. */
+
+.pdl-ctx-col__stock {
+  display: flex;
+  gap: var(--space-4);
+}
+.pdl-stock-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+/* .pdl-stock-head/.pdl-stock-label(--ok/--danger)/.pdl-stock-val ELIMINADAS
+   (PURCHASES-DS-GLOBAL-COMPONENT-04) — "Disp."/"Reserva" ahora son
+   <ZHFieldLabel size="sm"> + <ZHDataValue variant="numeric"> (global); el
+   indicador de estado ("CRÍTICO"/"OK") ahora es <Badge variant="error"|
+   "success" size="md"> (global) en vez de texto local con punto de color
+   manual (::before). */
+.pdl-ctx-col__costs--grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  column-gap: var(--space-4);
+  row-gap: 2px;
+}
+.pdl-ctx-col__costs--grid > .zh-info-row + .zh-info-row {
+  margin-top: 0;
+}
+.pdl-ctx-col__stock + .pdl-ctx-col__costs {
+  margin-top: var(--space-2);
+}
+.pdl-ctx-col__costs > .pdl-cost-wide {
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+/* .pdl-cost-label/.pdl-cost-val ELIMINADAS (PURCHASES-DS-GLOBAL-COMPONENT-04)
+   — todo par label:valor de los 3 paneles inferiores ahora es
+   <ZHInfoRow label={<ZHFieldLabel size="sm">...} value={<ZHDataValue
+   variant="numeric"|"strong">...} /> (global, .zh-info-row en zh-ui.css), que
+   ya trae su propio layout flex/justify-content/spacing — sin necesidad de
+   ".pdl-ctx-col__costs > div" local. */
+
+/* PURCHASE-XML-LINE-ADDITIONAL-FIELDS-01 — detallesAdicionales/detAdicional, solo lectura. */
+.pdl-additional-fields {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px dashed var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pdl-cost-alert {
+  margin-top: 6px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-warning) 12%, transparent);
+  border: 1px solid var(--color-warning);
+  color: var(--color-warning);
+  font-size: var(--text-help-size);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+/* .pdl-ctx-col__margin / .pdl-margin-* ELIMINADAS (PURCHASE-LINE-COMPACT-01) — el
+   margen % vive solo en la cabecera (Badge); precio de venta y desc. máx. pasaron a
+   ZHInfoRow en la grilla de "Información comercial". */
+
+/* PURCHASE-EMPTY-LINES-STATE-DESIGN-01 — tarjeta compacta horizontal (icono | texto | CTA),
+   reemplaza el bloque grande de borde punteado centrado. Agregar líneas vive solo en la barra
+   de herramientas del detalle (ctx.addLine). */
+.pdl-empty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+.pdl-empty__icon-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container-low);
+  border: 1px dashed var(--color-border);
+}
+.pdl-empty__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.pdl-empty__title {
+  margin: 0;
+  font-size: var(--text-label-md-size);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+.pdl-empty__desc {
+  margin: 2px 0 0;
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+}
+@media (max-width: 640px) {
+  .pdl-empty {
+    flex-wrap: wrap;
+  }
+}
+
+.pf-schedule-footer__amount--error {
+  color: var(--color-error);
+}
+
+.pf-schedule-footer__amount--default {
+  color: var(--color-text-primary);
+}
+.pf-total-mini-card {
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+
+.pf-total-mini-card--default {
+  padding: 10px 12px;
+  background: var(--color-surface-container-low);
+  border: 1px solid var(--color-border);
+}
+
+.pf-total-mini-card--highlight {
+  padding: 14px 12px;
+  background: var(--color-surface-primary-tint);
+  border: 1px solid var(--color-primary);
+}
+
+.pf-total-mini-card__value {
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+.pf-total-mini-card__value .zh-money-value {
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+.pf-total-mini-card__value--default {
+  font-size: var(--text-title-sm-size);
+}
+
+.pf-total-mini-card__value--highlight {
+  font-size: var(--text-headline-md-size);
+}
+
+.pf-total-mini-card__value[data-tone="default"] {
+  color: var(--color-text-primary);
+}
+
+.pf-total-mini-card__value[data-tone="error"] {
+  color: var(--color-error);
+}
+
+
+
+
+
+/* ── Distribuir flete/gasto (modal) — PURCHASE-FREIGHT-DISTRIBUTION-MODAL-01 ── */
+.pdc-toolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+  flex-wrap: wrap;
+}
+.pdc-table-scroll {
+  margin-bottom: var(--space-4);
+  border: var(--border-width) solid var(--color-border-light);
+  border-radius: var(--radius-md);
+}
+/* El modal aplica overflow-wrap:anywhere (contrato de overlays): sin un ancho mínimo, la
+   descripción era la única columna encogible y se partía carácter por carácter. */
+.pdc-table th {
+  vertical-align: bottom;
+  overflow-wrap: normal;
+}
+/* Importes sin símbolo de moneda: sin el hueco del símbolo vacío, las cifras alinean. */
+.pdc-table .zh-money-value__symbol:empty {
+  display: none;
+}
+.pdc-table .pdc-table__item {
+  min-width: 15rem;
+  width: 15rem;
+  max-width: 22rem;
+}
+.pdc-table__include {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+.pdc-table__include input[type="checkbox"] {
+  margin-top: 2px;
+}
+/* Descripción larga: dos líneas como máximo; el texto completo queda en title. */
+.pdc-table__desc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  color: var(--color-text-primary);
+}
+.pdc-table__row--excluded .pdc-table__desc {
+  color: var(--color-text-secondary);
+}
+
+/* Secciones: distribuciones registradas y editor de una distribución (PURCHASE-COST-DISTRIBUTION-CANONICAL-01). */
+.pdc-section {
+  min-width: 0;
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container-low);
+}
+.pdc-section__title {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-secondary);
+}
+.pdc-allocations {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pdc-allocations li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.pdc-actions {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
+/* Móvil: .responsive-table apila cada producto; aquí, en dos columnas compactas
+   (etiqueta sobre valor) y la descripción a todo el ancho. */
+@media (max-width: 640px) {
+  .pdc-table-scroll {
+    border: none;
+  }
+  .pdc-table.responsive-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+  }
+  .pdc-table.responsive-table td {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0;
+    padding: var(--space-1) 0;
+  }
+  .pdc-table.responsive-table td::before {
+    align-self: flex-start;
+    flex: none;
+    font-size: var(--text-label-sm-size);
+    font-weight: var(--text-label-sm-weight);
+  }
+  .pdc-table.responsive-table .pdc-table__item {
+    grid-column: 1 / -1;
+    align-items: stretch;
+    position: static;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    background: transparent;
+    padding-bottom: var(--space-2);
+  }
+  .pdc-table.responsive-table .pdc-table__item::before {
+    content: none;
+  }
+}
+
+/* ── Resolver productos pendientes (modal masivo) — COMPRAS-METODO-ZH-01B ──
+   Filas compactas + detalle expandible (mismo patrón que el desglose XML, .pbd-*). */
+.prl-bulk {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 1fr));
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.prl-rows { border-top: var(--border-width) solid var(--color-border-light); }
+.prl-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 2.4fr) minmax(150px, 1.1fr) minmax(0, 2fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-1);
+}
+.prl-row-group {
+  position: relative;
+  overflow: visible;
+  border-bottom: var(--border-width) solid var(--color-border-light);
+}
+/* ZH-DS-LINE-ISSUES-01 — misma reserva que las líneas de la compra (.pdl-line-card--has-issues):
+   mitad exterior de la etiqueta sobre el borde superior, mitad interior sobre la fila. */
+.prl-row-group--has-issues { margin-top: var(--space-2); }
+.prl-row-group--has-issues > .prl-row { padding-top: var(--space-4); }
+.prl-row--head {
+  font-size: var(--text-label-sm-size);
+  text-transform: uppercase;
+  letter-spacing: var(--text-label-sm-spacing);
+  color: var(--color-text-secondary);
+  border-bottom: var(--border-width) solid var(--color-border-light);
+}
+.prl-row--error { background: var(--color-error-container); }
+.prl-row__toggle { justify-self: end; }
+.prl-xml,
+.prl-row__product {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.prl-xml__code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+.prl-xml__desc,
+.prl-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prl-xml__desc { color: var(--color-text-primary); }
+.prl-muted {
+  color: var(--color-text-secondary);
+  font-size: var(--text-body-sm-size);
+}
+.prl-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.prl-row__error {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--space-1);
+  color: var(--color-error);
+  font-size: var(--text-body-sm-size);
+}
+.prl-detail-row[hidden] { display: none; }
+.prl-detail {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-2) var(--space-1) var(--space-4) calc(28px + var(--space-3));
+}
+.prl-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.prl-section__title {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+.prl-price--loss {
+  color: var(--color-error);
+}
+.prl-row__warning {
+  color: var(--color-warning);
+  font-size: var(--text-body-sm-size);
+}
+@media (max-width: 720px) {
+  .prl-bulk { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .prl-row {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    grid-template-areas: "check xml xml" "check action toggle" "check product product";
+    align-items: start;
+    column-gap: var(--space-2);
+  }
+  .prl-row > :nth-child(1) { grid-area: check; }
+  .prl-row > :nth-child(2) { grid-area: xml; }
+  .prl-row > :nth-child(3) { grid-area: action; }
+  .prl-row > :nth-child(4) { grid-area: product; }
+  .prl-row > :nth-child(5) { grid-area: toggle; }
+  .prl-row--head { grid-template-areas: "check . toggle"; align-items: center; }
+  .prl-row--head > :nth-child(n + 2):nth-child(-n + 4) { display: none; }
+  .prl-row [data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: var(--text-label-sm-size);
+    color: var(--color-text-secondary);
+  }
+  .prl-detail { padding-left: 0; }
+}
+
+/* FASE 5 PURCHASE-UX — estado de la compra (nivel documento). */
+.pf-doc-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+/* FASE 5 PURCHASE-UX — proveedor en el listado: razón social + RUC. */
+.pf-list-supplier {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.pf-list-supplier__name {
+  color: var(--color-text-primary);
+}
+
+/* FASE 5 PURCHASE-UX — identificación de la compra en el modal Confirmar. */
+.pf-confirm-summary {
+  display: grid;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+
+
+/* Desglose XML (PurchaseLineBreakdownModal): resumen en línea, filas compactas, barra única. */
+.pbd-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-body-sm-size);
+}
+.pbd-summary__item { white-space: nowrap; }
+.pbd-summary__label { color: var(--color-text-secondary); }
+.pbd-summary__description {
+  white-space: normal;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.pbd-footer-status { margin: 0 auto 0 0; align-self: center; }
+.pbd-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.pbd-search__picker { flex: 1; min-width: 0; }
+.pbd-history { font-size: var(--text-body-sm-size); margin-bottom: var(--space-2); }
+.pbd-rows { border-top: var(--border-width) solid var(--color-border-light); }
+.pbd-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.4fr) minmax(0, 0.9fr) minmax(0, 1fr) minmax(88px, auto) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+}
+.pbd-row-group { border-bottom: var(--border-width) solid var(--color-border-light); }
+.pbd-row--head {
+  font-size: var(--text-label-sm-size);
+  text-transform: uppercase;
+  letter-spacing: var(--text-label-sm-spacing);
+  color: var(--color-text-secondary);
+  border-bottom: var(--border-width) solid var(--color-border-light);
+}
+.pbd-row__product {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.pbd-taxes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
+  gap: var(--space-2);
+  padding: var(--space-2) 0 var(--space-3);
+}
+.pbd-reconciliation { margin-top: var(--space-3); }
+@media (max-width: 720px) {
+  .pbd-row--head { display: none; }
+  .pbd-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas: "product product remove" "pack pack pack" "qty cost taxes";
+    padding: var(--space-2) 0;
+  }
+  .pbd-row > :nth-child(1) { grid-area: product; }
+  .pbd-row > :nth-child(2) { grid-area: pack; }
+  .pbd-row > :nth-child(3) { grid-area: qty; }
+  .pbd-row > :nth-child(4) { grid-area: cost; }
+  .pbd-row > :nth-child(5) { grid-area: taxes; }
+  .pbd-row > :nth-child(6) { grid-area: remove; }
+  .pbd-row [data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: var(--text-label-sm-size);
+    color: var(--color-text-secondary);
+  }
+}
+
+/* ── Nueva compra — Fase A (reapertura visual puntual de Compras V1) ─────────────────────────
+   Solo estilos locales de Compras: .pf-mini-card/.pf-collapsible/.pdl-search* de
+   erp-form-core.css son compartidos (Kardex, Condiciones de pago, Ventas) y no se tocan. */
+
+/* Tarjetas de cabecera: Proveedor | Documento (incluye Bodega destino) | Condiciones.
+   Tres tarjetas de contenido parejo; el grid base ya las estira a la misma altura. */
+.pf-header-cards-row--purchase {
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.pf-header-cards-row--purchase .pf-mini-card {
+  padding: var(--space-3) var(--space-4);
+}
+.pf-header-cards-row--purchase .pf-mini-card__title {
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-2);
+}
+/* Tablet (2 columnas en la base): Proveedor ocupa la fila completa y las otras dos se reparten
+   la siguiente — evita la tercera tarjeta sola a media fila con una columna vacía. */
+@media (max-width: 1100px) {
+  .pf-header-cards-row--purchase > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Información electrónica / Observaciones: dos disclosures oficiales (ZHBtn expanded) en una
+   franja; el panel abierto ocupa el ancho completo debajo. */
+.pf-extras {
+  margin-bottom: var(--space-3);
+}
+.pf-extras__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.pf-extras__status {
+  margin-left: var(--space-2);
+}
+.pf-extras__panel {
+  margin-top: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+/* Detalle de productos: título y contadores en la primera línea; buscador, filtro y acciones
+   en una barra de herramientas propia. */
+.pdl-topbar--split {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5) var(--space-3);
+}
+/* width: 100% es necesario: .pdl-toolbar es un ítem de una columna flex (.pdl-topbar--split) y,
+   con flex-wrap, su alto se reserva midiéndolo antes del estiramiento al ancho final; ahí el
+   buscador (flex-basis >= su max-content) fuerza una segunda línea y el alto queda en 84 px
+   (36 + gap + 36) aunque en el ancho final todo quepa en una línea. Con ancho explícito se mide
+   ya al ancho final y el ajuste de líneas en móvil se conserva. */
+.pdl-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+}
+/* «Ver motivo» (PurchaseActionReason, raíz .zh-stack = columna flex): sin esto el botón se
+   estira al ancho de la columna del encabezado; así ocupa solo el de su contenido. */
+.pdl-topbar--split > .zh-stack {
+  align-items: flex-start;
+}
+.pdl-toolbar .pdl-search__wrap {
+  flex: 1 1 260px;
+  max-width: 480px;
+}
+.pdl-toolbar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+@media (max-width: 640px) {
+  .pdl-toolbar .pdl-search__wrap {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .pdl-toolbar__actions {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+/* ── Nueva compra — rediseño sobre la referencia visual aprobada por el propietario ─────────
+   Todo scoped a `.pf-purchase-form`: .pf-mini-card/.pf-card/.pdl-* de erp-form-core.css y
+   .zh-line-issues de zh-notice.css son compartidos (Kardex, Ventas) y no se modifican.
+   Cabecera en un solo panel con divisores (Proveedor | Documento | Condiciones), detalle de
+   productos como tarjeta con barra de herramientas en dos filas, líneas en una fila compacta,
+   Plazos | Resumen equilibrados y barra de acciones fija al pie. */
+.pf-purchase-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.pf-purchase-form .pf-main-layout { gap: var(--space-3); }
+.pf-purchase-form .pf-doc-state { margin-bottom: 0; gap: var(--space-2); }
+
+/* Panel de cabecera */
+.pf-purchase-form .pf-header-cards-row--purchase {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.6fr);
+  gap: 0;
+  margin: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+.pf-purchase-form .pf-mini-card {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  padding: var(--space-3) var(--space-4);
+  min-width: 0;
+}
+.pf-purchase-form .pf-mini-card + .pf-mini-card { border-left: 1px solid var(--color-border); }
+.pf-purchase-form .pf-mini-card__title {
+  border-bottom: 0;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  font-size: var(--text-title-sm-size);
+}
+.pf-purchase-form .pf-mini-card__body { gap: var(--space-2) var(--space-3); }
+.pf-purchase-form #purchase-document .pf-mini-card__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: start;
+}
+.pf-purchase-form #purchase-document .pf-mini-card__row { display: contents; }
+.pf-purchase-form #purchase-document .pf-mini-card__body > :last-child { grid-column: 1 / -1; }
+.pf-purchase-form .pf-header-cards-row--purchase > :nth-child(3) .pf-mini-card__body {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+}
+.pf-purchase-form .zh-field--compact .zh-field-label {
+  font-size: var(--text-help-size);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--color-text-primary);
+}
+.pf-purchase-form .pf-extras { margin: 0; }
+
+/* Detalle de productos: tarjeta + barra de herramientas (título/acciones | buscar/filtro/agregar) */
+.pf-purchase-form .pdl-container {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+.pf-purchase-form .pdl-topbar--split {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-2);
+}
+.pf-purchase-form .pdl-toolbar { display: contents; }
+.pf-purchase-form .pdl-toolbar__add { white-space: nowrap; }
+/* Tablet/móvil (flex con ajuste de línea, orden natural del DOM = orden de Tab): título |
+   Ver motivo + Distribuir (misma línea si caben) | búsqueda | filtro + Expandir todo | Agregar.
+   Sin rejilla de pistas automáticas: los elementos que abarcan varias columnas inflaban la primera
+   pista a 360 px. En escritorio la rejilla coloca los mismos elementos en el mismo orden de lectura. */
+.pf-purchase-form .pdl-topbar__title { flex: 1 1 100%; }
+.pf-purchase-form .pdl-toolbar .pdl-search__wrap { flex: 1 1 100%; max-width: none; min-width: 0; }
+.pf-purchase-form .pdl-toolbar__actions { width: auto; margin-left: 0; justify-content: flex-start; }
+.pf-purchase-form .pdl-topbar--split > .zh-stack { align-items: flex-start; min-width: 0; }
+.pf-purchase-form .pdl-toolbar__add { margin-left: auto; }
+@media (max-width: 640px) {
+  .pf-purchase-form .pdl-toolbar__add { flex: 1 1 100%; margin-left: 0; }
+}
+@media (min-width: 901px) {
+  .pf-purchase-form .pdl-topbar--split {
+    display: grid;
+    grid-template-columns: minmax(220px, 480px) auto auto minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+    row-gap: var(--space-3);
+  }
+  .pf-purchase-form .pdl-topbar__title { grid-row: 1; grid-column: 1 / 4; }
+  .pf-purchase-form .pdl-topbar--split > .zh-stack { grid-row: 1; grid-column: 4; justify-self: end; align-items: flex-end; margin-right: calc(-1 * var(--space-2)); }
+  .pf-purchase-form .pdl-toolbar__actions { grid-row: 1; grid-column: 5; justify-content: flex-end; }
+  .pf-purchase-form .pdl-toolbar .pdl-search__wrap { grid-row: 2; grid-column: 1; }
+  .pf-purchase-form .pdl-toolbar .pdl-type-filter-select { grid-row: 2; grid-column: 2; }
+  .pf-purchase-form .pdl-toolbar__expand { grid-row: 2; grid-column: 3; }
+  .pf-purchase-form .pdl-toolbar__add { grid-row: 2; grid-column: 5; margin-left: 0; justify-self: end; }
+}
+.pf-purchase-form .pdl-lines { padding: 0 var(--space-4) var(--space-3); }
+.pf-purchase-form .pdl-empty { padding: var(--space-4) 0; }
+.pf-purchase-form .pdl-line-card.zh-line-card {
+  margin-left: 0;
+  margin-right: 0;
+  margin-bottom: 0;
+  border-radius: 0;
+  box-shadow: none;
+  border-width: 1px 0 0;
+}
+.pf-purchase-form .pdl-line-card.zh-line-card:first-child { border-radius: var(--radius-md) var(--radius-md) 0 0; }
+.pf-purchase-form .pdl-line-card.zh-line-card:last-child { border-radius: 0 0 var(--radius-md) var(--radius-md); border-bottom-width: 1px; }
+.pf-purchase-form .pdl-line-card.zh-line-card:only-child { border-radius: var(--radius-md); }
+.pf-purchase-form .pdl-line-card--has-issues.zh-line-card { margin-top: 0; }
+.pf-purchase-form .pdl-container .pdl-line-card--has-issues .pdl-line__main { padding-top: var(--space-1); }
+
+/* Línea: etiqueta de incidencias en el flujo (no flotante) y fila única compacta */
+.pf-purchase-form .zh-line-issues {
+  position: static;
+  transform: none;
+  max-width: none;
+  margin: var(--space-2) 0 0 var(--space-3);
+}
+.pf-purchase-form .pdl-container .pdl-line__main { padding: var(--space-2) var(--space-3); }
+.pf-purchase-form .pdl-line__summary {
+  grid-template-columns:
+    minmax(200px, 3fr) /* Producto */
+    minmax(130px, 1.2fr) /* Bodega (solo con producto vinculado) */
+    104px /* Cantidad */
+    128px /* Costo unitario */
+    minmax(76px, 0.5fr) /* Subtotal */
+    minmax(112px, 0.6fr) /* IVA / ICE */
+    minmax(92px, 0.6fr) /* Total línea */
+    minmax(68px, 0.4fr); /* Margen */
+}
+.pf-purchase-form .pdl-line__summary--no-warehouse {
+  grid-template-columns:
+    minmax(200px, 3.6fr) 104px 128px minmax(76px, 0.5fr) minmax(112px, 0.6fr) minmax(92px, 0.6fr) minmax(68px, 0.4fr);
+}
+.pf-purchase-form .pdl-line__summary > * { padding: 0 var(--space-2); }
+.pf-purchase-form .pdl-line__metric .zh-field-label { white-space: normal; overflow-wrap: anywhere; }
+.pf-purchase-form .pdl-line__identity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-2);
+}
+.pf-purchase-form .pdl-line__identity > * { grid-column: 1; min-width: 0; }
+.pf-purchase-form .pdl-line__identity > .pdl-line__identity-actions {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  margin-top: 0;
+}
+.pf-purchase-form .pdl-line__identity .pdl-line__product-name { margin-bottom: 0; }
+
+/* Plazos | Resumen */
+.pf-purchase-form .pf-plazos-resumen-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: var(--space-3);
+}
+.pf-purchase-form .pf-card { margin-bottom: 0; }
+.pf-purchase-form .pf-card__header { padding: var(--space-3) var(--space-4); }
+.pf-purchase-form .pf-card__body { padding: var(--space-3) var(--space-4); }
+.pf-purchase-form .pf-schedule-setup { margin-bottom: var(--space-2); }
+.pf-purchase-form .pf-totals {
+  position: static;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: start;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+.pf-purchase-form .pf-totals__header { grid-column: 1 / -1; padding: var(--space-3) var(--space-4); }
+.pf-purchase-form .pf-totals__vat-breakdown { grid-column: 1; grid-row: 2 / span 2; padding: var(--space-3) var(--space-4); border-bottom: 0; }
+.pf-purchase-form .pf-totals__body { grid-column: 2; grid-row: 2; padding: var(--space-2) var(--space-4) 0; }
+.pf-purchase-form .pf-totals__grand { grid-column: 2; grid-row: 3; padding: var(--space-2) var(--space-4); }
+.pf-purchase-form .pf-totals__row { padding: var(--space-1) 0; }
+@media (max-width: 960px) {
+  .pf-purchase-form .pf-plazos-resumen-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .pf-purchase-form .pf-totals { grid-template-columns: 1fr; }
+  .pf-purchase-form .pf-totals__vat-breakdown,
+  .pf-purchase-form .pf-totals__body,
+  .pf-purchase-form .pf-totals__grand { grid-column: 1; grid-row: auto; }
+}
+
+/* Barra de acciones: fija al pie del área de contenido, sin duplicar acciones */
+.pf-purchase-form .pf-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: 0 calc(-1 * var(--shell-content-padding));
+  padding: var(--space-3) var(--shell-content-padding);
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  flex-wrap: wrap;
+  align-items: center;
+}
+@media (max-width: 640px) {
+  .pf-purchase-form .pf-footer { padding: var(--space-2) var(--shell-content-padding); }
+  .pf-purchase-form .pf-footer > * { flex: 1 1 auto; }
+}
+
+/* Refinamientos de la referencia: enlace «Expandir todo», identidad centrada, errores de impuesto
+   compactos, estado vacío de plazos en línea y filas de totales más densas. */
+.pf-purchase-form .pdl-toolbar__expand { color: var(--color-primary); font-weight: 600; }
+.pf-purchase-form .pdl-line__identity { align-content: center; }
+.pf-purchase-form .pdl-line__metric .zh-field-hint { font-size: var(--text-overline-size); line-height: 1.25; text-align: right; }
+.pf-purchase-form .pf-schedule-empty { display: flex; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); }
+.pf-purchase-form .pf-schedule-empty__icon { display: inline-block; margin: 0; font-size: 20px; }
+.pf-purchase-form .pf-totals__row { padding: 2px 0; line-height: 1.3; }
+.pf-purchase-form .pf-totals__divider { margin: var(--space-1) 0; }
+
+/* Línea en tablet (<=1100px): identidad y bodega a ancho completo, métricas en 3 columnas; en móvil
+   (<=640px) una columna. Debe ir después de las reglas de escritorio de este bloque (misma
+   especificidad que ellas y mayor que el responsive histórico de la línea). */
+@media (max-width: 1100px) {
+  .pf-purchase-form .pdl-line__summary,
+  .pf-purchase-form .pdl-line__summary--no-warehouse { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pf-purchase-form .pdl-line__summary > * { border: 0; padding: var(--space-2); }
+  .pf-purchase-form .pdl-line__summary > .pdl-line__identity,
+  .pf-purchase-form .pdl-line__summary > .pdl-line__warehouse { grid-column: 1 / -1; }
+  .pf-purchase-form .pdl-line__summary > .pdl-line__identity { border-bottom: 1px solid var(--color-border); }
+  .pf-purchase-form .pdl-line__metric { align-items: flex-start; }
+}
+@media (max-width: 640px) {
+  .pf-purchase-form .pdl-line__summary,
+  .pf-purchase-form .pdl-line__summary--no-warehouse { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Cabecera y resumen responsive: tablet = Proveedor a ancho completo y Documento | Condiciones;
+   móvil = una columna con divisores horizontales. */
+@media (max-width: 1200px) {
+  .pf-purchase-form .pf-totals { grid-template-columns: minmax(0, 1fr); }
+  .pf-purchase-form .pf-totals__vat-breakdown,
+  .pf-purchase-form .pf-totals__body,
+  .pf-purchase-form .pf-totals__grand { grid-column: 1; grid-row: auto; }
+  .pf-purchase-form .pf-totals__vat-breakdown { border-bottom: 1px solid var(--color-border); }
+}
+@media (max-width: 1100px) {
+  .pf-purchase-form .pf-header-cards-row--purchase { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pf-purchase-form .pf-header-cards-row--purchase > :first-child { grid-column: 1 / -1; }
+  .pf-purchase-form .pf-mini-card + .pf-mini-card { border-left: 0; border-top: 1px solid var(--color-border); }
+  .pf-purchase-form .pf-header-cards-row--purchase > :nth-child(3) { border-left: 1px solid var(--color-border); }
+  .pf-purchase-form .pf-header-cards-row--purchase > :nth-child(3) .pf-mini-card__body { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 800px) {
+  .pf-purchase-form .pf-header-cards-row--purchase { grid-template-columns: minmax(0, 1fr); }
+  .pf-purchase-form .pf-header-cards-row--purchase > :nth-child(3) { border-left: 0; }
+  .pf-purchase-form #purchase-document .pf-mini-card__body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pf-purchase-form #purchase-document .pf-mini-card__body > :first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 340px) {
+  .pf-purchase-form #purchase-document .pf-mini-card__body { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Tarjeta de línea en móvil (<=640px): el rail pasa a una franja horizontal sobre el contenido (gana
+   el ancho que ocupaba la columna lateral), Cantidad | Costo en una fila, Subtotal | IVA | Total en
+   otra y Margen como fila etiqueta/valor. Mismos controles y mensajes; solo cambia la disposición. */
+@media (max-width: 640px) {
+  .pf-purchase-form .pdl-line-card.zh-line-card { grid-template-columns: minmax(0, 1fr); }
+  .pf-purchase-form .pdl-line-card .zh-line-card__rail {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--space-2);
+    width: auto;
+    padding: var(--space-1) var(--space-2);
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+  }
+  .pf-purchase-form .pdl-line-card .zh-line-card__body { grid-column: 1; grid-row: 2; }
+  .pf-purchase-form .pdl-line-row__num { margin-right: auto; }
+  .pf-purchase-form .zh-line-issues { margin: var(--space-2) var(--space-2) 0; }
+  .pf-purchase-form .pdl-container .pdl-line__main { padding: var(--space-1) var(--space-2) var(--space-2); }
+  .pf-purchase-form .pdl-line__summary,
+  .pf-purchase-form .pdl-line__summary--no-warehouse { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .pf-purchase-form .pdl-line__summary > * { padding: var(--space-1) var(--space-2); }
+  .pf-purchase-form .pdl-line__metric:nth-last-child(6),
+  .pf-purchase-form .pdl-line__metric:nth-last-child(5) { grid-column: span 3; }
+  .pf-purchase-form .pdl-line__metric:nth-last-child(4),
+  .pf-purchase-form .pdl-line__metric:nth-last-child(3),
+  .pf-purchase-form .pdl-line__metric:nth-last-child(2) { grid-column: span 2; }
+  .pf-purchase-form .pdl-line__metric:nth-last-child(1) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .pf-purchase-form .pdl-line__tax { align-items: flex-start; text-align: left; }
+  .pf-purchase-form .pdl-line__metric .zh-input-group,
+  .pf-purchase-form .pdl-line__metric .pdl-input--qty,
+  .pf-purchase-form .pdl-line__metric .pdl-input--cost { width: 100%; min-width: 0; }
+}
+
+/* Retenciones: la tabla no trae contenedor propio; el cuerpo de la tarjeta desplaza en horizontal en vez de recortarla. */
+.pf-purchase-form #purchase-retention .pf-card__body { overflow-x: auto; }
+
+/* La búsqueda no debe imponer su ancho mínimo de contenido a las pistas automáticas de la barra (360 px). */
+.pf-purchase-form .pdl-toolbar .pdl-search__wrap,
+.pf-purchase-form .pdl-toolbar .pdl-search__input-wrap { min-width: 0; }
+.pf-purchase-form .pdl-toolbar .pdl-search__input { min-width: 0; width: 100%; }

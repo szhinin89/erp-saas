@@ -1,0 +1,247 @@
+{
+  "$schemaNote": "Reglas configurables para tools/architecture/*.mjs. Canónico: docs/architecture/enforcement.md",
+  "pageWrapper": {
+    "maxLines": 15,
+    "forbiddenHookPatterns": [
+      "useState",
+      "useEffect",
+      "useMemo",
+      "useCallback",
+      "useRef",
+      "useReducer",
+      "useLayoutEffect",
+      "useContext",
+      "useId",
+      "useSyncExternalStore"
+    ],
+    "forbiddenImportPatterns": [
+      "/api/",
+      "/services/",
+      "/stores/",
+      "/store/",
+      "backend/",
+      "ERP.",
+      "/infrastructure/"
+    ],
+    "forbiddenCodePatterns": [
+      "\\bfetch\\s*\\(",
+      "\\baxios\\.",
+      "createApi\\s*\\("
+    ]
+  },
+  "importBoundaries": {
+    "pages": {
+      "forbiddenImportPatterns": [
+        "/modules/[^/]+/api/",
+        "/services/",
+        "/stores/",
+        "/store/",
+        "backend/",
+        "ERP.",
+        "/infrastructure/"
+      ],
+      "maxRelativeDepth": 6
+    },
+    "modules": {
+      "forbiddenImportPatterns": [
+        "/services/",
+        "backend/",
+        "ERP.",
+        "/infrastructure/"
+      ],
+      "maxRelativeDepth": 8
+    }
+  },
+  "moduleBoundaries": {
+    "sharedModules": ["lib", "shared", "components", "config"],
+    "forbiddenCrossImports": [
+      { "from": "superadmin", "to": "accounting" },
+      { "from": "superadmin", "to": "sales" },
+      { "from": "superadmin", "to": "purchases" },
+      { "from": "superadmin", "to": "inventory" },
+      { "from": "accounting", "to": "superadmin" }
+    ]
+  },
+  "frontendHttpAccess": {
+    "$note": "ZH-FRONTEND-HTTP-CLIENT-SSOT-01 — check-frontend-http-access.mjs: HTTP solo en carpetas api/ del owner o en la infraestructura HTTP oficial (allowedDirs). infrastructureFiles es una lista cerrada con motivo, nunca grandfather: cada entrada debe existir y hacer HTTP.",
+    "allowedDirs": ["frontend/src/lib/", "frontend/src/modules/lib/"],
+    "infrastructureFiles": [
+      {
+        "file": "frontend/src/hooks/useAuthenticatedImage.ts",
+        "reason": "Hook genérico sin dominio: descarga con Bearer la URL de contenido que recibe (p. ej. logo de empresa) para <img>; no conoce ningún endpoint propio."
+      },
+      {
+        "file": "frontend/src/components/zh/electronicDocuments/electronicDocumentDiagnosticService.ts",
+        "reason": "Service del componente compartido de Documentos Electrónicos del Design System (ADR-024), agnóstico de módulo; único cliente de GET /electronic-documents/by-source."
+      }
+    ]
+  },
+  "crossLayer": {
+    "pagesForbiddenPatterns": [
+      "\\bfetch\\s*\\(",
+      "\\baxios\\.",
+      "from\\s+['\"][^'\"]*\\/api\\/",
+      "from\\s+['\"][^'\"]*\\/stores\\/",
+      "from\\s+['\"][^'\"]*\\/store\\/"
+    ],
+    "storesForbiddenImportPatterns": [
+      "backend/",
+      "ERP.",
+      "/infrastructure/"
+    ]
+  },
+  "exemptions": {
+    "pagesWrapper": [],
+    "importBoundaries": [],
+    "moduleBoundaries": [],
+    "cssPrefixes": [],
+    "crossLayer": []
+  },
+  "adr": {
+    "index": [
+      "docs/decisions/ADR-001-modular-monolith.md",
+      "docs/decisions/ADR-002-no-erp-shared.md",
+      "docs/decisions/ADR-003-pages-wrapper-only.md",
+      "docs/decisions/ADR-004-clean-architecture-enforcement.md",
+      "docs/decisions/ADR-005-multi-tenant-query-filters.md",
+      "docs/decisions/ADR-006-multi-agent-governance.md"
+    ],
+    "readme": "docs/decisions/README.md"
+  },
+  "backend": {
+    "layering": {
+      "projects": {
+        "domain": {
+          "csproj": "backend/src/ERP.Domain/ERP.Domain.csproj",
+          "allowedProjectRefs": [],
+          "allowedPackages": ["MediatR.Contracts"]
+        },
+        "application": {
+          "csproj": "backend/src/ERP.Application/ERP.Application.csproj",
+          "allowedProjectRefs": ["../ERP.Domain/ERP.Domain.csproj"],
+          "allowedPackagePrefixes": ["Microsoft.Extensions.", "FluentValidation", "MediatR"]
+        },
+        "infrastructure": {
+          "csproj": "backend/src/ERP.Infrastructure/ERP.Infrastructure.csproj",
+          "allowedProjectRefs": [
+            "../ERP.Domain/ERP.Domain.csproj",
+            "../ERP.Application/ERP.Application.csproj"
+          ]
+        },
+        "api": {
+          "csproj": "backend/src/ERP.API/ERP.API.csproj",
+          "allowedProjectRefs": [
+            "../ERP.Application/ERP.Application.csproj",
+            "../ERP.Infrastructure/ERP.Infrastructure.csproj"
+          ]
+        }
+      }
+    },
+    "cleanArchitecture": {
+      "layers": {
+        "domain": {
+          "path": "backend/src/ERP.Domain",
+          "forbiddenUsings": [
+            "Microsoft.EntityFrameworkCore",
+            "Microsoft.AspNetCore",
+            "ERP.Infrastructure"
+          ]
+        },
+        "application": {
+          "path": "backend/src/ERP.Application",
+          "forbiddenUsings": [
+            "Microsoft.EntityFrameworkCore",
+            "Microsoft.AspNetCore.Mvc",
+            "ERP.Infrastructure",
+            "ErpDbContext"
+          ]
+        }
+      }
+    },
+    "controller": {
+      "path": "backend/src/ERP.API/Controllers",
+      "maxLinesError": 400,
+      "maxLinesWarning": 150,
+      "forbiddenPatterns": [
+        "ErpDbContext",
+        "FromSqlRaw",
+        "ExecuteSqlRaw",
+        "\\.Database\\.",
+        "SaveChangesAsync"
+      ]
+    },
+    "duplicateServices": {
+      "allowedMultiRegistration": [
+        "ICompanyBootstrapStep",
+        "IImportProcessor",
+        "IElectronicDocumentCommunicationContributor",
+        "ICommunicationAttachmentContentProvider",
+        "IRideXmlParser",
+        "IRideTemplate",
+        "IJournalEntrySourceModuleResolver",
+        "IElectronicDocumentDataProvider",
+        "ISalesInvoiceEmissionStrategy",
+        "IElectronicDocumentXmlBuilder",
+        "IElectronicDocumentSchemaValidator",
+        "IPricingAdjustmentStrategy",
+        "IGlobalBootstrapStep",
+        "IRetentionOriginCancellation",
+        "IElectronicDocumentAdditionalInfoContributor",
+        "IElectronicDocumentSourceLifecycleGuard"
+      ]
+    },
+    "subscriber": {
+      "scanPath": "backend/src",
+      "entityScanPath": "backend/src/ERP.Domain",
+      "scopedMarker": "ISubscriberScopedEntity",
+      "ignoreQueryFiltersAllowlist": [
+        "backend/src/ERP.API/Health/MembershipConsistencyHealthCheck.cs",
+        "backend/src/ERP.API.Tests/Integration/DocumentSequenceConcurrencyTests.cs",
+        "backend/src/ERP.Infrastructure.Tests/Persistence/AdminUserSessionIntegrationTests.cs",
+        "backend/src/ERP.Infrastructure.Tests/Persistence/CompanyUserPreferencesRepositoryTests.cs",
+        "backend/src/ERP.Infrastructure.Tests/Persistence/CreateAuthenticatedSessionIntegrationTests.cs",
+        "backend/src/ERP.Infrastructure.Tests/Persistence/DocumentSequenceAmbientTransactionTests.cs",
+        "backend/src/ERP.Infrastructure.Tests/Persistence/IgnoreQueryFiltersAuditTests.cs",
+        "backend/src/ERP.Infrastructure.Tests/Persistence/UserSessionAndCompanyUserBranchRepositoryTests.cs",
+        "backend/src/ERP.Infrastructure/MasterData/Reconciliation/BusinessPartnerReconciliationService.cs",
+        "backend/src/ERP.Infrastructure/Persistence/Repositories/AccessRepository.cs",
+        "backend/src/ERP.Infrastructure/Persistence/Repositories/BranchRepository.cs",
+        "backend/src/ERP.Infrastructure/Persistence/Repositories/Caja/CashRegisterRepository.cs",
+        "backend/src/ERP.Infrastructure/Persistence/Repositories/Caja/CashSessionRepository.cs",
+        "backend/src/ERP.Infrastructure/Persistence/Repositories/CompanyRepository.cs",
+        "backend/src/ERP.Infrastructure/Persistence/Repositories/CompanyUserBranchRepository.cs",
+        "backend/src/ERP.Infrastructure/Persistence/Repositories/CompanyUserPreferencesRepository.cs",
+        "backend/src/ERP.Infrastructure/Persistence/Repositories/Configuration/OrgSettingsRepository.cs",
+        "backend/src/ERP.Infrastructure/Persistence/Repositories/DocumentSequenceRepository.cs",
+        "backend/src/ERP.Infrastructure/Persistence/Repositories/EmissionPointRepository.cs",
+        "backend/src/ERP.Infrastructure/Persistence/Repositories/EstablishmentRepository.cs",
+        "backend/src/ERP.Infrastructure/Persistence/Repositories/Inventory/StockAdjustmentRepository.cs",
+        "backend/src/ERP.Infrastructure/Persistence/Repositories/TenantRepository.cs",
+        "backend/src/ERP.Infrastructure/Persistence/Repositories/UserSessionRepository.cs",
+        "backend/src/ERP.Infrastructure/Seeding/E2E/E2ESeedService.cs",
+        "backend/src/ERP.Infrastructure/Seeding/BankCatalogSeeder.cs",
+        "backend/src/ERP.Infrastructure/Seeding/Steps/AccessBootstrapStep.cs",
+        "backend/src/ERP.Infrastructure/Seeding/Steps/AccountingBootstrapStep.cs",
+        "backend/src/ERP.Infrastructure/Seeding/Steps/CajaBootstrapStep.cs",
+        "backend/src/ERP.Infrastructure/Seeding/Steps/ElectronicDocumentsBootstrapStep.cs",
+        "backend/src/ERP.Infrastructure/Seeding/Steps/InventoryBootstrapStep.cs",
+        "backend/src/ERP.Infrastructure/Seeding/Steps/OrganizationBootstrapStep.cs",
+        "backend/src/ERP.Infrastructure/Seeding/Steps/SalesBootstrapStep.cs",
+        "backend/src/ERP.Infrastructure/Seeding/MasterDataClassificationSeeder.cs",
+        "backend/src/ERP.Infrastructure/Seeding/MasterDataClassificationBackfillService.cs",
+        "backend/src/ERP.Infrastructure/Persistence/Repositories/MasterData/ClassificationCatalogRepositoryBase.cs"
+      ],
+      "exemptEntityGlobs": [
+        "**/Billing/**",
+        "**/Saas/**",
+        "**/Geography/**",
+        "**/Sri/**",
+        "**/Platform/**",
+        "**/Modules/Common/**",
+        "**/Access/Entities/AccessProfile*.cs",
+        "**/Configuration/Entities/Config*.cs",
+        "**/Configuration/Entities/BillingSettings.cs"
+      ]
+    }
+  }
+}

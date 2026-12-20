@@ -1,0 +1,104 @@
+@import "./styles/design-tokens.css";
+
+/*
+  CSS legacy compartido.
+  Entra antes de zh-ui.css para que el Design System oficial pueda prevalecer.
+  No usar en pantallas nuevas.
+*/
+@import "./styles/shared/legacy-pages.css";
+@import "./styles/page-template.css";
+
+/*
+  SSOT de componentes visuales reutilizables.
+  Botones, campos, cards, badges, tablas, modales, alerts, grids y utilidades oficiales.
+*/
+@import "./styles/zh-ui.css";
+
+/* ── Reset mínimo ──────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* ── Base ──────────────────────────────────────────────────── */
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-family);
+  font-size: var(--text-body-md-size);
+  line-height: var(--text-body-md-height);
+  font-weight: var(--text-body-md-weight);
+  font-feature-settings: var(--font-features-default);
+  background-color: var(--color-background);
+  color: var(--color-text-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Accesibilidad — contrato único de foco (ZH-DS-SYSTEMIC-SCALES-01) ──
+   1. Por defecto (botones, links, checkbox/radio, tiles, filas): outline
+      --focus-outline con offset.
+   2. Controles de texto: el foco lo expresa el propio control con borde
+      --color-focus-border + halo --focus-ring (zh-ui.css §3; los wrappers
+      .zh-input-group/.zh-prefixed-input lo hacen con :focus-within). Antes
+      este :focus-visible global, declarado después de zh-ui.css, ganaba a
+      `outline: none` y se sumaba al halo → doble anillo. :where() mantiene
+      la especificidad de (1), así cualquier regla más específica prevalece. */
+:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-outline-offset);
+}
+:where(
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]),
+    select,
+    textarea
+  ):focus-visible {
+  outline: none;
+}
+
+/* Movimiento reducido (ZH-DS-VISUAL-REFINEMENT-01): anula transiciones/animaciones
+   decorativas para usuarios que lo solicitan en el sistema operativo. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── Material Symbols ──────────────────────────────────────── */
+.material-symbols-outlined {
+  font-variation-settings:
+    "FILL" 0,
+    "wght" 400,
+    "GRAD" 0,
+    "opsz" 24;
+  vertical-align: middle;
+  user-select: none;
+  line-height: 1;
+}
+
+/* ── Scrollbar ──────────────────────────────────────────────── */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-outline-variant) transparent;
+}
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-outline-variant);
+  border-radius: var(--radius-pill);
+}

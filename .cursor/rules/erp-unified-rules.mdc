@@ -1,0 +1,15 @@
+---
+description: >-
+  ZH Technologies ERP — adaptador Cursor hacia docs/architecture (fuente canónica).
+  Jerarquía común y referencias canónicas según la tarea.
+alwaysApply: true
+---
+
+# Reglas del proyecto ERP (adaptador Cursor)
+
+- [Reglas globales y jerarquía](../../CLAUDE.md).
+- [Entrada Codex](../../AGENTS.md).
+- [Índice técnico](../../docs/architecture/README.md).
+- [Flujo por fase](../../docs/architecture/enforcement.md#flujo-obligatorio-del-agente-por-fase).
+
+Este adaptador conserva su activación y remite a las fuentes oficiales; no define reglas propias.

@@ -1,0 +1,1427 @@
+{
+  "generatedAt": "2026-12-18T22:35:11.106Z",
+  "summary": {
+    "total": 163,
+    "allowed": 163,
+    "legacyViolations": 0,
+    "allowlistViolations": 0
+  },
+  "allowedPrefixes": [
+    "/api/platform",
+    "/api/admin-core",
+    "/api/accounting",
+    "/api/auth",
+    "/api/master",
+    "/api/sales",
+    "/api/purchases",
+    "/api/admin/iam",
+    "/api/admin/access/sessions",
+    "/api/admin/permissions",
+    "/api/communications",
+    "/api/companies",
+    "/api/dashboard",
+    "/api/electronic-invoicing",
+    "/api/electronic-documents",
+    "/api/employees",
+    "/api/cash",
+    "/api/cash-funding-requests",
+    "/api/cash-movement-reasons",
+    "/api/cash-registers",
+    "/api/cash-sessions",
+    "/api/config",
+    "/api/expenses",
+    "/api/finance",
+    "/api/initial-load",
+    "/api/inventory",
+    "/api/labels",
+    "/api/item-types",
+    "/api/logistics",
+    "/api/me",
+    "/api/org-config",
+    "/api/payables",
+    "/api/payment-methods",
+    "/api/retentions",
+    "/api/ride",
+    "/api/saas",
+    "/api/security",
+    "/api/settings",
+    "/api/supplier-payments",
+    "/api/taxrates",
+    "/api/treasury",
+    "/api/public",
+    "/api/catalog",
+    "/api/catalogs",
+    "/api/digital-items",
+    "/api/items",
+    "/api/kits",
+    "/api/onboarding",
+    "/api/pricing",
+    "/api/sales-receivables",
+    "/api/setup",
+    "/api/supplier-catalog",
+    "/api/session",
+    "/api/system"
+  ],
+  "forbiddenPrefixes": [
+    "/api/superadmin"
+  ],
+  "endpoints": [
+    {
+      "endpoint": "/api/v1/accounting",
+      "files": [
+        "frontend/src/modules/accounting/api/accountingApi.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/accounting/accounts",
+      "files": [
+        "frontend/src/modules/accounting/facades/accountLookupFacade.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/admin-core/companies",
+      "files": [
+        "frontend/src/modules/admin-core/api/adminCoreService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/admin/access/sessions/statistics",
+      "files": [
+        "frontend/src/modules/admin/api/userSessionAdminService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/admin/iam/memberships",
+      "files": [
+        "frontend/src/modules/access/users/api/membershipService.ts",
+        "frontend/src/modules/employees/pages/EmployeeDetailPage.test.tsx"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/admin/iam/memberships/lookup",
+      "files": [
+        "frontend/src/modules/access/users/api/membershipService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/admin/iam/memberships/revoke",
+      "files": [
+        "frontend/src/modules/access/users/api/membershipService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/admin/iam/profiles",
+      "files": [
+        "frontend/src/modules/access/api/profileService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/admin/iam/users",
+      "files": [
+        "frontend/src/modules/access/users/api/membershipService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/admin/permissions/catalog",
+      "files": [
+        "frontend/src/modules/access/api/adminPermissionsService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/auth/complete-password-reset",
+      "files": [
+        "frontend/src/modules/auth/api/authService.ts",
+        "frontend/src/modules/lib/api.test.ts",
+        "frontend/src/modules/lib/authRefreshPolicy.test.ts",
+        "frontend/src/modules/lib/authRefreshPolicy.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/auth/forgot-password",
+      "files": [
+        "frontend/src/modules/auth/api/authPublicFlows.test.ts",
+        "frontend/src/modules/auth/api/authService.ts",
+        "frontend/src/modules/lib/api.test.ts",
+        "frontend/src/modules/lib/authRefreshPolicy.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/auth/global-login",
+      "files": [
+        "frontend/src/modules/auth/api/authService.ts",
+        "frontend/src/modules/lib/api.test.ts",
+        "frontend/src/modules/lib/authRefreshPolicy.test.ts",
+        "frontend/src/modules/lib/authRefreshPolicy.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/auth/global/operate-company",
+      "files": [
+        "frontend/src/modules/auth/api/authService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/auth/global/return",
+      "files": [
+        "frontend/src/modules/auth/api/authService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/auth/login",
+      "files": [
+        "frontend/src/modules/auth/api/authService.ts",
+        "frontend/src/modules/lib/api.test.ts",
+        "frontend/src/modules/lib/authRefreshPolicy.test.ts",
+        "frontend/src/modules/lib/authRefreshPolicy.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/auth/logout",
+      "files": [
+        "frontend/src/lib/session/logoutSession.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/auth/my-companies",
+      "files": [
+        "frontend/src/modules/auth/api/authService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/auth/reauthenticate",
+      "files": [
+        "frontend/src/lib/session/reauthenticate.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/auth/refresh",
+      "files": [
+        "frontend/src/modules/auth/api/authService.ts",
+        "frontend/src/modules/lib/api.test.ts",
+        "frontend/src/modules/lib/authRefreshPolicy.test.ts",
+        "frontend/src/modules/lib/authRefreshPolicy.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/auth/reset-password",
+      "files": [
+        "frontend/src/modules/auth/api/authPublicFlows.test.ts",
+        "frontend/src/modules/auth/api/authService.ts",
+        "frontend/src/modules/lib/api.test.ts",
+        "frontend/src/modules/lib/authRefreshPolicy.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/auth/switch-company",
+      "files": [
+        "frontend/src/modules/auth/api/authService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/cash-funding-requests",
+      "files": [
+        "frontend/src/modules/caja/api/cashFundingRequestService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/cash-movement-reasons",
+      "files": [
+        "frontend/src/modules/caja/api/cajaService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/cash-registers",
+      "files": [
+        "frontend/src/modules/caja/api/cajaService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/cash-sessions",
+      "files": [
+        "frontend/src/modules/caja/api/cajaService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/catalog",
+      "files": [
+        "frontend/src/modules/items/catalog/api/catalogService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/catalog/barcode-types",
+      "files": [
+        "frontend/src/modules/items/catalog/api/catalogService.httpSsot.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/catalog/brands",
+      "files": [
+        "frontend/src/modules/items/catalog/api/catalogService.httpSsot.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/catalog/category-nodes",
+      "files": [
+        "frontend/src/modules/items/catalog/api/categoryNodeService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/catalog/category-nodes?includeInactive=true",
+      "files": [
+        "frontend/src/modules/items/catalog/api/catalogService.httpSsot.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/catalog/classifications",
+      "files": [
+        "frontend/src/modules/masterData/api/classificationCatalogService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/catalog/legal-entity-types",
+      "files": [
+        "frontend/src/modules/masterData/api/useLegalEntityTypes.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/catalog/sri-ice-rates",
+      "files": [
+        "frontend/src/modules/items/catalog/api/catalogService.httpSsot.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/catalog/sri-id-types",
+      "files": [
+        "frontend/src/modules/items/catalog/api/catalogService.httpSsot.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/catalog/sri-id-types/by-usage/customer",
+      "files": [
+        "frontend/src/modules/items/catalog/api/catalogService.httpSsot.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/catalog/sri-supplier-types",
+      "files": [
+        "frontend/src/modules/items/catalog/api/catalogService.httpSsot.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/catalog/sri-uom",
+      "files": [
+        "frontend/src/modules/items/catalog/api/catalogService.httpSsot.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/catalog/sri-vat-rates",
+      "files": [
+        "frontend/src/modules/items/catalog/api/catalogService.httpSsot.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/communications/email-settings",
+      "files": [
+        "frontend/src/modules/configuracion/comunicaciones/api/communicationsEmailSettingsService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/communications/email-settings/test",
+      "files": [
+        "frontend/src/modules/configuracion/comunicaciones/api/communicationsEmailSettingsService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/companies",
+      "files": [
+        "frontend/src/modules/company-management/api/companyManagementService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/companies/current",
+      "files": [
+        "frontend/src/modules/company-management/api/companyManagementService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/companies/operational-readiness",
+      "files": [
+        "frontend/src/modules/configuracion/empresa/api/companyProfileService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/companies/profile",
+      "files": [
+        "frontend/src/modules/configuracion/empresa/api/companyProfileService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/companies/profile/branding",
+      "files": [
+        "frontend/src/modules/configuracion/empresa/api/companyProfileService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/companies/profile/documents",
+      "files": [
+        "frontend/src/modules/configuracion/empresa/api/companyProfileService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/companies/profile/fiscal",
+      "files": [
+        "frontend/src/modules/configuracion/empresa/api/companyProfileService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/companies/profile/fiscal-policy",
+      "files": [
+        "frontend/src/modules/configuracion/empresa/api/companyProfileService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/companies/profile/logo",
+      "files": [
+        "frontend/src/modules/configuracion/empresa/api/companyProfileService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/companies/profile/logo-alt",
+      "files": [
+        "frontend/src/modules/configuracion/empresa/api/companyProfileService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/companies/profile/logo-alt/content",
+      "files": [
+        "frontend/src/modules/configuracion/empresa/api/companyProfileService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/companies/profile/logo/content",
+      "files": [
+        "frontend/src/hooks/useAuthenticatedImage.ts",
+        "frontend/src/modules/configuracion/empresa/api/companyProfileService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/companies/profile/operation",
+      "files": [
+        "frontend/src/modules/configuracion/empresa/api/companyProfileService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/companies/profile/special-tax-responsibilities",
+      "files": [
+        "frontend/src/modules/configuracion/empresa/api/companyProfileService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/config/precision-policy",
+      "files": [
+        "frontend/src/lib/config/precisionPolicy.config.test.ts",
+        "frontend/src/lib/config/precisionPolicy.config.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/dashboard/kpis",
+      "files": [
+        "frontend/src/modules/dashboard/api/dashboardService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/electronic-documents",
+      "files": [
+        "frontend/src/modules/electronicDocuments/monitor/api/electronicDocumentsMonitorService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/electronic-documents/by-source",
+      "files": [
+        "frontend/src/components/zh/electronicDocuments/electronicDocumentDiagnosticService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/electronic-documents/dashboard",
+      "files": [
+        "frontend/src/modules/electronicDocuments/monitor/api/electronicDocumentsMonitorService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/electronic-documents/register",
+      "files": [
+        "frontend/src/modules/electronicDocuments/monitor/api/electronicDocumentsMonitorService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/electronic-documents/xml",
+      "files": [
+        "frontend/src/modules/electronicDocuments/monitor/api/electronicDocumentsMonitorService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/electronic-invoicing/sri-configuration",
+      "files": [
+        "frontend/src/modules/configuracion/facturacionElectronica/api/electronicInvoicingService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/electronic-invoicing/sri-configuration/certificate",
+      "files": [
+        "frontend/src/modules/configuracion/facturacionElectronica/api/electronicInvoicingService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/electronic-invoicing/sri-configuration/certificate/inspect",
+      "files": [
+        "frontend/src/modules/configuracion/facturacionElectronica/api/electronicInvoicingService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/electronic-invoicing/sri-configuration/validate",
+      "files": [
+        "frontend/src/modules/configuracion/facturacionElectronica/api/electronicInvoicingService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/electronic-invoicing/sri-health",
+      "files": [
+        "frontend/src/modules/configuracion/facturacionElectronica/api/electronicInvoicingService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/electronic-invoicing/status",
+      "files": [
+        "frontend/src/modules/configuracion/facturacionElectronica/api/electronicInvoicingService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/electronic-invoicing/status?checkConnectivity=true",
+      "files": [
+        "frontend/src/modules/configuracion/facturacionElectronica/api/electronicInvoicingService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/employees",
+      "files": [
+        "frontend/src/modules/employees/api/employeeService.ts",
+        "frontend/src/modules/employees/components/EmployeeCreateModal.test.tsx",
+        "frontend/src/modules/employees/pages/EmployeesPage.test.tsx"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/employees/",
+      "files": [
+        "frontend/src/modules/employees/components/EmployeeCreateModal.test.tsx",
+        "frontend/src/modules/employees/pages/EmployeesPage.test.tsx"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/employees/emp-1",
+      "files": [
+        "frontend/src/modules/employees/pages/EmployeeDetailPage.test.tsx"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/employees/job-positions",
+      "files": [
+        "frontend/src/modules/employees/pages/EmployeeCatalogsPage.test.tsx",
+        "frontend/src/modules/employees/pages/EmployeeDetailPage.test.tsx",
+        "frontend/src/modules/employees/pages/EmployeesPage.test.tsx"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/employees/professions",
+      "files": [
+        "frontend/src/modules/employees/pages/EmployeeCatalogsPage.test.tsx",
+        "frontend/src/modules/employees/pages/EmployeeDetailPage.test.tsx"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/employees/specialties",
+      "files": [
+        "frontend/src/modules/employees/components/EmployeeCreateModal.test.tsx",
+        "frontend/src/modules/employees/pages/EmployeeDetailPage.test.tsx"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/expenses/categories",
+      "files": [
+        "frontend/src/modules/expenses/api/expenseCategoryService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/expenses/documents",
+      "files": [
+        "frontend/src/modules/expenses/api/expenseDocumentService.retention.test.ts",
+        "frontend/src/modules/expenses/api/expenseDocumentService.ts",
+        "frontend/src/modules/lib/api.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/expenses/documents/confirmed",
+      "files": [
+        "frontend/src/modules/expenses/api/expenseDocumentService.retention.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/expenses/documents/exp-1",
+      "files": [
+        "frontend/src/modules/expenses/api/expenseDocumentService.retention.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/expenses/documents/exp-1/confirm",
+      "files": [
+        "frontend/src/modules/expenses/api/expenseDocumentService.retention.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/finance",
+      "files": [
+        "frontend/src/modules/finance/api/paymentService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/finance/customer-advances",
+      "files": [
+        "frontend/src/modules/finance/api/customerAdvanceService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/finance/supplier-credits",
+      "files": [
+        "frontend/src/modules/finance/api/supplierCreditService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/finance/supplier-credits?page=2&pageSize=10",
+      "files": [
+        "frontend/src/modules/finance/api/supplierCreditService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/initial-load",
+      "files": [
+        "frontend/src/modules/initialLoad/api/initialLoadService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/inventory/adjustment-reasons",
+      "files": [
+        "frontend/src/modules/inventory/adjustmentReasons/api/inventoryAdjustmentReasonsService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/inventory/kardex",
+      "files": [
+        "frontend/src/modules/inventory/stock/api/kardexService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/inventory/stock",
+      "files": [
+        "frontend/src/modules/inventory/stock/api/stockService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/inventory/stock/adjustments",
+      "files": [
+        "frontend/src/modules/inventory/adjustments/api/stockAdjustmentsService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/inventory/stock/transfers",
+      "files": [
+        "frontend/src/modules/inventory/transfers/api/stockTransferService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/inventory/warehouses",
+      "files": [
+        "frontend/src/modules/inventory/warehouses/api/warehouseService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/item-types",
+      "files": [
+        "frontend/src/modules/items/api/itemTypeService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/items",
+      "files": [
+        "frontend/src/modules/items/api/itemService.tracksStock.test.ts",
+        "frontend/src/modules/items/api/itemService.ts",
+        "frontend/src/modules/lib/api.test.ts",
+        "frontend/src/modules/lib/authRefreshPolicy.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/items/code-conflicts",
+      "files": [
+        "frontend/src/modules/items/api/itemCodeConflicts.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/items/item/images/image/disable",
+      "files": [
+        "frontend/src/modules/items/api/itemService.images.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/items/item/images/image/enable",
+      "files": [
+        "frontend/src/modules/items/api/itemService.images.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/items/sale-price-quote",
+      "files": [
+        "frontend/src/modules/items/api/itemService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/labels",
+      "files": [
+        "frontend/src/modules/labels/api/labelsService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/labels/defaults/Central/clear",
+      "files": [
+        "frontend/src/modules/labels/api/labelsService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/labels/defaults/Inventory",
+      "files": [
+        "frontend/src/modules/labels/api/labelsService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/labels/defaults/Purchases",
+      "files": [
+        "frontend/src/modules/labels/api/labelsService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/labels/designer/barcode-check",
+      "files": [
+        "frontend/src/modules/labels/api/labelsService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/labels/designer/preview",
+      "files": [
+        "frontend/src/modules/labels/api/labelsService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/labels/fonts",
+      "files": [
+        "frontend/src/modules/labels/api/labelsService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/labels/paper-formats",
+      "files": [
+        "frontend/src/modules/labels/api/labelsService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/labels/paper-formats/paper",
+      "files": [
+        "frontend/src/modules/labels/api/labelsService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/labels/paper-formats/paper/active",
+      "files": [
+        "frontend/src/modules/labels/api/labelsService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/labels/templates",
+      "files": [
+        "frontend/src/modules/labels/api/labelsService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/labels/templates/t",
+      "files": [
+        "frontend/src/modules/labels/api/labelsService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/labels/templates/template/changes",
+      "files": [
+        "frontend/src/modules/labels/api/labelsService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/logistics/carriers",
+      "files": [
+        "frontend/src/modules/logistica/transportistas/api/carrierService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/master/business-partners",
+      "files": [
+        "frontend/src/modules/employees/components/EmployeeCreateModal.test.tsx",
+        "frontend/src/modules/lib/api.ts",
+        "frontend/src/modules/masterData/api/businessPartnerService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/master/payment-terms",
+      "files": [
+        "frontend/src/modules/masterData/api/paymentTermService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/me/menu",
+      "files": [
+        "frontend/src/modules/auth/api/accessService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/org-config",
+      "files": [
+        "frontend/src/modules/configuracion/empresa/api/orgConfigService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/payables",
+      "files": [
+        "frontend/src/modules/payables/api/payablesService.ts",
+        "frontend/src/modules/payables/facades/pendingPayablesFacade.ts",
+        "frontend/src/routes/payablesRoutes.legacyCleanup.test.tsx"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/payment-methods",
+      "files": [
+        "frontend/src/modules/sales/api/paymentMethodService.test.ts",
+        "frontend/src/modules/sales/api/paymentMethodService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/pricing",
+      "files": [
+        "frontend/src/modules/pricing/api/pricingService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/purchases",
+      "files": [
+        "frontend/src/modules/purchases/api/purchaseService.ts",
+        "frontend/src/modules/retentions/api/retentionsService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/purchases/credit-notes",
+      "files": [
+        "frontend/src/modules/purchases/api/purchaseCreditNoteService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/purchases/purchase-1/retention",
+      "files": [
+        "frontend/src/modules/retentions/api/retentionsService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/purchases/reception",
+      "files": [
+        "frontend/src/modules/purchases/api/purchaseReceptionService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/purchases/returns",
+      "files": [
+        "frontend/src/modules/purchases/api/purchaseReturnService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/retentions",
+      "files": [
+        "frontend/src/modules/retentions/api/retentionsService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/retentions/ret-1/electronic/xml",
+      "files": [
+        "frontend/src/modules/retentions/api/retentionsService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/retentions/ret-1/ride/pdf",
+      "files": [
+        "frontend/src/modules/retentions/api/retentionsService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/ride",
+      "files": [
+        "frontend/src/modules/ride/api/rideService.test.ts",
+        "frontend/src/modules/ride/api/rideService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/ride/content",
+      "files": [
+        "frontend/src/modules/ride/api/rideService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/ride/regenerate",
+      "files": [
+        "frontend/src/modules/ride/api/rideService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/sales",
+      "files": [
+        "frontend/src/modules/lib/api.test.ts",
+        "frontend/src/modules/sales/api/invoiceItemSearchService.ts",
+        "frontend/src/modules/sales/api/salesDefaultsService.ts",
+        "frontend/src/modules/sales/api/salesItemPricingService.ts",
+        "frontend/src/modules/sales/api/salesRepricingPreviewService.ts",
+        "frontend/src/modules/sales/api/salesRuntimeContextService.ts",
+        "frontend/src/modules/sales/api/salesService.ts",
+        "frontend/src/modules/sales/hooks/useSalesPage.posHardening.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/sales-receivables",
+      "files": [
+        "frontend/src/modules/finance/api/receivableService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/sales-receivables/by-invoice/inv",
+      "files": [
+        "frontend/src/modules/finance/api/receivableService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/sales/calculate",
+      "files": [
+        "frontend/src/modules/sales/hooks/useSalesPage.posHardening.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/sales/invoices/inv-1/returnable-lines",
+      "files": [
+        "frontend/src/modules/sales/api/salesReturnService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/sales/items/item-1/pricing",
+      "files": [
+        "frontend/src/modules/sales/api/salesItemPricingService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/sales/orders",
+      "files": [
+        "frontend/src/modules/sales/orders/api/salesOrderService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/sales/returns",
+      "files": [
+        "frontend/src/modules/sales/api/salesReturnService.test.ts",
+        "frontend/src/modules/sales/api/salesReturnService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/sales/returns?pageNumber=1&pageSize=25",
+      "files": [
+        "frontend/src/modules/sales/api/salesReturnService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/sales/returns?search=DEV-001&status=Draft&pageNumber=2&pageSize=10",
+      "files": [
+        "frontend/src/modules/sales/api/salesReturnService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/sales/returns/r1",
+      "files": [
+        "frontend/src/modules/sales/api/salesReturnService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/sales/returns/r1/authorize",
+      "files": [
+        "frontend/src/modules/sales/api/salesReturnService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/session/available-branches",
+      "files": [
+        "frontend/src/modules/session/api/sessionService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/session/context",
+      "files": [
+        "frontend/src/modules/session/api/sessionService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/session/switch-branch",
+      "files": [
+        "frontend/src/modules/session/api/sessionService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/settings/branches",
+      "files": [
+        "frontend/src/modules/branches/api/branchService.ts",
+        "frontend/src/modules/employees/pages/EmployeeDetailPage.test.tsx",
+        "frontend/src/modules/employees/pages/EmployeesPage.test.tsx"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/settings/catalogs/banks",
+      "files": [
+        "frontend/src/modules/settings/banks/api/bankService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/settings/document-flows",
+      "files": [
+        "frontend/src/modules/configuracion/documentFlows/api/documentFlowPolicyService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/settings/document-sequences",
+      "files": [
+        "frontend/src/modules/documentSequences/api/documentSequencesService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/settings/emission-points",
+      "files": [
+        "frontend/src/modules/emissionPoints/api/emissionPointsService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/settings/establishments",
+      "files": [
+        "frontend/src/modules/establishments/api/establishmentService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/settings/establishments/lookups",
+      "files": [
+        "frontend/src/modules/establishments/facades/establishmentLookupFacade.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/settings/geography",
+      "files": [
+        "frontend/src/modules/branches/api/branchService.geography.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/settings/geography/countries",
+      "files": [
+        "frontend/src/modules/branches/api/branchService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/settings/operations",
+      "files": [
+        "frontend/src/modules/configuracion/operaciones/api/operationalPreferencesService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/settings/physical-document-authorizations",
+      "files": [
+        "frontend/src/modules/documentSequences/api/physicalDocumentAuthorizationsService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/setup",
+      "files": [
+        "frontend/src/modules/auth/api/setupService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/setup/admin",
+      "files": [
+        "frontend/src/modules/auth/api/authPublicFlows.test.ts",
+        "frontend/src/modules/auth/api/setupService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/setup/status",
+      "files": [
+        "frontend/src/modules/auth/api/authPublicFlows.test.ts",
+        "frontend/src/modules/auth/api/setupService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/supplier-payments",
+      "files": [
+        "frontend/src/modules/supplier-payments/api/supplierPaymentService.test.ts",
+        "frontend/src/modules/supplier-payments/api/supplierPaymentService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/supplier-payments/sp-1",
+      "files": [
+        "frontend/src/modules/supplier-payments/api/supplierPaymentService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/supplier-payments/sp-1/reverse",
+      "files": [
+        "frontend/src/modules/supplier-payments/api/supplierPaymentService.test.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/system/provider-settings",
+      "files": [
+        "frontend/src/modules/admin-core/api/systemProviderSettingsService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    },
+    {
+      "endpoint": "/api/v1/treasury/bank-accounts",
+      "files": [
+        "frontend/src/modules/finance/api/bankAccountService.ts"
+      ],
+      "legacy": false,
+      "allowed": true
+    }
+  ]
+}

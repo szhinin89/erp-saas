@@ -1,0 +1,738 @@
+.md-data-actions {
+  margin-top: var(--space-4);
+}
+
+.md-data-hint {
+  margin-top: var(--space-3);
+}
+
+.md-page-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: flex-end;
+  margin-bottom: var(--space-4);
+}
+
+.md-status-filter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.md-status-filter__label {
+  font-size: var(--text-label-sm-size);
+  font-weight: var(--text-label-sm-weight);
+  color: var(--color-text-secondary);
+}
+
+.md-actions {
+  display: flex;
+  gap: var(--space-1);
+  justify-content: flex-end;
+}
+
+.md-legacy-hint {
+  margin-top: var(--space-4);
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+}
+
+.md-notes-counter {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+  text-align: right;
+}
+
+.vf-create-client-option--disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ── Pagination ───────────────────────────────────────────── */
+.md-pagination {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.md-pagination-info {
+  font-size: var(--text-body-md-size);
+  color: var(--color-text-secondary);
+}
+
+/* ── BP Detail Page ───────────────────────────────────────── */
+.md-detail-section {
+  margin-bottom: var(--space-6);
+}
+
+.md-detail-section-title {
+  font-size: var(--text-label-sm-size);
+  font-weight: var(--text-label-sm-weight);
+  letter-spacing: var(--text-label-sm-spacing);
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+  margin: 0 0 var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: var(--space-1);
+}
+
+.md-detail-row {
+  display: flex;
+  gap: var(--space-4);
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.md-detail-label {
+  flex: 0 0 180px;
+  font-size: var(--text-body-md-size);
+  color: var(--color-text-secondary);
+}
+
+.md-detail-value {
+  flex: 1;
+  font-size: var(--text-body-md-size);
+}
+
+.md-detail-empty {
+  color: var(--color-text-secondary);
+  font-style: normal;
+}
+
+.md-detail-roles {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+/* ── Detail tabs ─────────────────────────────────────────── */
+/* .md-detail-tabs / .md-detail-tab* retirados (Paquete C1): la pantalla usa <ZHTabBar> con `count`. */
+
+.md-detail-status-row {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.md-detail-empty-hint {
+  text-align: center;
+  padding: var(--space-8);
+  color: var(--color-text-secondary);
+  font-size: var(--text-body-md-size);
+}
+
+.md-detail-subheader {
+  font-size: var(--text-label-sm-size);
+  font-weight: var(--text-label-sm-weight);
+  text-transform: uppercase;
+  letter-spacing: var(--text-label-sm-spacing);
+  color: var(--color-text-secondary);
+  margin: var(--space-6) 0 var(--space-2);
+}
+
+.md-detail-section__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.md-detail-section__header h3 {
+  margin: 0;
+  font-size: var(--text-title-sm-size);
+  font-weight: var(--text-title-sm-weight);
+  line-height: var(--text-title-sm-height);
+}
+
+/* ── Roles grid ──────────────────────────────────────────── */
+.md-roles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-3);
+}
+.md-role-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: var(--space-3);
+}
+.md-role-card--inactive {
+  opacity: 0.55;
+}
+.md-role-card__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.md-role-card__notes {
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+  margin: 0 0 var(--space-2);
+}
+.md-role-card__config {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+}
+.md-role-card__config--crm {
+  border-top: 1px solid var(--color-surface-container);
+  padding-top: var(--space-2);
+  margin-top: 6px;
+}
+
+/* ── Location card ───────────────────────────────────────── */
+.md-locations-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--space-3);
+}
+.md-location-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: var(--space-3);
+}
+.md-location-card--inactive {
+  opacity: 0.55;
+}
+.md-location-card__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: 6px;
+}
+.md-location-card__name {
+  flex: 1;
+}
+.md-location-card__address {
+  font-size: var(--text-body-md-size);
+  color: var(--color-text-primary);
+  margin: 4px 0;
+}
+.md-location-card__geo {
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+  margin: 2px 0;
+}
+.md-location-card__purposes {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 6px 0;
+}
+.md-location-card__contact {
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin-top: 4px;
+}
+/* Teléfono y correo largos se parten en lugar de desbordar la tarjeta (móvil). */
+.md-location-card__contact > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.md-location-card__actions {
+  display: flex;
+  gap: 4px;
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-surface-container);
+}
+
+/* ── Contact card ────────────────────────────────────────── */
+.md-contacts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-3);
+}
+.md-contact-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: var(--space-3);
+}
+.md-contact-card--inactive {
+  opacity: 0.55;
+}
+.md-contact-card__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: 4px;
+}
+.md-contact-card__name {
+  flex: 1;
+}
+.md-contact-card__position {
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+  margin: 2px 0;
+}
+.md-contact-card__info {
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.md-contact-card__actions {
+  display: flex;
+  gap: 4px;
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-surface-container);
+}
+
+/* .prd-wiz-notfound-banner ELIMINADO (ZH-MASTERDATA-PARTNER-COMPACT-FORM-UX-04) — el aviso
+   "no encontrado" ahora usa <ZHPageNotice variant="info"> (arquitectura de notices existente,
+   ver zh-ui.css § 5 Alertas/Notices); sin consumidores TSX. */
+
+/* ── Resumen tab: KPI con el grid oficial .pg-kpis (UIUX-GLOBAL-KPI-DEFAULT-01) ── */
+.prd-resumen > .pg-kpis {
+  margin-bottom: var(--space-4);
+}
+
+/* ── Resumen tab: sección inferior (actividad + acciones rápidas) ── */
+.prd-resumen__bottom {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: var(--space-4);
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .prd-resumen__bottom {
+    grid-template-columns: 1fr;
+  }
+}
+
+.prd-activity-card,
+.prd-quick-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.prd-activity-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.prd-activity-card__head h3,
+.prd-quick-card h3 {
+  margin: 0;
+  font-size: var(--text-help-size);
+  font-weight: var(--text-label-sm-weight);
+  color: var(--color-text-primary);
+}
+
+.prd-quick-card h3 {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.prd-activity-empty {
+  padding: var(--space-5) var(--space-4);
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+/* .prd-quick-btn (+ :last-child / :hover / .material-symbols-outlined)
+   ELIMINADOS (Bloque 13B) — sin consumidores. */
+
+/* Estilos del asistente de socios (.md-partner-*, .md-search-result*) movidos tal cual a
+   modules/masterData/components/partner-wizard.css (Paquete A2): el asistente los importa
+   directamente, sin depender de que esta hoja se haya cargado. */
+
+.prd-list-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-4);
+}
+
+.md-wiz-results {
+  margin-top: var(--space-4);
+}
+
+.md-supplier-payment-term-summary {
+  margin-top: 6px;
+  font-size: var(--text-body-sm-size);
+  color: var(--color-text-secondary);
+}
+
+/* Secciones de configuración de las pestañas Proveedor y Cliente de la ficha unificada (rejilla responsive) */
+.md-bp-config-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.md-bp-config-section {
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.md-bp-config-section + .md-bp-config-section,
+.md-bp-config-grid + .md-bp-config-section {
+  margin-top: var(--space-4);
+}
+
+.md-bp-config-section h4,
+.md-supplier-purchase-default-section h4 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-body-md-size);
+  font-weight: 600;
+}
+
+.md-supplier-section-hint {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-body-sm-size);
+  color: var(--color-text-secondary);
+}
+
+.md-supplier-retention-list {
+  list-style: none;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.md-supplier-retention-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.md-supplier-retention-row--inactive {
+  opacity: 0.6;
+}
+
+.md-supplier-retention-row__code {
+  font-size: var(--text-body-sm-size);
+  font-weight: 500;
+}
+
+.md-supplier-retention-row__warning {
+  font-size: var(--text-help-size);
+  color: var(--color-error);
+}
+
+.md-supplier-retention-row__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.md-supplier-retention-add-btn {
+  display: flex;
+  align-items: flex-end;
+}
+
+.md-payment-term-preview {
+  margin-top: var(--space-5);
+  max-width: 600px;
+}
+
+.md-payment-term-preview__body {
+  display: flex;
+  gap: var(--space-6);
+  align-items: center;
+  padding: var(--space-4);
+}
+
+.md-payment-term-preview__summary {
+  font-size: var(--text-headline-sm-size);
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.md-payment-term-preview__total {
+  font-size: var(--text-headline-sm-size);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.md-detail-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.md-detail-filter-select {
+  width: auto;
+}
+
+.md-detail-purpose-options {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.md-detail-primary-option {
+  margin-top: 8px;
+}
+
+/* Supplier listing only: customers retain their existing layout. */
+.md-supplier-list table {
+  table-layout: fixed;
+  min-width: 720px;
+}
+.md-supplier-list table :is(th, td):first-child {
+  width: 48px;
+}
+.md-supplier-list table :is(th, td):nth-child(2) {
+  width: 150px;
+}
+.md-supplier-list table :is(th, td):nth-child(4) {
+  width: 100px;
+}
+.md-supplier-list table :is(th, td):last-child {
+  width: var(--md-partner-actions-width);
+}
+.md-supplier-identity {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+.md-supplier-identity__legal {
+  font-weight: var(--font-weight-semibold);
+}
+.md-supplier-identity__trade {
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+}
+.md-supplier-list .md-actions {
+  flex-wrap: wrap;
+}
+.md-supplier-list .prd-search-input {
+  min-width: 0;
+}
+.md-supplier-list .prd-search-meta,
+.md-supplier-list .md-pagination {
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* Columna de acciones compartida por Proveedores y Clientes: debe alojar la acción principal
+   («Administrar proveedor/cliente») y «Más acciones» sin invadir la columna Estado. En móvil el
+   ancho se reduce y la acción principal puede partir su texto en dos líneas. */
+.md-supplier-list,
+.md-customer-list { --md-partner-actions-width: 240px; }
+.md-supplier-actions,
+.md-customer-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-1); }
+.md-supplier-actions .zh-btn,
+.md-customer-actions .zh-btn { min-width: 0; max-width: 100%; }
+@media (max-width: 768px) {
+  .md-supplier-list,
+  .md-customer-list { --md-partner-actions-width: 208px; }
+}
+.md-supplier-actions__more .zh-line-action-menu__trigger-chevron,
+.md-customer-actions__more .zh-line-action-menu__trigger-chevron { display: none; }
+.md-supplier-actions-menu__identity,
+.md-customer-actions-menu__identity {
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+  padding: var(--space-2);
+  overflow-wrap: anywhere;
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+.md-supplier-identity__id,
+.md-supplier-identity__status { display: none; }
+@media (max-width: 640px) {
+  .md-supplier-list,
+  .md-customer-list { --md-partner-actions-width: 132px; }
+  .md-supplier-actions,
+  .md-customer-actions { flex-wrap: wrap; }
+  .md-supplier-actions .zh-btn,
+  .md-customer-actions .zh-btn { white-space: normal; text-align: center; height: auto; }
+  .md-supplier-list table { min-width: 0; }
+  .md-supplier-list table :is(th, td):nth-child(-n+2),
+  .md-supplier-list table :is(th, td):nth-child(4) { display: none; }
+  .md-supplier-identity__id {
+    display: block;
+    color: var(--color-text-secondary);
+    font-size: var(--text-help-size);
+  }
+  .md-supplier-identity__status { display: inline-flex; }
+}
+
+/* Customer listing only (UIUX-GLOBAL-ACTIONS-CLIENTS-01): View + Edit + «Más acciones».
+   Columns collapse by meaning (cell classes), not by position. */
+.md-customer-list table {
+  table-layout: fixed;
+}
+.md-customer-list table .zh-datatable-row-number-col {
+  width: 48px;
+}
+.md-customer-list table .md-customer-col-id {
+  width: 150px;
+}
+.md-customer-list table .md-customer-col-status {
+  width: 100px;
+}
+.md-customer-list table .md-customer-col-actions {
+  width: var(--md-partner-actions-width);
+}
+.md-customer-list .prd-search-input {
+  min-width: 0;
+}
+.md-customer-list .prd-search-meta,
+.md-customer-list .md-pagination {
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.md-customer-actions { flex-wrap: nowrap; }
+.md-customer-identity {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+.md-customer-identity__legal {
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+}
+.md-customer-identity__id,
+.md-customer-identity__status { display: none; }
+/* Inactive customers: the shared row opacity (0.5) left actions at 1.9:1. Here the signal is
+   the muted identity (secondary text token) plus the «Inactivo» status; actions keep contrast. */
+.md-customer-list .prd-row--inactive { opacity: 1; }
+.md-customer-list .prd-row--inactive .md-customer-identity__name { color: var(--color-text-secondary); }
+@media (max-width: 768px) {
+  .md-customer-list table :is(.zh-datatable-row-number-col, .md-customer-col-id) { display: none; }
+  .md-customer-identity__id {
+    display: block;
+    color: var(--color-text-secondary);
+    font-size: var(--text-help-size);
+  }
+}
+@media (max-width: 640px) {
+  .md-customer-list table .md-customer-col-status { display: none; }
+  .md-customer-identity__status { display: inline-flex; }
+}
+@media (pointer: coarse) {
+  .md-customer-actions .zh-btn--sm { min-height: var(--density-control-height); }
+}
+
+/* Supplier summary composes the official KPI grid/variant and ZHCard. */
+.md-supplier-summary > .prd-resumen__bottom {
+  display: block;
+  max-width: 56rem;
+}
+.md-supplier-summary__activity > .card-header {
+  padding: var(--space-2) var(--space-4);
+}
+.md-supplier-summary .md-supplier-summary__activity-body {
+  padding: 0;
+}
+.md-supplier-summary .prd-activity-empty {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  text-align: left;
+}
+.md-supplier-summary .prd-activity__row {
+  flex-wrap: wrap;
+  padding: var(--space-3) var(--space-4);
+}
+.md-supplier-summary .prd-activity__info {
+  flex-wrap: wrap;
+}
+.md-supplier-summary .prd-activity__name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* EXPENSE-SUPPLIER-SUBCATEGORIES-01 — sección "Subcategorías de gasto permitidas" de la ficha del proveedor */
+.md-supplier-expense-subcategories h4 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-body-md-size);
+  font-weight: 600;
+}
+
+.md-supplier-expense-subcategories__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+.md-supplier-expense-subcategories__toolbar > input {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.md-supplier-expense-subcategories__counter {
+  font-size: var(--text-body-sm-size);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.md-supplier-expense-subcategories__groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  /* Scroll propio de la lista: toolbar y acciones quedan en flujo, sin superponerse al contenido. */
+  max-height: min(50dvh, 420px);
+  overflow-y: auto;
+}
+
+.md-supplier-expense-subcategories__group {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.md-supplier-expense-subcategories__group legend {
+  padding: 0 var(--space-2);
+  font-size: var(--text-body-sm-size);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.md-supplier-expense-subcategories__readonly {
+  margin: var(--space-3) 0 0;
+  padding-left: var(--space-5);
+  font-size: var(--text-body-sm-size);
+}
+
+.md-supplier-expense-subcategories__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}

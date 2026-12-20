@@ -1,0 +1,50 @@
+# Servicios base locales — PostgreSQL + Redis (ERP SaaS)
+# Incluido desde docker-compose.yml en la raíz del repo.
+# Documentación: infrastructure/README.md · docs/development/development.md
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: erp-saas-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    # SEC-06 (opción A): Redis de la caché de permisos — sin persistencia ni expulsión. La API y el
+    # worker no arrancan si no se cumple (docs/security/security.md). Solo contiene cachés y
+    # contadores efímeros; PostgreSQL es la autoridad.
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - erp_saas_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  postgres:
+    image: postgres:16
+    container_name: postgreszh
+    restart: unless-stopped
+    ports:
+      - "5435:5432"
+    environment:
+      POSTGRES_USER: postgres
+      # Sin default: cualquier compose de infraestructura que incluya este archivo debe
+      # proveer POSTGRES_PASSWORD. Docker Compose no permite override de un
+      # `services:` incluido vía `include:` (genera conflicto, no merge) — por eso
+      # el default de conveniencia para dev vive en el .env raíz del repo
+      # (gitignored; ver .env.example), nunca aquí. Así ningún compose *.prod.yml
+      # puede heredar silenciosamente un password débil.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required — copy .env.example to .env for local dev, or set it in your environment}
+      POSTGRES_DB: erp_zh_dev
+    volumes:
+      - erp_saas_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d erp_zh_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  erp_saas_pgdata:
+  erp_saas_redisdata:

@@ -1,0 +1,139 @@
+/* CajaPage — Gestión de efectivo (prefijo cj-) */
+
+.cj-content {
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+/* ── Toolbar ── */
+.cj-toolbar {
+  display: flex;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  align-items: center;
+}
+.cj-toolbar-spacer {
+  flex: 1;
+}
+.cj-filter-select {
+  max-width: 160px;
+}
+
+/* ── Detail header ── */
+.cj-detail-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.cj-detail-header h3 {
+  margin: 0;
+}
+.cj-detail-header-spacer {
+  flex: 1;
+}
+
+/* ── Summary cards grid ── */
+.cj-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+.cj-summary-card {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+}
+.cj-summary-card--highlight {
+  background: var(--color-primary-fixed);
+}
+.cj-summary-card__label {
+  font-size: var(--text-label-sm-size);
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-1);
+}
+.cj-summary-card__value {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* ── Section headings ── */
+.cj-section-title {
+  margin: 0 0 var(--space-2);
+}
+.cj-section-title--spaced {
+  margin-top: var(--space-5);
+}
+
+/* ── Resumen de cobros (CASH-SESSION-COLLECTION-SUMMARY-01) ── */
+.cj-collection-loading {
+  color: var(--color-text-secondary);
+  margin: 0 0 var(--space-4);
+}
+.cj-collection-credit-badge {
+  margin-left: var(--space-2);
+}
+.cj-collection-detail-wrap {
+  margin: var(--space-3) 0 var(--space-5);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container-low);
+}
+.cj-collection-detail-title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-label-sm-size);
+  color: var(--color-text-secondary);
+}
+.cj-collection-detail-subtitle {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--text-label-sm-size);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.cj-collection-code {
+  color: var(--color-text-secondary);
+  font-size: var(--text-label-sm-size);
+}
+.cj-collection-transfer-date {
+  color: var(--color-text-secondary);
+  font-size: var(--text-label-sm-size);
+}
+
+/* ── Arqueo table ── */
+.cj-arqueo-table {
+  max-width: 400px;
+}
+/* ── Close notes ── */
+.cj-close-notes {
+  color: var(--color-text-secondary);
+  margin-top: var(--space-2);
+}
+
+/* ── Form section constrained ── */
+.cj-form-narrow {
+  max-width: 500px;
+}
+.cj-close-narrow {
+  max-width: 600px;
+}
+
+/* Contextos de apertura: dos columnas, una en viewport estrecho. */
+.cj-opening-context {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.cj-opening-context > section { min-width: 0; }
+.cj-opening-summary {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: var(--space-3);
+}
+.cj-opening-summary .cj-summary-card__value {
+  font-size: var(--text-label-sm-size);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 720px) {
+  .cj-opening-context { grid-template-columns: minmax(0, 1fr); }
+}

@@ -1,0 +1,12 @@
+---
+description: Mapa consolidado de reglas y precedencia del proyecto
+alwaysApply: true
+---
+
+# Mapa de reglas (adaptador Cursor)
+
+- [Jerarquía oficial](../../CLAUDE.md#jerarquía-documental).
+- [Gates técnicos bajo esa jerarquía](../../docs/architecture/enforcement.md#jerarquía-de-documentación-y-precedencia).
+- [Índice por área](../../docs/architecture/README.md).
+
+Este adaptador conserva su activación y remite a las fuentes oficiales; no define reglas propias.

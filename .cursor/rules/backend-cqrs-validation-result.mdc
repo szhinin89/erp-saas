@@ -1,0 +1,13 @@
+---
+description: CQRS + MediatR + FluentValidation + Result<T> en Application/API
+globs: backend/src/ERP.Application/**/*.cs
+alwaysApply: false
+---
+
+# CQRS y validación (adaptador Cursor)
+
+- [Reglas globales](../../CLAUDE.md).
+- [CQRS y Result](../../docs/architecture/backend.md).
+- [Validación y gates](../../docs/architecture/enforcement.md).
+
+Este adaptador conserva su activación y remite a las fuentes oficiales; no define reglas propias.

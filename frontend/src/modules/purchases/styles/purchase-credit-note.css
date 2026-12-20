@@ -1,0 +1,73 @@
+/* FLOW-READY-02C.3 — layout de PurchaseCreditNoteFormPage/PurchaseCreditNoteDetailPage.
+   Prefijo propio del módulo (pcn-*), reutiliza tokens de design-tokens.css — nunca estilos
+   inline. El resumen label/valor usa .zh-summary-grid del Design System (zh-ui.css). */
+
+/* ZHMoneyValue (PURCHASES-DS-MONEY-01) hereda tamaño/peso/color en vez de imponer
+   su propio look por defecto — preserva el look aprobado de las tablas de línea,
+   mismo criterio que SALES-DS-MONEY-12 en Ventas (.sr-lines-table .zh-table-cell--num). */
+.pcn-lines-table .zh-table-cell--num .zh-money-value {
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+}
+
+.pcn-fiscal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-3);
+}
+
+.pcn-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.pcn-hint {
+  color: var(--color-text-secondary);
+  font-size: var(--text-help-size);
+  margin-top: var(--space-2);
+}
+
+.pcn-radio-label {
+  font-size: var(--text-label-md-size);
+  font-weight: var(--text-label-md-weight);
+}
+
+.pcn-actions-row {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+/* FLOW-READY-02C-R1.2 — tabla de detalle de compra afectada / resumen fiscal por impuesto,
+   mismo patrón visual que .sr-lines-table (sales-return.css), sin duplicar esa hoja. */
+.pcn-lines-table__desc {
+  font-weight: 600;
+  font-size: var(--text-body-md-size);
+}
+
+.pcn-lines-table__meta {
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+}
+
+.pcn-lines-table__error {
+  font-size: var(--text-help-size);
+  color: var(--color-error);
+  margin-top: 2px;
+}
+
+.pcn-lines-empty {
+  color: var(--color-text-secondary);
+  font-size: var(--text-body-md-size);
+  padding: var(--space-3) 0;
+}
+
+.pcn-qty-input--error {
+  border-color: var(--color-error) !important;
+}

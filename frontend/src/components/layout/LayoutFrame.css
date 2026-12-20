@@ -1,0 +1,79 @@
+/* Shared shell content frame — padding, width, scroll (no navigation). */
+
+.shell-content-frame {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  background: var(--color-background);
+}
+
+.shell-content-frame__banner,
+.shell-content-frame__utilities {
+  flex-shrink: 0;
+}
+
+.shell-content-frame__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.shell-content-frame__inner {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin-inline: auto;
+  padding: var(--shell-content-padding);
+  display: flex;
+  flex-direction: column;
+  gap: var(--shell-content-gap);
+}
+
+/* Tenant ERP shell: full viewport column inside .layout */
+.shell-content-frame--tenant {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+}
+
+/* Platform shell: scroll lives inside sa-shell-content offset area */
+.shell-content-frame--platform {
+  min-height: 100%;
+}
+
+@media (max-width: 980px) {
+  .shell-content-frame__inner {
+    padding: var(--shell-content-padding-compact, var(--space-4));
+  }
+}
+
+/* ── Opt-in: página de altura fija (POS) ───────────────────────────────────
+   Una página que declara `.shell-fill-viewport` en su raíz (hijo directo de __inner) ocupa
+   exactamente el alto disponible bajo el header: se desactiva el scroll del frame y la
+   página gestiona su propio scroll interno (p. ej. solo el detalle de líneas del POS). Sin la
+   clase, el scroll vertical pertenece al contenido del frame. */
+
+.shell-content-frame__scroll:has(> .shell-content-frame__inner > .shell-fill-viewport) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.shell-content-frame__inner:has(> .shell-fill-viewport) {
+  flex: 1;
+  min-height: 0;
+}
+
+/* shell-sticky-context conserva sus barras sticky dentro del scroll del frame.
+   No se elimina overflow: la cabecera queda fuera de ese scroll. */
+
+.shell-fill-viewport {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}

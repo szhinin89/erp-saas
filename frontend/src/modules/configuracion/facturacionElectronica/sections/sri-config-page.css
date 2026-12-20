@@ -1,0 +1,208 @@
+/* SriConfigPageDataTab — prefijo sri-* */
+
+.sri-section-mb {
+  margin-bottom: var(--space-4);
+}
+
+.sri-check-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: 6px;
+}
+
+.sri-env-stack {
+  margin-top: var(--space-3);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.sri-env-option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  background: transparent;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.sri-env-option--selected {
+  border-color: var(--color-primary);
+  background: var(--color-primary-subtle);
+}
+
+.sri-env-option:has(input:disabled) {
+  cursor: default;
+}
+
+.sri-env-option input[type="radio"] {
+  margin-top: 2px;
+}
+
+.sri-env-option-title {
+  font-weight: var(--text-label-md-weight);
+  font-size: var(--text-label-md-size);
+}
+
+.sri-env-option-desc {
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+  margin-top: 2px;
+}
+
+.sri-field-error {
+  color: var(--color-error);
+  font-size: var(--text-help-size);
+  margin: 0;
+}
+
+.sri-block-mt {
+  margin-top: var(--space-3);
+}
+
+.sri-hint-sm {
+  margin-top: var(--space-3);
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+}
+
+.sri-input-readonly-muted {
+  color: var(--color-text-secondary);
+}
+
+.sri-wsdl-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.sri-wsdl-hint {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.sri-config-layout > .zh-grid {
+  align-items: start;
+}
+
+.sri-config-layout .zh-upload--compact {
+  max-width: 100%;
+}
+
+.sri-config-layout .zh-upload--compact .zh-upload-select {
+  white-space: normal;
+}
+
+.sri-config-layout .pg-section-body,
+.sri-health-panel .pg-section-body {
+  padding: var(--space-3) var(--space-4);
+}
+
+.sri-health-panel .zh-sri-health-detail {
+  display: grid;
+  grid-template-columns: auto repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-4);
+  align-items: start;
+}
+
+.sri-health-panel .zh-sri-health-detail > .zh-sri-health {
+  align-items: flex-start;
+}
+
+.sri-health-panel .zh-sri-health-detail > span:last-child {
+  grid-column: 1 / -1;
+}
+
+.sri-wsdl-controls {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.sri-wsdl-controls > .zh-field {
+  flex: 1 1 24rem;
+  min-width: 0;
+}
+
+.sri-config-actions {
+  padding-top: var(--space-3);
+  gap: var(--space-3);
+}
+
+.sri-env-stack > .sri-field-error {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 980px) {
+  .sri-config-layout > .zh-grid--2,
+  .sri-health-panel .zh-sri-health-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .sri-env-stack,
+  .sri-wsdl-hint,
+  .sri-config-layout .sri-cert-info {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sri-config-actions .pg-actions-buttons {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+.sri-validation-list {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.sri-validation-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-label-md-size);
+}
+
+.sri-validation-item--pass {
+  color: var(--color-success);
+}
+
+.sri-validation-item--fail {
+  color: var(--color-error);
+}
+
+.sri-cert-info {
+  margin: var(--space-3) 0 0;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+  font-size: var(--text-help-size);
+}
+
+.sri-cert-info dt {
+  color: var(--color-text-secondary);
+}
+
+.sri-cert-info dd {
+  margin: 0;
+  word-break: break-all;
+}

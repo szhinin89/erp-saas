@@ -1,0 +1,1010 @@
+/* ============================================================
+   Sales Invoice — POS-style layout
+   ============================================================ */
+
+/* ── Main 2-column layout ─────────────────────────────────────── */
+.sf-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+  /* POS-VIEWPORT-LAYOUT-01: la fila de contenido absorbe el alto disponible y la barra inferior
+     queda siempre visible. El alto lo da el flex del contenedor (.sales-page-root--pos dentro del
+     opt-in .shell-fill-viewport), no una resta mágica sobre 100vh (antes `min-height:
+     calc(100vh - 120px)`, que dejaba crecer el layout con cada línea y hacía scrollear la página). */
+  /* POS-OPERATIONAL-HEADER-01: header operativo / contenido / barra inferior. */
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "header header"
+    "sidebar products"
+    "footer footer";
+  gap: 0;
+  flex: 1;
+  min-height: 0;
+  background: var(--color-surface-container-low);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  min-width: 0;
+  border: 1px solid var(--color-border);
+}
+
+/* ── Aviso de verificación de caja (permiso/contexto/servidor) + Reintentar ──── */
+.sf-cash-session-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sf-cash-session-notice > :first-child {
+  flex: 1;
+}
+
+/* ── Sidebar ──────────────────────────────────────────────────── */
+.sf-sidebar {
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  /* El sidebar no es un scroll container, ni siquiera al enfocar un campo.
+     Su contenido se compacta en las alturas soportadas. */
+  overflow: clip;
+  min-height: 0;
+  grid-area: sidebar;
+}
+
+/* POS-OPERATIONAL-HEADER-01: el panel izquierdo es solo Cliente + cobro, apilado en su alto
+   natural (sin zonas que compriman secciones). */
+.sf-sidebar > * {
+  flex-shrink: 0;
+}
+
+.sf-sidebar__section {
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+.sf-sidebar__section:last-child {
+  border-bottom: none;
+}
+
+/* Tipografía (11px/700/uppercase/tracking) movida a la utilidad global
+   .zh-section-title (zh-ui.css, SALES-DS-GLOBAL-VISUAL-16) — el JSX aplica
+   ambas clases (`sf-sidebar__header zh-section-title`). Aquí solo queda
+   layout (flex/gap/margin) y el color, que es semántico de este bloque. */
+.sf-sidebar__header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-primary);
+  margin-bottom: 12px;
+}
+.sf-sidebar__header-icon {
+  font-size: 18px;
+  color: var(--color-primary);
+}
+.sf-sidebar__header-right {
+  margin-left: auto;
+  cursor: pointer;
+  color: var(--color-text-secondary);
+  font-size: 18px;
+  display: flex;
+}
+.sf-sidebar__header-right:hover {
+  color: var(--color-primary);
+}
+
+/* ── Tabs (ZHTabBar, look local al sidebar POS — ver SALES-DS-TABS-02) ── */
+/* SALES-POS-TABS-ALIGN-FIX-01: el grupo pasa a tener un único borde exterior + radius solo en
+   las esquinas externas (el contenedor `.prd-tabs` es dueño del borde/radius; `overflow: hidden`
+   recorta las esquinas de los botones a esa forma). Antes cada botón conservaba su propio
+   border-radius superior individual (heredado de `.prd-tab-btn`, items-catalog.css) y solo el
+   primero sumaba un `border-right` propio — esa combinación producía una esquina redondeada de
+   "Historial" chocando contra el borde recto de `.sf-sidebar`, visible como un borde más marcado
+   a la derecha, y una costura entre pestañas en vez de un único grupo. El ajuste queda scoped a
+   `.sf-sidebar` — la clase base `.prd-tab-btn` (items-catalog.css) no cambia, así que el resto de
+   pantallas que la reutilizan no se ven afectadas. */
+.sf-ophead .prd-tabs {
+  display: flex;
+  flex: none;
+  width: auto;
+  gap: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin-bottom: 0;
+}
+.sf-ophead .prd-tab-btn {
+  appearance: none;
+  box-sizing: border-box;
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  padding: var(--space-2) var(--space-3);
+  /* font-size/font-weight/line-height: heredados de .prd-tab-btn (items-catalog.css, 13px/500/1)
+     — no se reinventa tipografía aquí, solo el layout "fill" y el look de pill activo/inactivo
+     propio del sidebar POS (SALES-DS-VISUAL-BASELINE-15). */
+  border: none;
+  border-radius: 0;
+  margin-bottom: 0;
+  transition: all 0.15s;
+  background: var(--color-surface-container-low);
+  color: var(--color-text-secondary);
+}
+/* Único divisor interno entre pestañas (nunca en el borde exterior del grupo) — reemplaza el
+   border-right suelto que tenía antes solo el primer botón. */
+.sf-ophead .prd-tab-btn + .prd-tab-btn {
+  border-left: 1px solid var(--color-border);
+}
+.sf-ophead .prd-tab-btn--active {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.sf-ophead .prd-tab-btn--active .prd-tab-icon {
+  color: var(--color-on-primary);
+}
+.sf-ophead .prd-tab-icon {
+  font-size: 18px;
+}
+
+/* ── Emission Data ────────────────────────────────────────────── */
+/* SALES-POS-UI-REFINE-01: grilla de 2 columnas en vez de una columna simple — compacta la
+   sección informativa (Sucursal/Caja/Punto/Tipo Emisión/Tipo Documento/Forma Pago SRI/Nro.)
+   a la mitad de alto aproximadamente, sin quitar ningún dato. Los selects (Tipo Documento,
+   Forma Pago SRI) ocupan una celda cada uno igual que los demás pares etiqueta/valor. */
+.sf-emission {
+  font-size: var(--text-label-sm-size);
+  color: var(--color-text-secondary);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 8px;
+  align-items: start;
+}
+/* SALES-DOCUMENT-TYPE-LABEL-TRUNCATION-01: Tipo Documento y Forma Pago SRI muestran
+   texto más largo ("01 — Factura", "20 — Otros con utilización del sistema financiero")
+   que el resto de pares etiqueta/valor de la grilla — a media celda (1fr de 2) el <select>
+   nativo recorta el texto sin puntos suspensivos. Ocupan el ancho completo para que el
+   label se lea entero; el resto de campos (Sucursal/Caja/Punto/Tipo Emisión/Nro.) sigue
+   en 2 columnas. */
+.sf-emission__full {
+  grid-column: 1 / -1;
+}
+/* SALES-DS-VISUAL-REAL-17: el JSX ahora renderiza estas etiquetas con `ZHFieldLabel size="sm"`
+   (antes un <span> con esta clase imitando el token) — font-size/font-weight ELIMINADOS de
+   aquí porque son exactamente los que ya aporta `.zh-field-label--sm` (--text-label-sm-size /
+   --text-label-sm-weight, mismo valor, cero cambio visual). Selector compuesto
+   (`.sf-emission__label.zh-field-label`, 2 clases) por el mismo criterio de especificidad que
+   `.sf-product__pricelist-label.zh-field-label` — solo quedan como overrides reales: mayúsculas
+   (el átomo global no las impone) y el color secundario (el átomo global usa
+   --color-text-primary por defecto). */
+.sf-emission__label.zh-field-label {
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+  /* Un solo espacio de texto al final de un <label> inline-flex (ej. "Sucursal: ") se recorta
+     visualmente por las reglas de colapso de whitespace al final de línea — el JSX ya no incluye
+     ese espacio (texto "Sucursal:" sin espacio final); el hueco antes del valor se garantiza acá
+     con margin, que no depende de cómo el navegador trate el whitespace de texto
+     (SALES-DS-VISUAL-REAL-17). */
+  margin-right: 4px;
+}
+.sf-emission__value {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+/* .sf-emission__btn ELIMINADO (SALES-DS-CLEANUP-13) — sin consumidores TSX;
+   la acción de emisión vive en EmitButton (ZHBtn variant="cta"). */
+/* .sf-customer-card / .sf-customer-card__name / __taxid / __address / __email
+   ELIMINADOS (SALES-DS-CLEANUP-13) — sin consumidores TSX. */
+
+/* .sf-config-card* ELIMINADOS (POS-OPERATIONAL-HEADER-01) — la tarjeta "Configuración de venta"
+   del panel izquierdo se reemplazó por el header operativo (.sf-ophead); el detalle sigue en el
+   modal (.sf-emission). */
+
+/* ── Invoice Summary ──────────────────────────────────────────── */
+.sf-summary__discount-total {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
+  font-size: var(--text-help-size);
+  color: var(--color-error);
+  font-weight: 600;
+}
+/* ZHMoneyValue (SALES-DS-MONEY-12) hereda la tipografía local en vez de
+   imponer su propio tamaño/peso/color por defecto — preserva el look
+   aprobado de este resumen. */
+.sf-summary__discount-total .zh-money-value {
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+}
+
+/* ── Total Box ────────────────────────────────────────────────── */
+.sf-total-box {
+  background: linear-gradient(
+    135deg,
+   color-mix(in srgb, var(--color-warning) 16%, transparent) 0%,
+   color-mix(in srgb, var(--color-warning) 8%, transparent) 100%
+  );
+  border-radius: var(--radius-lg, 12px);
+  padding: 16px;
+  margin: 0;
+}
+.sf-total-box__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+/* Tipografía movida a la utilidad global .zh-section-title (zh-ui.css,
+   SALES-DS-GLOBAL-VISUAL-16) — el JSX aplica ambas clases
+   (`sf-total-box__label zh-section-title`). Solo el color (warning) se
+   mantiene local como semántica propia de este bloque. */
+.sf-total-box__label {
+  color: var(--color-warning);
+}
+/* .sf-total-box__icon ELIMINADO (SALES-DS-CLEANUP-13) — sin consumidores TSX. */
+.sf-total-box__amount {
+  font-size: var(--text-headline-lg-size);
+  font-weight: 800;
+  color: var(--color-text-primary);
+  letter-spacing: -0.02em;
+  margin-bottom: 12px;
+}
+.sf-total-box__amount .zh-money-value {
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+/* .sf-payment-pending ELIMINADO (SALES-DS-CLEANUP-13) — sin consumidores TSX. */
+
+/* ── Main Area ────────────────────────────────────────────────── */
+.sf-main {
+  grid-area: products;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface-container-low);
+  /* POS-VIEWPORT-LAYOUT-01: el área principal NO scrollea — el buscador queda fijo arriba y el
+     único scroll vertical es el del detalle de líneas (.sf-products). Overflow visible para no
+     recortar el desplegable de resultados del buscador. */
+  min-height: 0;
+  min-width: 0;
+}
+
+/* Search Bar */
+.sf-searchbar {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 12px;
+  padding: 12px 20px;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  /* Por encima del detalle scrolleable, para que el desplegable de resultados lo cubra. */
+  position: relative;
+  z-index: 3;
+}
+.sf-searchbar__input-wrap {
+  flex: 1;
+  position: relative;
+}
+.sf-searchbar__icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 22px;
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+.sf-searchbar__input {
+  width: 100%;
+  padding: 10px 16px 10px 44px;
+  font-size: var(--text-body-md-size);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-lg, 12px);
+  background: var(--color-surface-container-low);
+  color: var(--color-text-primary);
+}
+/* border-color/outline/box-shadow ELIMINADOS (SALES-DS-GLOBAL-VISUAL-16) — este es un
+   <input> nativo, así que ya hereda el foco global `input:focus` (zh-ui.css: border-color
+   primary + box-shadow 0 0 0 3px var(--color-focus-ring); outline:none ya viene del
+   `input` base) sin necesidad de redeclararlo aquí — mismo valor, cascada normal. Solo
+   queda el cambio de fondo al enfocar, que sí es propio de esta barra de búsqueda. */
+.sf-searchbar__input:focus {
+  background: var(--color-surface);
+}
+.sf-searchbar__input::placeholder {
+  color: var(--color-text-secondary);
+}
+/* .sf-searchbar__warehouse-select ELIMINADO (SALES-DS-CLEANUP-13) — sin
+   consumidores TSX; la selección de bodega usa ZhWarehouseSelector (DS). */
+
+/* ── Bottom Bar ───────────────────────────────────────────────── */
+.sf-bottombar {
+  grid-area: footer;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 20px;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+}
+.sf-bottombar__sri {
+  /* POS-OPERATIONAL-HEADER-01: una sola fila (etiqueta · clave · conectividad) — la barra
+     inferior no crece en alto en ventas electrónicas. La clave se trunca con elipsis. */
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  flex-shrink: 1;
+}
+/* Alineado al mismo token de "compact card/line label" (12px/600) que el resto del
+   módulo — antes 9px ad hoc, sin relación con ninguna otra etiqueta compacta de la
+   pantalla (SALES-DS-VISUAL-BASELINE-15). */
+.sf-bottombar__sri-label {
+  font-size: var(--text-label-sm-size);
+  font-weight: var(--text-label-sm-weight);
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+  letter-spacing: 0.06em;
+}
+.sf-bottombar__sri-key {
+  font-size: 10px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.sf-bottombar__sri-label {
+  white-space: nowrap;
+}
+
+.sf-bottombar__spacer {
+  flex: 1;
+}
+
+/* POS-VIEWPORT-LAYOUT-01: contador discreto de líneas — texto secundario, no un KPI. */
+.sf-bottombar__count {
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sf-bottombar__primary-actions,
+.sf-bottombar__secondary-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* POS-OPERATIONAL-HEADER-01: las acciones de caja (Movimiento / Limpiar / Emitir) nunca se
+   encogen ni se parten en dos filas; ceden ancho la clave SRI y el "siguiente paso" (elipsis). */
+.sf-bottombar__primary-actions {
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+}
+.sf-bottombar .sf-next-step-inline {
+  flex: 0 1 auto;
+}
+
+.sf-bottombar__secondary-actions {
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container-low);
+}
+
+/* .sf-bottombar__emit / .sf-bottombar__emit-icon ELIMINADOS (SALES-DS-CTA-11)
+   — EmitButton migrado a ZHBtn variant="cta" (ver .zh-btn--cta en zh-ui.css)
+   con ícono zh-icon-lg; sin consumidores locales. */
+
+/* ── Search dropdown (reuse from pdl) ─────────────────────────── */
+.sf-search-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 8px);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-text-primary) 15%, transparent);
+  max-height: 420px;
+  overflow-y: auto;
+  margin-top: 4px;
+}
+
+/* ── Responsive ───────────────────────────────────────────────── */
+@media (max-width: 1100px) {
+  .sf-layout {
+    grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
+  }
+}
+/* SALES-POS-RESPONSIVE-01 (defecto preexistente de Facturación, 28/11/2026): en una columna,
+   `1fr` (= minmax(auto, 1fr)) no bajaba del ancho mínimo del contenido (396px) y `.sf-layout`
+   (overflow: hidden) recortaba cabecera, cliente, buscador, bodega y «Emitir» a 390/320px. Las
+   filas comprimibles recortaban además el panel de cobro y montaban la barra inferior sobre el
+   contenido. En móvil las regiones conservan su alto natural, `.sf-layout` es el contenedor de
+   desplazamiento vertical (el marco del POS no se desplaza), la barra inferior queda fija abajo y
+   el detalle de líneas mantiene su desplazamiento interno. Escritorio no cambia. */
+@media (max-width: 768px) {
+  .sf-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(4, max-content);
+    grid-template-areas: "header" "sidebar" "products" "footer";
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .sf-ophead {
+    flex-wrap: wrap;
+  }
+  /* Selectores con contenedor: `.sf-ophead__context` se declara más abajo y `.sf-products` en
+     sales-product-card.css; el contenedor evita depender del orden de carga. */
+  .sf-ophead .sf-ophead__context {
+    flex-basis: 100%;
+  }
+  .sf-main .sf-products {
+    flex: none;
+    max-height: 60dvh;
+  }
+  .sf-sidebar {
+    border-right: none;
+    border-bottom: 1px solid var(--color-border);
+    overflow: clip;
+  }
+  .sf-searchbar {
+    flex-wrap: wrap;
+    padding: var(--space-3) var(--space-4);
+  }
+  .sf-searchbar__input-wrap {
+    flex-basis: 100%;
+  }
+  .sf-bottombar {
+    flex-wrap: wrap;
+    padding: var(--space-3) var(--space-4);
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+  }
+  .sf-bottombar__spacer {
+    display: none;
+  }
+  .sf-bottombar__primary-actions {
+    flex-wrap: wrap;
+    flex-shrink: 1;
+    min-width: 0;
+  }
+  .sf-bottombar__primary-actions,
+  .sf-bottombar__secondary-actions {
+    justify-content: flex-start;
+  }
+}
+
+/* ── PaymentDetailModal (pdt-) ─────────────────────────────── */
+.pdt-add-row {
+  margin-bottom: var(--space-3);
+}
+.pdt-row-card {
+  position: relative;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+/* Posición/tamaño local sobre ZHIconButton (.prd-icon-btn--danger ya resuelve
+   color, hover y radio — ver SALES-DS-PAYMENT-REMOVE-03) */
+.pdt-row-remove {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  padding: 2px;
+}
+.pdt-row-remove .material-symbols-outlined {
+  font-size: 16px;
+}
+.pdt-row-fields {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.pdt-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pdt-field--grow {
+  flex: 1 1 100px;
+}
+.pdt-field--w60 {
+  width: 60px;
+  flex-shrink: 0;
+}
+.pdt-field--w90 {
+  width: 90px;
+  flex-shrink: 0;
+}
+.pdt-field--w120 {
+  width: 120px;
+  flex-shrink: 0;
+}
+/* Compuesta con .zh-field-label (SALES-FORM-DS-MIGRATION-01): bump de especificidad (2
+   clases) para que este look aprobado gane siempre sobre los estilos base del átomo global,
+   sin depender del orden de carga de los CSS (mismo criterio que `.sf-product-card.zh-line-card`
+   / `.sf-product__*.zh-field-label`). */
+/* font-size/font-weight ELIMINADOS (SALES-DS-GLOBAL-VISUAL-16) — redundantes con
+   .zh-field-label--sm (ZHFieldLabel size="sm", ya aplicado en el JSX): mismo token
+   --text-label-sm-size y mismo peso 600 (--text-label-sm-weight). Solo quedan como
+   overrides reales: color (secondary en vez de primary, contraste más suave para
+   labels de modal) y letter-spacing (normal en vez del tracking 0.03em del token —
+   diferencia visual mínima, documentada como excepción intencional de este modal). */
+.pdt-label.zh-field-label {
+  color: var(--color-text-secondary);
+  letter-spacing: normal;
+}
+/* font-size/border ELIMINADOS (SALES-DS-GLOBAL-VISUAL-16) — redundantes con la base
+   global `input, select` (zh-ui.css): mismo token --text-body-md-size y mismo
+   `1px solid var(--color-border)`. Solo quedan overrides reales de densidad: padding
+   compacto propio de este modal y border-radius más chico (--radius-sm vs el
+   --radius-md por defecto). El foco (color/box-shadow) también viene del selector
+   global `input:focus` — no se redeclara aquí. */
+.pdt-field input,
+.pdt-field select {
+  padding: 5px 6px;
+  border-radius: var(--radius-sm);
+}
+.zh-modal-footer-summary {
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+.zh-modal-footer-label {
+  font-size: var(--text-body-md-size);
+  color: var(--color-text-primary);
+}
+
+/* ── Next Step Guide (compacta "Estado del formulario" — SALES-POS-CHECKLIST-COMPACT-01) ──
+   Reemplaza la lista completa de requisitos (sf-checklist, eliminada — sin consumidores TSX)
+   por un único bloque de una línea: "Siguiente paso" (pendiente, tinte primario) o "Listo para
+   emitir" (variante --ready, tinte de éxito) — mismos tokens, menos altura ocupada. */
+.sf-next-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: color-mix(in srgb, var(--color-primary) 6%, transparent);
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--text-help-size);
+  color: var(--color-primary);
+}
+.sf-next-step--ready {
+  background: color-mix(in srgb, var(--color-success) 8%, transparent);
+  color: var(--color-success);
+}
+.sf-next-step__icon {
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.sf-next-step__title {
+  font-weight: 700;
+}
+
+/* ── Issue flow: processing steps ── */
+.sf-issue-steps {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sf-issue-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--text-body-md-size);
+  color: var(--color-text-secondary);
+}
+.sf-issue-step--active {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+.sf-issue-step--done {
+  color: var(--color-success);
+}
+.sf-issue-step__num {
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: var(--text-label-sm-size);
+  font-weight: 700;
+  background: var(--color-surface-container);
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+.sf-issue-step--active .sf-issue-step__num {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.sf-issue-step--done .sf-issue-step__num {
+  background: var(--color-success);
+  color: var(--color-on-primary);
+}
+.sf-issue-step__label {
+  flex: 1;
+}
+
+/* ── Issue flow: success screen ── */
+.sf-issue-success__number {
+  font-size: var(--text-headline-md-size);
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: 12px;
+  color: var(--color-text-primary);
+}
+.sf-issue-success__mono {
+  font-size: var(--text-help-size);
+}
+
+/* .sf-save-tooltip ELIMINADO (POS-CANEMIT-SSOT-01) — EmitButton ya no repite el motivo de
+   bloqueo como texto visible (lo muestra "Siguiente paso"); queda solo como `title`.
+   .sf-payment-summary* ELIMINADOS (SALES-DS-CLEANUP-13); el resumen de cobro actual es
+   .sales-collection (ver SalesPage.css, POS-COLLECTION-INLINE-B-01). */
+
+/* ═══════════════════════════════════════════════════════════════
+   Buscador de productos — grilla horizontal con encabezado de columnas
+   (SALES-ITEM-SEARCH-RESULT-TABLE-UX-01)
+   Prefijo sf-result__ — sin impacto en otros módulos
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Resaltado de coincidencias ──────────────────────────────── */
+.sf-search-highlight {
+  background: color-mix(in srgb, var(--color-warning) 30%, transparent);
+  color: var(--color-text-primary);
+  border-radius: 2px;
+  padding: 0 1px;
+  font-style: normal;
+  font-weight: inherit;
+}
+
+/* ── Estado de carga ─────────────────────────────────────────── */
+.sf-search-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  color: var(--color-text-secondary);
+  font-size: var(--text-label-sm-size);
+}
+.sf-search-spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--color-border);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: sf-spin 0.65s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes sf-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sf-searchbar__input--selecting {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+/* ── Grilla de resultados (SALES-ITEM-SEARCH-RESULT-TABLE-UX-01) ───────
+   Mismas 7 columnas para el encabezado y cada fila: Código | Producto | Stock | Precio reg. |
+   Promo | Precio final | Agregar. Reemplaza la tarjeta de 2 filas anterior (código+nombre+
+   Agregar / Stock+precio con labels inline) y, antes de esa, la ficha vertical original
+   (Precio sin IVA/IVA/Precio final apilados) — mismos datos del DTO, nunca recalculados, solo
+   cambia la presentación a una grilla real con encabezado, como pidió el usuario (referencia
+   visual de un buscador tipo tabla de retail). */
+.sf-search-columns-header,
+.sf-result {
+  display: grid;
+  grid-template-columns: 88px minmax(120px, 2fr) 118px 76px 64px 88px 92px;
+  align-items: center;
+  column-gap: var(--space-3);
+}
+
+.sf-search-columns-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 6px 16px;
+  background: var(--color-surface-container-low);
+  border-bottom: 1px solid var(--color-border);
+}
+.sf-search-columns-header__cell {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--text-label-sm-size);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+.sf-search-columns-header__cell--add {
+  justify-content: flex-end;
+}
+
+/* Es un <div role="option"> (no <button>) porque contiene un botón "Agregar" propio — un
+   <button> dentro de otro <button> es HTML inválido. El click en toda la fila y el Enter del
+   buscador (manejados fuera, en el input) siguen disparando la misma acción. */
+.sf-result {
+  padding: 8px 16px;
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  border-left: 3px solid transparent;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  transition:
+    background 0.12s ease,
+    border-left-color 0.12s ease;
+}
+.sf-result:last-child {
+  border-bottom: none;
+}
+.sf-result:hover,
+.sf-result--focused {
+  background: var(--color-surface-container-low);
+  border-left-color: var(--color-primary);
+}
+
+.sf-result__col {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.sf-result__col-stock {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.sf-result__col-price-normal,
+.sf-result__col-price-final {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.sf-result__col-promo {
+  justify-content: flex-start;
+}
+.sf-result__col-add {
+  justify-content: flex-end;
+}
+
+.sf-result__sku {
+  display: inline-block;
+  font-size: var(--text-badge-size);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-text-secondary);
+  background: var(--color-surface-container-low);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 1px 6px;
+  line-height: 1.6;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sf-result__name {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  font-size: var(--text-body-lg-size);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sf-result__add-btn {
+  white-space: nowrap;
+}
+
+.sf-result__meta-sub {
+  font-size: var(--text-label-sm-size);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+.sf-result__stock-qty {
+  font-size: var(--text-label-sm-size);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+/* SALES-ITEM-SEARCH-RESULT-PRICE-HIERARCHY-01: orden de lectura Normal → Promo → Final — el
+   precio normal (tachado cuando hay descuento) es solo comparación visual, nunca el dato
+   destacado; "Precio final" (.sf-result__price-final) es siempre el más grande/marcado de los
+   dos, con o sin descuento. Sin descuento, el precio normal se muestra sin tachar
+   (--flat) porque normal == final. */
+.sf-result__price-normal {
+  font-size: var(--text-label-sm-size);
+  color: var(--color-text-secondary);
+  text-decoration: line-through;
+  white-space: nowrap;
+}
+.sf-result__price-normal--flat {
+  text-decoration: none;
+}
+.sf-result__price-final {
+  font-size: var(--text-body-md-size);
+  font-weight: 800;
+  color: var(--color-success);
+  white-space: nowrap;
+}
+/* El descuento sigue visible, ahora como una insignia corta ("-5%"/"+3%"/"Ajuste aplicado") en
+   su propia columna Promo — el texto técnico de origen de la regla ("regla general"/
+   "excepción") y el nombre de la lista ya no se muestran acá, quedan completos en el title de
+   la celda (SALES-ITEM-SEARCH-RESULT-TABLE-UX-01 / PRICE-HIERARCHY-01). */
+.sf-result__discount-tag {
+  font-size: var(--text-label-sm-size);
+  font-weight: 700;
+  color: var(--color-warning);
+  white-space: nowrap;
+}
+.sf-result__promo-empty {
+  font-size: var(--text-label-sm-size);
+  color: var(--color-text-secondary);
+}
+
+.sf-result__col-no-price {
+  grid-column: span 3;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.sf-result__no-price {
+  font-size: var(--text-label-sm-size);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: var(--text-label-sm-spacing);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .sf-search-columns-header,
+  .sf-result {
+    grid-template-columns: 72px minmax(100px, 1.6fr) 96px 64px 52px 76px 80px;
+    column-gap: var(--space-2);
+  }
+  .sf-search-columns-header__cell:nth-child(3),
+  .sf-search-columns-header__cell:nth-child(4) {
+    font-size: 10px;
+  }
+}
+
+/* ── POS-VIEWPORT-LAYOUT-01 — responsive por ALTURA ─────────────────────────
+   En alturas reducidas (768/720) se recorta solo el aire vertical (padding/gaps) con la escala de
+   espaciado — nunca la tipografía ni el bloque de cobro — para que la venta completa quepa sin
+   scroll de página. */
+@media (max-height: 920px) {
+  .sf-ophead {
+    padding-top: var(--space-1);
+    padding-bottom: var(--space-1);
+  }
+  .sf-sidebar__section {
+    padding: var(--space-3) var(--space-4) var(--space-2);
+  }
+  .sf-sidebar__header {
+    margin-bottom: var(--space-2);
+  }
+  .sf-next-step {
+    padding: var(--space-2) var(--space-4);
+  }
+  .sf-searchbar {
+    padding: var(--space-2) var(--space-5);
+  }
+  .sf-bottombar {
+    padding: var(--space-2) var(--space-5);
+  }
+}
+
+/* ── Header operativo compacto (POS-OPERATIONAL-HEADER-01) ───────────────────
+   Una franja sobre todo el POS: pestañas · contexto fiscal (sucursal, establecimiento, punto,
+   tipo de emisión, ambiente) · estado de configuración · Configuración. Siempre visible. */
+.sf-ophead {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+.sf-ophead__context {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  flex-wrap: wrap;
+}
+.sf-ophead__item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-width: 0;
+  white-space: nowrap;
+}
+.sf-ophead__label {
+  font-size: var(--text-overline-size);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+.sf-ophead__value {
+  font-size: var(--text-body-md-size);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sf-ophead > .zh-btn {
+  flex: none;
+}
+
+/* "Siguiente paso" / "Listo para emitir" en una línea dentro de la barra inferior. */
+.sf-next-step-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: var(--text-help-size);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary);
+}
+.sf-next-step-inline--ready {
+  color: var(--color-success-strong);
+}
+.sf-next-step-inline__icon {
+  font-size: var(--text-title-sm-size);
+}
+.sf-next-step-inline__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* POS-OPERATIONAL-HEADER-01 — 768/720 de alto: menos aire vertical en secciones, pestañas del
+   header y barra inferior (escala de espaciado; la tipografía no cambia). */
+@media (max-height: 780px) {
+  .sf-sidebar__section {
+    padding: var(--space-2) var(--space-4) var(--space-2);
+  }
+  .sf-sidebar__header {
+    margin-bottom: var(--space-1);
+  }
+  .sf-ophead .prd-tab-btn {
+    padding-top: var(--space-1);
+    padding-bottom: var(--space-1);
+  }
+  .sf-bottombar {
+    padding-top: var(--space-1);
+    padding-bottom: var(--space-1);
+  }
+}

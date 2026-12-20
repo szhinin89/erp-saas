@@ -1,0 +1,13 @@
+---
+description: Arquitectura limpia estricta para backend ERP (.NET)
+globs: backend/src/**/*.cs
+alwaysApply: false
+---
+
+# Backend Clean Architecture (adaptador Cursor)
+
+- [Reglas globales](../../CLAUDE.md).
+- [Capas y estructura vigente](../../docs/architecture/architecture.md).
+- [Backend](../../docs/architecture/backend.md).
+
+Este adaptador conserva su activación y remite a las fuentes oficiales; no define reglas propias.

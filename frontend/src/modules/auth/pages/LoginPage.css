@@ -1,0 +1,171 @@
+/* LoginPage — ZH Technologies ERP */
+/* Background/wrapper: zh-auth-bg, zh-auth-wrapper (zh-ui.css §20) */
+/* Field inputs: zh-auth-field, zh-auth-input, etc. (zh-ui.css §24) */
+
+/* ── Brand ───────────────────────────────────────────────────── */
+/* .lp-brand/-row/-icon/-name/-sub movidos al Design System como .zh-auth-logo*
+   (zh-ui.css) — compartidos con /setup y el login de AdminGlobalCore. */
+.lp-brand-desc {
+  font-size: var(--text-label-sm-size);
+  color: var(--color-text-secondary);
+  max-width: 360px;
+  margin: 0;
+}
+
+/* ── Card ────────────────────────────────────────────────────── */
+/* .lp-card/.lp-card-body ELIMINADOS (Bloque 5A) — consolidados en
+   .zh-auth-card.zh-auth-card--flush + .zh-auth-card-body (zh-ui.css). */
+
+/* .lp-roles-label/.lp-roles-grid/.lp-role/.lp-role--active/.lp-role-icon/
+   .lp-role-label ELIMINADOS (Bloque 5B) — selector de rol sin consumidor en
+   ningún .tsx (confirmado: ni LoginPage.tsx ni ningún otro archivo lo
+   renderiza; sin construcción dinámica de clase). CSS muerto, no duplicado. */
+
+/* ── Auth error inline ───────────────────────────────────────── */
+/* .lp-error movido al Design System como .zh-auth-error (zh-ui.css). */
+
+/* ── Form ────────────────────────────────────────────────────── */
+/* .lp-form/.lp-field-header/.lp-forgot ELIMINADOS (Bloque 5A) — consolidados
+   en .zh-auth-form / .zh-auth-field-header / .zh-auth-link (zh-ui.css). */
+
+/* Password visibility toggle (absolute inside zh-auth-input-wrap) */
+.lp-password-toggle {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: var(--color-outline);
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  line-height: 1;
+  transition: color var(--transition);
+}
+.lp-password-toggle:hover {
+  color: var(--color-primary);
+}
+.lp-password-toggle .material-symbols-outlined {
+  font-size: 18px;
+}
+
+/* Extra right padding on password input to clear toggle button */
+.lp-input-password {
+  padding-right: 40px;
+}
+
+/* Secondary action below the password input, right-aligned */
+.lp-forgot-link {
+  align-self: flex-end;
+  width: fit-content;
+  margin-top: var(--space-1);
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: var(--text-label-sm-size);
+  color: var(--color-primary);
+  cursor: pointer;
+}
+.lp-forgot-link:hover {
+  text-decoration: underline;
+}
+
+/* Remember me */
+.lp-remember {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: var(--space-1);
+}
+
+.lp-remember-label {
+  font-size: var(--text-label-sm-size);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+/* .lp-submit ELIMINADO (Bloque 5A) — consolidado en .zh-auth-submit (zh-ui.css). */
+
+/* ── Card footer ─────────────────────────────────────────────── */
+.lp-card-footer {
+  padding: var(--space-4) var(--space-8);
+  background: var(--color-surface-container-low);
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.lp-footer-copy {
+  font-size: var(--text-body-md-size);
+  color: var(--color-text-secondary);
+}
+
+/* .lp-footer-links/.lp-footer-link ELIMINADOS — sin ruta real (href="#");
+   reincorporar solo cuando existan páginas de Soporte/Legal reales. */
+
+/* ── Security badges ─────────────────────────────────────────── */
+.lp-security {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  opacity: 0.4;
+  filter: grayscale(1);
+  transition:
+    opacity var(--transition-slow),
+    filter var(--transition-slow);
+  color: var(--color-text-primary);
+}
+.lp-security:hover {
+  opacity: 1;
+  filter: grayscale(0);
+}
+
+.lp-security-badge {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.lp-security-badge .material-symbols-outlined {
+  font-size: 14px;
+}
+
+.lp-security-text {
+  font-size: var(--text-label-sm-size);
+  font-weight: var(--text-label-sm-weight);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.lp-security-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-outline-variant);
+  flex-shrink: 0;
+}
+
+/* .lp-submit--loading/.lp-submit-spinner ELIMINADOS (Bloque 5A) — consolidados
+   en .zh-auth-submit--loading / .zh-auth-submit-spinner (zh-ui.css). */
+
+/* ── Responsive ─────────────────────────────────────────────── */
+@media (max-width: 480px) {
+  .lp-card-footer {
+    padding: var(--space-4) var(--space-6);
+  }
+}
+
+/* SetupPage alignment */
+.auth-setup-loading {
+  text-align: center;
+  padding-top: 80px;
+}
+
+.auth-setup-message {
+  text-align: center;
+}
+
+/* .lp-card-body--center ELIMINADO (Bloque 5A) — consolidado en .zh-auth-card-body--center (zh-ui.css). */

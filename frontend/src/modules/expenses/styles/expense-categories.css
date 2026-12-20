@@ -1,0 +1,206 @@
+.exp-cat-card-body,
+.exp-cat-tree {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.exp-cat-tree__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.exp-cat-tree__toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.exp-cat-panel-title {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: var(--text-headline-sm-size);
+  font-weight: var(--text-headline-sm-weight);
+  letter-spacing: 0;
+}
+
+.exp-cat-panel-subtitle {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-body-md-size);
+  line-height: var(--text-body-md-height);
+  letter-spacing: 0;
+}
+
+.exp-cat-empty {
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+  padding: var(--space-5);
+  text-align: center;
+}
+
+.exp-cat-tree__list,
+.exp-cat-node__children {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exp-cat-node__children {
+  margin: var(--space-1) 0 0 var(--space-4);
+  border-left: 1px solid var(--color-border);
+  padding-left: var(--space-3);
+}
+
+.exp-cat-node__children[hidden] {
+  display: none;
+}
+
+.exp-cat-node-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.exp-cat-node-row--container {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.exp-cat-node {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  cursor: pointer;
+}
+
+.exp-cat-node:hover,
+.exp-cat-node--selected {
+  border-color: var(--color-primary);
+  background: var(--color-primary-subtle);
+}
+
+.exp-cat-node--inactive {
+  opacity: 0.72;
+}
+
+.exp-cat-node__main,
+.exp-cat-node__titleline,
+.exp-cat-node__meta {
+  min-width: 0;
+}
+
+.exp-cat-node__main {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.exp-cat-node__titleline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.exp-cat-code {
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-low);
+  color: var(--color-text-primary);
+  padding: 0 var(--space-2);
+  font-size: var(--text-label-sm-size);
+  letter-spacing: 0;
+}
+
+.exp-cat-node__name,
+.exp-cat-node__description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: 0;
+}
+
+.exp-cat-node__name {
+  color: var(--color-text-primary);
+  font-weight: var(--text-title-sm-weight);
+}
+
+.exp-cat-node__meta {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--text-label-sm-size);
+  letter-spacing: 0;
+}
+
+.exp-cat-node__account {
+  color: var(--color-primary);
+}
+
+.exp-cat-node__description {
+  color: var(--color-text-secondary);
+  font-size: var(--text-label-sm-size);
+}
+
+.exp-cat-node__status {
+  flex: 0 0 auto;
+}
+
+.exp-cat-node-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+@media (max-width: 640px) {
+  .exp-cat-node-row,
+  .exp-cat-node-row--container {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  /* El nodo ocupa todo el ancho; expandir/contraer y las acciones pasan a la segunda línea. */
+  .exp-cat-node-row > .exp-cat-node {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .exp-cat-node-row--container > :first-child {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .exp-cat-node-actions {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: flex-end;
+  }
+
+  .exp-cat-node-row--container > .exp-cat-node-actions {
+    grid-column: 2;
+  }
+
+  .exp-cat-node {
+    align-items: flex-start;
+  }
+
+  .exp-cat-node__children {
+    margin-left: var(--space-2);
+    padding-left: var(--space-2);
+  }
+}

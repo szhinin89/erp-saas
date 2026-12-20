@@ -1,0 +1,13 @@
+---
+description: >-
+  No poner UUID de tenant/company ni tokens en la query de la URL; usar sessionStorage
+  con el prefijo erp.saas.*.
+alwaysApply: true
+---
+
+# Navegación sin IDs sensibles (adaptador Cursor)
+
+- [Reglas globales](../../CLAUDE.md).
+- [Contrato de navegación](../../docs/security/security.md#saas--ids-sensibles-fuera-de-la-url).
+
+Este adaptador conserva su activación y remite a las fuentes oficiales; no define reglas propias.

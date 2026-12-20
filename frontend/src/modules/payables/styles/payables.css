@@ -1,0 +1,26 @@
+.pay-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.pay-detail-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-4);
+}
+
+.pay-detail-origin-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-primary);
+  font-weight: var(--text-title-sm-weight);
+  text-decoration: none;
+}
+
+.pay-detail-origin-link:hover {
+  text-decoration: underline;
+}

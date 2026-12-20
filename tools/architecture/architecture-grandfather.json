@@ -1,0 +1,158 @@
+{
+  "$schemaNote": "Archivos legacy permitidos temporalmente. Nuevos archivos NO deben añadirse aquí sin ADR. Ver docs/architecture/pr-rules-catalog.md. Checks Node: tools/architecture/README.md",
+  "designSystemGrandfathered": [],
+  "handlerHandleMaxLines150": [
+    {
+      "file": "backend/src/ERP.Application/Modules/Auth/UseCases/Login/LoginHandler.cs",
+      "maxHandleLines": 213,
+      "adr": "docs/decisions/ADR-046-historical-handler-size-debt.md"
+    },
+    {
+      "file": "backend/src/ERP.Application/Modules/InitialLoad/UseCases/ConfirmImportBatch/ConfirmImportBatchHandler.cs",
+      "maxHandleLines": 155,
+      "adr": "docs/decisions/ADR-046-historical-handler-size-debt.md"
+    },
+    {
+      "file": "backend/src/ERP.Application/Modules/Items/UseCases/CreateItem/CreateItemCommandHandler.cs",
+      "maxHandleLines": 191,
+      "adr": "docs/decisions/ADR-046-historical-handler-size-debt.md"
+    }
+  ],
+  "tsxMaxLines500": [
+    {
+      "file": "frontend/src/components/ReportPageTemplate.tsx",
+      "maxLines": 546,
+      "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
+    },
+    {
+      "file": "frontend/src/components/zh/inputs/ZhDecimalInput.test.tsx",
+      "maxLines": 787,
+      "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
+    },
+    {
+      "file": "frontend/src/modules/access/users/pages/UserConfigPage.test.tsx",
+      "maxLines": 723,
+      "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
+    },
+    {
+      "file": "frontend/src/modules/accounting/pages/AccountingPostingsPage.tsx",
+      "maxLines": 507,
+      "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
+    },
+    {
+      "file": "frontend/src/modules/branches/components/BranchGeneralSection.tsx",
+      "maxLines": 550,
+      "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
+    },
+    {
+      "file": "frontend/src/modules/caja/hooks/useCajaPage.test.tsx",
+      "maxLines": 1390,
+      "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
+    },
+    {
+      "file": "frontend/src/modules/caja/pages/CajaPage.tsx",
+      "maxLines": 886,
+      "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
+    },
+    {
+      "file": "frontend/src/modules/configuracion/documentFlows/pages/DocumentFlowPoliciesPage.tsx",
+      "maxLines": 568,
+      "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
+    },
+    {
+      "file": "frontend/src/modules/configuracion/empresa/sections/BrandingSettingsSection.tsx",
+      "maxLines": 585,
+      "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
+    },
+    {
+      "file": "frontend/src/modules/expenses/pages/ExpenseDocumentFormPage.retention.test.tsx",
+      "maxLines": 514,
+      "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
+    },
+    {
+      "file": "frontend/src/modules/expenses/pages/ExpenseDocumentFormPage.tsx",
+      "maxLines": 678,
+      "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
+    },
+    {
+      "file": "frontend/src/modules/initialLoad/components/OpeningReconciliationCard.test.tsx",
+      "maxLines": 533,
+      "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
+    },
+    {
+      "file": "frontend/src/modules/items/catalog/wizard/TreeEditor.tsx",
+      "maxLines": 506,
+      "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
+    },
+    {
+      "file": "frontend/src/modules/items/detail/components/CollectionSection.tsx",
+      "maxLines": 862,
+      "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
+    },
+    {
+      "file": "frontend/src/modules/masterData/components/MasterDataPartnerWizard.test.tsx",
+      "maxLines": 809,
+      "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
+    },
+    {
+      "file": "frontend/src/modules/masterData/components/MasterDataPartnerWizard.tsx",
+      "maxLines": 647,
+      "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
+    },
+    {
+      "file": "frontend/src/modules/pricing/pages/PriceListExceptionsTab.tsx",
+      "maxLines": 568,
+      "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
+    },
+    {
+      "file": "frontend/src/modules/pricing/pages/PriceListsPage.tsx",
+      "maxLines": 501,
+      "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
+    },
+    {
+      "file": "frontend/src/modules/purchases/components/PurchaseReceptionXmlViewModal.tsx",
+      "maxLines": 558,
+      "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
+    },
+    {
+      "file": "frontend/src/modules/purchases/pages/PurchaseCreditNoteDetailPage.tsx",
+      "maxLines": 667,
+      "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
+    },
+    {
+      "file": "frontend/src/modules/purchases/pages/PurchaseCreditNoteFormPage.tsx",
+      "maxLines": 599,
+      "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
+    },
+    {
+      "file": "frontend/src/modules/sales/components/SalesInvoiceLineGridRow.tsx",
+      "maxLines": 582,
+      "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
+    },
+    {
+      "file": "frontend/src/modules/sales/pages/SalesPage.moneyValues.test.tsx",
+      "maxLines": 597,
+      "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
+    },
+    {
+      "file": "frontend/src/modules/sales/pages/SalesPage.ride.test.tsx",
+      "maxLines": 533,
+      "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
+    },
+    {
+      "file": "frontend/src/modules/sales/pages/SalesPage.tsx",
+      "maxLines": 773,
+      "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
+    },
+    {
+      "file": "frontend/src/routes/catalogRoutes.tsx",
+      "maxLines": 602,
+      "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
+    }
+  ],
+  "tsxPageWrapperMaxLines15": [],
+  "modulesLegacyRootServiceImports": [],
+  "backendControllerMaxLines": [],
+  "frontendIndexChunkMaxKb": 650,
+  "namingConventionsGrandfathered": []
+}

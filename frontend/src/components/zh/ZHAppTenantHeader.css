@@ -1,0 +1,559 @@
+﻿/* ============================================================
+   ZH Technologies — Application Shell Header
+   (ZHAppTenantHeader + App Launcher + User menu)
+   Usa tokens de design-tokens.css. No define colores nuevos.
+   ============================================================ */
+
+/* ── 1. Header shell ─────────────────────────────────────── */
+.zh-tenant-header.zh-app-tenantHeader {
+  background: var(--color-primary);
+  border: none;
+  border-bottom: 1px solid var(--color-glass-surface-10);
+  border-radius: 0;
+  margin: 0;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+
+.zh-app-header__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: calc(var(--space-12) + var(--space-3));
+  padding: var(--space-2) var(--space-4);
+}
+
+/* ── 1b. Header zones (left = navegación + contexto, right = acciones) ── */
+.zh-app-header__left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+/* ── 2. Company identity ─────────────────────────────────── */
+.zh-app-header__identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.zh-app-header__logo {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1.5px solid var(--color-glass-border-25);
+  background: var(--color-glass-surface-10);
+}
+.zh-app-header__initials {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-on-primary);
+  letter-spacing: 0.02em;
+}
+.zh-app-header__logoImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.zh-app-header__identityText {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.zh-app-header__name {
+  font-size: var(--text-body-md-size);
+  line-height: var(--text-label-md-height);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--color-on-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  max-width: min(36vw, 520px);
+}
+.zh-app-header__branch {
+  line-height: var(--text-label-md-height);
+  font-size: var(--text-label-sm-size);
+  color: var(--color-on-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zh-app-tenantRightExtra .company-switcher {
+  margin-right: 0;
+}
+.zh-app-tenantRightExtra .company-switcher-label {
+  color: color-mix(in srgb, var(--color-on-primary) 65%, transparent);
+}
+.zh-app-tenantRightExtra .company-switcher-select {
+  background: var(--color-glass-surface-10);
+  color: var(--color-on-primary);
+  border: 1px solid var(--color-glass-border-25);
+  border-radius: var(--radius-sm);
+  padding: 2px 6px;
+}
+.zh-app-tenantRightExtra .company-switcher-select option {
+  color: var(--color-text-primary);
+}
+/* Hide redundant current-company label — the <select> already shows it */
+.zh-app-tenantRightExtra .company-switcher-current {
+  display: none;
+}
+
+/* ── 3. App Launcher (GlobalNavigation) ─────────────────────── */
+.zh-app-header__nav {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-right: var(--space-3);
+  border-right: 1px solid var(--color-glass-border-25);
+}
+
+.zh-app-header__home {
+  width: 36px;
+  padding: 0;
+  flex-shrink: 0;
+  text-decoration: none;
+}
+
+.zh-app-header__launcherTrigger.zh-app-header__home {
+  padding: 0;
+  background: none;
+}
+
+.zh-app-header__home.is-active {
+  background: var(--color-glass-surface-20);
+  box-shadow: inset 0 0 0 1px var(--color-glass-border-35);
+}
+
+.zh-app-header__launcher {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.zh-app-header__launcherTrigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  border: none;
+  background: var(--color-glass-surface-10);
+  color: var(--color-on-primary);
+  cursor: pointer;
+  transition: background var(--transition);
+}
+.zh-app-header__launcherTrigger:hover,
+.zh-app-header__launcherTrigger.is-open {
+  background: var(--color-glass-surface-20);
+}
+.zh-app-header__launcherTrigger:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.zh-app-header__launcherLabel {
+  font-size: var(--text-label-md-size);
+  font-weight: var(--text-label-md-weight);
+  white-space: nowrap;
+}
+.zh-app-header__launcherTriggerIcon {
+  width: 20px;
+  height: 20px;
+}
+
+/* ── 4. Launcher panel ───────────────────────────────────── */
+@keyframes zh-launcher-drawer-in {
+  from {
+    transform: translateX(-16px);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.zh-app-header__launcherOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 600;
+  background: var(--color-overlay-dark-12);
+}
+
+.zh-app-header__launcherPanel {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 380px;
+  max-width: min(380px, calc(100vw - 24px));
+  height: 100dvh;
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-left: 0;
+  border-radius: 0;
+  box-shadow: 4px 0 16px var(--color-overlay-dark-12);
+  z-index: 601;
+  overflow: hidden;
+  animation: zh-launcher-drawer-in 150ms ease-out both;
+}
+
+.zh-app-header__launcherHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 54px;
+  border-bottom: 1px solid var(--color-border-light);
+  padding: 0 var(--space-4) 0 var(--space-5);
+  flex-shrink: 0;
+  background: var(--color-surface);
+}
+
+.zh-app-header__launcherTitle {
+  padding: var(--space-2) 0;
+  font-size: var(--text-headline-sm-size);
+  line-height: var(--text-headline-sm-height);
+  font-weight: 700;
+  color: var(--color-text-primary);
+  letter-spacing: 0;
+}
+
+.zh-app-header__launcherClose {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: none;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition:
+    background var(--transition),
+    color var(--transition);
+}
+.zh-app-header__launcherClose:hover {
+  background: var(--color-surface-bright);
+  color: var(--color-text-primary);
+}
+
+.zh-app-header__launcherBody {
+  height: calc(100dvh - 54px);
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--space-2) 0 var(--space-3);
+  background: var(--color-surface-bright);
+}
+.zh-app-header__launcherCloseIcon {
+  width: 20px;
+  height: 20px;
+}
+
+/* Defensa local: ningún SVG del drawer puede conservar su tamaño intrínseco. */
+.zh-app-header__launcherPanel svg {
+  display: block;
+  flex-shrink: 0;
+  max-width: 24px;
+  max-height: 24px;
+}
+
+.zh-app-header__launcherEmpty {
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+  font-size: var(--text-body-md-size);
+  color: var(--color-text-secondary);
+}
+
+/* ── 5. Global actions ───────────────────────────────────── */
+.zh-app-header__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.zh-app-header__divider {
+  width: 1px;
+  height: 22px;
+  background: var(--color-glass-surface-18);
+  flex-shrink: 0;
+}
+
+.zh-app-tenantRightExtra {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ── 6. Avatar + user menu ───────────────────────────────── */
+.zh-app-userMenu {
+  display: flex;
+  align-items: center;
+}
+
+.zh-app-tenantAvatarBtn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  color: var(--color-on-primary);
+  border-radius: var(--radius-sm);
+}
+
+.zh-app-tenantAvatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--color-glass-surface-18);
+  border: 1.5px solid var(--color-glass-border-35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-on-primary);
+}
+
+.zh-app-userMenuPopover {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  min-width: 220px;
+  z-index: 500;
+  overflow: hidden;
+}
+
+.zh-app-userMenuHeader {
+  padding: 14px var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-container-low);
+}
+
+.zh-app-userMenuName {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.zh-app-userMenuSummary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  color: var(--color-on-primary);
+  line-height: var(--text-label-md-height);
+  font-size: var(--text-label-sm-size);
+}
+.zh-app-userMenuRole {
+  font-weight: var(--text-label-md-weight);
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zh-app-userMenuEmail {
+  font-size: var(--text-label-sm-size);
+  color: var(--color-text-secondary);
+  margin-top: 4px;
+  word-break: break-all;
+}
+
+.zh-app-userMenuItem {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 10px var(--space-4);
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-family);
+  font-size: var(--text-body-md-size);
+  color: var(--color-text-primary);
+  text-align: left;
+  transition: background var(--transition);
+}
+.zh-app-userMenuItem:hover {
+  background: var(--color-surface-container-low);
+}
+
+/* ── 7. Language switcher ────────────────────────────────── */
+.lang-switcher__trigger {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  border: none;
+  background: var(--color-glass-surface-10);
+  color: var(--color-on-primary);
+  font-family: var(--font-family);
+  font-size: var(--text-label-md-size);
+  cursor: pointer;
+  transition: background var(--transition);
+}
+.lang-switcher__trigger:hover {
+  background: var(--color-glass-surface-20);
+}
+.lang-switcher__chevron {
+  font-size: 10px;
+  opacity: 0.8;
+}
+
+.lang-switcher__popover {
+  position: fixed;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  min-width: 160px;
+  z-index: 500;
+  overflow: hidden;
+  padding: var(--space-1) 0;
+}
+
+.lang-switcher__option {
+  display: block;
+  width: 100%;
+  border: none;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+  padding: 8px var(--space-4);
+  font-family: var(--font-family);
+  font-size: var(--text-body-md-size);
+  color: var(--color-text-primary);
+  transition: background var(--transition);
+}
+.lang-switcher__option:hover {
+  background: var(--color-surface-container-low);
+}
+.lang-switcher__option[aria-selected="true"] {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+/* ── 8. Focus visibility ──────────────────────────────────── */
+.zh-app-header__launcherTrigger:focus-visible,
+.lang-switcher__trigger:focus-visible,
+.zh-app-tenantAvatarBtn:focus-visible {
+  outline: 2px solid var(--color-on-primary);
+  outline-offset: 2px;
+}
+.zh-app-header__launcherClose:focus-visible,
+.lang-switcher__option:focus-visible,
+.zh-app-userMenuItem:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -1px;
+}
+
+/* ── 9. Responsive ────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .zh-app-header__launcherPanel {
+    width: 360px;
+    max-width: min(360px, calc(100vw - 20px));
+  }
+}
+
+@media (max-width: 768px) {
+  .zh-app-header__bar {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+  }
+  .zh-app-header__left {
+    order: 0;
+    flex-basis: 100%;
+    min-width: 0;
+  }
+  .zh-app-header__actions {
+    order: 1;
+    margin-left: 0;
+  }
+  .zh-app-header__launcherLabel {
+    display: none;
+  }
+  .zh-app-header__launcherTrigger {
+    width: 36px;
+    padding: 0;
+  }
+  .zh-app-header__name {
+    max-width: 100%;
+  }
+  .zh-app-tenantRightExtra .company-switcher-label {
+    display: none;
+  }
+
+  /* App Launcher → drawer lateral en móvil */
+  .zh-app-header__launcherPanel {
+    position: fixed;
+    top: 0 !important;
+    left: 0 !important;
+    width: min(88vw, 360px);
+    height: 100dvh;
+    max-width: calc(100vw - 16px);
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .zh-app-header__launcherPanel {
+    width: min(88vw, 340px);
+    max-width: calc(100vw - 12px);
+    height: 100dvh;
+  }
+
+  .zh-launcher__moduleToggle {
+    min-height: 44px;
+  }
+
+  .zh-launcher__item,
+  .zh-launcher__itemLink {
+    min-height: 38px;
+  }
+}
+
+.zh-app-tenantRightExtra { min-width: 0; flex-wrap: wrap; }
+.zh-app-tenantRightExtra .company-switcher { min-width: 0; }
+.zh-app-tenantRightExtra .company-switcher-select { max-width: min(24vw, 260px); }
+@media (max-width: 1024px) {
+  .zh-app-header__identity { flex-wrap: wrap; }
+}
+@media (max-width: 768px) {
+  .zh-app-header__identity { flex: 1; }
+  .zh-app-header__identityText { flex: 1; }
+  .zh-app-header__actions { width: 100%; flex-wrap: wrap; }
+  .zh-app-tenantRightExtra { flex: 1; }
+  .zh-app-tenantRightExtra .company-switcher-select { max-width: min(48vw, 260px); }
+}

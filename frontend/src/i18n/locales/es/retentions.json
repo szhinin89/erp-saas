@@ -1,0 +1,11 @@
+{
+  "retentions.electronicStatus.label": "Estado electrónico",
+  "retentions.electronicStatus.pending": "Pendiente",
+  "retentions.electronicStatus.processing": "Procesando",
+  "retentions.electronicStatus.authorized": "Autorizado",
+  "retentions.electronicStatus.rejected": "Rechazado",
+  "retentions.electronicStatus.requiresReconciliation": "Requiere conciliación",
+  "retentions.electronicStatus.discarded": "Descartado",
+  "retentions.electronicStatus.annulmentPending": "Anulación en trámite",
+  "retentions.electronicStatus.annulled": "Anulado por el SRI"
+}

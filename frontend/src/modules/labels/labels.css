@@ -1,0 +1,680 @@
+/* Labels — layout only (Design System rules §1). Appearance comes from ZH components and tokens. */
+
+.lbl-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-block: var(--space-3);
+}
+
+/* List action bar of the three administration tabs: actions on the right, above the table. */
+.lbl-toolbar--compact {
+  justify-content: flex-end;
+  /* The page template already spaces its children: only a small separation from the table. */
+  margin-block: 0 var(--space-2);
+}
+
+.lbl-actions,
+.lbl-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.lbl-group {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.lbl-group + .lbl-group {
+  margin-top: var(--space-2);
+}
+
+.lbl-group > legend {
+  float: left;
+  width: 100%;
+  padding: 0 0 var(--space-1);
+  margin: 0;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.lbl-group > legend + * {
+  clear: left;
+}
+
+/* ── Designer ─────────────────────────────────────────────────────────── */
+
+.lbl-designer {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.lbl-designer__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.lbl-designer__identity {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.lbl-designer__eyebrow {
+  margin: 0;
+  font-size: var(--text-overline-size);
+  font-weight: var(--text-overline-weight);
+  letter-spacing: var(--text-overline-spacing);
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.lbl-designer__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.lbl-designer__name {
+  margin: 0;
+  font-size: var(--text-headline-sm-size);
+  font-weight: var(--text-headline-sm-weight);
+  overflow-wrap: anywhere;
+}
+
+.lbl-designer__size {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.lbl-designer__guide {
+  margin: 0;
+}
+
+/* Three columns: label (size, content) · view and test · selected element. Mobile follows sections 2 → 7. */
+.lbl-designer__workspace {
+  display: grid;
+  grid-template-columns: minmax(14rem, 17rem) minmax(0, 1fr) minmax(16rem, 20rem);
+  grid-template-areas: "tools stage props" "tools test props";
+  grid-template-rows: auto 1fr;
+  gap: var(--space-3) var(--space-4);
+  align-items: start;
+}
+
+.lbl-designer__tools { grid-area: tools; }
+.lbl-designer__stage { grid-area: stage; }
+.lbl-designer__props { grid-area: props; }
+.lbl-designer__test { grid-area: test; }
+
+.lbl-designer__panel {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+/* Official sections (ZHFormSection) separate the panels internally; their own padding gives the vertical rhythm. */
+.lbl-designer__workspace .zh-form-section > * + * {
+  margin-top: var(--space-2);
+}
+
+.lbl-designer__stage > .zh-form-section {
+  padding-block: 0;
+  border-bottom: 0;
+}
+
+.lbl-designer__element {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--text-title-sm-size);
+  font-weight: var(--text-title-sm-weight);
+  overflow-wrap: anywhere;
+}
+
+.lbl-designer__note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.lbl-designer__note p {
+  margin: 0;
+}
+
+/* Transient test parameters: tinted region, never part of the saved template. */
+.lbl-designer__test {
+  min-width: 0;
+  padding-inline: var(--space-3);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-container-low);
+}
+
+.lbl-designer__advice {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+}
+
+.lbl-designer__transient {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.lbl-designer__transient p {
+  flex: 1 1 14rem;
+  margin: 0;
+}
+
+.lbl-designer__stage {
+  --lbl-stage-height: 22rem;
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.lbl-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.lbl-layers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.lbl-layer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  padding: var(--space-1);
+}
+
+.lbl-layer--selected {
+  border-color: var(--color-border-selected);
+  background: var(--color-surface-selected);
+}
+
+.lbl-layer__select {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  padding: var(--space-1);
+  border-radius: var(--radius-sm);
+}
+
+.lbl-layer__select:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.lbl-layer__text {
+  display: grid;
+  min-width: 0;
+}
+
+.lbl-layer__text > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lbl-layer__actions {
+  display: flex;
+  flex-shrink: 0;
+}
+
+/* Proportional, orientative label */
+.lbl-schematic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(var(--lbl-stage-height) + 2 * var(--space-4));
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-container);
+}
+
+.lbl-schematic--empty {
+  text-align: center;
+}
+
+.lbl-schematic__label {
+  position: relative;
+  container-type: size;
+  max-height: var(--lbl-stage-height);
+  background: var(--color-surface-bright);
+  border: 1px solid var(--color-border-interactive);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.lbl-el {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  outline: 1px dashed color-mix(in srgb, var(--color-primary) 35%, transparent);
+  outline-offset: -1px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.lbl-el:hover {
+  background: color-mix(in srgb, var(--color-primary) 6%, transparent);
+}
+
+.lbl-el:focus-visible,
+.lbl-el--selected {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  z-index: 1;
+}
+
+.lbl-el--invalid {
+  outline: 2px solid var(--color-error);
+  outline-offset: -2px;
+}
+
+/* LABELS-UX-02: barcode rejected by the server engine — hatched and dashed, never drawn as a valid symbol. */
+.lbl-el--incompatible {
+  outline: 2px dashed var(--color-error);
+  outline-offset: -2px;
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--color-error) 14%, transparent) 0 6px, transparent 6px 12px);
+}
+
+.lbl-el--incompatible .lbl-el__bars {
+  opacity: 0.25;
+}
+
+/* Text that the engine cuts with «…» (permitted Truncate policy): a warning, not an error. */
+.lbl-el--truncated {
+  outline: 2px dashed var(--color-warning);
+  outline-offset: -2px;
+}
+
+.lbl-el--truncated .lbl-el__alert {
+  color: var(--color-warning);
+}
+
+.lbl-el__barcode {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  width: 100%;
+  height: 100%;
+}
+
+.lbl-el__alert {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  color: var(--color-error);
+  font-size: var(--font-size-base);
+}
+
+/* Barcode compatibility summary in the properties panel. */
+.lbl-fit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-2);
+  margin: var(--space-2) 0;
+  align-items: center;
+}
+
+.lbl-fit dt {
+  color: var(--color-text-secondary);
+}
+
+.lbl-fit dd.lbl-fit__sample {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.lbl-fit dd {
+  margin: 0;
+  justify-self: end;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.lbl-el__text {
+  width: 100%;
+  height: 100%;
+  line-height: 1.15;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.lbl-el__text--single {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.lbl-el__bars {
+  background: repeating-linear-gradient(90deg, var(--color-text-primary) 0 2px, transparent 2px 4px, var(--color-text-primary) 4px 5px, transparent 5px 8px);
+  opacity: 0.8;
+}
+
+.lbl-el__digits {
+  text-align: center;
+  font-size: var(--text-help-size);
+  line-height: 1.2;
+}
+
+.lbl-el__logo {
+  color: var(--color-text-tertiary);
+}
+
+.lbl-el__line {
+  background: var(--color-text-primary);
+}
+
+.lbl-el__line--h {
+  width: 100%;
+}
+
+.lbl-el__line--v {
+  height: 100%;
+}
+
+.lbl-el__rect {
+  position: absolute;
+  inset: 0;
+  border-style: solid;
+  border-color: var(--color-text-primary);
+}
+
+.lbl-preview-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+/* Designer preview parameters (resolution, sample type and code): aligned at the top, whatever their hints. */
+.lbl-preview-bar__settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  align-items: start;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.lbl-preview-bar .zh-field {
+  /* Fits «203 DPI — Resolución estándar» without truncation; never wider than the stage. */
+  width: 100%;
+  min-width: 0;
+}
+
+.lbl-pdf {
+  width: 100%;
+  height: 30rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+/* ── Paper schematic ──────────────────────────────────────────────────── */
+
+.lbl-paper {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-container);
+}
+
+.lbl-paper__page {
+  position: relative;
+  max-height: 14rem;
+  background: var(--color-surface-bright);
+  border: 1px solid var(--color-border-interactive);
+}
+
+.lbl-paper__area {
+  position: absolute;
+  display: grid;
+  outline: 1px dashed var(--color-border-interactive);
+}
+
+.lbl-paper__cell {
+  min-width: 0;
+  min-height: 0;
+  border-radius: var(--radius-xs);
+  background: var(--color-primary-subtle);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 40%, transparent);
+}
+
+.lbl-paper-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 16rem);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.lbl-kind {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.lbl-paper-form__fields {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* ── Defaults and operational flow ────────────────────────────────────── */
+
+.lbl-steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+/* Tables keep their own horizontal scroll (.table-scroll) instead of widening the page. */
+.lbl-steps > *,
+.lbl-summary > * {
+  min-width: 0;
+}
+
+.lbl-review {
+  margin-top: var(--space-3);
+}
+
+.lbl-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+}
+
+@media (max-width: 1180px) {
+  .lbl-designer__workspace {
+    grid-template-columns: minmax(14rem, 17rem) minmax(0, 1fr);
+    grid-template-areas: "tools stage" "tools test" "props props";
+    grid-template-rows: auto auto auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .lbl-designer__workspace,
+  .lbl-paper-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lbl-designer__workspace {
+    grid-template-areas: "tools" "stage" "props" "test";
+  }
+
+  .lbl-designer__stage {
+    --lbl-stage-height: 14rem;
+  }
+
+  .lbl-pdf {
+    height: 22rem;
+  }
+}
+
+/* Copies and row actions share one narrow column (grouped table, mobile without horizontal scroll). */
+.lbl-copies {
+  width: 6.5rem;
+}
+
+/* ── Administration (LABELS-UI-01-A) ──────────────────────────────────── */
+
+/* Notice with its actions (request error with reload, next step after an operation). */
+.lbl-notice {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.lbl-paper-form__result {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Physical paper vs. available space per label: two separate lines, never merged. */
+.lbl-facts {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.lbl-facts > p {
+  margin: 0;
+}
+
+.lbl-fit-list {
+  display: grid;
+  gap: var(--space-2);
+  max-height: 16rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lbl-fit-list > li {
+  display: grid;
+  gap: 2px;
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+
+/* ── Single designer and template list (LABELS-UI-01-A, diseñador único) ─ */
+
+/* Header: the template name is an editable field; the reason Save is disabled sits under the actions. */
+.lbl-designer__title > .zh-field {
+  flex: 1 1 18rem;
+  min-width: 0;
+  max-width: 32rem;
+}
+
+.lbl-designer__commands {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-1);
+}
+
+.lbl-designer__commands > .zh-field-hint {
+  margin: 0;
+  text-align: right;
+}
+
+/* List and history: actions stay on one line and values are never split mid-word. */
+.lbl-row-actions {
+  flex-wrap: nowrap;
+}
+
+.lbl-table td,
+.lbl-versions td {
+  overflow-wrap: normal;
+}
+
+@media (max-width: 768px) {
+  .lbl-designer__commands {
+    justify-items: stretch;
+  }
+
+  .lbl-designer__commands > .zh-field-hint {
+    text-align: left;
+  }
+
+  /* One block per row instead of compressed columns: first cell (full width), data and state, then the actions. */
+  .lbl-table thead,
+  .lbl-versions thead {
+    display: none;
+  }
+
+  .lbl-table tr,
+  .lbl-versions tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    padding-block: var(--space-2);
+    border-bottom: var(--border-width) solid var(--color-border-light);
+  }
+
+  .lbl-table td,
+  .lbl-versions td {
+    display: block;
+    padding: 0 var(--density-table-cell-padding-x);
+    border-bottom: 0;
+  }
+
+  .lbl-table td:first-child,
+  .lbl-table td:last-child,
+  .lbl-versions td:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .lbl-row-actions {
+    flex-wrap: wrap;
+  }
+}

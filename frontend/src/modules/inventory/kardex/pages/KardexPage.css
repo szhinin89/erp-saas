@@ -1,0 +1,77 @@
+/* Layout local de Kardex; controles, tarjetas y expediente usan el Design System. */
+.kdx-filter-card { margin-bottom: var(--space-4); }
+.kdx-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+.kdx-filter-row > * { min-width: 0; }
+.kdx-field-product, .kdx-field-document { flex: 2 1 16rem; position: relative; }
+/* Nombres/SKU extensos se ajustan al panel existente del DS sin ensanchar filtros. */
+.kdx-field-product .zh-picker-result-item { overflow-wrap: anywhere; }
+.kdx-field-warehouse { flex: 1 1 13rem; }
+.kdx-field-date { flex: 1 1 9rem; }
+.kdx-field-type { flex: 1 1 13rem; }
+.kdx-tabs-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.kdx-summary-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.kdx-summary-row > .pg-kpi { flex: 1 1 13rem; min-width: 0; }
+.kdx-summary-row .pg-kpi-bottom { flex: 1; min-width: 0; }
+.kdx-summary-row .pg-kpi-value { overflow-wrap: anywhere; }
+.kdx-last-movement { font-size: var(--text-body-sm-size); font-weight: var(--font-weight-medium); }
+.kdx-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+.kdx-toolbar > select { max-width: 100%; }
+.kdx-mono--strong, .kdx-value-strong { font-weight: var(--font-weight-semibold); }
+.kdx-secondary-text, .kdx-muted-text, .kdx-accounting-info {
+  font-size: var(--text-body-sm-size);
+  color: var(--color-text-secondary);
+}
+.kdx-positive { color: var(--color-success); }
+.kdx-negative { color: var(--color-error); }
+.kdx-small-text { font-size: var(--text-body-sm-size); }
+.kdx-modal-stack { display: flex; flex-direction: column; gap: var(--space-4); }
+.kdx-modal-stack > .pf-card { margin-bottom: 0; }
+.kdx-modal-stack .zh-description-grid { margin-bottom: 0; row-gap: var(--space-3); }
+.kdx-links-row { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.kdx-relations-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.kdx-accounting-info { display: flex; align-items: center; gap: var(--space-2); }
+@media (max-width: 640px) {
+  .kdx-filter-row > *, .kdx-tabs-actions > *, .kdx-relations-row > .zh-btn { flex: 1 1 100%; }
+  .kdx-relations-row { justify-content: center; }
+}
+
+/* Document suggestions: compact two-line layout inside the shared picker. */
+.kdx-document-result {
+  padding: var(--space-2) var(--space-3);
+  overflow-wrap: anywhere;
+}
+.kdx-document-result-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.kdx-document-result-heading .zh-picker__result-code { margin-right: 0; }
