@@ -175,6 +175,7 @@ public sealed class SalesReturnRefundHandlerTests
             10m,
             (SalesReturnRefundMethod.ReceivableCredit, 40m)
         );
+        var installmentIds = receivable.Installments.Select(i => i.Id).ToList();
         var (handler, _, _, _) = BuildHandler(openSession: null, receivable);
 
         var error = await handler.ExecuteAsync(
@@ -188,8 +189,11 @@ public sealed class SalesReturnRefundHandlerTests
         receivable.OriginalAmount.Should().Be(60m); // 100 - 40
         receivable.PaidAmount.Should().Be(20m, because: "el crédito nunca toca lo ya cobrado");
         receivable.BalanceDue.Should().Be(40m); // 60 - 20
-        receivable.Installments.Should().HaveCount(2);
-        receivable.Installments.Sum(i => i.Amount).Should().Be(receivable.BalanceDue);
+        receivable.Installments.Select(i => i.Id).Should().Equal(installmentIds);
+        // Saldos 30 y 50 → crédito 15 y 25; lo cobrado queda en la cuota 1.
+        receivable.Installments.Select(i => i.Amount).Should().Equal(35m, 25m);
+        receivable.Installments.Select(i => i.PaidAmount).Should().Equal(20m, 0m);
+        receivable.Installments.Sum(i => i.Amount).Should().Be(receivable.OriginalAmount);
     }
 
     // ══════════════════════════════ Mixto efectivo + crédito ══════════════════════════════

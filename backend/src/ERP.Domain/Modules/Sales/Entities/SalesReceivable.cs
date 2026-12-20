@@ -322,15 +322,27 @@ public sealed class SalesReceivable
     }
 
     /// <summary>
-    /// Aplica el crédito de una devolución de venta autorizada (P0-01) reduciendo el monto
-    /// original de la CxC — nunca el monto ya cobrado (<see cref="PaidAmount"/>). Invocado por el
-    /// caso de uso de Application (fase futura) que coordina un <c>SalesReturn.Authorize()</c> ya
-    /// ejecutado. Sin evento propio, mismo criterio que <see cref="RegisterCollection"/>: el hecho
-    /// de negocio "devolución autorizada" ya lo publica <c>SalesReturn.Authorize()</c> — este
-    /// método solo mantiene el saldo de la CxC consistente con lo que esa devolución acreditó.
+    /// Aplica el crédito de una devolución de venta autorizada reduciendo el monto original de la
+    /// CxC — nunca lo cobrado (<see cref="PaidAmount"/>) — y, sin recrear cuotas, el importe de las
+    /// cuotas con saldo pendiente. Invocado por <c>SalesReturnRefundHandler</c> dentro de la
+    /// transacción de la autorización y con la CxC bloqueada. Sin evento propio: el hecho de
+    /// negocio lo publica <c>SalesReturn.Authorize()</c>.
     /// </summary>
+    /// <remarks>
+    /// El crédito se reparte proporcionalmente al saldo pendiente de cada cuota, en centavos
+    /// (<see cref="FiscalPrecision.TaxAmount"/>): cada cuota recibe la parte truncada y los centavos
+    /// restantes van, de uno en uno, a las cuotas con mayor fracción descartada (empate: menor
+    /// número de cuota). Se conservan identificador, número, vencimiento y cobrado de cada cuota;
+    /// una cuota que queda saldada se conserva aunque su importe llegue a cero. Si las cuotas no
+    /// cuadran con la CxC (<see cref="EnsureInstallmentIntegrity"/>) se rechaza sin mutar nada.
+    /// </remarks>
     public void ApplyReturnCredit(decimal amount, Guid updatedBy)
     {
+        if (!DecimalScale.Fits(amount, TaxAmount))
+            throw new ArgumentException(
+                $"El monto del crédito admite como máximo {TaxAmount} decimales.",
+                nameof(amount)
+            );
         if (amount <= 0)
             throw new ArgumentException(
                 "El monto del crédito debe ser mayor a cero.",
@@ -344,47 +356,77 @@ public sealed class SalesReceivable
             throw new DomainRuleViolationException(
                 "El monto del crédito excede el saldo pendiente de la cuenta por cobrar."
             );
+        EnsureInstallmentIntegrity();
+
+        var reductions = DistributeReturnCredit(amount);
+        foreach (var (installment, reduction) in reductions)
+            installment.ReduceAmount(reduction);
 
         OriginalAmount -= amount;
         SetUpdated(updatedBy);
     }
 
     /// <summary>
-    /// Reconstruye las cuotas conservando siempre el número de cuotas y las fechas de vencimiento
-    /// ya generadas — solo reprorratea <see cref="BalanceDue"/> entre ellas según el peso relativo
-    /// de cada cuota existente. Mismo patrón que <c>PurchasePayable.RebuildInstallments()</c>,
-    /// adaptado porque <c>SalesReceivable</c> no recibe un cronograma externo: la distribución
-    /// previa de <see cref="Installments"/> es la fuente del peso relativo. Invocado tras
-    /// <see cref="ApplyReturnCredit"/> por el caso de uso de Application (fase futura).
+    /// Invariantes de cuotas exigidas antes de ajustar la CxC: Σ importe = <see cref="OriginalAmount"/>,
+    /// Σ cobrado = <see cref="PaidAmount"/>, Σ saldo = <see cref="BalanceDue"/> y ninguna cuota con
+    /// importe o cobrado negativo ni cobrado superior a su importe. No repara datos inconsistentes.
     /// </summary>
-    public void RebuildInstallments()
+    private void EnsureInstallmentIntegrity()
     {
-        var previous = _installments.OrderBy(i => i.InstallmentNumber).ToList();
-        _installments.Clear();
-
-        var netAmount = BalanceDue;
-        var previousTotal = previous.Sum(i => i.Amount);
-        if (netAmount <= 0 || previous.Count == 0 || previousTotal <= 0)
-            return;
-
-        decimal allocated = 0;
-        for (var i = 0; i < previous.Count; i++)
-        {
-            var installment = previous[i];
-            var amount =
-                i == previous.Count - 1
-                    ? netAmount - allocated
-                    : Math.Round(netAmount * installment.Amount / previousTotal, TaxAmount);
-            _installments.Add(
-                SalesReceivableInstallment.Create(
-                    Id,
-                    TenantId,
-                    installment.InstallmentNumber,
-                    installment.DueDate,
-                    amount
-                )
+        var consistent =
+            _installments.Count > 0
+            && _installments.All(i => i.PaidAmount >= 0 && i.Amount >= i.PaidAmount)
+            && _installments.Sum(i => i.Amount) == OriginalAmount
+            && _installments.Sum(i => i.PaidAmount) == PaidAmount
+            && _installments.Sum(i => i.OutstandingAmount) == BalanceDue;
+        if (!consistent)
+            throw new DomainRuleViolationException(
+                "Las cuotas de la cuenta por cobrar no cuadran con su monto original, cobrado o saldo: no admite aplicar el crédito de la devolución."
             );
-            allocated += amount;
-        }
+    }
+
+    private List<(SalesReceivableInstallment Installment, decimal Reduction)> DistributeReturnCredit(
+        decimal amount
+    )
+    {
+        var open = _installments
+            .Where(i => i.OutstandingAmount > 0)
+            .OrderBy(i => i.InstallmentNumber)
+            .ToList();
+        var totalOutstanding = open.Sum(i => i.OutstandingAmount);
+        var unit = new decimal(1, 0, 0, false, (byte)TaxAmount); // un centavo a la escala oficial
+
+        var shares = open.Select(i =>
+            {
+                var exact = amount * i.OutstandingAmount / totalOutstanding;
+                var truncated = Math.Round(exact, TaxAmount, MidpointRounding.ToZero);
+                return (Installment: i, Share: truncated, Remainder: exact - truncated);
+            })
+            .ToList();
+
+        var pendingCents = (int)((amount - shares.Sum(s => s.Share)) / unit);
+        var receivers = shares
+            .Select((s, index) => (s.Remainder, s.Installment.InstallmentNumber, index))
+            .OrderByDescending(x => x.Remainder)
+            .ThenBy(x => x.InstallmentNumber)
+            .Take(pendingCents)
+            .Select(x => x.index)
+            .ToHashSet();
+
+        var result = shares
+            .Select((s, index) =>
+                (s.Installment, Reduction: receivers.Contains(index) ? s.Share + unit : s.Share)
+            )
+            .Where(x => x.Reduction > 0)
+            .ToList();
+
+        if (
+            result.Sum(x => x.Reduction) != amount
+            || result.Any(x => x.Reduction > x.Installment.OutstandingAmount)
+        )
+            throw new InvalidOperationException(
+                "Invariante violada: el reparto del crédito de devolución no cuadra con las cuotas."
+            );
+        return result;
     }
 }

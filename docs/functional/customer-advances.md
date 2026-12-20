@@ -105,9 +105,9 @@ movimiento compensatorio por línea restaura el anticipo y, con `SalesReceivable
 espeja por el reverso común (sin asiento, la obligación pendiente se cancela). No devuelve dinero.
 
 Rechazo completo, sin efectos: operación inexistente (404); ya revertida; alguna CxC anulada, sin cobrado suficiente o con
-cuotas que no cuadran (TA-06); período cerrado para la fecha de la reversa (422). Una devolución de venta posterior a un
-cobro o a una aplicación reconstruye las cuotas con cobrado 0 y deja esa CxC desalineada: no se corrigen saldos y la
-aplicación no puede revertirse mientras siga así.
+cuotas que no cuadran (TA-06); período cerrado para la fecha de la reversa (422). Una devolución de venta posterior
+conserva las cuotas y su cobrado ([CxC](./receivables.md#devolución-y-anulación)), por lo que la aplicación sigue
+siendo reversible.
 
 ## 6. Devolución de dinero
 

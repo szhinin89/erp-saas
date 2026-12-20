@@ -1342,7 +1342,7 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
     // ══════════════════════════════════════════════════════════════════════
 
     [Fact]
-    public async Task Escenario16_Credito_de_devolucion_reduce_CxC_y_reconstruye_cuotas()
+    public async Task Escenario16_Credito_de_devolucion_reduce_CxC_y_ajusta_cuotas_sin_recrearlas()
     {
         var userId = await _f.CreateUserWithBranchAccessAsync();
         _f.SetActiveContext(userId);
@@ -1354,13 +1354,22 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
             paymentTermId: _f.CreditPaymentTermId
         );
 
+        const decimal collected = 10m;
+        List<(Guid Id, int Number, DateOnly DueDate, decimal Paid)> before;
         using (var preScope = _f.CreateDbScope())
         {
             var preDb = preScope.ServiceProvider.GetRequiredService<ErpDbContext>();
             var receivable = await preDb
-                .SalesReceivables.AsNoTracking()
+                .SalesReceivables.Include(r => r.Installments)
                 .FirstAsync(r => r.InvoiceId == invoiceId);
             receivable.OriginalAmount.Should().Be(grandTotal);
+            // Cobro parcial previo: la devolución no debe perder lo cobrado por cuota.
+            receivable.RegisterCollection(collected, userId);
+            await preDb.SaveChangesAsync();
+            before = receivable
+                .Installments.OrderBy(i => i.InstallmentNumber)
+                .Select(i => (i.Id, i.InstallmentNumber, i.DueDate, i.PaidAmount))
+                .ToList();
         }
 
         var createResponse = await CreateDraftAsync(invoiceId, "Crédito a CxC", (lineId, 1m));
@@ -1386,8 +1395,81 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
             .FirstAsync(r => r.InvoiceId == invoiceId);
 
         afterReceivable.OriginalAmount.Should().Be(grandTotal - draft.GrandTotal);
-        afterReceivable.BalanceDue.Should().Be(grandTotal - draft.GrandTotal);
-        afterReceivable.Installments.Sum(i => i.Amount).Should().Be(afterReceivable.BalanceDue);
+        afterReceivable.PaidAmount.Should().Be(collected);
+        afterReceivable.BalanceDue.Should().Be(grandTotal - draft.GrandTotal - collected);
+        afterReceivable
+            .Installments.OrderBy(i => i.InstallmentNumber)
+            .Select(i => (i.Id, i.InstallmentNumber, i.DueDate, i.PaidAmount))
+            .Should()
+            .Equal(before);
+        afterReceivable
+            .Installments.Sum(i => i.Amount)
+            .Should()
+            .Be(afterReceivable.OriginalAmount);
+        afterReceivable
+            .Installments.Sum(i => i.OutstandingAmount)
+            .Should()
+            .Be(afterReceivable.BalanceDue);
+
+        // La reversa posterior del cobro devuelve saldo a las cuotas conservadas.
+        var tracked = await db
+            .SalesReceivables.Include(r => r.Installments)
+            .FirstAsync(r => r.InvoiceId == invoiceId);
+        tracked.ReverseCollection(collected, userId);
+        await db.SaveChangesAsync();
+        var reversed = await db
+            .SalesReceivables.AsNoTracking()
+            .Include(r => r.Installments)
+            .FirstAsync(r => r.InvoiceId == invoiceId);
+        reversed.PaidAmount.Should().Be(0m);
+        reversed.Installments.Should().AllSatisfy(i => i.PaidAmount.Should().Be(0m));
+        reversed.Installments.Sum(i => i.OutstandingAmount).Should().Be(reversed.BalanceDue);
+        reversed.Installments.Select(i => i.Id).Should().BeEquivalentTo(before.Select(b => b.Id));
+    }
+
+    [Fact]
+    public async Task Escenario16c_Credito_total_de_devolucion_conserva_cuotas_liquidadas_con_importe_cero()
+    {
+        var userId = await _f.CreateUserWithBranchAccessAsync();
+        _f.SetActiveContext(userId);
+        await OpenCashSessionAsync();
+
+        var (invoiceId, lineId, _) = await CreateAndAuthorizeInvoiceAsync(
+            quantity: 1m,
+            unitPrice: 50m,
+            paymentTermId: _f.CreditPaymentTermId
+        );
+        List<Guid> before;
+        using (var preScope = _f.CreateDbScope())
+        {
+            var preDb = preScope.ServiceProvider.GetRequiredService<ErpDbContext>();
+            before = await preDb
+                .SalesReceivableInstallments.Where(i =>
+                    preDb.SalesReceivables.Any(r => r.Id == i.ReceivableId && r.InvoiceId == invoiceId)
+                )
+                .Select(i => i.Id)
+                .ToListAsync();
+        }
+
+        var draft = await CreateReturnDraftAsync(invoiceId, lineId);
+        (await AuthorizeReturnAsync(draft.Id, ("ReceivableCredit", draft.GrandTotal)))
+            .StatusCode.Should()
+            .Be(HttpStatusCode.OK);
+
+        using var scope = _f.CreateDbScope();
+        var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+        var receivable = await db
+            .SalesReceivables.AsNoTracking()
+            .Include(r => r.Installments)
+            .FirstAsync(r => r.InvoiceId == invoiceId);
+        receivable.OriginalAmount.Should().Be(0m);
+        receivable.BalanceDue.Should().Be(0m);
+        receivable.Installments.Select(i => i.Id).Should().BeEquivalentTo(before);
+        receivable.Installments.Should().AllSatisfy(i =>
+        {
+            i.Amount.Should().Be(0m);
+            i.Status.Should().Be("paid");
+        });
     }
 
     [Fact]

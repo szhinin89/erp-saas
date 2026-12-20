@@ -363,9 +363,11 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
   [matriz QA CxC](docs/evidence/closeouts/receivables-collections-closeout.md).
 - **Aceptación:** Finance-01 a 06 ([evidencia](#evidencia-de-aceptación-v1)); prueba operativa del propietario
   del ciclo bancario de Anticipos de clientes (2026-11-27).
-- **Limitaciones:** tras `ApplyReturnCredit` + `RebuildInstallments`, una reversa posterior reduce `PaidAmount`
-  sin devolver saldo a las cuotas (existente, no reproducida); una aplicación de anticipo sobre una CxC así
-  desalineada no puede revertirse; las cuentas y reglas de empresas reales no se inspeccionaron; bases que
+- **Integridad de CxC ante devoluciones (SALES-RETURN-CUSTOMER-ADVANCE-01 B01):** implementada el 2026-12-20,
+  pendiente de revisión independiente; el crédito ajusta las cuotas existentes sin recrearlas
+  ([CxC](docs/functional/receivables.md#devolución-y-anulación)).
+- **Limitaciones:** una CxC con cuotas desalineadas por datos heredados rechaza el crédito de devolución y los
+  anticipos (no se reparan datos); las cuentas y reglas de empresas reales no se inspeccionaron; bases que
   aplicaron la baseline antes de incorporar los anticipos de clientes pueden carecer de sus tablas; el formulario de cobro admite
   una sola factura; la devolución de cobros ordinarios sigue fuera.
 - **Pendientes:** RECEIVABLES-MULTI-COLLECTION-01 (mejora sin autorización).

@@ -864,27 +864,28 @@ public sealed class CustomerAdvanceApplicationApiTests
     }
 
     [Fact]
-    public async Task Devolucion_posterior_a_un_cobro_desalinea_las_cuotas_y_rechaza_aplicar()
+    public async Task Devolucion_posterior_a_un_cobro_conserva_las_cuotas_y_admite_aplicar_y_revertir()
     {
         var s = await StartAsync();
         var sale = await CreateSaleAsync(s.TwoInstallmentTerm);
         (await CollectAsync(sale, 10m)).Status.Should().Be(HttpStatusCode.Created);
         await ReturnOneUnitAsync(sale);
-        (await InstallmentPaidAsync(sale)).Sum().Should().NotBe(await PaidAsync(sale));
+        await AssertConsistentAsync(sale);
+        (await InstallmentPaidAsync(sale)).Sum().Should().Be(10m);
         var advance = await RegisterAdvanceAsync(s, 50m);
-        var before = await TotalsAsync();
-        var state = await ReceivableSnapshotAsync(sale);
+        var key = Guid.NewGuid();
 
-        var response = await ApplyAsync(advance, Line(sale, 5m));
+        (await ApplyAsync(advance, key, Line(sale, 5m))).Status.Should().Be(HttpStatusCode.OK);
+        await AssertConsistentAsync(sale);
+        (await ReverseAsync(advance, key)).Status.Should().Be(HttpStatusCode.OK);
 
-        response.Status.Should().Be(HttpStatusCode.UnprocessableEntity, response.Body);
-        response.Code.Should().Be(DomainRule);
-        (await TotalsAsync()).Should().Be(before);
-        (await ReceivableSnapshotAsync(sale)).Should().Be(state);
+        (await PaidAsync(sale)).Should().Be(10m);
+        (await AvailableAsync(advance)).Should().Be(50m);
+        await AssertConsistentAsync(sale);
     }
 
     [Fact]
-    public async Task Devolucion_posterior_a_la_aplicacion_rechaza_la_reversa_completa_sin_efectos()
+    public async Task Devolucion_posterior_a_la_aplicacion_admite_la_reversa_completa()
     {
         var s = await StartAsync();
         var affected = await CreateSaleAsync(s.TwoInstallmentTerm);
@@ -895,6 +896,35 @@ public sealed class CustomerAdvanceApplicationApiTests
             .Status.Should()
             .Be(HttpStatusCode.OK);
         await ReturnOneUnitAsync(affected);
+        await AssertConsistentAsync(affected);
+
+        var response = await ReverseAsync(advance, key);
+
+        response.Status.Should().Be(HttpStatusCode.OK, response.Body);
+        (await PaidAsync(affected)).Should().Be(0m);
+        (await PaidAsync(healthy)).Should().Be(0m);
+        (await AvailableAsync(advance)).Should().Be(50m);
+        await AssertConsistentAsync(affected);
+        await AssertConsistentAsync(healthy);
+    }
+
+    [Fact]
+    public async Task CxC_con_cuotas_desalineadas_rechaza_la_reversa_completa_sin_efectos()
+    {
+        var s = await StartAsync();
+        var affected = await CreateSaleAsync(s.TwoInstallmentTerm);
+        var healthy = await CreateSaleAsync();
+        var advance = await RegisterAdvanceAsync(s, 50m);
+        var key = Guid.NewGuid();
+        (await ApplyAsync(advance, key, Line(healthy, 10m), Line(affected, 10m)))
+            .Status.Should()
+            .Be(HttpStatusCode.OK);
+        // Dato heredado no alineado: lo cobrado de las cuotas no cuadra con la CxC (TA-06).
+        await DbAsync(db =>
+            db.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE sales_receivable_installments SET paid_amount = 0, status = 'pending' WHERE receivable_id = {affected.ReceivableId}"
+            )
+        );
         var before = await TotalsAsync();
         var states = (
             await ReceivableSnapshotAsync(affected),
@@ -1129,6 +1159,7 @@ public sealed class CustomerAdvanceApplicationApiTests
             )
         );
         installments.Sum(i => i.PaidAmount).Should().Be(receivable.PaidAmount);
+        installments.Sum(i => i.Amount).Should().Be(receivable.OriginalAmount);
         receivable.PaidAmount.Should().BeInRange(0m, receivable.OriginalAmount);
         installments.Should().OnlyContain(i => i.PaidAmount >= 0m && i.PaidAmount <= i.Amount);
     }

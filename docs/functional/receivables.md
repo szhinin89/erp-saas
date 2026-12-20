@@ -104,8 +104,16 @@ consulta ni en la anulación de cobros. Contrato: [customer-advances.md](./custo
 
 La propuesta editable y su confirmación se definen en [Ventas](./sales.md#propuesta-de-reembolso-de-venta).
 
-- Devolución de venta autorizada con crédito a CxC: reduce `OriginalAmount` (nunca lo cobrado) y
-  reconstruye las cuotas sobre el saldo, con sus números y vencimientos.
+- Devolución de venta autorizada con crédito a CxC (`SalesReceivable.ApplyReturnCredit`): reduce
+  `OriginalAmount` (nunca lo cobrado) y el importe de las cuotas con saldo, sin recrearlas. El crédito
+  (máximo 2 decimales, ≤ saldo) se reparte en proporción al saldo de cada cuota: cada una recibe su
+  parte truncada al centavo y los centavos restantes van, de uno en uno, a las de mayor fracción
+  descartada (empate: menor número de cuota). Cada cuota conserva identificador, número, vencimiento
+  y cobrado; la que queda saldada se conserva como `paid`, aunque su importe llegue a cero. Antes de
+  modificar nada se exige Σ importe de cuotas = `OriginalAmount`, Σ cobrado = `PaidAmount`,
+  Σ saldo = `BalanceDue` y ninguna cuota negativa ni con importe inferior a su cobrado; si no
+  cuadran, la autorización se rechaza (422) sin corregir datos. Una reversa posterior de cobros o de
+  aplicaciones de anticipos devuelve el saldo a las mismas cuotas.
 - Anular una factura cuya CxC tiene cobros o anticipos aplicados se rechaza. Caminos excluyentes y bloqueos:
   [sales.md](./sales.md#revertir-una-venta-un-solo-camino-por-factura-zh-sales-cancel-authorized-return-rule-01).
 

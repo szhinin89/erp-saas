@@ -31,8 +31,8 @@ public sealed class SalesReceivableInstallment : IMustHaveTenant
 
     /// <summary>
     /// Libera hasta <paramref name="amount"/> de lo cobrado en la cuota y devuelve lo liberado —
-    /// nunca deja <see cref="PaidAmount"/> negativo (cuotas reconstruidas o cobradas antes de que la
-    /// cuota acumulara lo cobrado no tienen nada que liberar).
+    /// nunca deja <see cref="PaidAmount"/> negativo (cuotas cobradas antes de que la cuota acumulara
+    /// lo cobrado no tienen nada que liberar).
     /// </summary>
     internal decimal ReverseCollection(decimal amount)
     {
@@ -40,6 +40,21 @@ public sealed class SalesReceivableInstallment : IMustHaveTenant
         PaidAmount -= released;
         RecalculateStatus();
         return released;
+    }
+
+    /// <summary>
+    /// Reduce el importe de la cuota por la parte que le asigna el crédito de una devolución
+    /// (<see cref="SalesReceivable.ApplyReturnCredit"/>, que decide el reparto). Nunca baja el
+    /// importe por debajo de lo cobrado; una cuota que queda en cero se conserva como saldada.
+    /// </summary>
+    internal void ReduceAmount(decimal amount)
+    {
+        if (amount <= 0 || amount > OutstandingAmount)
+            throw new InvalidOperationException(
+                "Invariante violada: la reducción de la cuota debe ser positiva y no superar su saldo pendiente."
+            );
+        Amount -= amount;
+        RecalculateStatus();
     }
 
     private void RecalculateStatus() =>

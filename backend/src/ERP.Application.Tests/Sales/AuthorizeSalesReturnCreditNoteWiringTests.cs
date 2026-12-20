@@ -278,16 +278,25 @@ public sealed class AuthorizeSalesReturnCreditNoteWiringTests
             .Setup(r =>
                 r.GetByInvoiceIdForUpdateAsync(TenantId, invoiceId, It.IsAny<CancellationToken>())
             )
-            .ReturnsAsync(
-                Domain.Modules.Sales.Entities.SalesReceivable.Create(
-                    TenantId,
-                    CompanyId,
-                    invoiceId,
-                    CustomerId,
-                    amount,
-                    UserId
-                )
-            );
+            .ReturnsAsync(BuildReceivable(invoiceId, amount));
+    }
+
+    // La CxC de una factura a crédito siempre nace con cuotas que cuadran con su monto.
+    private static Domain.Modules.Sales.Entities.SalesReceivable BuildReceivable(
+        Guid invoiceId,
+        decimal amount
+    )
+    {
+        var receivable = Domain.Modules.Sales.Entities.SalesReceivable.Create(
+            TenantId,
+            CompanyId,
+            invoiceId,
+            CustomerId,
+            amount,
+            UserId
+        );
+        receivable.GenerateInstallments(new DateOnly(2026, 7, 1), 30, 1);
+        return receivable;
     }
 
     [Fact]
@@ -495,16 +504,7 @@ public sealed class AuthorizeSalesReturnCreditNoteWiringTests
             .Setup(r =>
                 r.GetByInvoiceIdForUpdateAsync(TenantId, invoice.Id, It.IsAny<CancellationToken>())
             )
-            .ReturnsAsync(
-                Domain.Modules.Sales.Entities.SalesReceivable.Create(
-                    TenantId,
-                    CompanyId,
-                    invoice.Id,
-                    CustomerId,
-                    100m,
-                    UserId
-                )
-            );
+            .ReturnsAsync(BuildReceivable(invoice.Id, 100m));
 
         var handler = m.BuildHandler(
             invoice,

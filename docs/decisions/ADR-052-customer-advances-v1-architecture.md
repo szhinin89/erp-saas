@@ -62,8 +62,8 @@ exigiendo el anticipo íntegro. Un anticipo agotado sigue `Confirmed`. `Cancelle
 `customer_advance_refund_transactions` y `customer_advance_audit`; `numeric(18,2)`; `CHECK` del disponible, de montos positivos,
 de exactamente un destino, de CxC obligatoria solo en aplicación y su reversa y de referencia de reversa solo en reversas; índices
 únicos `(tenant_id, client_request_id, line_number)`, parcial por `reversal_of_movement_id`, un solo `Received` y una sola
-terminación por anticipo; FK `Restrict` a anticipo y CxC. **`installment_id` sin FK física**: las cuotas se reconstruyen o
-eliminan (`RebuildInstallments`, `Cancel`) y `PaymentApplicationLine` ya la omite.
+terminación por anticipo; FK `Restrict` a anticipo y CxC. **`installment_id` sin FK física**: las cuotas se eliminan al
+anular la CxC (`Cancel`) y `PaymentApplicationLine` ya la omite.
 
 ## 5. Identidad, idempotencia, aplicaciones y reversas
 
@@ -117,10 +117,10 @@ incorporado al orden canónico de [backend.md](../architecture/backend.md).
   una factura con anticipo aplicado no se anula hasta revertirlo; la consulta y anulación de cobros no muestra aplicaciones.
 - Frontend: no existen exportaciones ni reportes de CxC o cobros (verificado por búsqueda estática el 2026-11-26; las únicas
   descargas son RIDE, XML, retenciones y plantillas de carga inicial). La columna «Cobrado» incluye lo aplicado por anticipo.
-- **Limitación EXISTENTE detectada por lectura, no reproducida:** tras `ApplyReturnCredit` + `RebuildInstallments`, las cuotas
-  nuevas nacen con cobrado 0, de modo que una reversa posterior reduce `PaidAmount` sin devolver saldo a las cuotas. Afecta
-  hoy a la reversa de cobros; este ADR no la corrige ni reabre CxC. TA-06 impide que una reversa de Anticipos la agrave;
-  consecuencia: una aplicación sobre una CxC ya desalineada no podrá revertirse mientras siga así.
+- Devoluciones de venta: `ApplyReturnCredit` ajusta las cuotas existentes conservando su cobrado
+  ([CxC](../functional/receivables.md#devolución-y-anulación)), así que una aplicación sigue siendo reversible tras una
+  devolución. TA-06 protege a Anticipos frente a CxC con cuotas desalineadas por datos heredados: no admite aplicarlas ni
+  revertirlas mientras sigan así.
 
 ## 9. Caja y Bancos
 
@@ -230,7 +230,7 @@ Ventas; motor financiero, contable, de seguridad o de auditoría paralelo.
 | 1 | Una BD de desarrollo que ya aplicó la baseline no recibe las tablas nuevas al editarla en sitio (mismo identificador) | Recrearla solo con autorización expresa para esa operación; nunca automáticamente |
 | 2 | Empresa existente opera antes de configurar las tres reglas | Obligaciones `Failed` reprocesables; configurar antes de habilitar permisos |
 | 3 | Cobro y anticipo sobre la misma CxC y cuota redistribuyen cuotas al revertir (comportamiento ya existente entre cobros) | Prueba mixta con CA-INV-07 y suma de cuotas |
-| 4 | Limitación de cuotas reconstruidas (§8) | TA-06 en Anticipos; informada como hallazgo independiente |
+| 4 | CxC con cuotas desalineadas por datos heredados (§8) | TA-06 en Anticipos |
 | 5 | La anulación administrativa solo aplica a anticipos bancarios sin asiento publicado; con Contabilidad activa la ventana es corta | Esperado: usar reversa del ingreso o devolución |
 | 6 | Anticipos sin asiento no detectados | Completitud contable en la misma fase que las reglas |
 | 7 | Efectivo operable solo por el titular del turno | Regla vigente confirmada (TA-13) |
