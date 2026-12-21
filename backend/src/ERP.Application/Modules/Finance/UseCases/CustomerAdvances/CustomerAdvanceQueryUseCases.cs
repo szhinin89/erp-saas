@@ -1,6 +1,7 @@
 using ERP.Application.Common;
 using ERP.Domain.MasterData.Interfaces;
 using ERP.Domain.Modules.Company.Interfaces;
+using ERP.Domain.Modules.ElectronicDocuments.Interfaces;
 using ERP.Domain.Modules.Finance.Enums;
 using ERP.Domain.Modules.Finance.Interfaces;
 using ERP.Domain.Modules.Sales.Interfaces;
@@ -102,7 +103,8 @@ public sealed class GetReceivableAdvanceApplicationsHandler(
 public sealed class GetCustomerAdvanceListHandler(
     ICustomerAdvanceRepository advances,
     IBusinessPartnerRepository partners,
-    ICurrentTenant tenant
+    ICurrentTenant tenant,
+    IElectronicDocumentRepository electronicDocuments
 ) : IRequestHandler<GetCustomerAdvanceListQuery, Result<CustomerAdvanceListResultDto>>
 {
     public async Task<Result<CustomerAdvanceListResultDto>> Handle(
@@ -121,12 +123,21 @@ public sealed class GetCustomerAdvanceListHandler(
             items.Select(a => a.CustomerId).Distinct(),
             ct
         );
+        var usable = await new CustomerAdvanceUsabilityPolicy(electronicDocuments).GetUsableAmountsAsync(
+            tenant.TenantId,
+            items,
+            ct
+        );
 
         return Result<CustomerAdvanceListResultDto>.Success(
             new CustomerAdvanceListResultDto(
                 items
                     .Select(a =>
-                        CustomerAdvanceMap.ToListItem(a, names.GetValueOrDefault(a.CustomerId))
+                        CustomerAdvanceMap.ToListItem(
+                            a,
+                            names.GetValueOrDefault(a.CustomerId),
+                            usable[a.Id]
+                        )
                     )
                     .ToList(),
                 total,
@@ -141,7 +152,8 @@ public sealed class GetCustomerAdvanceByIdHandler(
     ICustomerAdvanceRepository advances,
     ICustomerAdvanceRefundTransactionRepository transactions,
     IBusinessPartnerRepository partners,
-    ICurrentTenant tenant
+    ICurrentTenant tenant,
+    IElectronicDocumentRepository electronicDocuments
 ) : IRequestHandler<GetCustomerAdvanceByIdQuery, Result<CustomerAdvanceDto>>
 {
     public async Task<Result<CustomerAdvanceDto>> Handle(
@@ -154,9 +166,18 @@ public sealed class GetCustomerAdvanceByIdHandler(
             return Result<CustomerAdvanceDto>.NotFound("El anticipo indicado no existe.");
         var names = await partners.GetNamesByIdsAsync([advance.CustomerId], ct);
         var refunds = await transactions.ListByAdvanceIdAsync(tenant.TenantId, advance.Id, ct);
+        var usable = await new CustomerAdvanceUsabilityPolicy(electronicDocuments).GetUsableAmountAsync(
+            advance,
+            ct
+        );
 
         return Result<CustomerAdvanceDto>.Success(
-            CustomerAdvanceMap.ToDto(advance, names.GetValueOrDefault(advance.CustomerId), refunds)
+            CustomerAdvanceMap.ToDto(
+                advance,
+                names.GetValueOrDefault(advance.CustomerId),
+                refunds,
+                usable
+            )
         );
     }
 }
@@ -166,7 +187,8 @@ public sealed class GetCustomerAdvanceBalanceHandler(
     IBusinessPartnerRepository partners,
     ICompanyRepository companies,
     ICurrentTenant tenant,
-    ICurrentCompany company
+    ICurrentCompany company,
+    IElectronicDocumentRepository electronicDocuments
 ) : IRequestHandler<GetCustomerAdvanceBalanceQuery, Result<CustomerAdvanceBalanceDto>>
 {
     public async Task<Result<CustomerAdvanceBalanceDto>> Handle(
@@ -179,11 +201,26 @@ public sealed class GetCustomerAdvanceBalanceHandler(
         if (customer is null || customer.TenantId != tenant.TenantId || activeCompany is null)
             return Result<CustomerAdvanceBalanceDto>.NotFound("Cliente no encontrado.");
 
-        // Suma de los disponibles persistidos por el libro: no hay otro saldo.
-        var available = await advances.GetAvailableBalanceAsync(tenant.TenantId, customer.Id, ct);
+        // Saldo financiero = Σ disponibles persistidos por el libro; utilizable = la parte que admite
+        // consumo según la política (una sola lectura de estados documentales).
+        var withBalance = await advances.ListWithAvailableBalanceAsync(
+            tenant.TenantId,
+            customer.Id,
+            ct
+        );
+        var usable = await new CustomerAdvanceUsabilityPolicy(electronicDocuments).GetUsableAmountsAsync(
+            tenant.TenantId,
+            withBalance,
+            ct
+        );
 
         return Result<CustomerAdvanceBalanceDto>.Success(
-            new CustomerAdvanceBalanceDto(customer.Id, activeCompany.CurrencyCode, available)
+            new CustomerAdvanceBalanceDto(
+                customer.Id,
+                activeCompany.CurrencyCode,
+                withBalance.Sum(a => a.AvailableAmount),
+                usable.Values.Sum()
+            )
         );
     }
 }

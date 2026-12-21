@@ -2,7 +2,11 @@ using ERP.Domain.Modules.Finance.Entities;
 
 namespace ERP.Application.Modules.Finance.UseCases.CustomerAdvances;
 
-/// <summary>Fila del listado de anticipos de clientes.</summary>
+/// <summary>
+/// Fila del listado de anticipos de clientes. <c>AvailableAmount</c> es el saldo financiero;
+/// <c>UsableAmount</c>, la parte que puede aplicarse o devolverse hoy
+/// (<see cref="CustomerAdvanceUsabilityPolicy"/>).
+/// </summary>
 public sealed record CustomerAdvanceListItemDto(
     Guid Id,
     Guid CustomerId,
@@ -12,11 +16,16 @@ public sealed record CustomerAdvanceListItemDto(
     string CurrencyCode,
     decimal OriginalAmount,
     decimal AvailableAmount,
+    decimal UsableAmount,
     string Status,
-    Guid PaymentMethodId,
+    string Origin,
+    Guid? PaymentMethodId,
     Guid? CompanyBankAccountId,
     Guid? CashRegisterId,
-    string? ExternalReference
+    string? ExternalReference,
+    Guid? SalesInvoiceId,
+    Guid? SalesReturnId,
+    string? CreditNoteDocumentNumber
 );
 
 /// <summary>Detalle de un anticipo con su historial completo de movimientos.</summary>
@@ -29,11 +38,16 @@ public sealed record CustomerAdvanceDto(
     string CurrencyCode,
     decimal OriginalAmount,
     decimal AvailableAmount,
+    decimal UsableAmount,
     string Status,
-    Guid PaymentMethodId,
+    string Origin,
+    Guid? PaymentMethodId,
     Guid? CompanyBankAccountId,
     Guid? CashRegisterId,
     string? ExternalReference,
+    Guid? SalesInvoiceId,
+    Guid? SalesReturnId,
+    string? CreditNoteDocumentNumber,
     string? Note,
     IReadOnlyList<CustomerAdvanceMovementDto> Movements,
     IReadOnlyList<CustomerAdvanceRefundTransactionDto> RefundTransactions
@@ -97,11 +111,15 @@ public sealed record CustomerAdvanceReceivableApplicationDto(
     DateOnly? ReversalDate
 );
 
-/// <summary>Saldo disponible de un cliente en la empresa activa, sin distinguir sucursal.</summary>
+/// <summary>
+/// Saldo de un cliente en la empresa activa, sin distinguir sucursal: financiero
+/// (<c>AvailableAmount</c>) y utilizable (<c>UsableAmount</c>, el que admite consumo).
+/// </summary>
 public sealed record CustomerAdvanceBalanceDto(
     Guid CustomerId,
     string CurrencyCode,
-    decimal AvailableAmount
+    decimal AvailableAmount,
+    decimal UsableAmount
 );
 
 /// <summary>Página del listado de anticipos.</summary>
@@ -114,27 +132,10 @@ public sealed record CustomerAdvanceListResultDto(
 
 internal static class CustomerAdvanceMap
 {
-    public static CustomerAdvanceListItemDto ToListItem(CustomerAdvance a, string? customerName) =>
-        new(
-            a.Id,
-            a.CustomerId,
-            customerName,
-            a.BranchId,
-            a.AdvanceDate,
-            a.CurrencyCode,
-            a.OriginalAmount,
-            a.AvailableAmount,
-            a.Status.ToString(),
-            a.PaymentMethodId,
-            a.CompanyBankAccountId,
-            a.CashRegisterId,
-            a.ExternalReference
-        );
-
-    public static CustomerAdvanceDto ToDto(
+    public static CustomerAdvanceListItemDto ToListItem(
         CustomerAdvance a,
         string? customerName,
-        IReadOnlyList<CustomerAdvanceRefundTransaction> refunds
+        decimal usableAmount
     ) =>
         new(
             a.Id,
@@ -145,11 +146,43 @@ internal static class CustomerAdvanceMap
             a.CurrencyCode,
             a.OriginalAmount,
             a.AvailableAmount,
+            usableAmount,
             a.Status.ToString(),
+            a.Origin.ToString(),
             a.PaymentMethodId,
             a.CompanyBankAccountId,
             a.CashRegisterId,
             a.ExternalReference,
+            a.SalesInvoiceId,
+            a.SalesReturnId,
+            a.CreditNoteDocumentNumber
+        );
+
+    public static CustomerAdvanceDto ToDto(
+        CustomerAdvance a,
+        string? customerName,
+        IReadOnlyList<CustomerAdvanceRefundTransaction> refunds,
+        decimal usableAmount
+    ) =>
+        new(
+            a.Id,
+            a.CustomerId,
+            customerName,
+            a.BranchId,
+            a.AdvanceDate,
+            a.CurrencyCode,
+            a.OriginalAmount,
+            a.AvailableAmount,
+            usableAmount,
+            a.Status.ToString(),
+            a.Origin.ToString(),
+            a.PaymentMethodId,
+            a.CompanyBankAccountId,
+            a.CashRegisterId,
+            a.ExternalReference,
+            a.SalesInvoiceId,
+            a.SalesReturnId,
+            a.CreditNoteDocumentNumber,
             a.Note,
             a.Movements.OrderBy(m => m.CreatedAtUtc)
                 .ThenBy(m => m.LineNumber)

@@ -91,15 +91,20 @@ public sealed class CustomerAdvanceRepository : ICustomerAdvanceRepository
         return (items, total);
     }
 
-    public Task<decimal> GetAvailableBalanceAsync(
+    public async Task<IReadOnlyList<CustomerAdvance>> ListWithAvailableBalanceAsync(
         Guid tenantId,
         Guid customerId,
         CancellationToken ct = default
     ) =>
-        _db
+        await _db
             .CustomerAdvances.ForOperationalScope(tenantId, _company)
-            .Where(x => x.CustomerId == customerId && x.Status == CustomerAdvanceStatus.Confirmed)
-            .SumAsync(x => x.AvailableAmount, ct);
+            .AsNoTracking()
+            .Where(x =>
+                x.CustomerId == customerId
+                && x.Status == CustomerAdvanceStatus.Confirmed
+                && x.AvailableAmount > 0
+            )
+            .ToListAsync(ct);
 
     public async Task<IReadOnlyList<CustomerAdvanceMovement>> ListReceivableMovementsAsync(
         Guid tenantId,

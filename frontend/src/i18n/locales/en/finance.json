@@ -53,6 +53,7 @@
   "finance.customerAdvances.movement.ReversalOfRefund": "Refund reversal",
   "finance.customerAdvances.movement.SourceCancelled": "Administrative cancellation",
   "finance.customerAdvances.movement.IncomeReversed": "Receipt reversal",
+  "finance.customerAdvances.movement.SalesReturnCredit": "Sales return credit",
   "finance.customerAdvances.history.movements": "Movements",
   "finance.customerAdvances.history.refunds": "Refunds",
   "finance.customerAdvances.history.empty": "No movements.",

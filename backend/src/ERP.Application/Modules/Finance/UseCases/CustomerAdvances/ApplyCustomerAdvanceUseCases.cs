@@ -6,6 +6,7 @@ using ERP.Application.Modules.InitialLoad.Interfaces;
 using ERP.Domain.Common;
 using ERP.Domain.Exceptions;
 using ERP.Domain.MasterData.Interfaces;
+using ERP.Domain.Modules.ElectronicDocuments.Interfaces;
 using ERP.Domain.Modules.Finance.Entities;
 using ERP.Domain.Modules.Finance.Interfaces;
 using ERP.Domain.Modules.Sales.Interfaces;
@@ -93,7 +94,8 @@ public sealed class ApplyCustomerAdvanceCommandValidator
 }
 
 /// <remarks>
-/// ADR-052 §7 — orden de locks: anticipo <c>FOR UPDATE</c> → CxC <c>FOR UPDATE</c> en Id ascendente →
+/// ADR-052 §7 — orden de locks: anticipo <c>FOR UPDATE</c> → devolución de origen (solo origen por
+/// devolución, <see cref="CustomerAdvanceConsumptionGuard"/>) → CxC <c>FOR UPDATE</c> en Id ascendente →
 /// locks contables. Todo se decide con los saldos recargados bajo esos locks; una línea inválida
 /// rechaza la operación completa sin efectos (CA-INV-10). La cronología
 /// (<see cref="CustomerAdvanceApplicationChronology"/>) se valida después del replay: un reintento de
@@ -108,6 +110,7 @@ public sealed class ApplyCustomerAdvanceHandler
     private readonly ICurrentBranch _b;
     private readonly ICurrentUser _u;
     private readonly CustomerAdvanceIntentRunner _intent;
+    private readonly CustomerAdvanceConsumptionGuard _consumption;
     private readonly CustomerAdvanceApplicationChronology _chronology;
 
     public ApplyCustomerAdvanceHandler(
@@ -122,7 +125,9 @@ public sealed class ApplyCustomerAdvanceHandler
         ICurrentUser u,
         ISalesInvoiceRepository invoices,
         IOpeningBalanceConstraintsReader openingBalance,
-        ICompanyClock clock
+        ICompanyClock clock,
+        IElectronicDocumentRepository electronicDocuments,
+        ISalesReturnRepository salesReturns
     )
     {
         _advances = advances;
@@ -130,7 +135,8 @@ public sealed class ApplyCustomerAdvanceHandler
         _t = t;
         _b = b;
         _u = u;
-        _intent = new(advances, transactions, partners, uow, databaseErrors, t);
+        _intent = new(advances, transactions, partners, uow, databaseErrors, t, electronicDocuments);
+        _consumption = new(_intent.Usability, salesReturns);
         _chronology = new(invoices, openingBalance, clock);
     }
 
@@ -158,6 +164,9 @@ public sealed class ApplyCustomerAdvanceHandler
         // El reintento que esperó el lock responde con lo que ya registró el ganador.
         if (await _intent.ReplayFromAsync(advance, key, ct) is { } replay)
             return replay;
+        // Bajo el lock del anticipo y después del replay: lock de la devolución de origen y saldo
+        // utilizable en este momento.
+        await _consumption.EnsureUsableAsync(advance, cmd.Lines.Sum(l => l.Amount), ct);
 
         var receivables = await _receivables.GetByIdsForUpdateAsync(
             _t.TenantId,

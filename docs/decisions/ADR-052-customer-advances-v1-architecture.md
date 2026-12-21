@@ -1,7 +1,7 @@
 # ADR-052 — Anticipos de Clientes V1 (Finance)
 
 Estado: **ACCEPTED / APROBADO** — aprobación formal del propietario el **2026-11-26**, decisiones TA-01 a TA-13 incluidas;
-precisión cronológica del 2026-11-27 (§17). Anticipos de clientes V1 está implementado y **CLOSED** en su alcance actual
+precisión cronológica del 2026-11-27 (§17); origen por devolución de venta y saldo utilizable del 2026-12-20 (§18). Anticipos de clientes V1 está implementado y **CLOSED** en su alcance actual
 (CA-F1 a CA-F6, 2026-11-27).
 
 Comportamiento vigente: [SSOT de Anticipos](../functional/customer-advances.md), que prevalece sobre este ADR en el detalle
@@ -50,8 +50,8 @@ Kernel, Caja, `backend.md` ni Contabilidad.
 
 | Entidad (módulo Finance) | Responsabilidad |
 |---|---|
-| `CustomerAdvance` (raíz; tenant + empresa) | Cliente, sucursal de origen, moneda de la empresa, original, disponible, fecha de negocio, medio, destino, referencia, motivo, estado; token `xmin` |
-| `CustomerAdvanceMovement` (append-only) | `Received`, `Application`, `ReversalOfApplication`, `Refund`, `ReversalOfRefund`, `SourceCancelled`, `IncomeReversed`; monto, `ClientRequestId`, `LineNumber`, huella, `BranchId`, actor, instante UTC, fecha efectiva, motivo, evidencia, `ReceivableId`/`InstallmentId`, `ReversalOfMovementId`, turno y movimiento de caja del ingreso y de su reversa |
+| `CustomerAdvance` (raíz; tenant + empresa) | Origen (`Direct` o `SalesReturn`, §18), cliente, sucursal de origen, moneda de la empresa, original, disponible, fecha de negocio, medio y destino (solo `Direct`), factura, devolución y número de nota de crédito (solo `SalesReturn`), referencia, motivo, estado; token `xmin` |
+| `CustomerAdvanceMovement` (append-only) | Inicial según el origen (`Received` o `SalesReturnCredit`), `Application`, `ReversalOfApplication`, `Refund`, `ReversalOfRefund`, `SourceCancelled`, `IncomeReversed`; monto, `ClientRequestId`, `LineNumber`, huella, `BranchId`, actor, instante UTC, fecha efectiva, motivo, evidencia, `ReceivableId`/`InstallmentId`, `ReversalOfMovementId`, turno y movimiento de caja del ingreso y de su reversa |
 | `CustomerAdvanceRefundTransaction` (append-only) | Destino usado, método, referencia, fecha efectiva y vínculo de caja de una devolución y de su reversa (patrón del reembolso de proveedor) |
 | `CustomerAdvanceAudit` | Entity Audit oficial, sin modificar la infraestructura FROZEN |
 
@@ -60,9 +60,13 @@ exigiendo el anticipo íntegro. Un anticipo agotado sigue `Confirmed`. `Cancelle
 
 **Persistencia y restricciones físicas:** tablas `customer_advances`, `customer_advance_movements`,
 `customer_advance_refund_transactions` y `customer_advance_audit`; `numeric(18,2)`; `CHECK` del disponible, de montos positivos,
-de exactamente un destino, de CxC obligatoria solo en aplicación y su reversa y de referencia de reversa solo en reversas; índices
-únicos `(tenant_id, client_request_id, line_number)`, parcial por `reversal_of_movement_id`, un solo `Received` y una sola
-terminación por anticipo; FK `Restrict` a anticipo y CxC. **`installment_id` sin FK física**: las cuotas se eliminan al
+de los datos de cada origen (`Direct`: medio y exactamente un destino; `SalesReturn`: factura y devolución, sin medio ni
+destino), de CxC obligatoria solo en aplicación y su reversa y de referencia de reversa solo en reversas; índices únicos
+`(tenant_id, client_request_id, line_number)`, parcial por `reversal_of_movement_id`, un solo movimiento inicial y una sola
+terminación por anticipo, y una devolución por `(tenant_id, company_id)`; FK `Restrict` a anticipo y CxC, y FK compuestas
+de alcance a la factura `(id, tenant_id, company_id)` y a la devolución `(id, sales_invoice_id, customer_id, tenant_id,
+company_id)`, claves alternas inmutables de Ventas (el cliente de la factura no participa: es editable en borrador);
+`origin` vale `Direct` por defecto. **`installment_id` sin FK física**: las cuotas se eliminan al
 anular la CxC (`Cancel`) y `PaymentApplicationLine` ya la omite.
 
 ## 5. Identidad, idempotencia, aplicaciones y reversas
@@ -87,9 +91,9 @@ instante UTC y Entity Audit. Sin adjuntos ni segunda aprobación.
 | Operación | Condiciones adicionales |
 |---|---|
 | Reversa de aplicación | En cada CxC de la operación: no cancelada, cobrado suficiente y **suma de lo cobrado en sus cuotas = `PaidAmount`** (TA-06); si una falla, 422 para toda la operación, sin efectos |
-| Anulación administrativa | Íntegro; declaración explícita «el dinero no fue recibido» del actor con `.reverse` + referencia; sin movimiento de caja (por tanto, nunca un anticipo en efectivo); `AccountingPostingCancellation.PrepareAsync` no devuelve asiento publicado (si lo devuelve, se rechaza sin efectos) |
-| Reversa del ingreso | Íntegro; referencia del deshacer real y su fecha; efectivo: egreso compensatorio en el turno abierto, con titularidad y fondos |
-| Devolución | Monto ≤ disponible; medio, destino único, fecha efectiva y referencia de ejecución; efectivo: titularidad y fondos |
+| Anulación administrativa | Solo origen `Direct`; íntegro; declaración explícita «el dinero no fue recibido» del actor con `.reverse` + referencia; sin movimiento de caja (por tanto, nunca un anticipo en efectivo); `AccountingPostingCancellation.PrepareAsync` no devuelve asiento publicado (si lo devuelve, se rechaza sin efectos) |
+| Reversa del ingreso | Solo origen `Direct`; íntegro; referencia del deshacer real y su fecha; efectivo: egreso compensatorio en el turno abierto, con titularidad y fondos |
+| Devolución | Monto ≤ disponible y saldo utilizable (§18); medio, destino único, fecha efectiva y referencia de ejecución; efectivo: titularidad y fondos |
 | Reversa de devolución | Solo no ejecutada; referencia y fecha de la recuperación; monto igual y mismo destino; efectivo: ingreso compensatorio en turno abierto; una sola vez |
 
 Tampoco se crean aplicaciones sobre CxC con inconsistencias conocidas que impedirían su reversa posterior; los saldos no se
@@ -158,7 +162,8 @@ empresas reales no se inspeccionaron.
 ## 11. Auditoría y permisos
 
 - Eventos desde el agregado (`CustomerAdvanceReceived`, `Applied`, `ApplicationReversed`, `Refunded`, `RefundReversed`,
-  `Cancelled`, `IncomeReversed`, con sufijo `Event`) → `CustomerAdvanceAudit`. Nada se audita a mano.
+  `Cancelled`, `IncomeReversed`, `CreditedFromSalesReturn`, con sufijo `Event`) → `CustomerAdvanceAudit`. Nada se audita a
+  mano. El alta por devolución no tiene medio ni destino en la auditoría.
 - Permisos independientes (APROBADO): `finance.view` para consultas y
   `finance.customer-advances.{create,apply,reverse,refund}` según el [diseño §7](../specifications/customer-advances-design.md#7-historial-trazabilidad-y-permisos);
   toda operación con movimiento real de dinero exige `.refund`. Sin asignación automática a perfiles.
@@ -253,6 +258,32 @@ Instruida por el propietario; complementa §5 y §7 sin modificar decisiones ant
   evidencia externa es solo trazabilidad.
 - **Fecha de evidencia:** en la reversa del ingreso y de una devolución no es posterior al día de negocio ni anterior a
   la operación que se compensa; se evalúa después del replay y un rechazo (422) no produce efectos ni consume la clave.
+
+## 18. Origen por devolución de venta y saldo utilizable (APROBADO 2026-12-20)
+
+Decisión del propietario (SALES-RETURN-CUSTOMER-ADVANCE-01 B02); el detalle vigente está en la
+[SSOT §1](../functional/customer-advances.md#1-modelo).
+
+- **Un solo motor.** El saldo a favor originado por una devolución de venta es un `CustomerAdvance` con origen
+  `SalesReturn`, en el mismo libro append-only y con las mismas operaciones de consumo y sus reversas; no hay un
+  agregado ni un endpoint de creación paralelos. Su movimiento inicial `SalesReturnCredit` no es ingreso de dinero: no
+  exige medio, caja ni banco, no emite `CustomerAdvanceReceivedEvent`, no mueve caja y no tiene hecho contable propio.
+  Anular administrativamente o reversar el ingreso presupone dinero recibido y se rechazan para este origen.
+- **Saldo financiero ≠ saldo utilizable.** `AvailableAmount` conserva su significado. Una única política de Application
+  decide el utilizable con el estado vigente del comprobante (`IElectronicDocumentRepository`), sin copiarlo ni
+  persistirlo: origen directo, todo el saldo; origen por devolución, todo el saldo solo con la nota de crédito
+  electrónica de la devolución `Authorized`, cualquiera sea la emisión de la factura; en otro caso, cero.
+- **Respaldo físico.** Se admitiría solo si un contrato existente del ERP acreditara su validez; no existe, por lo que
+  ese saldo queda bloqueado (conservado a favor del cliente). El número de NC no basta, no se exige emisión electrónica
+  indiscriminada y no cambia el comportamiento vigente de las devoluciones ni de sus notas de crédito.
+- **Alcance de las referencias.** La fábrica recibe la factura y la devolución y exige que se correspondan (empresa,
+  factura y cliente); la base lo garantiza con FK compuestas de alcance (§4).
+- **Consistencia.** Aplicación y devolución de dinero evalúan la política dentro de su transacción, con el anticipo
+  bloqueado y después del replay (un reintento aceptado no se reevalúa); las reversas restituyen saldo y no la evalúan.
+  Antes de leer el estado toman el lock de la fila de la devolución, el mismo lock de origen que el guard de Ventas usa
+  en las transiciones que pueden sacar la NC de `Authorized` o descartarla; las transiciones no cambian. Orden:
+  anticipo → devolución de origen → CxC o destino y turno; esas transiciones no toman anticipos ni CxC (sin ciclo).
+  Las consultas usan una lectura agrupada de estados, sin N+1.
 
 ## Referencias
 

@@ -66,7 +66,8 @@ public sealed class AccountingRelevantFactsReader(ErpDbContext db, ICompanyClock
     /// <summary>
     /// CUSTOMER-ADVANCES-V1 — movimientos con hecho contable propio (recepción, aplicación y
     /// devolución). Las reversas y anulaciones no son orígenes: espejan o cancelan la obligación del
-    /// original, que sigue contando aunque el anticipo se revierta o anule.
+    /// original, que sigue contando aunque el anticipo se revierta o anule. El saldo inicial de un
+    /// anticipo por devolución (SalesReturnCredit) tampoco: no es ingreso de dinero ni hecho propio.
     /// </summary>
     private IQueryable<ERP.Domain.Modules.Finance.Entities.CustomerAdvanceMovement> AccountableCustomerAdvanceMovements(
         Guid tenantId, Guid companyId) =>

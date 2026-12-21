@@ -5,6 +5,7 @@ using ERP.Application.Common.Services;
 using ERP.Domain.Common;
 using ERP.Domain.Exceptions;
 using ERP.Domain.MasterData.Interfaces;
+using ERP.Domain.Modules.ElectronicDocuments.Interfaces;
 using ERP.Domain.Modules.Accounting.Interfaces;
 using ERP.Domain.Modules.Caja.Enums;
 using ERP.Domain.Modules.Caja.Interfaces;
@@ -93,7 +94,8 @@ public sealed class RegisterCustomerAdvanceRefundCommandValidator
 }
 
 /// <remarks>
-/// Orden de locks: anticipo <c>FOR UPDATE</c> → destino → cuenta → turno → locks contables. El saldo
+/// Orden de locks: anticipo <c>FOR UPDATE</c> → devolución de origen (solo origen por devolución) →
+/// destino → cuenta → turno → locks contables. El saldo
 /// se decide con el libro recargado bajo el lock. Movimiento, transacción, caja, auditoría,
 /// obligación contable y outbox se confirman juntos o no queda nada.
 /// </remarks>
@@ -110,6 +112,7 @@ public sealed class RegisterCustomerAdvanceRefundHandler
     private readonly ICurrentBranch _b;
     private readonly ICurrentUser _u;
     private readonly CustomerAdvanceIntentRunner _intent;
+    private readonly CustomerAdvanceConsumptionGuard _consumption;
 
     public RegisterCustomerAdvanceRefundHandler(
         ICustomerAdvanceRepository advances,
@@ -125,7 +128,9 @@ public sealed class RegisterCustomerAdvanceRefundHandler
         ICompanyClock clock,
         ICurrentTenant t,
         ICurrentBranch b,
-        ICurrentUser u
+        ICurrentUser u,
+        IElectronicDocumentRepository electronicDocuments,
+        ISalesReturnRepository salesReturns
     )
     {
         _advances = advances;
@@ -135,7 +140,8 @@ public sealed class RegisterCustomerAdvanceRefundHandler
         _t = t;
         _b = b;
         _u = u;
-        _intent = new(advances, transactions, partners, uow, databaseErrors, t);
+        _intent = new(advances, transactions, partners, uow, databaseErrors, t, electronicDocuments);
+        _consumption = new(_intent.Usability, salesReturns);
     }
 
     public Task<Result<CustomerAdvanceDto>> Handle(
@@ -161,6 +167,9 @@ public sealed class RegisterCustomerAdvanceRefundHandler
             return Result<CustomerAdvanceDto>.NotFound("El anticipo indicado no existe.");
         if (await _intent.ReplayFromAsync(advance, key, ct) is { } replay)
             return replay;
+        // Bajo el lock del anticipo y después del replay: lock de la devolución de origen y saldo
+        // utilizable en este momento.
+        await _consumption.EnsureUsableAsync(advance, cmd.Amount, ct);
         await EnsureDateAsync(advance, cmd.EffectiveDate, ct);
 
         var target = new CustomerAdvanceMoneyTarget(

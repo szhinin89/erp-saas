@@ -398,7 +398,7 @@ describe("CustomerAdvanceDetailPage", () => {
   it("tras una operación muestra el saldo oficial devuelto por el servidor", async () => {
     grant("finance.customer-advances.refund");
     vi.mocked(customerAdvanceService.refund).mockResolvedValue(
-      detail({ availableAmount: 0, originalAmount: 100 }),
+      detail({ availableAmount: 0, usableAmount: 0, originalAmount: 100 }),
     );
     await open(detail());
     fireEvent.click(screen.getByRole("button", { name: "Devolver dinero" }));
@@ -443,6 +443,7 @@ describe("AccountsReceivablePage — anticipos", () => {
       customerId: "cust-1",
       currencyCode: "USD",
       availableAmount: 40,
+      usableAmount: 40,
     });
     vi.mocked(customerAdvanceService.byReceivable).mockResolvedValue([
       {

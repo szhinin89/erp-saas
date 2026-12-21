@@ -5,6 +5,7 @@ using ERP.Application.Common.Services;
 using ERP.Domain.Common;
 using ERP.Domain.Exceptions;
 using ERP.Domain.MasterData.Interfaces;
+using ERP.Domain.Modules.ElectronicDocuments.Interfaces;
 using ERP.Domain.Modules.Finance.Entities;
 using ERP.Domain.Modules.Finance.Interfaces;
 using FluentValidation;
@@ -95,7 +96,8 @@ public sealed class CancelCustomerAdvanceHandler
         ICompanyClock clock,
         ICurrentTenant t,
         ICurrentBranch b,
-        ICurrentUser u
+        ICurrentUser u,
+        IElectronicDocumentRepository electronicDocuments
     )
     {
         _advances = advances;
@@ -103,7 +105,7 @@ public sealed class CancelCustomerAdvanceHandler
         _t = t;
         _b = b;
         _u = u;
-        _intent = new(advances, transactions, partners, uow, databaseErrors, t);
+        _intent = new(advances, transactions, partners, uow, databaseErrors, t, electronicDocuments);
     }
 
     public Task<Result<CustomerAdvanceDto>> Handle(

@@ -42,7 +42,7 @@ public sealed class CustomerAdvanceMovement : IMustHaveTenant, ICompanyOperation
 
     public Guid? ReceivableId { get; private set; }
 
-    /// <summary>Sin FK física: las cuotas de una CxC pueden reconstruirse o eliminarse.</summary>
+    /// <summary>Sin FK física: las cuotas de una CxC se eliminan al anularla.</summary>
     public Guid? InstallmentId { get; private set; }
 
     public Guid? ReversalOfMovementId { get; private set; }

@@ -6,7 +6,7 @@ namespace ERP.Domain.Modules.Finance.Enums;
 /// </summary>
 public enum CustomerAdvanceMovementType
 {
-    /// <summary>Ingreso original del anticipo.</summary>
+    /// <summary>Ingreso original de un anticipo directo (<see cref="CustomerAdvanceOrigin.Direct"/>).</summary>
     Received = 1,
 
     /// <summary>Aplicación a una cuenta por cobrar (una línea por movimiento).</summary>
@@ -24,4 +24,10 @@ public enum CustomerAdvanceMovementType
 
     /// <summary>Reversa de un ingreso que realmente se deshizo.</summary>
     IncomeReversed = 7,
+
+    /// <summary>
+    /// Saldo inicial de un anticipo originado por una devolución de venta
+    /// (<see cref="CustomerAdvanceOrigin.SalesReturn"/>): no es un ingreso de dinero.
+    /// </summary>
+    SalesReturnCredit = 8,
 }

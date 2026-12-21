@@ -35,8 +35,8 @@ public abstract class CustomerAdvanceEventBase : BaseDomainEvent, IAuditEvent
     public Guid? InstallmentId { get; }
     public Guid? ReversalOfMovementId { get; }
 
-    /// <summary>Medio y destino con que ingresó el anticipo.</summary>
-    public Guid PaymentMethodId { get; }
+    /// <summary>Medio y destino con que ingresó el anticipo; null en el origen por devolución.</summary>
+    public Guid? PaymentMethodId { get; }
 
     public Guid? CompanyBankAccountId { get; }
     public Guid? CashRegisterId { get; }
@@ -151,4 +151,19 @@ public sealed class CustomerAdvanceIncomeReversedEvent(
 ) : CustomerAdvanceEventBase(advance, movement, balanceBefore, statusBefore)
 {
     protected override string Action => "IncomeReversed";
+}
+
+/// <summary>
+/// Alta de un anticipo originado por una devolución de venta. No es un hecho monetario: no
+/// contabiliza (su reconocimiento contable pertenece a la contabilización de la devolución) ni
+/// mueve caja; solo se audita.
+/// </summary>
+public sealed class CustomerAdvanceCreditedFromSalesReturnEvent(
+    CustomerAdvance advance,
+    CustomerAdvanceMovement movement,
+    decimal balanceBefore,
+    CustomerAdvanceStatus? statusBefore
+) : CustomerAdvanceEventBase(advance, movement, balanceBefore, statusBefore)
+{
+    protected override string Action => "CreditedFromSalesReturn";
 }

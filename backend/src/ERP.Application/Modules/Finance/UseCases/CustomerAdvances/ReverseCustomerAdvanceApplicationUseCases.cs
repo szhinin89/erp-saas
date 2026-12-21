@@ -5,6 +5,7 @@ using ERP.Application.Common.Services;
 using ERP.Domain.Common;
 using ERP.Domain.Exceptions;
 using ERP.Domain.MasterData.Interfaces;
+using ERP.Domain.Modules.ElectronicDocuments.Interfaces;
 using ERP.Domain.Modules.Finance.Entities;
 using ERP.Domain.Modules.Finance.Enums;
 using ERP.Domain.Modules.Finance.Interfaces;
@@ -100,7 +101,8 @@ public sealed class ReverseCustomerAdvanceApplicationHandler
         ICurrentTenant t,
         ICurrentCompany c,
         ICurrentBranch b,
-        ICurrentUser u
+        ICurrentUser u,
+        IElectronicDocumentRepository electronicDocuments
     )
     {
         _advances = advances;
@@ -110,7 +112,7 @@ public sealed class ReverseCustomerAdvanceApplicationHandler
         _c = c;
         _b = b;
         _u = u;
-        _intent = new(advances, transactions, partners, uow, databaseErrors, t);
+        _intent = new(advances, transactions, partners, uow, databaseErrors, t, electronicDocuments);
     }
 
     public Task<Result<CustomerAdvanceDto>> Handle(

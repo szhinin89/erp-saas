@@ -321,8 +321,17 @@ public sealed class CustomerAdvancePersistencePostgreSqlTests
         "original_amount = 0, available_amount = 0",
         "chk_customer_advances_original_amount_positive"
     )]
-    [InlineData("cash_register_id = gen_random_uuid()", "chk_customer_advances_destination_xor")]
-    [InlineData("company_bank_account_id = NULL", "chk_customer_advances_destination_xor")]
+    [InlineData("cash_register_id = gen_random_uuid()", "chk_customer_advances_origin_data")]
+    [InlineData("company_bank_account_id = NULL", "chk_customer_advances_origin_data")]
+    [InlineData("payment_method_id = NULL", "chk_customer_advances_origin_data")]
+    [InlineData("sales_return_id = gen_random_uuid()", "chk_customer_advances_origin_data")]
+    [InlineData("credit_note_document_number = '001-001-000000001'", "chk_customer_advances_origin_data")]
+    [InlineData("origin = 2", "chk_customer_advances_origin_data")]
+    [InlineData(
+        "origin = 2, payment_method_id = NULL, company_bank_account_id = NULL",
+        "chk_customer_advances_origin_data"
+    )]
+    [InlineData("origin = 3", "chk_customer_advances_origin_data")]
     [InlineData("status = 2", "chk_customer_advances_status")]
     [InlineData("status = 3", "chk_customer_advances_status")]
     public async Task Advance_checks_reject_invalid_rows(string assignment, string constraint)
@@ -335,8 +344,44 @@ public sealed class CustomerAdvancePersistencePostgreSqlTests
         error.ConstraintName.Should().Be(constraint);
     }
 
+    [Fact]
+    public async Task A_sales_return_origin_requires_existing_invoice_and_return()
+    {
+        // Cumple el CHECK del origen por devolución, pero factura y devolución no existen.
+        var error = await _f.FailsAsync(
+            "UPDATE customer_advances SET origin = 2, payment_method_id = NULL, "
+                + "company_bank_account_id = NULL, cash_register_id = NULL, "
+                + "sales_invoice_id = gen_random_uuid(), sales_return_id = gen_random_uuid() "
+                + $"WHERE id = '{_f.Sample.Untouched}'"
+        );
+
+        error.SqlState.Should().Be(PostgresErrorCodes.ForeignKeyViolation);
+        error
+            .ConstraintName.Should()
+            .BeOneOf(
+                "fk_customer_advances_sales_invoice_scope",
+                "fk_customer_advances_sales_return_scope"
+            );
+    }
+
+    [Fact]
+    public async Task Existing_rows_and_rows_without_origin_are_direct()
+    {
+        (
+            await _f.ScalarListAsync(
+                "SELECT column_default FROM information_schema.columns "
+                    + "WHERE table_name = 'customer_advances' AND column_name = 'origin'"
+            )
+        )
+            .Should()
+            .Equal("1");
+        (await _f.ScalarListAsync("SELECT DISTINCT origin::text FROM customer_advances"))
+            .Should()
+            .Equal("1");
+    }
+
     [Theory]
-    [InlineData(4, """{"movement_type": 8}""", "chk_customer_advance_movements_type")]
+    [InlineData(4, """{"movement_type": 9}""", "chk_customer_advance_movements_type")]
     [InlineData(4, """{"amount": 0}""", "chk_customer_advance_movements_amount_positive")]
     [InlineData(2, """{"line_number": 0}""", "chk_customer_advance_movements_line_number")]
     [InlineData(4, """{"line_number": 1}""", "chk_customer_advance_movements_line_number")]
@@ -456,7 +501,12 @@ public sealed class CustomerAdvancePersistencePostgreSqlTests
         );
         await ExpectUniqueAsync(
             Fixture.Clone(table, _f.Sample.Movement(1), NewIdentity("{}")),
-            "uq_customer_advance_movements_received"
+            "uq_customer_advance_movements_initial"
+        );
+        // Un único movimiento inicial por anticipo, cualquiera sea su origen.
+        await ExpectUniqueAsync(
+            Fixture.Clone(table, _f.Sample.Movement(1), NewIdentity("""{"movement_type": 8, "cash_session_id": null, "cash_movement_id": null}""")),
+            "uq_customer_advance_movements_initial"
         );
         await ExpectUniqueAsync(
             Fixture.Clone(

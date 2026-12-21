@@ -5479,6 +5479,7 @@ namespace ERP.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_sales_invoices", x => x.id);
+                    table.UniqueConstraint("ak_sales_invoices_id_scope", x => new { x.id, x.tenant_id, x.company_id });
                     table.ForeignKey(
                         name: "FK_sales_invoices_branches_branch_id",
                         column: x => x.branch_id,
@@ -6005,6 +6006,7 @@ namespace ERP.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_sales_returns", x => x.id);
+                    table.UniqueConstraint("ak_sales_returns_id_invoice_customer_scope", x => new { x.id, x.sales_invoice_id, x.customer_id, x.tenant_id, x.company_id });
                     table.ForeignKey(
                         name: "FK_sales_returns_company_company_id",
                         column: x => x.company_id,
@@ -11448,7 +11450,7 @@ namespace ERP.Infrastructure.Migrations
                     receivable_id = table.Column<Guid>(type: "uuid", nullable: true),
                     installment_id = table.Column<Guid>(type: "uuid", nullable: true),
                     reversal_of_movement_id = table.Column<Guid>(type: "uuid", nullable: true),
-                    payment_method_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    payment_method_id = table.Column<Guid>(type: "uuid", nullable: true),
                     company_bank_account_id = table.Column<Guid>(type: "uuid", nullable: true),
                     cash_register_id = table.Column<Guid>(type: "uuid", nullable: true),
                     cash_session_id = table.Column<Guid>(type: "uuid", nullable: true),
@@ -11475,15 +11477,19 @@ namespace ERP.Infrastructure.Migrations
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false),
                     company_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    origin = table.Column<int>(type: "integer", nullable: false, defaultValue: 1),
                     branch_id = table.Column<Guid>(type: "uuid", nullable: false),
                     customer_id = table.Column<Guid>(type: "uuid", nullable: false),
                     currency_code = table.Column<string>(type: "character varying(3)", maxLength: 3, nullable: false),
                     original_amount = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
                     available_amount = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
                     advance_date = table.Column<DateOnly>(type: "date", nullable: false),
-                    payment_method_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    payment_method_id = table.Column<Guid>(type: "uuid", nullable: true),
                     company_bank_account_id = table.Column<Guid>(type: "uuid", nullable: true),
                     cash_register_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    sales_invoice_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    sales_return_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    credit_note_document_number = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: true),
                     external_reference = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
                     note = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
                     status = table.Column<int>(type: "integer", nullable: false),
@@ -11499,7 +11505,7 @@ namespace ERP.Infrastructure.Migrations
                     table.PrimaryKey("PK_customer_advances", x => x.id);
                     table.UniqueConstraint("ak_customer_advances_id_scope", x => new { x.id, x.tenant_id, x.company_id });
                     table.CheckConstraint("chk_customer_advances_available_amount_range", "\"available_amount\" >= 0 AND \"available_amount\" <= \"original_amount\"");
-                    table.CheckConstraint("chk_customer_advances_destination_xor", "(\"company_bank_account_id\" IS NULL) <> (\"cash_register_id\" IS NULL)");
+                    table.CheckConstraint("chk_customer_advances_origin_data", "(\"origin\" = 1 AND \"payment_method_id\" IS NOT NULL AND (\"company_bank_account_id\" IS NULL) <> (\"cash_register_id\" IS NULL) AND \"sales_invoice_id\" IS NULL AND \"sales_return_id\" IS NULL AND \"credit_note_document_number\" IS NULL) OR (\"origin\" = 2 AND \"payment_method_id\" IS NULL AND \"company_bank_account_id\" IS NULL AND \"cash_register_id\" IS NULL AND \"sales_invoice_id\" IS NOT NULL AND \"sales_return_id\" IS NOT NULL)");
                     table.CheckConstraint("chk_customer_advances_original_amount_positive", "\"original_amount\" > 0");
                     table.CheckConstraint("chk_customer_advances_status", "\"status\" = 1 OR (\"status\" = 2 AND \"available_amount\" = 0)");
                     table.ForeignKey(
@@ -11538,6 +11544,18 @@ namespace ERP.Infrastructure.Migrations
                         principalTable: "payment_methods",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "fk_customer_advances_sales_invoice_scope",
+                        columns: x => new { x.sales_invoice_id, x.tenant_id, x.company_id },
+                        principalTable: "sales_invoices",
+                        principalColumns: new[] { "id", "tenant_id", "company_id" },
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "fk_customer_advances_sales_return_scope",
+                        columns: x => new { x.sales_return_id, x.sales_invoice_id, x.customer_id, x.tenant_id, x.company_id },
+                        principalTable: "sales_returns",
+                        principalColumns: new[] { "id", "sales_invoice_id", "customer_id", "tenant_id", "company_id" },
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -11572,12 +11590,12 @@ namespace ERP.Infrastructure.Migrations
                     table.UniqueConstraint("ak_customer_advance_movements_id_scope", x => new { x.id, x.customer_advance_id, x.tenant_id, x.company_id });
                     table.CheckConstraint("chk_customer_advance_movements_amount_positive", "\"amount\" > 0");
                     table.CheckConstraint("chk_customer_advance_movements_cash_link", "(\"cash_session_id\" IS NULL AND \"cash_movement_id\" IS NULL) OR (\"movement_type\" IN (1, 7) AND \"cash_session_id\" IS NOT NULL AND \"cash_movement_id\" IS NOT NULL)");
-                    table.CheckConstraint("chk_customer_advance_movements_compensation_data", "\"movement_type\" IN (1, 2) OR (\"reason\" IS NOT NULL AND \"reference\" IS NOT NULL)");
+                    table.CheckConstraint("chk_customer_advance_movements_compensation_data", "\"movement_type\" IN (1, 2, 8) OR (\"reason\" IS NOT NULL AND \"reference\" IS NOT NULL)");
                     table.CheckConstraint("chk_customer_advance_movements_evidence_date", "\"movement_type\" NOT IN (5, 7) OR \"evidence_date\" IS NOT NULL");
                     table.CheckConstraint("chk_customer_advance_movements_line_number", "(\"movement_type\" IN (2, 3) AND \"line_number\" >= 1) OR (\"movement_type\" NOT IN (2, 3) AND \"line_number\" = 0)");
                     table.CheckConstraint("chk_customer_advance_movements_receivable", "(\"movement_type\" IN (2, 3) AND \"receivable_id\" IS NOT NULL) OR (\"movement_type\" NOT IN (2, 3) AND \"receivable_id\" IS NULL AND \"installment_id\" IS NULL)");
                     table.CheckConstraint("chk_customer_advance_movements_reversal_ref", "(\"movement_type\" IN (3, 5, 6, 7) AND \"reversal_of_movement_id\" IS NOT NULL) OR (\"movement_type\" NOT IN (3, 5, 6, 7) AND \"reversal_of_movement_id\" IS NULL)");
-                    table.CheckConstraint("chk_customer_advance_movements_type", "\"movement_type\" BETWEEN 1 AND 7");
+                    table.CheckConstraint("chk_customer_advance_movements_type", "\"movement_type\" BETWEEN 1 AND 8");
                     table.ForeignKey(
                         name: "FK_customer_advance_movements_branches_branch_id",
                         column: x => x.branch_id,
@@ -11752,11 +11770,11 @@ namespace ERP.Infrastructure.Migrations
                 columns: new[] { "tenant_id", "customer_advance_id" });
 
             migrationBuilder.CreateIndex(
-                name: "uq_customer_advance_movements_received",
+                name: "uq_customer_advance_movements_initial",
                 table: "customer_advance_movements",
                 column: "customer_advance_id",
                 unique: true,
-                filter: "\"movement_type\" = 1");
+                filter: "\"movement_type\" IN (1, 8)");
 
             migrationBuilder.CreateIndex(
                 name: "uq_customer_advance_movements_reversal_of_movement",
@@ -11883,6 +11901,23 @@ namespace ERP.Infrastructure.Migrations
                 name: "ix_customer_advances_tenant_company_customer",
                 table: "customer_advances",
                 columns: new[] { "tenant_id", "company_id", "customer_id" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_customer_advances_sales_invoice_id_tenant_id_company_id",
+                table: "customer_advances",
+                columns: new[] { "sales_invoice_id", "tenant_id", "company_id" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_customer_advances_sales_return_id_sales_invoice_id_customer~",
+                table: "customer_advances",
+                columns: new[] { "sales_return_id", "sales_invoice_id", "customer_id", "tenant_id", "company_id" });
+
+            migrationBuilder.CreateIndex(
+                name: "uq_customer_advances_tenant_company_sales_return",
+                table: "customer_advances",
+                columns: new[] { "tenant_id", "company_id", "sales_return_id" },
+                unique: true,
+                filter: "\"sales_return_id\" IS NOT NULL");
 
             migrationBuilder.CreateTable(
                 name: "sales_order_audits",

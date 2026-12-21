@@ -49,7 +49,7 @@ export function ReceivableCustomerAdvanceModal({
         customerAdvanceService.balance(receivable.customerId),
       ]);
       setApplications(rows);
-      setBalance(available.availableAmount);
+      setBalance(available.usableAmount);
     } catch (err: unknown) {
       setError(
         formatApiRequestError(err, { generic: t("finance.customerAdvances.receivable.error") }),

@@ -53,6 +53,7 @@
   "finance.customerAdvances.movement.ReversalOfRefund": "Reversión de devolución",
   "finance.customerAdvances.movement.SourceCancelled": "Anulación administrativa",
   "finance.customerAdvances.movement.IncomeReversed": "Reversión del ingreso",
+  "finance.customerAdvances.movement.SalesReturnCredit": "Crédito por devolución de venta",
   "finance.customerAdvances.history.movements": "Movimientos",
   "finance.customerAdvances.history.refunds": "Devoluciones",
   "finance.customerAdvances.history.empty": "Sin movimientos.",

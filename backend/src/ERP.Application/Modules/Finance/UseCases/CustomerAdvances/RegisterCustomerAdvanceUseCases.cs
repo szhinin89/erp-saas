@@ -5,6 +5,7 @@ using ERP.Application.Common.Services;
 using ERP.Domain.Common;
 using ERP.Domain.MasterData.Enums;
 using ERP.Domain.MasterData.Interfaces;
+using ERP.Domain.Modules.ElectronicDocuments.Interfaces;
 using ERP.Domain.Modules.Accounting.Interfaces;
 using ERP.Domain.Modules.Caja.Enums;
 using ERP.Domain.Modules.Caja.Interfaces;
@@ -133,7 +134,8 @@ public sealed class RegisterCustomerAdvanceHandler
         ICurrentCompany c,
         ICurrentBranch b,
         ICurrentUser u,
-        ICompanyClock clock
+        ICompanyClock clock,
+        IElectronicDocumentRepository electronicDocuments
     )
     {
         _advances = advances;
@@ -146,7 +148,7 @@ public sealed class RegisterCustomerAdvanceHandler
         _b = b;
         _u = u;
         _clock = clock;
-        _intent = new(advances, transactions, partners, uow, dbEx, t);
+        _intent = new(advances, transactions, partners, uow, dbEx, t, electronicDocuments);
     }
 
     public Task<Result<CustomerAdvanceDto>> Handle(

@@ -60,7 +60,7 @@ public sealed class CustomerAdvanceAuditConfiguration
         builder.Property(x => x.ReceivableId).HasColumnName("receivable_id");
         builder.Property(x => x.InstallmentId).HasColumnName("installment_id");
         builder.Property(x => x.ReversalOfMovementId).HasColumnName("reversal_of_movement_id");
-        builder.Property(x => x.PaymentMethodId).HasColumnName("payment_method_id").IsRequired();
+        builder.Property(x => x.PaymentMethodId).HasColumnName("payment_method_id");
         builder.Property(x => x.CompanyBankAccountId).HasColumnName("company_bank_account_id");
         builder.Property(x => x.CashRegisterId).HasColumnName("cash_register_id");
         builder.Property(x => x.CashSessionId).HasColumnName("cash_session_id");

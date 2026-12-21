@@ -366,9 +366,15 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
 - **Integridad de CxC ante devoluciones (SALES-RETURN-CUSTOMER-ADVANCE-01 B01):** implementada el 2026-12-20,
   pendiente de revisión independiente; el crédito ajusta las cuotas existentes sin recrearlas
   ([CxC](docs/functional/receivables.md#devolución-y-anulación)).
+- **Anticipo originado por devolución de venta (SALES-RETURN-CUSTOMER-ADVANCE-01 B02):** implementado el 2026-12-20,
+  pendiente de revisión independiente: origen `SalesReturn` en el mismo libro, saldo financiero y utilizable separados
+  y consumo solo con la nota de crédito electrónica autorizada ([Anticipos §1](docs/functional/customer-advances.md#1-modelo));
+  ningún flujo operativo crea todavía ese origen.
 - **Limitaciones:** una CxC con cuotas desalineadas por datos heredados rechaza el crédito de devolución y los
   anticipos (no se reparan datos); las cuentas y reglas de empresas reales no se inspeccionaron; bases que
-  aplicaron la baseline antes de incorporar los anticipos de clientes pueden carecer de sus tablas; el formulario de cobro admite
+  aplicaron la baseline antes de incorporar los anticipos de clientes o su origen por devolución pueden carecer de sus
+  tablas o columnas; el saldo de una devolución sin nota de crédito electrónica autorizada (incluida la de factura física)
+  queda bloqueado; el formulario de cobro admite
   una sola factura; la devolución de cobros ordinarios sigue fuera.
 - **Pendientes:** RECEIVABLES-MULTI-COLLECTION-01 (mejora sin autorización).
 

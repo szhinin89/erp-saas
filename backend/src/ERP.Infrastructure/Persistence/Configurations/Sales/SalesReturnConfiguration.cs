@@ -13,6 +13,18 @@ public sealed class SalesReturnConfiguration : IEntityTypeConfiguration<SalesRet
         builder.ToTable("sales_returns");
 
         builder.HasKey(x => x.Id);
+        // Destino de FK compuestas de alcance (p. ej. un anticipo por devolución): fija la factura y
+        // el cliente de la devolución, inmutables desde su creación, además de empresa y tenant.
+        builder
+            .HasAlternateKey(x => new
+            {
+                x.Id,
+                x.SalesInvoiceId,
+                x.CustomerId,
+                x.TenantId,
+                x.CompanyId,
+            })
+            .HasName("ak_sales_returns_id_invoice_customer_scope");
         builder.Property(x => x.Id).HasColumnName("id").IsRequired();
         builder.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
         builder.Property(x => x.CompanyId).HasColumnName("company_id").IsRequired();

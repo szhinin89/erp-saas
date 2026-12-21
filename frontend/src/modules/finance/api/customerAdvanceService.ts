@@ -11,7 +11,11 @@ export type CustomerAdvanceMovementType =
   | "Refund"
   | "ReversalOfRefund"
   | "SourceCancelled"
-  | "IncomeReversed";
+  | "IncomeReversed"
+  | "SalesReturnCredit";
+
+/** Origen del saldo: dinero recibido o crédito de una devolución de venta. */
+export type CustomerAdvanceOrigin = "Direct" | "SalesReturn";
 
 export interface CustomerAdvanceListItemDto {
   id: string;
@@ -21,12 +25,19 @@ export interface CustomerAdvanceListItemDto {
   advanceDate: string;
   currencyCode: string;
   originalAmount: number;
+  /** Saldo financiero a favor del cliente. */
   availableAmount: number;
+  /** Parte del saldo que hoy admite aplicación o devolución (bloqueada sin NC autorizada). */
+  usableAmount: number;
   status: CustomerAdvanceStatus;
-  paymentMethodId: string;
+  origin: CustomerAdvanceOrigin;
+  paymentMethodId: string | null;
   companyBankAccountId: string | null;
   cashRegisterId: string | null;
   externalReference: string | null;
+  salesInvoiceId: string | null;
+  salesReturnId: string | null;
+  creditNoteDocumentNumber: string | null;
 }
 
 export interface CustomerAdvanceMovementDto {
@@ -94,6 +105,7 @@ export interface CustomerAdvanceBalanceDto {
   customerId: string;
   currencyCode: string;
   availableAmount: number;
+  usableAmount: number;
 }
 
 export interface CustomerAdvanceListResultDto {

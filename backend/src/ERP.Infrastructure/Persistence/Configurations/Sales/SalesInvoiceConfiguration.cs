@@ -16,6 +16,16 @@ public sealed class SalesInvoiceConfiguration : IEntityTypeConfiguration<SalesIn
         builder.ToTable("sales_invoices");
 
         builder.HasKey(x => x.Id);
+        // Destino de FK compuestas de alcance (p. ej. un anticipo por devolución): la referencia no
+        // puede cruzar empresa ni tenant. El cliente no participa: es editable en borrador.
+        builder
+            .HasAlternateKey(x => new
+            {
+                x.Id,
+                x.TenantId,
+                x.CompanyId,
+            })
+            .HasName("ak_sales_invoices_id_scope");
         builder.Property(x => x.Id).HasColumnName("id").IsRequired();
         builder.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
         builder.Property(x => x.CompanyId).HasColumnName("company_id").IsRequired();

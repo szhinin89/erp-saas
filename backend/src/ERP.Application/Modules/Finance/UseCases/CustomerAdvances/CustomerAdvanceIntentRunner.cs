@@ -2,6 +2,7 @@ using ERP.Application.Common;
 using ERP.Application.Common.Persistence;
 using ERP.Domain.Common;
 using ERP.Domain.MasterData.Interfaces;
+using ERP.Domain.Modules.ElectronicDocuments.Interfaces;
 using ERP.Domain.Modules.Finance.Entities;
 using ERP.Domain.Modules.Finance.Interfaces;
 
@@ -19,9 +20,13 @@ internal sealed class CustomerAdvanceIntentRunner(
     IBusinessPartnerRepository partners,
     IUnitOfWork uow,
     IDatabaseExceptionTranslator databaseErrors,
-    ICurrentTenant tenant
+    ICurrentTenant tenant,
+    IElectronicDocumentRepository electronicDocuments
 )
 {
+    /// <summary>Saldo utilizable: el que exponen las respuestas y el que exigen los consumos.</summary>
+    public CustomerAdvanceUsabilityPolicy Usability { get; } = new(electronicDocuments);
+
     public const string ClientRequestConflict =
         "Ya existe una operación con este identificador pero con datos distintos.";
     private const string KeyIndexPrefix = "uq_customer_advance_movements_tenant_request";
@@ -93,8 +98,14 @@ internal sealed class CustomerAdvanceIntentRunner(
     {
         var names = await partners.GetNamesByIdsAsync([advance.CustomerId], ct);
         var refunds = await transactions.ListByAdvanceIdAsync(advance.TenantId, advance.Id, ct);
+        var usable = await Usability.GetUsableAmountAsync(advance, ct);
         return Result<CustomerAdvanceDto>.Success(
-            CustomerAdvanceMap.ToDto(advance, names.GetValueOrDefault(advance.CustomerId), refunds)
+            CustomerAdvanceMap.ToDto(
+                advance,
+                names.GetValueOrDefault(advance.CustomerId),
+                refunds,
+                usable
+            )
         );
     }
 

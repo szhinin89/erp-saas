@@ -45,8 +45,11 @@ public interface ICustomerAdvanceRepository
         CancellationToken ct = default
     );
 
-    /// <summary>Σ disponible de los anticipos <c>Confirmed</c> del cliente en la empresa.</summary>
-    Task<decimal> GetAvailableBalanceAsync(
+    /// <summary>
+    /// Anticipos <c>Confirmed</c> del cliente en la empresa con saldo disponible, sin movimientos ni
+    /// tracking: base del saldo financiero y del utilizable del cliente.
+    /// </summary>
+    Task<IReadOnlyList<CustomerAdvance>> ListWithAvailableBalanceAsync(
         Guid tenantId,
         Guid customerId,
         CancellationToken ct = default

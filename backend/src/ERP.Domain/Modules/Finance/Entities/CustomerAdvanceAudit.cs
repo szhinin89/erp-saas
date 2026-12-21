@@ -33,7 +33,8 @@ public sealed class CustomerAdvanceAudit : AuditRecordBase, ICompanyOperationalE
     public Guid? ReceivableId { get; private set; }
     public Guid? InstallmentId { get; private set; }
     public Guid? ReversalOfMovementId { get; private set; }
-    public Guid PaymentMethodId { get; private set; }
+    /// <summary>Medio del ingreso o de la devolución de dinero; null en el alta por devolución de venta.</summary>
+    public Guid? PaymentMethodId { get; private set; }
     public Guid? CompanyBankAccountId { get; private set; }
     public Guid? CashRegisterId { get; private set; }
     public Guid? CashSessionId { get; private set; }

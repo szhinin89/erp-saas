@@ -5,6 +5,7 @@ using ERP.Application.Common.Services;
 using ERP.Domain.Common;
 using ERP.Domain.Exceptions;
 using ERP.Domain.MasterData.Interfaces;
+using ERP.Domain.Modules.ElectronicDocuments.Interfaces;
 using ERP.Domain.Modules.Accounting.Interfaces;
 using ERP.Domain.Modules.Caja.Enums;
 using ERP.Domain.Modules.Caja.Interfaces;
@@ -112,7 +113,8 @@ public sealed class ReverseCustomerAdvanceRefundHandler
         ICompanyClock clock,
         ICurrentTenant t,
         ICurrentBranch b,
-        ICurrentUser u
+        ICurrentUser u,
+        IElectronicDocumentRepository electronicDocuments
     )
     {
         _advances = advances;
@@ -122,7 +124,7 @@ public sealed class ReverseCustomerAdvanceRefundHandler
         _t = t;
         _b = b;
         _u = u;
-        _intent = new(advances, transactions, partners, uow, databaseErrors, t);
+        _intent = new(advances, transactions, partners, uow, databaseErrors, t, electronicDocuments);
     }
 
     public Task<Result<CustomerAdvanceDto>> Handle(

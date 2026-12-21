@@ -13,9 +13,52 @@ Entrega: [STATUS](../../STATUS.md).
 ## 1. Modelo
 
 `CustomerAdvance` (tenant + empresa) con un único libro `CustomerAdvanceMovement`. El anticipo nace `Confirmed`, sin
-borrador, con disponible igual al original y un movimiento `Received`. El saldo es el disponible que mantiene ese libro: no
-existe otro. No se crea factura, venta, cuenta por cobrar ni `Payment`. El historial no se borra ni se reescribe a través
-del contexto; cada operación genera Entity Audit (`customer_advance_audit`).
+borrador, con disponible igual al original y exactamente un movimiento inicial, el de su origen (`origin`):
+
+| Origen | Movimiento inicial | Datos | Evento |
+|---|---|---|---|
+| `Direct` (registro, §3) | `Received` | Medio de pago y exactamente una caja o cuenta bancaria | `CustomerAdvanceReceivedEvent`: contabiliza y, en efectivo, mueve caja |
+| `SalesReturn` (§1.2) | `SalesReturnCredit` | Factura, devolución y número de nota de crédito si la devolución lo capturó; sin medio, caja ni banco | `CustomerAdvanceCreditedFromSalesReturnEvent`: solo Entity Audit |
+
+El saldo financiero (`availableAmount`) es el disponible que mantiene ese libro: no existe otro. El **saldo utilizable**
+(`usableAmount`) es la parte que hoy admite aplicación o devolución de dinero (§1.1). No se crea factura, venta, cuenta
+por cobrar ni `Payment`. El historial no se borra ni se reescribe a través del contexto; cada operación genera Entity
+Audit (`customer_advance_audit`). Restricciones físicas: un CHECK exige los datos de cada origen, un índice único admite
+un solo movimiento inicial por anticipo y los anticipos sin origen explícito son `Direct`. En el origen por devolución,
+FK compuestas de alcance fijan la factura a la empresa y el tenant del anticipo
+(`fk_customer_advances_sales_invoice_scope`) y la devolución a esa factura, ese cliente, esa empresa y ese tenant
+(`fk_customer_advances_sales_return_scope`).
+
+### 1.1 Saldo utilizable
+
+Lo decide una única política de Application (`CustomerAdvanceUsabilityPolicy`), con el estado vigente del comprobante
+electrónico (`IElectronicDocumentRepository`, lectura agrupada por origen `Sales` + devolución); el anticipo nunca copia
+ni persiste un estado tributario.
+
+| Anticipo | Saldo utilizable |
+|---|---|
+| `Cancelled` | 0 |
+| `Direct` | Todo el saldo financiero |
+| `SalesReturn` con la nota de crédito electrónica de la devolución `Authorized` (cualquiera sea la emisión de la factura) | Todo el saldo financiero |
+| `SalesReturn` con el comprobante pendiente, rechazado, en anulación, anulado, inexistente o referencias incompletas | 0 |
+
+El ERP no tiene un contrato que acredite la validez de una nota de crédito física: ese respaldo no habilita saldo y el
+número de NC por sí solo no basta. El saldo bloqueado se conserva íntegro a favor del cliente. La aplicación (§4) y la
+devolución de dinero (§6) lo exigen dentro de su transacción, con el anticipo bloqueado y después del replay; las
+reversas restituyen saldo y no lo exigen. En el origen por devolución, el consumo toma antes de leer el estado el lock de
+la fila de la devolución (`FOR UPDATE`, devolución `Authorized`), el mismo lock de origen que el guard de Ventas toma en
+toda transición que puede sacar la nota de crédito de `Authorized` o descartarla (reclamo de envío o retransmisión,
+cancelación del origen, anulación SRI): una transición en curso se espera y la confirmada antes se ve. Orden de locks:
+anticipo → devolución de origen → CxC (aplicación) o destino y turno (devolución de dinero); esas transiciones no toman
+anticipos ni CxC.
+
+### 1.2 Origen por devolución de venta
+
+Alta con `CustomerAdvance.CreateFromSalesReturn(factura, devolución, …)`: tenant, empresa, sucursal de origen, cliente,
+factura y número de nota de crédito salen de ambos documentos, que deben corresponderse (misma empresa, la devolución
+es de esa factura y del mismo cliente; si no, 422), y quedan inmutables. Sin endpoint público; hoy ningún flujo operativo la invoca. Una devolución origina a lo
+sumo un anticipo en su tenant y empresa (índice único). Admite aplicación, devolución de dinero y sus reversas con las
+mismas reglas que el origen directo; rechaza la reversa del ingreso y la anulación administrativa (422).
 
 ## 2. API
 
@@ -26,7 +69,7 @@ Base `api/v1/finance/customer-advances`, envelope `ApiResponse<T>`.
 | `POST /` → 201 | `finance.customer-advances.create` | Empresa y sucursal activa autorizada |
 | `GET /?page&pageSize&customerId&status&branchId` | `finance.view` | Empresa; `pageSize` 1–100 (25 por defecto) |
 | `GET /{id}` (con movimientos) | `finance.view` | Empresa |
-| `GET /balance?customerId=` | `finance.view` | Empresa; Σ disponibles de anticipos `Confirmed` |
+| `GET /balance?customerId=` | `finance.view` | Empresa; Σ saldo financiero y Σ saldo utilizable de anticipos `Confirmed` |
 | `POST /{id}/applications` → 200 | `finance.customer-advances.apply` | Empresa y sucursal activa autorizada |
 | `POST /{id}/applications/{operationId}/reverse` → 200 | `finance.customer-advances.reverse` | Empresa y sucursal activa autorizada |
 | `GET /by-receivable/{receivableId}` (sin paginación) | `finance.view` | Empresa; aplicaciones de la CxC, vigentes y revertidas |
@@ -36,7 +79,9 @@ Base `api/v1/finance/customer-advances`, envelope `ApiResponse<T>`.
 | `POST /{id}/cancel` → 200 | `finance.customer-advances.reverse` | Empresa y sucursal activa autorizada |
 
 El detalle incluye los movimientos y `refundTransactions` (devoluciones y sus reversas, con destino, caja y marca de
-revertida); `{transactionId}` es el `id` de una devolución de esa lista.
+revertida); `{transactionId}` es el `id` de una devolución de esa lista. Listado, detalle y respuestas de los comandos
+exponen `origin`, `availableAmount`, `usableAmount`, `salesInvoiceId`, `salesReturnId` y `creditNoteDocumentNumber`;
+`paymentMethodId` es null en el origen por devolución.
 
 La sucursal identifica el origen y es un filtro opcional del listado: nunca limita el detalle ni el saldo.
 
@@ -79,7 +124,7 @@ que numera sus movimientos. No mueve dinero ni crea `Payment`, cobro o movimient
 |---|---|
 | Anticipo y CxC en la empresa activa | 404 |
 | Monto > 0 con la precisión monetaria fija; al menos una línea | 422 `VALIDATION_ERROR` |
-| Anticipo vigente y Σ líneas ≤ disponible | 422 `DOMAIN_RULE_VIOLATION` |
+| Anticipo vigente y Σ líneas ≤ disponible; saldo utilizable suficiente (§1.1) | 422 `DOMAIN_RULE_VIOLATION` |
 | CxC del mismo cliente, no anulada; cuota de esa CxC con saldo suficiente | 422 |
 | Varias líneas sobre una CxC o cuota: el acumulado no excede su saldo | 422 |
 | Tras aplicar, Σ cobrado de las cuotas = `PaidAmount` (TA-06); una CxC sin cuotas o desalineada no admite anticipos | 422 |
@@ -112,7 +157,7 @@ siendo reversible.
 ## 6. Devolución de dinero
 
 Entrada: `clientRequestId`, `amount`, `effectiveDate`, `paymentMethodId`, `companyBankAccountId` **o**
-`cashRegisterId`, `reference` (≤ 100) y `reason` (≤ 500), todos obligatorios. Devuelve hasta el saldo disponible; lo
+`cashRegisterId`, `reference` (≤ 100) y `reason` (≤ 500), todos obligatorios. Devuelve hasta el saldo disponible y exige saldo utilizable (§1.1); lo
 aplicado a CxC no se devuelve sin revertir antes la aplicación. Medio, destino y cuenta contable siguen las reglas del
 registro (§3) y el destino puede ser distinto del ingreso. La fecha efectiva va de la fecha del anticipo al día de
 negocio de la empresa y es la fecha contable.
@@ -135,7 +180,7 @@ evidencia declarada; no puede comprobar que el dinero se haya recuperado.
 
 ## 8. Reversa del ingreso
 
-Para un ingreso que realmente se deshizo. Entrada: `clientRequestId`, `reason`, `reference` y `evidenceDate`,
+Solo origen `Direct`, para un ingreso que realmente se deshizo. Entrada: `clientRequestId`, `reason`, `reference` y `evidenceDate`,
 obligatorios; `evidenceDate` entre la fecha del ingreso y el día de negocio (422). Exige el anticipo vigente e íntegro (sin aplicaciones ni devoluciones vigentes); importe y destino salen
 del ingreso. En efectivo: turno abierto de la caja original, titular, sin sobregiro y `ManualExpense` referido al
 movimiento `Received`; en transferencia no hay movimiento de caja. Genera `IncomeReversed`, saldo cero, estado
@@ -143,7 +188,7 @@ movimiento `Received`; en transferencia no hay movimiento de caja. Genera `Incom
 
 ## 9. Anulación administrativa
 
-Solo para un registro cuyo dinero **nunca se recibió**. Entrada: `clientRequestId`, `reason`, `reference` de evidencia
+Solo origen `Direct`, para un registro cuyo dinero **nunca se recibió**. Entrada: `clientRequestId`, `reason`, `reference` de evidencia
 y `moneyNotReceived = true`. Exige anticipo vigente, íntegro, **por transferencia** (uno en efectivo tiene movimiento
 de caja y no es elegible) y sin asiento publicado: si lo hay, toda la operación se rechaza. Genera `SourceCancelled`,
 saldo cero y estado `Cancelled`, y cancela la obligación `Pending`/`Failed`; sin asiento, caja ni banco.
@@ -176,8 +221,11 @@ su `clientRequestId` mientras los datos no cambien. El servidor decide saldos, c
 
 El listado presenta primero cliente (con medio, referencia y acceso al detalle), saldo y estado. El detalle destaca
 monto original, saldo disponible y estado. El historial muestra el efecto de cada movimiento sobre el saldo del
-anticipo (no sobre el dinero): suman `Received`, `ReversalOfApplication` y `ReversalOfRefund`; restan los demás. No se
-calculan saldos históricos. La confirmación de aplicar y de devolver incluye el saldo disponible y el resultante estimado.
+anticipo (no sobre el dinero): suman `Received`, `SalesReturnCredit`, `ReversalOfApplication` y `ReversalOfRefund`; restan los demás. No se
+calculan saldos históricos. Aplicar y devolver toman como máximo el saldo utilizable: el selector de anticipos solo
+ofrece los que tienen saldo utilizable, «Anticipos» en la CxC muestra el utilizable del cliente y el detalle solo
+ofrece aplicar y devolver con saldo utilizable, y anular o revertir el ingreso solo en el origen `Direct`. La
+confirmación incluye el saldo disponible y el resultante estimado.
 
 Para aplicar y para nombrar documentos, la pantalla pide las CxC del cliente con el
 [filtro `customerId`](./receivables.md#consulta-de-cxc), una página de 50 cada vez; las siguientes solo cuando el

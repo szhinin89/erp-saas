@@ -25,9 +25,12 @@ public sealed record CustomerAdvanceCompensation(
 );
 
 /// <summary>
-/// ADR-052 — anticipo recibido de un cliente sin factura, propiedad de Finance. El saldo pertenece
-/// al cliente y a la empresa; <see cref="BranchId"/> es solo el origen. <see cref="AvailableAmount"/>
-/// se recalcula siempre desde el único libro append-only (<see cref="Movements"/>).
+/// ADR-052 — saldo a favor de un cliente, propiedad de Finance: dinero recibido sin factura
+/// (<see cref="CustomerAdvanceOrigin.Direct"/>) o crédito de una devolución de venta
+/// (<see cref="CustomerAdvanceOrigin.SalesReturn"/>). El saldo pertenece al cliente y a la empresa;
+/// <see cref="BranchId"/> es solo el origen. <see cref="AvailableAmount"/> es el saldo financiero y
+/// se recalcula siempre desde el único libro append-only (<see cref="Movements"/>); cuánto de él es
+/// utilizable lo decide Application (<c>CustomerAdvanceUsabilityPolicy</c>).
 /// </summary>
 /// <remarks>
 /// El dominio no reduce ni restaura cuentas por cobrar, no mueve caja y no resuelve fechas ni
@@ -41,8 +44,10 @@ public sealed class CustomerAdvance
     public const int CurrencyCodeLen = 3;
     public const int ExternalReferenceMaxLen = CustomerAdvanceMovement.ReferenceMaxLen;
     public const int NoteMaxLen = CustomerAdvanceMovement.ReasonMaxLen;
+    public const int CreditNoteDocumentNumberMaxLen = SalesInvoice.InvoiceNumberMaxLen;
 
     public Guid CompanyId { get; private set; }
+    public CustomerAdvanceOrigin Origin { get; private set; }
 
     /// <summary>Sucursal de origen: inmutable, trazabilidad y reportes.</summary>
     public Guid BranchId { get; private set; }
@@ -52,12 +57,22 @@ public sealed class CustomerAdvance
     public decimal OriginalAmount { get; private set; }
     public decimal AvailableAmount { get; private set; }
     public DateOnly AdvanceDate { get; private set; }
-    public Guid PaymentMethodId { get; private set; }
+    /// <summary>Obligatorio en el origen directo; null en el origen por devolución.</summary>
+    public Guid? PaymentMethodId { get; private set; }
 
-    /// <summary>Exactamente uno de este campo o <see cref="CashRegisterId"/>.</summary>
+    /// <summary>Origen directo: exactamente uno de este campo o <see cref="CashRegisterId"/>.</summary>
     public Guid? CompanyBankAccountId { get; private set; }
 
     public Guid? CashRegisterId { get; private set; }
+
+    /// <summary>Origen por devolución: factura devuelta (inmutable).</summary>
+    public Guid? SalesInvoiceId { get; private set; }
+
+    /// <summary>Origen por devolución: devolución que generó el saldo (inmutable, único por empresa).</summary>
+    public Guid? SalesReturnId { get; private set; }
+
+    /// <summary>Origen por devolución: número de la nota de crédito, si la devolución lo capturó.</summary>
+    public string? CreditNoteDocumentNumber { get; private set; }
     public string? ExternalReference { get; private set; }
     public string? Note { get; private set; }
     public CustomerAdvanceStatus Status { get; private set; }
@@ -111,6 +126,7 @@ public sealed class CustomerAdvance
             Id = Guid.NewGuid(),
             TenantId = tenantId,
             CompanyId = companyId,
+            Origin = CustomerAdvanceOrigin.Direct,
             BranchId = branchId,
             CustomerId = customerId,
             CurrencyCode = currency,
@@ -147,6 +163,88 @@ public sealed class CustomerAdvance
             new CustomerAdvanceReceivedEvent(
                 advance,
                 received,
+                balanceBefore: 0m,
+                statusBefore: null
+            )
+        );
+        return advance;
+    }
+
+    /// <summary>
+    /// Saldo a favor del cliente por una devolución de venta (origen
+    /// <see cref="CustomerAdvanceOrigin.SalesReturn"/>): sin medio de pago, caja, banco ni ingreso
+    /// de dinero. Su movimiento inicial es <see cref="CustomerAdvanceMovementType.SalesReturnCredit"/>
+    /// y su evento (<see cref="CustomerAdvanceCreditedFromSalesReturnEvent"/>) no es monetario: no
+    /// contabiliza ni mueve caja. Alcance, cliente, factura, sucursal de origen y número de nota de
+    /// crédito salen de la factura y la devolución, que deben corresponderse; la base de datos
+    /// garantiza además el alcance relacional y la unicidad por devolución.
+    /// </summary>
+    public static CustomerAdvance CreateFromSalesReturn(
+        SalesInvoice invoice,
+        SalesReturn salesReturn,
+        string currencyCode,
+        decimal amount,
+        DateOnly advanceDate,
+        Guid actorId,
+        ClientRequestKey key
+    )
+    {
+        ArgumentNullException.ThrowIfNull(invoice);
+        ArgumentNullException.ThrowIfNull(salesReturn);
+        if (salesReturn.TenantId != invoice.TenantId || salesReturn.CompanyId != invoice.CompanyId)
+            throw new DomainRuleViolationException(
+                "La devolución no pertenece a la empresa de la factura."
+            );
+        if (salesReturn.SalesInvoiceId != invoice.Id)
+            throw new DomainRuleViolationException("La devolución no corresponde a la factura indicada.");
+        if (salesReturn.CustomerId != invoice.CustomerId)
+            throw new DomainRuleViolationException(
+                "El cliente de la devolución no corresponde al de la factura."
+            );
+        var currency = currencyCode?.Trim().ToUpperInvariant() ?? string.Empty;
+        if (currency.Length != CurrencyCodeLen)
+            throw new ArgumentException("La moneda es obligatoria.", nameof(currencyCode));
+        CustomerAdvanceGuards.Amount(amount, nameof(amount));
+
+        var advance = new CustomerAdvance
+        {
+            Id = Guid.NewGuid(),
+            TenantId = invoice.TenantId,
+            CompanyId = invoice.CompanyId,
+            Origin = CustomerAdvanceOrigin.SalesReturn,
+            BranchId = invoice.BranchId,
+            CustomerId = invoice.CustomerId,
+            CurrencyCode = currency,
+            OriginalAmount = amount,
+            AvailableAmount = amount,
+            AdvanceDate = advanceDate,
+            SalesInvoiceId = invoice.Id,
+            SalesReturnId = salesReturn.Id,
+            CreditNoteDocumentNumber = CustomerAdvanceGuards.Optional(
+                salesReturn.CreditNoteDocumentNumber,
+                CreditNoteDocumentNumberMaxLen,
+                nameof(salesReturn)
+            ),
+            Status = CustomerAdvanceStatus.Confirmed,
+        };
+        advance.SetCreated(actorId);
+
+        var credit = CustomerAdvanceMovement.Create(
+            advance,
+            CustomerAdvanceMovementType.SalesReturnCredit,
+            amount,
+            key,
+            lineNumber: 0,
+            invoice.BranchId,
+            advanceDate,
+            actorId,
+            reference: advance.CreditNoteDocumentNumber
+        );
+        advance._movements.Add(credit);
+        advance.RaiseDomainEvent(
+            new CustomerAdvanceCreditedFromSalesReturnEvent(
+                advance,
+                credit,
                 balanceBefore: 0m,
                 statusBefore: null
             )
@@ -380,6 +478,7 @@ public sealed class CustomerAdvance
     )
     {
         EnsureCanOperate(key);
+        EnsureDirectOrigin();
         Require(compensation);
         if (!moneyNotReceivedDeclared)
             throw new DomainRuleViolationException(
@@ -414,6 +513,7 @@ public sealed class CustomerAdvance
     )
     {
         EnsureCanOperate(key);
+        EnsureDirectOrigin();
         RequireWithEvidenceDate(compensation);
 
         var movement = Terminate(
@@ -488,12 +588,30 @@ public sealed class CustomerAdvance
         return movement;
     }
 
+    /// <summary>Tipo del único movimiento inicial que corresponde al origen.</summary>
+    private CustomerAdvanceMovementType InitialMovementType =>
+        Origin switch
+        {
+            CustomerAdvanceOrigin.Direct => CustomerAdvanceMovementType.Received,
+            CustomerAdvanceOrigin.SalesReturn => CustomerAdvanceMovementType.SalesReturnCredit,
+            _ => throw new InvalidOperationException(
+                $"Invariante violada: origen de anticipo no soportado: {Origin}."
+            ),
+        };
+
+    private static bool IsInitial(CustomerAdvanceMovement m) =>
+        m.MovementType
+            is CustomerAdvanceMovementType.Received
+                or CustomerAdvanceMovementType.SalesReturnCredit;
+
     private void EnsureCanOperate(ClientRequestKey key)
     {
-        // Fail-closed: sin su ingreso, el libro no está cargado y el saldo no puede recalcularse.
-        if (_movements.Count(m => m.MovementType == CustomerAdvanceMovementType.Received) != 1)
+        // Fail-closed: exactamente un movimiento inicial, y el de su origen; sin él, el libro no
+        // está cargado (o es inconsistente) y el saldo no puede recalcularse.
+        var initials = _movements.Where(IsInitial).ToList();
+        if (initials.Count != 1 || initials[0].MovementType != InitialMovementType)
             throw new InvalidOperationException(
-                "Invariante violada: el libro de movimientos del anticipo no está cargado."
+                "Invariante violada: el libro de movimientos del anticipo no está cargado o no corresponde a su origen."
             );
         if (Status != CustomerAdvanceStatus.Confirmed)
             throw new DomainRuleViolationException(
@@ -502,6 +620,19 @@ public sealed class CustomerAdvance
         if (_movements.Any(m => m.ClientRequestId == key.Id))
             throw new DomainRuleViolationException(
                 "El identificador de idempotencia ya fue usado en este anticipo."
+            );
+    }
+
+    /// <summary>
+    /// Anular o reversar el ingreso presupone dinero recibido: un saldo originado por una
+    /// devolución de venta solo se consume (aplicación o devolución de dinero). Application lo
+    /// invoca antes de leer el ingreso para responder con esta regla.
+    /// </summary>
+    public void EnsureDirectOrigin()
+    {
+        if (Origin != CustomerAdvanceOrigin.Direct)
+            throw new DomainRuleViolationException(
+                "Un anticipo originado por una devolución de venta no admite anulación administrativa ni reversa del ingreso."
             );
     }
 
@@ -556,7 +687,8 @@ public sealed class CustomerAdvance
     private static decimal SignedEffect(CustomerAdvanceMovement m) =>
         m.MovementType switch
         {
-            CustomerAdvanceMovementType.Received => 0m,
+            CustomerAdvanceMovementType.Received
+            or CustomerAdvanceMovementType.SalesReturnCredit => 0m,
             CustomerAdvanceMovementType.ReversalOfApplication
             or CustomerAdvanceMovementType.ReversalOfRefund => m.Amount,
             CustomerAdvanceMovementType.Application

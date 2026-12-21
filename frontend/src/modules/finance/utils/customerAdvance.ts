@@ -39,12 +39,14 @@ const MOVEMENT_VARIANT: Record<CustomerAdvanceMovementType, BadgeVariant> = {
   ReversalOfRefund: "orange",
   IncomeReversed: "gray",
   SourceCancelled: "gray",
+  SalesReturnCredit: "green",
 };
 
 export const movementTypeVariant = (type: CustomerAdvanceMovementType) => MOVEMENT_VARIANT[type];
 
 const BALANCE_INCREASES: readonly CustomerAdvanceMovementType[] = [
   "Received",
+  "SalesReturnCredit",
   "ReversalOfApplication",
   "ReversalOfRefund",
 ];
@@ -53,9 +55,14 @@ const BALANCE_INCREASES: readonly CustomerAdvanceMovementType[] = [
 export const movementBalanceSign = (type: CustomerAdvanceMovementType): 1 | -1 =>
   BALANCE_INCREASES.includes(type) ? 1 : -1;
 
-/** Sin aplicaciones ni devoluciones vigentes: condición del servidor para anular o revertir el ingreso. */
+/**
+ * Anticipo directo sin aplicaciones ni devoluciones vigentes: condición del servidor para anular o
+ * revertir el ingreso (un saldo por devolución de venta no admite ninguna de las dos).
+ */
 export const isIntactAdvance = (advance: CustomerAdvanceDto) =>
-  advance.status === "Confirmed" && advance.availableAmount === advance.originalAmount;
+  advance.origin === "Direct" &&
+  advance.status === "Confirmed" &&
+  advance.availableAmount === advance.originalAmount;
 
 /** Separa el destino codificado en el formulario ("bank:<id>" | "cash:<id>"). */
 export function splitDestination(destination: string) {

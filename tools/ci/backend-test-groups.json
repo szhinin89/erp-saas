@@ -167,6 +167,7 @@
         "ERP.API.Tests.Integration.CrossCompanyAdminPrivilegeHttpTests",
         "ERP.API.Tests.Integration.CustomerAdvanceApiTests",
         "ERP.API.Tests.Integration.CustomerAdvanceOpeningBalanceApiTests",
+        "ERP.API.Tests.Integration.CustomerAdvanceSalesReturnOriginApiTests",
         "ERP.API.Tests.Integration.ForgotPasswordSecurityHttpTests",
         "ERP.API.Tests.Integration.IntegrationCompanyActivationHttpTests",
         "ERP.API.Tests.Integration.OpeningBalanceDateHttpTests",

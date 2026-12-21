@@ -79,7 +79,7 @@ export function useCustomerAdvanceCatalogs(enabled = true) {
     bankAccess,
     registerAccess,
     branches,
-    methodName: (id: string) => methods.find((m) => m.id === id)?.name ?? "—",
+    methodName: (id: string | null) => methods.find((m) => m.id === id)?.name ?? "—",
     branchName: (id: string) => branches.find((b) => b.id === id)?.name ?? "—",
     destination: (bankAccountId: string | null, cashRegisterId: string | null) => {
       const isCash = cashRegisterId !== null;

@@ -71,11 +71,11 @@ export function RefundCustomerAdvanceModal({
         buildRefundCustomerAdvanceSchema(t, {
           today: todayIso(),
           advanceDate: advance.advanceDate,
-          available: advance.availableAmount,
+          available: advance.usableAmount,
           decimals,
         }),
       )(values, context, options),
-    defaultValues: emptyValues(advance.availableAmount),
+    defaultValues: emptyValues(advance.usableAmount),
   });
   useUnsavedChangesGuard((open) && form.formState.isDirty);
   const {
@@ -95,11 +95,11 @@ export function RefundCustomerAdvanceModal({
 
   useEffect(() => {
     if (!open) return;
-    reset(emptyValues(advance.availableAmount));
+    reset(emptyValues(advance.usableAmount));
     clearError();
     // Solo al abrir o cambiar de anticipo: clearError cambia en cada render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, advance.id, advance.availableAmount, reset]);
+  }, [open, advance.id, advance.usableAmount, reset]);
 
   const amount = Number(watch("amount")) || 0;
   const resulting = roundToDecimals(advance.availableAmount - amount, 2);

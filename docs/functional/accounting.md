@@ -676,6 +676,11 @@ operación. No se genera `CollectionApplied` ni el movimiento interno de Caja (s
 **Completitud** (§20, §21): `Received`, `Application` y `Refund` son orígenes conciliados por `EffectiveDate` y cuentan
 para la vigencia retroactiva; siguen siendo origen aunque se reviertan o anulen. Las reversas no son orígenes.
 
+**Saldo inicial por devolución de venta** (`SalesReturnCredit`,
+[Anticipos §1](customer-advances.md#12-origen-por-devolución-de-venta)): no es ingreso de dinero, no tiene hecho ni
+obligación propios, no mueve caja y no es origen de completitud. Su aplicación y su devolución de dinero contabilizan
+con los hechos de la tabla anterior.
+
 **Empresas existentes.** El bootstrap siembra las tres reglas solo al aprovisionar; no hay backfill. Antes de habilitar
 operaciones de anticipos en una empresa ya aprovisionada se configuran en Contabilidad › Configuración › Reglas
 contables («Configurar», §23): las tres reglas de la tabla, con 2.1.01.002 «Anticipos de clientes» y 1.1.03.001 activas

@@ -8011,6 +8011,11 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
 
+                    b.Property<string>("CreditNoteDocumentNumber")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("credit_note_document_number");
+
                     b.Property<string>("CurrencyCode")
                         .IsRequired()
                         .HasMaxLength(3)
@@ -8031,13 +8036,27 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("note");
 
+                    b.Property<int>("Origin")
+                        .ValueGeneratedNever()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("origin");
+
                     b.Property<decimal>("OriginalAmount")
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("original_amount");
 
-                    b.Property<Guid>("PaymentMethodId")
+                    b.Property<Guid?>("PaymentMethodId")
                         .HasColumnType("uuid")
                         .HasColumnName("payment_method_id");
+
+                    b.Property<Guid?>("SalesInvoiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sales_invoice_id");
+
+                    b.Property<Guid?>("SalesReturnId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sales_return_id");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer")
@@ -8078,14 +8097,23 @@ namespace ERP.Infrastructure.Migrations
 
                     b.HasIndex("PaymentMethodId");
 
+                    b.HasIndex("SalesInvoiceId", "TenantId", "CompanyId");
+
+                    b.HasIndex("SalesReturnId", "SalesInvoiceId", "CustomerId", "TenantId", "CompanyId");
+
                     b.HasIndex("TenantId", "CompanyId", "CustomerId")
                         .HasDatabaseName("ix_customer_advances_tenant_company_customer");
+
+                    b.HasIndex("TenantId", "CompanyId", "SalesReturnId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_customer_advances_tenant_company_sales_return")
+                        .HasFilter("\"sales_return_id\" IS NOT NULL");
 
                     b.ToTable("customer_advances", null, t =>
                         {
                             t.HasCheckConstraint("chk_customer_advances_available_amount_range", "\"available_amount\" >= 0 AND \"available_amount\" <= \"original_amount\"");
 
-                            t.HasCheckConstraint("chk_customer_advances_destination_xor", "(\"company_bank_account_id\" IS NULL) <> (\"cash_register_id\" IS NULL)");
+                            t.HasCheckConstraint("chk_customer_advances_origin_data", "(\"origin\" = 1 AND \"payment_method_id\" IS NOT NULL AND (\"company_bank_account_id\" IS NULL) <> (\"cash_register_id\" IS NULL) AND \"sales_invoice_id\" IS NULL AND \"sales_return_id\" IS NULL AND \"credit_note_document_number\" IS NULL) OR (\"origin\" = 2 AND \"payment_method_id\" IS NULL AND \"company_bank_account_id\" IS NULL AND \"cash_register_id\" IS NULL AND \"sales_invoice_id\" IS NOT NULL AND \"sales_return_id\" IS NOT NULL)");
 
                             t.HasCheckConstraint("chk_customer_advances_original_amount_positive", "\"original_amount\" > 0");
 
@@ -8183,7 +8211,7 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("occurred_at_utc");
 
-                    b.Property<Guid>("PaymentMethodId")
+                    b.Property<Guid?>("PaymentMethodId")
                         .HasColumnType("uuid")
                         .HasColumnName("payment_method_id");
 
@@ -8378,10 +8406,10 @@ namespace ERP.Infrastructure.Migrations
 
                     b.HasIndex("ReversalOfMovementId", "CustomerAdvanceId", "TenantId", "CompanyId");
 
-                    b.HasIndex(new[] { "CustomerAdvanceId" }, "uq_customer_advance_movements_received")
+                    b.HasIndex(new[] { "CustomerAdvanceId" }, "uq_customer_advance_movements_initial")
                         .IsUnique()
-                        .HasDatabaseName("uq_customer_advance_movements_received")
-                        .HasFilter("\"movement_type\" = 1");
+                        .HasDatabaseName("uq_customer_advance_movements_initial")
+                        .HasFilter("\"movement_type\" IN (1, 8)");
 
                     b.HasIndex(new[] { "CustomerAdvanceId" }, "uq_customer_advance_movements_termination")
                         .IsUnique()
@@ -8394,7 +8422,7 @@ namespace ERP.Infrastructure.Migrations
 
                             t.HasCheckConstraint("chk_customer_advance_movements_cash_link", "(\"cash_session_id\" IS NULL AND \"cash_movement_id\" IS NULL) OR (\"movement_type\" IN (1, 7) AND \"cash_session_id\" IS NOT NULL AND \"cash_movement_id\" IS NOT NULL)");
 
-                            t.HasCheckConstraint("chk_customer_advance_movements_compensation_data", "\"movement_type\" IN (1, 2) OR (\"reason\" IS NOT NULL AND \"reference\" IS NOT NULL)");
+                            t.HasCheckConstraint("chk_customer_advance_movements_compensation_data", "\"movement_type\" IN (1, 2, 8) OR (\"reason\" IS NOT NULL AND \"reference\" IS NOT NULL)");
 
                             t.HasCheckConstraint("chk_customer_advance_movements_evidence_date", "\"movement_type\" NOT IN (5, 7) OR \"evidence_date\" IS NOT NULL");
 
@@ -8404,7 +8432,7 @@ namespace ERP.Infrastructure.Migrations
 
                             t.HasCheckConstraint("chk_customer_advance_movements_reversal_ref", "(\"movement_type\" IN (3, 5, 6, 7) AND \"reversal_of_movement_id\" IS NOT NULL) OR (\"movement_type\" NOT IN (3, 5, 6, 7) AND \"reversal_of_movement_id\" IS NULL)");
 
-                            t.HasCheckConstraint("chk_customer_advance_movements_type", "\"movement_type\" BETWEEN 1 AND 7");
+                            t.HasCheckConstraint("chk_customer_advance_movements_type", "\"movement_type\" BETWEEN 1 AND 8");
                         });
                 });
 
@@ -16775,6 +16803,9 @@ namespace ERP.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasAlternateKey("Id", "TenantId", "CompanyId")
+                        .HasName("ak_sales_invoices_id_scope");
+
                     b.HasIndex("BranchId");
 
                     b.HasIndex("CashSessionId")
@@ -18003,6 +18034,9 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnName("xmin");
 
                     b.HasKey("Id");
+
+                    b.HasAlternateKey("Id", "SalesInvoiceId", "CustomerId", "TenantId", "CompanyId")
+                        .HasName("ak_sales_returns_id_invoice_customer_scope");
 
                     b.HasIndex("CompanyId");
 
@@ -23421,8 +23455,21 @@ namespace ERP.Infrastructure.Migrations
                     b.HasOne("ERP.Domain.Modules.Sales.Entities.PaymentMethod", null)
                         .WithMany()
                         .HasForeignKey("PaymentMethodId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ERP.Domain.Modules.Sales.Entities.SalesInvoice", null)
+                        .WithMany()
+                        .HasForeignKey("SalesInvoiceId", "TenantId", "CompanyId")
+                        .HasPrincipalKey("Id", "TenantId", "CompanyId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .HasConstraintName("fk_customer_advances_sales_invoice_scope");
+
+                    b.HasOne("ERP.Domain.Modules.Sales.Entities.SalesReturn", null)
+                        .WithMany()
+                        .HasForeignKey("SalesReturnId", "SalesInvoiceId", "CustomerId", "TenantId", "CompanyId")
+                        .HasPrincipalKey("Id", "SalesInvoiceId", "CustomerId", "TenantId", "CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_customer_advances_sales_return_scope");
                 });
 
             modelBuilder.Entity("ERP.Domain.Modules.Finance.Entities.CustomerAdvanceMovement", b =>

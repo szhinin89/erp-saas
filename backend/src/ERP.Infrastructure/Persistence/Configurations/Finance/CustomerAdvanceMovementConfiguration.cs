@@ -11,7 +11,8 @@ namespace ERP.Infrastructure.Persistence.Configurations.Finance;
 /// <summary>
 /// Mapeo EF de <see cref="CustomerAdvanceMovement"/> — ADR-052 §4/§5. Los CHECK reflejan por tipo
 /// los mismos invariantes del dominio. Tipos: 1=Received, 2=Application, 3=ReversalOfApplication,
-/// 4=Refund, 5=ReversalOfRefund, 6=SourceCancelled, 7=IncomeReversed.
+/// 4=Refund, 5=ReversalOfRefund, 6=SourceCancelled, 7=IncomeReversed, 8=SalesReturnCredit (inicial
+/// del origen por devolución).
 /// </summary>
 public sealed class CustomerAdvanceMovementConfiguration
     : IEntityTypeConfiguration<CustomerAdvanceMovement>
@@ -24,7 +25,7 @@ public sealed class CustomerAdvanceMovementConfiguration
             {
                 t.HasCheckConstraint(
                     "chk_customer_advance_movements_type",
-                    "\"movement_type\" BETWEEN 1 AND 7"
+                    "\"movement_type\" BETWEEN 1 AND 8"
                 );
                 t.HasCheckConstraint(
                     "chk_customer_advance_movements_amount_positive",
@@ -47,7 +48,7 @@ public sealed class CustomerAdvanceMovementConfiguration
                 );
                 t.HasCheckConstraint(
                     "chk_customer_advance_movements_compensation_data",
-                    "\"movement_type\" IN (1, 2) OR (\"reason\" IS NOT NULL AND \"reference\" IS NOT NULL)"
+                    "\"movement_type\" IN (1, 2, 8) OR (\"reason\" IS NOT NULL AND \"reference\" IS NOT NULL)"
                 );
                 t.HasCheckConstraint(
                     "chk_customer_advance_movements_evidence_date",
@@ -226,10 +227,10 @@ public sealed class CustomerAdvanceMovementConfiguration
             .HasFilter("\"reversal_of_movement_id\" IS NOT NULL")
             .HasDatabaseName("uq_customer_advance_movements_reversal_of_movement");
         builder
-            .HasIndex(x => x.CustomerAdvanceId, "uq_customer_advance_movements_received")
+            .HasIndex(x => x.CustomerAdvanceId, "uq_customer_advance_movements_initial")
             .IsUnique()
-            .HasFilter("\"movement_type\" = 1")
-            .HasDatabaseName("uq_customer_advance_movements_received");
+            .HasFilter("\"movement_type\" IN (1, 8)")
+            .HasDatabaseName("uq_customer_advance_movements_initial");
         builder
             .HasIndex(x => x.CustomerAdvanceId, "uq_customer_advance_movements_termination")
             .IsUnique()

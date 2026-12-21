@@ -108,7 +108,7 @@ export function CustomerAdvanceDetailPage() {
       ? "finance.customerAdvances.field.cashRegister"
       : "finance.customerAdvances.field.bankAccount",
   )}: ${destination.name}`;
-  const hasBalance = advance.status === "Confirmed" && advance.availableAmount > 0;
+  const hasBalance = advance.status === "Confirmed" && advance.usableAmount > 0;
   const intact = isIntactAdvance(advance);
   const canRefund = canShow(CUSTOMER_ADVANCE_PERMISSIONS.refund);
   const canReverse = canShow(CUSTOMER_ADVANCE_PERMISSIONS.reverse);

@@ -32,7 +32,7 @@ import { CUSTOMER_ADVANCE_LOOKUP_PERMISSIONS } from "../utils/customerAdvance";
 
 type AdvanceOption = Pick<
   CustomerAdvanceListItemDto,
-  "id" | "advanceDate" | "availableAmount" | "externalReference"
+  "id" | "advanceDate" | "usableAmount" | "externalReference"
 >;
 
 const FIELDS = ["advanceId", "effectiveDate", "lines"] as const;
@@ -124,7 +124,7 @@ export function ApplyCustomerAdvanceModal({
         buildApplyCustomerAdvanceSchema(t, {
           today: todayIso(),
           advanceDate: chosen?.advanceDate ?? null,
-          available: chosen?.availableAmount ?? 0,
+          available: chosen?.usableAmount ?? 0,
           decimals,
           targets,
         }),
@@ -161,7 +161,7 @@ export function ApplyCustomerAdvanceModal({
     setAdvancesError("");
     customerAdvanceService
       .list(1, 100, { customerId, status: "Confirmed" })
-      .then((r) => active && setAdvances(r.items.filter((a) => a.availableAmount > 0)))
+      .then((r) => active && setAdvances(r.items.filter((a) => a.usableAmount > 0)))
       .catch((err: unknown) => {
         if (active)
           setAdvancesError(
@@ -181,7 +181,7 @@ export function ApplyCustomerAdvanceModal({
     watched.reduce((sum, line) => sum + (Number(line.amount) || 0), 0),
     2,
   );
-  const available = chosen?.availableAmount ?? 0;
+  const available = chosen?.usableAmount ?? 0;
 
   const close = () => {
     if (!command.saving) onClose();
@@ -285,7 +285,7 @@ export function ApplyCustomerAdvanceModal({
                 )}
                 {options.map((a) => (
                   <option key={a.id} value={a.id}>
-                    {formatDate(a.advanceDate)} — {formatMoney(a.availableAmount, decimals)}
+                    {formatDate(a.advanceDate)} — {formatMoney(a.usableAmount, decimals)}
                     {a.externalReference ? ` — ${a.externalReference}` : ""}
                   </option>
                 ))}
