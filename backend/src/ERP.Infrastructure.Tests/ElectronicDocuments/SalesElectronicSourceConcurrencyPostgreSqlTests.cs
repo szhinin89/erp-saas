@@ -557,7 +557,8 @@ public sealed class SalesElectronicSourceConcurrencyPostgreSqlTests : IAsyncLife
             branch.Object,
             user.Object,
             new CompanyClock(db),
-            new UnitOfWork(db)
+            new UnitOfWork(db),
+            SalesCustomerAdvanceTestWiring.NoAdvances()
         );
         return await handler.Handle(
             new CancelSalesInvoiceCommand(invoiceId, "Motivo R12"),

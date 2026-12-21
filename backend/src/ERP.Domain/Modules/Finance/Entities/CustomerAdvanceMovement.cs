@@ -46,6 +46,10 @@ public sealed class CustomerAdvanceMovement : IMustHaveTenant, ICompanyOperation
     public Guid? InstallmentId { get; private set; }
 
     public Guid? ReversalOfMovementId { get; private set; }
+
+    /// <summary>Factura destino de una aplicación directa y de su reverso; null en los demás tipos.</summary>
+    public Guid? SalesInvoiceId { get; private set; }
+
     public Guid? CashSessionId { get; private set; }
     public Guid? CashMovementId { get; private set; }
     public Guid CreatedByUserId { get; private set; }
@@ -67,7 +71,8 @@ public sealed class CustomerAdvanceMovement : IMustHaveTenant, ICompanyOperation
         DateOnly? evidenceDate = null,
         Guid? receivableId = null,
         Guid? installmentId = null,
-        Guid? reversalOfMovementId = null
+        Guid? reversalOfMovementId = null,
+        Guid? salesInvoiceId = null
     )
     {
         CustomerAdvanceGuards.Amount(amount, nameof(amount));
@@ -106,6 +111,7 @@ public sealed class CustomerAdvanceMovement : IMustHaveTenant, ICompanyOperation
             ReceivableId = receivableId,
             InstallmentId = installmentId,
             ReversalOfMovementId = reversalOfMovementId,
+            SalesInvoiceId = salesInvoiceId,
             CreatedByUserId = actorId,
             CreatedAtUtc = DateTime.UtcNow,
         };

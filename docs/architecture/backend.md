@@ -312,7 +312,8 @@ Todo escritor del saldo **o del estado** de `SalesReceivable` lo lee por `GetByI
 Orden canónico de locks (evita deadlocks; cada flujo toma solo un subconjunto, siempre en este orden):
 
 1. advisory de documento (autorización de devolución, por factura);
-2. `SalesInvoice` (anulación y autorización de devolución — ZH-SALES-RETURN-INVOICE-STATE-CONCURRENCY-01: la devolución revalida bajo este lock que la factura siga `Authorized` antes de cualquier efecto);
+2. `SalesInvoice` (confirmación y anulación de factura, autorización de devolución — ZH-SALES-RETURN-INVOICE-STATE-CONCURRENCY-01: la devolución revalida bajo este lock que la factura siga `Authorized` antes de cualquier efecto);
+   - 2a. `CustomerAdvance` en orden ascendente de Id y, por cada uno, su devolución de origen (confirmación y anulación de factura con anticipos aplicados, SALES-RETURN-CUSTOMER-ADVANCE-01 B04);
 3. `Payment` (reversa de cobro);
 4. `SalesReceivable` en orden ascendente de Id;
 5. secuencia documental → Kardex (`CurrentStock`, optimista con reintento). Integración contable: [Accounting](../functional/accounting.md).
@@ -321,7 +322,7 @@ Orden canónico de locks (evita deadlocks; cada flujo toma solo un subconjunto, 
 
 **Devolución, reversas y anulación de anticipo** ([SSOT](../functional/customer-advances.md)): `CustomerAdvance FOR UPDATE` → destino `FOR SHARE` → su cuenta contable `FOR SHARE` (solo la devolución valida destino) → `CashSession FOR UPDATE` (solo efectivo) → locks contables. Nunca se toman CxC junto con el turno; saldo, estado y efectivo se deciden con lo recargado tras bloquear.
 
-**Aplicación de anticipo y su reversa** ([SSOT](../functional/customer-advances.md)): `CustomerAdvance FOR UPDATE` → `SalesReceivable FOR UPDATE` en Id ascendente → locks contables. El anticipo se toma antes de la posición 4 y ningún flujo de Ventas lo toma; no se toma `Payment`, factura ni `CashSession`. El reintento se resuelve bajo el lock del anticipo y los saldos se deciden con lo recargado tras bloquear.
+**Aplicación de anticipo y su reversa** ([SSOT](../functional/customer-advances.md)): `CustomerAdvance FOR UPDATE` → `SalesReceivable FOR UPDATE` en Id ascendente → locks contables. El anticipo se toma antes de la posición 4; no se toma `Payment`, factura ni `CashSession`. La confirmación y la anulación de una factura con anticipos toman la factura antes que sus anticipos (posición 2a) y ningún flujo de anticipos toma facturas, así que no hay ciclo. El reintento se resuelve bajo el lock del anticipo y los saldos se deciden con lo recargado tras bloquear.
 
 ---
 
@@ -773,6 +774,13 @@ distribuyen importes entre métodos. Cuando todos los métodos de crédito resue
 y el cronograma cuadra exactamente con el saldo, sí se publican las cuotas originales.
 La igualdad exacta de pagos contra el total y el rechazo de vencimientos anteriores a emisión
 se mantienen: son invariantes del dominio, no barreras adicionales para documentos válidos.
+
+Anticipos aplicados (SALES-RETURN-CUSTOMER-ADVANCE-01 B04): la factura declara su importe en una fila
+con el código SRI congelado al confirmarla (`SalesInvoice.AdvanceSriPaymentMethodCode`), nunca con la
+configuración vigente, junto a los demás pagos con sus códigos; los plazos se proyectan solo sobre la
+deuda comercial real (total − cobros inmediatos − anticipos). Una factura cubierta solo con anticipos
+no tiene formas de cobro. La suma de filas cuadra exactamente con el total y un reintento electrónico
+no vuelve a consumir anticipos.
 La salida sin plazos es una limitación técnica conocida y no es requisito de producción
 ([decisión del propietario, 2026-12-19](../evidence/RIDE-V1-RECONCILIATION-01.md#decisión-posterior-del-propietario-sobre-cor-02-2026-12-19));
 su conformidad XSD no demuestra conformidad tributaria. La compatibilidad no

@@ -7,7 +7,9 @@ using ERP.Application.Modules.ElectronicDocuments.XmlBuilders;
 using ERP.Application.Modules.Ride.Parsers;
 using ERP.Application.Modules.Sales.Services;
 using ERP.Domain.Common;
+using ERP.Domain.Configuration.Constants;
 using ERP.Domain.Configuration.Entities;
+using ERP.Domain.Configuration.Enums;
 using ERP.Domain.Configuration.Interfaces;
 using ERP.Domain.Modules.Company.Entities;
 using ERP.Domain.Modules.Company.Enums;
@@ -187,6 +189,13 @@ public sealed class SalesFiscalXmlDeclarationTests
             _clock
                 .Setup(c => c.LocalDateAsync(CompanyId, TenantId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new DateOnly(2026, 12, 1));
+        }
+
+        /// <summary>B04 — catálogo de formas de cobro que resuelve el proveedor (crédito y su código SRI).</summary>
+        public Pipeline WithPaymentMethods(params PaymentMethod[] methods)
+        {
+            _paymentMethods.Setup(r => r.ListAsync(TenantId, It.IsAny<bool>(), It.IsAny<CancellationToken>())).ReturnsAsync(methods);
+            return this;
         }
 
         public async Task<XDocument> InvoiceXmlAsync(SalesInvoice invoice)
@@ -647,5 +656,132 @@ public sealed class SalesFiscalXmlDeclarationTests
         var detail = data.Value!.Details.Single();
         (detail.Discount, detail.PriceTotalWithoutTax).Should().Be((0.00m, 30.00m), "r2(Σ bruto exacto 30.004567) − base declarada");
         invoice.Lines[0].DiscountAmount.Should().Be(0.004567m, "la proyección no modifica el importe exacto persistido");
+    }
+
+    // ── SALES-RETURN-CUSTOMER-ADVANCE-01 (B04): anticipos aplicados en el XML oficial ─────────
+
+    /// <summary>
+    /// Factura autorizada (IVA 15 %) que aplica un anticipo con la forma de pago SRI congelada
+    /// <paramref name="advanceCode"/>. <paramref name="advance"/> null = todo el total; la deuda
+    /// comercial (método Crédito con cuota a 30 días) es el restante.
+    /// </summary>
+    private static SalesInvoice AdvanceInvoice(
+        decimal unitPrice,
+        decimal? advance,
+        decimal cash,
+        string advanceCode,
+        PaymentMethod? creditMethod = null,
+        PaymentMethod? cashMethod = null
+    )
+    {
+        var invoice = SalesInvoice.CreateDraft(
+            TenantId, CompanyId, BranchId, CustomerId,
+            CustomerSnapshot.Create("Cliente XML", "1710034065", "05"),
+            invoiceNumber: "001-001-000000124", issueDate: new DateOnly(2026, 12, 1), createdBy: UserId,
+            paymentTerm: PaymentTermSnapshot.Create(Guid.NewGuid(), creditMethod is null ? "Contado" : "Crédito", 1, creditMethod is null ? 0 : 30),
+            cashSessionId: Guid.NewGuid(), sriPaymentMethodCode: "01", emissionPointId: EmissionPointId,
+            emissionType: EmissionType.Electronic);
+        var line = SalesInvoiceDetail.Create(invoice.Id, TenantId, "Producto 1", 1m, unitPrice, "4", "UNIT", snapshotSku: "SKU-1");
+        line.ApplyTaxes("4", 15m, "IVA 15%", null, 0m, null);
+        invoice.ReplaceLines([line], SalesTestFiscalScale.Maximum, UserId);
+
+        var advanced = advance ?? invoice.GrandTotal;
+        var credit = invoice.GrandTotal - advanced - cash;
+        var payments = new List<SalesInvoicePayment>();
+        if (cash > 0m)
+            payments.Add(cashMethod is null
+                ? SalesInvoicePayment.Create(invoice.Id, TenantId, Guid.NewGuid(), "01", "Efectivo", cash)
+                : SalesInvoicePayment.Create(invoice.Id, TenantId, cashMethod.Id, cashMethod.Code, cashMethod.Name, cash));
+        if (credit > 0m)
+        {
+            payments.Add(SalesInvoicePayment.Create(invoice.Id, TenantId, creditMethod!.Id, creditMethod.Code, creditMethod.Name, credit));
+            invoice.ReplacePaymentSchedule([(1, invoice.IssueDate.AddDays(30), credit, null)], credit);
+        }
+        invoice.ReplacePayments(payments, UserId);
+        invoice.ReplaceAdvanceApplications([(Guid.NewGuid(), advanced)], UserId);
+        invoice.Authorize(UserId, cash, advanceSriPaymentMethodCode: advanceCode);
+        return invoice;
+    }
+
+    private static List<(string FormaPago, decimal Total, string? Plazo)> XmlPayments(XDocument xml) =>
+        xml.Root!.Element("infoFactura")!.Element("pagos")!.Elements("pago")
+            .Select(p => (
+                p.Element("formaPago")!.Value,
+                decimal.Parse(p.Element("total")!.Value, CultureInfo.InvariantCulture),
+                p.Element("plazo")?.Value))
+            .ToList();
+
+    [Fact]
+    public async Task B04_XML_de_factura_cubierta_totalmente_con_anticipos_declara_solo_el_anticipo()
+    {
+        var invoice = AdvanceInvoice(100m, advance: null, cash: 0m, advanceCode: "19");
+
+        var xml = await new Pipeline().InvoiceXmlAsync(invoice);
+
+        var payments = XmlPayments(xml);
+        payments.Should().ContainSingle().Which.Should().Be(("19", 115m, (string?)null));
+        AssertSquares(xml, 115m, invoice: true);
+        payments.Sum(p => p.Total).Should().Be(invoice.GrandTotal);
+    }
+
+    [Fact]
+    public async Task B04_XML_con_anticipo_cobro_y_credito_declara_cada_forma_y_plazo_solo_para_la_deuda()
+    {
+        var credit = PaymentMethod.Create(TenantId, "CRED", "Crédito", false, true, 2, UserId, sriPaymentMethodCode: "20");
+        var cashMethod = PaymentMethod.Create(TenantId, "EFE", "Efectivo", false, false, 1, UserId, sriPaymentMethodCode: "01");
+        var invoice = AdvanceInvoice(100m, advance: 50m, cash: 30m, advanceCode: "19", creditMethod: credit, cashMethod: cashMethod);
+
+        var xml = await new Pipeline().WithPaymentMethods(credit, cashMethod).InvoiceXmlAsync(invoice);
+
+        var payments = XmlPayments(xml);
+        payments.Should().Contain(("01", 30m, (string?)null));
+        payments.Should().Contain(("19", 50m, (string?)null));
+        payments.Where(p => p.Plazo is not null).Should().ContainSingle()
+            .Which.Should().Be(("20", 35m, "30"), "el plazo se proyecta solo sobre la deuda comercial real");
+        AssertSquares(xml, 115m, invoice: true);
+        payments.Sum(p => p.Total).Should().Be(invoice.GrandTotal);
+    }
+
+    [Fact]
+    public async Task B04_XML_conserva_el_codigo_historico_de_anticipos_aunque_cambie_la_configuracion()
+    {
+        // La factura congeló "19" al confirmarse; después la empresa configura "20" (vigente y activo
+        // para futuras confirmaciones). Regenerar el comprobante (reintento) sigue declarando "19".
+        var invoice = AdvanceInvoice(100m, advance: null, cash: 0m, advanceCode: "19");
+        var settings = new Mock<IOrgConfigResolver>();
+        settings.Setup(r => r.GetValueAsync(OrgScope.Company, CompanyId,
+                OrgSettingKeys.Sales.CustomerAdvanceSriPaymentMethodCode, It.IsAny<CancellationToken>()))
+            .ReturnsAsync("20");
+        var catalog = new Mock<ERP.Domain.Modules.SriCatalogs.Interfaces.ISriCatalogLookupRepository>();
+        catalog.Setup(r => r.PaymentMethodCodeExistsActiveAsync("20", It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        var advances = ERP.Application.Tests.TestSupport.SalesCustomerAdvanceTestDoubles.With(
+            Mock.Of<ERP.Domain.Modules.Finance.Interfaces.ICustomerAdvanceRepository>(), settings.Object, catalog.Object);
+        var nextInvoice = AdvanceDraft(100m);
+        (await advances.ResolveSriPaymentMethodCodeAsync(nextInvoice, CancellationToken.None)).Code
+            .Should().Be("20", "la configuración nueva rige las confirmaciones futuras");
+
+        var pipeline = new Pipeline();
+        var first = await pipeline.InvoiceXmlAsync(invoice);
+        var regenerated = await pipeline.InvoiceXmlAsync(invoice);
+
+        XmlPayments(first).Single().FormaPago.Should().Be("19");
+        XmlPayments(regenerated).Single().FormaPago.Should().Be("19");
+        invoice.AdvanceSriPaymentMethodCode.Should().Be("19");
+    }
+
+    /// <summary>Borrador electrónico con un anticipo seleccionado (aún sin confirmar).</summary>
+    private static SalesInvoice AdvanceDraft(decimal unitPrice)
+    {
+        var draft = SalesInvoice.CreateDraft(
+            TenantId, CompanyId, BranchId, CustomerId,
+            CustomerSnapshot.Create("Cliente XML", "1710034065", "05"),
+            invoiceNumber: "DRAFT-B04", issueDate: new DateOnly(2026, 12, 2), createdBy: UserId,
+            paymentTerm: PaymentTermSnapshot.Create(Guid.NewGuid(), "Contado", 1, 0),
+            cashSessionId: Guid.NewGuid(), emissionPointId: EmissionPointId, emissionType: EmissionType.Electronic);
+        var line = SalesInvoiceDetail.Create(draft.Id, TenantId, "Producto 1", 1m, unitPrice, "4", "UNIT", snapshotSku: "SKU-1");
+        line.ApplyTaxes("4", 15m, "IVA 15%", null, 0m, null);
+        draft.ReplaceLines([line], SalesTestFiscalScale.Maximum, UserId);
+        draft.ReplaceAdvanceApplications([(Guid.NewGuid(), draft.GrandTotal)], UserId);
+        return draft;
     }
 }

@@ -130,6 +130,15 @@ export const salesPaymentSchema = z.object({
 
 export type SalesPaymentFormValues = z.infer<typeof salesPaymentSchema>;
 
+// ── B04: anticipo del cliente aplicado a la factura (opcional; ninguno preseleccionado) ──
+// El saldo utilizable y el total los valida la vista (bloqueo de Emitir) y, con autoridad, el backend.
+export const salesAdvanceApplicationSchema = z.object({
+  customerAdvanceId: z.string().min(1),
+  amount: z.coerce.number().min(0, "El importe aplicado no puede ser negativo."),
+});
+
+export type SalesAdvanceApplicationFormValues = z.infer<typeof salesAdvanceApplicationSchema>;
+
 // ── Main invoice form schema ───────────────────────────────────────────
 export const salesInvoiceSchema = z
   .object({
@@ -142,6 +151,7 @@ export const salesInvoiceSchema = z
     sriPaymentMethodCode: z.string().default(""),
     lines: z.array(salesLineSchema).min(1, "Agregue al menos una línea."),
     payments: z.array(salesPaymentSchema).default([]),
+    advanceApplications: z.array(salesAdvanceApplicationSchema).default([]),
   })
   .superRefine((data, ctx) => {
     data.lines.forEach((line, idx) => {
@@ -170,5 +180,6 @@ export function emptySalesInvoiceForm(): SalesInvoiceFormValues {
     sriPaymentMethodCode: "",
     lines: [],
     payments: [],
+    advanceApplications: [],
   };
 }

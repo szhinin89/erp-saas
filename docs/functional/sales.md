@@ -112,6 +112,60 @@ condición comercial congelada; conserva los guards y rechazos de
 inmediatos una factura de pedido con condición Crédito sigue siendo incompatible: admitirlo
 requiere una decisión específica del propietario sobre ese contrato, fuera de esta corrección.
 
+### Aplicación de anticipos del cliente al confirmar
+
+La liquidación de una factura tiene tres componentes y una sola fórmula (`SalesSettlementPolicy`):
+**total = cobros reales + anticipos aplicados + deuda comercial**. Los anticipos del cliente
+([Anticipos](./customer-advances.md)) se seleccionan en el borrador como componente propio
+(`advanceApplications`: anticipo e importe), independiente de las formas de cobro; aplicarlos es
+opcional, ninguno se preselecciona y una factura puede usar varios, parcial o totalmente.
+
+| Momento | Regla |
+|---|---|
+| Borrador (crear o editar) | Importes positivos con la precisión monetaria, sin anticipos repetidos, del cliente de la factura y de la empresa activa (otro → 422; inexistente o fuera de alcance → 404), dentro del saldo utilizable vigente; anticipos + cobros reales ≤ total. No reserva ni consume saldo. En la edición, una lista (incluso vacía) reemplaza la selección y su ausencia la conserva; cambiar de cliente la descarta |
+| Confirmación | Revalida todo bajo los locks (abajo); consume cada anticipo con una aplicación directa cuya fecha efectiva es la emisión de la factura (no anterior a la fecha del anticipo ni posterior al día de negocio) |
+| CxC | Solo por la deuda comercial real (pago con método Crédito); una factura cubierta con cobros y anticipos no genera CxC ni cronograma |
+| Caja y bancos | Solo los cobros reales; el consumo de anticipos no genera ingresos de caja ni de bancos |
+| Consumidor Final, modalidad y crédito | Mismas reglas vigentes |
+
+Una factura cubierta por completo con anticipos no necesita formas de cobro. Pedidos e
+integraciones que crean facturas sin anticipos conservan su contrato.
+
+**Forma de pago SRI de los anticipos.** Se configura por empresa en Configuración → Empresa →
+Ventas («Forma de pago SRI para aplicación de anticipos», catálogo activo
+`global.sri_payment_method`, sin valor predeterminado). Solo se exige al confirmar una factura
+**electrónica** con anticipos (sin código válido → 422 antes de capturar el secuencial); una
+factura física o sin anticipos no la necesita. El código usado se congela en la factura
+(`advanceSriPaymentMethodCode`): un cambio de configuración afecta solo a las facturas que se
+confirmen después. No determina movimientos financieros, cuentas ni el comportamiento del anticipo.
+Una factura cubierta solo con anticipos declara ese código también en su cabecera.
+
+**Confirmación atómica.** Toda la confirmación (factura, consumo de anticipos, cobros, CxC,
+Kardex, secuencial, auditoría y obligaciones contables) ocurre en una transacción explícita; el
+guardado del Kardex y la captura del secuencial participan de ella. Orden de locks: factura
+`FOR UPDATE` (revalidada bajo el lock) → anticipos seleccionados en Id ascendente → devolución de
+origen de cada anticipo (elegibilidad fiscal con `CustomerAdvanceConsumptionGuard`) → secuencial →
+inventario → contabilidad. Se confirma antes de cualquier comunicación con el SRI; un fallo
+operativo revierte todos los efectos y un reintento lee el estado confirmado sin repetir el consumo.
+Dos confirmaciones concurrentes de la misma factura se serializan en su lock: la segunda responde
+con la factura ya confirmada. Contabilidad: [accounting.md §10](./accounting.md#10-integración-y-matriz-de-atomicidad);
+comprobante electrónico: [backend.md § RIDE](../architecture/backend.md#ride).
+
+**Anulación.** Anular una factura con anticipos aplicados restituye exactamente cada aplicación
+con un reverso ligado a la original (una sola vez), en la transacción de la anulación y con los
+anticipos bloqueados después de la factura y antes de la CxC; no exige elegibilidad fiscal ni mueve
+caja o bancos, y su efecto contable es el reverso de `Sales/InvoiceIssued`. Las restricciones
+fiscales y comerciales de anulación no cambian (un comprobante autorizado se corrige con
+devolución) y el rechazo del SRI no restituye anticipos. Las devoluciones comerciales siguen la
+[liquidación automática de la devolución](#liquidación-automática-de-la-devolución).
+
+**Pantalla.** En «Formas de Cobro» (Ventas/POS), con `finance.view`, se listan los anticipos
+utilizables del cliente con su saldo utilizable y restante; el cajero indica el importe de cada uno
+(o «Aplicar», hasta el saldo utilizable sin superar el total) y los cobros cubren el restante. Un
+importe sobre el saldo o anticipos sobre el total bloquean Emitir hasta corregirlos; los rechazos
+de disponibilidad concurrente del servidor se muestran por el sistema oficial de mensajes. El
+detalle de la factura muestra los anticipos aplicados con el vínculo a su detalle.
+
 ## Emisión, estados y efectivo entregado
 
 ### Revertir una venta: un solo camino por factura (ZH-SALES-CANCEL-AUTHORIZED-RETURN-RULE-01)
@@ -255,7 +309,7 @@ permiso de escritura del acceso a estas ayudas. Aislamiento y autorización tran
 Idempotencia y orden de locks compartidos con cobros/anticipos: [Backend](../architecture/backend.md#saldos-compartidos-lock-pesimista-antes-de-decidir-zh-collections-receivable-concurrency-01).
 La devolución toma transacción → advisory por factura → factura `FOR UPDATE` → CxC cuando aplica → secuencias;
 la anulación toma factura y CxC antes de decidir. La protección de saldo y estado no depende de ocultar botones.
-El cuadre del settlement exige cobros aplicados + crédito = total declarado, sin tolerancia habilitante
+El cuadre del settlement exige cobros aplicados + anticipos aplicados + crédito = total declarado, sin tolerancia habilitante
 ([ADR-053 §20](../decisions/ADR-053-sales-fiscal-calculation-engine.md#20-arquitectura-de-precisión-corregida-importes-exactos-persistidos-2026-12-04));
 precisión y contrato de transporte: [data-standards.md](../architecture/data-standards.md).
 
@@ -268,7 +322,7 @@ Los contratos ejecutables y OpenAPI prevalecen sobre esta orientación de rutas;
 | `/api/v1/sales`: alta, listado, detalle, edición, `apply-discount`, `authorize`, `cancel`, `report`, `invoice-defaults`, `runtime-context`, cálculo y precios; tirilla en `invoices/{invoiceId}/receipt-print-payload` | [SalesController](../../backend/src/ERP.API/Controllers/SalesController.cs) |
 | `/api/v1/sales/returns`: alta, edición, cancelación de Draft, consulta y autorización; `/api/v1/sales/invoices/{invoiceId}/returnable-lines` | [SalesReturnController](../../backend/src/ERP.API/Controllers/SalesReturnController.cs) |
 | Borradores, precio y validación comercial | [SalesDraftUseCases](../../backend/src/ERP.Application/Modules/Sales/UseCases/SalesDraftUseCases.cs), [SalesLineCommercialRules](../../backend/src/ERP.Application/Modules/Sales/Services/SalesLineCommercialRules.cs) |
-| Autorización y anulación de factura | [AuthorizeSalesUseCases](../../backend/src/ERP.Application/Modules/Sales/UseCases/AuthorizeSalesUseCases.cs), [CancelSalesUseCases](../../backend/src/ERP.Application/Modules/Sales/UseCases/CancelSalesUseCases.cs) |
+| Autorización y anulación de factura | [AuthorizeSalesUseCases](../../backend/src/ERP.Application/Modules/Sales/UseCases/AuthorizeSalesUseCases.cs), [CancelSalesUseCases](../../backend/src/ERP.Application/Modules/Sales/UseCases/CancelSalesUseCases.cs), [SalesInvoiceCustomerAdvanceHandler](../../backend/src/ERP.Application/Modules/Sales/UseCases/SalesInvoiceCustomerAdvanceHandler.cs) |
 | Elegibilidad, remanente, autorización y reembolso de devolución | [SalesReturnDraftUseCases](../../backend/src/ERP.Application/Modules/Sales/UseCases/SalesReturnDraftUseCases.cs), [AuthorizeSalesReturnUseCases](../../backend/src/ERP.Application/Modules/Sales/UseCases/AuthorizeSalesReturnUseCases.cs), [SalesReturnRefundHandler](../../backend/src/ERP.Application/Modules/Sales/UseCases/SalesReturnRefundHandler.cs) |
 
 ## Evidencias y limitaciones aplicables

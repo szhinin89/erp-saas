@@ -283,7 +283,8 @@ public sealed class CreateSalesDraftHandlerTests
                 Preferences.Object,
                 CreditPolicy.Object,
                 BankAccountRepo.Object,
-                Precision
+                Precision,
+                SalesCustomerAdvanceTestDoubles.NoAdvances()
             );
 
         public static CreateSalesDraftCommand ValidCommand() =>

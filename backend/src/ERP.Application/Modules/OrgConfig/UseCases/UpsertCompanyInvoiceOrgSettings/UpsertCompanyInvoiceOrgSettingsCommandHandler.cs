@@ -67,6 +67,7 @@ public sealed class UpsertCompanyInvoiceOrgSettingsCommandHandler
 
         var docTypeCode = Normalize(command.DefaultDocTypeCode);
         var paymentMethodCode = Normalize(command.DefaultSriPaymentMethodCode);
+        var advancePaymentMethodCode = Normalize(command.CustomerAdvanceSriPaymentMethodCode);
 
         // Pedir un cambio de lista exige además el permiso de Pricing (el mismo del PATCH
         // set-default). Se rechaza la operación completa antes de escribir nada.
@@ -148,6 +149,15 @@ public sealed class UpsertCompanyInvoiceOrgSettingsCommandHandler
                     userId,
                     ct
                 );
+                await UpsertAsync(
+                    tenantId,
+                    companyId,
+                    OrgSettingKeys.Sales.CustomerAdvanceSriPaymentMethodCode,
+                    advancePaymentMethodCode,
+                    SettingDataType.String,
+                    userId,
+                    ct
+                );
             },
             cancellationToken
         );
@@ -162,7 +172,8 @@ public sealed class UpsertCompanyInvoiceOrgSettingsCommandHandler
                 command.DefaultPaymentTermId,
                 defaultPriceListId,
                 Array.Empty<string>(),
-                await _catalog.GetAllowedDocTypeCodesAsync(cancellationToken)
+                await _catalog.GetAllowedDocTypeCodesAsync(cancellationToken),
+                advancePaymentMethodCode
             )
         );
     }

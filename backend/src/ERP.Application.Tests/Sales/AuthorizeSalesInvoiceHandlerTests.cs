@@ -301,6 +301,8 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
         var repo = new Mock<ISalesInvoiceRepository>();
         repo.Setup(r => r.GetByIdAsync(TenantId, inv.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(inv);
+        repo.Setup(r => r.GetByIdForUpdateAsync(TenantId, inv.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(inv);
 
         var tax = new Mock<ISriTaxResolver>();
         tax.Setup(t => t.GetVatRateWithNameAsync("10", It.IsAny<CancellationToken>()))
@@ -475,7 +477,8 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
             preferences.Object,
             PrecisionPolicyTestDouble.Mock(settlementTolerance),
             OperativeItemRepository()
-        , OperativeWarehouseRepository());
+        , OperativeWarehouseRepository(), UnitOfWorkTestDouble.PassThrough().Object,
+            SalesCustomerAdvanceTestDoubles.NoAdvances());
 
         return (handler, companyClock, receivableRepo);
     }
@@ -501,6 +504,8 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
     {
         var repo = new Mock<ISalesInvoiceRepository>();
         repo.Setup(r => r.GetByIdAsync(TenantId, inv.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(inv);
+        repo.Setup(r => r.GetByIdForUpdateAsync(TenantId, inv.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(inv);
 
         var tax = new Mock<ISriTaxResolver>();
@@ -641,7 +646,8 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
             preferences.Object,
             PrecisionPolicyTestDouble.Mock(),
             OperativeItemRepository(itemControl, nature, itemCompany)
-        , OperativeWarehouseRepository());
+        , OperativeWarehouseRepository(), UnitOfWorkTestDouble.PassThrough().Object,
+            SalesCustomerAdvanceTestDoubles.NoAdvances());
 
         return (handler, stockRepo);
     }
@@ -767,6 +773,8 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
     {
         var repo = new Mock<ISalesInvoiceRepository>();
         repo.Setup(r => r.GetByIdAsync(TenantId, inv.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(inv);
+        repo.Setup(r => r.GetByIdForUpdateAsync(TenantId, inv.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(inv);
 
         var tax = new Mock<ISriTaxResolver>();
@@ -904,7 +912,8 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
             preferences.Object,
             PrecisionPolicyTestDouble.Mock(),
             OperativeItemRepository()
-        , OperativeWarehouseRepository());
+        , OperativeWarehouseRepository(), UnitOfWorkTestDouble.PassThrough().Object,
+            SalesCustomerAdvanceTestDoubles.NoAdvances());
 
         return (handler, stockRepo);
     }
@@ -918,6 +927,8 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
 
         var repo = new Mock<ISalesInvoiceRepository>();
         repo.Setup(r => r.GetByIdAsync(TenantId, inv.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(inv);
+        repo.Setup(r => r.GetByIdForUpdateAsync(TenantId, inv.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(inv);
 
         var inactiveTerm = PaymentTerm.Create(TenantId, "30D", "30 días", 1, 30, UserId);
@@ -962,7 +973,8 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
             Mock.Of<IOperationalPreferencesResolver>(),
             PrecisionPolicyTestDouble.Mock(),
             OperativeItemRepository()
-        , OperativeWarehouseRepository());
+        , OperativeWarehouseRepository(), UnitOfWorkTestDouble.PassThrough().Object,
+            SalesCustomerAdvanceTestDoubles.NoAdvances());
 
         var result = await handler.Handle(
             new AuthorizeSalesInvoiceCommand(inv.Id),

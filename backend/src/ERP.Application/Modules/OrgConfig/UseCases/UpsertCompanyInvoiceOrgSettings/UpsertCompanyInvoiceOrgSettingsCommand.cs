@@ -14,7 +14,10 @@ public sealed record UpsertCompanyInvoiceOrgSettingsCommand(
     string? DefaultDocTypeCode,
     string? DefaultSriPaymentMethodCode,
     Guid? DefaultPaymentTermId,
-    CompanyDefaultPriceListChange? DefaultPriceList = null
+    CompanyDefaultPriceListChange? DefaultPriceList = null,
+    // B04 — forma de pago SRI de los anticipos aplicados (catálogo activo). Null o vacío = sin
+    // configurar; afecta solo a las facturas que se confirmen después del cambio.
+    string? CustomerAdvanceSriPaymentMethodCode = null
 ) : IRequest<Result<CompanyInvoiceOrgSettingsDto>>, IRequiresCompanyContext;
 
 /// <summary>Cambio explícito de la lista de precios predeterminada (null = sin lista; aplica el PVP).</summary>

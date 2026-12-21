@@ -1,3 +1,4 @@
+using ERP.Infrastructure.Tests.TestData;
 using ERP.Application.Common;
 using ERP.Application.Common.Interfaces;
 using ERP.Application.Common.Services;
@@ -402,7 +403,8 @@ public sealed class UpdateSalesDraftAtomicityPostgreSqlTests : IAsyncLifetime
             preferences.Object,
             creditPolicy,
             Mock.Of<ERP.Domain.Modules.Finance.Interfaces.ICompanyBankAccountRepository>(),
-            CreatePrecisionPolicy()
+            CreatePrecisionPolicy(),
+            SalesCustomerAdvanceTestWiring.NoAdvances()
         );
 
         return (handler, db);

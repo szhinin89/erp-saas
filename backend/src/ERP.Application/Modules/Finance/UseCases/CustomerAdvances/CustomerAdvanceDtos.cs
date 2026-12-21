@@ -92,7 +92,9 @@ public sealed record CustomerAdvanceMovementDto(
     Guid? CashSessionId,
     Guid? CashMovementId,
     Guid CreatedByUserId,
-    DateTime CreatedAtUtc
+    DateTime CreatedAtUtc,
+    /// <summary>Factura de una aplicación directa (InvoiceApplication) y de su reverso.</summary>
+    Guid? SalesInvoiceId = null
 );
 
 /// <summary>Aplicación de anticipo recibida por una CxC, vigente o ya revertida.</summary>
@@ -254,6 +256,7 @@ internal static class CustomerAdvanceMap
             m.CashSessionId,
             m.CashMovementId,
             m.CreatedByUserId,
-            m.CreatedAtUtc
+            m.CreatedAtUtc,
+            m.SalesInvoiceId
         );
 }

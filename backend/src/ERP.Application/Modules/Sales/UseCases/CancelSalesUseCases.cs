@@ -32,6 +32,7 @@ public sealed class CancelSalesInvoiceHandler
     private readonly ICurrentUser _u;
     private readonly ICompanyClock _companyClock;
     private readonly IUnitOfWork _uow;
+    private readonly SalesInvoiceCustomerAdvanceHandler _advanceSettlement;
 
     public CancelSalesInvoiceHandler(
         ISalesInvoiceRepository repo,
@@ -45,9 +46,11 @@ public sealed class CancelSalesInvoiceHandler
         ICurrentBranch b,
         ICurrentUser u,
         ICompanyClock companyClock,
-        IUnitOfWork uow
+        IUnitOfWork uow,
+        SalesInvoiceCustomerAdvanceHandler advanceSettlement
     )
     {
+        _advanceSettlement = advanceSettlement;
         _repo = repo;
         _rxRepo = rxRepo;
         _returnRepo = returnRepo;
@@ -68,7 +71,8 @@ public sealed class CancelSalesInvoiceHandler
     /// bloqueadas (FOR UPDATE) ANTES de validar. Regla vigente preservada: solo se anula si la CxC
     /// no tiene cobros registrados. Un cobro concurrente espera el lock de la CxC y ve la CxC ya
     /// anulada (rechazo canónico); una anulación que llega después de un cobro lo ve registrado.
-    /// Orden de locks: factura → CxC → secuencias (Kardex, asientos en SaveChanges).
+    /// Orden de locks: factura → anticipos aplicados (Id ascendente) → CxC → secuencias (Kardex,
+    /// asientos en SaveChanges).
     /// </remarks>
     public async Task<Result<SalesInvoiceDto>> Handle(
         CancelSalesInvoiceCommand cmd,
@@ -130,6 +134,20 @@ public sealed class CancelSalesInvoiceHandler
                 );
         }
 
+        // ── B04: restituir los anticipos aplicados directamente a la factura ──────────
+        // Bajo el lock de la factura y antes de la CxC: cada anticipo (Id ascendente) recibe un
+        // reverso exacto ligado a su aplicación, como máximo una vez. Sin caja ni banco; el efecto
+        // contable es el reverso de Sales/InvoiceIssued que ya produce la anulación.
+        var effectiveDate = await _companyClock.TodayAsync(_c.CompanyId, _t.TenantId, ct);
+        await _advanceSettlement.ReverseOnCancellationAsync(
+            inv,
+            cmd.Reason,
+            effectiveDate,
+            _b.BranchId,
+            _u.UserId,
+            ct
+        );
+
         // ── Cancelar CxC asociada si existe (bloqueada antes de validar sus cobros) ──
         var receivable = await _rxRepo.GetByInvoiceIdForUpdateAsync(_t.TenantId, inv.Id, ct);
         if (receivable is not null)
@@ -153,7 +171,6 @@ public sealed class CancelSalesInvoiceHandler
         // SALES-PRESENTATIONS-02: debe revertir exactamente lo que se descontó al autorizar
         // (QuantityInBaseUom/BaseUomCode) — nunca Quantity/UomCode crudos, o el stock queda
         // desincronizado en cuanto la línea tenga ConversionFactor != 1.
-        var effectiveDate = await _companyClock.TodayAsync(_c.CompanyId, _t.TenantId, ct);
         foreach (var line in inv.Lines)
         {
             if (line.ItemId is null || line.WarehouseId is null)

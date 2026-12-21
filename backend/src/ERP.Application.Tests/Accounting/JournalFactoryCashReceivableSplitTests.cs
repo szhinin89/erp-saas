@@ -372,4 +372,43 @@ public sealed class JournalFactoryCashReceivableSplitTests
         lines.Should().NotContain(l => l.AccountId == cash, "el anticipo no es dinero");
         lines.Sum(l => l.Debit).Should().Be(lines.Sum(l => l.Credit));
     }
+
+    // ── SALES-RETURN-CUSTOMER-ADVANCE-01 (B04): anticipos aplicados en Sales/InvoiceIssued ──
+
+    [Theory]
+    // total, anticipo aplicado, cobro real, deuda comercial
+    [InlineData(115, 115, 0, 0)] // anticipo total
+    [InlineData(115, 50, 65, 0)] // anticipo parcial + cobro
+    [InlineData(115, 50, 30, 35)] // anticipo + cobro + crédito
+    public async Task Venta_con_anticipo_debita_anticipos_de_clientes_y_el_asiento_cuadra(
+        decimal total,
+        decimal advance,
+        decimal cashApplied,
+        decimal pending
+    )
+    {
+        var (rule, cash, receivable, _, sales, vat, _, _) = SplitRule();
+        var advances = Guid.NewGuid();
+        rule.AddLine(advances, AccountNature.Debit, PostingAmountKind.CustomerAdvance);
+        var m = new Mocks();
+        m.SetupRule(rule);
+
+        var result = await m.BuildEngine()
+            .PostAsync(
+                Fact(cashApplied, pending) with
+                {
+                    GrandTotal = total,
+                    CustomerAdvanceAmount = advance,
+                }
+            );
+
+        result.IsSuccess.Should().BeTrue(result.Error);
+        var lines = m.Captured!.Lines;
+        lines.Single(l => l.AccountId == advances).Debit.Should().Be(advance);
+        lines.Where(l => l.AccountId == cash).Sum(l => l.Debit).Should().Be(cashApplied);
+        lines.Where(l => l.AccountId == receivable).Sum(l => l.Debit).Should().Be(pending);
+        lines.Single(l => l.AccountId == sales).Credit.Should().Be(100m);
+        lines.Single(l => l.AccountId == vat).Credit.Should().Be(15m);
+        lines.Sum(l => l.Debit).Should().Be(lines.Sum(l => l.Credit));
+    }
 }

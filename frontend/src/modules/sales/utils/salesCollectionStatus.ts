@@ -13,6 +13,10 @@
  * - **recibido** (`cashReceived`): el dinero que el cliente entrega físicamente en caja — solo
  *   sirve para Falta / Pago exacto / Vuelto; nunca altera el total ni lo aplicado.
  *
+ * Anticipos (SALES-RETURN-CUSTOMER-ADVANCE-01 B04): los anticipos del cliente aplicados cubren parte
+ * del total sin ser cobro ni deuda — total = cobros reales + anticipos aplicados + crédito. Los
+ * cobros solo cubren el restante (`total − anticipos`).
+ *
  * Cuadre exacto (ADR-053 §20): los cobros aplicados + crédito deben igualar el total, igual que
  * exige `SalesInvoice.Authorize`; el efectivo recibido se compara exacto con lo aplicado (faltante o
  * vuelto). La tolerancia de la empresa (`CompanyPrecisionPolicy.SettlementToleranceAmount`) es solo
@@ -50,6 +54,8 @@ export interface SalesCollectionPaymentInput {
 export interface SalesCollectionInput {
   total: number;
   payments: readonly SalesCollectionPaymentInput[];
+  /** Σ anticipos del cliente aplicados a la factura (0 si no hay). */
+  advanceApplied?: number;
   /** true si la forma de cobro es Efectivo (dinero físico con vuelto). */
   isCashMethod: (paymentMethodId: string) => boolean;
   /** Efectivo recibido físicamente; null = el cajero aún no ingresó nada. */
@@ -67,7 +73,11 @@ export interface SalesCollectionStatus {
   /** Monto asociado al label (Falta / Excede / Vuelto); null si no aplica. */
   amount: number | null;
   total: number;
-  /** Suma de cobros aplicados a la factura. */
+  /** Anticipos aplicados a la factura (B04). */
+  advanceApplied: number;
+  /** Restante a cubrir con cobros: total − anticipos aplicados (puede ser negativo si exceden). */
+  paymentsTarget: number;
+  /** Suma de cobros y anticipos aplicados a la factura. */
   appliedTotal: number;
   /** total − aplicado, redondeado a la escala de dinero (positivo = falta, negativo = excede). */
   appliedDiff: number;
@@ -107,8 +117,10 @@ export function computeSalesCollectionStatus(
   const { tolerance, moneyDecimals } = input;
   const total = roundTo(input.total, moneyDecimals);
   const inUse = input.payments.filter((p) => (Number(p.amount) || 0) > 0);
+  const advanceApplied = roundTo(Math.max(Number(input.advanceApplied) || 0, 0), moneyDecimals);
+  const paymentsTarget = roundTo(total - advanceApplied, moneyDecimals);
   const appliedTotal = roundTo(
-    inUse.reduce((s, p) => s + (Number(p.amount) || 0), 0),
+    inUse.reduce((s, p) => s + (Number(p.amount) || 0), 0) + advanceApplied,
     moneyDecimals,
   );
   const appliedDiff = roundTo(total - appliedTotal, moneyDecimals);
@@ -126,6 +138,8 @@ export function computeSalesCollectionStatus(
 
   const base = {
     total,
+    advanceApplied,
+    paymentsTarget,
     appliedTotal,
     appliedDiff,
     appliedOk,
@@ -152,7 +166,7 @@ export function computeSalesCollectionStatus(
   });
 
   if (total <= 0) return result("noTotal", "neutral", "Sin productos por cobrar", null);
-  if (inUse.length === 0)
+  if (inUse.length === 0 && advanceApplied <= 0)
     return result("empty", "neutral", "Seleccione una forma de cobro", null);
   if (appliedDiff > 0)
     return result(

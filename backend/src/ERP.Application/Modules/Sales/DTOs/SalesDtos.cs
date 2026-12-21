@@ -95,7 +95,20 @@ public sealed record SalesInvoiceDto(
     /// (solo poblado por <c>AuthorizeSalesInvoiceHandler</c> cuando el intento ocurrió en esta
     /// misma respuesta). Null si no se intentó, si la factura no es electrónica, o si tuvo éxito.
     /// </summary>
-    string? ElectronicIssueError = null
+    string? ElectronicIssueError = null,
+    // B04 — anticipos del cliente aplicados a la factura (componente propio de la liquidación:
+    // total = cobros reales + anticipos + deuda comercial), su suma y la forma de pago SRI con que
+    // se declaran, congelada al confirmar (null sin anticipos).
+    IReadOnlyList<SalesInvoiceAdvanceApplicationDto>? AdvanceApplications = null,
+    decimal AdvanceAppliedAmount = 0m,
+    string? AdvanceSriPaymentMethodCode = null
+);
+
+/// <summary>B04 — anticipo aplicado por la factura; <c>CustomerAdvanceId</c> vincula con su detalle.</summary>
+public sealed record SalesInvoiceAdvanceApplicationDto(
+    Guid Id,
+    Guid CustomerAdvanceId,
+    decimal Amount
 );
 
 public sealed record SalesPaymentScheduleDto(

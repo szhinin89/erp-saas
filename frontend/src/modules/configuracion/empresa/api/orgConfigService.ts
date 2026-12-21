@@ -10,6 +10,8 @@ export interface CompanyInvoiceOrgSettingsDto {
   defaultPaymentTermId: string | null;
   defaultPriceListId: string | null;
   configurationWarnings: string[];
+  /** B04 — forma de pago SRI de los anticipos aplicados en la factura electrónica (null = sin configurar). */
+  customerAdvanceSriPaymentMethodCode?: string | null;
   /** Tipos de documento SRI aceptados como default de ventas (política del backend). */
   allowedDocTypeCodes: string[];
 }
@@ -24,6 +26,8 @@ export interface UpsertCompanyInvoiceOrgSettingsPayload {
   defaultSriPaymentMethodCode: string | null;
   defaultPaymentTermId: string | null;
   defaultPriceList?: { priceListId: string | null };
+  /** B04 — afecta solo a las facturas que se confirmen después del cambio. */
+  customerAdvanceSriPaymentMethodCode: string | null;
 }
 
 // ── Sucursal (propietario: DefaultWarehouseId) ────────────────────────────

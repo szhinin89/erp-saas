@@ -112,6 +112,11 @@ import {
 import { resolveSalesEmissionType } from "../utils/salesEmissionType";
 import { tenderedForPayment } from "../utils/salesCashTendered";
 import { computeSalesConfigStatus } from "../utils/salesEmissionConfigStatus";
+import {
+  advanceApplicationsIssue,
+  sumAdvanceApplications,
+} from "../utils/salesAdvanceApplications";
+import { useCustomerUsableAdvances } from "./useCustomerUsableAdvances";
 
 // ── Helpers ────────────────────────────────────────────────────────────
 
@@ -523,6 +528,8 @@ export function useSalesPage() {
   const formWatch = watch();
   const lines = watch("lines");
   const payments = watch("payments");
+  // B04 — anticipos del cliente seleccionados (ninguno por defecto).
+  const advanceApplications = watch("advanceApplications");
 
   // ── Derived state ──────────────────────────────────────────────────
   const isDraft = !editing || editing.status === "Draft";
@@ -616,11 +623,42 @@ export function useSalesPage() {
   const collection = computeSalesCollectionStatus({
     total: summary.total ?? 0,
     payments,
+    advanceApplied: sumAdvanceApplications(advanceApplications, precisionPolicy.moneyDecimals),
     isCashMethod: isCashMethodId,
     cashReceived: cashReceivedValue,
     tolerance: precisionPolicy.settlementToleranceAmount,
     moneyDecimals: precisionPolicy.moneyDecimals,
   });
+  // B04 — anticipos utilizables del cliente (solo en edición; nunca preseleccionados).
+  const customerAdvances = useCustomerUsableAdvances(
+    formWatch.customerId?.trim() ? formWatch.customerId : null,
+    !readOnly,
+  );
+  const advanceIssue = readOnly
+    ? null
+    : advanceApplicationsIssue(
+        advanceApplications,
+        customerAdvances.usableById,
+        summary.total,
+        precisionPolicy.moneyDecimals,
+      );
+  const setAdvanceApplicationAmount = useCallback(
+    (customerAdvanceId: string, amount: number) => {
+      // Conserva el orden de selección; importe 0 o vacío = el anticipo deja de aplicarse.
+      const current = getValues("advanceApplications") ?? [];
+      const exists = current.some((a) => a.customerAdvanceId === customerAdvanceId);
+      const next =
+        amount <= 0
+          ? current.filter((a) => a.customerAdvanceId !== customerAdvanceId)
+          : exists
+            ? current.map((a) =>
+                a.customerAdvanceId === customerAdvanceId ? { customerAdvanceId, amount } : a,
+              )
+            : [...current, { customerAdvanceId, amount }];
+      setValue("advanceApplications", next, { shouldDirty: true });
+    },
+    [getValues, setValue],
+  );
   const paidTotal = collection.appliedTotal;
   const paymentOk = collection.appliedOk;
   const cashDue = collection.cashApplied;
@@ -634,9 +672,9 @@ export function useSalesPage() {
   const cashOnlyApplied = collection.isCashOnly ? collection.cashApplied : null;
   useEffect(() => {
     if (readOnly || cashOnlyApplied === null || summary.total === null) return;
-    const next = syncCashOnlyAppliedAmount(getValues("payments"), isCashMethodId, summary.total);
+    const next = syncCashOnlyAppliedAmount(getValues("payments"), isCashMethodId, collection.paymentsTarget);
     if (next) setValue("payments", next, { shouldDirty: true });
-  }, [readOnly, cashOnlyApplied, summary.total, isCashMethodId, getValues, setValue]);
+  }, [readOnly, cashOnlyApplied, summary.total, collection.paymentsTarget, isCashMethodId, getValues, setValue]);
 
   // Advertencia preventiva de stock (UX) — nunca bloquea si el frontend no tiene el dato de
   // disponibilidad (_stockQty), solo anticipa el mismo resultado que ya valida el backend al
@@ -713,6 +751,8 @@ export function useSalesPage() {
       message:
         "El total supera el monto permitido para Consumidor Final — seleccione un cliente identificado.",
     });
+  // B04 — anticipos aplicados: saldo utilizable conocido y total de la factura (el backend revalida).
+  if (advanceIssue) emitBlockers.push({ source: "payment", message: advanceIssue });
   if (hasLines && !collection.isComplete)
     emitBlockers.push({ source: "payment", message: "Complete el cobro en Formas de Cobro." });
 
@@ -1411,6 +1451,8 @@ export function useSalesPage() {
         shouldValidate: true,
         shouldDirty: true,
       });
+      // B04: los anticipos seleccionados pertenecen al cliente anterior.
+      setValue("advanceApplications", [], { shouldDirty: true });
       // ADR-033, Fase 4: cambiar de cliente puede cambiar el PaymentTerm resuelto — cualquier
       // cronograma personalizado confirmado para el cliente anterior deja de ser válido; el
       // backend igual regenera el automático en este caso, pero se limpia aquí para que el
@@ -1530,6 +1572,10 @@ export function useSalesPage() {
             "",
           lines: mappedLines,
           payments: mappedPayments,
+          advanceApplications: (inv.advanceApplications ?? []).map((a) => ({
+            customerAdvanceId: a.customerAdvanceId,
+            amount: a.amount,
+          })),
         });
 
         // Un borrador reabierto (directo o desde pedido) muestra las existencias actuales igual
@@ -1619,6 +1665,10 @@ export function useSalesPage() {
                 amount: r.amount,
               }))
             : null,
+        // B04: la selección viaja siempre (vacía = sin anticipos) y reemplaza la del borrador.
+        advanceApplications: data.advanceApplications
+          .filter((a) => a.amount > 0)
+          .map((a) => ({ customerAdvanceId: a.customerAdvanceId, amount: a.amount })),
       };
 
       return editing
@@ -2129,6 +2179,11 @@ export function useSalesPage() {
 
     // Payments
     payments,
+    // B04 — anticipos aplicados
+    advanceApplications,
+    setAdvanceApplicationAmount,
+    customerAdvances,
+    advanceIssue,
     setInvoicePayments,
     paymentsForAdditionalMethod,
     isCashMethodId,

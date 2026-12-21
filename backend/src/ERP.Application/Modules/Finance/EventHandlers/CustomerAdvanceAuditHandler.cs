@@ -25,7 +25,9 @@ public sealed class CustomerAdvanceAuditHandler(
         INotificationHandler<CustomerAdvanceRefundReversedEvent>,
         INotificationHandler<CustomerAdvanceCancelledEvent>,
         INotificationHandler<CustomerAdvanceIncomeReversedEvent>,
-        INotificationHandler<CustomerAdvanceCreditedFromSalesReturnEvent>
+        INotificationHandler<CustomerAdvanceCreditedFromSalesReturnEvent>,
+        INotificationHandler<CustomerAdvanceAppliedToInvoiceEvent>,
+        INotificationHandler<CustomerAdvanceInvoiceApplicationReversedEvent>
 {
     public Task Handle(CustomerAdvanceReceivedEvent e, CancellationToken ct) => RecordAsync(e, ct);
 
@@ -42,6 +44,12 @@ public sealed class CustomerAdvanceAuditHandler(
     public Task Handle(CustomerAdvanceCancelledEvent e, CancellationToken ct) => RecordAsync(e, ct);
 
     public Task Handle(CustomerAdvanceIncomeReversedEvent e, CancellationToken ct) =>
+        RecordAsync(e, ct);
+
+    public Task Handle(CustomerAdvanceAppliedToInvoiceEvent e, CancellationToken ct) =>
+        RecordAsync(e, ct);
+
+    public Task Handle(CustomerAdvanceInvoiceApplicationReversedEvent e, CancellationToken ct) =>
         RecordAsync(e, ct);
 
     public Task Handle(CustomerAdvanceCreditedFromSalesReturnEvent e, CancellationToken ct) =>

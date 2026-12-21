@@ -173,7 +173,7 @@ public sealed partial class SalesInvoiceAuthorizedPostingIntegrationTests
                 new CashRegisterRepository(db, company), NullLogger<AuthorizeSalesInvoiceHandler>.Instance,
                 new FixedCurrentTenant(_tenantId), company, Mock.Of<ICurrentBranch>(b => b.BranchId == _branchId),
                 Mock.Of<ICurrentUser>(u => u.UserId == _createdBy), new A7Preferences(),
-                StandardPrecisionPolicyProvider.Instance, new ItemRepository(db), new WarehouseRepository(db, company));
+                StandardPrecisionPolicyProvider.Instance, new ItemRepository(db), new WarehouseRepository(db, company), new UnitOfWork(db), SalesCustomerAdvanceTestWiring.NoAdvances());
             var result = await handler.Handle(new(id), timeout.Token).ThenDispatchAsync(db);
             result.IsSuccess.Should().BeTrue(result.Error);
         }

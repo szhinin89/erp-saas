@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Badge, PageShell } from "../../../components/PageShell";
 import { ZHBtn, ZHGrid } from "../../../components/zh/ZHForm";
@@ -9,6 +9,7 @@ import { usePermissionsUi } from "../../../access/usePermissionsUi";
 import { useI18n } from "../../../i18n/i18n";
 import { formatDate } from "../../../lib/formatters/dateFormatters";
 import { formatApiRequestError } from "../../lib/apiError";
+import { salesLookupFacade } from "../../sales/facades/salesLookupFacade";
 import {
   customerAdvanceService,
   type CustomerAdvanceDto,
@@ -50,6 +51,36 @@ export function CustomerAdvanceDetailPage() {
   const [compensation, setCompensation] = useState<CompensationTarget | null>(null);
   const hasApplications = !!advance?.movements.some((m) => m.receivableId);
   const canListReceivables = canShow(CUSTOMER_ADVANCE_LOOKUP_PERMISSIONS.receivables);
+  // B04 — número de las facturas de aplicaciones directas (sales.view; sin permiso se indica).
+  const invoiceIds = useMemo(
+    () => [
+      ...new Set(
+        (advance?.movements ?? []).flatMap((m) => (m.salesInvoiceId ? [m.salesInvoiceId] : [])),
+      ),
+    ],
+    [advance],
+  );
+  const [invoiceNumbers, setInvoiceNumbers] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!canListReceivables || invoiceIds.length === 0) return;
+    let alive = true;
+    void Promise.all(
+      invoiceIds.map((invoiceId) =>
+        salesLookupFacade
+          .getById(invoiceId)
+          .then((invoice) => [invoiceId, invoice.invoiceNumber] as const)
+          .catch(() => null),
+      ),
+    ).then((pairs) => {
+      if (alive)
+        setInvoiceNumbers(
+          Object.fromEntries(pairs.filter((p): p is readonly [string, string] => p !== null)),
+        );
+    });
+    return () => {
+      alive = false;
+    };
+  }, [canListReceivables, invoiceIds]);
   const {
     receivables,
     hasMore,
@@ -277,6 +308,11 @@ export function CustomerAdvanceDetailPage() {
         advance={advance}
         catalogs={catalogs}
         receivableLabel={receivableLabel}
+        invoiceLabel={(invoiceId) =>
+          invoiceNumbers[invoiceId]
+            ? t("finance.customerAdvances.history.invoice", { number: invoiceNumbers[invoiceId] })
+            : t("finance.customerAdvances.history.invoiceUnavailable")
+        }
         canReverseApplication={canReverse}
         canReverseRefund={canRefund}
         onReverseApplication={reverseApplication}

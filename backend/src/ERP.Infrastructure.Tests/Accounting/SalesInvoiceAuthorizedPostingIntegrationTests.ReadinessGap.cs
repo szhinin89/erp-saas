@@ -577,7 +577,7 @@ public sealed partial class SalesInvoiceAuthorizedPostingIntegrationTests
             new CashRegisterRepository(db, company), NullLogger<AuthorizeSalesInvoiceHandler>.Instance,
             new FixedCurrentTenant(_tenantId), company, Mock.Of<ICurrentBranch>(b => b.BranchId == _branchId),
             Mock.Of<ICurrentUser>(u => u.UserId == _createdBy), new A7Preferences(),
-            StandardPrecisionPolicyProvider.Instance, new ItemRepository(db), new WarehouseRepository(db, company));
+            StandardPrecisionPolicyProvider.Instance, new ItemRepository(db), new WarehouseRepository(db, company), new UnitOfWork(db), SalesCustomerAdvanceTestWiring.NoAdvances());
         return await handler.Handle(new(invoiceId), CancellationToken.None).ThenDispatchAsync(db);
     }
 

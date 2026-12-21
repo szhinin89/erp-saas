@@ -296,7 +296,8 @@ public sealed class SalesDraftSpecialTaxTests
                 Preferences.Object,
                 CreditPolicy.Object,
                 BankAccountRepo.Object,
-                PrecisionPolicyTestDouble.Mock()
+                PrecisionPolicyTestDouble.Mock(),
+                SalesCustomerAdvanceTestDoubles.NoAdvances()
             );
     }
 

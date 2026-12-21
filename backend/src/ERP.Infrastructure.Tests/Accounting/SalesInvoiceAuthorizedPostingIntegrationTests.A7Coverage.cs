@@ -143,7 +143,7 @@ public sealed partial class SalesInvoiceAuthorizedPostingIntegrationTests
             new CashRegisterRepository(db, company), NullLogger<AuthorizeSalesInvoiceHandler>.Instance,
             new FixedCurrentTenant(_tenantId), company, Mock.Of<ICurrentBranch>(b => b.BranchId == _branchId),
             Mock.Of<ICurrentUser>(u => u.UserId == _createdBy), new A7Preferences(),
-            StandardPrecisionPolicyProvider.Instance, new ItemRepository(db), new WarehouseRepository(db, company));
+            StandardPrecisionPolicyProvider.Instance, new ItemRepository(db), new WarehouseRepository(db, company), new UnitOfWork(db), SalesCustomerAdvanceTestWiring.NoAdvances());
     }
 
     private async Task<Exception?> CoverageAttemptAsync(Guid id, DbCommandInterceptor observer, string name, CancellationToken ct)
@@ -163,19 +163,19 @@ public sealed partial class SalesInvoiceAuthorizedPostingIntegrationTests
     [Fact]
     public async Task A7_double_authorize_same_invoice_commits_every_effect_once()
     {
+        // SALES-RETURN-CUSTOMER-ADVANCE-01 (B04): la confirmación bloquea la factura (FOR UPDATE)
+        // antes de cualquier efecto. La segunda espera ese lock, ve la factura ya autorizada y
+        // responde idempotente: ambas terminan con éxito y los efectos existen una sola vez.
         var fixture = await SeedCoverageAsync(2m, 1);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         var name = $"A7-double-{Guid.NewGuid():N}";
-        var overlap = new InventoryLockOverlap(_postgres.GetConnectionString(), name);
         var attempts = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => CoverageAttemptAsync(
-            fixture.Invoices[0], new FirstInventoryLockObserver(overlap), name, timeout.Token)));
-        attempts.Count(e => e is null).Should().Be(1);
-        var rejection = attempts.Single(e => e is not null)!;
-        (rejection is DbUpdateConcurrencyException || rejection is DbUpdateException { InnerException: PostgresException { SqlState: "23505" } })
-            .Should().BeTrue(rejection.ToString());
-        overlap.Completed.Should().Be(2);
+            fixture.Invoices[0], new PassThroughCommandObserver(), name, timeout.Token)));
+        attempts.Should().OnlyContain(e => e == null);
         await AssertCoverageAsync(fixture, fixture.Invoices[0]);
     }
+
+    private sealed class PassThroughCommandObserver : DbCommandInterceptor;
 
     [Fact]
     public async Task A7_last_unit_full_handler_commits_only_winning_sale()

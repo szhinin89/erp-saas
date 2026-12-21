@@ -68,6 +68,16 @@ public static class OrgSettingKeys
         /// default por régimen.
         /// </summary>
         public const string ConsumerFinalMaxAmount = "sales.consumer_final.max_amount";
+
+        /// <summary>
+        /// SALES-RETURN-CUSTOMER-ADVANCE-01 (B04) — código del catálogo activo
+        /// <c>global.sri_payment_method</c> con que la factura electrónica declara el importe cubierto
+        /// con anticipos del cliente. Sin valor predeterminado: ausencia de valor = sin configurar, y
+        /// una factura electrónica con anticipos no se confirma hasta configurarlo. Cada factura
+        /// congela el código usado al confirmarla.
+        /// </summary>
+        public const string CustomerAdvanceSriPaymentMethodCode =
+            "sales.customer_advance.sri_payment_method_code";
     }
 
     /// <summary>

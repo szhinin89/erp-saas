@@ -15,5 +15,8 @@ public sealed record CompanyInvoiceOrgSettingsDto(
     Guid? DefaultPaymentTermId,
     Guid? DefaultPriceListId,
     IReadOnlyList<string> ConfigurationWarnings,
-    IReadOnlyList<string> AllowedDocTypeCodes
+    IReadOnlyList<string> AllowedDocTypeCodes,
+    // B04 — forma de pago SRI de los anticipos aplicados en la factura electrónica
+    // (OrgSettingKeys.Sales.CustomerAdvanceSriPaymentMethodCode). Null = sin configurar.
+    string? CustomerAdvanceSriPaymentMethodCode = null
 );

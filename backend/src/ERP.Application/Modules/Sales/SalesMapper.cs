@@ -66,7 +66,12 @@ internal static class SalesMapper
             i.IsPaymentScheduleManual,
             i.CreatedAt,
             i.UpdatedAt,
-            electronicIssueError
+            electronicIssueError,
+            i.AdvanceApplications.OrderBy(a => a.SortOrder)
+                .Select(a => new SalesInvoiceAdvanceApplicationDto(a.Id, a.CustomerAdvanceId, a.Amount))
+                .ToList(),
+            i.AdvanceAppliedAmount,
+            i.AdvanceSriPaymentMethodCode
         );
 
     private static SalesPaymentScheduleDto MapSchedule(SalesPaymentSchedule s) =>

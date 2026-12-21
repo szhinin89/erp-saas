@@ -375,6 +375,15 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
   con el anticipo explícito en el hecho `Sales/SalesReturn` ([Ventas](docs/functional/sales.md#liquidación-automática-de-la-devolución)).
   Las reglas `Sales/SalesReturn` de empresas ya aprovisionadas requieren agregar la línea Haber 2.1.01.002
   ([Accounting §28](docs/functional/accounting.md#28-anticipos-de-clientes-customer-advances-v1-ca-f2)).
+- **Aplicación de anticipos al confirmar ventas (SALES-RETURN-CUSTOMER-ADVANCE-01 B04):** implementada el 2026-12-21,
+  READY FOR INDEPENDENT REVIEW; pruebas focalizadas ejecutadas por el agente (detalle en la entrega), suite completa y CI
+  no ejecutadas. Total = cobros reales + anticipos aplicados + deuda comercial; consumo en la transacción única de la
+  confirmación y restitución al anular ([Ventas](docs/functional/sales.md#aplicación-de-anticipos-del-cliente-al-confirmar),
+  [Anticipos §4.1](docs/functional/customer-advances.md#41-aplicación-directa-a-una-factura-de-venta)). Empresas ya
+  aprovisionadas: agregar la línea Debe 2.1.01.002 «Anticipo de clientes» a la regla `Sales/InvoiceIssued` y configurar la
+  forma de pago SRI de anticipos en Configuración → Empresa → Ventas antes de facturar electrónicamente con anticipos.
+  Las ventas de un mismo punto de emisión se serializan durante la confirmación (el secuencial se captura dentro de la
+  transacción).
 - **Limitaciones:** una CxC con cuotas desalineadas por datos heredados rechaza el crédito de devolución y los
   anticipos (no se reparan datos); las cuentas y reglas de empresas reales no se inspeccionaron; bases que
   aplicaron la baseline antes de incorporar los anticipos de clientes o su origen por devolución pueden carecer de sus

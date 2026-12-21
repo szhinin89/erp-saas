@@ -243,6 +243,7 @@ Infraestructura transversal del ERP. Gestiona los valores que se precargan al cr
 | Forma de pago SRI | `invoice.default_payment_method_code` | Company |
 | Condición de pago | `invoice.default_payment_term_id` | Company |
 | Bodega | `invoice.default_warehouse_id` | Branch |
+| Forma de pago SRI para aplicación de anticipos | `sales.customer_advance.sri_payment_method_code` (no es un default: la exige la confirmación de facturas electrónicas con anticipos; [Ventas](../functional/sales.md#aplicación-de-anticipos-del-cliente-al-confirmar)) | Company |
 | Punto de emisión | `EmissionPoint.IsDefault` activo del establecimiento principal activo de la empresa (no es un `org_setting`) | — |
 
 Todos son opcionales: ausencia de valor significa "sin configurar" y la selección es manual.
@@ -258,7 +259,9 @@ aceptados hoy) y la UI filtra su selector con esa lista, sin replicar la políti
 (nunca se borra ni corrige automáticamente): la lectura administrativa lo devuelve con
 `ConfigurationWarnings` e `InvoiceDefaultsResolver` lo trata como `null` con advertencia.
 
-El PUT de empresa guarda los tres settings y, si el payload incluye `defaultPriceList`, la
+El PUT de empresa guarda los cuatro settings (incluida la forma de pago SRI para aplicación de anticipos, validada con el
+mismo catálogo activo; un valor guardado que deja de ser válido se advierte en la lectura administrativa y bloquea las
+facturas electrónicas con anticipos) y, si el payload incluye `defaultPriceList`, la
 reasignación de la lista predeterminada en una única transacción
 (`IUnitOfWork.ExecuteInTransactionAsync`): cualquier fallo revierte el conjunto. La lista sigue
 viviendo solo en `PriceList.IsDefault` (proyectada como `defaultPriceListId`, nunca como

@@ -2,6 +2,7 @@ using ERP.Application.Modules.Accounting.Continuity;
 using ERP.Domain.Common;
 using ERP.Domain.Modules.Accounting.Enums;
 using ERP.Domain.Modules.Sales.Events;
+using ERP.Domain.Modules.Sales.Policies;
 using MediatR;
 
 namespace ERP.Application.Modules.Accounting.Posting.Translators;
@@ -13,8 +14,9 @@ namespace ERP.Application.Modules.Accounting.Posting.Translators;
 /// </summary>
 /// <remarks>
 /// Persiste los importes del documento, el contado real (<c>CashApplied</c>) separado del saldo
-/// CxC (<c>PendingBalance</c>) y el destino de cada cobro por identidad (caja de la sesión, cuenta
-/// bancaria, medio tarjeta/cheque). Cada intento resuelve la cuenta vigente de esos destinos como
+/// CxC (<c>PendingBalance</c>), los anticipos del cliente aplicados (<c>CustomerAdvanceAmount</c>,
+/// B04) y el destino de cada cobro por identidad (caja de la sesión, cuenta bancaria, medio
+/// tarjeta/cheque). Cada intento resuelve la cuenta vigente de esos destinos como
 /// allocations Debe; el <c>CashApplied</c> sin destino (solo callers sin desglose) queda contra la
 /// línea fija de la regla. Un fallo contable deja la obligación Failed sin revertir la venta.
 /// </remarks>
@@ -26,8 +28,13 @@ public sealed class SalesInvoiceAuthorizedPostingTranslator(AccountingPostingRec
 
     public Task Handle(SalesInvoiceAuthorizedEvent e, CancellationToken ct)
     {
-        // SalesSettlementPolicy: saldo CxC = GrandTotal - contado, nunca negativo.
-        var pendingBalance = Math.Max(e.GrandTotal - e.CashApplied, 0m);
+        // SalesSettlementPolicy (fórmula única): saldo CxC = total − contado − anticipos aplicados.
+        var settlement = SalesSettlementPolicy.Calculate(
+            e.GrandTotal,
+            e.CashApplied,
+            e.CustomerAdvanceApplied
+        );
+        var pendingBalance = settlement.PendingBalance;
         var destinations = e
             .CollectionDestinations.Where(d => d.Amount > 0m)
             .Select(d => new AccountingPostingDestination(KindOf(d.Kind), d.ReferenceId, d.Amount, AccountNature.Debit))
@@ -59,7 +66,10 @@ public sealed class SalesInvoiceAuthorizedPostingTranslator(AccountingPostingRec
                     CashApplied: ruleLineCash,
                     PendingBalance: pendingBalance,
                     Destinations: destinations,
-                    References: new Dictionary<string, Guid> { ["CashSessionId"] = e.CashSessionId }
+                    References: new Dictionary<string, Guid> { ["CashSessionId"] = e.CashSessionId },
+                    // B04: anticipos aplicados — Debe 2.1.01.002 dentro de este mismo hecho; la
+                    // aplicación directa no tiene obligación contable propia.
+                    CustomerAdvanceAmount: e.CustomerAdvanceApplied > 0m ? e.CustomerAdvanceApplied : null
                 )
             ),
             ct

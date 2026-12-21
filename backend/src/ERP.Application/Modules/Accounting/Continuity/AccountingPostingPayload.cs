@@ -45,8 +45,9 @@ public sealed record AccountingPostingPayload(
     // impuesto aparte únicamente la diferencia. Opcionales: un payload anterior se lee sin cambios.
     decimal? CapitalizedIce = null,
     decimal? CapitalizedIrbpnr = null,
-    // SALES-RETURN-CUSTOMER-ADVANCE-01 — solo Sales/SalesReturn: excedente acreditado como anticipo
-    // del cliente. Opcional: un payload anterior se lee sin anticipo.
+    // SALES-RETURN-CUSTOMER-ADVANCE-01 — anticipo del cliente: excedente acreditado por
+    // Sales/SalesReturn o importe aplicado por Sales/InvoiceIssued. Opcional: un payload anterior
+    // se lee sin anticipo.
     decimal? CustomerAdvanceAmount = null
 )
 {

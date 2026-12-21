@@ -61,6 +61,13 @@ public sealed class SalesInvoiceAuthorizedEvent : BaseDomainEvent
     /// </summary>
     public decimal PhysicalCashApplied { get; }
 
+    /// <summary>
+    /// SALES-RETURN-CUSTOMER-ADVANCE-01 (B04) — importe de la factura cubierto con anticipos del
+    /// cliente aplicados al confirmarla: ni dinero real (no suma a <see cref="CashApplied"/>) ni
+    /// deuda comercial. Total = <see cref="CashApplied"/> + este importe + saldo CxC.
+    /// </summary>
+    public decimal CustomerAdvanceApplied { get; }
+
     public SalesInvoiceAuthorizedEvent(
         Guid invoiceId,
         string invoiceNumber,
@@ -77,7 +84,8 @@ public sealed class SalesInvoiceAuthorizedEvent : BaseDomainEvent
         decimal totalIrbpnr = 0m,
         decimal? cashApplied = null,
         IReadOnlyList<SalesInvoiceCollectionDestination>? collectionDestinations = null,
-        decimal? physicalCashApplied = null
+        decimal? physicalCashApplied = null,
+        decimal customerAdvanceApplied = 0m
     )
     {
         InvoiceId = invoiceId;
@@ -103,6 +111,7 @@ public sealed class SalesInvoiceAuthorizedEvent : BaseDomainEvent
         // real de producción (AuthorizeSalesUseCases vía SalesInvoice.Authorize) siempre lo pasa
         // explícitamente, ya filtrado por PaymentMethod.AffectsPhysicalCash.
         PhysicalCashApplied = physicalCashApplied ?? CashApplied;
+        CustomerAdvanceApplied = customerAdvanceApplied;
     }
 }
 

@@ -26,6 +26,7 @@ export function CustomerAdvanceHistory({
   advance,
   catalogs,
   receivableLabel,
+  invoiceLabel,
   canReverseApplication,
   canReverseRefund,
   onReverseApplication,
@@ -34,6 +35,8 @@ export function CustomerAdvanceHistory({
   advance: CustomerAdvanceDto;
   catalogs: CustomerAdvanceCatalogs;
   receivableLabel: (receivableId: string) => string;
+  /** B04 — número de la factura de una aplicación directa y de su reverso. */
+  invoiceLabel: (salesInvoiceId: string) => string;
   canReverseApplication: boolean;
   canReverseRefund: boolean;
   onReverseApplication: (operationId: string) => void;
@@ -82,7 +85,12 @@ export function CustomerAdvanceHistory({
     {
       key: "document",
       header: t("finance.customerAdvances.field.receivable"),
-      render: (m) => (m.receivableId ? receivableLabel(m.receivableId) : "—"),
+      render: (m) =>
+        m.receivableId
+          ? receivableLabel(m.receivableId)
+          : m.salesInvoiceId
+            ? invoiceLabel(m.salesInvoiceId)
+            : "—",
     },
     {
       key: "detail",

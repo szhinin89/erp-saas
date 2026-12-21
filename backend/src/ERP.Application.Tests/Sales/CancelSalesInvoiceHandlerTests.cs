@@ -1,3 +1,4 @@
+using ERP.Application.Tests.TestSupport;
 using ERP.Application.Common;
 using ERP.Application.Common.Services;
 using ERP.Application.Modules.ElectronicDocuments.Services;
@@ -173,7 +174,8 @@ public sealed class CancelSalesInvoiceHandlerTests
             branch.Object,
             user.Object,
             companyClock.Object,
-            Mock.Of<IUnitOfWork>()
+            Mock.Of<IUnitOfWork>(),
+            SalesCustomerAdvanceTestDoubles.NoAdvances()
         );
 
         return (handler, stockRepo, inv);

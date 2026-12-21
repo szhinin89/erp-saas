@@ -176,6 +176,7 @@
         "ERP.API.Tests.Integration.RefreshTokenNoOrphanSuccessorTests",
         "ERP.API.Tests.Integration.SalesCancelAuthorizedReturnRuleTests",
         "ERP.API.Tests.Integration.SalesCancelCollectionConcurrencyTests",
+        "ERP.API.Tests.Integration.SalesInvoiceCustomerAdvanceApiTests",
         "ERP.API.Tests.Integration.SalesOperationalPrecisionHttpTests",
         "ERP.API.Tests.Integration.SalesOrderApiTests",
         "ERP.API.Tests.Integration.SalesOrderInvoicingApiTests",

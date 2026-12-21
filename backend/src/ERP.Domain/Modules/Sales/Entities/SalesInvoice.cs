@@ -50,6 +50,13 @@ public sealed class SalesInvoice : AuditableEntity, ITenantScopedEntity, ICompan
     // ── Método de pago SRI (fiscal — fuente de verdad: tabla sri_payment_methods) ──
     public string? SriPaymentMethodCode { get; private set; }
 
+    /// <summary>
+    /// SALES-RETURN-CUSTOMER-ADVANCE-01 (B04) — forma de pago SRI con que se declaró el importe
+    /// cubierto con anticipos, congelada al confirmar desde la configuración de la empresa vigente en
+    /// ese momento. Null sin anticipos aplicados (o en una factura física sin configuración).
+    /// </summary>
+    public string? AdvanceSriPaymentMethodCode { get; private set; }
+
     // ── Cliente (snapshot fiscal — SRI exige datos al momento de emisión) ──
     public Guid CustomerId { get; private set; }
     public CustomerSnapshot Customer { get; private set; } = null!;
@@ -115,6 +122,14 @@ public sealed class SalesInvoice : AuditableEntity, ITenantScopedEntity, ICompan
 
     private readonly List<SalesInvoicePayment> _payments = new();
     public IReadOnlyList<SalesInvoicePayment> Payments => _payments.AsReadOnly();
+
+    // ── Anticipos aplicados (B04) — componente de la liquidación independiente de los cobros ──
+    private readonly List<SalesInvoiceAdvanceApplication> _advanceApplications = new();
+    public IReadOnlyList<SalesInvoiceAdvanceApplication> AdvanceApplications =>
+        _advanceApplications.AsReadOnly();
+
+    /// <summary>Σ de anticipos aplicados: ni cobro real ni deuda comercial.</summary>
+    public decimal AdvanceAppliedAmount => _advanceApplications.Sum(a => a.Amount);
 
     // ── Cronograma de cuotas (ADR-033, Fase 4) ──────────────────────
     private readonly List<SalesPaymentSchedule> _paymentSchedules = new();
@@ -299,6 +314,10 @@ public sealed class SalesInvoice : AuditableEntity, ITenantScopedEntity, ICompan
                 nameof(exchangeRate)
             );
 
+        // B04 — los anticipos seleccionados son del cliente anterior: un cambio de cliente los
+        // descarta (el comando puede volver a seleccionar los del nuevo cliente).
+        if (customerId != CustomerId)
+            _advanceApplications.Clear();
         CustomerId = customerId;
         Customer = customer;
         IssueDate = issueDate;
@@ -431,6 +450,44 @@ public sealed class SalesInvoice : AuditableEntity, ITenantScopedEntity, ICompan
         _payments.Clear();
         foreach (var p in payments)
             _payments.Add(p);
+        SetUpdated(updatedBy);
+    }
+
+    // ── Anticipos aplicados (B04) ─────────────────────────────────────
+    /// <summary>
+    /// Reemplaza la selección de anticipos del borrador (vacía = sin anticipos). Solo estructura:
+    /// importes positivos con la precisión monetaria y sin anticipos repetidos. Saldo, cliente,
+    /// alcance y elegibilidad los decide Application; la confirmación los revalida bajo lock.
+    /// </summary>
+    public void ReplaceAdvanceApplications(
+        IReadOnlyList<(Guid CustomerAdvanceId, decimal Amount)> applications,
+        Guid updatedBy
+    )
+    {
+        EnsureDraft();
+        ArgumentNullException.ThrowIfNull(applications);
+        if (applications.Select(a => a.CustomerAdvanceId).Distinct().Count() != applications.Count)
+            throw new DomainRuleViolationException(
+                "Un anticipo no puede seleccionarse más de una vez en la misma factura."
+            );
+        if (applications.Count > short.MaxValue)
+            throw new DomainRuleViolationException("La factura admite como máximo 32767 anticipos.");
+
+        var items = applications
+            .Select(
+                (a, index) =>
+                    SalesInvoiceAdvanceApplication.Create(
+                        Id,
+                        TenantId,
+                        CompanyId,
+                        a.CustomerAdvanceId,
+                        a.Amount,
+                        (short)(index + 1)
+                    )
+            )
+            .ToList();
+        _advanceApplications.Clear();
+        _advanceApplications.AddRange(items);
         SetUpdated(updatedBy);
     }
 
@@ -590,7 +647,10 @@ public sealed class SalesInvoice : AuditableEntity, ITenantScopedEntity, ICompan
         IReadOnlyList<SalesInvoiceCollectionDestination>? collectionDestinations = null,
         // CASH-SESSION-PHYSICAL-CASH-SSOT-01: subconjunto de cashApplied cobrado con un método
         // PaymentMethod.AffectsPhysicalCash = true — ver SalesInvoiceAuthorizedEvent.PhysicalCashApplied.
-        decimal? physicalCashApplied = null
+        decimal? physicalCashApplied = null,
+        // B04: forma de pago SRI del importe cubierto con anticipos (configuración de la empresa
+        // vigente al confirmar). Solo con anticipos aplicados; se congela en la factura.
+        string? advanceSriPaymentMethodCode = null
     )
     {
         EnsureDraft();
@@ -598,7 +658,7 @@ public sealed class SalesInvoice : AuditableEntity, ITenantScopedEntity, ICompan
             throw new DomainRuleViolationException(
                 "No puedes emitir esta factura porque no tiene productos ni servicios agregados. Agrega al menos una línea antes de emitir."
             );
-        if (_payments.Count == 0)
+        if (_payments.Count == 0 && _advanceApplications.Count == 0)
             throw new DomainRuleViolationException(
                 "No puedes emitir esta factura porque todavía no has registrado una forma de pago. Ve a la sección 'Formas de pago' y agrega al menos un método (efectivo, tarjeta, transferencia o crédito) antes de emitir."
             );
@@ -635,11 +695,21 @@ public sealed class SalesInvoice : AuditableEntity, ITenantScopedEntity, ICompan
         // admitida dejaba CxC contable sin cuenta por cobrar (pago menor) o un asiento descuadrado
         // (pago mayor); por eso no existe tolerancia financiera. El vuelto del efectivo recibido
         // (TenderedAmount/ChangeAmount) no forma parte de lo aplicado.
+        // B04: total = cobros (reales y crédito) + anticipos aplicados.
         var paymentSum = _payments.Sum(p => p.Amount);
-        if (paymentSum != declared.Total)
+        var advanceApplied = AdvanceAppliedAmount;
+        if (paymentSum + advanceApplied != declared.Total)
             throw new DomainRuleViolationException(
-                $"El total de los pagos ingresados (${paymentSum:F2}) no coincide con el total de la factura (${declared.Total:F2}). "
-                    + "Ajusta los montos en 'Formas de pago' hasta que coincidan con el total, o agrega el valor faltante."
+                advanceApplied > 0m
+                    ? $"El total de los pagos ingresados (${paymentSum:F2}) más los anticipos aplicados (${advanceApplied:F2}) no coincide con el total de la factura (${declared.Total:F2}). "
+                        + "Ajusta los montos en 'Formas de pago' o los anticipos aplicados hasta que coincidan con el total."
+                    : $"El total de los pagos ingresados (${paymentSum:F2}) no coincide con el total de la factura (${declared.Total:F2}). "
+                        + "Ajusta los montos en 'Formas de pago' hasta que coincidan con el total, o agrega el valor faltante."
+            );
+        var advanceCode = OptionalCode.Normalize(advanceSriPaymentMethodCode);
+        if (advanceApplied == 0m && advanceCode is not null)
+            throw new InvalidOperationException(
+                "Invariante violada: una factura sin anticipos no declara forma de pago SRI de anticipos."
             );
 
         foreach (var line in _lines)
@@ -651,6 +721,7 @@ public sealed class SalesInvoice : AuditableEntity, ITenantScopedEntity, ICompan
             .TaxGroups.Where(g => g.TaxCode is SriTaxCategoryCodes.Vat or SriTaxCategoryCodes.Ice)
             .Sum(g => g.Amount);
         AuthorizedGrandTotal = declared.Total;
+        AdvanceSriPaymentMethodCode = advanceCode;
 
         Status = SalesInvoiceStatus.Authorized;
         SetUpdated(updatedBy);
@@ -672,7 +743,8 @@ public sealed class SalesInvoice : AuditableEntity, ITenantScopedEntity, ICompan
                 TotalIrbpnr,
                 cashApplied,
                 collectionDestinations,
-                physicalCashApplied
+                physicalCashApplied,
+                advanceApplied
             )
         );
     }

@@ -12,7 +12,8 @@ namespace ERP.Infrastructure.Persistence.Configurations.Finance;
 /// Mapeo EF de <see cref="CustomerAdvanceMovement"/> — ADR-052 §4/§5. Los CHECK reflejan por tipo
 /// los mismos invariantes del dominio. Tipos: 1=Received, 2=Application, 3=ReversalOfApplication,
 /// 4=Refund, 5=ReversalOfRefund, 6=SourceCancelled, 7=IncomeReversed, 8=SalesReturnCredit (inicial
-/// del origen por devolución).
+/// del origen por devolución), 9=InvoiceApplication, 10=ReversalOfInvoiceApplication (aplicación directa
+/// a una factura y su reverso, B04).
 /// </summary>
 public sealed class CustomerAdvanceMovementConfiguration
     : IEntityTypeConfiguration<CustomerAdvanceMovement>
@@ -25,7 +26,7 @@ public sealed class CustomerAdvanceMovementConfiguration
             {
                 t.HasCheckConstraint(
                     "chk_customer_advance_movements_type",
-                    "\"movement_type\" BETWEEN 1 AND 8"
+                    "\"movement_type\" BETWEEN 1 AND 10"
                 );
                 t.HasCheckConstraint(
                     "chk_customer_advance_movements_amount_positive",
@@ -43,12 +44,18 @@ public sealed class CustomerAdvanceMovementConfiguration
                 );
                 t.HasCheckConstraint(
                     "chk_customer_advance_movements_reversal_ref",
-                    "(\"movement_type\" IN (3, 5, 6, 7) AND \"reversal_of_movement_id\" IS NOT NULL) "
-                        + "OR (\"movement_type\" NOT IN (3, 5, 6, 7) AND \"reversal_of_movement_id\" IS NULL)"
+                    "(\"movement_type\" IN (3, 5, 6, 7, 10) AND \"reversal_of_movement_id\" IS NOT NULL) "
+                        + "OR (\"movement_type\" NOT IN (3, 5, 6, 7, 10) AND \"reversal_of_movement_id\" IS NULL)"
                 );
                 t.HasCheckConstraint(
                     "chk_customer_advance_movements_compensation_data",
-                    "\"movement_type\" IN (1, 2, 8) OR (\"reason\" IS NOT NULL AND \"reference\" IS NOT NULL)"
+                    "\"movement_type\" IN (1, 2, 8, 9) OR (\"reason\" IS NOT NULL AND \"reference\" IS NOT NULL)"
+                );
+                // B04 — factura obligatoria solo en la aplicación directa y su reverso.
+                t.HasCheckConstraint(
+                    "chk_customer_advance_movements_sales_invoice",
+                    "(\"movement_type\" IN (9, 10) AND \"sales_invoice_id\" IS NOT NULL) "
+                        + "OR (\"movement_type\" NOT IN (9, 10) AND \"sales_invoice_id\" IS NULL)"
                 );
                 t.HasCheckConstraint(
                     "chk_customer_advance_movements_evidence_date",
@@ -143,6 +150,7 @@ public sealed class CustomerAdvanceMovementConfiguration
         Immutable(
             builder.Property(x => x.ReversalOfMovementId).HasColumnName("reversal_of_movement_id")
         );
+        Immutable(builder.Property(x => x.SalesInvoiceId).HasColumnName("sales_invoice_id"));
         // Únicos datos posteriores al alta (vínculo con caja, una sola vez).
         builder.Property(x => x.CashSessionId).HasColumnName("cash_session_id");
         builder.Property(x => x.CashMovementId).HasColumnName("cash_movement_id");
@@ -183,6 +191,26 @@ public sealed class CustomerAdvanceMovementConfiguration
             .HasForeignKey(x => x.ReceivableId)
             .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
+        // B04 — la factura de una aplicación directa pertenece al tenant y la empresa del
+        // movimiento (clave alterna inmutable de Ventas); el cliente lo verifica el agregado.
+        builder
+            .HasOne<SalesInvoice>()
+            .WithMany()
+            .HasForeignKey(x => new
+            {
+                x.SalesInvoiceId,
+                x.TenantId,
+                x.CompanyId,
+            })
+            .HasPrincipalKey(x => new
+            {
+                x.Id,
+                x.TenantId,
+                x.CompanyId,
+            })
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("fk_customer_advance_movements_sales_invoice_scope");
         builder
             .HasOne<Branch>()
             .WithMany()
@@ -231,6 +259,19 @@ public sealed class CustomerAdvanceMovementConfiguration
             .IsUnique()
             .HasFilter("\"movement_type\" IN (1, 8)")
             .HasDatabaseName("uq_customer_advance_movements_initial");
+        // B04 — una aplicación directa por anticipo y factura (idempotencia de la confirmación).
+        builder
+            .HasIndex(
+                x => new { x.CustomerAdvanceId, x.SalesInvoiceId },
+                "uq_customer_advance_movements_invoice_application"
+            )
+            .IsUnique()
+            .HasFilter("\"movement_type\" = 9")
+            .HasDatabaseName("uq_customer_advance_movements_invoice_application");
+        builder
+            .HasIndex(x => new { x.TenantId, x.SalesInvoiceId })
+            .HasFilter("\"sales_invoice_id\" IS NOT NULL")
+            .HasDatabaseName("ix_customer_advance_movements_tenant_sales_invoice");
         builder
             .HasIndex(x => x.CustomerAdvanceId, "uq_customer_advance_movements_termination")
             .IsUnique()

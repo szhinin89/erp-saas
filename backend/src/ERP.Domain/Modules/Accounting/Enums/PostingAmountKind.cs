@@ -43,7 +43,8 @@ public enum PostingAmountKind
     CashApplied,
     PendingBalance,
 
-    // SALES-RETURN-CUSTOMER-ADVANCE-01 — excedente de una devolución de venta acreditado como
-    // anticipo del cliente (Sales/SalesReturn). Mismo criterio aditivo: al final, sin reasignar.
+    // SALES-RETURN-CUSTOMER-ADVANCE-01 — anticipo del cliente: excedente de una devolución de venta
+    // (Sales/SalesReturn, Haber) o importe aplicado al confirmar una factura (Sales/InvoiceIssued,
+    // Debe). Mismo criterio aditivo: al final, sin reasignar.
     CustomerAdvance,
 }

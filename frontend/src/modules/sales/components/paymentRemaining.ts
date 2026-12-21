@@ -19,5 +19,8 @@ export function remainingToCollect(
     .paymentsForAdditionalMethod(excludePaymentMethodId)
     .filter((p) => p.paymentMethodId !== excludePaymentMethodId)
     .reduce((s, p) => s + (p.amount || 0), 0);
-  return Math.round((ctx.summary.total - othersTotal) * factor) / factor;
+  // B04: los anticipos aplicados ya cubren parte del total; los cobros solo cubren el restante.
+  return (
+    Math.round((ctx.summary.total - ctx.collection.advanceApplied - othersTotal) * factor) / factor
+  );
 }

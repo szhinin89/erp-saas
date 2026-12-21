@@ -880,11 +880,14 @@ public sealed partial class AccountingBootstrapStep : ICompanyBootstrapStep
         // abajo) y "1.1.03.001 Cuentas por cobrar clientes" por PendingBalance (saldo pendiente).
         // JournalFactory ya omite automáticamente la línea cuyo monto resuelto es 0 (mecanismo
         // existente, no nuevo) — una venta 100% contado nunca genera línea de CxC y una venta 100%
-        // crédito nunca genera línea de Caja.
+        // crédito nunca genera línea de Caja. SALES-RETURN-CUSTOMER-ADVANCE-01 (B04): los anticipos
+        // aplicados al confirmar debitan "2.1.01.002 Anticipos de clientes" (CustomerAdvance) en este
+        // mismo hecho; la línea en 0 se omite.
         new(
             PostingFactCatalog.SalesInvoiceIssued,
             [
                 new("1.1.01.001", AccountNature.Debit, PostingAmountKind.CashApplied),
+                new("2.1.01.002", AccountNature.Debit, PostingAmountKind.CustomerAdvance),
                 new("1.1.03.001", AccountNature.Debit, PostingAmountKind.PendingBalance),
                 new("4.1.02.001", AccountNature.Debit, PostingAmountKind.Discount),
                 new("4.1.01.001", AccountNature.Credit, PostingAmountKind.Subtotal),

@@ -506,6 +506,8 @@ public class ErpDbContext : DbContext
     public DbSet<ERP.Domain.Modules.Sales.Entities.SalesInvoiceDetailTax> SalesInvoiceDetailTaxes =>
         Set<ERP.Domain.Modules.Sales.Entities.SalesInvoiceDetailTax>();
     public DbSet<SalesInvoicePayment> SalesInvoicePayments => Set<SalesInvoicePayment>();
+    public DbSet<SalesInvoiceAdvanceApplication> SalesInvoiceAdvanceApplications =>
+        Set<SalesInvoiceAdvanceApplication>();
     public DbSet<ERP.Domain.Modules.Sales.Entities.SalesPaymentSchedule> SalesPaymentSchedules =>
         Set<ERP.Domain.Modules.Sales.Entities.SalesPaymentSchedule>();
     public DbSet<PaymentMethod> PaymentMethods => Set<PaymentMethod>();

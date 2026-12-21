@@ -418,7 +418,7 @@
   "accounting.labels.amountKind.RetentionIncome": "Income tax withholding",
   "accounting.labels.amountKind.CashApplied": "Amount collected (cash or banks)",
   "accounting.labels.amountKind.PendingBalance": "Outstanding balance (receivable)",
-  "accounting.labels.amountKind.CustomerAdvance": "Customer advance (return surplus)",
+  "accounting.labels.amountKind.CustomerAdvance": "Customer advance",
   "accounting.continuity.mode.Enabled": "Enabled",
   "accounting.continuity.mode.Disabled": "Disabled",
   "accounting.continuity.mode.title": "Accounting operational mode",

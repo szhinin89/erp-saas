@@ -83,6 +83,26 @@ internal sealed class CustomerAdvanceApplicationChronology
     }
 
     /// <summary>
+    /// B04 — aplicación directa a una factura: la fecha efectiva es la emisión de la factura, que no
+    /// puede ser anterior a la fecha del anticipo ni posterior al día de negocio de la empresa.
+    /// </summary>
+    public static void EnsureInvoiceApplication(
+        CustomerAdvance advance,
+        DateOnly invoiceIssueDate,
+        DateOnly today
+    )
+    {
+        if (invoiceIssueDate > today)
+            throw Rejected(
+                $"La fecha de aplicación {invoiceIssueDate:yyyy-MM-dd} es posterior al día de negocio {today:yyyy-MM-dd}."
+            );
+        if (invoiceIssueDate < advance.AdvanceDate)
+            throw Rejected(
+                $"La fecha de emisión de la factura {invoiceIssueDate:yyyy-MM-dd} es anterior a la fecha del anticipo {advance.AdvanceDate:yyyy-MM-dd}."
+            );
+    }
+
+    /// <summary>
     /// ADR-052 §17 — la fecha de la evidencia de una reversa va de la operación que compensa al día de
     /// negocio. Es trazabilidad: la fecha contable sigue siendo la de la reversa (TA-07).
     /// </summary>

@@ -30,6 +30,7 @@ public sealed class SalesAuthorizationRetryReader(
         var invoice = await db.SalesInvoices.AsNoTracking()
             .Include(i => i.Lines.OrderBy(l => l.SortOrder)).ThenInclude(l => l.Taxes)
             .Include(i => i.Payments)
+            .Include(i => i.AdvanceApplications.OrderBy(a => a.SortOrder))
             .Include(i => i.PaymentSchedules.OrderBy(s => s.InstallmentNumber))
             .SingleOrDefaultAsync(i => i.Id == invoiceId && i.TenantId == tenantId
                 && i.CompanyId == companyId && i.BranchId == branchId

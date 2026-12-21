@@ -40,6 +40,8 @@ const MOVEMENT_VARIANT: Record<CustomerAdvanceMovementType, BadgeVariant> = {
   IncomeReversed: "gray",
   SourceCancelled: "gray",
   SalesReturnCredit: "green",
+  InvoiceApplication: "blue",
+  ReversalOfInvoiceApplication: "orange",
 };
 
 export const movementTypeVariant = (type: CustomerAdvanceMovementType) => MOVEMENT_VARIANT[type];
@@ -49,6 +51,7 @@ const BALANCE_INCREASES: readonly CustomerAdvanceMovementType[] = [
   "SalesReturnCredit",
   "ReversalOfApplication",
   "ReversalOfRefund",
+  "ReversalOfInvoiceApplication",
 ];
 
 /** Sentido del movimiento sobre el saldo del anticipo (mismo criterio que el dominio). */

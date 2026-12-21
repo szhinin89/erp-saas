@@ -20,6 +20,9 @@ public sealed class GetCompanyInvoiceOrgSettingsQueryHandler
     private const string InactiveDefaultPriceListWarning =
         "La lista de precios predeterminada está deshabilitada; se aplica el PVP hasta que se asigne otra lista o se quite la predeterminada.";
 
+    private const string CustomerAdvanceSriPaymentMethodWarning =
+        "La forma de pago SRI configurada para la aplicación de anticipos ya no está activa en el catálogo; las facturas electrónicas con anticipos no se confirmarán hasta configurar otra.";
+
     private readonly IOrgSettingsRepository _repo;
     private readonly IPriceListRepository _priceLists;
     private readonly IInvoiceDefaultsCatalogValidator _catalog;
@@ -62,6 +65,9 @@ public sealed class GetCompanyInvoiceOrgSettingsQueryHandler
         var paymentMethodCode = Normalize(
             lookup.GetValueOrDefault(OrgSettingKeys.Invoice.DefaultPaymentMethodCode)
         );
+        var advancePaymentMethodCode = Normalize(
+            lookup.GetValueOrDefault(OrgSettingKeys.Sales.CustomerAdvanceSriPaymentMethodCode)
+        );
         var paymentTermId = TryParseGuid(
             lookup.GetValueOrDefault(OrgSettingKeys.Invoice.DefaultPaymentTermId)
         );
@@ -77,6 +83,11 @@ public sealed class GetCompanyInvoiceOrgSettingsQueryHandler
             && !await _catalog.IsValidSriPaymentMethodCodeAsync(paymentMethodCode, cancellationToken)
         )
             warnings.Add(InvoiceDefaultsCatalogMessages.InvalidSriPaymentMethod);
+        if (
+            advancePaymentMethodCode is not null
+            && !await _catalog.IsValidSriPaymentMethodCodeAsync(advancePaymentMethodCode, cancellationToken)
+        )
+            warnings.Add(CustomerAdvanceSriPaymentMethodWarning);
         if (
             paymentTermId is { } termId
             && !await _catalog.IsValidPaymentTermAsync(tenantId, termId, cancellationToken)
@@ -94,7 +105,8 @@ public sealed class GetCompanyInvoiceOrgSettingsQueryHandler
                 DefaultPaymentTermId: paymentTermId,
                 DefaultPriceListId: holders.FirstOrDefault(h => h.IsActive)?.Id,
                 ConfigurationWarnings: warnings,
-                AllowedDocTypeCodes: await _catalog.GetAllowedDocTypeCodesAsync(cancellationToken)
+                AllowedDocTypeCodes: await _catalog.GetAllowedDocTypeCodesAsync(cancellationToken),
+                CustomerAdvanceSriPaymentMethodCode: advancePaymentMethodCode
             )
         );
     }

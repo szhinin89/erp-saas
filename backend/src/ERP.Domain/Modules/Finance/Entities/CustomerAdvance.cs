@@ -387,6 +387,119 @@ public sealed class CustomerAdvance
         return created;
     }
 
+    /// <summary>
+    /// Aplicación directa a una factura de venta durante su confirmación: un único movimiento
+    /// <see cref="CustomerAdvanceMovementType.InvoiceApplication"/> por factura y anticipo, con fecha
+    /// efectiva igual a la emisión de la factura. No crea ni reduce CxC; su efecto contable forma
+    /// parte del hecho de la factura. La elegibilidad fiscal y la cronología las exige Application
+    /// bajo los locks de la confirmación.
+    /// </summary>
+    public CustomerAdvanceMovement ApplyToInvoice(
+        SalesInvoice invoice,
+        decimal amount,
+        Guid branchId,
+        Guid actorId,
+        ClientRequestKey key
+    )
+    {
+        EnsureCanOperate(key);
+        ArgumentNullException.ThrowIfNull(invoice);
+        CustomerAdvanceGuards.Amount(amount, nameof(amount));
+        if (invoice.TenantId != TenantId || invoice.CompanyId != CompanyId)
+            throw new DomainRuleViolationException(
+                "La factura no pertenece a la empresa del anticipo."
+            );
+        if (invoice.CustomerId != CustomerId)
+            throw new DomainRuleViolationException(
+                "La factura no pertenece al cliente del anticipo."
+            );
+        if (
+            _movements.Any(m =>
+                m.MovementType == CustomerAdvanceMovementType.InvoiceApplication
+                && m.SalesInvoiceId == invoice.Id
+            )
+        )
+            throw new DomainRuleViolationException(
+                "El anticipo ya fue aplicado a esta factura."
+            );
+        EnsureSufficientBalance(amount);
+
+        var movement = CustomerAdvanceMovement.Create(
+            this,
+            CustomerAdvanceMovementType.InvoiceApplication,
+            amount,
+            key,
+            lineNumber: 0,
+            branchId,
+            invoice.IssueDate,
+            actorId,
+            salesInvoiceId: invoice.Id
+        );
+        var (balanceBefore, statusBefore) = (AvailableAmount, Status);
+        Append(movement, actorId);
+        RaiseDomainEvent(
+            new CustomerAdvanceAppliedToInvoiceEvent(this, movement, balanceBefore, statusBefore)
+        );
+        return movement;
+    }
+
+    /// <summary>
+    /// Restituye exactamente la aplicación directa a <paramref name="salesInvoiceId"/> (anulación de
+    /// la factura): un movimiento ligado a la aplicación original, como máximo una vez. Restituir no
+    /// exige elegibilidad fiscal de consumo.
+    /// </summary>
+    public CustomerAdvanceMovement ReverseInvoiceApplication(
+        Guid salesInvoiceId,
+        CustomerAdvanceCompensation compensation,
+        Guid branchId,
+        Guid actorId,
+        ClientRequestKey key
+    )
+    {
+        EnsureCanOperate(key);
+        Require(compensation);
+
+        var original =
+            _movements.FirstOrDefault(m =>
+                m.MovementType == CustomerAdvanceMovementType.InvoiceApplication
+                && m.SalesInvoiceId == salesInvoiceId
+            )
+            ?? throw new DomainRuleViolationException(
+                "El anticipo no tiene una aplicación a la factura indicada."
+            );
+        EnsureNotAlreadyReversed(original.Id);
+        if (compensation.EffectiveDate < original.EffectiveDate)
+            throw new DomainRuleViolationException(
+                "El reverso no puede ser anterior a la aplicación que compensa."
+            );
+
+        var movement = CustomerAdvanceMovement.Create(
+            this,
+            CustomerAdvanceMovementType.ReversalOfInvoiceApplication,
+            original.Amount,
+            key,
+            lineNumber: 0,
+            branchId,
+            compensation.EffectiveDate,
+            actorId,
+            compensation.Reason,
+            compensation.Reference,
+            reversalOfMovementId: original.Id,
+            salesInvoiceId: salesInvoiceId
+        );
+        var (balanceBefore, statusBefore) = (AvailableAmount, Status);
+        Append(movement, actorId);
+        RaiseDomainEvent(
+            new CustomerAdvanceInvoiceApplicationReversedEvent(
+                this,
+                movement,
+                balanceBefore,
+                statusBefore
+            )
+        );
+        return movement;
+    }
+
     /// <summary>Devolución efectiva de dinero, hasta el saldo disponible.</summary>
     public CustomerAdvanceMovement RegisterRefund(
         decimal amount,
@@ -690,8 +803,10 @@ public sealed class CustomerAdvance
             CustomerAdvanceMovementType.Received
             or CustomerAdvanceMovementType.SalesReturnCredit => 0m,
             CustomerAdvanceMovementType.ReversalOfApplication
+            or CustomerAdvanceMovementType.ReversalOfInvoiceApplication
             or CustomerAdvanceMovementType.ReversalOfRefund => m.Amount,
             CustomerAdvanceMovementType.Application
+            or CustomerAdvanceMovementType.InvoiceApplication
             or CustomerAdvanceMovementType.Refund
             or CustomerAdvanceMovementType.SourceCancelled
             or CustomerAdvanceMovementType.IncomeReversed => -m.Amount,

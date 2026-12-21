@@ -65,6 +65,8 @@ public sealed class AuthorizeSalesInvoiceCancelledMessageTests
         var repo = new Mock<ISalesInvoiceRepository>();
         repo.Setup(r => r.GetByIdAsync(TenantId, invoice.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(invoice);
+        repo.Setup(r => r.GetByIdForUpdateAsync(TenantId, invoice.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(invoice);
         var tenant = new Mock<ICurrentTenant>();
         tenant.Setup(t => t.TenantId).Returns(TenantId);
         var company = new Mock<ICurrentCompany>();
@@ -100,7 +102,9 @@ public sealed class AuthorizeSalesInvoiceCancelledMessageTests
             Mock.Of<IOperationalPreferencesResolver>(),
             PrecisionPolicyTestDouble.Mock(),
             Mock.Of<ERP.Domain.Modules.Items.Interfaces.IItemRepository>(),
-            Mock.Of<IWarehouseRepository>());
+            Mock.Of<IWarehouseRepository>(),
+            UnitOfWorkTestDouble.PassThrough().Object,
+            SalesCustomerAdvanceTestDoubles.NoAdvances());
     }
 
     [Fact]

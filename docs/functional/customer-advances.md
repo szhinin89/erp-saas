@@ -1,7 +1,8 @@
 # Anticipos de clientes — SSOT (Finance)
 
 Fuente vigente del comportamiento **implementado y probado** de Anticipos de Clientes: registro y consultas (CA-F3),
-aplicación a CxC con su reversa (CA-F4), devolución, reversa de devolución, reversa del ingreso y anulación
+aplicación a CxC con su reversa (CA-F4), aplicación directa a facturas de venta al confirmarlas y su reverso al anularlas
+(§4.1, B04), devolución, reversa de devolución, reversa del ingreso y anulación
 administrativa (CA-F5) y pantallas, navegación y permisos de perfiles (CA-F6), sobre el dominio de CA-F1 y la
 contabilidad de CA-F2.
 
@@ -22,7 +23,8 @@ borrador, con disponible igual al original y exactamente un movimiento inicial, 
 
 El saldo financiero (`availableAmount`) es el disponible que mantiene ese libro: no existe otro. El **saldo utilizable**
 (`usableAmount`) es la parte que hoy admite aplicación o devolución de dinero (§1.1). No se crea factura, venta, cuenta
-por cobrar ni `Payment`. El historial no se borra ni se reescribe a través del contexto; cada operación genera Entity
+por cobrar ni `Payment`. Consumen saldo la aplicación a CxC (§4), la aplicación directa a una factura (§4.1) y
+la devolución de dinero (§6); sus reversos lo restituyen. El historial no se borra ni se reescribe a través del contexto; cada operación genera Entity
 Audit (`customer_advance_audit`). Restricciones físicas: un CHECK exige los datos de cada origen, un índice único admite
 un solo movimiento inicial por anticipo y los anticipos sin origen explícito son `Direct`. En el origen por devolución,
 FK compuestas de alcance fijan la factura a la empresa y el tenant del anticipo
@@ -86,7 +88,8 @@ Base `api/v1/finance/customer-advances`, envelope `ApiResponse<T>`.
 El detalle incluye los movimientos y `refundTransactions` (devoluciones y sus reversas, con destino, caja y marca de
 revertida); `{transactionId}` es el `id` de una devolución de esa lista. Listado, detalle y respuestas de los comandos
 exponen `origin`, `availableAmount`, `usableAmount`, `salesInvoiceId`, `salesReturnId` y `creditNoteDocumentNumber`;
-`paymentMethodId` es null en el origen por devolución.
+`paymentMethodId` es null en el origen por devolución. Cada movimiento expone `salesInvoiceId` (factura de la aplicación directa
+y de su reverso; null en los demás tipos).
 
 La sucursal identifica el origen y es un filtro opcional del listado: nunca limita el detalle ni el saldo.
 
@@ -145,6 +148,32 @@ Los cobros no tienen esta restricción.
 
 Una línea inválida rechaza la operación completa. La CxC puede ser de otra sucursal de la empresa; cada movimiento guarda
 la sucursal activa. Un movimiento, una auditoría y una obligación contable por línea, en una sola transacción.
+
+### 4.1 Aplicación directa a una factura de venta
+
+Ventas consume anticipos al **confirmar** una factura que los seleccionó
+([Ventas](./sales.md#aplicación-de-anticipos-del-cliente-al-confirmar)); no hay endpoint propio en
+Anticipos. Cada anticipo aplicado genera un movimiento `InvoiceApplication` con la factura destino
+(`salesInvoiceId`), el importe, la sucursal, el usuario, el instante y como fecha efectiva la emisión de
+la factura. Mismas reglas de disponibilidad, saldo utilizable (§1.1, con el lock de la devolución de
+origen), precisión y cronología (no anterior a la fecha del anticipo ni posterior al día de negocio),
+con el anticipo bloqueado dentro de la transacción de la confirmación; el anticipo y la factura son del
+mismo tenant, empresa y cliente.
+
+| Propiedad | Regla |
+|---|---|
+| Identidad | Una aplicación por factura y anticipo (índice único `uq_customer_advance_movements_invoice_application`); `ClientRequestId` = fila de la selección de la factura; varios anticipos por factura |
+| Integridad referencial | FK compuesta `fk_customer_advance_movements_sales_invoice_scope` (factura del mismo tenant y empresa); un CHECK exige factura solo en la aplicación directa y su reverso |
+| Sin CxC ni dinero | No crea ni reduce CxC (la CxC de la factura nace solo por la deuda comercial real), no crea `Payment` ni movimiento de caja o banco |
+| Contabilidad | Sin obligación propia: el débito a `2.1.01.002` forma parte del hecho `Sales/InvoiceIssued` ([Accounting §28](accounting.md#28-anticipos-de-clientes-customer-advances-v1-ca-f2)) |
+| Auditoría | `CustomerAdvanceAppliedToInvoiceEvent` → Entity Audit `AppliedToInvoice`, con la factura |
+
+**Reverso.** Al anular la factura, cada aplicación se restituye con un movimiento
+`ReversalOfInvoiceApplication` ligado a la original (`reversalOfMovementId`, una sola vez), por el mismo
+importe, con motivo de la anulación, número de la factura como referencia y fecha efectiva el día de
+negocio de la anulación. No exige saldo utilizable ni mueve dinero; su efecto contable es el reverso de
+`Sales/InvoiceIssued` y se audita como `InvoiceApplicationReversed`. Las aplicaciones a CxC existentes
+(§4) siguen operativas e independientes.
 
 ## 5. Reversa de una aplicación
 
@@ -226,7 +255,7 @@ su `clientRequestId` mientras los datos no cambien. El servidor decide saldos, c
 
 El listado presenta primero cliente (con medio, referencia y acceso al detalle), saldo y estado. El detalle destaca
 monto original, saldo disponible y estado. El historial muestra el efecto de cada movimiento sobre el saldo del
-anticipo (no sobre el dinero): suman `Received`, `SalesReturnCredit`, `ReversalOfApplication` y `ReversalOfRefund`; restan los demás. No se
+anticipo (no sobre el dinero): suman `Received`, `SalesReturnCredit`, `ReversalOfApplication`, `ReversalOfInvoiceApplication` y `ReversalOfRefund`; restan los demás. La aplicación directa y su reverso muestran el número de la factura (con `sales.view`). No se
 calculan saldos históricos. Aplicar y devolver toman como máximo el saldo utilizable: el selector de anticipos solo
 ofrece los que tienen saldo utilizable, «Anticipos» en la CxC muestra el utilizable del cliente y el detalle solo
 ofrece aplicar y devolver con saldo utilizable, y anular o revertir el ingreso solo en el origen `Direct`. La
@@ -262,7 +291,8 @@ operación de Caja con `caja.open`.
 ## 12. Evidencia
 
 `ERP.API.Tests/Integration/CustomerAdvanceApiTests`, `CustomerAdvanceApplicationApiTests` y
-`CustomerAdvanceOpeningBalanceApiTests` (HTTP + PostgreSQL),
+`CustomerAdvanceOpeningBalanceApiTests` (HTTP + PostgreSQL), `SalesInvoiceCustomerAdvanceApiTests` (aplicación directa a facturas: liquidación,
+concurrencia, rollback, reintento, anulación y alcance),
 `CustomerAdvanceProfileAccessHttpTests` (perfiles, selectores y sucursales de sesión), `ReceivableCustomerFilterApiTests`,
 `CustomerAdvance*` en Domain, Application e Infrastructure y `CustomerAdvance*.test.tsx` en el frontend (API simulada).
 La prueba operativa del propietario (ciclo bancario, 2026-11-27) y lo no ejecutado manualmente están en

@@ -59,6 +59,13 @@ public sealed class SalesInvoiceConfiguration : IEntityTypeConfiguration<SalesIn
             .HasColumnName("sri_payment_method_code")
             .HasMaxLength(5);
 
+        // B04: forma de pago SRI de los anticipos aplicados, congelada al confirmar.
+        builder
+            .Property(x => x.AdvanceSriPaymentMethodCode)
+            .HasColumnName("advance_sri_payment_method_code")
+            .HasMaxLength(5);
+        builder.Ignore(x => x.AdvanceAppliedAmount);
+
         // ── Cliente VO (OwnsOne — aplanado) ─────────────────────────
         builder.Property(x => x.CustomerId).HasColumnName("customer_id").IsRequired();
         builder.OwnsOne(
@@ -222,6 +229,25 @@ public sealed class SalesInvoiceConfiguration : IEntityTypeConfiguration<SalesIn
             .WithOne()
             .HasForeignKey(x => x.InvoiceId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // B04: FK compuesta de alcance (factura, tenant y empresa de la fila).
+        builder
+            .HasMany(x => x.AdvanceApplications)
+            .WithOne()
+            .HasForeignKey(x => new
+            {
+                x.InvoiceId,
+                x.TenantId,
+                x.CompanyId,
+            })
+            .HasPrincipalKey(x => new
+            {
+                x.Id,
+                x.TenantId,
+                x.CompanyId,
+            })
+            .OnDelete(DeleteBehavior.Cascade)
+            .HasConstraintName("fk_sales_invoice_advance_applications_invoice_scope");
 
         builder
             .HasMany(x => x.PaymentSchedules)

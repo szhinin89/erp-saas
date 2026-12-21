@@ -194,6 +194,25 @@ export interface SalesInvoiceDto {
   updatedAt: string | null;
   /** Motivo del fallo si la emisión electrónica falló en el intento más reciente; null si no aplica o tuvo éxito. */
   electronicIssueError: string | null;
+  /** B04 — anticipos del cliente aplicados (componente propio de la liquidación). */
+  advanceApplications?: SalesInvoiceAdvanceApplicationDto[];
+  /** B04 — Σ anticipos aplicados: total = cobros reales + anticipos + deuda comercial. */
+  advanceAppliedAmount?: number;
+  /** B04 — forma de pago SRI de los anticipos, congelada al confirmar (null sin anticipos). */
+  advanceSriPaymentMethodCode?: string | null;
+}
+
+/** B04 — anticipo aplicado por la factura; `customerAdvanceId` enlaza con su detalle. */
+export interface SalesInvoiceAdvanceApplicationDto {
+  id: string;
+  customerAdvanceId: string;
+  amount: number;
+}
+
+/** B04 — anticipo seleccionado en el borrador (no reserva saldo; la confirmación lo revalida). */
+export interface SalesAdvanceApplicationInput {
+  customerAdvanceId: string;
+  amount: number;
 }
 
 export interface SalesListItemDto {
@@ -348,6 +367,8 @@ export interface CreateSalesPayload {
   /** ADR-033, Fase 4: detalle de cuotas explícito (cronograma personalizado) — si se omite, el
    * backend genera el cronograma automático a partir de la condición de pago. */
   schedule?: SalesScheduleInput[] | null;
+  /** B04 — anticipos aplicados; en la edición, una lista (incluso vacía) reemplaza la selección. */
+  advanceApplications?: SalesAdvanceApplicationInput[] | null;
 }
 
 export interface UpdateSalesPayload extends CreateSalesPayload {

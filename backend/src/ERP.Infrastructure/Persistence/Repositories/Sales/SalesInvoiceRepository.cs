@@ -78,6 +78,7 @@ public sealed class SalesInvoiceRepository : ISalesInvoiceRepository
             .Include(x => x.Lines.OrderBy(l => l.SortOrder))
                 .ThenInclude(l => l.Taxes)
             .Include(x => x.Payments)
+            .Include(x => x.AdvanceApplications.OrderBy(a => a.SortOrder))
             .Include(x => x.PaymentSchedules.OrderBy(s => s.InstallmentNumber))
             .FirstOrDefaultAsync(x => x.Id == id, ct);
 

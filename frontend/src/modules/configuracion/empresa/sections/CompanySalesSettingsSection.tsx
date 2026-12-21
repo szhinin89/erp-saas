@@ -32,6 +32,7 @@ const schema = z.object({
   defaultSriPaymentMethodCode: z.string().nullable(),
   defaultPaymentTermId: z.string().uuid().nullable(),
   defaultPriceListId: z.string().uuid().nullable(),
+  customerAdvanceSriPaymentMethodCode: z.string().nullable(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -43,6 +44,7 @@ const defaultValues: FormValues = {
   defaultSriPaymentMethodCode: null,
   defaultPaymentTermId: null,
   defaultPriceListId: null,
+  customerAdvanceSriPaymentMethodCode: null,
 };
 
 export function CompanySalesSettingsSection() {
@@ -92,6 +94,8 @@ export function CompanySalesSettingsSection() {
       settingsState.data?.defaultSriPaymentMethodCode ?? null,
     defaultPaymentTermId: settingsState.data?.defaultPaymentTermId ?? null,
     defaultPriceListId: currentDefaultPriceListId,
+    customerAdvanceSriPaymentMethodCode:
+      settingsState.data?.customerAdvanceSriPaymentMethodCode ?? null,
   });
 
   const openModal = () => {
@@ -117,6 +121,8 @@ export function CompanySalesSettingsSection() {
         defaultDocTypeCode: values.defaultDocTypeCode ?? null,
         defaultSriPaymentMethodCode: values.defaultSriPaymentMethodCode ?? null,
         defaultPaymentTermId: values.defaultPaymentTermId ?? null,
+        customerAdvanceSriPaymentMethodCode:
+          values.customerAdvanceSriPaymentMethodCode ?? null,
         ...(priceListChanged
           ? { defaultPriceList: { priceListId: values.defaultPriceListId ?? null } }
           : {}),
@@ -170,6 +176,9 @@ export function CompanySalesSettingsSection() {
   const docTypeLabel = docTypes.find((d) => d.code === s?.defaultDocTypeCode);
   const paymentMethodLabel = paymentMethods.find(
     (p) => p.code === s?.defaultSriPaymentMethodCode,
+  );
+  const advancePaymentMethodLabel = paymentMethods.find(
+    (p) => p.code === s?.customerAdvanceSriPaymentMethodCode,
   );
   const paymentTermLabel = paymentTerms.find(
     (pt) => pt.id === s?.defaultPaymentTermId,
@@ -256,6 +265,21 @@ export function CompanySalesSettingsSection() {
               <span className="pg-detail-value">
                 {paymentMethodLabel ? (
                   `${paymentMethodLabel.code} — ${paymentMethodLabel.name}`
+                ) : (
+                  <span className="pg-detail-empty">
+                    {t("settings.company.sales.notConfigured")}
+                  </span>
+                )}
+              </span>
+            </div>
+
+            <div className="pg-detail-item">
+              <span className="pg-detail-label">
+                {t("settings.company.sales.customerAdvanceSriPaymentMethod")}
+              </span>
+              <span className="pg-detail-value">
+                {advancePaymentMethodLabel ? (
+                  `${advancePaymentMethodLabel.code} — ${advancePaymentMethodLabel.name}`
                 ) : (
                   <span className="pg-detail-empty">
                     {t("settings.company.sales.notConfigured")}
@@ -395,6 +419,30 @@ export function CompanySalesSettingsSection() {
                   ))}
                 </ZhSelect>
               </ZHField>
+
+              <ZHField
+                label={t("settings.company.sales.customerAdvanceSriPaymentMethod")}
+                error={errors.customerAdvanceSriPaymentMethodCode?.message ? t(errors.customerAdvanceSriPaymentMethodCode?.message) : undefined}
+              >
+                <ZhSelect
+                  disabled={saving || !canEdit}
+                  {...register("customerAdvanceSriPaymentMethodCode", {
+                    setValueAs: emptyToNull,
+                  })}
+                >
+                  <option value="">
+                    — {t("settings.company.sales.notConfigured")} —
+                  </option>
+                  {paymentMethods.map((pm) => (
+                    <option key={pm.code} value={pm.code}>
+                      {pm.code} — {pm.name}
+                    </option>
+                  ))}
+                </ZhSelect>
+              </ZHField>
+              <p className="zh-text-muted zh-text-xs">
+                {t("settings.company.sales.customerAdvanceSriPaymentMethodHelp")}
+              </p>
 
               <ZHField
                 label={t("settings.company.sales.defaultPaymentTerm")}

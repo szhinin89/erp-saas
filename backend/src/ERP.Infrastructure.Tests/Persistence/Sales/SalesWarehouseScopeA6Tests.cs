@@ -316,14 +316,15 @@ public sealed class SalesWarehouseA6Fixture : IAsyncLifetime
         new EmissionPointRepository(db), Tax().Object, Pricing().Object, Lists().Object, Responsibilities().Object,
         new WarehouseRepository(db, Company), Mock.Of<IAverageCostService>(), Tenant, Company, Branch, User,
         Mock.Of<ICurrentCashSession>(s => s.HasOpenSession == true && s.CashSessionId == _sessionId && s.EmissionPointId == EmissionId),
-        Preferences(), CreditPolicy().Object, Mock.Of<ICompanyBankAccountRepository>(), StandardPrecisionPolicyProvider.Instance);
+        Preferences(), CreditPolicy().Object, Mock.Of<ICompanyBankAccountRepository>(), StandardPrecisionPolicyProvider.Instance,
+        SalesCustomerAdvanceTestWiring.NoAdvances());
 
     public UpdateSalesDraftHandler Update(ErpDbContext db) => new(
         new UnitOfWork(db), new SalesInvoiceRepository(db, Company), new BusinessPartnerRepository(db), new BusinessPartnerRoleRepository(db),
         Contacts().Object, Locations().Object, Terms().Object, new PaymentMethodRepository(db), new ItemRepository(db), Tax().Object,
         Pricing().Object, Lists().Object, Responsibilities().Object, new WarehouseRepository(db, Company), Mock.Of<IAverageCostService>(),
         Tenant, Company, Branch, User, Preferences(), CreditPolicy().Object, Mock.Of<ICompanyBankAccountRepository>(),
-        StandardPrecisionPolicyProvider.Instance);
+        StandardPrecisionPolicyProvider.Instance, SalesCustomerAdvanceTestWiring.NoAdvances());
 
     public SearchItemsForInvoiceHandler Search(ErpDbContext db) => new(
         new InvoiceItemSearchRepository(db), Mock.Of<ISriCatalogResolver>(), Pricing().Object, Tenant, Company, Preferences(), Branch,
@@ -343,7 +344,8 @@ public sealed class SalesWarehouseA6Fixture : IAsyncLifetime
             new PaymentMethodRepository(db), Mock.Of<ICompanyBankAccountRepository>(), new ERP.Infrastructure.Persistence.Repositories.Caja.CashSessionRepository(db, Company),
             new ERP.Infrastructure.Persistence.Repositories.Caja.CashRegisterRepository(db, Company),
             NullLogger<AuthorizeSalesInvoiceHandler>.Instance, Tenant, Company, Branch, User, Preferences(), StandardPrecisionPolicyProvider.Instance,
-            new ItemRepository(db), new WarehouseRepository(db, Company));
+            new ItemRepository(db), new WarehouseRepository(db, Company), new UnitOfWork(db),
+            SalesCustomerAdvanceTestWiring.NoAdvances());
     }
     private sealed class CurrentTenant(Guid id) : ICurrentTenant { public Guid TenantId => id; public string? Slug => null; }
     private sealed class CurrentCompany(Guid id) : ICurrentCompany { public Guid CompanyId => id; public bool IsAuthenticated => id != Guid.Empty; public bool HasCompanyContext => id != Guid.Empty; }

@@ -103,6 +103,7 @@ const SALES_RETURN_ADVANCE: CustomerAdvanceDto = {
       cashMovementId: null,
       createdByUserId: "user-1",
       createdAtUtc: "2026-11-20T10:00:00Z",
+      salesInvoiceId: null,
     },
   ],
 };

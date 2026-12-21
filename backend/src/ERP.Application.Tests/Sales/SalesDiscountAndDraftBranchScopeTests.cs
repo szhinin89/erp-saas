@@ -285,7 +285,8 @@ public sealed class SalesDiscountAndDraftBranchScopeTests
             preferences.Object,
             creditPolicy.Object,
             Mock.Of<ERP.Domain.Modules.Finance.Interfaces.ICompanyBankAccountRepository>(),
-            precision ?? PrecisionPolicyTestDouble.Mock()
+            precision ?? PrecisionPolicyTestDouble.Mock(),
+            SalesCustomerAdvanceTestDoubles.NoAdvances()
         );
 
         return (handler, inv);

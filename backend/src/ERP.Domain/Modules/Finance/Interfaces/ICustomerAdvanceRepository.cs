@@ -29,6 +29,25 @@ public interface ICustomerAdvanceRepository
         CancellationToken ct = default
     );
 
+    /// <summary>
+    /// B04 — bloquea (<c>FOR UPDATE</c>) varios anticipos de la empresa en Id ascendente, el mismo orden
+    /// en toda transacción, y los recarga bajo el lock. Omite los que están fuera de alcance.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, CustomerAdvance>> GetByIdsForUpdateAsync(
+        Guid tenantId,
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken ct = default
+    );
+
+    /// <summary>
+    /// B04 — aplicaciones directas a una factura y sus reversos, de la empresa, en orden de registro.
+    /// </summary>
+    Task<IReadOnlyList<CustomerAdvanceMovement>> ListInvoiceMovementsAsync(
+        Guid tenantId,
+        Guid salesInvoiceId,
+        CancellationToken ct = default
+    );
+
     /// <summary>Anticipo de la empresa que ya registró esta intención del cliente (replay).</summary>
     Task<CustomerAdvance?> GetByClientRequestIdAsync(
         Guid tenantId,

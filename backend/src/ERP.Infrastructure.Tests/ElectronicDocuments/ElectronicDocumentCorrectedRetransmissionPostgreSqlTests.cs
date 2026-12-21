@@ -801,7 +801,8 @@ public sealed class ElectronicDocumentCorrectedRetransmissionPostgreSqlTests : I
             branch.Object,
             user.Object,
             new CompanyClock(db),
-            new UnitOfWork(db)
+            new UnitOfWork(db),
+            SalesCustomerAdvanceTestWiring.NoAdvances()
         );
         return await handler.Handle(new CancelSalesInvoiceCommand(invoiceId, "Motivo R12B"), CancellationToken.None);
     }

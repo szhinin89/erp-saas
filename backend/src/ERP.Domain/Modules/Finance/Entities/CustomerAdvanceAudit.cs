@@ -33,6 +33,9 @@ public sealed class CustomerAdvanceAudit : AuditRecordBase, ICompanyOperationalE
     public Guid? ReceivableId { get; private set; }
     public Guid? InstallmentId { get; private set; }
     public Guid? ReversalOfMovementId { get; private set; }
+
+    /// <summary>Factura de una aplicación directa y de su reverso.</summary>
+    public Guid? SalesInvoiceId { get; private set; }
     /// <summary>Medio del ingreso o de la devolución de dinero; null en el alta por devolución de venta.</summary>
     public Guid? PaymentMethodId { get; private set; }
     public Guid? CompanyBankAccountId { get; private set; }
@@ -84,6 +87,7 @@ public sealed class CustomerAdvanceAudit : AuditRecordBase, ICompanyOperationalE
             ReceivableId = @event.ReceivableId,
             InstallmentId = @event.InstallmentId,
             ReversalOfMovementId = @event.ReversalOfMovementId,
+            SalesInvoiceId = @event.SalesInvoiceId,
             // En una devolución sin transacción localizable no se atribuye el destino del ingreso.
             PaymentMethodId = refund?.PaymentMethodId ?? @event.PaymentMethodId,
             CompanyBankAccountId = isRefund

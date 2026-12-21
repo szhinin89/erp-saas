@@ -11,7 +11,7 @@ repite. Evidencia de cierre: [STATUS](../../STATUS.md) y
 
 | Origen | Cuándo se crea | Cuotas |
 |---|---|---|
-| Factura de venta | Al autorizar una factura a crédito (condición con días de crédito o más de una cuota y método de pago `Crédito`) con saldo pendiente. El importe es el saldo no cubierto por medios no-Crédito, nunca el total si hubo abono. | Copia del cronograma congelado de la factura; sin cronograma, se generan desde la condición de pago. |
+| Factura de venta | Al autorizar una factura a crédito (condición con días de crédito o más de una cuota y método de pago `Crédito`) con saldo pendiente. El importe es la deuda comercial real: el saldo no cubierto por medios no-Crédito ni por anticipos del cliente aplicados al confirmar ([Ventas](./sales.md#aplicación-de-anticipos-del-cliente-al-confirmar)), nunca el total si hubo abono; una factura cubierta no genera CxC. | Copia del cronograma congelado de la factura; sin cronograma, se generan desde la condición de pago. |
 | Saldo inicial (IL-5) | Carga inicial confirmada, sin factura. Detalle en [FEATURES](../../FEATURES.md). | Una cuota por el saldo. |
 
 La CxC pertenece a la empresa (`company_id`) y al tenant del documento de origen.

@@ -153,7 +153,7 @@ public sealed class CompanySalesPreferencesIntegrityTests
         result.IsSuccess.Should().BeTrue();
         result.Value!.DefaultDocTypeCode.Should().BeNull();
         result.Value.DefaultSriPaymentMethodCode.Should().BeNull();
-        fx.Written.Should().HaveCount(3).And.OnlyContain(s => s.Value == null);
+        fx.Written.Should().HaveCount(4).And.OnlyContain(s => s.Value == null);
         fx.VerifySingleTransaction();
     }
 
@@ -291,7 +291,7 @@ public sealed class CompanySalesPreferencesIntegrityTests
         result.Value!.DefaultPriceListId.Should().Be(target.Id);
         previous.IsDefault.Should().BeFalse();
         target.IsDefault.Should().BeTrue();
-        fx.Written.Should().HaveCount(3);
+        fx.Written.Should().HaveCount(4);
         fx.VerifySingleTransaction();
         fx.PriceLists.Verify(r => r.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
         fx.OrgRepo.Verify(r => r.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);

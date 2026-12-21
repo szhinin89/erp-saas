@@ -727,3 +727,42 @@
 .sf-sidebar .sf-total-box__amount {
   margin-bottom: 0;
 }
+
+/* SALES-RETURN-CUSTOMER-ADVANCE-01 (B04) — anticipos del cliente en la liquidación */
+.sales-advances {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.sales-advances__title {
+  font-size: var(--text-label-sm-size);
+  font-weight: var(--text-label-md-weight);
+}
+.sales-advances__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sales-advances__row {
+  display: grid;
+  grid-template-columns: 1fr minmax(90px, 120px) auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+.sales-advances__info {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--text-label-sm-size);
+}
+.sales-advances__summary {
+  margin: 0;
+  font-size: var(--text-help-size);
+  color: var(--color-text-secondary);
+}
+.sales-payment-readonly-list .sales-advances {
+  flex-basis: 100%;
+}

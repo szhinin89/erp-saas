@@ -227,7 +227,8 @@ public sealed class UpdateSalesDraftScheduleTests
                 Preferences.Object,
                 CreditPolicy.Object,
                 BankAccountRepo.Object,
-                PrecisionPolicyTestDouble.Mock()
+                PrecisionPolicyTestDouble.Mock(),
+                SalesCustomerAdvanceTestDoubles.NoAdvances()
             );
 
         /// <summary>Factura Draft existente con una línea de 100 (VAT 15% => GrandTotal 115).</summary>

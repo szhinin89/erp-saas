@@ -12,7 +12,10 @@ export type CustomerAdvanceMovementType =
   | "ReversalOfRefund"
   | "SourceCancelled"
   | "IncomeReversed"
-  | "SalesReturnCredit";
+  | "SalesReturnCredit"
+  // B04 — aplicación directa a una factura al confirmarla y su reverso al anularla.
+  | "InvoiceApplication"
+  | "ReversalOfInvoiceApplication";
 
 /** Origen del saldo: dinero recibido o crédito de una devolución de venta. */
 export type CustomerAdvanceOrigin = "Direct" | "SalesReturn";
@@ -59,6 +62,8 @@ export interface CustomerAdvanceMovementDto {
   cashMovementId: string | null;
   createdByUserId: string;
   createdAtUtc: string;
+  /** B04 — factura de una aplicación directa y de su reverso. */
+  salesInvoiceId: string | null;
 }
 
 export interface CustomerAdvanceRefundTransactionDto {

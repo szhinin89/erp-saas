@@ -474,7 +474,7 @@ flujo operativo invoca el motor. Se conservan las identidades contables existent
 
 | Hecho (SourceModule / FactType) | Identidad | Fecha | Datos persistidos |
 |---|---|---|---|
-| Sales / InvoiceIssued | Factura | IssueDate | Importes oficiales del documento (ADR-053: Subtotal bruto, Descuento, IVA, ICE e IRBPNR consolidados, los mismos que declara el XML), contado sin destino, saldo CxC, destino de cada cobro no-Crédito |
+| Sales / InvoiceIssued | Factura | IssueDate | Importes oficiales del documento (ADR-053: Subtotal bruto, Descuento, IVA, ICE e IRBPNR consolidados, los mismos que declara el XML), contado sin destino, saldo CxC, destino de cada cobro no-Crédito, anticipos del cliente aplicados al confirmar (`CustomerAdvanceAmount`, AmountKind `CustomerAdvance`; saldo CxC = total − cobros − anticipos). Regla sembrada: Debe Caja (`CashApplied`, sustituida por el destino de cada cobro)/2.1.01.002 Anticipos de clientes (`CustomerAdvance`)/CxC (`PendingBalance`)/Descuento; Haber Ventas/IVA/ICE/IRBPNR; la línea en 0 se omite |
 | Sales / SalesReturn | Devolución | Fecha Company al autorizar | Importes asignados del saldo de la factura (ADR-053 §15: Subtotal = base + descuento asignados), IRBPNR, factura de origen y destinos desde `RefundAllocations`: crédito CxC (`PendingBalance`) y excedente como anticipo del cliente (`CustomerAdvanceAmount`, AmountKind `CustomerAdvance`; nunca `CashApplied`). Las obligaciones históricas con reembolso en Caja conservan `CashApplied` (la caja de la sesión del `SaleRefund` sustituye la cuenta Haber de Caja); un payload sin anticipo se lee como 0. Regla: Debe 4.1.03.001 Devoluciones en ventas/IVA/ICE/IRBPNR; Haber Descuentos/Caja (histórica)/CxC/2.1.01.002 Anticipos de clientes |
 | Payables / SupplierPaymentConfirmed | Pago | PaymentDate | Total, aplicado a CxP, remanente anticipo, caja/banco de cada medio |
 | Finance / CollectionApplied | Cobro | PaymentDate | Monto, caja o banco elegido (sustituye la cuenta Debe GrandTotal de la regla) |
@@ -682,12 +682,19 @@ obligación propios, no mueve caja y no es origen de completitud. El pasivo nace
 (Haber 2.1.01.002 por el excedente, una sola obligación por devolución). Su aplicación y su devolución de dinero
 contabilizan con los hechos de la tabla anterior.
 
+**Aplicación directa a una factura** (`InvoiceApplication`, [Anticipos §4.1](customer-advances.md#41-aplicación-directa-a-una-factura-de-venta)):
+no tiene hecho ni obligación propios y no es origen de completitud. El débito a 2.1.01.002 forma parte del asiento de
+`Sales/InvoiceIssued` (una sola obligación por factura); su reverso (`ReversalOfInvoiceApplication`) tampoco contabiliza
+por sí mismo: la anulación revierte `Sales/InvoiceIssued` con el reverso común (§7). El traductor de `CustomerAdvanceApplied`
+solo atiende aplicaciones a CxC, por lo que no hay contabilización duplicada.
+
 **Empresas existentes.** El bootstrap siembra las tres reglas solo al aprovisionar; no hay backfill. Antes de habilitar
 operaciones de anticipos en una empresa ya aprovisionada se configuran en Contabilidad › Configuración › Reglas
 contables («Configurar», §23): las tres reglas de la tabla, con 2.1.01.002 «Anticipos de clientes» y 1.1.03.001 activas
 e imputables, y cada caja y cuenta bancaria destino con su cuenta contable. En la regla `Sales/SalesReturn` ya existente
-se agrega la línea Haber 2.1.01.002 con el tipo de monto «Anticipo del cliente (excedente de devolución)»; sin ella, el
-asiento de una devolución con excedente no cuadra y su obligación no se publica (queda fallida y reintentable) hasta configurarla.
+se agrega la línea Haber 2.1.01.002 con el tipo de monto «Anticipo de clientes», y en la regla `Sales/InvoiceIssued` la línea Debe
+2.1.01.002 con ese mismo tipo de monto; sin ellas, el asiento de una devolución con excedente o de una factura con anticipos
+aplicados no cuadra y su obligación no se publica (queda fallida y reintentable) hasta configurarla.
 
 ## 11. Asientos manuales y ajustes
 

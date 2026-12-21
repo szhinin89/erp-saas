@@ -35,6 +35,9 @@ public abstract class CustomerAdvanceEventBase : BaseDomainEvent, IAuditEvent
     public Guid? InstallmentId { get; }
     public Guid? ReversalOfMovementId { get; }
 
+    /// <summary>Factura de una aplicación directa y de su reverso.</summary>
+    public Guid? SalesInvoiceId { get; }
+
     /// <summary>Medio y destino con que ingresó el anticipo; null en el origen por devolución.</summary>
     public Guid? PaymentMethodId { get; }
 
@@ -76,6 +79,7 @@ public abstract class CustomerAdvanceEventBase : BaseDomainEvent, IAuditEvent
         ReceivableId = movement.ReceivableId;
         InstallmentId = movement.InstallmentId;
         ReversalOfMovementId = movement.ReversalOfMovementId;
+        SalesInvoiceId = movement.SalesInvoiceId;
         PaymentMethodId = advance.PaymentMethodId;
         CompanyBankAccountId = advance.CompanyBankAccountId;
         CashRegisterId = advance.CashRegisterId;
@@ -166,4 +170,32 @@ public sealed class CustomerAdvanceCreditedFromSalesReturnEvent(
 ) : CustomerAdvanceEventBase(advance, movement, balanceBefore, statusBefore)
 {
     protected override string Action => "CreditedFromSalesReturn";
+}
+
+/// <summary>
+/// Aplicación directa a una factura al confirmarla. No es un hecho contable propio (forma parte de
+/// <c>Sales/InvoiceIssued</c>) ni mueve caja; solo se audita.
+/// </summary>
+public sealed class CustomerAdvanceAppliedToInvoiceEvent(
+    CustomerAdvance advance,
+    CustomerAdvanceMovement movement,
+    decimal balanceBefore,
+    CustomerAdvanceStatus? statusBefore
+) : CustomerAdvanceEventBase(advance, movement, balanceBefore, statusBefore)
+{
+    protected override string Action => "AppliedToInvoice";
+}
+
+/// <summary>
+/// Reverso de una aplicación directa al anular la factura. Su efecto contable es el reverso del
+/// hecho de la factura; solo se audita.
+/// </summary>
+public sealed class CustomerAdvanceInvoiceApplicationReversedEvent(
+    CustomerAdvance advance,
+    CustomerAdvanceMovement movement,
+    decimal balanceBefore,
+    CustomerAdvanceStatus? statusBefore
+) : CustomerAdvanceEventBase(advance, movement, balanceBefore, statusBefore)
+{
+    protected override string Action => "InvoiceApplicationReversed";
 }

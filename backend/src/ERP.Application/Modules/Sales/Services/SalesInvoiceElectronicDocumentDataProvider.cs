@@ -83,7 +83,8 @@ public sealed class SalesInvoiceElectronicDocumentDataProvider : IElectronicDocu
         if (string.IsNullOrWhiteSpace(invoice.SriPaymentMethodCode))
             errors.Add("La factura no tiene una forma de pago SRI asignada.");
 
-        if (invoice.Payments.Count == 0)
+        // B04: una factura cubierta por completo con anticipos no tiene cobros reales.
+        if (invoice.Payments.Count == 0 && invoice.AdvanceApplications.Count == 0)
             errors.Add("La factura no tiene formas de cobro registradas.");
 
         // SALES-PAYMENT-METHOD-SRI-MAPPING-SSOT-01: cada línea de cobro deriva su propio formaPago

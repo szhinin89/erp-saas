@@ -101,6 +101,8 @@
   "settings.company.sales.defaultPriceList": "Lista de Precios Predeterminada",
   "settings.company.sales.defaultDocType": "Tipo de Documento",
   "settings.company.sales.defaultSriPaymentMethod": "Forma de Pago SRI",
+  "settings.company.sales.customerAdvanceSriPaymentMethod": "Forma de pago SRI para aplicación de anticipos",
+  "settings.company.sales.customerAdvanceSriPaymentMethodHelp": "Código con que la factura electrónica declara el importe cubierto con anticipos del cliente. Obligatorio para confirmar facturas electrónicas con anticipos; los cambios solo afectan a las facturas que se confirmen después.",
   "settings.company.sales.defaultPaymentTerm": "Condición de Pago",
   "settings.company.sales.notConfigured": "Sin configurar",
   "settings.company.sales.noPriceLists": "No hay listas de precios activas. Crea una desde Pricing → Listas de Precios.",

@@ -50,6 +50,37 @@ public sealed class CustomerAdvanceRepository : ICustomerAdvanceRepository
         return advance;
     }
 
+    public async Task<IReadOnlyDictionary<Guid, CustomerAdvance>> GetByIdsForUpdateAsync(
+        Guid tenantId,
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken ct = default
+    )
+    {
+        // Orden ascendente por Id (mismo patrón que las CxC): dos confirmaciones que comparten
+        // anticipos los bloquean en el mismo orden y nunca se interbloquean.
+        var result = new Dictionary<Guid, CustomerAdvance>();
+        foreach (var id in ids.Distinct().OrderBy(x => x))
+        {
+            var advance = await GetByIdForUpdateAsync(tenantId, id, ct);
+            if (advance is not null)
+                result[id] = advance;
+        }
+        return result;
+    }
+
+    public async Task<IReadOnlyList<CustomerAdvanceMovement>> ListInvoiceMovementsAsync(
+        Guid tenantId,
+        Guid salesInvoiceId,
+        CancellationToken ct = default
+    ) =>
+        await _db
+            .CustomerAdvanceMovements.ForOperationalScope(tenantId, _company)
+            .AsNoTracking()
+            .Where(x => x.SalesInvoiceId == salesInvoiceId)
+            .OrderBy(x => x.CreatedAtUtc)
+            .ThenBy(x => x.CustomerAdvanceId)
+            .ToListAsync(ct);
+
     public async Task<CustomerAdvance?> GetByClientRequestIdAsync(
         Guid tenantId,
         Guid clientRequestId,

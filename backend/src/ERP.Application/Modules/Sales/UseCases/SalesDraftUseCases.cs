@@ -109,7 +109,10 @@ public sealed record CreateSalesDraftCommand(
     List<SalesPaymentInput>? Payments = null,
     string? DocTypeCode = null,
     string? SriPaymentMethodCode = null,
-    List<SalesScheduleInput>? Schedule = null
+    List<SalesScheduleInput>? Schedule = null,
+    // B04: anticipos del cliente aplicados a la factura (opcional; vacío o null = ninguno). En
+    // borrador no reservan saldo: la confirmación los revalida y consume.
+    List<SalesAdvanceApplicationInput>? AdvanceApplications = null
 ) : IRequest<Result<SalesInvoiceDto>>, IBranchScopedRequest;
 
 public sealed record UpdateSalesDraftCommand(
@@ -121,7 +124,10 @@ public sealed record UpdateSalesDraftCommand(
     string? Notes = null,
     Guid? PaymentTermId = null,
     List<SalesPaymentInput>? Payments = null,
-    List<SalesScheduleInput>? Schedule = null
+    List<SalesScheduleInput>? Schedule = null,
+    // B04: null = conserva la selección vigente (salvo cambio de cliente, que la descarta);
+    // lista (incluso vacía) = reemplaza la selección.
+    List<SalesAdvanceApplicationInput>? AdvanceApplications = null
 ) : IRequest<Result<SalesInvoiceDto>>, IBranchScopedRequest;
 
 public sealed record GetSalesInvoiceByIdQuery(Guid Id)
@@ -244,6 +250,7 @@ public sealed class CreateSalesDraftHandler
     private readonly ERP.Domain.Modules.Finance.Interfaces.ICompanyBankAccountRepository _bankAccountRepo;
     private readonly ICompanyPrecisionPolicyProvider _precision;
     private readonly ERP.Application.Modules.Sales.Services.ISalesDraftIntegrationLink? _integrationLink;
+    private readonly SalesInvoiceCustomerAdvanceHandler _advanceSettlement;
 
     public CreateSalesDraftHandler(
         ISalesInvoiceRepository repo,
@@ -270,9 +277,11 @@ public sealed class CreateSalesDraftHandler
         ERP.Application.Modules.Sales.Services.ISalesCreditRequirementPolicy creditPolicy,
         ERP.Domain.Modules.Finance.Interfaces.ICompanyBankAccountRepository bankAccountRepo,
         ICompanyPrecisionPolicyProvider precision,
+        SalesInvoiceCustomerAdvanceHandler advanceSettlement,
         ERP.Application.Modules.Sales.Services.ISalesDraftIntegrationLink? integrationLink = null
     )
     {
+        _advanceSettlement = advanceSettlement;
         _precision = precision;
         _integrationLink = integrationLink;
         _repo = repo;
@@ -418,11 +427,32 @@ public sealed class CreateSalesDraftHandler
             cashApplied = paymentsResult.CashApplied;
         }
 
+        // B04 — anticipos seleccionados (sin reservar saldo) como componente propio de la liquidación.
+        IReadOnlyList<(Guid CustomerAdvanceId, decimal Amount)> advanceSelection = [];
+        if (cmd.AdvanceApplications is { Count: > 0 })
+        {
+            var selection = await _advanceSettlement.BuildDraftSelectionAsync(
+                tid,
+                cmd.CustomerId,
+                cmd.AdvanceApplications,
+                ct
+            );
+            if (!selection.IsSuccess)
+                return Result<SalesInvoiceDto>.Failure(selection.Error!, selection.Code);
+            advanceSelection = selection.Value!;
+        }
+        var advanceApplied = advanceSelection.Sum(a => a.Amount);
+        if (advanceApplied > 0m && cashApplied + advanceApplied > provisionalGrandTotal)
+            return Result<SalesInvoiceDto>.ValidationFailure(
+                SalesInvoiceCustomerAdvanceHandler.ExceedsTotalMessage
+            );
+
         // SALES-SETTLEMENT-CREDIT-01 — saldo pendiente = total − pagos aplicados (excluye
-        // método Crédito, que nunca cuenta como dinero recibido).
+        // método Crédito, que nunca cuenta como dinero recibido) − anticipos aplicados (B04).
         var settlement = Domain.Modules.Sales.Policies.SalesSettlementPolicy.Calculate(
             provisionalGrandTotal,
-            cashApplied
+            cashApplied,
+            advanceApplied
         );
 
         Domain.MasterData.Entities.PaymentTerm pt;
@@ -590,6 +620,8 @@ public sealed class CreateSalesDraftHandler
 
         if (paymentItems.Count > 0)
             inv.ReplacePayments(paymentItems, _u.UserId);
+        if (advanceSelection.Count > 0)
+            inv.ReplaceAdvanceApplications(advanceSelection, _u.UserId);
 
         // ZH-PLATFORM-F5-B2 — vínculo técnico con la correlación financiera, solo dentro de una ejecución
         // financiera validada (null en toda venta ordinaria). Se persiste en el mismo INSERT del borrador y es único
@@ -649,6 +681,7 @@ public sealed class UpdateSalesDraftHandler
     private readonly ERP.Domain.Modules.Finance.Interfaces.ICompanyBankAccountRepository _bankAccountRepo;
     private readonly ICompanyPrecisionPolicyProvider _precision;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly SalesInvoiceCustomerAdvanceHandler _advanceSettlement;
 
     public UpdateSalesDraftHandler(
         IUnitOfWork unitOfWork,
@@ -673,10 +706,12 @@ public sealed class UpdateSalesDraftHandler
         IOperationalPreferencesResolver preferences,
         ERP.Application.Modules.Sales.Services.ISalesCreditRequirementPolicy creditPolicy,
         ERP.Domain.Modules.Finance.Interfaces.ICompanyBankAccountRepository bankAccountRepo,
-        ICompanyPrecisionPolicyProvider precision
+        ICompanyPrecisionPolicyProvider precision,
+        SalesInvoiceCustomerAdvanceHandler advanceSettlement
     )
     {
         _unitOfWork = unitOfWork;
+        _advanceSettlement = advanceSettlement;
         _precision = precision;
         _repo = repo;
         _bpRepo = bpRepo;
@@ -929,9 +964,35 @@ public sealed class UpdateSalesDraftHandler
             );
         }
 
+        // B04 — selección de anticipos: una lista (incluso vacía) la reemplaza; null conserva la
+        // vigente (UpdateDraft ya la descartó si cambió el cliente). Sin reservar saldo.
+        if (cmd.AdvanceApplications is not null)
+        {
+            IReadOnlyList<(Guid CustomerAdvanceId, decimal Amount)> advanceSelection = [];
+            if (cmd.AdvanceApplications.Count > 0)
+            {
+                var selection = await _advanceSettlement.BuildDraftSelectionAsync(
+                    _t.TenantId,
+                    cmd.CustomerId,
+                    cmd.AdvanceApplications,
+                    ct
+                );
+                if (!selection.IsSuccess)
+                    return Result<SalesInvoiceDto>.Failure(selection.Error!, selection.Code);
+                advanceSelection = selection.Value!;
+            }
+            inv.ReplaceAdvanceApplications(advanceSelection, _u.UserId);
+        }
+        var advanceApplied = inv.AdvanceAppliedAmount;
+        if (advanceApplied > 0m && cashApplied + advanceApplied > inv.GrandTotal)
+            return Result<SalesInvoiceDto>.ValidationFailure(
+                SalesInvoiceCustomerAdvanceHandler.ExceedsTotalMessage
+            );
+
         var settlement = Domain.Modules.Sales.Policies.SalesSettlementPolicy.Calculate(
             inv.GrandTotal,
-            cashApplied
+            cashApplied,
+            advanceApplied
         );
 
         // SALES-PAYMENT-CONDITION-01: preserve the frozen commercial agreement from orders.

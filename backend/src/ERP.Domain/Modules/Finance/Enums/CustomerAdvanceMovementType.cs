@@ -30,4 +30,13 @@ public enum CustomerAdvanceMovementType
     /// (<see cref="CustomerAdvanceOrigin.SalesReturn"/>): no es un ingreso de dinero.
     /// </summary>
     SalesReturnCredit = 8,
+
+    /// <summary>
+    /// Aplicación directa a una factura de venta al confirmarla (una por factura y anticipo): no
+    /// reduce una CxC; su efecto contable forma parte del hecho <c>Sales/InvoiceIssued</c>.
+    /// </summary>
+    InvoiceApplication = 9,
+
+    /// <summary>Reverso de una aplicación directa a factura, al anular la factura.</summary>
+    ReversalOfInvoiceApplication = 10,
 }

@@ -79,7 +79,8 @@ public sealed record PostingFact(
     // AuthorizeSalesInvoiceHandler) — Accounting los consume tal cual, nunca los recalcula.
     decimal? CashApplied = null,
     decimal? PendingBalance = null,
-    // SALES-RETURN-CUSTOMER-ADVANCE-01 — solo Sales/SalesReturn: excedente acreditado como anticipo
-    // del cliente (PostingAmountKind.CustomerAdvance). Opcional, al final, null por defecto.
+    // SALES-RETURN-CUSTOMER-ADVANCE-01 — anticipo del cliente (PostingAmountKind.CustomerAdvance):
+    // excedente acreditado por Sales/SalesReturn o importe aplicado por
+    // Sales/InvoiceIssued. Opcional, al final, null por defecto.
     decimal? CustomerAdvanceAmount = null
 );

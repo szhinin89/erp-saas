@@ -53,6 +53,7 @@ function stored(overrides: Record<string, unknown> = {}) {
     defaultPriceListId: GENERAL,
     configurationWarnings: [],
     allowedDocTypeCodes: ["01"],
+    customerAdvanceSriPaymentMethodCode: null,
     ...overrides,
   };
 }
@@ -71,9 +72,12 @@ async function openEditor(permissions: string[]) {
   );
   fireEvent.click(await screen.findByRole("button", { name: /Editar/ }));
   await screen.findByText("Factura", { exact: false, selector: "option" });
-  // Orden en el formulario: lista de precios, tipo de documento, forma de pago SRI, condición de pago.
-  const [priceList, docType, paymentMethod, paymentTerm] = screen.getAllByRole("combobox") as HTMLSelectElement[];
-  return { priceList, docType, paymentMethod, paymentTerm };
+  // Orden en el formulario: lista de precios, tipo de documento, forma de pago SRI, forma de pago SRI
+  // de anticipos (B04), condición de pago.
+  const [priceList, docType, paymentMethod, advancePaymentMethod, paymentTerm] = screen.getAllByRole(
+    "combobox",
+  ) as HTMLSelectElement[];
+  return { priceList, docType, paymentMethod, advancePaymentMethod, paymentTerm };
 }
 
 async function save() {
@@ -91,7 +95,7 @@ afterEach(() => {
 });
 
 describe("CompanySalesSettingsSection — integridad de preferencias de ventas", () => {
-  it("«No configurado» en los cuatro selectores envía null en un único PUT y quita la lista", async () => {
+  it("«No configurado» en los cinco selectores envía null en un único PUT y quita la lista", async () => {
     getCompanyInvoiceDefaults.mockResolvedValue(stored());
     upsertCompanyInvoiceDefaults.mockResolvedValue(stored());
     const fields = await openEditor([...BASE_PERMISSIONS, "pricing.update"]);
@@ -103,6 +107,7 @@ describe("CompanySalesSettingsSection — integridad de preferencias de ventas",
       defaultSriPaymentMethodCode: null,
       defaultPaymentTermId: null,
       defaultPriceList: { priceListId: null },
+      customerAdvanceSriPaymentMethodCode: null,
     });
   });
 
@@ -118,7 +123,19 @@ describe("CompanySalesSettingsSection — integridad de preferencias de ventas",
       defaultSriPaymentMethodCode: "20",
       defaultPaymentTermId: TERM,
       defaultPriceList: { priceListId: MAYORISTA },
+      customerAdvanceSriPaymentMethodCode: null,
     });
+  });
+
+  it("la forma de pago SRI de anticipos se configura por empresa y viaja en el mismo PUT", async () => {
+    getCompanyInvoiceDefaults.mockResolvedValue(stored());
+    upsertCompanyInvoiceDefaults.mockResolvedValue(stored({ customerAdvanceSriPaymentMethodCode: "20" }));
+    const { advancePaymentMethod } = await openEditor(BASE_PERMISSIONS);
+
+    expect(advancePaymentMethod.value).toBe("");
+    fireEvent.change(advancePaymentMethod, { target: { value: "20" } });
+
+    expect((await save()).customerAdvanceSriPaymentMethodCode).toBe("20");
   });
 
   it("el selector de tipo de documento solo ofrece los tipos que publica el backend", async () => {

@@ -16,6 +16,7 @@ import {
   type SalesCollectionStatus,
 } from "../utils/salesCollectionStatus";
 import { remainingToCollect } from "./paymentRemaining";
+import { SalesCustomerAdvancesSection } from "./SalesCustomerAdvancesSection";
 
 export interface PaymentMethodsSectionProps {
   ctx: SalesPageContext;
@@ -209,7 +210,7 @@ export function PaymentMethodsSection({ ctx, commercialLocked = false }: Payment
             const paid = (ctx.editing?.payments ?? []).reduce(
               (s, p) => s + (p.amount || 0),
               0,
-            );
+            ) + (ctx.editing?.advanceAppliedAmount ?? 0);
             const diff = Math.round((total - paid) * factor) / factor;
             const absDiff = Math.abs(diff);
             if (total <= 0 || absDiff === 0) {
@@ -222,10 +223,12 @@ export function PaymentMethodsSection({ ctx, commercialLocked = false }: Payment
               </div>
             );
           })()}
+          <SalesCustomerAdvancesSection ctx={ctx} />
         </div>
       ) : (
         <>
           <PaymentConditionSection ctx={ctx} commercialLocked={commercialLocked} />
+          <SalesCustomerAdvancesSection ctx={ctx} />
           <div className="sales-payment-grid">
             {ctx.paymentMethods.map((pm) => {
               const entries = ctx.payments.filter(

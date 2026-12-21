@@ -101,6 +101,8 @@
   "settings.company.sales.defaultPriceList": "Default Price List",
   "settings.company.sales.defaultDocType": "Document Type",
   "settings.company.sales.defaultSriPaymentMethod": "SRI Payment Method",
+  "settings.company.sales.customerAdvanceSriPaymentMethod": "SRI payment method for customer advances",
+  "settings.company.sales.customerAdvanceSriPaymentMethodHelp": "Code the electronic invoice uses to declare the amount covered with customer advances. Required to confirm electronic invoices that apply advances; changes only affect invoices confirmed afterwards.",
   "settings.company.sales.defaultPaymentTerm": "Payment Term",
   "settings.company.sales.notConfigured": "Not configured",
   "settings.company.sales.noPriceLists": "No active price lists. Create one from Pricing → Price Lists.",

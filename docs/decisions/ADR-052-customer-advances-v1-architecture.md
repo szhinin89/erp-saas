@@ -1,7 +1,8 @@
 # ADR-052 — Anticipos de Clientes V1 (Finance)
 
 Estado: **ACCEPTED / APROBADO** — aprobación formal del propietario el **2026-11-26**, decisiones TA-01 a TA-13 incluidas;
-precisión cronológica del 2026-11-27 (§17); origen por devolución de venta y saldo utilizable del 2026-12-20 (§18). Anticipos de clientes V1 está implementado y **CLOSED** en su alcance actual
+precisión cronológica del 2026-11-27 (§17); origen por devolución de venta y saldo utilizable del 2026-12-20 (§18);
+aplicación directa a facturas de venta del 2026-12-21 (§19). Anticipos de clientes V1 está implementado y **CLOSED** en su alcance actual
 (CA-F1 a CA-F6, 2026-11-27).
 
 Comportamiento vigente: [SSOT de Anticipos](../functional/customer-advances.md), que prevalece sobre este ADR en el detalle
@@ -51,7 +52,7 @@ Kernel, Caja, `backend.md` ni Contabilidad.
 | Entidad (módulo Finance) | Responsabilidad |
 |---|---|
 | `CustomerAdvance` (raíz; tenant + empresa) | Origen (`Direct` o `SalesReturn`, §18), cliente, sucursal de origen, moneda de la empresa, original, disponible, fecha de negocio, medio y destino (solo `Direct`), factura, devolución y número de nota de crédito (solo `SalesReturn`), referencia, motivo, estado; token `xmin` |
-| `CustomerAdvanceMovement` (append-only) | Inicial según el origen (`Received` o `SalesReturnCredit`), `Application`, `ReversalOfApplication`, `Refund`, `ReversalOfRefund`, `SourceCancelled`, `IncomeReversed`; monto, `ClientRequestId`, `LineNumber`, huella, `BranchId`, actor, instante UTC, fecha efectiva, motivo, evidencia, `ReceivableId`/`InstallmentId`, `ReversalOfMovementId`, turno y movimiento de caja del ingreso y de su reversa |
+| `CustomerAdvanceMovement` (append-only) | Inicial según el origen (`Received` o `SalesReturnCredit`), `Application`, `ReversalOfApplication`, `InvoiceApplication`, `ReversalOfInvoiceApplication` (§19), `Refund`, `ReversalOfRefund`, `SourceCancelled`, `IncomeReversed`; monto, `ClientRequestId`, `LineNumber`, huella, `BranchId`, actor, instante UTC, fecha efectiva, motivo, evidencia, `ReceivableId`/`InstallmentId`, `ReversalOfMovementId`, `SalesInvoiceId` (§19), turno y movimiento de caja del ingreso y de su reversa |
 | `CustomerAdvanceRefundTransaction` (append-only) | Destino usado, método, referencia, fecha efectiva y vínculo de caja de una devolución y de su reversa (patrón del reembolso de proveedor) |
 | `CustomerAdvanceAudit` | Entity Audit oficial, sin modificar la infraestructura FROZEN |
 
@@ -292,6 +293,29 @@ Decisión del propietario (SALES-RETURN-CUSTOMER-ADVANCE-01 B02); el detalle vig
   (`CustomerAdvanceCredited`) y del hecho `Sales/SalesReturn` (AmountKind `CustomerAdvance`, Haber 2.1.01.002); no se
   expresa como `CashApplied` ni crea un hecho propio. Las devoluciones históricas en efectivo conservan su lectura y
   su contabilización. Sin ciclo de locks: el alta inserta un anticipo nuevo, tras devolución → factura → CxC.
+
+## 19. Aplicación directa a facturas de venta (APROBADO 2026-12-21)
+
+Decisión del propietario (SALES-RETURN-CUSTOMER-ADVANCE-01 B04); el detalle vigente está en la
+[SSOT §4.1](../functional/customer-advances.md#41-aplicación-directa-a-una-factura-de-venta) y en
+[Ventas](../functional/sales.md#aplicación-de-anticipos-del-cliente-al-confirmar). Sustituye, para la
+confirmación y la anulación de facturas, el «sin cambios en Ventas ni en la emisión de facturas» de §2 y §13.
+
+- **Mismo motor.** La confirmación de una factura consume anticipos del cliente con movimientos
+  `InvoiceApplication` en el libro único (uno por factura y anticipo, con la factura destino y la emisión
+  como fecha efectiva) y la anulación los restituye con `ReversalOfInvoiceApplication` ligados a la
+  aplicación original. No se crea una CxC artificial ni dinero de caja o bancos; las aplicaciones a CxC
+  (§5) no cambian.
+- **Liquidación.** Total = cobros reales + anticipos aplicados + deuda comercial (`SalesSettlementPolicy`);
+  la CxC nace solo por la deuda comercial. La selección del borrador no reserva saldo.
+- **Consistencia.** Una transacción explícita para toda la confirmación; locks: factura → anticipos en Id
+  ascendente → devoluciones de origen (`CustomerAdvanceConsumptionGuard`) → secuencial → inventario →
+  contabilidad. La anulación toma factura → anticipos → CxC. Ningún flujo de anticipos toma facturas.
+- **Contabilidad.** Sin hecho propio: `Sales/InvoiceIssued` transporta el importe (`AmountKind
+  CustomerAdvance`, Debe `2.1.01.002`) y su reverso común cubre la anulación; el traductor de
+  `CustomerAdvanceApplied` y la completitud contable no incluyen los nuevos tipos.
+- **Tributario.** La forma de pago SRI de los anticipos es configuración por empresa (sin valor
+  predeterminado), exigida solo a la factura electrónica con anticipos y congelada en la factura.
 
 ## Referencias
 

@@ -70,7 +70,7 @@ public sealed partial class SalesInvoiceAuthorizedPostingIntegrationTests
             new CashRegisterRepository(db, company), NullLogger<AuthorizeSalesInvoiceHandler>.Instance,
             new FixedCurrentTenant(tenantId ?? _tenantId), company, Mock.Of<ICurrentBranch>(b => b.BranchId == (branchId ?? _branchId)),
             Mock.Of<ICurrentUser>(u => u.UserId == _createdBy), new A7Preferences(),
-            StandardPrecisionPolicyProvider.Instance, new ItemRepository(db), new WarehouseRepository(db, company), new SalesAuthorizationRetryReader(new DbContextOptionsBuilder<ErpDbContext>().UseNpgsql(_postgres.GetConnectionString()).Options, new FixedCurrentTenant(tenantId ?? _tenantId), company, new NoOpPublisher(), new PostgresDatabaseExceptionTranslator()));
+            StandardPrecisionPolicyProvider.Instance, new ItemRepository(db), new WarehouseRepository(db, company), new UnitOfWork(db), SalesCustomerAdvanceTestWiring.NoAdvances(), new SalesAuthorizationRetryReader(new DbContextOptionsBuilder<ErpDbContext>().UseNpgsql(_postgres.GetConnectionString()).Options, new FixedCurrentTenant(tenantId ?? _tenantId), company, new NoOpPublisher(), new PostgresDatabaseExceptionTranslator()));
     }
 
     private async Task<Result<ERP.Application.Modules.Sales.DTOs.SalesInvoiceDto>> A8AttemptAsync(
@@ -114,14 +114,14 @@ public sealed partial class SalesInvoiceAuthorizedPostingIntegrationTests
     {
         var fixture = await SeedCoverageAsync(initialStock, 1);
         var id = fixture.Invoices.Single();
+        // SALES-RETURN-CUSTOMER-ADVANCE-01 (B04): la confirmación bloquea la factura antes de cualquier
+        // efecto; la segunda solicitud espera ese lock y responde con la factura ya confirmada.
         var name = $"A8-double-{Guid.NewGuid():N}";
-        var overlap = new InventoryLockOverlap(_postgres.GetConnectionString(), name);
         var results = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ =>
-            A8AttemptAsync(id, new FirstInventoryLockObserver(overlap), name)));
+            A8AttemptAsync(id, new A8NoOpInterceptor(), name)));
         results.Should().OnlyContain(r => r.IsSuccess);
         results[0].Value.Should().BeEquivalentTo(results[1].Value, options => options.Using<DateTime>(ctx => ctx.Subject.Should().BeCloseTo(ctx.Expectation, TimeSpan.FromMicroseconds(1))).WhenTypeIs<DateTime>());
         results[0].Value!.Status.Should().Be("Authorized");
-        overlap.Completed.Should().Be(2);
         await AssertCoverageAsync(fixture, id);
     }
 
@@ -148,17 +148,24 @@ public sealed partial class SalesInvoiceAuthorizedPostingIntegrationTests
     [Fact]
     public async Task A8_stale_precheck_returns_committed_authorization_instead_of_stock_error()
     {
+        // B04: el precheck de stock ocurre con la factura ya bloqueada. Una segunda solicitud que llega
+        // mientras la primera está detenida en el precheck espera el lock de la factura y, al liberarse,
+        // responde con la autorización confirmada en vez de un error de stock.
         var fixture = await SeedCoverageAsync(1m, 1);
         var id = fixture.Invoices.Single();
         var pause = new A8PauseStockPrecheck();
-        var staleRequest = A8AttemptAsync(id, pause);
+        var first = A8AttemptAsync(id, pause);
+        Task<Result<ERP.Application.Modules.Sales.DTOs.SalesInvoiceDto>> second;
         try
         {
             await pause.Reached.Task.WaitAsync(TimeSpan.FromSeconds(30));
-            (await A8AttemptAsync(id)).IsSuccess.Should().BeTrue();
+            second = A8AttemptAsync(id);
+            await Task.Delay(200);
+            second.IsCompleted.Should().BeFalse("la segunda solicitud espera el lock de la factura");
         }
         finally { pause.Release.TrySetResult(true); }
-        var retry = await staleRequest;
+        (await first).IsSuccess.Should().BeTrue();
+        var retry = await second;
         retry.IsSuccess.Should().BeTrue(retry.Error);
         retry.Value!.Id.Should().Be(id);
         await AssertCoverageAsync(fixture, id);

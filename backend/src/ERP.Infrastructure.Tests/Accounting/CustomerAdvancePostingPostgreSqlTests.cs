@@ -545,6 +545,48 @@ public sealed class CustomerAdvancePostingPostgreSqlTests
         return new("Motivo", "REF-1", date, date);
     }
 
+    // ── SALES-RETURN-CUSTOMER-ADVANCE-01 (B04) ──────────────────────────
+
+    [Fact]
+    public async Task B04_Bootstrap_limpio_siembra_InvoiceIssued_con_anticipos_y_el_asiento_de_la_factura_cuadra()
+    {
+        var c = await _f.CompanyAsync();
+        var invoiceId = Guid.NewGuid();
+
+        var (rule, accounts) = await _f.ReadAsync(c.CompanyId, async sp =>
+        {
+            var db = sp.GetRequiredService<ErpDbContext>();
+            var seeded = await db.PostingRules.AsNoTracking().Include(r => r.Lines)
+                .SingleAsync(r => r.CompanyId == c.CompanyId && r.SourceModule == "Sales" && r.FactType == "InvoiceIssued");
+            var byCode = (await db.Accounts.AsNoTracking().Where(a => a.CompanyId == c.CompanyId).ToListAsync())
+                .ToDictionary(a => a.Code.Value, a => a.Id);
+            return (seeded, byCode);
+        });
+        rule.Lines.Should().ContainSingle(l => l.AmountKind == PostingAmountKind.CustomerAdvance)
+            .Which.Should().Match<PostingRuleLine>(l => l.AccountId == c.Advances && l.Nature == AccountNature.Debit);
+
+        // Venta de 115: cobro 30 + anticipo 50 + deuda comercial 35 (hecho Sales/InvoiceIssued).
+        await _f.RunAsync(c.CompanyId, async sp =>
+        {
+            var today = await sp.GetRequiredService<ICompanyClock>().TodayAsync(c.CompanyId, c.TenantId);
+            var result = await sp.GetRequiredService<ERP.Application.Modules.Accounting.Posting.IPostingEngine>()
+                .PostAsync(new ERP.Application.Modules.Accounting.Posting.PostingFact(
+                    c.TenantId, c.CompanyId, "Sales", "InvoiceIssued", invoiceId, today,
+                    Subtotal: 100m, TotalVat: 15m, TotalIce: 0m, TotalDiscount: 0m, GrandTotal: 115m,
+                    CashApplied: 30m, PendingBalance: 35m, CustomerAdvanceAmount: 50m));
+            result.IsSuccess.Should().BeTrue(result.Error);
+            await sp.GetRequiredService<ErpDbContext>().SaveChangesAsync();
+        });
+
+        var entry = await c.SingleEntryAsync(invoiceId);
+        AssertLines(entry,
+            (accounts["1.1.01.001"], 30m, 0m),
+            (c.Advances, 50m, 0m),
+            (c.Receivables, 35m, 0m),
+            (accounts["4.1.01.001"], 0m, 100m),
+            (accounts["2.1.02.001"], 0m, 15m));
+    }
+
     private static void AssertLines(
         JournalEntry entry,
         params (Guid Account, decimal Debit, decimal Credit)[] expected

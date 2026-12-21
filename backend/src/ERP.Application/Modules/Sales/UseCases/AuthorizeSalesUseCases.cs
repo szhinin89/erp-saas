@@ -41,6 +41,8 @@ public sealed class AuthorizeSalesInvoiceHandler
     private readonly IStockRepository _stockRepo;
     private readonly IWarehouseRepository _warehouseRepo;
     private readonly ISalesAuthorizationRetryReader? _retryReader;
+    private readonly IUnitOfWork _uow;
+    private readonly SalesInvoiceCustomerAdvanceHandler _advanceSettlement;
     private readonly IPaymentTermRepository _ptRepo;
     private readonly ISriTaxResolver _tax;
     private readonly IDocumentSequenceRepository _seqRepo;
@@ -91,6 +93,8 @@ public sealed class AuthorizeSalesInvoiceHandler
         ERP.Application.Modules.Companies.ICompanyPrecisionPolicyProvider precisionPolicyProvider,
         ERP.Domain.Modules.Items.Interfaces.IItemRepository itemRepo,
         IWarehouseRepository warehouseRepo,
+        IUnitOfWork uow,
+        SalesInvoiceCustomerAdvanceHandler advanceSettlement,
         ISalesAuthorizationRetryReader? retryReader = null
     )
     {
@@ -120,6 +124,8 @@ public sealed class AuthorizeSalesInvoiceHandler
         _itemRepo = itemRepo;
         _warehouseRepo = warehouseRepo;
         _retryReader = retryReader;
+        _uow = uow;
+        _advanceSettlement = advanceSettlement;
         _precisionPolicyProvider = precisionPolicyProvider;
     }
 
@@ -183,11 +189,124 @@ public sealed class AuthorizeSalesInvoiceHandler
         // Authorized ya retornó arriba (idempotente); el único otro estado no-Draft es Cancelled.
         // API-DOC-F-18: el mensaje debe describir el estado real, no «ya fue autorizada».
         if (inv.Status != Domain.Modules.Sales.Enums.SalesInvoiceStatus.Draft)
-            return Result<SalesInvoiceDto>.ValidationFailure(
-                inv.Status == SalesInvoiceStatus.Cancelled
-                    ? "Esta factura está anulada y no puede autorizarse."
-                    : "Solo se pueden autorizar facturas en borrador."
+            return NotDraft(inv);
+
+        // SALES-RETURN-CUSTOMER-ADVANCE-01 (B04) — una única transacción explícita para toda la
+        // confirmación: factura, consumo de anticipos, cobros, CxC, Kardex, secuencial, auditoría y
+        // obligaciones contables. StockRepository y la captura del secuencial participan de esta
+        // transacción ambiente (no abren ni confirman la suya). Orden de locks: factura → anticipos
+        // (Id ascendente) → devoluciones de origen → secuencial → inventario → contabilidad. Se
+        // confirma ANTES de cualquier comunicación externa con el SRI; un fallo operativo revierte
+        // todos los efectos (Handle conserva la lectura del estado confirmado en contexto aparte).
+        // La lectura previa (sin lock) no se reutiliza: la factura y sus colecciones se cargan de nuevo
+        // bajo el lock, sin restos rastreados de un estado que otra confirmación pudo cambiar.
+        _uow.ClearChangeTracker();
+        await _uow.BeginTransactionAsync(ct);
+        Confirmation confirmation;
+        try
+        {
+            confirmation = await ConfirmAsync(cmd, ct);
+            if (confirmation.Rejection is not null)
+            {
+                await _uow.RollbackAsync(ct);
+                return confirmation.Rejection;
+            }
+            await _uow.CommitAsync(ct);
+        }
+        catch
+        {
+            await _uow.RollbackAsync(ct);
+            throw;
+        }
+
+        var authorizedInvoice = confirmation.Invoice!;
+        _logger.LogInformation(
+            "Sales invoice {InvoiceNumber} ({InvoiceId}) authorized successfully",
+            authorizedInvoice.InvoiceNumber,
+            authorizedInvoice.Id
+        );
+
+        // Fase 10 (integración final): dispara el flujo posterior a la autorización SOLO después
+        // de que la transacción de Ventas ya fue confirmada (commit explícito arriba). Deliberadamente
+        // NO se dispara desde SalesInvoiceAuthorizedEvent (domain event, ver ErpDbContext.SaveChangesAsync):
+        // ese evento se despacha de forma síncrona ANTES del commit de la transacción de Ventas, y la
+        // estrategia electrónica hace E/S externa real (SOAP al SRI, con hasta ~30s de espera en
+        // la consulta de autorización) — ejecutarlo ahí mantendría abierta la transacción/los
+        // locks de la factura durante toda esa espera, acoplando la autorización comercial a la
+        // disponibilidad del SRI. Disparar aquí, después del commit, evita ese riesgo sin
+        // necesidad de Hangfire/BackgroundService/Task.Run.
+        //
+        // Único punto de disparo del flujo posterior a la autorización para Ventas — condiciones
+        // exigidas: factura autorizada internamente y con secuencial definitivo (la estrategia solo
+        // tiene valor cuando hubo EmissionPointId y se capturó secuencial SRI). Este handler
+        // únicamente delega en la estrategia ya resuelta desde el snapshot inv.EmissionType — nunca
+        // vuelve a decidir aquí si algo es electrónico o físico. electronicIssueError viaja
+        // únicamente en la respuesta de ESTA request — informativo para el usuario que autorizó,
+        // nunca reinterpretado como fallo del comando (la autorización comercial ya está
+        // confirmada e irreversible en este punto). Un reintento electrónico nunca vuelve a
+        // consumir anticipos: el consumo ocurrió y se confirmó una sola vez, aquí arriba.
+        string? electronicIssueError = null;
+        if (confirmation.EmissionStrategy is { } emissionStrategy)
+        {
+            electronicIssueError = await emissionStrategy.ExecuteAsync(
+                new SalesInvoiceEmissionContext(tid, cid, uid, authorizedInvoice),
+                ct
             );
+        }
+
+        var edoc = await _edocRepo.GetBySourceAsync(tid, "Sales", authorizedInvoice.Id, ct);
+        return Result<SalesInvoiceDto>.Success(
+            SalesMapper.ToDto(authorizedInvoice, edoc, electronicIssueError)
+        );
+    }
+
+    private static Result<SalesInvoiceDto> NotDraft(Domain.Modules.Sales.Entities.SalesInvoice inv) =>
+        Result<SalesInvoiceDto>.ValidationFailure(
+            inv.Status == SalesInvoiceStatus.Cancelled
+                ? "Esta factura está anulada y no puede autorizarse."
+                : "Solo se pueden autorizar facturas en borrador."
+        );
+
+    /// <summary>Resultado de la parte transaccional: rechazo (sin efectos) o factura confirmada.</summary>
+    private sealed record Confirmation(
+        Result<SalesInvoiceDto>? Rejection,
+        Domain.Modules.Sales.Entities.SalesInvoice? Invoice = null,
+        ISalesInvoiceEmissionStrategy? EmissionStrategy = null
+    )
+    {
+        public static Confirmation Reject(Result<SalesInvoiceDto> rejection) => new(rejection);
+
+        // Las validaciones previas a cualquier efecto devuelven su Result tal cual: se traducen a
+        // un rechazo que el llamador revierte sin efectos.
+        public static implicit operator Confirmation(Result<SalesInvoiceDto> rejection) =>
+            new(rejection);
+    }
+
+    private async Task<Confirmation> ConfirmAsync(
+        AuthorizeSalesInvoiceCommand cmd,
+        CancellationToken ct
+    )
+    {
+        var tid = _t.TenantId;
+        var cid = _c.CompanyId;
+        var uid = _u.UserId;
+
+        // 1. Factura destino bloqueada (FOR UPDATE, el mismo lock que toman la anulación y las
+        // devoluciones) y revalidada bajo el lock: una confirmación concurrente espera y ve el
+        // estado ya confirmado.
+        var inv = await _repo.GetByIdForUpdateAsync(tid, cmd.InvoiceId, ct);
+        if (inv is null || inv.TenantId != tid || inv.CompanyId != cid
+            || inv.BranchId != _b.BranchId)
+            return Confirmation.Reject(Result<SalesInvoiceDto>.NotFound("Factura no encontrada."));
+        if (inv.Status == SalesInvoiceStatus.Authorized)
+        {
+            var existingDocument = await _edocRepo.GetBySourceAsync(tid, "Sales", inv.Id, ct);
+            return Confirmation.Reject(
+                Result<SalesInvoiceDto>.Success(SalesMapper.ToDto(inv, existingDocument))
+            );
+        }
+        if (inv.Status != SalesInvoiceStatus.Draft)
+            return Confirmation.Reject(NotDraft(inv));
 
         if (!await SalesWarehouseGuard.AreValidAsync(inv.Lines.Select(l => l.WarehouseId),
                 tid, cid, inv.BranchId, _warehouseRepo, ct))
@@ -374,7 +493,9 @@ public sealed class AuthorizeSalesInvoiceHandler
 
         var settlement = ERP.Domain.Modules.Sales.Policies.SalesSettlementPolicy.Calculate(
             inv.GrandTotal,
-            cashApplied
+            cashApplied,
+            // B04: los anticipos seleccionados cubren parte del total; la CxC es solo la deuda real.
+            inv.AdvanceAppliedAmount
         );
 
         var paymentModality = new SalesPaymentModality(isCredit, isCreditByPaymentMethod);
@@ -410,6 +531,15 @@ public sealed class AuthorizeSalesInvoiceHandler
                 : SalesPaymentConsistencyMessages.TermCashMethodCreditMessage;
             return Result<SalesInvoiceDto>.ValidationFailure(message);
         }
+
+        // ── B04: forma de pago SRI de los anticipos aplicados ─────────────────────────
+        // Configuración vigente de la empresa (Configuración → Empresa → Ventas), exigida solo a la
+        // factura electrónica con anticipos y antes de consumir el secuencial; se congela en la factura
+        // y los cambios posteriores de configuración solo afectan a futuras confirmaciones.
+        var (advanceSriPaymentMethodCode, advanceCodeError) =
+            await _advanceSettlement.ResolveSriPaymentMethodCodeAsync(inv, ct);
+        if (advanceCodeError is not null)
+            return Result<SalesInvoiceDto>.ValidationFailure(advanceCodeError);
 
         // A1: nature decides inventory participation; company/item flags decide availability enforcement.
         var operationalItems = new Dictionary<Guid, ERP.Domain.Modules.Items.Entities.Item>();
@@ -455,6 +585,12 @@ public sealed class AuthorizeSalesInvoiceHandler
                     );
             }
         }
+
+        // ── B04: consumo de los anticipos seleccionados (locks 2 y 3) ─────────────────
+        // Bajo el lock de la factura: todos los anticipos en Id ascendente, después la devolución de
+        // origen de cada uno; disponibilidad, elegibilidad fiscal, cliente, alcance y cronología se
+        // revalidan aquí. Un rechazo lanza y revierte toda la confirmación.
+        await _advanceSettlement.ApplyOnConfirmationAsync(inv, companyToday, _b.BranchId, uid, ct);
 
         // ── Generar número secuencial SRI ───────────────────────────
         // EmissionPointId nunca se sobreescribe aquí: ya quedó fijado al crear el borrador
@@ -567,6 +703,11 @@ public sealed class AuthorizeSalesInvoiceHandler
                 );
             }
         }
+        else if (inv.Payments.Count == 0 && advanceSriPaymentMethodCode is not null)
+        {
+            // B04: factura cubierta solo con anticipos — la cabecera declara su forma de pago real.
+            inv.SyncSriPaymentMethodCode(advanceSriPaymentMethodCode);
+        }
 
         // ── Autorizar (congela líneas + snapshot totales) ───────────
         // SALES-CASH-REAL-MONEY-01 — propaga el mismo cashApplied ya calculado arriba (línea
@@ -584,7 +725,8 @@ public sealed class AuthorizeSalesInvoiceHandler
             uid,
             cashApplied,
             collectionDestinations,
-            physicalCashApplied
+            physicalCashApplied,
+            advanceSriPaymentMethodCode
         );
 
         // ── Egreso de inventario (Kardex) — solo consume lo ya confirmado en el
@@ -660,48 +802,10 @@ public sealed class AuthorizeSalesInvoiceHandler
 
         // ACCOUNTING-CONTINUITY-04: SalesInvoiceAuthorizedEvent registra la obligación contable
         // durable en esta misma transacción; el intento ocurre después del commit y un fallo
-        // contable queda Failed sin revertir la venta (accounting.md §4).
+        // contable queda Failed sin revertir la venta (accounting.md §4). La persistencia participa
+        // de la transacción explícita del handler: el commit lo hace Handle, no este guardado.
         await _stockRepo.SaveChangesWithSequenceRetryAsync(ct);
 
-        _logger.LogInformation(
-            "Sales invoice {InvoiceNumber} ({InvoiceId}) authorized successfully",
-            inv.InvoiceNumber,
-            inv.Id
-        );
-
-        // Fase 10 (integración final): dispara el flujo posterior a la autorización SOLO después
-        // de que la transacción de Ventas ya fue confirmada (SaveChangesWithSequenceRetryAsync
-        // arriba, con su propio commit). Deliberadamente NO se dispara desde
-        // SalesInvoiceAuthorizedEvent (domain event, ver ErpDbContext.SaveChangesAsync): ese
-        // evento se despacha de forma síncrona ANTES del commit de la transacción de Ventas, y la
-        // estrategia electrónica hace E/S externa real (SOAP al SRI, con hasta ~30s de espera en
-        // la consulta de autorización) — ejecutarlo ahí mantendría abierta la transacción/los
-        // locks de la factura durante toda esa espera, acoplando la autorización comercial a la
-        // disponibilidad del SRI. Disparar aquí, después del commit, evita ese riesgo sin
-        // necesidad de Hangfire/BackgroundService/Task.Run.
-        //
-        // Único punto de disparo del flujo posterior a la autorización para Ventas — condiciones
-        // exigidas: factura autorizada internamente (garantizado, este código solo se alcanza tras
-        // inv.Authorize() exitoso) y con secuencial definitivo (emissionStrategy solo tiene valor
-        // cuando hubo EmissionPointId y se capturó secuencial SRI). Este handler únicamente
-        // resuelve la estrategia (ya resuelta arriba, desde el snapshot inv.EmissionType) y
-        // delega en ella — nunca vuelve a decidir aquí si algo es electrónico o físico. Los
-        // requisitos locales del emisor ya pasaron el gate preventivo; la completitud del
-        // comprobante la sigue validando el proveedor (SalesInvoiceElectronicDocumentDataProvider)
-        // como defensa final. electronicIssueError viaja únicamente en la respuesta
-        // de ESTA request — informativo para el usuario que autorizó, nunca reinterpretado como
-        // fallo del comando (la autorización comercial ya está confirmada e irreversible en este
-        // punto).
-        string? electronicIssueError = null;
-        if (emissionStrategy is not null)
-        {
-            electronicIssueError = await emissionStrategy.ExecuteAsync(
-                new SalesInvoiceEmissionContext(tid, cid, uid, inv),
-                ct
-            );
-        }
-
-        var edoc = await _edocRepo.GetBySourceAsync(tid, "Sales", inv.Id, ct);
-        return Result<SalesInvoiceDto>.Success(SalesMapper.ToDto(inv, edoc, electronicIssueError));
+        return new Confirmation(null, inv, emissionStrategy);
     }
 }

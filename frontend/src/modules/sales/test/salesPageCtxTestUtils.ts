@@ -1,6 +1,7 @@
 import type { SalesPageContext } from "../hooks/useSalesPage";
 import { computeSalesCollectionStatus, parseCashReceivedInput } from "../utils/salesCollectionStatus";
 import { computeSalesConfigStatus } from "../utils/salesEmissionConfigStatus";
+import { sumAdvanceApplications } from "../utils/salesAdvanceApplications";
 import { TEST_PRECISION_POLICY } from "../../../test/precisionPolicyFixture";
 
 type CtxLike = Partial<SalesPageContext> & Record<string, unknown>;
@@ -30,12 +31,15 @@ export function withPosDerivedCtx(rawCtx: object): SalesPageContext {
         : (ctx.myCashSession?.emissionType ?? null);
   const cashReceivedInput = (ctx.cashReceivedInput ?? "") as string;
   const total = (ctx.summary as { total?: number } | undefined)?.total ?? 0;
+  // B04 — anticipos aplicados: por defecto ninguno (mismo derivado que el hook).
+  const advanceApplications = (ctx.advanceApplications ?? []) as SalesPageContext["advanceApplications"];
 
   const collection =
     ctx.collection ??
     computeSalesCollectionStatus({
       total,
       payments,
+      advanceApplied: sumAdvanceApplications(advanceApplications, policy.moneyDecimals),
       isCashMethod: isCashMethodId,
       cashReceived: parseCashReceivedInput(cashReceivedInput),
       tolerance: policy.settlementToleranceAmount,
@@ -71,6 +75,16 @@ export function withPosDerivedCtx(rawCtx: object): SalesPageContext {
     cashReceived: parseCashReceivedInput(cashReceivedInput),
     collection,
     configStatus,
+    advanceApplications,
+    setAdvanceApplicationAmount: ctx.setAdvanceApplicationAmount ?? (() => {}),
+    customerAdvances: ctx.customerAdvances ?? {
+      advances: [],
+      usableById: null,
+      loading: false,
+      error: null,
+      forbidden: false,
+    },
+    advanceIssue: ctx.advanceIssue ?? null,
     emitBlockers:
       ctx.emitBlockers ??
       (ctx.canEmit

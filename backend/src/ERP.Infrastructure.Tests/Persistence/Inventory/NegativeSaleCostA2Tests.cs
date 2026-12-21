@@ -161,7 +161,7 @@ public sealed class NegativeSaleCostA2Tests : IAsyncLifetime
                 clock.Object, Mock.Of<IBusinessPartnerRepository>(), policy.Object, methods.Object,
                 Mock.Of<ERP.Domain.Modules.Finance.Interfaces.ICompanyBankAccountRepository>(), sessions.Object, registers.Object, NullLogger<AuthorizeSalesInvoiceHandler>.Instance,
                 new CurrentTenant(_tenantId), company, Mock.Of<ICurrentBranch>(b => b.BranchId == _branchId), Mock.Of<ICurrentUser>(u => u.UserId == _actor),
-                new Preferences(true), StandardPrecisionPolicyProvider.Instance, new ItemRepository(db), new ERP.Infrastructure.Persistence.Repositories.WarehouseRepository(db, company));
+                new Preferences(true), StandardPrecisionPolicyProvider.Instance, new ItemRepository(db), new ERP.Infrastructure.Persistence.Repositories.WarehouseRepository(db, company), new UnitOfWork(db), SalesCustomerAdvanceTestWiring.NoAdvances());
             (await handler.Handle(new(invoice.Id), CancellationToken.None)).IsSuccess.Should().BeTrue();
         }
         await using var read = Context(_companyA);

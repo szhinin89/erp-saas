@@ -45,6 +45,19 @@ public sealed class UpsertCompanyInvoiceOrgSettingsCommandValidator
         );
 
         When(
+            c => !string.IsNullOrWhiteSpace(c.CustomerAdvanceSriPaymentMethodCode),
+            () =>
+                RuleFor(c => c.CustomerAdvanceSriPaymentMethodCode)
+                    .Cascade(CascadeMode.Stop)
+                    .MaximumLength(SriSettings.PaymentMethodCodeMaxLen)
+                    .WithMessage(
+                        $"El código de forma de pago SRI no puede superar {SriSettings.PaymentMethodCodeMaxLen} caracteres."
+                    )
+                    .MustAsync((v, ct) => catalog.IsValidSriPaymentMethodCodeAsync(v!.Trim(), ct))
+                    .WithMessage(InvoiceDefaultsCatalogMessages.InvalidSriPaymentMethod)
+        );
+
+        When(
             c => c.DefaultPaymentTermId.HasValue,
             () =>
                 RuleFor(c => c.DefaultPaymentTermId)

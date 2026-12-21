@@ -381,7 +381,14 @@ public sealed class CustomerAdvancePersistencePostgreSqlTests
     }
 
     [Theory]
-    [InlineData(4, """{"movement_type": 9}""", "chk_customer_advance_movements_type")]
+    [InlineData(4, """{"movement_type": 11}""", "chk_customer_advance_movements_type")]
+    // B04 — la aplicación directa exige factura y ningún otro tipo la admite.
+    [InlineData(4, """{"movement_type": 9}""", "chk_customer_advance_movements_sales_invoice")]
+    [InlineData(
+        4,
+        """{"sales_invoice_id": "11111111-1111-1111-1111-111111111111"}""",
+        "chk_customer_advance_movements_sales_invoice"
+    )]
     [InlineData(4, """{"amount": 0}""", "chk_customer_advance_movements_amount_positive")]
     [InlineData(2, """{"line_number": 0}""", "chk_customer_advance_movements_line_number")]
     [InlineData(4, """{"line_number": 1}""", "chk_customer_advance_movements_line_number")]

@@ -5442,6 +5442,7 @@ namespace ERP.Infrastructure.Migrations
                     emission_point_id = table.Column<Guid>(type: "uuid", nullable: true),
                     emission_type = table.Column<short>(type: "smallint", nullable: false),
                     sri_payment_method_code = table.Column<string>(type: "character varying(5)", maxLength: 5, nullable: true),
+                    advance_sri_payment_method_code = table.Column<string>(type: "character varying(5)", maxLength: 5, nullable: true),
                     customer_id = table.Column<Guid>(type: "uuid", nullable: false),
                     customer_name = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
                     customer_tax_id = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
@@ -11450,6 +11451,7 @@ namespace ERP.Infrastructure.Migrations
                     receivable_id = table.Column<Guid>(type: "uuid", nullable: true),
                     installment_id = table.Column<Guid>(type: "uuid", nullable: true),
                     reversal_of_movement_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    sales_invoice_id = table.Column<Guid>(type: "uuid", nullable: true),
                     payment_method_id = table.Column<Guid>(type: "uuid", nullable: true),
                     company_bank_account_id = table.Column<Guid>(type: "uuid", nullable: true),
                     cash_register_id = table.Column<Guid>(type: "uuid", nullable: true),
@@ -11579,6 +11581,7 @@ namespace ERP.Infrastructure.Migrations
                     receivable_id = table.Column<Guid>(type: "uuid", nullable: true),
                     installment_id = table.Column<Guid>(type: "uuid", nullable: true),
                     reversal_of_movement_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    sales_invoice_id = table.Column<Guid>(type: "uuid", nullable: true),
                     cash_session_id = table.Column<Guid>(type: "uuid", nullable: true),
                     cash_movement_id = table.Column<Guid>(type: "uuid", nullable: true),
                     created_by_user_id = table.Column<Guid>(type: "uuid", nullable: false),
@@ -11590,12 +11593,13 @@ namespace ERP.Infrastructure.Migrations
                     table.UniqueConstraint("ak_customer_advance_movements_id_scope", x => new { x.id, x.customer_advance_id, x.tenant_id, x.company_id });
                     table.CheckConstraint("chk_customer_advance_movements_amount_positive", "\"amount\" > 0");
                     table.CheckConstraint("chk_customer_advance_movements_cash_link", "(\"cash_session_id\" IS NULL AND \"cash_movement_id\" IS NULL) OR (\"movement_type\" IN (1, 7) AND \"cash_session_id\" IS NOT NULL AND \"cash_movement_id\" IS NOT NULL)");
-                    table.CheckConstraint("chk_customer_advance_movements_compensation_data", "\"movement_type\" IN (1, 2, 8) OR (\"reason\" IS NOT NULL AND \"reference\" IS NOT NULL)");
+                    table.CheckConstraint("chk_customer_advance_movements_compensation_data", "\"movement_type\" IN (1, 2, 8, 9) OR (\"reason\" IS NOT NULL AND \"reference\" IS NOT NULL)");
                     table.CheckConstraint("chk_customer_advance_movements_evidence_date", "\"movement_type\" NOT IN (5, 7) OR \"evidence_date\" IS NOT NULL");
                     table.CheckConstraint("chk_customer_advance_movements_line_number", "(\"movement_type\" IN (2, 3) AND \"line_number\" >= 1) OR (\"movement_type\" NOT IN (2, 3) AND \"line_number\" = 0)");
                     table.CheckConstraint("chk_customer_advance_movements_receivable", "(\"movement_type\" IN (2, 3) AND \"receivable_id\" IS NOT NULL) OR (\"movement_type\" NOT IN (2, 3) AND \"receivable_id\" IS NULL AND \"installment_id\" IS NULL)");
-                    table.CheckConstraint("chk_customer_advance_movements_reversal_ref", "(\"movement_type\" IN (3, 5, 6, 7) AND \"reversal_of_movement_id\" IS NOT NULL) OR (\"movement_type\" NOT IN (3, 5, 6, 7) AND \"reversal_of_movement_id\" IS NULL)");
-                    table.CheckConstraint("chk_customer_advance_movements_type", "\"movement_type\" BETWEEN 1 AND 8");
+                    table.CheckConstraint("chk_customer_advance_movements_reversal_ref", "(\"movement_type\" IN (3, 5, 6, 7, 10) AND \"reversal_of_movement_id\" IS NOT NULL) OR (\"movement_type\" NOT IN (3, 5, 6, 7, 10) AND \"reversal_of_movement_id\" IS NULL)");
+                    table.CheckConstraint("chk_customer_advance_movements_sales_invoice", "(\"movement_type\" IN (9, 10) AND \"sales_invoice_id\" IS NOT NULL) OR (\"movement_type\" NOT IN (9, 10) AND \"sales_invoice_id\" IS NULL)");
+                    table.CheckConstraint("chk_customer_advance_movements_type", "\"movement_type\" BETWEEN 1 AND 10");
                     table.ForeignKey(
                         name: "FK_customer_advance_movements_branches_branch_id",
                         column: x => x.branch_id,
@@ -11632,6 +11636,43 @@ namespace ERP.Infrastructure.Migrations
                         principalTable: "customer_advance_movements",
                         principalColumns: new[] { "id", "customer_advance_id", "tenant_id", "company_id" },
                         onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "fk_customer_advance_movements_sales_invoice_scope",
+                        columns: x => new { x.sales_invoice_id, x.tenant_id, x.company_id },
+                        principalTable: "sales_invoices",
+                        principalColumns: new[] { "id", "tenant_id", "company_id" },
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "sales_invoice_advance_applications",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    company_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    sales_invoice_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    customer_advance_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    amount = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
+                    sort_order = table.Column<short>(type: "smallint", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_sales_invoice_advance_applications", x => x.id);
+                    table.CheckConstraint("chk_sales_invoice_advance_applications_amount_positive", "\"amount\" > 0");
+                    table.CheckConstraint("chk_sales_invoice_advance_applications_sort_order", "\"sort_order\" >= 1");
+                    table.ForeignKey(
+                        name: "fk_sales_invoice_advance_applications_advance_scope",
+                        columns: x => new { x.customer_advance_id, x.tenant_id, x.company_id },
+                        principalTable: "customer_advances",
+                        principalColumns: new[] { "id", "tenant_id", "company_id" },
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "fk_sales_invoice_advance_applications_invoice_scope",
+                        columns: x => new { x.sales_invoice_id, x.tenant_id, x.company_id },
+                        principalTable: "sales_invoices",
+                        principalColumns: new[] { "id", "tenant_id", "company_id" },
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -11802,6 +11843,45 @@ namespace ERP.Infrastructure.Migrations
                 column: "customer_advance_id",
                 unique: true,
                 filter: "\"movement_type\" IN (6, 7)");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_customer_advance_movements_sales_invoice_id_tenant_id_compa~",
+                table: "customer_advance_movements",
+                columns: new[] { "sales_invoice_id", "tenant_id", "company_id" });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_customer_advance_movements_tenant_sales_invoice",
+                table: "customer_advance_movements",
+                columns: new[] { "tenant_id", "sales_invoice_id" },
+                filter: "\"sales_invoice_id\" IS NOT NULL");
+
+            migrationBuilder.CreateIndex(
+                name: "uq_customer_advance_movements_invoice_application",
+                table: "customer_advance_movements",
+                columns: new[] { "customer_advance_id", "sales_invoice_id" },
+                unique: true,
+                filter: "\"movement_type\" = 9");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_sales_invoice_advance_applications_customer_advance_id_tena~",
+                table: "sales_invoice_advance_applications",
+                columns: new[] { "customer_advance_id", "tenant_id", "company_id" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_sales_invoice_advance_applications_sales_invoice_id_tenant_~",
+                table: "sales_invoice_advance_applications",
+                columns: new[] { "sales_invoice_id", "tenant_id", "company_id" });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_sales_invoice_advance_applications_tenant_advance",
+                table: "sales_invoice_advance_applications",
+                columns: new[] { "tenant_id", "customer_advance_id" });
+
+            migrationBuilder.CreateIndex(
+                name: "uq_sales_invoice_advance_applications_invoice_advance",
+                table: "sales_invoice_advance_applications",
+                columns: new[] { "sales_invoice_id", "customer_advance_id" },
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_customer_advance_refund_transactions_cash_movement_id",
@@ -13131,6 +13211,9 @@ namespace ERP.Infrastructure.Migrations
 
             migrationBuilder.DropTable(
                 name: "sales_orders");
+
+            migrationBuilder.DropTable(
+                name: "sales_invoice_advance_applications");
 
             migrationBuilder.DropTable(
                 name: "customer_advance_audit");
