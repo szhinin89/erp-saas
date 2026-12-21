@@ -23,7 +23,7 @@ namespace ERP.API.Tests.Integration;
 /// Punto de emisión físico (el XML se prueba en Application).
 /// </summary>
 [Trait("Category", "PostgreSql")]
-public sealed class SalesInvoiceCustomerAdvanceApiTests : IClassFixture<SalesReturnFlowFixture>
+public sealed partial class SalesInvoiceCustomerAdvanceApiTests : IClassFixture<SalesReturnFlowFixture>
 {
     private readonly SalesReturnFlowFixture _f;
     private Guid _user;
