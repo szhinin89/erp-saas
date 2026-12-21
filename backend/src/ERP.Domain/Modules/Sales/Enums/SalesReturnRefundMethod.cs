@@ -1,11 +1,14 @@
 namespace ERP.Domain.Modules.Sales.Enums;
 
 /// <summary>
-/// Forma de reembolso elegida explícitamente por el operador al autorizar una devolución
-/// (P0-01, decisión de producto 2 — sin prorrateo automático entre formas de pago).
+/// Destino del importe de una devolución autorizada. La autorización vigente lo liquida el backend
+/// (<see cref="Entities.SalesReturn.SettleRefund"/>): crédito a la CxC de la factura hasta su saldo
+/// pendiente y el excedente como anticipo del cliente. <see cref="Cash"/> solo existe en
+/// devoluciones históricas: se conserva para leerlas y contabilizarlas, nunca se genera.
 /// </summary>
 public enum SalesReturnRefundMethod
 {
     Cash = 1,
     ReceivableCredit = 2,
+    CustomerAdvance = 3,
 }

@@ -71,14 +71,6 @@
   gap: var(--space-2);
 }
 
-.sr-refund-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr auto;
-  gap: var(--space-2);
-  align-items: end;
-  margin-bottom: var(--space-2);
-}
-
 .sr-refund-summary {
   display: flex;
   justify-content: space-between;
@@ -87,11 +79,7 @@
   margin: var(--space-3) 0;
 }
 
-.sr-refund-summary--pending {
-  color: var(--color-error);
-}
-/* ZHMoneyValue (SALES-DS-MONEY-12) hereda tamaño/peso/color locales — incluido
-   el color de error cuando el resumen está en estado "pendiente". */
+/* ZHMoneyValue (SALES-DS-MONEY-12) hereda tamaño/peso/color locales. */
 .sr-refund-summary .zh-money-value {
   font-size: inherit;
   font-weight: inherit;

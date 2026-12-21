@@ -60,7 +60,13 @@ public static class PostingFactCatalog
     ];
 
     public static readonly PostingFactDefinition SalesInvoiceIssued = new("Sales", "InvoiceIssued", SaleKinds);
-    public static readonly PostingFactDefinition SalesReturn = new("Sales", "SalesReturn", SaleKinds);
+    // SALES-RETURN-CUSTOMER-ADVANCE-01 — la devolución acredita además el excedente sobre la CxC
+    // como anticipo del cliente (CustomerAdvance); el resto de montos son los de la venta.
+    public static readonly PostingFactDefinition SalesReturn = new(
+        "Sales",
+        "SalesReturn",
+        [.. SaleKinds, PostingAmountKind.CustomerAdvance]
+    );
     public static readonly PostingFactDefinition CostOfGoodsSold = new(
         "Sales",
         "CostOfGoodsSold",

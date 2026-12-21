@@ -108,6 +108,35 @@ public sealed class AccountingContinuity04Tests
     }
 
     [Fact]
+    public async Task Devolucion_con_excedente_registra_credito_CxC_y_anticipo_sin_efectivo()
+    {
+        // SALES-RETURN-CUSTOMER-ADVANCE-01 — el anticipo viaja explícito, nunca como CashApplied.
+        var e = new SalesReturnAuthorizedEvent(Guid.NewGuid(), Guid.NewGuid(), "DEV-2", 23m, UserId, TenantId,
+            CompanyId, 20m, 3m, 0m, 0m, "motivo", receivableCredited: 8m, customerAdvanceCredited: 15m);
+
+        await new SalesReturnAuthorizedPostingTranslator(_h.Recorder, Clock()).Handle(e, CancellationToken.None);
+
+        var payload = _h.SinglePayload();
+        payload.PendingBalance.Should().Be(8m);
+        payload.CustomerAdvanceAmount.Should().Be(15m);
+        payload.CashApplied.Should().Be(0m);
+        payload.Destinations.Should().BeNullOrEmpty();
+        (payload.PendingBalance + payload.CustomerAdvanceAmount).Should().Be(payload.GrandTotal);
+    }
+
+    [Fact]
+    public void Payload_historico_sin_anticipo_se_lee_sin_cambios()
+    {
+        // Obligación registrada antes de SALES-RETURN-CUSTOMER-ADVANCE-01 (devolución en efectivo).
+        const string legacy = """{"subtotal":20,"totalVat":3,"totalIce":0,"totalDiscount":0,"grandTotal":23,"cashApplied":23,"pendingBalance":0}""";
+
+        var payload = AccountingPostingPayload.Deserialize(AccountingPostingPayload.CurrentVersion, legacy);
+
+        payload!.CashApplied.Should().Be(23m);
+        payload.CustomerAdvanceAmount.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Pago_proveedor_parcial_con_anticipo_y_caja_registra_aplicado_remanente_y_medios()
     {
         Guid cash = Guid.NewGuid(), bank = Guid.NewGuid();

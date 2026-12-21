@@ -643,19 +643,9 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
             }
         );
 
-    private async Task<HttpResponseMessage> AuthorizeReturnAsync(
-        Guid returnId,
-        params (string Method, decimal Amount)[] allocations
-    ) =>
-        await _f.Client.PostAsJsonAsync(
-            $"/api/v1/sales/returns/{returnId}/authorize",
-            new
-            {
-                refundAllocations = allocations
-                    .Select(a => new { method = a.Method, amount = a.Amount })
-                    .ToArray(),
-            }
-        );
+    // SALES-RETURN-CUSTOMER-ADVANCE-01 — sin cuerpo: el backend liquida la devolución.
+    private async Task<HttpResponseMessage> AuthorizeReturnAsync(Guid returnId) =>
+        await _f.Client.PostAsync($"/api/v1/sales/returns/{returnId}/authorize", content: null);
 
     // ══════════════════════════════════════════════════════════════════════
     // DRAFT
@@ -853,7 +843,7 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
         var cancelAgain = await _f.Client.DeleteAsync($"/api/v1/sales/returns/{draft.Id}");
         cancelAgain.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
 
-        var authorizeAfterCancel = await AuthorizeReturnAsync(draft.Id, ("Cash", 11.5m));
+        var authorizeAfterCancel = await AuthorizeReturnAsync(draft.Id);
         authorizeAfterCancel.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
     }
 
@@ -953,7 +943,7 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
                 JsonOptions
             )
         )!.Data!;
-        var authorizeResponse = await AuthorizeReturnAsync(draft.Id, ("Cash", draft.GrandTotal));
+        var authorizeResponse = await AuthorizeReturnAsync(draft.Id);
         authorizeResponse
             .StatusCode.Should()
             .Be(HttpStatusCode.OK, await authorizeResponse.Content.ReadAsStringAsync());
@@ -978,7 +968,7 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
     // ══════════════════════════════════════════════════════════════════════
 
     [Fact]
-    public async Task Escenario8_Autorizar_devolucion_total_en_efectivo()
+    public async Task Escenario8_Autorizar_devolucion_total_de_contado_como_anticipo()
     {
         var userId = await _f.CreateUserWithBranchAccessAsync();
         _f.SetActiveContext(userId);
@@ -997,7 +987,7 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
         )!.Data!;
         draft.GrandTotal.Should().Be(grandTotal);
 
-        var authorizeResponse = await AuthorizeReturnAsync(draft.Id, ("Cash", draft.GrandTotal));
+        var authorizeResponse = await AuthorizeReturnAsync(draft.Id);
         authorizeResponse
             .StatusCode.Should()
             .Be(HttpStatusCode.OK, await authorizeResponse.Content.ReadAsStringAsync());
@@ -1010,11 +1000,11 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
         authorized.GrandTotal.Should().Be(grandTotal);
         authorized
             .RefundAllocations.Should()
-            .ContainSingle(a => a.Method == "Cash" && a.Amount == grandTotal);
+            .ContainSingle(a => a.Method == "CustomerAdvance" && a.Amount == grandTotal);
     }
 
     [Fact]
-    public async Task Escenario9_Autorizar_devolucion_parcial_en_efectivo()
+    public async Task Escenario9_Autorizar_devolucion_parcial()
     {
         var userId = await _f.CreateUserWithBranchAccessAsync();
         _f.SetActiveContext(userId);
@@ -1034,7 +1024,7 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
         // 1 unidad de 20 + 15% IVA
         draft.GrandTotal.Should().Be(23m);
 
-        var authorizeResponse = await AuthorizeReturnAsync(draft.Id, ("Cash", 23m));
+        var authorizeResponse = await AuthorizeReturnAsync(draft.Id);
         authorizeResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         var authorized = (
             await authorizeResponse.Content.ReadFromJsonAsync<SrEnvelope<SalesReturnResponseDto>>(
@@ -1101,7 +1091,7 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
             var draft = (
                 await draftResponse.Content.ReadFromJsonAsync<SrEnvelope<SalesReturnResponseDto>>(JsonOptions)
             )!.Data!;
-            var authorizeResponse = await AuthorizeReturnAsync(draft.Id, ("Cash", draft.GrandTotal));
+            var authorizeResponse = await AuthorizeReturnAsync(draft.Id);
             authorizeResponse
                 .StatusCode.Should()
                 .Be(HttpStatusCode.OK, await authorizeResponse.Content.ReadAsStringAsync());
@@ -1138,61 +1128,54 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
             )
         )!.Data!;
 
-        var first = await AuthorizeReturnAsync(draft.Id, ("Cash", draft.GrandTotal));
+        var first = await AuthorizeReturnAsync(draft.Id);
         first.StatusCode.Should().Be(HttpStatusCode.OK, await first.Content.ReadAsStringAsync());
 
-        var second = await AuthorizeReturnAsync(draft.Id, ("Cash", draft.GrandTotal));
+        var second = await AuthorizeReturnAsync(draft.Id);
         second
             .StatusCode.Should()
             .Be(HttpStatusCode.UnprocessableEntity, await second.Content.ReadAsStringAsync());
     }
 
     [Fact]
-    public async Task Escenario11_Autorizar_sin_RefundAllocations_es_rechazado()
+    public async Task Escenario11_Asignaciones_enviadas_por_el_cliente_no_alteran_la_liquidacion()
     {
+        // SALES-RETURN-CUSTOMER-ADVANCE-01 — un cuerpo con asignaciones (p. ej. un cliente anterior)
+        // se ignora: el backend liquida sin efectivo.
         var userId = await _f.CreateUserWithBranchAccessAsync();
         _f.SetActiveContext(userId);
         await OpenCashSessionAsync();
 
         var (invoiceId, lineId, _) = await CreateAndAuthorizeInvoiceAsync(
-            quantity: 1m,
-            unitPrice: 10m
-        );
-        var createResponse = await CreateDraftAsync(invoiceId, "Sin asignación", (lineId, 1m));
-        var draft = (
-            await createResponse.Content.ReadFromJsonAsync<SrEnvelope<SalesReturnResponseDto>>(
-                JsonOptions
-            )
-        )!.Data!;
-
-        var response = await AuthorizeReturnAsync(draft.Id);
-        response
-            .StatusCode.Should()
-            .Be(HttpStatusCode.UnprocessableEntity, await response.Content.ReadAsStringAsync());
-    }
-
-    [Fact]
-    public async Task Escenario12_Suma_de_RefundAllocations_distinta_al_total_es_rechazada()
-    {
-        var userId = await _f.CreateUserWithBranchAccessAsync();
-        _f.SetActiveContext(userId);
-        await OpenCashSessionAsync();
-
-        var (invoiceId, lineId, grandTotal) = await CreateAndAuthorizeInvoiceAsync(
             quantity: 2m,
             unitPrice: 10m
         );
-        var createResponse = await CreateDraftAsync(invoiceId, "Suma distinta", (lineId, 2m));
+        var createResponse = await CreateDraftAsync(invoiceId, "Asignación del cliente", (lineId, 2m));
         var draft = (
             await createResponse.Content.ReadFromJsonAsync<SrEnvelope<SalesReturnResponseDto>>(
                 JsonOptions
             )
         )!.Data!;
 
-        var response = await AuthorizeReturnAsync(draft.Id, ("Cash", draft.GrandTotal - 1m));
+        var response = await _f.Client.PostAsJsonAsync(
+            $"/api/v1/sales/returns/{draft.Id}/authorize",
+            new { refundAllocations = new[] { new { method = "Cash", amount = draft.GrandTotal - 1m } } }
+        );
+
         response
             .StatusCode.Should()
-            .Be(HttpStatusCode.UnprocessableEntity, await response.Content.ReadAsStringAsync());
+            .Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        var authorized = (
+            await response.Content.ReadFromJsonAsync<SrEnvelope<SalesReturnResponseDto>>(JsonOptions)
+        )!.Data!;
+        authorized
+            .RefundAllocations.Should()
+            .ContainSingle(a => a.Method == "CustomerAdvance" && a.Amount == draft.GrandTotal);
+        using var scope = _f.CreateDbScope();
+        var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+        (await db.CashMovements.IgnoreQueryFilters().CountAsync(m => m.ReferenceId == draft.Id))
+            .Should()
+            .Be(0);
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -1221,7 +1204,7 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
             )
         )!.Data!;
 
-        var authorizeResponse = await AuthorizeReturnAsync(draft.Id, ("Cash", draft.GrandTotal));
+        var authorizeResponse = await AuthorizeReturnAsync(draft.Id);
         authorizeResponse
             .StatusCode.Should()
             .Be(HttpStatusCode.OK, await authorizeResponse.Content.ReadAsStringAsync());
@@ -1244,8 +1227,10 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
     // ══════════════════════════════════════════════════════════════════════
 
     [Fact]
-    public async Task Escenario14_Reembolso_en_efectivo_registra_CashMovement_SaleRefund_y_actualiza_balance()
+    public async Task Escenario14_Devolucion_de_contado_genera_anticipo_sin_CashMovement()
     {
+        // SALES-RETURN-CUSTOMER-ADVANCE-01 — factura de contado (sin CxC): todo el total es anticipo
+        // del cliente. No hay SaleRefund ni movimiento Received: el saldo de la caja no cambia.
         var userId = await _f.CreateUserWithBranchAccessAsync();
         _f.SetActiveContext(userId);
         var sessionId = await OpenCashSessionAsync(openingAmount: 200m);
@@ -1254,19 +1239,14 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
             quantity: 2m,
             unitPrice: 25m
         );
-        // Balance tras la venta: 200 (apertura) + grandTotal (SaleIncome).
-        var createResponse = await CreateDraftAsync(
-            invoiceId,
-            "Reembolso en efectivo",
-            (lineId, 1m)
-        );
+        var createResponse = await CreateDraftAsync(invoiceId, "Saldo a favor", (lineId, 1m));
         var draft = (
             await createResponse.Content.ReadFromJsonAsync<SrEnvelope<SalesReturnResponseDto>>(
                 JsonOptions
             )
         )!.Data!;
 
-        var authorizeResponse = await AuthorizeReturnAsync(draft.Id, ("Cash", draft.GrandTotal));
+        var authorizeResponse = await AuthorizeReturnAsync(draft.Id);
         authorizeResponse
             .StatusCode.Should()
             .Be(HttpStatusCode.OK, await authorizeResponse.Content.ReadAsStringAsync());
@@ -1277,23 +1257,33 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
             .CashSessions.AsNoTracking()
             .Include(s => s.Movements)
             .FirstAsync(s => s.Id == sessionId);
+        session.Movements.Should().NotContain(m => m.MovementType == CashMovementType.SaleRefund);
+        session.Movements.Should().NotContain(m => m.ReferenceId == draft.Id);
+        session.CurrentBalance.Should().Be(200m + grandTotal);
 
-        var refundMovement = session
+        var advance = await db
+            .CustomerAdvances.IgnoreQueryFilters()
+            .AsNoTracking()
+            .Include(a => a.Movements)
+            .SingleAsync(a => a.SalesReturnId == draft.Id);
+        advance.Origin.Should().Be(Domain.Modules.Finance.Enums.CustomerAdvanceOrigin.SalesReturn);
+        advance.OriginalAmount.Should().Be(draft.GrandTotal);
+        advance.AvailableAmount.Should().Be(draft.GrandTotal);
+        advance.SalesInvoiceId.Should().Be(invoiceId);
+        var persisted = await db.SalesReturns.AsNoTracking().FirstAsync(r => r.Id == draft.Id);
+        advance.CreditNoteDocumentNumber.Should().Be(persisted.CreditNoteDocumentNumber);
+        advance
             .Movements.Should()
-            .ContainSingle(m => m.MovementType == CashMovementType.SaleRefund)
-            .Subject;
-        refundMovement.Amount.Should().Be(draft.GrandTotal);
-        refundMovement.ReferenceId.Should().Be(draft.Id);
-
-        session.CurrentBalance.Should().Be(200m + grandTotal - draft.GrandTotal);
+            .ContainSingle()
+            .Which.MovementType.Should()
+            .Be(Domain.Modules.Finance.Enums.CustomerAdvanceMovementType.SalesReturnCredit);
     }
 
     [Fact]
-    public async Task Escenario15_Reembolso_en_efectivo_sin_caja_abierta_falla_atomicamente()
+    public async Task Escenario15_Autoriza_sin_caja_abierta_porque_ningun_destino_es_dinero()
     {
-        // Un usuario abre caja y factura; otro usuario (sin caja abierta) intenta procesar la
-        // devolución en efectivo — debe fallar de forma "fail-closed", sin dejar la devolución
-        // Authorized huérfana sin su reembolso.
+        // Un usuario abre caja y factura; otro usuario (sin caja abierta) procesa la devolución:
+        // la liquidación no mueve caja, por lo que no exige sesión abierta.
         var sellerId = await _f.CreateUserWithBranchAccessAsync();
         _f.SetActiveContext(sellerId);
         await OpenCashSessionAsync();
@@ -1313,28 +1303,19 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
             )
         )!.Data!;
 
-        var authorizeResponse = await AuthorizeReturnAsync(draft.Id, ("Cash", draft.GrandTotal));
+        var authorizeResponse = await AuthorizeReturnAsync(draft.Id);
         authorizeResponse
             .StatusCode.Should()
-            .Be(
-                HttpStatusCode.UnprocessableEntity,
-                await authorizeResponse.Content.ReadAsStringAsync()
-            );
+            .Be(HttpStatusCode.OK, await authorizeResponse.Content.ReadAsStringAsync());
 
         using var scope = _f.CreateDbScope();
         var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
-        var persisted = await db.SalesReturns.AsNoTracking().FirstAsync(r => r.Id == draft.Id);
-        persisted
-            .Status.Should()
-            .Be(
-                Domain.Modules.Sales.Enums.SalesReturnStatus.Draft,
-                "el fallo del reembolso debe revertir toda la transacción — nunca queda Authorized sin su reembolso"
-            );
-
-        var movementCount = await db.StockMovements.CountAsync(m => m.SourceDocId == draft.Id);
-        movementCount
+        (await db.CashMovements.IgnoreQueryFilters().CountAsync(m => m.ReferenceId == draft.Id))
             .Should()
-            .Be(0, "el rollback también debe revertir el movimiento de inventario ya aplicado");
+            .Be(0);
+        (await db.CustomerAdvances.IgnoreQueryFilters().CountAsync(a => a.SalesReturnId == draft.Id))
+            .Should()
+            .Be(1);
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -1379,10 +1360,7 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
             )
         )!.Data!;
 
-        var authorizeResponse = await AuthorizeReturnAsync(
-            draft.Id,
-            ("ReceivableCredit", draft.GrandTotal)
-        );
+        var authorizeResponse = await AuthorizeReturnAsync(draft.Id);
         authorizeResponse
             .StatusCode.Should()
             .Be(HttpStatusCode.OK, await authorizeResponse.Content.ReadAsStringAsync());
@@ -1452,7 +1430,7 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
         }
 
         var draft = await CreateReturnDraftAsync(invoiceId, lineId);
-        (await AuthorizeReturnAsync(draft.Id, ("ReceivableCredit", draft.GrandTotal)))
+        (await AuthorizeReturnAsync(draft.Id))
             .StatusCode.Should()
             .Be(HttpStatusCode.OK);
 
@@ -1473,35 +1451,65 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
     }
 
     [Fact]
-    public async Task Escenario16b_Credito_de_devolucion_sin_CxC_asociada_es_rechazado()
+    public async Task Escenario16b_Devolucion_superior_a_la_deuda_salda_la_CxC_y_genera_anticipo()
     {
         var userId = await _f.CreateUserWithBranchAccessAsync();
         _f.SetActiveContext(userId);
         await OpenCashSessionAsync();
 
-        // Factura de contado — no genera SalesReceivable (isCredit = false).
         var (invoiceId, lineId, grandTotal) = await CreateAndAuthorizeInvoiceAsync(
-            quantity: 1m,
-            unitPrice: 10m
+            quantity: 2m,
+            unitPrice: 50m,
+            paymentTermId: _f.CreditPaymentTermId
         );
+        const decimal pending = 20m;
+        await CollectAsync(invoiceId, grandTotal - pending, userId);
 
-        var createResponse = await CreateDraftAsync(invoiceId, "Crédito sin CxC", (lineId, 1m));
-        var draft = (
-            await createResponse.Content.ReadFromJsonAsync<SrEnvelope<SalesReturnResponseDto>>(
+        var draft = await CreateReturnDraftAsync(invoiceId, lineId);
+        draft.GrandTotal.Should().BeGreaterThan(pending);
+        var authorizeResponse = await AuthorizeReturnAsync(draft.Id);
+        authorizeResponse
+            .StatusCode.Should()
+            .Be(HttpStatusCode.OK, await authorizeResponse.Content.ReadAsStringAsync());
+        var authorized = (
+            await authorizeResponse.Content.ReadFromJsonAsync<SrEnvelope<SalesReturnResponseDto>>(
                 JsonOptions
             )
         )!.Data!;
-
-        var authorizeResponse = await AuthorizeReturnAsync(
-            draft.Id,
-            ("ReceivableCredit", draft.GrandTotal)
-        );
-        authorizeResponse
-            .StatusCode.Should()
-            .Be(
-                HttpStatusCode.UnprocessableEntity,
-                await authorizeResponse.Content.ReadAsStringAsync()
+        authorized
+            .RefundAllocations.Select(a => (a.Method, a.Amount))
+            .Should()
+            .BeEquivalentTo(
+                new[] { ("ReceivableCredit", pending), ("CustomerAdvance", draft.GrandTotal - pending) }
             );
+
+        using var scope = _f.CreateDbScope();
+        var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+        var receivable = await db
+            .SalesReceivables.AsNoTracking()
+            .FirstAsync(r => r.InvoiceId == invoiceId);
+        receivable.BalanceDue.Should().Be(0m);
+        receivable.PaidAmount.Should().Be(grandTotal - pending, "lo cobrado no se toca");
+        var advance = await db
+            .CustomerAdvances.IgnoreQueryFilters()
+            .AsNoTracking()
+            .SingleAsync(a => a.SalesReturnId == draft.Id);
+        advance.OriginalAmount.Should().Be(draft.GrandTotal - pending);
+        (await db.CashMovements.IgnoreQueryFilters().CountAsync(m => m.ReferenceId == draft.Id))
+            .Should()
+            .Be(0);
+    }
+
+    /// <summary>Cobro previo directo sobre la CxC (mismo patrón que Escenario16).</summary>
+    private async Task CollectAsync(Guid invoiceId, decimal amount, Guid userId)
+    {
+        using var scope = _f.CreateDbScope();
+        var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+        var receivable = await db
+            .SalesReceivables.Include(r => r.Installments)
+            .FirstAsync(r => r.InvoiceId == invoiceId);
+        receivable.RegisterCollection(amount, userId);
+        await db.SaveChangesAsync();
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -1512,45 +1520,30 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
     // ("Sales","SalesReturn"): la devolución se contabiliza con el destino de RefundAllocations.
 
     [Fact]
-    public async Task Escenario17_Devolucion_en_efectivo_acredita_la_caja_contable_de_la_sesion_del_reembolso()
+    public async Task Escenario17_Devolucion_de_contado_acredita_anticipos_de_clientes_sin_caja()
     {
         var userId = await _f.CreateUserWithBranchAccessAsync();
         _f.SetActiveContext(userId);
-        var sessionId = await OpenCashSessionAsync();
+        await OpenCashSessionAsync();
 
         var (invoiceId, lineId, _) = await CreateAndAuthorizeInvoiceAsync(
             quantity: 1m,
             unitPrice: 10m
         );
 
-        // La caja del reembolso apunta a una cuenta distinta de la línea fija de la regla
-        // (1.1.01.001): el asiento debe usar la cuenta de ESA caja.
-        using (var setupScope = _f.CreateDbScope())
-        {
-            var setupDb = setupScope.ServiceProvider.GetRequiredService<ErpDbContext>();
-            var registerId = await setupDb
-                .CashSessions.IgnoreQueryFilters()
-                .Where(s => s.Id == sessionId)
-                .Select(s => s.CashRegisterId)
-                .SingleAsync();
-            var register = await setupDb
-                .CashRegisters.IgnoreQueryFilters()
-                .SingleAsync(r => r.Id == registerId);
-            register.SetAccountingAccount(await AccountIdAsync(setupDb, "1.1.01.002"), userId);
-            await setupDb.SaveChangesAsync();
-        }
-
         var draft = await CreateReturnDraftAsync(invoiceId, lineId);
         var cogsReversedBefore = await CogsReversedCountAsync();
-        (await AuthorizeReturnAsync(draft.Id, ("Cash", draft.GrandTotal)))
+        (await AuthorizeReturnAsync(draft.Id))
             .StatusCode.Should()
             .Be(HttpStatusCode.OK);
 
+        // SALES-RETURN-CUSTOMER-ADVANCE-01 — Debe devoluciones + impuestos; Haber pasivo
+        // "2.1.01.002 Anticipos de clientes" por el excedente (todo el total: sin CxC).
         var lines = await SalesReturnEntryAsync(draft.Id);
         lines.Should().ContainKey("4.1.03.001").WhoseValue.Debit.Should().Be(draft.Subtotal);
         lines["2.1.02.001"].Debit.Should().Be(draft.TotalVat);
-        lines["1.1.01.002"].Credit.Should().Be(draft.GrandTotal);
-        lines.Should().NotContainKey("1.1.01.001");
+        lines["2.1.01.002"].Credit.Should().Be(draft.GrandTotal);
+        lines.Keys.Should().NotContain(k => k.StartsWith("1.1.01."));
         lines.Should().NotContainKey("1.1.03.001");
 
         // El costo revertido sigue siendo un hecho propio (CostOfGoodsSoldReversed), nunca
@@ -1558,6 +1551,22 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
         lines.Should().NotContainKey("5.1.01.001");
         lines.Should().NotContainKey("1.1.04.001");
         (await CogsReversedCountAsync()).Should().Be(cogsReversedBefore + 1);
+
+        // Un único asiento y una única obligación: el movimiento SalesReturnCredit del anticipo no
+        // contabiliza por separado.
+        using var scope = _f.CreateDbScope();
+        var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+        (await db.JournalEntries.IgnoreQueryFilters().CountAsync(j => j.SourceEventId == draft.Id))
+            .Should()
+            .Be(1);
+        var advanceId = await db
+            .CustomerAdvances.IgnoreQueryFilters()
+            .Where(a => a.SalesReturnId == draft.Id)
+            .Select(a => a.Id)
+            .SingleAsync();
+        (await db.JournalEntries.IgnoreQueryFilters().CountAsync(j => j.SourceEventId == advanceId))
+            .Should()
+            .Be(0);
     }
 
     private async Task<int> CogsReversedCountAsync()
@@ -1584,7 +1593,7 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
             paymentTermId: _f.CreditPaymentTermId
         );
         var draft = await CreateReturnDraftAsync(invoiceId, lineId);
-        (await AuthorizeReturnAsync(draft.Id, ("ReceivableCredit", draft.GrandTotal)))
+        (await AuthorizeReturnAsync(draft.Id))
             .StatusCode.Should()
             .Be(HttpStatusCode.OK);
 
@@ -1595,33 +1604,29 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
     }
 
     [Fact]
-    public async Task Escenario17c_Devolucion_mixta_acredita_caja_y_CxC_por_su_asignacion()
+    public async Task Escenario17c_Devolucion_superior_a_la_deuda_acredita_CxC_y_anticipos_por_su_liquidacion()
     {
         var userId = await _f.CreateUserWithBranchAccessAsync();
         _f.SetActiveContext(userId);
         await OpenCashSessionAsync();
 
-        var (invoiceId, lineId, _) = await CreateAndAuthorizeInvoiceAsync(
+        var (invoiceId, lineId, grandTotal) = await CreateAndAuthorizeInvoiceAsync(
             quantity: 2m,
             unitPrice: 50m,
             paymentTermId: _f.CreditPaymentTermId
         );
+        const decimal pending = 20m;
+        await CollectAsync(invoiceId, grandTotal - pending, userId);
         var draft = await CreateReturnDraftAsync(invoiceId, lineId);
-        const decimal cash = 20m;
-        (
-            await AuthorizeReturnAsync(
-                draft.Id,
-                ("Cash", cash),
-                ("ReceivableCredit", draft.GrandTotal - cash)
-            )
-        )
+        (await AuthorizeReturnAsync(draft.Id))
             .StatusCode.Should()
             .Be(HttpStatusCode.OK);
 
         var lines = await SalesReturnEntryAsync(draft.Id);
         lines["4.1.03.001"].Debit.Should().Be(draft.Subtotal);
-        lines["1.1.01.001"].Credit.Should().Be(cash);
-        lines["1.1.03.001"].Credit.Should().Be(draft.GrandTotal - cash);
+        lines["1.1.03.001"].Credit.Should().Be(pending);
+        lines["2.1.01.002"].Credit.Should().Be(draft.GrandTotal - pending);
+        lines.Keys.Should().NotContain(k => k.StartsWith("1.1.01."));
     }
 
     private async Task<SalesReturnResponseDto> CreateReturnDraftAsync(Guid invoiceId, Guid lineId)
@@ -1636,17 +1641,6 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
             )
         )!.Data!;
     }
-
-    private async Task<Guid> AccountIdAsync(ErpDbContext db, string code) =>
-        await db
-            .Accounts.IgnoreQueryFilters()
-            .Where(a =>
-                a.TenantId == _f.TenantId
-                && a.CompanyId == _f.CompanyId
-                && a.Code == ERP.Domain.Modules.Accounting.ValueObjects.AccountCode.Create(code)
-            )
-            .Select(a => a.Id)
-            .SingleAsync();
 
     /// <summary>
     /// Asiento Posted de Sales/SalesReturn por código de cuenta; exige partida doble cuadrada.
@@ -1698,7 +1692,7 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
             )
         )!.Data!;
 
-        var authorizeResponse = await AuthorizeReturnAsync(draft.Id, ("Cash", draft.GrandTotal));
+        var authorizeResponse = await AuthorizeReturnAsync(draft.Id);
         authorizeResponse
             .StatusCode.Should()
             .Be(HttpStatusCode.OK, await authorizeResponse.Content.ReadAsStringAsync());
@@ -1770,7 +1764,7 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
                 JsonOptions
             )
         )!.Data!;
-        var authorizeResponse1 = await AuthorizeReturnAsync(draft1.Id, ("Cash", draft1.GrandTotal));
+        var authorizeResponse1 = await AuthorizeReturnAsync(draft1.Id);
         authorizeResponse1.StatusCode.Should().Be(HttpStatusCode.OK);
 
         // ── Cancelled ──
@@ -1842,8 +1836,8 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
             )
         )!.Data!;
 
-        var taskA = AuthorizeReturnAsync(draftA.Id, ("Cash", draftA.GrandTotal));
-        var taskB = AuthorizeReturnAsync(draftB.Id, ("Cash", draftB.GrandTotal));
+        var taskA = AuthorizeReturnAsync(draftA.Id);
+        var taskB = AuthorizeReturnAsync(draftB.Id);
         await Task.WhenAll(taskA, taskB);
 
         var resultA = await taskA;

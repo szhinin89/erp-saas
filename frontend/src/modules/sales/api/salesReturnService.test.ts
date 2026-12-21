@@ -90,15 +90,14 @@ describe("salesReturnService", () => {
     expect(apiDeleteMock).toHaveBeenCalledWith("/api/v1/sales/returns/r1");
   });
 
-  it("authorize calls POST /api/v1/sales/returns/{id}/authorize with refund allocations", async () => {
+  it("authorize calls POST /api/v1/sales/returns/{id}/authorize without refund allocations", async () => {
     apiPostMock.mockResolvedValue({ id: "r1", status: "Authorized" });
-    const payload = { refundAllocations: [{ method: "Cash" as const, amount: 23 }] };
 
-    await salesReturnService.authorize("r1", payload);
+    await salesReturnService.authorize("r1");
 
     expect(apiPostMock).toHaveBeenCalledWith(
       "/api/v1/sales/returns/r1/authorize",
-      payload,
+      undefined,
     );
   });
 });

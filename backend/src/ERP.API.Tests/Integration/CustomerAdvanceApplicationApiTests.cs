@@ -1445,10 +1445,9 @@ public sealed class CustomerAdvanceApplicationApiTests
             }
         );
         draft.Status.Should().Be(HttpStatusCode.Created, draft.Body);
-        var amount = draft.Data.GetProperty("grandTotal").GetDecimal();
         var authorized = await PostAsync(
             $"/api/v1/sales/returns/{draft.Data.GetProperty("id").GetGuid()}/authorize",
-            new { refundAllocations = new[] { new { method = "ReceivableCredit", amount } } }
+            new { }
         );
         authorized.Status.Should().Be(HttpStatusCode.OK, authorized.Body);
     }

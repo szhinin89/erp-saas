@@ -43,6 +43,13 @@ public sealed class SalesReturnAuthorizedEvent : BaseDomainEvent, IAuditEvent
     /// </summary>
     public Guid? RefundCashRegisterId { get; }
 
+    /// <summary>
+    /// SALES-RETURN-CUSTOMER-ADVANCE-01 — excedente sobre el saldo de la CxC acreditado como anticipo
+    /// del cliente (Σ asignaciones <c>CustomerAdvance</c>). No es dinero: nunca se expresa como
+    /// <see cref="CashRefunded"/>. 0 en devoluciones sin excedente e históricas.
+    /// </summary>
+    public decimal CustomerAdvanceCredited { get; }
+
     public string Reason { get; }
 
     Guid IAuditEvent.EntityId => SalesReturnId;
@@ -65,7 +72,8 @@ public sealed class SalesReturnAuthorizedEvent : BaseDomainEvent, IAuditEvent
         decimal totalIrbpnr = 0m,
         decimal cashRefunded = 0m,
         decimal receivableCredited = 0m,
-        Guid? refundCashRegisterId = null
+        Guid? refundCashRegisterId = null,
+        decimal customerAdvanceCredited = 0m
     )
     {
         SalesReturnId = salesReturnId;
@@ -84,5 +92,6 @@ public sealed class SalesReturnAuthorizedEvent : BaseDomainEvent, IAuditEvent
         CashRefunded = cashRefunded;
         ReceivableCredited = receivableCredited;
         RefundCashRegisterId = refundCashRegisterId;
+        CustomerAdvanceCredited = customerAdvanceCredited;
     }
 }

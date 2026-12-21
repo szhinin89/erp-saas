@@ -252,16 +252,7 @@ public sealed class SalesCancelCollectionConcurrencyTests : IClassFixture<SalesR
 
     private async Task<Response> AuthorizeReturnCreditAsync(SalesReturnResponseDto draft) =>
         await ReadAsync(
-            await _f.Client.PostAsJsonAsync(
-                $"/api/v1/sales/returns/{draft.Id}/authorize",
-                new
-                {
-                    refundAllocations = new[]
-                    {
-                        new { method = "ReceivableCredit", amount = draft.GrandTotal },
-                    },
-                }
-            )
+            await _f.Client.PostAsync($"/api/v1/sales/returns/{draft.Id}/authorize", null)
         );
 
     private async Task<State> StateAsync(Invoice invoice)

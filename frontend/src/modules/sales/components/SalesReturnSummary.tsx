@@ -4,6 +4,7 @@ import { formatDecimalDisplay } from "../../../lib/sanitizers";
 import { usePrecisionDecimals } from "../../../hooks/usePrecisionPolicy";
 import { ZHDataTable, type ZHDataTableColumn } from "../../../components/zh/ZHDataTable";
 import type { SalesReturnDto } from "../api/salesReturnService";
+import { REFUND_METHOD_LABELS } from "../constants/salesReturnRefundMethods";
 
 interface Props {
   salesReturn: SalesReturnDto;
@@ -65,7 +66,7 @@ export function SalesReturnSummary({ salesReturn }: Readonly<Props>) {
     {
       key: "method",
       header: "Forma de reembolso",
-      render: (a) => (a.method === "Cash" ? "Efectivo (Caja)" : "Crédito a Cuenta por Cobrar"),
+      render: (a) => REFUND_METHOD_LABELS[a.method],
     },
     {
       key: "amount",

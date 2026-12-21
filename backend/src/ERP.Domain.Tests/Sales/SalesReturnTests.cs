@@ -345,6 +345,80 @@ public sealed class SalesReturnTests
         evt.Reason.Should().Be("Producto en mal estado");
     }
 
+    // ── SettleRefund (SALES-RETURN-CUSTOMER-ADVANCE-01) ─────────────────
+
+    [Theory]
+    [InlineData(100, 23, 0)] // inferior a la deuda
+    [InlineData(23, 23, 0)] // igual a la deuda
+    [InlineData(8, 8, 15)] // superior a la deuda
+    [InlineData(0, 0, 23)] // CxC saldada
+    public void SettleRefund_acredita_CxC_hasta_el_saldo_y_el_excedente_como_anticipo(
+        decimal balance,
+        decimal expectedCredit,
+        decimal expectedAdvance
+    )
+    {
+        var salesReturn = CreateDraft();
+        salesReturn.AddLine(CreateLine(quantity: 2m, unitPrice: 10m), UserId); // GrandTotal = 23
+
+        salesReturn.SettleRefund(balance, UserId);
+        salesReturn.Authorize(UserId);
+
+        salesReturn.RefundedTo(SalesReturnRefundMethod.ReceivableCredit).Should().Be(expectedCredit);
+        salesReturn.RefundedTo(SalesReturnRefundMethod.CustomerAdvance).Should().Be(expectedAdvance);
+        salesReturn.RefundAllocations.Should().OnlyContain(a => a.Amount > 0m);
+        salesReturn.RefundAllocations.Sum(a => a.Amount).Should().Be(salesReturn.GrandTotal);
+        var evt = salesReturn.DomainEvents.OfType<SalesReturnAuthorizedEvent>().Single();
+        evt.ReceivableCredited.Should().Be(expectedCredit);
+        evt.CustomerAdvanceCredited.Should().Be(expectedAdvance);
+        evt.CashRefunded.Should().Be(0m);
+        evt.RefundCashRegisterId.Should().BeNull();
+    }
+
+    [Fact]
+    public void SettleRefund_sin_CxC_liquida_todo_como_anticipo()
+    {
+        var salesReturn = CreateDraft();
+        salesReturn.AddLine(CreateLine(quantity: 2m, unitPrice: 10m), UserId);
+
+        salesReturn.SettleRefund(null, UserId);
+
+        salesReturn.RefundAllocations.Should().ContainSingle(a =>
+            a.Method == SalesReturnRefundMethod.CustomerAdvance && a.Amount == 23m);
+    }
+
+    [Fact]
+    public void SettleRefund_rechaza_asignaciones_previas_y_saldo_negativo()
+    {
+        var withAllocation = CreateDraft();
+        withAllocation.AddLine(CreateLine(), UserId);
+        withAllocation.AddRefundAllocation(CreateAllocation(withAllocation, 23m), UserId);
+        var negative = CreateDraft();
+        negative.AddLine(CreateLine(), UserId);
+
+        ((Action)(() => withAllocation.SettleRefund(0m, UserId)))
+            .Should().Throw<InvalidOperationException>().WithMessage("Invariante violada:*");
+        ((Action)(() => negative.SettleRefund(-1m, UserId)))
+            .Should().Throw<InvalidOperationException>().WithMessage("Invariante violada:*");
+        negative.RefundAllocations.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Devolucion_historica_en_efectivo_conserva_su_evento_contable()
+    {
+        var salesReturn = CreateDraft();
+        salesReturn.AddLine(CreateLine(quantity: 2m, unitPrice: 10m), UserId);
+        salesReturn.AddRefundAllocation(CreateAllocation(salesReturn, 23m), UserId);
+        var register = Guid.NewGuid();
+
+        salesReturn.Authorize(UserId, register);
+
+        var evt = salesReturn.DomainEvents.OfType<SalesReturnAuthorizedEvent>().Single();
+        evt.CashRefunded.Should().Be(23m);
+        evt.RefundCashRegisterId.Should().Be(register);
+        evt.CustomerAdvanceCredited.Should().Be(0m);
+    }
+
     // ── Cancel ────────────────────────────────────────────────────────
 
     [Fact]

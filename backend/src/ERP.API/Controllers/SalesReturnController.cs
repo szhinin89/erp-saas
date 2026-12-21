@@ -177,12 +177,11 @@ public sealed class SalesReturnController : ControllerBase
     // ══════════════════════════════════════════════════════════════════════
 
     /// <summary>
-    /// Autoriza la devolución: congela sus líneas, valida que la suma de las asignaciones
-    /// de reembolso (<c>RefundAllocations</c>) coincida exactamente con el total devuelto
-    /// (sin prorrateo automático — el operador indica explícitamente cuánto va a efectivo y
-    /// cuánto a crédito de CxC), revierte el inventario correspondiente y ejecuta el
-    /// reembolso (Caja/CxC) en la misma transacción. Emite además, si corresponde, la Nota
-    /// de Crédito electrónica asociada.
+    /// Autoriza la devolución: congela sus líneas, liquida el total automáticamente (crédito a
+    /// la CxC de la factura hasta su saldo pendiente vigente y el excedente como anticipo del
+    /// cliente, sin caja ni banco), revierte el inventario y captura la Nota de Crédito en la
+    /// misma transacción. Sin cuerpo: el cliente no indica asignaciones. Emite además, después
+    /// del commit y si corresponde, la Nota de Crédito electrónica asociada.
     /// </summary>
     /// <remarks>
     /// No es idempotente: solo se autoriza una devolución en <c>Draft</c> (una ya autorizada o cancelada responde 422).
@@ -190,30 +189,17 @@ public sealed class SalesReturnController : ControllerBase
     /// las cantidades no excedan el remanente, y no deja efectos parciales si algo falla (se revierte la transacción).
     /// </remarks>
     /// <param name="id">Id de la devolución en borrador.</param>
-    /// <param name="request">Asignaciones de reembolso (<c>refundAllocations</c>): método y monto; su suma debe igualar el total devuelto.</param>
     /// <response code="200">Devolución autorizada.</response>
     /// <response code="404">La devolución o la factura origen no existen.</response>
     /// <response code="422">
-    /// Sin líneas, sin asignaciones de reembolso, suma de asignaciones distinta al total,
-    /// cantidad que excede el remanente revalidado bajo lock, forma de reembolso inválida,
-    /// o falla de ejecución del reembolso (p. ej. sin sesión de caja abierta para efectivo).
+    /// Sin líneas, total no positivo, cantidad que excede el remanente revalidado bajo lock,
+    /// CxC de la factura anulada o falla del crédito CxC o del anticipo.
     /// </response>
     [HttpPost("{id:guid}/authorize")]
     [Authorize(Policy = $"perm:{SalesPermissions.Update}")]
     [ProducesResponseType(typeof(ApiResponse<SalesReturnDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> Authorize(
-        Guid id,
-        [FromBody] AuthorizeSalesReturnRequest request,
-        CancellationToken ct
-    ) =>
-        this.ToOkOrBadRequest(
-            await _mediator.Send(new AuthorizeSalesReturnCommand(id, request.RefundAllocations), ct)
-        );
+    public async Task<IActionResult> Authorize(Guid id, CancellationToken ct) =>
+        this.ToOkOrBadRequest(await _mediator.Send(new AuthorizeSalesReturnCommand(id), ct));
 }
-
-/// <summary>Cuerpo de <see cref="SalesReturnController.Authorize"/> — el Id va en la ruta.</summary>
-public sealed record AuthorizeSalesReturnRequest(
-    List<AuthorizeSalesReturnRefundAllocationInput> RefundAllocations
-);

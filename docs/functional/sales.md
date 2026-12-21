@@ -32,7 +32,7 @@ esta SSOT no las reinterpreta ni amplía.
   bodega cuando aplica, precio, descuento e impuestos. Conversión y valores exactos/declarados
   obedecen exclusivamente a [data-standards.md](../architecture/data-standards.md).
 - `SalesReturn` referencia una factura; sus detalles apuntan a las líneas originales y sus
-  `SalesReturnRefundAllocation` expresan la distribución confirmada del reembolso.
+  `SalesReturnRefundAllocation` expresan los destinos liquidados del total (crédito CxC y anticipo del cliente).
 - El contexto autenticado aporta tenant, empresa, sucursal y actor. Crear exige turno abierto del usuario;
   punto y tipo de emisión provienen del servidor, no del cuerpo. La bodega informada debe pertenecer a
   la sucursal activa y ser admisible para la naturaleza del ítem.
@@ -200,40 +200,46 @@ del mismo borrador. La asignación monetaria consume el saldo **declarado** de l
 La devolución de toda la cantidad pendiente liquida su saldo; una parcial puede tener una base que difiera
 en un centavo de cantidad × precio menos descuento. Rige ADR-053, sin recalcular históricos ni alterar su precio.
 Bajo lock se compara cada componente del borrador contra la asignación vigente: si otra devolución consumió
-saldo, se rechaza sin efectos y sin recalcular silenciosamente el importe que el operador confirmó.
+saldo, se rechaza sin efectos y sin recalcular silenciosamente el importe del borrador.
 
-El operador confirma `Cash`, `ReceivableCredit` o ambos: importes positivos y suma exactamente igual al total
-de la devolución, sin tolerancia ni reparto ejecutado automáticamente. El crédito exige CxC elegible y saldo
-suficiente; sus efectos propios están en [CxC](./receivables.md#devolución-y-anulación). Efectivo requiere la
-sesión abierta de quien procesa la devolución, nunca el turno histórico de la venta. Genera `SaleRefund`;
-la excepción al control de sobregiro pertenece a [Caja](./cash-banks.md#turnos-de-caja-uno-por-empresa-y-sin-sobregiro).
+### Liquidación automática de la devolución
 
-Autorizar conserva en una transacción estado, asignaciones, reingreso físico, reembolso Caja/CxC y obligación
-contable, además de la numeración NC cuando corresponde. Cualquier rechazo revierte el núcleo completo.
-El registro/emisión electrónica posterior al commit puede fallar sin revertir la devolución autorizada;
-la corrección fiscal no se presume completada por el éxito comercial (ADR-031 y [SRI](../sri/README.md)).
+El backend liquida el total de la devolución dentro de la transacción de autorización, con la CxC de la factura
+bloqueada (orden de locks: devolución → factura → CxC → secuencias) y su saldo pendiente vigente
+(SALES-RETURN-CUSTOMER-ADVANCE-01):
 
-### Propuesta de reembolso de venta
+| Situación | Crédito CxC (`ReceivableCredit`) | Anticipo del cliente (`CustomerAdvance`) |
+|---|---|---|
+| Total ≤ saldo pendiente | Total | — |
+| Total > saldo pendiente | Saldo pendiente | Total − saldo |
+| Sin CxC o CxC saldada | — | Total |
+| CxC anulada | Rechazo sin efectos | — |
+
+Solo se persisten destinos positivos y su suma es exactamente el total fiscal (`SalesReturn.SettleRefund` +
+`Authorize`). El crédito usa `SalesReceivable.ApplyReturnCredit` ([CxC](./receivables.md#devolución-y-anulación)).
+El excedente crea un anticipo con origen `SalesReturn` (`CustomerAdvance.CreateFromSalesReturn`) después de
+capturar el número de Nota de Crédito: hereda factura, devolución, cliente, empresa, tenant, sucursal de la
+factura, número de NC y fecha de negocio; su identidad de operación es la propia devolución y la base admite a
+lo sumo un anticipo por devolución ([Anticipos](./customer-advances.md#12-origen-por-devolución-de-venta)).
+Ningún destino mueve caja ni banco: autorizar no exige turno de caja abierto. El endpoint
+`POST /api/v1/sales/returns/{id}/authorize` no recibe cuerpo; cualquier asignación enviada se ignora.
+Las devoluciones históricas con destino `Cash` (que registraron `SaleRefund` en la sesión de quien las
+procesó) se conservan y se leen y contabilizan como se autorizaron.
+
+Autorizar conserva en una transacción estado, destinos, crédito CxC, anticipo, reingreso físico, numeración
+NC cuando corresponde y obligación contable. Cualquier rechazo revierte el núcleo completo.
+El registro/emisión electrónica posterior al commit puede fallar o reintentarse sin repetir efectos
+comerciales, financieros, contables ni de inventario; la corrección fiscal no se presume completada por el
+éxito comercial (ADR-031 y [SRI](../sri/README.md)). Hasta que la NC electrónica esté `Authorized`, el
+anticipo conserva su saldo pero no es utilizable ([saldo utilizable](./customer-advances.md#11-saldo-utilizable)).
 
 `AuthorizeSalesReturnModal` consulta en cada apertura `GET /api/v1/sales-receivables/by-invoice/{invoiceId}`
-mediante el service de Finance y su facade pública. Este endpoint exige `sales.view` y sucursal activa;
-responde 200 con el saldo vigente del ámbito tenant/empresa, o 404 `NOT_FOUND` si no existe CxC en ese
-ámbito. Otros errores y respuestas inválidas bloquean la autorización y ofrecen reintento.
-
-La propuesta inicial editable asigna crédito a CxC por el menor entre devolución y saldo pendiente,
-y efectivo por el remanente, omitiendo importes cero. Sin CxC o con CxC pagada propone efectivo;
-una CxC anulada se informa y bloquea, aunque su saldo sea cero. Muestra saldo, total y asignaciones.
-El operador puede modificar los importes y debe pulsar Autorizar: solo se envía su asignación confirmada.
-Los cálculos usan Decimal.js y la validación monetaria existente, sin redondear para forzar el cuadre.
-
-Durante la consulta no se puede editar ni autorizar. Cerrar, reabrir o cambiar de documento invalida
-la respuesta anterior. Actualizar el saldo después de obtener la propuesta conserva las asignaciones
-editadas. Un rechazo de autorización exige actualizar y volver a confirmar; nunca convierte crédito
-rechazado en efectivo. El backend conserva su revalidación bajo lock y rollback transaccional
+mediante el service de Finance y su facade pública (exige `sales.view` y sucursal activa; 404 `NOT_FOUND` sin
+CxC en el ámbito). Muestra el saldo y la liquidación prevista, solo informativa: el backend la recalcula bajo
+lock, por lo que un cobro concurrente puede cambiarla. Una CxC anulada o un error de consulta bloquean la
+autorización y ofrecen reintento; cerrar, reabrir o cambiar de documento invalida la respuesta anterior, y un
+rechazo de autorización exige actualizar el saldo antes de volver a confirmar
 ([contrato de concurrencia](../architecture/backend.md#saldos-compartidos-lock-pesimista-antes-de-decidir-zh-collections-receivable-concurrency-01)).
-
-Decisión del propietario SALES-RETURN-REFUND-DEFAULT-01: se permite esta propuesta inicial editable;
-se conserva la asignación explícita y se prohíbe ejecutar una distribución sin confirmación del operador.
 
 ## Permisos e integridad transaccional
 

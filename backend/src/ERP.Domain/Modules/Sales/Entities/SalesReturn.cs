@@ -190,6 +190,59 @@ public sealed class SalesReturn : AuditableEntity, ITenantScopedEntity, ICompany
         SetUpdated(updatedBy);
     }
 
+    /// <summary>
+    /// SALES-RETURN-CUSTOMER-ADVANCE-01 — liquidación automática del total declarado, con el saldo
+    /// pendiente vigente de la CxC de la factura leído bajo su lock (<c>null</c> sin CxC):
+    /// crédito CxC = mín(total, saldo) y anticipo = total − crédito. Solo persiste los destinos
+    /// positivos; su suma es exactamente el total (lo revalida <see cref="Authorize"/>). Ninguna
+    /// asignación externa interviene: el borrador no debe tener asignaciones previas.
+    /// </summary>
+    public void SettleRefund(decimal? receivableBalanceDue, Guid updatedBy)
+    {
+        EnsureDraft();
+        if (_refundAllocations.Count > 0)
+            throw new InvalidOperationException(
+                "Invariante violada: la devolución ya tiene destinos de reembolso asignados."
+            );
+        var balance = receivableBalanceDue ?? 0m;
+        if (balance < 0m)
+            throw new InvalidOperationException(
+                "Invariante violada: el saldo pendiente de la cuenta por cobrar es negativo."
+            );
+
+        var total = FiscalDocument().Total;
+        if (total <= 0m)
+            throw new DomainRuleViolationException(
+                "No puedes autorizar esta devolución porque su total es $0 o negativo. Revisa las cantidades de las líneas antes de autorizar."
+            );
+
+        var receivableCredit = Math.Min(total, balance);
+        var customerAdvance = total - receivableCredit;
+        if (receivableCredit > 0m)
+            _refundAllocations.Add(
+                SalesReturnRefundAllocation.Create(
+                    Id,
+                    TenantId,
+                    SalesReturnRefundMethod.ReceivableCredit,
+                    receivableCredit
+                )
+            );
+        if (customerAdvance > 0m)
+            _refundAllocations.Add(
+                SalesReturnRefundAllocation.Create(
+                    Id,
+                    TenantId,
+                    SalesReturnRefundMethod.CustomerAdvance,
+                    customerAdvance
+                )
+            );
+        SetUpdated(updatedBy);
+    }
+
+    /// <summary>Σ de los destinos de reembolso con el método indicado.</summary>
+    public decimal RefundedTo(SalesReturnRefundMethod method) =>
+        _refundAllocations.Where(a => a.Method == method).Sum(a => a.Amount);
+
     public void RemoveRefundAllocation(Guid allocationId, Guid updatedBy)
     {
         EnsureDraft();
@@ -246,13 +299,11 @@ public sealed class SalesReturn : AuditableEntity, ITenantScopedEntity, ICompany
         Status = SalesReturnStatus.Authorized;
         SetUpdated(updatedBy);
 
-        // ACCOUNTING-10 — RefundAllocations es la SSOT del destino del reembolso.
-        var cashRefunded = _refundAllocations
-            .Where(a => a.Method == SalesReturnRefundMethod.Cash)
-            .Sum(a => a.Amount);
-        var receivableCredited = _refundAllocations
-            .Where(a => a.Method == SalesReturnRefundMethod.ReceivableCredit)
-            .Sum(a => a.Amount);
+        // ACCOUNTING-10 — RefundAllocations es la SSOT del destino del reembolso; cada destino viaja
+        // por separado (el anticipo nunca se expresa como efectivo).
+        var cashRefunded = RefundedTo(SalesReturnRefundMethod.Cash);
+        var receivableCredited = RefundedTo(SalesReturnRefundMethod.ReceivableCredit);
+        var customerAdvanceCredited = RefundedTo(SalesReturnRefundMethod.CustomerAdvance);
 
         RaiseDomainEvent(
             new SalesReturnAuthorizedEvent(
@@ -271,7 +322,8 @@ public sealed class SalesReturn : AuditableEntity, ITenantScopedEntity, ICompany
                 AuthorizedTotalIrbpnr!.Value,
                 cashRefunded,
                 receivableCredited,
-                cashRefunded > 0m ? refundCashRegisterId : null
+                cashRefunded > 0m ? refundCashRegisterId : null,
+                customerAdvanceCredited
             )
         );
     }

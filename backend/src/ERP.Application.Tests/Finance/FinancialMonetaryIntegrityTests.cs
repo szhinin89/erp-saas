@@ -1,7 +1,6 @@
 using ERP.Application.Modules.Finance.DTOs;
 using ERP.Application.Modules.Finance.UseCases.Payments;
 using ERP.Application.Modules.Payables.UseCases;
-using ERP.Application.Modules.Sales.UseCases;
 using ERP.Application.Modules.Accounting.UseCases.JournalEntries;
 using ERP.Domain.Modules.Accounting.Entities;
 using FluentAssertions;
@@ -26,7 +25,6 @@ public sealed class FinancialMonetaryIntegrityTests
         new SupplierPaymentAllocationLineRequestValidator().Validate(new SupplierPaymentAllocationLineRequest(0, 0, amount)).IsValid.Should().Be(valid);
         new RegisterSupplierPaymentCommandValidator().Validate(new RegisterSupplierPaymentCommand(Id, new(2026, 12, 6), amount, null,
             [new(Id, null, Id, amount)], [new(Id, amount)], [new(0, 0, amount)])).IsValid.Should().Be(valid);
-        new AuthorizeSalesReturnCommandValidator().Validate(new AuthorizeSalesReturnCommand(Id, [new("Cash", amount)])).IsValid.Should().Be(valid);
         ManualJournalLine[] lines = [new(Id, null, amount, 0m), new(Id, null, 0m, amount)];
         new CreateManualJournalValidator().Validate(new CreateManualJournalCommand(new(2026, 12, 6), "H1", null, lines, Id)).IsValid.Should().Be(valid);
         new EditManualJournalValidator().Validate(new EditManualJournalCommand(Id, 1, new(2026, 12, 6), "H1", null, lines)).IsValid.Should().Be(valid);

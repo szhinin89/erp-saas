@@ -894,9 +894,10 @@ public sealed partial class AccountingBootstrapStep : ICompanyBootstrapStep
             ]
         ),
         // ACCOUNTING-10 — espejo de InvoiceIssued. Destino del reembolso desde RefundAllocations:
-        // Caja (CashApplied; la cuenta la sustituye la caja de la sesión del SaleRefund) y crédito
-        // CxC (PendingBalance); la línea en 0 se omite. El COGS revertido es otro hecho
-        // (CostOfGoodsSoldReversed).
+        // crédito CxC (PendingBalance) y, SALES-RETURN-CUSTOMER-ADVANCE-01, excedente como pasivo
+        // "2.1.01.002 Anticipos de clientes" (CustomerAdvance); la línea en 0 se omite. CashApplied
+        // solo lo aportan devoluciones históricas en efectivo (la cuenta la sustituye la caja de la
+        // sesión del SaleRefund). El COGS revertido es otro hecho (CostOfGoodsSoldReversed).
         new(
             PostingFactCatalog.SalesReturn,
             [
@@ -907,6 +908,7 @@ public sealed partial class AccountingBootstrapStep : ICompanyBootstrapStep
                 new("4.1.02.001", AccountNature.Credit, PostingAmountKind.Discount),
                 new("1.1.01.001", AccountNature.Credit, PostingAmountKind.CashApplied),
                 new("1.1.03.001", AccountNature.Credit, PostingAmountKind.PendingBalance),
+                new("2.1.01.002", AccountNature.Credit, PostingAmountKind.CustomerAdvance),
             ]
         ),
         new(

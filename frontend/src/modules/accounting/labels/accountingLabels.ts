@@ -105,6 +105,7 @@ const AMOUNT_KIND_KEYS: Record<string, string> = {
   RetentionIncome: "accounting.labels.amountKind.RetentionIncome",
   CashApplied: "accounting.labels.amountKind.CashApplied",
   PendingBalance: "accounting.labels.amountKind.PendingBalance",
+  CustomerAdvance: "accounting.labels.amountKind.CustomerAdvance",
 };
 
 // ACCOUNTING-JOURNAL-SALES-LABELS-UX-01: descripción corta opcional, solo para los FactType donde

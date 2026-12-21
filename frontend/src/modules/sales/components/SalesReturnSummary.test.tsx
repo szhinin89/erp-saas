@@ -128,6 +128,23 @@ describe("SalesReturnSummary — totales migrados a ZHMoneyValue (SALES-DS-MONEY
     expect(moneyValue?.textContent).toBe("110.00");
   });
 
+  it("muestra crédito CxC y anticipo del cliente como destinos independientes", () => {
+    const { container } = render(
+      <SalesReturnSummary
+        salesReturn={buildSalesReturn({
+          refundAllocations: [
+            { id: "ra-1", method: "ReceivableCredit", amount: 60 },
+            { id: "ra-2", method: "CustomerAdvance", amount: 50 },
+          ],
+        })}
+      />,
+    );
+
+    expect(container.textContent).toContain("Crédito a Cuenta por Cobrar");
+    expect(container.textContent).toContain("Anticipo del cliente");
+    expect(container.textContent).not.toContain("Efectivo (Caja)");
+  });
+
   it("no hay estilos inline en ningún valor monetario del resumen", () => {
     const { container } = render(
       <SalesReturnSummary salesReturn={buildSalesReturn()} />,

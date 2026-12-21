@@ -108,6 +108,7 @@ internal sealed class JournalFactory
             // cero, mismo mecanismo ya usado por Retention/RetentionVat/RetentionIncome.
             PostingAmountKind.CashApplied => fact.CashApplied ?? 0m,
             PostingAmountKind.PendingBalance => fact.PendingBalance ?? 0m,
+            PostingAmountKind.CustomerAdvance => fact.CustomerAdvanceAmount ?? 0m,
             _ => 0m,
         };
 }

@@ -358,7 +358,7 @@ public sealed class SalesReturnControllerTests
     // ── POST /sales/returns/{id}/authorize ────────────────────────────────────
 
     [Fact]
-    public async Task Authorize_exitoso_retorna_200_y_envia_el_command_con_las_asignaciones()
+    public async Task Authorize_exitoso_retorna_200_y_envia_el_command_sin_asignaciones()
     {
         var id = Guid.NewGuid();
         object? sentRequest = null;
@@ -367,14 +367,11 @@ public sealed class SalesReturnControllerTests
             sentRequest = req;
             return Result<SalesReturnDto>.Success(SampleDto(id));
         });
-        var request = new AuthorizeSalesReturnRequest(
-            new List<AuthorizeSalesReturnRefundAllocationInput> { new("Cash", 23m) }
-        );
 
-        var response = await controller.Authorize(id, request, CancellationToken.None);
+        var response = await controller.Authorize(id, CancellationToken.None);
 
         response.Should().BeOfType<OkObjectResult>();
-        sentRequest.Should().Be(new AuthorizeSalesReturnCommand(id, request.RefundAllocations));
+        sentRequest.Should().Be(new AuthorizeSalesReturnCommand(id));
     }
 
     [Fact]
@@ -383,28 +380,22 @@ public sealed class SalesReturnControllerTests
         var controller = BuildController(_ =>
             Result<SalesReturnDto>.NotFound("Devolución no encontrada.")
         );
-        var request = new AuthorizeSalesReturnRequest(
-            new List<AuthorizeSalesReturnRefundAllocationInput> { new("Cash", 23m) }
-        );
 
-        var response = await controller.Authorize(Guid.NewGuid(), request, CancellationToken.None);
+        var response = await controller.Authorize(Guid.NewGuid(), CancellationToken.None);
 
         response.Should().BeOfType<NotFoundObjectResult>();
     }
 
     [Fact]
-    public async Task Authorize_con_asignaciones_que_no_suman_el_total_retorna_422()
+    public async Task Authorize_rechazado_por_regla_de_negocio_retorna_422()
     {
         var controller = BuildController(_ =>
             Result<SalesReturnDto>.ValidationFailure(
-                "El total de las asignaciones de reembolso no coincide con el total devuelto."
+                "La cuenta por cobrar de la factura está anulada."
             )
         );
-        var request = new AuthorizeSalesReturnRequest(
-            new List<AuthorizeSalesReturnRefundAllocationInput> { new("Cash", 5m) }
-        );
 
-        var response = await controller.Authorize(Guid.NewGuid(), request, CancellationToken.None);
+        var response = await controller.Authorize(Guid.NewGuid(), CancellationToken.None);
 
         response.Should().BeOfType<UnprocessableEntityObjectResult>();
     }

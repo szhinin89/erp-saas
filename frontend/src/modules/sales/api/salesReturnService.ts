@@ -30,7 +30,8 @@ export interface SalesReturnDetailDto {
   isFrozen: boolean;
 }
 
-export type SalesReturnRefundMethod = "Cash" | "ReceivableCredit";
+/** Destino liquidado por el backend; "Cash" solo aparece en devoluciones históricas. */
+export type SalesReturnRefundMethod = "Cash" | "ReceivableCredit" | "CustomerAdvance";
 
 export interface SalesReturnRefundAllocationDto {
   id: string;
@@ -129,15 +130,6 @@ export interface UpdateSalesReturnDraftPayload {
   lines: SalesReturnLineInput[];
 }
 
-export interface AuthorizeSalesReturnRefundAllocationInput {
-  method: SalesReturnRefundMethod;
-  amount: number;
-}
-
-export interface AuthorizeSalesReturnPayload {
-  refundAllocations: AuthorizeSalesReturnRefundAllocationInput[];
-}
-
 // ── Service ─────────────────────────────────────────────────────────────
 
 /**
@@ -171,6 +163,7 @@ export const salesReturnService = {
 
   cancelDraft: (id: string) => apiDelete<SalesReturnDto>(`${BASE}/${id}`),
 
-  authorize: (id: string, payload: AuthorizeSalesReturnPayload) =>
-    apiPost<SalesReturnDto>(`${BASE}/${id}/authorize`, payload),
+  /** Sin cuerpo: el backend liquida crédito CxC y anticipo del cliente. */
+  authorize: (id: string) =>
+    apiPost<SalesReturnDto>(`${BASE}/${id}/authorize`, undefined),
 };

@@ -20,27 +20,16 @@ using Microsoft.Extensions.Logging;
 
 namespace ERP.Application.Modules.Sales.UseCases;
 
-// ── Shared input ────────────────────────────────────────────────────────
-
-/// <summary>
-/// Asignación de reembolso elegida explícitamente por el operador (P0-01, decisión de producto
-/// 2 — sin prorrateo automático entre formas de pago). <see cref="Method"/> es el nombre de
-/// <see cref="SalesReturnRefundMethod"/> ("Cash"/"ReceivableCredit").
-/// </summary>
-public sealed record AuthorizeSalesReturnRefundAllocationInput(string Method, decimal Amount);
-
 // ── Command ─────────────────────────────────────────────────────────────
 
 /// <summary>
-/// Autoriza una devolución en <c>Draft</c>: congela líneas, valida
-/// <c>Σ RefundAllocation.Amount == GrandTotal</c> (invariante de dominio, fuente de verdad — no
-/// se duplica aquí) y revierte el inventario correspondiente. No implementa todavía efectos de
-/// Caja/CxC/Contabilidad/Documento Electrónico (fases posteriores).
+/// Autoriza una devolución en <c>Draft</c>: congela líneas, liquida el total automáticamente
+/// (crédito CxC hasta el saldo pendiente vigente, excedente como anticipo del cliente —
+/// SALES-RETURN-CUSTOMER-ADVANCE-01), revierte el inventario y captura la Nota de Crédito. El
+/// cliente no indica asignaciones: el backend las determina.
 /// </summary>
-public sealed record AuthorizeSalesReturnCommand(
-    Guid SalesReturnId,
-    List<AuthorizeSalesReturnRefundAllocationInput> RefundAllocations
-) : IRequest<Result<SalesReturnDto>>, IBranchScopedRequest;
+public sealed record AuthorizeSalesReturnCommand(Guid SalesReturnId)
+    : IRequest<Result<SalesReturnDto>>, IBranchScopedRequest;
 
 // ── Validator ───────────────────────────────────────────────────────────
 
@@ -50,26 +39,6 @@ public sealed class AuthorizeSalesReturnCommandValidator
     public AuthorizeSalesReturnCommandValidator()
     {
         RuleFor(x => x.SalesReturnId).NotEmpty();
-        RuleFor(x => x.RefundAllocations)
-            .NotEmpty()
-            .WithMessage("Debe indicar al menos una asignación de reembolso.");
-        RuleForEach(x => x.RefundAllocations)
-            .ChildRules(allocation =>
-            {
-                allocation
-                    .RuleFor(a => a.Amount)
-                    .GreaterThan(0)
-                    .WithMessage("El monto de la asignación de reembolso debe ser mayor a cero.");
-                allocation.RuleFor(a => a.Amount)
-                    .Must(value => DecimalScale.Fits(value, FiscalPrecision.TaxAmount))
-                    .WithMessage("El importe debe ser representable en la precisión monetaria.");
-                allocation
-                    .RuleFor(a => a.Method)
-                    .NotEmpty()
-                    .WithMessage("La forma de reembolso es obligatoria.")
-                    .Must(m => Enum.TryParse<SalesReturnRefundMethod>(m, true, out _))
-                    .WithMessage("La forma de reembolso indicada no es válida.");
-            });
     }
 }
 
@@ -192,7 +161,7 @@ public sealed class AuthorizeSalesReturnHandler
             // ADR-053 §15 — bajo lock, cada línea debe conservar exactamente la asignación del
             // saldo pendiente vigente: si otra devolución se autorizó desde que se preparó el
             // borrador, sus importes ya no corresponden y se rechaza sin efectos (no se recalcula
-            // en silencio: el reembolso se indicó sobre el total del borrador).
+            // en silencio: el borrador fija el total que se liquida).
             var validated = new List<SalesReturnDetail>();
             foreach (var line in salesReturn.Lines)
             {
@@ -256,35 +225,18 @@ public sealed class AuthorizeSalesReturnHandler
                 }
             }
 
-            // 5. Asignaciones de reembolso + Authorize — el dominio es la única fuente de verdad
-            // de Σ RefundAllocation.Amount == GrandTotal (no se revalida aquí).
-            foreach (var input in cmd.RefundAllocations)
-            {
-                if (!Enum.TryParse<SalesReturnRefundMethod>(input.Method, true, out var method))
-                {
-                    await _uow.RollbackAsync(ct);
-                    return Result<SalesReturnDto>.ValidationFailure(
-                        $"Forma de reembolso inválida: '{input.Method}'."
-                    );
-                }
-                salesReturn.AddRefundAllocation(
-                    SalesReturnRefundAllocation.Create(salesReturn.Id, tid, method, input.Amount),
-                    uid
-                );
-            }
-
-            // ACCOUNTING-10 — la sesión del reembolso en efectivo se resuelve una sola vez: la misma
-            // registra el SaleRefund (paso 7) y define la caja contable del evento.
-            var (refundSession, refundSessionError) =
-                await _refundHandler.ResolveRefundCashSessionAsync(salesReturn, tid, ct);
-            if (refundSessionError is not null)
+            // 5. Liquidación automática bajo el lock de la CxC (SALES-RETURN-CUSTOMER-ADVANCE-01):
+            // crédito CxC = mín(total, saldo vigente) aplicado con ApplyReturnCredit y el excedente
+            // como anticipo. Sin caja ni banco: no exige sesión de caja abierta.
+            var settlementError = await _refundHandler.SettleAsync(salesReturn, tid, uid, ct);
+            if (settlementError is not null)
             {
                 await _uow.RollbackAsync(ct);
-                return Result<SalesReturnDto>.ValidationFailure(refundSessionError);
+                return Result<SalesReturnDto>.ValidationFailure(settlementError);
             }
 
             // Σ RefundAllocations == GrandTotal exacto, sin tolerancia de liquidación (dominio).
-            salesReturn.Authorize(uid, refundSession?.CashRegisterId);
+            salesReturn.Authorize(uid);
 
             // 6. Reversión de inventario (Kardex) — documento origen es la propia devolución,
             // nunca la factura (una factura puede tener múltiples devoluciones parciales en el
@@ -313,22 +265,6 @@ public sealed class AuthorizeSalesReturnHandler
                     cancellationToken: ct,
                     sourceDocLineId: line.Id
                 );
-            }
-
-            // 7. Ejecutar el reembolso (Fase 6) — completamente síncrono, dentro de la misma
-            // transacción: si falla Caja o CxC, toda la autorización se revierte. Nunca un
-            // INotificationHandler/evento asíncrono (decisión de arquitectura de esta fase).
-            var refundError = await _refundHandler.ExecuteAsync(
-                salesReturn,
-                refundSession,
-                tid,
-                uid,
-                ct
-            );
-            if (refundError is not null)
-            {
-                await _uow.RollbackAsync(ct);
-                return Result<SalesReturnDto>.ValidationFailure(refundError);
             }
 
             // 8. Capturar el secuencial SRI "04" (Nota de Crédito) — mismo punto de emisión que
@@ -370,7 +306,23 @@ public sealed class AuthorizeSalesReturnHandler
                 );
             }
 
-            // 9. Persistir todo en la misma unidad de trabajo/transacción.
+            // 8b. Anticipo del excedente — después de capturar la Nota de Crédito (su número queda
+            // en el anticipo) y en la misma transacción: si falla, toda la autorización se revierte.
+            var advanceError = await _refundHandler.CreateCustomerAdvanceAsync(
+                salesReturn,
+                invoice,
+                kardexEffectiveDate,
+                uid,
+                ct
+            );
+            if (advanceError is not null)
+            {
+                await _uow.RollbackAsync(ct);
+                return Result<SalesReturnDto>.ValidationFailure(advanceError);
+            }
+
+            // 9. Persistir todo en la misma unidad de trabajo/transacción: devolución, crédito CxC,
+            // anticipo, Kardex, secuencial y obligación contable durable (traductor del evento).
             await _stockRepo.SaveChangesWithSequenceRetryAsync(ct);
             await _uow.CommitAsync(ct);
 

@@ -368,8 +368,13 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
   ([CxC](docs/functional/receivables.md#devolución-y-anulación)).
 - **Anticipo originado por devolución de venta (SALES-RETURN-CUSTOMER-ADVANCE-01 B02):** implementado el 2026-12-20,
   pendiente de revisión independiente: origen `SalesReturn` en el mismo libro, saldo financiero y utilizable separados
-  y consumo solo con la nota de crédito electrónica autorizada ([Anticipos §1](docs/functional/customer-advances.md#1-modelo));
-  ningún flujo operativo crea todavía ese origen.
+  y consumo solo con la nota de crédito electrónica autorizada ([Anticipos §1](docs/functional/customer-advances.md#1-modelo)).
+- **Liquidación automática de devoluciones de venta (SALES-RETURN-CUSTOMER-ADVANCE-01 B03):** implementada el
+  2026-12-20, pendiente de revisión independiente; pruebas, guardrails y CI no ejecutados por el agente. La autorización
+  acredita la CxC hasta su saldo vigente y crea el anticipo por el excedente, sin caja ni asignaciones del cliente,
+  con el anticipo explícito en el hecho `Sales/SalesReturn` ([Ventas](docs/functional/sales.md#liquidación-automática-de-la-devolución)).
+  Las reglas `Sales/SalesReturn` de empresas ya aprovisionadas requieren agregar la línea Haber 2.1.01.002
+  ([Accounting §28](docs/functional/accounting.md#28-anticipos-de-clientes-customer-advances-v1-ca-f2)).
 - **Limitaciones:** una CxC con cuotas desalineadas por datos heredados rechaza el crédito de devolución y los
   anticipos (no se reparan datos); las cuentas y reglas de empresas reales no se inspeccionaron; bases que
   aplicaron la baseline antes de incorporar los anticipos de clientes o su origen por devolución pueden carecer de sus

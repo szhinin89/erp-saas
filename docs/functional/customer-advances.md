@@ -56,8 +56,13 @@ anticipos ni CxC.
 
 Alta con `CustomerAdvance.CreateFromSalesReturn(factura, devolución, …)`: tenant, empresa, sucursal de origen, cliente,
 factura y número de nota de crédito salen de ambos documentos, que deben corresponderse (misma empresa, la devolución
-es de esa factura y del mismo cliente; si no, 422), y quedan inmutables. Sin endpoint público; hoy ningún flujo operativo la invoca. Una devolución origina a lo
-sumo un anticipo en su tenant y empresa (índice único). Admite aplicación, devolución de dinero y sus reversas con las
+es de esa factura y del mismo cliente; si no, 422), y quedan inmutables. Sin endpoint público: la invoca únicamente la
+autorización de la devolución, cuando su total supera el saldo pendiente vigente de la CxC de la factura (o no hay CxC),
+por el excedente, en la misma transacción y después de capturar el número de nota de crédito
+([Ventas](./sales.md#liquidación-automática-de-la-devolución)); no usa el registro de anticipos directos ni genera
+`Received`. Identidad de la operación: `ClientRequestId` del movimiento inicial = Id de la devolución. El pasivo se
+contabiliza en el hecho `Sales/SalesReturn` ([Accounting §28](accounting.md#28-anticipos-de-clientes-customer-advances-v1-ca-f2)).
+Una devolución origina a lo sumo un anticipo en su tenant y empresa (índice único). Admite aplicación, devolución de dinero y sus reversas con las
 mismas reglas que el origen directo; rechaza la reversa del ingreso y la anulación administrativa (422).
 
 ## 2. API

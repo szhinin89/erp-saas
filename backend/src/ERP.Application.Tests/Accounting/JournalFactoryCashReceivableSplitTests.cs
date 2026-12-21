@@ -323,4 +323,53 @@ public sealed class JournalFactoryCashReceivableSplitTests
         totalCredit.Should().Be(1.02m);
         totalDebit.Should().Be(totalCredit);
     }
+
+    // SALES-RETURN-CUSTOMER-ADVANCE-01 — misma forma vigente de MinimalPostingRules para
+    // "Sales"/"SalesReturn": Devoluciones + impuestos al Debe; descuento, Caja (histórica), CxC y
+    // anticipos de clientes al Haber.
+    [Fact]
+    public async Task Devolucion_con_excedente_acredita_CxC_y_anticipos_sin_linea_de_caja_y_balanceada()
+    {
+        var rule = PostingRule.Create(TenantId, CompanyId, "Sales", "SalesReturn", CreatedBy);
+        Guid returns = Guid.NewGuid(), vat = Guid.NewGuid(), discount = Guid.NewGuid();
+        Guid cash = Guid.NewGuid(), receivable = Guid.NewGuid(), advances = Guid.NewGuid();
+        rule.AddLine(returns, AccountNature.Debit, PostingAmountKind.Subtotal);
+        rule.AddLine(vat, AccountNature.Debit, PostingAmountKind.TaxVat);
+        rule.AddLine(discount, AccountNature.Credit, PostingAmountKind.Discount);
+        rule.AddLine(cash, AccountNature.Credit, PostingAmountKind.CashApplied);
+        rule.AddLine(receivable, AccountNature.Credit, PostingAmountKind.PendingBalance);
+        rule.AddLine(advances, AccountNature.Credit, PostingAmountKind.CustomerAdvance);
+        var m = new Mocks();
+        m.PostingRules
+            .Setup(r => r.FindByKeyAsync(TenantId, CompanyId, "Sales", "SalesReturn", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(rule);
+
+        var result = await m.BuildEngine().PostAsync(
+            new PostingFact(
+                TenantId,
+                CompanyId,
+                "Sales",
+                "SalesReturn",
+                Guid.NewGuid(),
+                new DateOnly(2026, 9, 13),
+                Subtotal: 100m,
+                TotalVat: 15m,
+                TotalIce: 0m,
+                TotalDiscount: 0m,
+                GrandTotal: 115m,
+                CashApplied: 0m,
+                PendingBalance: 40m,
+                CustomerAdvanceAmount: 75m
+            )
+        );
+
+        result.IsSuccess.Should().BeTrue();
+        var lines = m.Captured!.Lines;
+        lines.Should().Contain(l => l.AccountId == returns && l.Debit == 100m);
+        lines.Should().Contain(l => l.AccountId == vat && l.Debit == 15m);
+        lines.Should().Contain(l => l.AccountId == receivable && l.Credit == 40m);
+        lines.Should().Contain(l => l.AccountId == advances && l.Credit == 75m);
+        lines.Should().NotContain(l => l.AccountId == cash, "el anticipo no es dinero");
+        lines.Sum(l => l.Debit).Should().Be(lines.Sum(l => l.Credit));
+    }
 }

@@ -155,7 +155,8 @@ public sealed class AccountingPostingFactBuilder
                 RetainedVatAmount: payload.RetainedVatAmount,
                 RetainedIncomeAmount: payload.RetainedIncomeAmount,
                 CashApplied: payload.CashApplied,
-                PendingBalance: payload.PendingBalance
+                PendingBalance: payload.PendingBalance,
+                CustomerAdvanceAmount: payload.CustomerAdvanceAmount
             )
         );
     }

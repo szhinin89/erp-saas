@@ -42,4 +42,8 @@ public enum PostingAmountKind
     // aditivo: se agregan al final, nunca se reasignan los valores existentes.
     CashApplied,
     PendingBalance,
+
+    // SALES-RETURN-CUSTOMER-ADVANCE-01 — excedente de una devolución de venta acreditado como
+    // anticipo del cliente (Sales/SalesReturn). Mismo criterio aditivo: al final, sin reasignar.
+    CustomerAdvance,
 }

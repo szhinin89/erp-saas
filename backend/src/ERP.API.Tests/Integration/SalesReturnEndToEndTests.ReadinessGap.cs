@@ -55,7 +55,7 @@ public sealed partial class SalesReturnEndToEndTests
 
         try
         {
-            var authorizeResponse = await AuthorizeReturnAsync(draft.Id, ("Cash", draft.GrandTotal));
+            var authorizeResponse = await AuthorizeReturnAsync(draft.Id);
             var body = await authorizeResponse.Content.ReadAsStringAsync();
 
             authorizeResponse.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, body);
@@ -122,7 +122,7 @@ public sealed partial class SalesReturnEndToEndTests
 
         try
         {
-            var authorizeResponse = await AuthorizeReturnAsync(draft.Id, ("Cash", draft.GrandTotal));
+            var authorizeResponse = await AuthorizeReturnAsync(draft.Id);
             var body = await authorizeResponse.Content.ReadAsStringAsync();
 
             authorizeResponse.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, body);

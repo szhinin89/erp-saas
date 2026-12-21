@@ -418,6 +418,7 @@
   "accounting.labels.amountKind.RetentionIncome": "Retención en la fuente de renta",
   "accounting.labels.amountKind.CashApplied": "Valor cobrado (caja o bancos)",
   "accounting.labels.amountKind.PendingBalance": "Saldo pendiente (cuenta por cobrar)",
+  "accounting.labels.amountKind.CustomerAdvance": "Anticipo del cliente (excedente de devolución)",
   "accounting.continuity.mode.Enabled": "Habilitada",
   "accounting.continuity.mode.Disabled": "Deshabilitada",
   "accounting.continuity.mode.title": "Modo contable",

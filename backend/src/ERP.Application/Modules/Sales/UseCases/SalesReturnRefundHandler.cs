@@ -1,7 +1,8 @@
-using ERP.Application.Common;
-using ERP.Domain.Modules.Caja.Entities;
-using ERP.Domain.Modules.Caja.Enums;
-using ERP.Domain.Modules.Caja.Interfaces;
+using ERP.Application.Common.Idempotency;
+using ERP.Domain.Common;
+using ERP.Domain.Modules.Company.Interfaces;
+using ERP.Domain.Modules.Finance.Entities;
+using ERP.Domain.Modules.Finance.Interfaces;
 using ERP.Domain.Modules.Sales.Entities;
 using ERP.Domain.Modules.Sales.Enums;
 using ERP.Domain.Modules.Sales.Interfaces;
@@ -9,152 +10,121 @@ using ERP.Domain.Modules.Sales.Interfaces;
 namespace ERP.Application.Modules.Sales.UseCases;
 
 /// <summary>
-/// Ejecuta las <see cref="SalesReturnRefundAllocation"/> ya asignadas a una <see cref="SalesReturn"/>
-/// (P0-01, Fase 6) — movimiento de Caja para <c>Cash</c>, crédito de CxC para
-/// <c>ReceivableCredit</c>. Invocado exclusivamente de forma <b>síncrona</b> desde
-/// <c>AuthorizeSalesReturnHandler</c>, dentro de la misma transacción que autoriza la devolución
-/// — deliberadamente NO es un <c>INotificationHandler</c>: un reembolso de efectivo que falla no
-/// puede quedar como un efecto colateral asíncrono desacoplado de la autorización (decisión de
-/// arquitectura de esta fase). Registrado automáticamente en DI por convención (nombre termina en
-/// "Handler" dentro de un namespace "UseCases" — ver <c>ERP.Application.DependencyInjection</c>).
+/// SALES-RETURN-CUSTOMER-ADVANCE-01 — liquidación automática de una <see cref="SalesReturn"/> al
+/// autorizarla: crédito a la CxC de la factura hasta su saldo pendiente vigente y el excedente como
+/// anticipo del cliente (<see cref="CustomerAdvance.CreateFromSalesReturn"/>). Ningún destino mueve
+/// caja ni banco. Invocado exclusivamente de forma <b>síncrona</b> desde
+/// <c>AuthorizeSalesReturnHandler</c>, dentro de su transacción (nunca hace commit/rollback): una
+/// falla revierte toda la autorización. Registrado en DI por convención (nombre termina en
+/// "Handler" dentro de un namespace "UseCases").
 /// </summary>
 public sealed class SalesReturnRefundHandler
 {
-    private readonly ICashSessionRepository _cashRepo;
     private readonly ISalesReceivableRepository _receivableRepo;
-    private readonly ICurrentCashSession _cashSession;
+    private readonly ICustomerAdvanceRepository _advanceRepo;
+    private readonly ICompanyRepository _companyRepo;
 
     public SalesReturnRefundHandler(
-        ICashSessionRepository cashRepo,
         ISalesReceivableRepository receivableRepo,
-        ICurrentCashSession cashSession
+        ICustomerAdvanceRepository advanceRepo,
+        ICompanyRepository companyRepo
     )
     {
-        _cashRepo = cashRepo;
         _receivableRepo = receivableRepo;
-        _cashSession = cashSession;
+        _advanceRepo = advanceRepo;
+        _companyRepo = companyRepo;
     }
 
     /// <summary>
-    /// ACCOUNTING-10 — sesión de caja ABIERTA actual (quien procesa la devolución) contra la que se
-    /// reembolsa el efectivo; <c>null</c> sin asignaciones <c>Cash</c>. Se resuelve una sola vez
-    /// para que el <c>SaleRefund</c> y la caja contable del evento sean la misma. Nunca la sesión
-    /// (probablemente ya cerrada) que originó la venta — a diferencia de SaleIncome, que sí usa
-    /// SalesInvoice.CashSessionId porque ocurre en la misma transacción de la venta.
+    /// Bloquea la CxC de la factura (dentro de la transacción, tras el advisory lock de la
+    /// devolución y el lock de la factura), liquida la devolución con su saldo pendiente vigente
+    /// (<see cref="SalesReturn.SettleRefund"/>) y aplica el crédito con
+    /// <see cref="SalesReceivable.ApplyReturnCredit"/>. Sin CxC todo el total es anticipo. Devuelve
+    /// <c>null</c> en éxito o el mensaje de rechazo.
     /// </summary>
-    public async Task<(CashSession? Session, string? Error)> ResolveRefundCashSessionAsync(
+    public async Task<string?> SettleAsync(
         SalesReturn salesReturn,
-        Guid tenantId,
-        CancellationToken ct
-    )
-    {
-        if (salesReturn.RefundAllocations.All(a => a.Method != SalesReturnRefundMethod.Cash))
-            return (null, null);
-
-        if (!_cashSession.HasOpenSession)
-            return (null, "No existe una caja abierta para procesar el reembolso en efectivo. Abra una sesión de caja antes de autorizar la devolución.");
-
-        var session = await _cashRepo.GetByIdAsync(tenantId, _cashSession.CashSessionId!.Value, ct);
-        return session is null ? (null, "La sesión de caja abierta no fue encontrada.") : (session, null);
-    }
-
-    /// <summary>
-    /// Ejecuta cada <see cref="SalesReturn.RefundAllocations"/> ya presente en el agregado (Fase 5
-    /// los agrega antes de llamar <c>Authorize()</c>). Devuelve <c>null</c> en éxito, o un mensaje
-    /// de error listo para <c>Result.ValidationFailure</c> ante el primer fallo — el llamador es
-    /// responsable de revertir toda la transacción (esta clase nunca hace commit/rollback).
-    /// </summary>
-    public async Task<string?> ExecuteAsync(
-        SalesReturn salesReturn,
-        Guid tenantId,
-        Guid userId,
-        CancellationToken ct
-    )
-    {
-        var (session, sessionError) = await ResolveRefundCashSessionAsync(salesReturn, tenantId, ct);
-        return sessionError ?? await ExecuteAsync(salesReturn, session, tenantId, userId, ct);
-    }
-
-    /// <summary>
-    /// Igual que <see cref="ExecuteAsync(SalesReturn, Guid, Guid, CancellationToken)"/> con la
-    /// sesión ya resuelta por <see cref="ResolveRefundCashSessionAsync"/>.
-    /// </summary>
-    public async Task<string?> ExecuteAsync(
-        SalesReturn salesReturn,
-        CashSession? refundSession,
-        Guid tenantId,
-        Guid userId,
-        CancellationToken ct
-    )
-    {
-        foreach (var allocation in salesReturn.RefundAllocations)
-        {
-            var error = allocation.Method switch
-            {
-                SalesReturnRefundMethod.Cash => ExecuteCash(salesReturn, allocation, refundSession, userId),
-                SalesReturnRefundMethod.ReceivableCredit => await ExecuteReceivableCreditAsync(
-                    salesReturn,
-                    allocation,
-                    tenantId,
-                    userId,
-                    ct
-                ),
-                _ => $"Forma de reembolso no soportada: '{allocation.Method}'.",
-            };
-
-            if (error is not null)
-                return error;
-        }
-
-        return null;
-    }
-
-    private static string? ExecuteCash(
-        SalesReturn salesReturn,
-        SalesReturnRefundAllocation allocation,
-        CashSession? session,
-        Guid userId
-    )
-    {
-        if (session is null)
-            return "No existe una caja abierta para procesar el reembolso en efectivo. Abra una sesión de caja antes de autorizar la devolución.";
-
-        session.RecordMovement(
-            CashMovementType.SaleRefund,
-            allocation.Amount,
-            $"Devolución {salesReturn.ReturnNumber}",
-            userId,
-            CashReferenceType.SalesReturn,
-            salesReturn.Id,
-            salesReturn.ReturnNumber
-        );
-
-        return null;
-    }
-
-    private async Task<string?> ExecuteReceivableCreditAsync(
-        SalesReturn salesReturn,
-        SalesReturnRefundAllocation allocation,
         Guid tenantId,
         Guid userId,
         CancellationToken ct
     )
     {
         // ZH-COLLECTIONS-RECEIVABLE-CONCURRENCY-01 — el crédito compite por el mismo saldo que un
-        // cobro concurrente: se bloquea la CxC (dentro de la transacción de la autorización, tras el
-        // advisory lock de la devolución) antes de decidir si el crédito cabe.
+        // cobro concurrente: la decisión de liquidación se toma solo con la lectura bajo lock.
         var receivable = await _receivableRepo.GetByInvoiceIdForUpdateAsync(
             tenantId,
             salesReturn.SalesInvoiceId,
             ct
         );
-        if (receivable is null)
-            return "No existe una cuenta por cobrar asociada a la factura de esta devolución.";
+        if (receivable is { Status: "cancelled" })
+            return "La cuenta por cobrar de la factura está anulada. Revise la factura antes de autorizar la devolución.";
 
+        salesReturn.SettleRefund(receivable?.BalanceDue, userId);
+
+        var receivableCredit = salesReturn.RefundedTo(SalesReturnRefundMethod.ReceivableCredit);
         // Una regla de la CxC (DomainRuleViolationException) sube hasta el handler de autorización,
         // que revierte la transacción; DomainRuleBehavior la traduce (sin traducción paralela aquí).
-        receivable.ApplyReturnCredit(allocation.Amount, userId);
+        if (receivableCredit > 0m)
+            receivable!.ApplyReturnCredit(receivableCredit, userId);
 
         return null;
     }
+
+    /// <summary>
+    /// Crea el anticipo del excedente (si es positivo), después de capturar el número de la nota
+    /// de crédito y antes del commit. Identidad determinista: la intención es la propia devolución
+    /// (<c>ClientRequestId</c> = Id de la devolución), y la base rechaza un segundo anticipo de la
+    /// misma devolución (<c>uq_customer_advances_tenant_company_sales_return</c>). No usa el flujo de
+    /// registro de anticipos directos: el movimiento <c>SalesReturnCredit</c> no es dinero.
+    /// </summary>
+    public async Task<string?> CreateCustomerAdvanceAsync(
+        SalesReturn salesReturn,
+        SalesInvoice invoice,
+        DateOnly advanceDate,
+        Guid userId,
+        CancellationToken ct
+    )
+    {
+        var amount = salesReturn.RefundedTo(SalesReturnRefundMethod.CustomerAdvance);
+        if (amount <= 0m)
+            return null;
+
+        var company = await _companyRepo.GetByIdAsync(salesReturn.CompanyId, ct);
+        if (company is null)
+            return "La empresa activa no fue encontrada.";
+
+        var advance = CustomerAdvance.CreateFromSalesReturn(
+            invoice,
+            salesReturn,
+            company.CurrencyCode,
+            amount,
+            advanceDate,
+            userId,
+            new ClientRequestKey(salesReturn.Id, SalesReturnCustomerAdvanceIntentV1.ComputeHash(salesReturn, amount))
+        );
+        await _advanceRepo.AddAsync(advance, ct);
+        return null;
+    }
+}
+
+/// <summary>
+/// Representación canónica V1 de la intención que origina el anticipo de una devolución: la
+/// operación, la devolución y el importe liquidado. Cambiar su forma = V2.
+/// </summary>
+internal sealed record SalesReturnCustomerAdvanceIntentV1(
+    string Operation,
+    Guid SalesReturnId,
+    Guid SalesInvoiceId,
+    decimal Amount
+)
+{
+    public static string ComputeHash(SalesReturn salesReturn, decimal amount) =>
+        CanonicalRequestFingerprint.Compute(
+            new SalesReturnCustomerAdvanceIntentV1(
+                "CustomerAdvance.SalesReturnCredit",
+                salesReturn.Id,
+                salesReturn.SalesInvoiceId,
+                amount
+            )
+        );
 }

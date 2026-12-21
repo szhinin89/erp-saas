@@ -172,20 +172,7 @@ public sealed class SalesCancelAuthorizedReturnRuleTests : IClassFixture<SalesRe
 
     private async Task<Response> AuthorizeReturnAsync(Sale sale, Return salesReturn) =>
         await ReadAsync(
-            await _f.Client.PostAsJsonAsync(
-                $"/api/v1/sales/returns/{salesReturn.Id}/authorize",
-                new
-                {
-                    refundAllocations = new[]
-                    {
-                        new
-                        {
-                            method = sale.Credit ? "ReceivableCredit" : "Cash",
-                            amount = salesReturn.GrandTotal,
-                        },
-                    },
-                }
-            )
+            await _f.Client.PostAsync($"/api/v1/sales/returns/{salesReturn.Id}/authorize", null)
         );
 
     private async Task<Return> CreateAuthorizedReturnAsync(Sale sale, decimal quantity)
@@ -348,7 +335,7 @@ public sealed class SalesCancelAuthorizedReturnRuleTests : IClassFixture<SalesRe
         after.Should().Be(before, "la anulación rechazada no deja ningún efecto");
         after.InvoiceStatus.Should().Be(SalesInvoiceStatus.Authorized);
         after.ReturnedIn.Should().Be(returnedQuantity, "Kardex exacto: solo lo devuelto");
-        after.CashRefunds.Should().Be(credit ? 0 : 1, "un único reembolso");
+        after.CashRefunds.Should().Be(0, "la devolución nunca mueve caja (crédito CxC o anticipo)");
         AssertNeverOverReversed(after);
     }
 

@@ -150,67 +150,32 @@ public sealed class AuthorizeSalesReturnHandlerTests
         return salesReturn;
     }
 
-    // ── Fase 6 — SalesReturnRefundHandler fixture (caja abierta por defecto) ────
+    // ── SalesReturnRefundHandler fixture (liquidación automática, sin caja) ────
 
     /// <summary>
-    /// Construye un <see cref="SalesReturnRefundHandler"/> real (no es una interfaz, no se puede
-    /// mockear) con una sesión de caja ABIERTA por defecto — las pruebas de Fase 5 ya migradas a
-    /// este archivo usan <see cref="FullRefundCashCommand"/> (100% efectivo) y deben seguir
-    /// autorizando con éxito.
+    /// Construye un <see cref="SalesReturnRefundHandler"/> real (no es una interfaz): sin CxC la
+    /// liquidación lleva todo el total a anticipo del cliente (SALES-RETURN-CUSTOMER-ADVANCE-01).
     /// </summary>
-    private static SalesReturnRefundHandler BuildRefundHandler(bool openCashSession = true) =>
-        BuildRefundHandler(out _, openCashSession);
-
     private static SalesReturnRefundHandler BuildRefundHandler(
-        out Mock<ICashSessionRepository> cashRepoMock,
-        bool openCashSession = true,
         Domain.Modules.Sales.Entities.SalesReceivable? receivable = null
     )
     {
-        CashSession? session = null;
-        if (openCashSession)
-        {
-            session = CashSession.Open(
-                TenantId,
-                CompanyId,
-                BranchId,
-                UserId,
-                Guid.NewGuid(),
-                "CAJA-01",
-                "Caja Principal",
-                Guid.NewGuid(),
-                "001",
-                0m,
-                UserId
-            );
-        }
-
-        cashRepoMock = new Mock<ICashSessionRepository>();
-        if (session is not null)
-            cashRepoMock
-                .Setup(r => r.GetByIdAsync(TenantId, session.Id, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(session);
-
         var receivableRepo = new Mock<ISalesReceivableRepository>();
-        if (receivable is not null)
-            receivableRepo
-                .Setup(r =>
-                    r.GetByInvoiceIdForUpdateAsync(
-                        TenantId,
-                        It.IsAny<Guid>(),
-                        It.IsAny<CancellationToken>()
-                    )
-                )
-                .ReturnsAsync(receivable);
+        receivableRepo
+            .Setup(r =>
+                r.GetByInvoiceIdForUpdateAsync(TenantId, It.IsAny<Guid>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(receivable);
 
-        var cashSessionCtx = new Mock<ICurrentCashSession>();
-        cashSessionCtx.Setup(c => c.HasOpenSession).Returns(session is not null);
-        cashSessionCtx.Setup(c => c.CashSessionId).Returns(session?.Id);
+        var companyRepo = new Mock<ERP.Domain.Modules.Company.Interfaces.ICompanyRepository>();
+        companyRepo
+            .Setup(r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Company.CreateManaged(TenantId, "1790012345001", "Test S.A.", createdBy: UserId));
 
         return new SalesReturnRefundHandler(
-            cashRepoMock.Object,
             receivableRepo.Object,
-            cashSessionCtx.Object
+            Mock.Of<ERP.Domain.Modules.Finance.Interfaces.ICustomerAdvanceRepository>(),
+            companyRepo.Object
         );
     }
 
@@ -348,15 +313,6 @@ public sealed class AuthorizeSalesReturnHandlerTests
             == Task.FromResult(new DateOnly(2026, 9, 17))
         );
 
-    private static AuthorizeSalesReturnCommand FullRefundCashCommand(
-        Guid salesReturnId,
-        decimal amount
-    ) =>
-        new(
-            salesReturnId,
-            new List<AuthorizeSalesReturnRefundAllocationInput> { new("Cash", amount) }
-        );
-
     // ══════════════════════════════ Autorización correcta ══════════════════════════════
 
     [Fact]
@@ -367,7 +323,7 @@ public sealed class AuthorizeSalesReturnHandlerTests
         var (handler, _, _) = BuildHandler(invoice, salesReturn);
 
         var result = await handler.Handle(
-            FullRefundCashCommand(salesReturn.Id, salesReturn.GrandTotal),
+            new AuthorizeSalesReturnCommand(salesReturn.Id),
             CancellationToken.None
         );
 
@@ -410,7 +366,7 @@ public sealed class AuthorizeSalesReturnHandlerTests
             .ReturnsAsync(false);
 
         var result = await handler.Handle(
-            FullRefundCashCommand(salesReturn.Id, salesReturn.GrandTotal),
+            new AuthorizeSalesReturnCommand(salesReturn.Id),
             CancellationToken.None
         );
 
@@ -433,7 +389,7 @@ public sealed class AuthorizeSalesReturnHandlerTests
         var (handler, stockRepo, _) = BuildHandler(invoice, salesReturn);
 
         var result = await handler.Handle(
-            FullRefundCashCommand(salesReturn.Id, salesReturn.GrandTotal),
+            new AuthorizeSalesReturnCommand(salesReturn.Id),
             CancellationToken.None
         );
 
@@ -456,7 +412,7 @@ public sealed class AuthorizeSalesReturnHandlerTests
         var (handler, stockRepo, _) = BuildHandler(invoice, salesReturn);
 
         var result = await handler.Handle(
-            FullRefundCashCommand(salesReturn.Id, salesReturn.GrandTotal),
+            new AuthorizeSalesReturnCommand(salesReturn.Id),
             CancellationToken.None
         );
 
@@ -521,7 +477,7 @@ public sealed class AuthorizeSalesReturnHandlerTests
         var (handler, stockRepo, _) = BuildHandler(invoice, salesReturn);
 
         var result = await handler.Handle(
-            FullRefundCashCommand(salesReturn.Id, salesReturn.GrandTotal),
+            new AuthorizeSalesReturnCommand(salesReturn.Id),
             CancellationToken.None
         );
 
@@ -559,7 +515,7 @@ public sealed class AuthorizeSalesReturnHandlerTests
         var (handler, stockRepo, _) = BuildHandler(invoice, salesReturn);
 
         var result = await handler.Handle(
-            FullRefundCashCommand(salesReturn.Id, salesReturn.GrandTotal),
+            new AuthorizeSalesReturnCommand(salesReturn.Id),
             CancellationToken.None
         );
 
@@ -658,7 +614,7 @@ public sealed class AuthorizeSalesReturnHandlerTests
         var (handler, stockRepo, _) = BuildHandler(inv, salesReturn);
 
         var result = await handler.Handle(
-            FullRefundCashCommand(salesReturn.Id, salesReturn.GrandTotal),
+            new AuthorizeSalesReturnCommand(salesReturn.Id),
             CancellationToken.None
         );
 
@@ -719,7 +675,7 @@ public sealed class AuthorizeSalesReturnHandlerTests
         );
 
         var result = await handler.Handle(
-            FullRefundCashCommand(Guid.NewGuid(), 1m),
+            new AuthorizeSalesReturnCommand(Guid.NewGuid()),
             CancellationToken.None
         );
 
@@ -736,7 +692,7 @@ public sealed class AuthorizeSalesReturnHandlerTests
         var (handler, _, _) = BuildHandler(invoice, salesReturn);
 
         var result = await handler.HandleWithDomainRules(
-            FullRefundCashCommand(salesReturn.Id, 4m),
+            new AuthorizeSalesReturnCommand(salesReturn.Id),
             CancellationToken.None
         );
 
@@ -762,7 +718,7 @@ public sealed class AuthorizeSalesReturnHandlerTests
         var (handler, _, _) = BuildHandler(invoice, salesReturn);
 
         var result = await handler.HandleWithDomainRules(
-            FullRefundCashCommand(salesReturn.Id, salesReturn.GrandTotal),
+            new AuthorizeSalesReturnCommand(salesReturn.Id),
             CancellationToken.None
         );
 
@@ -779,7 +735,7 @@ public sealed class AuthorizeSalesReturnHandlerTests
         var (handler, _, _) = BuildHandler(invoice, salesReturn, alreadyReturned: 3m);
 
         var result = await handler.Handle(
-            FullRefundCashCommand(salesReturn.Id, salesReturn.GrandTotal),
+            new AuthorizeSalesReturnCommand(salesReturn.Id),
             CancellationToken.None
         );
 
@@ -810,7 +766,7 @@ public sealed class AuthorizeSalesReturnHandlerTests
             );
 
         var result = await handler.Handle(
-            FullRefundCashCommand(salesReturn.Id, salesReturn.GrandTotal),
+            new AuthorizeSalesReturnCommand(salesReturn.Id),
             CancellationToken.None
         );
 
@@ -859,7 +815,7 @@ public sealed class AuthorizeSalesReturnHandlerTests
             .ReturnsAsync(returned);
 
         var result = await handler.Handle(
-            FullRefundCashCommand(salesReturn.Id, salesReturn.GrandTotal),
+            new AuthorizeSalesReturnCommand(salesReturn.Id),
             CancellationToken.None
         );
 
@@ -869,42 +825,24 @@ public sealed class AuthorizeSalesReturnHandlerTests
     }
 
     [Fact]
-    public async Task Rechaza_autorizacion_sin_asignaciones_de_reembolso()
+    public async Task Liquida_automaticamente_sin_efectivo_ni_sesion_de_caja()
     {
+        // SALES-RETURN-CUSTOMER-ADVANCE-01 — el comando no trae asignaciones; sin CxC todo el total
+        // es anticipo del cliente y ningún destino es efectivo.
         var (invoice, lines) = BuildAuthorizedInvoice(("Producto A", 10m, 5m, null, null));
         var salesReturn = BuildDraftReturn(invoice.Id, new[] { (lines[0], 4m) });
         var (handler, _, _) = BuildHandler(invoice, salesReturn);
 
         var result = await handler.HandleWithDomainRules(
-            new AuthorizeSalesReturnCommand(
-                salesReturn.Id,
-                new List<AuthorizeSalesReturnRefundAllocationInput>()
-            ),
+            new AuthorizeSalesReturnCommand(salesReturn.Id),
             CancellationToken.None
         );
 
-        result.IsSuccess.Should().BeFalse();
-        result.Code.Should().Be(ApiResponseCodes.Common.DomainRuleViolation);
-        salesReturn
-            .Status.Should()
-            .Be(SalesReturnStatus.Draft, "no debe autorizarse sin reembolso");
-    }
-
-    [Fact]
-    public async Task Rechaza_suma_de_asignaciones_distinta_al_total()
-    {
-        var (invoice, lines) = BuildAuthorizedInvoice(("Producto A", 10m, 5m, null, null));
-        var salesReturn = BuildDraftReturn(invoice.Id, new[] { (lines[0], 4m) }); // total = 20
-        var (handler, _, _) = BuildHandler(invoice, salesReturn);
-
-        var result = await handler.HandleWithDomainRules(
-            FullRefundCashCommand(salesReturn.Id, 5m), // no coincide con GrandTotal (20)
-            CancellationToken.None
-        );
-
-        result.IsSuccess.Should().BeFalse();
-        result.Code.Should().Be(ApiResponseCodes.Common.DomainRuleViolation);
-        salesReturn.Status.Should().Be(SalesReturnStatus.Draft);
+        result.IsSuccess.Should().BeTrue(result.Error);
+        salesReturn.Status.Should().Be(SalesReturnStatus.Authorized);
+        salesReturn.RefundAllocations.Should().ContainSingle(a =>
+            a.Method == SalesReturnRefundMethod.CustomerAdvance && a.Amount == salesReturn.GrandTotal);
+        salesReturn.RefundAllocations.Should().NotContain(a => a.Method == SalesReturnRefundMethod.Cash);
     }
 
     // ══════════════════════════════ Concurrencia real (PostgreSQL) ══════════════════════════════
@@ -1173,15 +1111,15 @@ public sealed class AuthorizeSalesReturnHandlerTests
                     PrecisionPolicyTestDouble.Mock()
                 ),
                 new SalesReturnRefundHandler(
-                    new ERP.Infrastructure.Persistence.Repositories.Caja.CashSessionRepository(
-                        db,
-                        new FixedCurrentCompany(_companyId)
-                    ),
                     new ERP.Infrastructure.Persistence.Repositories.Sales.SalesReceivableRepository(
                         db,
                         new FixedCurrentCompany(_companyId)
                     ),
-                    new FixedCurrentCashSession(_cashSessionId)
+                    new ERP.Infrastructure.Persistence.Repositories.Finance.CustomerAdvanceRepository(
+                        db,
+                        new FixedCurrentCompany(_companyId)
+                    ),
+                    new ERP.Infrastructure.Persistence.Repositories.CompanyRepository(db)
                 ),
                 Mock.Of<ERP.Domain.Modules.Company.Interfaces.IDocumentSequenceRepository>(),
                 Mock.Of<ERP.Domain.Modules.Company.Interfaces.IEmissionPointRepository>(),
@@ -1219,10 +1157,7 @@ public sealed class AuthorizeSalesReturnHandlerTests
                 await using var db = CreateContext();
                 var handler = BuildHandler(db);
                 return await handler.Handle(
-                    new AuthorizeSalesReturnCommand(
-                        salesReturnId,
-                        new List<AuthorizeSalesReturnRefundAllocationInput> { new("Cash", 60m) }
-                    ),
+                    new AuthorizeSalesReturnCommand(salesReturnId),
                     CancellationToken.None
                 );
             }
@@ -1260,6 +1195,15 @@ public sealed class AuthorizeSalesReturnHandlerTests
                 lineId
             );
             totalReturned.Quantity.Should().Be(6m, because: "solo la devolución ganadora quedó Authorized");
+
+            // SALES-RETURN-CUSTOMER-ADVANCE-01 — factura de contado (sin CxC): solo la ganadora
+            // origina un anticipo, sin movimiento de caja.
+            var winnerId = results.Single(r => r.IsSuccess).Value!.Id;
+            var advances = await verifyDb.CustomerAdvances.IgnoreQueryFilters().ToListAsync();
+            advances.Should().ContainSingle().Which.SalesReturnId.Should().Be(winnerId);
+            (await verifyDb.CashMovements.IgnoreQueryFilters()
+                .CountAsync(m => m.ReferenceId == returnAId || m.ReferenceId == returnBId))
+                .Should().Be(0);
         }
 
         [Fact]
@@ -1277,22 +1221,20 @@ public sealed class AuthorizeSalesReturnHandlerTests
                 await using var db = CreateContext();
                 return await BuildHandler(db)
                     .Handle(
-                        new AuthorizeSalesReturnCommand(
-                            id,
-                            new List<AuthorizeSalesReturnRefundAllocationInput> { new("Cash", 0.33m) }
-                        ),
+                        new AuthorizeSalesReturnCommand(id),
                         CancellationToken.None
                     );
             }
 
             (await AuthorizeAsync(returnAId)).IsSuccess.Should().BeTrue();
 
-            async Task<(int Stock, int Cash, int Edocs, int Outbox)> EffectsAsync()
+            async Task<(int Stock, int Cash, int Advances, int Edocs, int Outbox)> EffectsAsync()
             {
                 await using var db = CreateContext();
                 return (
                     await db.StockMovements.IgnoreQueryFilters().CountAsync(),
                     await db.CashMovements.IgnoreQueryFilters().CountAsync(),
+                    await db.CustomerAdvances.IgnoreQueryFilters().CountAsync(),
                     await db.ElectronicDocuments.IgnoreQueryFilters().CountAsync(),
                     await db.OutboxMessages.IgnoreQueryFilters().CountAsync()
                 );
@@ -1339,19 +1281,6 @@ public sealed class AuthorizeSalesReturnHandlerTests
             public string? Email => null;
             public string? FullName => null;
             public string? Role => null;
-        }
-
-        /// <summary>Simula la sesión de caja ABIERTA actual del usuario que procesa la devolución
-        /// (Fase 6) — distinta de <c>SalesInvoice.CashSessionId</c> (la de la venta original).</summary>
-        private sealed class FixedCurrentCashSession(Guid cashSessionId) : ICurrentCashSession
-        {
-            public Guid? CashSessionId => cashSessionId;
-            public Guid? CashRegisterId => null;
-            public Guid? EmissionPointId => null;
-            public Guid? BranchId => null;
-            public bool HasOpenSession => true;
-            public string? CashRegisterCodeSnapshot => null;
-            public string? CashRegisterNameSnapshot => null;
         }
 
         private sealed class NoOpPublisher : IPublisher

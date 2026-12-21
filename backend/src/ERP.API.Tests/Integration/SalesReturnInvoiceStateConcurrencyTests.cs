@@ -181,20 +181,7 @@ public sealed class SalesReturnInvoiceStateConcurrencyTests : IClassFixture<Sale
 
     private async Task<Response> AuthorizeReturnAsync(Scenario s) =>
         await ReadAsync(
-            await _f.Client.PostAsJsonAsync(
-                $"/api/v1/sales/returns/{s.ReturnId}/authorize",
-                new
-                {
-                    refundAllocations = new[]
-                    {
-                        new
-                        {
-                            method = s.CashRefund ? "Cash" : "ReceivableCredit",
-                            amount = s.ReturnTotal,
-                        },
-                    },
-                }
-            )
+            await _f.Client.PostAsync($"/api/v1/sales/returns/{s.ReturnId}/authorize", null)
         );
 
     private async Task<Response> CancelInvoiceAsync(Scenario s) =>
@@ -270,8 +257,7 @@ public sealed class SalesReturnInvoiceStateConcurrencyTests : IClassFixture<Sale
                         "la devolución se autorizó antes de la anulación, nunca sobre una factura anulada"
                     );
             s.ReturnStockMovements.Should().Be(1, "un único reingreso de Kardex");
-            s.ReturnCashRefunds.Should()
-                .Be(scenario.CashRefund ? 1 : 0, "un único reembolso en caja");
+            s.ReturnCashRefunds.Should().Be(0, "la devolución nunca mueve caja (crédito CxC o anticipo)");
             s.CreditNoteNumber.Should().NotBeNull();
         }
         else

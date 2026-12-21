@@ -221,14 +221,11 @@ public sealed class AuthorizeSalesReturnCreditNoteWiringTests
                 .Callback(() => CallOrder.Add("CaptureNextAsync"))
                 .ReturnsAsync("000000001");
 
-            var cashRepo = new Mock<ICashSessionRepository>();
             var receivableRepo = receivableRepoOverride ?? new Mock<ISalesReceivableRepository>();
-            var cashSessionCtx = new Mock<ICurrentCashSession>();
-            cashSessionCtx.Setup(c => c.HasOpenSession).Returns(false);
             var refundHandler = new SalesReturnRefundHandler(
-                cashRepo.Object,
                 receivableRepo.Object,
-                cashSessionCtx.Object
+                Mock.Of<ERP.Domain.Modules.Finance.Interfaces.ICustomerAdvanceRepository>(),
+                Mock.Of<ERP.Domain.Modules.Company.Interfaces.ICompanyRepository>()
             );
 
             return new AuthorizeSalesReturnHandler(
@@ -256,24 +253,14 @@ public sealed class AuthorizeSalesReturnCreditNoteWiringTests
         }
     }
 
-    /// <summary>Asignación de reembolso vía crédito de CxC — aísla el wiring de ElectronicDocuments
-    /// bajo prueba sin depender de una sesión de caja abierta (Fase 6, módulo distinto).</summary>
+    /// <summary>CxC con saldo igual al total: la liquidación automática lo acredita íntegro a la CxC
+    /// (sin anticipo) y aísla el wiring de ElectronicDocuments bajo prueba.</summary>
     private static void AddReceivableCreditAllocation(
-        SalesReturn salesReturn,
         Mock<ISalesReceivableRepository> receivableRepo,
         Guid invoiceId,
         decimal amount
     )
     {
-        salesReturn.AddRefundAllocation(
-            SalesReturnRefundAllocation.Create(
-                salesReturn.Id,
-                TenantId,
-                ERP.Domain.Modules.Sales.Enums.SalesReturnRefundMethod.ReceivableCredit,
-                amount
-            ),
-            UserId
-        );
         receivableRepo
             .Setup(r =>
                 r.GetByInvoiceIdForUpdateAsync(TenantId, invoiceId, It.IsAny<CancellationToken>())
@@ -340,17 +327,13 @@ public sealed class AuthorizeSalesReturnCreditNoteWiringTests
             receivableRepo
         );
         AddReceivableCreditAllocation(
-            salesReturn,
             receivableRepo,
             invoice.Id,
             salesReturn.GrandTotal
         );
 
         var result = await handler.Handle(
-            new AuthorizeSalesReturnCommand(
-                salesReturn.Id,
-                new List<AuthorizeSalesReturnRefundAllocationInput>()
-            ),
+            new AuthorizeSalesReturnCommand(salesReturn.Id),
             CancellationToken.None
         );
 
@@ -407,17 +390,13 @@ public sealed class AuthorizeSalesReturnCreditNoteWiringTests
         var receivableRepo = new Mock<ISalesReceivableRepository>();
         var handler = m.BuildHandler(invoice, salesReturn, receivableRepoOverride: receivableRepo);
         AddReceivableCreditAllocation(
-            salesReturn,
             receivableRepo,
             invoice.Id,
             salesReturn.GrandTotal
         );
 
         var result = await handler.Handle(
-            new AuthorizeSalesReturnCommand(
-                salesReturn.Id,
-                new List<AuthorizeSalesReturnRefundAllocationInput>()
-            ),
+            new AuthorizeSalesReturnCommand(salesReturn.Id),
             CancellationToken.None
         );
 
@@ -452,15 +431,6 @@ public sealed class AuthorizeSalesReturnCreditNoteWiringTests
     {
         var (invoice, line) = BuildAuthorizedInvoice(withEmissionPoint: true);
         var salesReturn = BuildDraftReturn(invoice, line);
-        salesReturn.AddRefundAllocation(
-            SalesReturnRefundAllocation.Create(
-                salesReturn.Id,
-                TenantId,
-                ERP.Domain.Modules.Sales.Enums.SalesReturnRefundMethod.ReceivableCredit,
-                40m
-            ),
-            UserId
-        );
 
         var establishment = Establishment.Create(
             TenantId,
@@ -515,10 +485,7 @@ public sealed class AuthorizeSalesReturnCreditNoteWiringTests
         );
 
         var result = await handler.Handle(
-            new AuthorizeSalesReturnCommand(
-                salesReturn.Id,
-                new List<AuthorizeSalesReturnRefundAllocationInput>()
-            ),
+            new AuthorizeSalesReturnCommand(salesReturn.Id),
             CancellationToken.None
         );
 

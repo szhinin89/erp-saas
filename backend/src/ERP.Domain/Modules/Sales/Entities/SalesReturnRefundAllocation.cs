@@ -5,10 +5,10 @@ using ERP.Domain.Modules.Sales.Enums;
 namespace ERP.Domain.Modules.Sales.Entities;
 
 /// <summary>
-/// Asignación explícita de reembolso elegida por el operador al autorizar una <see cref="SalesReturn"/>
-/// (P0-01, decisión de producto 2 — sin prorrateo automático entre formas de pago). Representa
-/// exclusivamente la elección del operador; no ejecuta ningún efecto financiero — eso lo hace la
-/// capa de Application en una fase posterior (Caja/CxC).
+/// Destino de una parte del total de una <see cref="SalesReturn"/> autorizada: crédito CxC o anticipo
+/// del cliente según la liquidación del backend (<see cref="SalesReturn.SettleRefund"/>); efectivo
+/// solo en devoluciones históricas. No ejecuta efectos financieros: los ejecuta Application en la
+/// transacción de la autorización.
 /// </summary>
 public sealed class SalesReturnRefundAllocation : IMustHaveTenant
 {

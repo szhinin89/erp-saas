@@ -284,6 +284,14 @@ Decisión del propietario (SALES-RETURN-CUSTOMER-ADVANCE-01 B02); el detalle vig
   en las transiciones que pueden sacar la NC de `Authorized` o descartarla; las transiciones no cambian. Orden:
   anticipo → devolución de origen → CxC o destino y turno; esas transiciones no toman anticipos ni CxC (sin ciclo).
   Las consultas usan una lectura agrupada de estados, sin N+1.
+- **Liquidación automática de la devolución (B03).** El backend decide los destinos al autorizar, bajo el lock de la
+  CxC: crédito = mín(total, saldo pendiente vigente) con `ApplyReturnCredit`; el excedente (todo el total sin CxC)
+  crea el anticipo en la misma transacción comercial, tras capturar el número de NC. Sustituye la asignación manual
+  Caja/CxC: ningún destino mueve caja ni banco y el cliente no envía asignaciones. Identidad determinista (devolución)
+  más el índice único por devolución impiden duplicados. El anticipo viaja como monto explícito del evento
+  (`CustomerAdvanceCredited`) y del hecho `Sales/SalesReturn` (AmountKind `CustomerAdvance`, Haber 2.1.01.002); no se
+  expresa como `CashApplied` ni crea un hecho propio. Las devoluciones históricas en efectivo conservan su lectura y
+  su contabilización. Sin ciclo de locks: el alta inserta un anticipo nuevo, tras devolución → factura → CxC.
 
 ## Referencias
 

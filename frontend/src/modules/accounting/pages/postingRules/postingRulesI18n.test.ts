@@ -50,7 +50,7 @@ const CATALOG: Array<[string, string]> = [
 const AMOUNT_KINDS = [
   "Subtotal", "TaxVat", "TaxIce", "Discount", "Retention", "GrandTotal", "AppliedToPayable",
   "SupplierCredit", "CostVarianceDebit", "CostVarianceCredit", "HistoricalCost", "TaxIrbpnr",
-  "RetentionVat", "RetentionIncome", "CashApplied", "PendingBalance",
+  "RetentionVat", "RetentionIncome", "CashApplied", "PendingBalance", "CustomerAdvance",
 ];
 
 const LOCALES = ["es", "en"] as const;

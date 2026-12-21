@@ -384,7 +384,7 @@ public sealed class CustomerAdvanceSalesReturnOriginApiTests : IClassFixture<Sal
         var amount = draft.Data.GetProperty("grandTotal").GetDecimal();
         var returned = await PostAsync(
             $"/api/v1/sales/returns/{returnId}/authorize",
-            new { refundAllocations = new[] { new { method = "ReceivableCredit", amount } } }
+            new { }
         );
         returned.Status.Should().Be(HttpStatusCode.OK, returned.Body);
 
@@ -396,7 +396,7 @@ public sealed class CustomerAdvanceSalesReturnOriginApiTests : IClassFixture<Sal
         });
     }
 
-    /// <summary>Lo que B03 hará al contabilizar la devolución: alta por la fábrica de dominio.</summary>
+    /// <summary>Alta por la fábrica de dominio (la autorización solo la crea con excedente sobre la CxC).</summary>
     private async Task<Guid> CreateAdvanceAsync(Origin origin)
     {
         using var scope = _f.CreateDbScope();

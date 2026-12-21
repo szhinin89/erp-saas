@@ -27,9 +27,10 @@ public sealed class SalesReturnAuthorizedPostingTranslator(
         var entryDate = await companyClock.TodayAsync(e.CompanyId, tenantId, ct);
 
         // ACCOUNTING-10 — destino del reembolso (SSOT RefundAllocations, ya resuelto por el
-        // agregado): Caja → CashApplied, crédito CxC → PendingBalance. La línea de Caja de la regla
-        // usa la cuenta de la caja de la sesión que registró el SaleRefund (override por identidad,
-        // resuelto en cada intento), nunca una cuenta fija.
+        // agregado): crédito CxC → PendingBalance; anticipo del cliente → CustomerAdvanceAmount
+        // (SALES-RETURN-CUSTOMER-ADVANCE-01: pasivo, nunca CashApplied); Caja → CashApplied solo en
+        // devoluciones históricas en efectivo, con la cuenta de la caja de la sesión que registró
+        // el SaleRefund (override por identidad, resuelto en cada intento), nunca una cuenta fija.
         var destinations = e.RefundCashRegisterId is { } cashRegisterId && e.CashRefunded > 0m
             ? new List<AccountingPostingDestination>
             {
@@ -68,7 +69,8 @@ public sealed class SalesReturnAuthorizedPostingTranslator(
                     CashApplied: e.CashRefunded,
                     PendingBalance: e.ReceivableCredited,
                     Destinations: destinations,
-                    References: new Dictionary<string, Guid> { ["SalesInvoiceId"] = e.SalesInvoiceId }
+                    References: new Dictionary<string, Guid> { ["SalesInvoiceId"] = e.SalesInvoiceId },
+                    CustomerAdvanceAmount: e.CustomerAdvanceCredited > 0m ? e.CustomerAdvanceCredited : null
                 )
             ),
             ct

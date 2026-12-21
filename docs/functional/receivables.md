@@ -102,7 +102,7 @@ consulta ni en la anulación de cobros. Contrato: [customer-advances.md](./custo
 
 ## Devolución y anulación
 
-La propuesta editable y su confirmación se definen en [Ventas](./sales.md#propuesta-de-reembolso-de-venta).
+La liquidación automática (crédito CxC hasta el saldo vigente y excedente como anticipo) se define en [Ventas](./sales.md#liquidación-automática-de-la-devolución).
 
 - Devolución de venta autorizada con crédito a CxC (`SalesReceivable.ApplyReturnCredit`): reduce
   `OriginalAmount` (nunca lo cobrado) y el importe de las cuotas con saldo, sin recrearlas. El crédito
