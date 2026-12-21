@@ -64,7 +64,11 @@ public sealed class SalesWarehouseScopeA6Tests(SalesWarehouseA6Fixture f) : ICla
     {
         var warehouseId = f.Invalid[kind];
         await using var db = f.Context();
-        var existing = await f.SeedDraftAsync(db, kind == "missing" || kind == "empty" ? f.WarehouseA : warehouseId);
+        // missing/empty no pueden persistirse (FK): el borrador usa una bodega válida propia del escenario,
+        // con su propio stock, para no consumir el inventario compartido de las bodegas A y B.
+        var unpersistable = kind == "missing" || kind == "empty";
+        var scenarioWarehouse = unpersistable ? await f.CreateStockedWarehouseAsync(kind == "missing" ? "SM" : "SE") : warehouseId;
+        var existing = await f.SeedDraftAsync(db, scenarioWarehouse);
         var before = await f.SnapshotAsync(existing.Id);
         var lines = f.Lines(warehouseId);
         var create = await f.Create(db).Handle(new(f.CustomerId, f.Today, lines), CancellationToken.None);
@@ -76,12 +80,57 @@ public sealed class SalesWarehouseScopeA6Tests(SalesWarehouseA6Fixture f) : ICla
         var search = await f.Search(db).Handle(new("A6", warehouseId), CancellationToken.None);
         search.IsSuccess.Should().BeFalse();
         search.Error.Should().Contain("bodega");
-        // The FK prevents persisting missing/empty ids. Exercise authorization with the
-        // same loaded aggregate carrying a stale invalid id, without bypassing constraints.
-        if (kind == "missing" || kind == "empty")
-            db.Entry(existing.Lines.Single()).Property(l => l.WarehouseId).CurrentValue = warehouseId;
         var sequences = new Mock<IDocumentSequenceRepository>(MockBehavior.Strict);
         var emission = new Mock<ISalesInvoiceEmissionStrategyResolver>(MockBehavior.Strict);
+        if (unpersistable)
+        {
+            // La FK impide persistir una bodega inexistente o vacía.
+            await using (var writer = f.Context())
+            {
+                var line = await writer.SalesInvoiceDetails.SingleAsync(l => l.InvoiceId == existing.Id);
+                writer.Entry(line).Property(l => l.WarehouseId).CurrentValue = warehouseId;
+                var persist = () => writer.SaveChangesAsync();
+                (await persist.Should().ThrowAsync<DbUpdateException>()).Which.InnerException
+                    .Should().BeOfType<Npgsql.PostgresException>()
+                    .Which.SqlState.Should().Be(Npgsql.PostgresErrorCodes.ForeignKeyViolation);
+            }
+            (await f.SnapshotAsync(existing.Id)).Should().Be(before);
+
+            // Stock compartido de A y B antes de la autorización: el escenario no debe alterarlo.
+            var sharedBefore = await f.SharedStockAsync();
+            // B04: la confirmación descarta lo rastreado y decide sobre la factura persistida bajo lock;
+            // un id obsoleto que solo existe en memoria no llega a la autorización ni al Kardex.
+            db.Entry(existing.Lines.Single()).Property(l => l.WarehouseId).CurrentValue = warehouseId;
+            // Mismo contrato de autorización física que el escenario exitoso de dos bodegas.
+            var physicalSequences = new Mock<IDocumentSequenceRepository>();
+            physicalSequences.Setup(r => r.CaptureNextAsync(f.TenantId, f.CompanyId, f.EmissionId, "01", It.IsAny<CancellationToken>()))
+                .ReturnsAsync("000000001");
+            var strategy = new Mock<ISalesInvoiceEmissionStrategy>();
+            strategy.Setup(r => r.ExecuteAsync(It.IsAny<SalesInvoiceEmissionContext>(), It.IsAny<CancellationToken>())).ReturnsAsync((string?)null);
+            strategy.Setup(r => r.CheckRequirementsAsync(It.IsAny<SalesInvoiceEmissionPreflight>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(ERP.Application.Modules.ElectronicDocuments.Readiness.ElectronicEmissionRequirementsResult.NotApplicable);
+            var physicalEmission = new Mock<ISalesInvoiceEmissionStrategyResolver>();
+            physicalEmission.Setup(r => r.Resolve(EmissionType.Physical)).Returns(strategy.Object);
+            var persisted = await f.Authorize(db, physicalSequences.Object, physicalEmission.Object).Handle(new(existing.Id), CancellationToken.None);
+            persisted.IsSuccess.Should().BeTrue(persisted.Error);
+            await using var read = f.Context();
+            var authorized = (await new SalesInvoiceRepository(read, f.Company).GetByIdAsync(f.TenantId, existing.Id))!;
+            authorized.Status.Should().Be(SalesInvoiceStatus.Authorized);
+            authorized.Lines.Single().WarehouseId.Should().Be(scenarioWarehouse);
+            (await read.StockMovements.Where(m => m.SourceDocId == existing.Id).Select(m => m.WarehouseId).ToListAsync())
+                .Should().Equal(scenarioWarehouse);
+            var stock = new StockRepository(read, f.Company, new PostgresDatabaseExceptionTranslator(), StandardPrecisionPolicyProvider.Instance);
+            (await stock.GetStockAsync(f.TenantId, scenarioWarehouse, f.ItemId))!.Quantity.Should().Be(9m);
+            (await f.SharedStockAsync()).Should().Equal(sharedBefore, "el escenario no toca el inventario compartido");
+            // Secuencial y emisión siguen el punto de emisión persistido de la factura (un borrador sin
+            // punto no captura secuencial ni dispara la estrategia).
+            var expectedCalls = authorized.EmissionPointId is null ? Times.Never() : Times.Once();
+            physicalSequences.Verify(r => r.CaptureNextAsync(f.TenantId, f.CompanyId, It.IsAny<Guid>(), "01", It.IsAny<CancellationToken>()), expectedCalls);
+            strategy.Verify(r => r.ExecuteAsync(It.IsAny<SalesInvoiceEmissionContext>(), It.IsAny<CancellationToken>()), expectedCalls);
+            sequences.Invocations.Should().BeEmpty();
+            emission.Invocations.Should().BeEmpty();
+            return;
+        }
         var authorize = await f.Authorize(db, sequences.Object, emission.Object).Handle(new(existing.Id), CancellationToken.None);
         authorize.IsSuccess.Should().BeFalse();
         authorize.Error.Should().Contain("bodega");
@@ -222,6 +271,30 @@ public sealed class SalesWarehouseA6Fixture : IAsyncLifetime
         await stock.SaveChangesWithSequenceRetryAsync();
     }
     public async Task DisposeAsync() => await _postgres.DisposeAsync();
+
+    /// <summary>Stock vigente de las bodegas compartidas A y B (en ese orden).</summary>
+    public async Task<List<decimal>> SharedStockAsync()
+    {
+        await using var db = Context();
+        var stock = new StockRepository(db, Company, new PostgresDatabaseExceptionTranslator(), StandardPrecisionPolicyProvider.Instance);
+        var result = new List<decimal>();
+        foreach (var warehouse in new[] { WarehouseA, WarehouseB })
+            result.Add((await stock.GetStockAsync(TenantId, warehouse, ItemId))?.Quantity ?? 0m);
+        return result;
+    }
+
+    /// <summary>Bodega válida de la sucursal con 10 unidades, propia de un escenario (aísla el inventario).</summary>
+    public async Task<Guid> CreateStockedWarehouseAsync(string code)
+    {
+        await using var db = Context();
+        var warehouse = NewWarehouse(TenantId, CompanyId, BranchId, code);
+        db.Warehouses.Add(warehouse);
+        await db.SaveChangesAsync();
+        var stock = new StockRepository(db, Company, new PostgresDatabaseExceptionTranslator(), StandardPrecisionPolicyProvider.Instance);
+        await stock.AppendMovementAsync(TenantId, CompanyId, ItemId, warehouse.Id, StockMovementType.PurchaseEntry, 10m, "UNIT", Today, null, null, null, _actor, unitCost: 1m);
+        await stock.SaveChangesWithSequenceRetryAsync();
+        return warehouse.Id;
+    }
 
     public List<SalesLineInput> Lines(Guid warehouse) => [new(ItemId, "A6 Product", 1m, 10m, "10", WarehouseId: warehouse)];
     public async Task<SalesInvoice> SeedDraftAsync(ErpDbContext db, Guid warehouse)

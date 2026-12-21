@@ -20,6 +20,7 @@ public sealed class ConfigurationDefinitionCatalogTests
         yield return new object[] { OrgSettingKeys.Invoice.DefaultPaymentTermId };
         yield return new object[] { OrgSettingKeys.Invoice.DefaultWarehouseId };
         yield return new object[] { OrgSettingKeys.Sales.ConsumerFinalMaxAmount };
+        yield return new object[] { OrgSettingKeys.Sales.CustomerAdvanceSriPaymentMethodCode };
         yield return new object[] { OrgSettingKeys.CompanyBranding.PrimaryColor };
         yield return new object[] { OrgSettingKeys.CompanyBranding.SecondaryColor };
         yield return new object[] { OrgSettingKeys.CompanyBranding.Slogan };
