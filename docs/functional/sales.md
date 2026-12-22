@@ -38,6 +38,10 @@ esta SSOT no las reinterpreta ni amplía.
   la sucursal activa y ser admisible para la naturaleza del ítem.
 - `invoice-defaults` propone configuración y advertencias; `runtime-context` reúne defaults y política
   fiscal de Consumidor Final. Son lecturas de apoyo: las escrituras revalidan sus requisitos.
+- Al iniciar o reiniciar el formulario (incluida «Nueva venta»), la bodega seleccionada prioriza la caja,
+  luego el default de sucursal resuelto por backend y, sin ambos, queda vacía. Esta misma referencia
+  determina los cambios pendientes por selección manual; reiniciar descarta la selección anterior.
+  Se conservan las advertencias existentes y la selección por línea para ventas multibodega.
 - El encabezado POS usa la caja abierta para una venta nueva o de esa sesión. Para una factura de otra
   sesión usa su número definitivo para establecimiento/punto; no le atribuye la caja actual. Un borrador
   de otra sesión sin número definitivo no inventa esos códigos (`salesOperationalContext.ts`).

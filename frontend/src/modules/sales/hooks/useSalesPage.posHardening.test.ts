@@ -2,6 +2,9 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useSalesPage } from "./useSalesPage";
+import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
+
+vi.mock("../../../hooks/useUnsavedChangesGuard", { spy: true });
 import { apiGet, apiPost } from "../../lib/apiEnvelope";
 import { salesItemPricingService } from "../api/salesItemPricingService";
 import { salesRepricingPreviewService } from "../api/salesRepricingPreviewService";
@@ -61,7 +64,11 @@ const cash = {
   detailType: "None",
   sriPaymentMethodCode: "01",
 };
+let cashWarehouseId: string | null;
+let branchWarehouseId: string | null;
 beforeEach(() => {
+  cashWarehouseId = "wh-1";
+  branchWarehouseId = "wh-1";
   vi.mocked(apiGet).mockImplementation(async (url: string) => {
     if (url.includes("precision-policy")) return TEST_PRECISION_POLICY;
     if (url.includes("cash-sessions/my"))
@@ -69,10 +76,10 @@ beforeEach(() => {
         id: "session",
         status: "Open",
         emissionType: "Physical",
-        defaultWarehouseId: "wh-1",
+        defaultWarehouseId: cashWarehouseId,
       };
     if (url.includes("invoice-defaults"))
-      return { defaultWarehouseId: "wh-1", configurationWarnings: [] };
+      return { defaultWarehouseId: branchWarehouseId, configurationWarnings: [] };
     if (url.includes("runtime-context")) return { consumerFinalPolicy: null };
     if (url.includes("/pricing"))
       return { unitPrice: 10, basePrice: 10, vatCode: "10", priceListId: null, packagingLevelId: null, presentationUnitPrice: 10 };
@@ -480,5 +487,35 @@ describe("POS hardening: real hook, mocked transport only", () => {
     expect(create[1]).toMatchObject({
       payments: [{ amount: applied, tenderedAmount: 20 }],
     });
+  });
+});
+
+
+describe("bodega predeterminada al iniciar y reiniciar ventas", () => {
+  it.each([
+    ["caja tiene prioridad", "wh-1", "wh-2", "wh-1"],
+    ["solo caja", "wh-1", null, "wh-1"],
+    ["fallback de sucursal", null, "wh-2", "wh-2"],
+    ["sin configuración", null, null, ""],
+  ])("%s: reset y Nueva venta restauran la misma política", async (_name, cashId, branchId, expected) => {
+    cashWarehouseId = cashId;
+    branchWarehouseId = branchId;
+    const { result } = renderHook(() => useSalesPage());
+    await waitFor(() => expect(result.current.warehouses).toHaveLength(2));
+    expect(result.current.selectedWarehouseId).toBe(expected);
+    await waitFor(() => expect(useUnsavedChangesGuard).toHaveBeenLastCalledWith(false));
+
+    act(() => result.current.setSelectedWarehouseId("manual-warehouse"));
+    expect(result.current.selectedWarehouseId).toBe("manual-warehouse");
+    expect(useUnsavedChangesGuard).toHaveBeenLastCalledWith(true);
+    await act(async () => { await result.current.resetForm(); });
+    expect(result.current.selectedWarehouseId).toBe(expected);
+    expect(useUnsavedChangesGuard).toHaveBeenLastCalledWith(false);
+
+    act(() => result.current.setSelectedWarehouseId("manual-warehouse"));
+    await act(async () => { result.current.startNewSale(); });
+    await waitFor(() => expect(result.current.selectedWarehouseId).toBe(expected));
+    expect(result.current.issuePhase).toBe("idle");
+    expect(useUnsavedChangesGuard).toHaveBeenLastCalledWith(false);
   });
 });

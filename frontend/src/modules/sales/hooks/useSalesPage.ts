@@ -138,6 +138,13 @@ function nullFieldsToUndefined<T extends object>(
   return out;
 }
 
+function resolveDefaultWarehouseId(
+  cashSession: Pick<CashSessionDto, "defaultWarehouseId"> | null | undefined,
+  defaults: Pick<SalesInvoiceDefaultsDto, "defaultWarehouseId"> | null | undefined,
+): string {
+  return cashSession?.defaultWarehouseId ?? defaults?.defaultWarehouseId ?? "";
+}
+
 /**
  * Motivo por el que GET /cash-sessions/my no pudo confirmarse — nunca se confunde con "no hay
  * caja abierta" (esa es una respuesta 200 exitosa con `null`). Distingue los tres casos reales
@@ -618,7 +625,7 @@ export function useSalesPage() {
     JSON.stringify(confirmedScheduleRows ?? []) !== JSON.stringify(editing?.paymentSchedule?.map(s => ({ number: s.installmentNumber, dueDate: s.dueDate, amount: s.amount })) ?? []));
   useUnsavedChangesGuard(tab === "nuevo" && !readOnly &&
     (salesFormSnapshot(formWatch) !== salesFormSnapshot(navigationDefaults) || cashReceivedChanged || scheduleChanged ||
-      (!editing && selectedWarehouseId !== (myCashSession?.defaultWarehouseId ?? tenantDefaults?.defaultWarehouseId ?? ""))));
+      (!editing && selectedWarehouseId !== resolveDefaultWarehouseId(myCashSession, tenantDefaults))));
   // Sin importes vigentes el total es desconocido: el cobro queda en "noTotal" (no muestra montos).
   const collection = computeSalesCollectionStatus({
     total: summary.total ?? 0,
@@ -890,7 +897,7 @@ export function useSalesPage() {
       // addLineWithItem ya bloquea agregar ítems que requieren bodega sin selección).
       const sessionData =
         mySession.status === "fulfilled" ? mySession.value : null;
-      const effectiveWhId = sessionData?.defaultWarehouseId ?? d?.defaultWarehouseId ?? "";
+      const effectiveWhId = resolveDefaultWarehouseId(sessionData, d);
 
       setValue("docTypeCode", effectiveDocTypeCode);
       setValue("sriPaymentMethodCode", effectiveSriPaymentMethodCode);
@@ -1388,10 +1395,7 @@ export function useSalesPage() {
         "",
       paymentTermId: tenantDefaults?.defaultPaymentTermId ?? "",
     });
-    // Restaurar bodega por defecto del tenant
-    if (tenantDefaults?.defaultWarehouseId) {
-      setSelectedWarehouseId(tenantDefaults.defaultWarehouseId);
-    }
+    setSelectedWarehouseId(resolveDefaultWarehouseId(myCashSession, tenantDefaults));
     setCustomerProfile(null);
     setEditing(null);
     setSaveError(null);
