@@ -80,5 +80,8 @@
   "pricing.ux.switchConfirmMessage": "Este cliente actualmente usa {{currentList}}. ¿Desea cambiarlo a {{newList}}?",
   "pricing.ux.switchConfirm": "Cambiar",
   "pricing.ux.noCustomers": "Esta lista todavía no tiene clientes asignados.",
-  "pricing.ux.noResults": "Sin resultados."
+  "pricing.ux.noResults": "Sin resultados.",
+  "help.pricing.priceListsOverview.title": "Listas de precios",
+  "help.pricing.priceListsOverview.short": "Define listas de precios de la empresa a partir del precio de venta base de cada producto.",
+  "help.pricing.priceListsOverview.long": "Cada lista tiene vigencia y una regla general (descuento o recargo porcentual, precio fijo o ajuste fijo) que se aplica a sus productos; una excepción define un precio distinto para un producto concreto. Al vender, el precio del cliente se resuelve con la lista asignada o, si no tiene, con la predeterminada de la empresa. Solo una lista es la predeterminada. Las listas y excepciones se desactivan sin eliminarse; al reactivar una excepción se aplica el valor que tenía guardado."
 }

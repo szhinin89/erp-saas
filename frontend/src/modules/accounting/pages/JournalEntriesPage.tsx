@@ -20,6 +20,7 @@ import {
   journalStatusBadge,
 } from "../labels/accountingLabels";
 import { accountingApi, type JournalEntryListItemDto } from "../api/accountingApi";
+import { HELP_KEYS } from "../../../help";
 
 const PAGE_SIZE = 20;
 const STATUSES = ["Draft", "Posted", "Discarded"] as const;
@@ -212,6 +213,7 @@ export function JournalEntriesPage() {
 
   return (
     <PageShell
+      helpKey={HELP_KEYS.ACCOUNTING_JOURNAL_OVERVIEW}
       kicker={t("app.nav.group.accounting")}
       title={t("app.nav.item.accounting.journalEntries")}
       subtitle={t("accounting.journal.subtitle")}

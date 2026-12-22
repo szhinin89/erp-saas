@@ -15,6 +15,7 @@ import { ZhTextInput } from "../../../components/zh/inputs/ZhTextInput";
 import { EmployeeCreateModal } from "../components/EmployeeCreateModal";
 import type { EmployeeCatalogEntry, EmployeeListItem } from "../types/employee.types";
 import { EMPLOYEES_PAGE_SIZE, useEmployeesPage, type EmployeeStatusFilter } from "./useEmployeesPage";
+import { HELP_KEYS } from "../../../help";
 
 export function EmployeesPage() {
   const { t } = useI18n();
@@ -122,6 +123,7 @@ export function EmployeesPage() {
 
   return (
     <ErpPageTemplate
+      helpKey={HELP_KEYS.EMPLOYEES_OVERVIEW}
       title={title}
       subtitle={t("employees.list.subtitle", "Fichas laborales de la empresa activa.")}
       action={

@@ -20,6 +20,7 @@ import {
 } from "../api/salesOrderService";
 import { SalesOrderStateBadge } from "../components/SalesOrderStateBadge";
 import { SALES_ORDER_STATES } from "../schemas/salesOrderSchema";
+import { HELP_KEYS } from "../../../../help";
 import "../styles/sales-orders.css";
 
 const PAGE_SIZE = 25;
@@ -134,6 +135,7 @@ export function SalesOrderListPage() {
 
   return (
     <PageShell
+      helpKey={HELP_KEYS.SALES_ORDERS_OVERVIEW}
       kicker={t("sales.orders.kicker")}
       title={t("sales.orders.title")}
       subtitle={t("sales.orders.list.subtitle")}

@@ -23,6 +23,7 @@ import {
   movementTypeBadge,
 } from "../utils/adjustmentStatusBadge";
 import type { StockAdjustmentDto } from "../types";
+import { HELP_KEYS } from "../../../../help";
 import "./StockAdjustmentsPage.css";
 
 /**
@@ -158,6 +159,7 @@ export function StockAdjustmentsPage() {
 
   return (
     <ErpPageTemplate
+      helpKey={HELP_KEYS.INVENTORY_ADJUSTMENTS_OVERVIEW}
       kicker={t("inventory.adjustments.kicker", "Inventario")}
       title={t("inventory.adjustments.title", "Ajustes de inventario")}
       subtitle={t(

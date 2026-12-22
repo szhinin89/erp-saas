@@ -19,6 +19,7 @@ import {
   getPurchaseCreditNoteStatusLabel,
   PURCHASE_CREDIT_NOTE_STATUS_BADGE as STATUS_BADGE,
 } from "../utils/purchaseCreditNoteStatus";
+import { HELP_KEYS } from "../../../help";
 
 const PAGE_SIZE = 25;
 
@@ -133,6 +134,7 @@ export function PurchaseCreditNoteListPage() {
 
   return (
     <PageShell
+      helpKey={HELP_KEYS.PURCHASES_CREDIT_NOTES_OVERVIEW}
       title="Notas de crédito del proveedor"
       subtitle="Notas de crédito recibidas del proveedor sobre facturas de compra confirmadas"
       action={

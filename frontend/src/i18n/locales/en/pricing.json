@@ -80,5 +80,8 @@
   "pricing.ux.switchConfirmMessage": "This customer currently uses {{currentList}}. Switch them to {{newList}}?",
   "pricing.ux.switchConfirm": "Switch",
   "pricing.ux.noCustomers": "This list has no customers assigned yet.",
-  "pricing.ux.noResults": "No results."
+  "pricing.ux.noResults": "No results.",
+  "help.pricing.priceListsOverview.title": "Price lists",
+  "help.pricing.priceListsOverview.short": "Defines the company's price lists based on each product's base sale price.",
+  "help.pricing.priceListsOverview.long": "Each list has a validity period and a general rule (percentage discount or markup, fixed price or fixed adjustment) applied to its products; an exception sets a different price for a specific product. When selling, the customer's price is resolved with the assigned list or, if none, with the company's default list. Only one list is the default. Lists and exceptions are deactivated without being deleted; reactivating an exception applies its stored value."
 }

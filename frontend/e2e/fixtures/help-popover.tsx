@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { ZHHelpPopover, ZHSectionHelp, ZHFieldHelp } from "../../src/components/zh/help";
 import { HELP_KEYS } from "../../src/help";
+import { I18nProvider } from "../../src/i18n/i18n";
 import "../../src/index.css";
 import "../../src/components/zh/ZHAppTenantHeader.css";
 function Fixture() {
@@ -25,4 +26,4 @@ function Fixture() {
 // Vite puede reevaluar el fixture con Fast Refresh: conservar su raíz de React.
 const mount = document.getElementById("root")! as HTMLElement & { helpTestRoot?: Root };
 mount.helpTestRoot ??= createRoot(mount);
-mount.helpTestRoot.render(<Fixture />);
+mount.helpTestRoot.render(<I18nProvider><Fixture /></I18nProvider>);

@@ -422,5 +422,11 @@
   "masterdata.wizard.search.placeholder.employee": "Cédula, pasaporte o nombres…",
   "masterdata.bp.detail.id.legalName.employee": "Nombres y apellidos",
   "masterdata.bp.detail.id.legalNameLength.employee": "Ingrese nombres y apellidos (entre 2 y 200 caracteres).",
-  "masterdata.wizard.search.employeeIdNotAllowed": "Su tipo de identificación no admite el rol Empleado. Solo cédula o pasaporte."
+  "masterdata.wizard.search.employeeIdNotAllowed": "Su tipo de identificación no admite el rol Empleado. Solo cédula o pasaporte.",
+  "help.masterData.customersOverview.title": "Clientes",
+  "help.masterData.customersOverview.short": "Registra y administra las personas o empresas que se usan en ventas.",
+  "help.masterData.customersOverview.long": "Un cliente es un tercero con el rol Cliente: la identificación es única y el mismo tercero puede ser también proveedor. Los datos del tercero, sus ubicaciones y contactos se comparten entre las empresas; la condición de pago habitual se guarda para la empresa activa. Los terceros no se eliminan: se desactivan y pueden activarse de nuevo.",
+  "help.masterData.suppliersOverview.title": "Proveedores",
+  "help.masterData.suppliersOverview.short": "Administra los proveedores que se usan en compras, gastos, pagos y retenciones.",
+  "help.masterData.suppliersOverview.long": "Un proveedor es un tercero con el rol Proveedor y su configuración: sustento tributario, medio de pago y condiciones por defecto, exención de retención y obligación de llevar contabilidad, que los documentos usan al aplicar las reglas de retención. «Agregar también como cliente» asigna el rol Cliente al mismo tercero. Desactivar no elimina el registro y puede revertirse."
 }

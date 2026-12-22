@@ -775,6 +775,11 @@ por `i18nPrefix`, `ZHHelpIcon`, `ZHHelpPopover`, `useHelpDisclosure`); no existe
   cierra al tocar fuera sin bloquear los campos editables.
 - **Estilos:** solo tokens. `zh-help-icon--general` (24 px; área táctil ampliada con `pointer: coarse`
   sin alterar la fila); sobre `.zh-form-header` el icono usa `--color-on-primary`, como el botón cerrar.
+- **Consumidores (DS-HELP-02):** cada entrada vive en el dominio i18n que declara la ruta de su pantalla
+  (`check-i18n-keys.mjs` lo exige). El `title` da nombre accesible al icono, así que no repite el de un botón del
+  mismo formulario. `helpRegistry.i18n.test.tsx` comprueba que cada entrada con `i18nPrefix` esté completa en
+  es/en, tenga consumidor y se renderice. Pantallas incorporadas y exclusiones:
+  [STATUS](../../STATUS.md#empresas-configuración-navegación-e-interfaz).
 
 ### Ayuda fiscal de Empresa
 

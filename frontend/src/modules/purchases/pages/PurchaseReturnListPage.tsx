@@ -16,6 +16,7 @@ import {
   getPurchaseReturnStatusLabel,
   PURCHASE_RETURN_STATUS_BADGE as STATUS_BADGE,
 } from "../utils/purchaseReturnStatus";
+import { HELP_KEYS } from "../../../help";
 
 const PAGE_SIZE = 25;
 
@@ -114,6 +115,7 @@ export function PurchaseReturnListPage() {
 
   return (
     <PageShell
+      helpKey={HELP_KEYS.PURCHASES_RETURNS_HISTORY}
       title="Historial de devoluciones de compra"
       subtitle="Solo consulta. Las operaciones se realizan desde Nota de crédito."
     >

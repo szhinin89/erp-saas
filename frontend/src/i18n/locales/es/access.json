@@ -173,5 +173,14 @@
   "profiles.form.namePlaceholder": "Ej. Cajero, Bodeguero, Facturador",
   "profiles.form.descriptionHint": "Describe qué hace quien tiene este perfil, p. ej. «Factura en caja y consulta clientes».",
   "permissionsAssignment.commercialRejected": "{{count}} permiso(s) no guardados: fuera de los servicios contratados",
-  "permissionsAssignment.commercialUnavailable": "Fuera de los servicios contratados"
+  "permissionsAssignment.commercialUnavailable": "Fuera de los servicios contratados",
+  "help.access.usersOverview.title": "Usuarios empresariales",
+  "help.access.usersOverview.short": "Administra el acceso, rol, perfil y sucursales autorizadas de los usuarios de la empresa.",
+  "help.access.usersOverview.long": "El Administrador de empresa tiene acceso total por su función; un Usuario operativo accede según su perfil y debe tener uno asignado. Las sucursales autorizadas limitan dónde puede operar. «Revocar» retira el acceso del usuario a esta empresa sin eliminar su cuenta y puede reactivarse. Una contraseña temporal obliga a cambiarla en el próximo inicio de sesión y cierra las sesiones activas.",
+  "help.access.profilesOverview.title": "Perfiles",
+  "help.access.profilesOverview.short": "Perfiles funcionales de la empresa que agrupan permisos por módulo.",
+  "help.access.profilesOverview.long": "Cada empresa tiene sus propios perfiles. Un perfil desactivado no concede permisos a los usuarios que lo tienen asignado; se puede activar de nuevo. «Gestionar permisos» abre la asignación de permisos del perfil.",
+  "help.access.permissionsAssignmentOverview.title": "Asignación de permisos",
+  "help.access.permissionsAssignmentOverview.short": "Activa o desactiva los permisos de un perfil por módulo, pantalla y acción.",
+  "help.access.permissionsAssignmentOverview.long": "Seleccione un perfil. «Acceso» permite ver una pantalla y «Acción» permite ejecutar una operación en ella. Use la búsqueda y las acciones rápidas para marcar o desmarcar grupos; marcar todo pide confirmación. «Guardar permisos» muestra las diferencias con lo guardado y aplica los cambios a todos los usuarios con ese perfil."
 }

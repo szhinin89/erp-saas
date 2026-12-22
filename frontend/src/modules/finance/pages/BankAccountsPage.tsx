@@ -26,6 +26,7 @@ import {
   type CreateBankAccountFormValues,
   type EditBankAccountFormValues,
 } from "../schemas/bankAccountSchema";
+import { HELP_KEYS } from "../../../help";
 
 import "../../../styles/shared/items-catalog.css";
 
@@ -388,6 +389,7 @@ export function BankAccountsPage() {
 
   return (
     <ErpPageTemplate
+      helpKey={HELP_KEYS.BANK_ACCOUNTS_OVERVIEW}
       kicker="Caja y Bancos"
       title="Cuentas bancarias"
       action={

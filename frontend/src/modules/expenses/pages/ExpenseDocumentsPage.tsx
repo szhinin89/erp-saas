@@ -23,6 +23,7 @@ import {
   type ExpenseDocumentListItemDto,
 } from "../api/expenseDocumentService";
 import { ExpenseDocumentStatusBadge } from "../components/ExpenseDocumentStatusBadge";
+import { HELP_KEYS } from "../../../help";
 import "../styles/expense-documents.css";
 
 const PERMISSIONS = {
@@ -120,6 +121,7 @@ export function ExpenseDocumentsPage() {
 
   return (
     <PageShell
+      helpKey={HELP_KEYS.EXPENSES_DOCUMENTS_OVERVIEW}
       kicker={t("app.nav.group.expenses")}
       title={t("app.nav.item.expenses.documents")}
       subtitle={t("expenses.documents.subtitle")}

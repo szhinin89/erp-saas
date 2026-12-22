@@ -178,5 +178,20 @@
   "sales.orders.origin.title": "Source:",
   "sales.orders.origin.locked": "The commercial data comes from the order and cannot be changed.",
   "sales.orders.origin.released": "Released from the order: it cannot be modified or authorized.",
-  "sales.orders.origin.open": "View order"
+  "sales.orders.origin.open": "View order",
+  "help.salesOrders.listOverview.title": "Sales orders",
+  "help.salesOrders.listOverview.short": "Lists the sales orders of the active branch with their invoicing status.",
+  "help.salesOrders.listOverview.long": "Use the status, date and search filters to find an order and «View» to open its detail. An order records a commercial agreement: it does not reserve stock or move inventory, and on its own it creates no invoice, receivable or accounting entry. Its status shows whether it is not invoiced, invoicing in progress (draft invoice), invoiced (authorized invoice) or cancelled.",
+  "help.salesOrders.form.title": "Sales order",
+  "help.salesOrders.form.short": "Creates or edits a draft order with customer, payment term and products or services.",
+  "help.salesOrders.form.long": "Choose the customer, date and payment term, then add the lines; taxes and the total with taxes are calculated for reference. The stock shown for each product is informative and does not prevent saving. «Save order» keeps the draft without reserving stock or creating an invoice. An order with an associated invoice cannot be changed until the draft is released or the invoice is voided.",
+  "help.salesOrders.detail.title": "Order detail",
+  "help.salesOrders.detail.short": "Shows the lines, summary, current invoice and history of the order.",
+  "help.salesOrders.detail.long": "«Invoice order» creates a draft invoice with the complete order and opens it in Invoicing, where it is issued under its usual rules and with an open cash shift; if current values differ from the order, they are shown for you to confirm. The order's commercial data cannot be changed on that invoice. «Release invoice», with a reason, applies only to a draft: it is kept but can no longer be modified or authorized, and the order can be edited and invoiced again. «Cancel order» keeps it as cancelled; it is unavailable while there is a current invoice or an authorized invoice in its history.",
+  "help.salesReturns.listOverview.title": "Sales returns",
+  "help.salesReturns.listOverview.short": "Lists the returns recorded against authorized sales invoices, with their internal status and SRI status.",
+  "help.salesReturns.listOverview.long": "«New return» starts a draft on an authorized invoice. A draft has no effects; cancelling it keeps it as cancelled. An authorized return is final: it puts the products back into inventory, issues the credit note and credits its amount to the invoice's receivable or, for the excess, creates an advance in favor of the customer. The SRI status shows the progress of the electronic credit note.",
+  "help.salesReturns.form.title": "Sales return",
+  "help.salesReturns.form.short": "Prepares the return of an authorized invoice with its reason and the quantities to return.",
+  "help.salesReturns.form.long": "Find the authorized invoice, enter the reason and the quantity of each line, without exceeding what remains to be returned; prices, discounts and taxes come from the original invoice. Saving keeps an editable draft with no effects; the reason is fixed when it is created. «Authorize return» shows the expected settlement and, once confirmed, puts the inventory back, issues the credit note and credits the receivable or creates an advance for the excess; it does not move cash and cannot be undone. Invoices to Consumidor Final issued from January 1, 2026 that were or may have been sent to the SRI do not accept a credit note."
 }

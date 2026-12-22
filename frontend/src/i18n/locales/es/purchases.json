@@ -864,5 +864,20 @@
   "purchases.retention.emissionPointRequired": "Seleccione el punto de emisión.",
   "purchases.retention.issueDateRequired": "Ingrese la fecha de emisión.",
   "purchases.feedback.ready": "Listo para confirmar",
-  "purchases.feedback.unsavedChanges": "Cambios sin guardar"
+  "purchases.feedback.unsavedChanges": "Cambios sin guardar",
+  "help.purchasesInvoices.listOverview.title": "Facturas de compra",
+  "help.purchasesInvoices.listOverview.short": "Lista las compras a proveedores de la sucursal activa: borradores, confirmadas, anuladas y descartadas.",
+  "help.purchasesInvoices.listOverview.long": "«Nueva compra» abre el formulario; también puede prepararse una compra desde Documentos de proveedores. Solo un borrador se edita o se descarta, sin efectos. «Anular compra» exige motivo y se rechaza si la compra tiene pagos, devoluciones, notas de crédito o saldo a favor aplicados, o salidas de inventario posteriores de sus productos; revierte el inventario, la cuenta por pagar y la retención, pero no anula ante el SRI la factura del proveedor. Las devoluciones y descuentos se registran con la nota de crédito del proveedor.",
+  "help.purchasesInvoices.form.title": "Factura de compra",
+  "help.purchasesInvoices.form.short": "Registra la factura de un proveedor con sus líneas, bodegas, impuestos, retención y cuotas de pago.",
+  "help.purchasesInvoices.form.long": "«Guardar borrador» conserva los datos sin efectos para retomarlos después. «Confirmar compra» valida todo y, en una sola operación, registra la entrada de los productos al Kardex con su costo, genera la cuenta por pagar, emite la retención cuando corresponde, prepara la contabilización y actualiza el precio de venta base si el PVP de la línea es distinto. Si una validación falla, el borrador se conserva sin efectos parciales. Una compra confirmada ya no se edita: se corrige con su anulación o con una nota de crédito del proveedor.",
+  "help.purchasesCreditNotes.listOverview.title": "Notas de crédito del proveedor",
+  "help.purchasesCreditNotes.listOverview.short": "Entrada única de las notas de crédito recibidas sobre facturas de compra confirmadas: devolución de productos o descuento/bonificación.",
+  "help.purchasesCreditNotes.listOverview.long": "Una nota de crédito nace en borrador, sin efectos. Al autorizarla, una devolución de productos registra la salida del inventario, reduce la cuenta por pagar hasta su saldo y deja el excedente como saldo a favor del proveedor; un descuento o bonificación solo ajusta la cuenta por pagar y no puede superar su saldo pendiente. Cancelar una nota de crédito es una cancelación interna del ERP que revierte sus efectos; no acredita su anulación ante el SRI.",
+  "help.purchasesCreditNotes.form.title": "Nota de crédito de compra",
+  "help.purchasesCreditNotes.form.short": "Registra la nota de crédito del proveedor sobre una factura de compra confirmada.",
+  "help.purchasesCreditNotes.form.long": "Elija la modalidad: devolución de productos, con la cantidad devuelta de cada producto sin superar lo pendiente, o descuento/promoción, con su base e impuestos. La bodega y la unidad se toman de la factura. Guardar conserva un borrador sin efectos. «Autorizar nota de crédito» aplica sus efectos de inventario y cuenta por pagar y genera saldo a favor por el excedente. La devolución de productos no se admite si la factura tiene una retención emitida.",
+  "help.purchasesReturns.history.title": "Historial de devoluciones de compra",
+  "help.purchasesReturns.history.short": "Consulta las devoluciones de compra registradas, con sus documentos, vínculos y saldos.",
+  "help.purchasesReturns.history.long": "Esta pantalla es solo de consulta: no crea ni modifica devoluciones. Las devoluciones de productos al proveedor se registran y autorizan desde Notas de crédito del proveedor."
 }

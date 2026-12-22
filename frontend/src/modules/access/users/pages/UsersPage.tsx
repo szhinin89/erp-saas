@@ -21,6 +21,7 @@ import { companyUserPreferencesService } from "../../api/companyUserPreferencesS
 import "./UsersPage.css";
 import { membershipRoleLabel } from "../../roleLabels";
 import { isAdminRole as isAdminMembershipRole } from "../../../../access/permissionUi";
+import { HELP_KEYS } from "../../../../help";
 
 const PERMISSION = "access.company_user_memberships.view";
 
@@ -355,6 +356,7 @@ export function UsersPage() {
 
   return (
     <ErpPageTemplate
+      helpKey={HELP_KEYS.ACCESS_USERS_OVERVIEW}
       kicker={t("app.nav.group.admin")}
       title={t("users.title", "Usuarios empresariales")}
       subtitle={t(

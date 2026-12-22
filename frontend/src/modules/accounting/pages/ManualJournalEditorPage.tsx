@@ -21,6 +21,7 @@ import { formatApiRequestError } from "../../lib/apiError";
 import { applyServerErrors } from "../../lib/validationErrors";
 import { accountingApi, type AccountDto } from "../api/accountingApi";
 import { manualJournalSchema, type ManualJournalValues } from "../schemas/manualJournalSchema";
+import { HELP_KEYS } from "../../../help";
 
 // Importes vacíos en pantalla: `parseDecimal("")` = 0, mismo significado numérico que el "0" anterior.
 const emptyLine = { accountId: "", description: "", debit: "", credit: "" };
@@ -146,6 +147,7 @@ export function ManualJournalEditorPage() {
   const title = t(id ? "accounting.journal.editor.titleEdit" : "accounting.journal.editor.titleNew");
   const shell = (children: ReactNode) => (
     <PageShell
+      helpKey={HELP_KEYS.ACCOUNTING_MANUAL_JOURNAL_FORM}
       kicker={t("app.nav.group.accounting")}
       title={title}
       subtitle={t("accounting.journal.editor.subtitle")}

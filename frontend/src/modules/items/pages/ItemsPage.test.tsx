@@ -22,6 +22,10 @@ vi.mock("../../../i18n/i18n", () => ({
   useI18n: () => ({
     t: (_key: string, fallback?: string) => fallback ?? _key,
   }),
+  // DS-HELP-02: la ayuda general del encabezado resuelve su contenido con useOptionalI18n.
+  useOptionalI18n: () => ({
+    t: (_key: string, fallback?: string) => fallback ?? _key,
+  }),
 }));
 
 const permissionState = vi.hoisted(() => ({ denied: new Set<string>() }));

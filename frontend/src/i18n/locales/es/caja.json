@@ -235,5 +235,14 @@
   "caja.bankDeposit.defaultDescription": "Depósito bancario de caja",
   "caja.validation.number": "Ingrese un número válido.",
   "caja.validation.integer": "Ingrese un número entero.",
-  "caja.session.unauthorized": "Sesión expirada o no autorizada. Vuelve a iniciar sesión."
+  "caja.session.unauthorized": "Sesión expirada o no autorizada. Vuelve a iniciar sesión.",
+  "help.caja.sessionOverview.title": "Turno de caja",
+  "help.caja.sessionOverview.short": "Abre, opera y cierra el turno de efectivo de una caja registradora.",
+  "help.caja.sessionOverview.long": "Cada usuario tiene como máximo un turno abierto por empresa y solo quien lo abrió lo opera y lo cierra. Durante el turno puede registrar movimientos manuales con su motivo y depósitos bancarios; ninguna salida de efectivo puede superar el efectivo esperado. Al cerrar se hace el arqueo por denominaciones y se calcula la diferencia con el efectivo esperado; según la configuración, una diferencia puede impedir el cierre o exigir notas. Un turno cerrado no se reabre.",
+  "help.caja.fundingRequestsOverview.title": "Solicitudes de efectivo",
+  "help.caja.fundingRequestsOverview.short": "Solicita a la caja de otro usuario de la sucursal el efectivo para un pago a proveedor.",
+  "help.caja.fundingRequestsOverview.long": "La solicitud no reserva efectivo ni paga. El cajero que opera esa caja la atiende, con lo que se registra el pago y su movimiento de caja, o la rechaza con motivo. Quien la creó puede cancelarla con motivo, y al cerrar el turno las pendientes se cancelan automáticamente.",
+  "help.caja.bankAccountsOverview.title": "Cuentas bancarias",
+  "help.caja.bankAccountsOverview.short": "Registra las cuentas bancarias de la empresa que se usan como destino en cobros, pagos y depósitos.",
+  "help.caja.bankAccountsOverview.long": "Cada cuenta requiere un banco activo y una cuenta contable de la empresa activa que admita movimiento. Después de crearla solo cambian su nombre visible y su cuenta contable; banco, tipo y número no se modifican. Se deshabilita sin eliminarse. Esta pantalla no mueve dinero ni realiza conciliación bancaria."
 }

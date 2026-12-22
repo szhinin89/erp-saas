@@ -12,6 +12,7 @@ import { formatDecimalDisplay, formatMoney } from "../../../../lib/sanitizers";
 import { usePrecisionDecimals } from "../../../../hooks/usePrecisionPolicy";
 import { readApiErrorMessage } from "../../../lib/apiError";
 import { stockService, type PendingSaleCostDto } from "../../stock/api/stockService";
+import { HELP_KEYS } from "../../../../help";
 
 /**
  * ACCOUNTING-12B — Inventario → Ventas con costo pendiente (`SALE_COST_PENDING`).
@@ -123,6 +124,7 @@ export function PendingSaleCostsPage() {
 
   return (
     <ErpPageTemplate
+      helpKey={HELP_KEYS.INVENTORY_PENDING_COSTS_OVERVIEW}
       kicker={t("inventory.adjustments.kicker", "Inventario")}
       title={t("inventory.pendingCosts.title", "Ventas con costo pendiente")}
       subtitle={t(

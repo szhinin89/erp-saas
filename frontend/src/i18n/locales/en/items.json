@@ -349,5 +349,8 @@
   "items.barcodes.code": "Barcode",
   "items.barcodes.type": "Barcode type",
   "items.form.itemTypeImmutableHint": "The type is set when creating the item and cannot be changed.",
-  "items.nature.immutableHint": "The operational nature is set when creating the item and cannot be changed."
+  "items.nature.immutableHint": "The operational nature is set when creating the item and cannot be changed.",
+  "help.items.overview.title": "Products",
+  "help.items.overview.short": "The company's catalog of products and services, with their sales, tax, inventory and packaging settings.",
+  "help.items.overview.long": "The nature is set at creation and does not change: a product takes part in inventory, while a service uses no warehouse, stock or Kardex. Creating a product registers its base packaging «Unit»; other packagings state how many base units they contain. A packaging used in confirmed documents does not change its base quantity: create a new one. The base sale price is the reference for price lists. Items are never deleted: they are disabled and can be enabled again."
 }

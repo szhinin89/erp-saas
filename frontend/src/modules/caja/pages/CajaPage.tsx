@@ -41,6 +41,7 @@ import "./CajaPage.css";
 import "../styles/cash-form-shared.css";
 import { usePrecisionDecimals } from "../../../hooks/usePrecisionPolicy";
 import { ZHMoneyValue } from "../../../components/zh/ZHMoneyValue";
+import { HELP_KEYS } from "../../../help";
 
 export function CajaPage() {
   const fiscal = useElectronicInvoicingStatusStore((s) => s.status);
@@ -239,6 +240,7 @@ export function CajaPage() {
 
   return (
     <PageShell
+      helpKey={HELP_KEYS.CAJA_SESSION_OVERVIEW}
       title={t("caja.title")}
       kicker={t("caja.kicker")}
     >

@@ -864,5 +864,20 @@
   "purchases.retention.emissionPointRequired": "Select the emission point.",
   "purchases.retention.issueDateRequired": "Enter the issue date.",
   "purchases.feedback.ready": "Ready to confirm",
-  "purchases.feedback.unsavedChanges": "Unsaved changes"
+  "purchases.feedback.unsavedChanges": "Unsaved changes",
+  "help.purchasesInvoices.listOverview.title": "Purchase invoices",
+  "help.purchasesInvoices.listOverview.short": "Lists the supplier purchases of the active branch: drafts, confirmed, voided and discarded.",
+  "help.purchasesInvoices.listOverview.long": "«New purchase» opens the form; a purchase can also be prepared from Supplier documents. Only a draft can be edited or discarded, with no effects. «Void purchase» requires a reason and is rejected if the purchase has payments, returns, credit notes or supplier credit applied, or later inventory exits of its products; it reverses inventory, the payable and the withholding, but does not void the supplier's invoice with the SRI. Returns and discounts are recorded with the supplier credit note.",
+  "help.purchasesInvoices.form.title": "Purchase invoice",
+  "help.purchasesInvoices.form.short": "Records a supplier invoice with its lines, warehouses, taxes, withholding and payment installments.",
+  "help.purchasesInvoices.form.long": "«Save draft» keeps the data with no effects so you can resume later. «Confirm purchase» validates everything and, in a single operation, records the products' entry into the Kardex at their cost, creates the payable, issues the withholding when applicable, prepares the accounting and updates the base sale price if the line's retail price differs. If a validation fails, the draft is kept with no partial effects. A confirmed purchase can no longer be edited: it is corrected by voiding it or with a supplier credit note.",
+  "help.purchasesCreditNotes.listOverview.title": "Supplier credit notes",
+  "help.purchasesCreditNotes.listOverview.short": "Single entry point for credit notes received on confirmed purchase invoices: product return or discount/allowance.",
+  "help.purchasesCreditNotes.listOverview.long": "A credit note starts as a draft, with no effects. When authorized, a product return records the inventory exit, reduces the payable up to its balance and leaves the excess as supplier credit; a discount or allowance only adjusts the payable and cannot exceed its outstanding balance. Cancelling a credit note is an internal ERP cancellation that reverses its effects; it does not prove its annulment with the SRI.",
+  "help.purchasesCreditNotes.form.title": "Purchase credit note",
+  "help.purchasesCreditNotes.form.short": "Records the supplier's credit note on a confirmed purchase invoice.",
+  "help.purchasesCreditNotes.form.long": "Choose the type: product return, with the returned quantity of each product without exceeding what is pending, or discount/promotion, with its base and taxes. Warehouse and unit come from the invoice. Saving keeps a draft with no effects. «Authorize credit note» applies its inventory and payable effects and creates supplier credit for the excess. A product return is not allowed if the invoice has an issued withholding.",
+  "help.purchasesReturns.history.title": "Purchase returns history",
+  "help.purchasesReturns.history.short": "Shows the recorded purchase returns, with their documents, links and balances.",
+  "help.purchasesReturns.history.long": "This screen is read-only: it does not create or modify returns. Product returns to the supplier are recorded and authorized from Supplier credit notes."
 }

@@ -9,6 +9,7 @@ import {
 import { useCompanySettingsTabAccess } from "../companySettingsTabAccess";
 import "../../../../styles/shared/items-catalog.css";
 import { ZHTabBar } from "../../../../components/zh/ZHTabBar";
+import { HELP_KEYS } from "../../../../help";
 
 const VALID_TAB_IDS = companySettingsTabs.map((tab) => tab.id);
 
@@ -43,6 +44,7 @@ export function CompanySettingsHubPage() {
 
   return (
     <ErpPageTemplate
+      helpKey={HELP_KEYS.SETTINGS_COMPANY_OVERVIEW}
       kicker={t("settings.company.kicker")}
       title={title}
       subtitle={t(

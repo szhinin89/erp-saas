@@ -13,6 +13,7 @@ import { useImportWizard } from "./useImportWizard";
 import type { ImportBatchRowPreviewDto, ImportType } from "../types/importBatch.types";
 import "./initial-load.css";
 import { ZhCheckbox } from "../../../components/zh/inputs";
+import { HELP_KEYS } from "../../../help";
 
 const SEVERITY_FILTERS: { key: "all" | "errors" | "warnings"; label: string }[] = [
   { key: "all", label: "Todas" },
@@ -171,6 +172,7 @@ export function ImportWizardPage({
 
   return (
     <ErpPageTemplate
+      helpKey={HELP_KEYS.INITIAL_LOAD_IMPORT_WIZARD}
       kicker="Configuración / Implementación"
       title={title}
       subtitle="Subir, validar, revisar y confirmar desde una plantilla Excel."

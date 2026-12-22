@@ -35,6 +35,7 @@ import {
   accountingPeriodSchema,
   type AccountingPeriodFormValues,
 } from "../schemas/accountingPeriodSchema";
+import { HELP_KEYS } from "../../../help";
 
 import "../../../styles/shared/items-catalog.css";
 
@@ -325,6 +326,7 @@ export function AccountingPeriodsPage() {
 
   return (
     <PageShell
+      helpKey={HELP_KEYS.ACCOUNTING_PERIODS_OVERVIEW}
       kicker={t("app.nav.group.accounting")}
       title={t("accounting.periods.title")}
       subtitle={t("accounting.periods.subtitle")}

@@ -29,6 +29,7 @@ import {
 import { usePrecisionDecimals } from "../../../hooks/usePrecisionPolicy";
 import { todayIso } from "../../../lib/formatters/dateFormatters";
 import { useClientRequestId } from "../../../lib/idempotency/useClientRequestId";
+import { HELP_KEYS } from "../../../help";
 
 interface Props {
   open: boolean;
@@ -167,6 +168,7 @@ export function RegisterCollectionModal({
 
   return (
     <ZHModal
+      helpKey={HELP_KEYS.FINANCE_COLLECTION_FORM}
       open={open}
       onClose={handleClose}
       size="md"

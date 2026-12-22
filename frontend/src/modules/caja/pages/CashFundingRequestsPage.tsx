@@ -23,6 +23,7 @@ import {
   cashFundingRequestStatusLabel,
 } from "../constants/cashFundingRequestStatus";
 import { CASH_FUNDING_REQUESTS_ROUTE } from "../facades/cashFundingRequestFacade";
+import { HELP_KEYS } from "../../../help";
 
 const PAGE_SIZE = 25;
 
@@ -175,6 +176,7 @@ export function CashFundingRequestsPage() {
 
   return (
     <PageShell
+      helpKey={HELP_KEYS.CAJA_FUNDING_REQUESTS_OVERVIEW}
       kicker="Caja"
       title="Solicitudes de efectivo"
       subtitle="Efectivo solicitado a una caja operada por otro usuario para completar un pago a proveedor."

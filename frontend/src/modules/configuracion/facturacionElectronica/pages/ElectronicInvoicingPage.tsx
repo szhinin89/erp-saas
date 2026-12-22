@@ -1,6 +1,7 @@
 import { ErpPageTemplate } from "../../../../templates/ErpPageTemplate";
 import { useI18n } from "../../../../i18n/i18n";
 import { SriConfigurationSection } from "../sections/SriConfigurationSection";
+import { HELP_KEYS } from "../../../../help";
 
 /**
  * Pantalla única de configuración SRI para facturación electrónica. Sin Hub, sin tabs:
@@ -13,6 +14,7 @@ export function ElectronicInvoicingPage() {
 
   return (
     <ErpPageTemplate
+      helpKey={HELP_KEYS.SETTINGS_ELECTRONIC_INVOICING_OVERVIEW}
       kicker={t("settings.electronicInvoicing.kicker")}
       title={t("settings.electronicInvoicing.title")}
       subtitle={t("settings.electronicInvoicing.subtitle")}

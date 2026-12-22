@@ -15,6 +15,7 @@ import { SalesOrderLinesEditor } from "../components/SalesOrderLinesEditor";
 import { SalesOrderTotals } from "../components/SalesOrderTotals";
 import { useSalesOrderForm } from "../hooks/useSalesOrderForm";
 import { useSalesOrderTotals } from "../hooks/useSalesOrderTotals";
+import { HELP_KEYS } from "../../../../help";
 import "../../styles/sales-invoice.css";
 import "../styles/sales-orders.css";
 
@@ -56,6 +57,7 @@ function SalesOrderForm({ orderId }: { orderId: string | null }) {
 
   return (
     <PageShell
+      helpKey={HELP_KEYS.SALES_ORDER_FORM}
       kicker={t("sales.orders.title")}
       title={title}
       subtitle={t("sales.orders.form.subtitle")}

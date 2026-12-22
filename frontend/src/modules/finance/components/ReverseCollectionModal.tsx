@@ -15,6 +15,7 @@ import { formatApiRequestError } from "../../lib/apiError";
 import { paymentService, type PaymentDto } from "../api/paymentService";
 import type { SalesReceivableDto } from "../api/receivableService";
 import { useI18n } from "../../../i18n/i18n";
+import { HELP_KEYS } from "../../../help";
 import "../styles/receivables-list.css";
 
 const schema = z.object({ reason: z.string().trim().min(1, "El motivo es obligatorio.").max(500) });
@@ -66,7 +67,7 @@ export function ReverseCollectionModal({ receivable, onClose, onReversed }: {
     }
   });
 
-  return <ZHModal open title="Anular cobro" size="xl" onClose={() => { if (!saving) onClose(); }}
+  return <ZHModal helpKey={HELP_KEYS.FINANCE_COLLECTION_REVERSAL} open title="Anular cobro" size="xl" onClose={() => { if (!saving) onClose(); }}
     subtitle={`Factura ${receivable.invoiceNumber} — ${receivable.customerName}`}>
     <p>Corrección de un cobro registrado por error. No devuelve dinero ni genera salidas de caja o transferencias.</p>
     {error && <p role="alert">{error}</p>}

@@ -29,6 +29,14 @@ su cumplimiento.
   - Limitaciones: barcode de presentación sin tipo registrado en Ítems, sin cambio de modelo autorizado; una base ya
     migrada no recibe la columna `label_context_defaults.is_active` de la baseline única. L4 (Compras e Inventario)
     no iniciada y fuera del alcance autorizado.
+- DS-HELP-02 (revisión técnica favorable del 2026-12-22, limitada al alcance revisado): ayuda general en 52 pantallas y formularios
+  ([estado](../../STATUS.md#empresas-configuración-navegación-e-interfaz), [contrato](../frontend/frontend.md#ayuda-general-de-pantalla-y-formulario-ds-help-01)).
+  Pendiente: aceptación funcional del propietario. Sin ayuda general, por decisión de alcance: POS
+  (sin encabezado de pantalla; conserva sus ayudas de campo y sección), Recepción de comprobantes, Reportes
+  contables, Reglas contables y Monitor SRI (ya tienen ayuda propia), catálogos simples, Cajas registradoras, Cobros
+  de ventas y Políticas de documentos (sin contrato funcional que describa sus efectos). La conciliación bancaria
+  no está implementada. Hallazgos previos, no corregidos (sin autorización): `HELP_KEYS.SALES_EMISSION_SECTION` y
+  `SALES_STOCK` sin consumidor, y 14 entradas antiguas de Ventas y Compras sin `i18nPrefix` (solo español).
 - I18N-BUNDLE-01: traducciones por dominio bajo demanda; pendiente de revisión independiente. Por decidir por el
   propietario: eliminar las claves sin consumidor agrupadas en `unreferenced` (no autorizado).
   [Contrato](../frontend/frontend.md#i18n).

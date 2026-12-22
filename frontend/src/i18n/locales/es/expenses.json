@@ -202,5 +202,11 @@
   "expenses.form.retention.summary.electronicStatus": "Estado electrónico",
   "expenses.form.retention.summary.totalRetained": "Total retenido",
   "expenses.form.retention.summary.retained": "Retenido",
-  "expenses.form.retention.cancelledTitle": "Retención anulada"
+  "expenses.form.retention.cancelledTitle": "Retención anulada",
+  "help.expenses.listOverview.title": "Documentos de gasto",
+  "help.expenses.listOverview.short": "Lista los gastos registrados por proveedor, sin productos ni movimientos de inventario.",
+  "help.expenses.listOverview.long": "«Nuevo gasto» abre el formulario. Un gasto en borrador se edita libremente; el confirmado ya no se edita y solo puede anularse, con motivo. Las compras de productos para inventario se registran en Facturas de compra: un mismo comprobante no puede registrarse como compra y como gasto.",
+  "help.expenses.form.title": "Gasto",
+  "help.expenses.form.short": "Registra un comprobante del proveedor y clasifica cada línea en una subcategoría de gasto.",
+  "help.expenses.form.long": "Indique proveedor, documento, fechas y condición de pago, y agregue las líneas con su subcategoría e IVA; la retención se define antes de confirmar. Guardar conserva un borrador sin efectos. «Confirmar gasto» congela los totales, genera la contabilización y, según la política de la empresa, la cuenta por pagar, y emite la retención. «Anular gasto» exige motivo y revierte conjuntamente cuenta por pagar, asiento y retención; se bloquea si hay saldo a favor del proveedor aplicado o pagos que impiden reversar la retención."
 }

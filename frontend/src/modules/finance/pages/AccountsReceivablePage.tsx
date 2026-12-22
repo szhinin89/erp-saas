@@ -26,6 +26,7 @@ import { ReceivableRowActions } from "../components/ReceivableRowActions";
 import { useI18n } from "../../../i18n/i18n";
 import { usePermissionsUi } from "../../../access/usePermissionsUi";
 import { useSessionStore } from "../../../store/sessionStore";
+import { HELP_KEYS } from "../../../help";
 
 import "../../../styles/shared/items-catalog.css";
 import "../styles/receivables-list.css";
@@ -232,7 +233,7 @@ export function AccountsReceivablePage() {
   ];
 
   return (
-    <ErpPageTemplate title={text("title")} subtitle={text("subtitle")}>
+    <ErpPageTemplate helpKey={HELP_KEYS.FINANCE_RECEIVABLES_OVERVIEW} title={text("title")} subtitle={text("subtitle")}>
       <div className="prd-section fin-receivables">
         <div className="prd-crud-toolbar">
           <ZhSelect

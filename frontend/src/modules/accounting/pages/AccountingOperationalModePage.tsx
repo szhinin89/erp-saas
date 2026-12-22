@@ -23,6 +23,7 @@ import {
   operationalModeSchema,
   type OperationalModeFormValues,
 } from "../schemas/operationalModeSchema";
+import { HELP_KEYS } from "../../../help";
 
 import "../../../styles/shared/items-catalog.css";
 
@@ -122,6 +123,7 @@ export function AccountingOperationalModePage() {
 
   return (
     <PageShell
+      helpKey={HELP_KEYS.ACCOUNTING_OPERATIONAL_MODE_OVERVIEW}
       kicker={t("app.nav.group.accounting")}
       title={t("accounting.continuity.mode.title")}
       subtitle={t("accounting.continuity.mode.subtitle")}

@@ -10,6 +10,7 @@ import { ReportKpiCard } from "../../../../components/ReportPageTemplate";
 import { useWarehousesPage } from "./useWarehousesPage";
 import { WarehouseListadoTab } from "../components/WarehouseListTab";
 import { WarehouseFormTab } from "../components/WarehouseFormTab";
+import { HELP_KEYS } from "../../../../help";
 
 import "../../../../styles/shared/items-catalog.css";
 import "./BodegasPage.css";
@@ -94,6 +95,7 @@ export function BodegasPage() {
 
   return (
     <ErpPageTemplate
+      helpKey={HELP_KEYS.INVENTORY_WAREHOUSES_OVERVIEW}
       kicker={t("warehouses.kicker", "Inventario")}
       title={t("warehouses.title", "Gestión de Bodegas")}
       action={

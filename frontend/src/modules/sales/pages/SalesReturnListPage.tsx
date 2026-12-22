@@ -20,6 +20,7 @@ import {
   SALES_RETURN_STATUS_LABEL as STATUS_LABEL,
   SALES_RETURN_STATUS_BADGE as STATUS_BADGE,
 } from "../utils/salesReturnStatus";
+import { HELP_KEYS } from "../../../help";
 import "../styles/sales-return.css";
 
 const PAGE_SIZE = 25;
@@ -147,6 +148,7 @@ export function SalesReturnListPage() {
 
   return (
     <PageShell
+      helpKey={HELP_KEYS.SALES_RETURNS_OVERVIEW}
       title="Devoluciones de Venta"
       subtitle="Notas de crédito y devoluciones sobre facturas autorizadas"
       action={

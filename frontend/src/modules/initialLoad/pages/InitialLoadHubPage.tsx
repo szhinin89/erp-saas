@@ -6,6 +6,7 @@ import { Badge } from "../../../components/PageShell";
 import type { ImportType } from "../types/importBatch.types";
 import { OpeningBalanceDateCard } from "../components/OpeningBalanceDateCard";
 import { OpeningReconciliationCard } from "../components/OpeningReconciliationCard";
+import { HELP_KEYS } from "../../../help";
 import "./initial-load.css";
 
 interface ImportBlock {
@@ -77,6 +78,7 @@ export function InitialLoadHubPage() {
 
   return (
     <ErpPageTemplate
+      helpKey={HELP_KEYS.INITIAL_LOAD_OVERVIEW}
       kicker="Configuración / Implementación"
       title="Carga inicial"
       subtitle="Importa datos maestros y saldos iniciales para una empresa nueva."

@@ -13,6 +13,7 @@ import { message } from "../../../lib/messages";
 import { revokeBpContextRole } from "./revokeBpRole";
 import { formatApiRequestError } from "../../lib/apiError";
 import type { CreateBusinessPartnerBody } from "../types/businessPartner.types";
+import { HELP_KEYS } from "../../../help";
 import "../../../styles/shared/items-catalog.css";
 import "./masterdata-pages.css";
 const TABS = [
@@ -173,6 +174,7 @@ export function MasterDataCustomersPage() {
 
   return (
     <ErpPageTemplate
+      helpKey={HELP_KEYS.MASTERDATA_CUSTOMERS_OVERVIEW}
       title={t("masterdata.customers.title")}
       subtitle={t("masterdata.customers.subtitle")}
     >

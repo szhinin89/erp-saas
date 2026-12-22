@@ -13,6 +13,7 @@ import {
   type SupplierPaymentListItemDto,
 } from "../api/supplierPaymentService";
 import { SupplierPaymentStatusBadge } from "../components/SupplierPaymentStatusBadge";
+import { HELP_KEYS } from "../../../help";
 import "../styles/supplier-payments.css";
 import "../../../styles/shared/pay-list-cell.css";
 
@@ -89,6 +90,7 @@ export function SupplierPaymentsPage() {
 
   return (
     <PageShell
+      helpKey={HELP_KEYS.SUPPLIER_PAYMENTS_OVERVIEW}
       kicker="Finanzas"
       title="Pagos a proveedores"
       subtitle="Registro de pagos confirmados contra Cuentas por Pagar — sin borrador, sin edición posterior."

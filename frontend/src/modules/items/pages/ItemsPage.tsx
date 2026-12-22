@@ -23,6 +23,7 @@ import { ItemListTable, type ItemListSelection } from "../components/ItemListTab
 import type { CreateItemFormValues } from "../schemas/createItemSchema";
 import type { CreateItemRequest, UpdateItemRequest } from "../api/itemService";
 import type { ItemDto } from "../../../types/items";
+import { HELP_KEYS } from "../../../help";
 
 type TabId = "resumen" | "listado" | "nuevo";
 
@@ -217,6 +218,7 @@ export function ItemsPage() {
 
   return (
     <ErpPageTemplate
+      helpKey={HELP_KEYS.ITEMS_OVERVIEW}
       kicker={t("app.nav.group.inventario", "Inventario")}
       title={t("items.title", "Productos")}
       action={

@@ -25,6 +25,7 @@ import {
   visibleTreeRows,
   type AccountTreeRow,
 } from "../utils/accountTreeModel";
+import { HELP_KEYS } from "../../../help";
 
 import "../../../styles/shared/items-catalog.css";
 import "./ChartOfAccountsPage.css";
@@ -376,6 +377,7 @@ export function ChartOfAccountsPage() {
 
   return (
     <PageShell
+      helpKey={HELP_KEYS.ACCOUNTING_CHART_OVERVIEW}
       kicker="Contabilidad"
       title="Plan de cuentas"
       subtitle="Cuentas contables de la empresa — clasificación, jerarquía y estado"

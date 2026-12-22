@@ -25,6 +25,7 @@ import "../../../../styles/shared/items-catalog.css";
 import "../../../../styles/shared/erp-form-core.css";
 import "./KardexPage.css";
 import { ZhDateInput, ZhSelect, ZhTextInput } from "../../../../components/zh/inputs";
+import { HELP_KEYS } from "../../../../help";
 
 const MOVEMENT_TYPE_LABELS: Record<string, string> = {
   PurchaseEntry: "Entrada por Compra",
@@ -230,7 +231,7 @@ export function KardexPage() {
   ];
 
   return (
-    <ErpPageTemplate
+    <ErpPageTemplate helpKey={HELP_KEYS.INVENTORY_KARDEX_OVERVIEW}
       title={t("kardex.title", "Kardex")}
       subtitle={t(
         "kardex.subtitle",

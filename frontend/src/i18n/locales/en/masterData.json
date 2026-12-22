@@ -422,5 +422,11 @@
   "masterdata.wizard.search.placeholder.employee": "National ID, passport or names…",
   "masterdata.bp.detail.id.legalName.employee": "First and last names",
   "masterdata.bp.detail.id.legalNameLength.employee": "Enter first and last names (2 to 200 characters).",
-  "masterdata.wizard.search.employeeIdNotAllowed": "This identification type does not allow the Employee role. Only national ID or passport."
+  "masterdata.wizard.search.employeeIdNotAllowed": "This identification type does not allow the Employee role. Only national ID or passport.",
+  "help.masterData.customersOverview.title": "Customers",
+  "help.masterData.customersOverview.short": "Records and manages the people or companies used in sales.",
+  "help.masterData.customersOverview.long": "A customer is a business partner with the Customer role: the identification is unique and the same partner can also be a supplier. Partner data, locations and contacts are shared across companies; the usual payment term is stored for the active company. Partners are never deleted: they are deactivated and can be activated again.",
+  "help.masterData.suppliersOverview.title": "Suppliers",
+  "help.masterData.suppliersOverview.short": "Manages the suppliers used in purchases, expenses, payments and withholdings.",
+  "help.masterData.suppliersOverview.long": "A supplier is a business partner with the Supplier role and its settings: default tax support, payment method and terms, withholding exemption and accounting obligation, which documents use when applying the withholding rules. «Also add as customer» assigns the Customer role to the same partner. Deactivating does not delete the record and can be reverted."
 }

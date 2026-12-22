@@ -45,7 +45,7 @@ const JournalEntryDetailPage = lazyNamedPage(
 );
 const ChartOfAccountsPage = lazyNamedPage(
   () => import("../modules/accounting/pages/ChartOfAccountsPage"),
-  "ChartOfAccountsPage", [],
+  "ChartOfAccountsPage", ["accounting"],
 );
 const AccountingOperationalModePage = lazyNamedPage(
   () => import("../modules/accounting/pages/AccountingOperationalModePage"),
@@ -73,7 +73,7 @@ const AccountsReceivablePage = lazyNamedPage(
 );
 const SupplierCreditListPage = lazyNamedPage(
   () => import("../modules/finance/pages/SupplierCreditListPage"),
-  "SupplierCreditListPage", [],
+  "SupplierCreditListPage", ["finance"],
 );
 const SupplierCreditDetailPage = lazyNamedPage(
   () => import("../modules/finance/pages/SupplierCreditDetailPage"),
@@ -81,7 +81,7 @@ const SupplierCreditDetailPage = lazyNamedPage(
 );
 const BankAccountsPage = lazyNamedPage(
   () => import("../modules/finance/pages/BankAccountsPage"),
-  "BankAccountsPage", [],
+  "BankAccountsPage", ["caja"],
 );
 const ExpenseCategoriesPage = lazyNamedPage(
   () => import("../modules/expenses/pages/ExpenseCategoriesPage"),
@@ -101,7 +101,7 @@ const PaymentTermsPage = lazyNamedPage(
 );
 const PayablesPage = lazyNamedPage(
   () => import("../modules/payables/pages/PayablesPage"),
-  "PayablesPage", [],
+  "PayablesPage", ["finance"],
 );
 const PayableDetailPage = lazyNamedPage(
   () => import("../modules/payables/pages/PayableDetailPage"),
@@ -109,11 +109,11 @@ const PayableDetailPage = lazyNamedPage(
 );
 const SupplierPaymentsPage = lazyNamedPage(
   () => import("../modules/supplier-payments/pages/SupplierPaymentsPage"),
-  "SupplierPaymentsPage", [],
+  "SupplierPaymentsPage", ["finance"],
 );
 const SupplierPaymentFormPage = lazyNamedPage(
   () => import("../modules/supplier-payments/pages/SupplierPaymentFormPage"),
-  "SupplierPaymentFormPage", [],
+  "SupplierPaymentFormPage", ["finance"],
 );
 const SupplierPaymentDetailPage = lazyNamedPage(
   () => import("../modules/supplier-payments/pages/SupplierPaymentDetailPage"),
@@ -142,7 +142,7 @@ const SalesReturnListPage = lazyNamedPage(
 );
 const SalesReturnFormPage = lazyNamedPage(
   () => import("../modules/sales/pages/SalesReturnFormPage"),
-  "SalesReturnFormPage", ["electronicDocuments"],
+  "SalesReturnFormPage", ["electronicDocuments", "sales"],
 );
 const PurchaseReturnListPage = lazyNamedPage(
   () => import("../modules/purchases/pages/PurchaseReturnListPage"),
@@ -174,7 +174,7 @@ const CashRegistersPage = lazyNamedPage(
 );
 const CashFundingRequestsPage = lazyNamedPage(
   () => import("../modules/caja/pages/CashFundingRequestsPage"),
-  "CashFundingRequestsPage", [],
+  "CashFundingRequestsPage", ["caja"],
 );
 const CashFundingRequestDetailPage = lazyNamedPage(
   () => import("../modules/caja/pages/CashFundingRequestDetailPage"),

@@ -143,5 +143,8 @@
   "employees.validation.branchRequired": "Select a branch.",
   "employees.validation.nameRequired": "The name is required.",
   "employees.validation.nameTooLong": "The name cannot exceed 150 characters.",
-  "employees.validation.userRequired": "Select a user."
+  "employees.validation.userRequired": "Select a user.",
+  "help.employees.overview.title": "Employees",
+  "help.employees.overview.short": "Employment records of the active company, with their employment period, branches and linked user.",
+  "help.employees.overview.long": "Hiring creates the record and its first employment period. Termination closes the period and current branch assignments, but does not revoke ERP access: do that in Users. Rehiring opens a new period after the previous one. Recorded periods are never edited or deleted."
 }

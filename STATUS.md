@@ -177,15 +177,21 @@ cumplimiento exhaustivo de todos los módulos.
 - **Ayuda general (DS-HELP-01) — CLOSED (2026-12-22):** `helpKey` en `ErpPageTemplate`/`PageShell`/`ZHScreenHeading`/`ZHModal`, con carga
   diferida, Escape y foco dentro de modales; aplicada a Etiquetas. **Aceptación funcional:** expresa del propietario
   (2026-12-22) de las siete validaciones: ubicación del icono, contenido, funcionamiento en modales, Escape, cierre
-  exterior, español/inglés y uso móvil. La extensión a otros módulos no está iniciada ni autorizada.
-  [Contrato](docs/frontend/frontend.md#ayuda-general-de-pantalla-y-formulario-ds-help-01).
+  exterior, español/inglés y uso móvil. [Contrato](docs/frontend/frontend.md#ayuda-general-de-pantalla-y-formulario-ds-help-01).
+- **Extensión de la ayuda general (DS-HELP-02) — revisión técnica favorable (2026-12-22), aceptación funcional pendiente:** 52 ayudas nuevas
+  (es/en) sobre el estándar DS-HELP-01, en 50 pantallas y 2 modales de Ventas, Compras, Gastos, Inventario, Precios,
+  Terceros, CxC, CxP, Anticipos, Caja y Bancos, Contabilidad, Configuración, Accesos, Sucursales, Empleados y Carga
+  inicial; 18 rutas declaran el dominio i18n de su ayuda. Sin cambios de backend, API ni reglas de negocio. **Revisión técnica:**
+  favorable, limitada al alcance revisado. Pendiente: aceptación funcional del propietario. Exclusiones y hallazgos en
+  [WORK_QUEUE](docs/agent/work-queue.md#a-aceptaciones-y-validaciones-funcionales).
 - **Traducciones por dominio (I18N-BUNDLE-01):** 6726 claves descargadas bajo demanda; chunk inicial de 207.0 KB
   (límite 650 KB). Siete pantallas quedaron cubiertas solo por el guardrail estático. Pendiente de revisión
   independiente: [contrato](docs/frontend/frontend.md#i18n).
 - **Fallos de prueba conocidos, ajenos a esas entregas (observados el 2026-12-19, sin causa corregida acreditada):**
   `AppLayout.test.tsx` (3), `AccountingReportsPage.test.tsx` (2, fecha fija de noviembre de 2026) y e2e
-  `help-popover` (3), `expense-form` (1) y `purchases-form` (4).
-- **Pendientes:** ninguno funcional; UIUX-GLOBAL-ARCHITECTURE-02 bloques 4–5 en
+  `expense-form` (1) y `purchases-form` (4). Los 3 de e2e `help-popover` se corrigieron en DS-HELP-02 (fixture sin
+  `I18nProvider`; 3/3 PASS el 2026-12-22).
+- **Pendientes:** aceptación funcional del propietario de DS-HELP-02; UIUX-GLOBAL-ARCHITECTURE-02 bloques 4–5 en
   [ROADMAP](docs/roadmap.md#ampliaciones-trasladadas-desde-la-cola-v1).
 
 <a id="terceros-y-empleados"></a>

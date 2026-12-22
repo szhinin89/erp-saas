@@ -143,5 +143,8 @@
   "employees.validation.branchRequired": "Seleccione una sucursal.",
   "employees.validation.nameRequired": "El nombre es obligatorio.",
   "employees.validation.nameTooLong": "El nombre no puede superar 150 caracteres.",
-  "employees.validation.userRequired": "Seleccione un usuario."
+  "employees.validation.userRequired": "Seleccione un usuario.",
+  "help.employees.overview.title": "Empleados",
+  "help.employees.overview.short": "Fichas laborales de la empresa activa, con su período laboral, sucursales y usuario vinculado.",
+  "help.employees.overview.long": "Al dar de alta se crea la ficha y su primer período laboral. La baja cierra el período y las asignaciones a sucursales vigentes, pero no revoca el acceso al ERP: hágalo en Usuarios. La reincorporación abre un nuevo período posterior al anterior. Los períodos registrados no se editan ni se eliminan."
 }

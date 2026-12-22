@@ -112,6 +112,18 @@ const CATALOG = {
   ],
 };
 
+/** Catálogo visible y permisos del perfil ya cargados antes de operar: la carga de permisos sigue
+ * a la del catálogo y muestra «Cargando...» en su lugar; después el nombre también aparece en el
+ * resumen del perfil. */
+async function waitForCatalog() {
+  await waitFor(() => expect(profileService.getPermissions).toHaveBeenCalled());
+  await Promise.allSettled(vi.mocked(profileService.getPermissions).mock.results.map((r) => r.value));
+  await waitFor(() => {
+    expect(screen.getAllByText("Pagos a proveedores").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Cargando...")).toBeNull();
+  });
+}
+
 function renderPage(initialPath = "/admin/permissions") {
   return render(
     <I18nProvider>
@@ -147,6 +159,7 @@ beforeEach(() => {
     isAdminRole: true,
   });
   vi.mocked(profileService.list).mockResolvedValue([PROFILE]);
+  vi.mocked(profileService.getPermissions).mockClear();
   vi.mocked(profileService.getPermissions).mockResolvedValue({
     profileId: PROFILE.id,
     items: [{ permissionKey: "supplier-payments.view", isAllowed: true }],
@@ -230,7 +243,7 @@ describe("PermissionsAssignmentPage — catálogo dinámico desde el backend", (
   it("no queda ninguna referencia a los módulos hardcodeados de MODULE_PERM_GROUPS", async () => {
     renderPage(`/admin/permissions?profileId=${PROFILE.id}`);
 
-    await waitFor(() => expect(screen.getByText("Pagos a proveedores")).toBeTruthy());
+    await waitForCatalog();
 
     expect(screen.queryByText("Clientes / Proveedores")).toBeNull();
     expect(screen.queryByText("RIDE (Ventas)")).toBeNull();
@@ -240,7 +253,7 @@ describe("PermissionsAssignmentPage — catálogo dinámico desde el backend", (
   it("togglear una acción y guardar pide confirmación y llama a upsertPermissions solo con códigos del catálogo", async () => {
     renderPage(`/admin/permissions?profileId=${PROFILE.id}`);
 
-    await waitFor(() => expect(screen.getByText("Pagos a proveedores")).toBeTruthy());
+    await waitForCatalog();
 
     const switches = screen.getAllByRole("switch");
     fireEvent.click(switches[1]); // "Crear"
@@ -264,7 +277,7 @@ describe("PermissionsAssignmentPage — catálogo dinámico desde el backend", (
     vi.mocked(message.confirm).mockResolvedValue(false);
     renderPage(`/admin/permissions?profileId=${PROFILE.id}`);
 
-    await waitFor(() => expect(screen.getByText("Pagos a proveedores")).toBeTruthy());
+    await waitForCatalog();
 
     fireEvent.click(screen.getByRole("button", { name: /Guardar permisos/i }));
 
@@ -275,7 +288,7 @@ describe("PermissionsAssignmentPage — catálogo dinámico desde el backend", (
   it("al guardar exitosamente muestra message.success", async () => {
     renderPage(`/admin/permissions?profileId=${PROFILE.id}`);
 
-    await waitFor(() => expect(screen.getByText("Pagos a proveedores")).toBeTruthy());
+    await waitForCatalog();
 
     fireEvent.click(screen.getByRole("button", { name: /Guardar permisos/i }));
 
@@ -292,7 +305,7 @@ describe("PermissionsAssignmentPage — catálogo dinámico desde el backend", (
     });
     renderPage(`/admin/permissions?profileId=${PROFILE.id}`);
 
-    await waitFor(() => expect(screen.getByText("Pagos a proveedores")).toBeTruthy());
+    await waitForCatalog();
 
     fireEvent.click(screen.getByRole("button", { name: /Guardar permisos/i }));
 
@@ -305,7 +318,7 @@ describe("PermissionsAssignmentPage — catálogo dinámico desde el backend", (
   it("el filtro de texto oculta pantallas que no coinciden", async () => {
     renderPage(`/admin/permissions?profileId=${PROFILE.id}`);
 
-    await waitFor(() => expect(screen.getByText("Pagos a proveedores")).toBeTruthy());
+    await waitForCatalog();
 
     fireEvent.change(screen.getByPlaceholderText(/Buscar módulo, categoría, pantalla/i), {
       target: { value: "no-existe-esta-pantalla" },
@@ -318,7 +331,7 @@ describe("PermissionsAssignmentPage — catálogo dinámico desde el backend", (
   it("no expone ningún campo de creación de usuario o perfil", async () => {
     renderPage(`/admin/permissions?profileId=${PROFILE.id}`);
 
-    await waitFor(() => expect(screen.getByText("Pagos a proveedores")).toBeTruthy());
+    await waitForCatalog();
 
     expect(screen.queryByLabelText(/Nombre del perfil/i)).toBeNull();
     expect(screen.queryByText(/Nuevo perfil/i)).toBeNull();
@@ -330,7 +343,7 @@ describe("PermissionsAssignmentPage — refactor visual compacto (PERMISSIONS-AS
   it('"Marcar todo" activa las 3 acciones y "Desmarcar todo" las apaga, sin llamar al backend', async () => {
     renderPage(`/admin/permissions?profileId=${PROFILE.id}`);
 
-    await waitFor(() => expect(screen.getByText("Pagos a proveedores")).toBeTruthy());
+    await waitForCatalog();
 
     // IAM-V1-F2: «Marcar todo» pide confirmación explícita antes de conceder todo el catálogo.
     vi.mocked(message.confirm).mockResolvedValueOnce(true);
@@ -352,7 +365,7 @@ describe("PermissionsAssignmentPage — refactor visual compacto (PERMISSIONS-AS
   it('"Solo permisos de acceso (Ver)" activa únicamente la primera acción de cada pantalla', async () => {
     renderPage(`/admin/permissions?profileId=${PROFILE.id}`);
 
-    await waitFor(() => expect(screen.getByText("Pagos a proveedores")).toBeTruthy());
+    await waitForCatalog();
 
     fireEvent.click(
       screen.getByRole("button", { name: "Solo permisos de acceso (Ver)" }),
@@ -366,7 +379,7 @@ describe("PermissionsAssignmentPage — refactor visual compacto (PERMISSIONS-AS
   it("el chevron contrae y expande el bloque de la pantalla sin perder el estado de los toggles", async () => {
     renderPage(`/admin/permissions?profileId=${PROFILE.id}`);
 
-    await waitFor(() => expect(screen.getByText("Pagos a proveedores")).toBeTruthy());
+    await waitForCatalog();
     expect(screen.getByText("Crear")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /Contraer Pagos a proveedores/i }));
@@ -379,7 +392,7 @@ describe("PermissionsAssignmentPage — refactor visual compacto (PERMISSIONS-AS
   it("muestra el resumen de pantallas/permisos totales y el conteo por bloque", async () => {
     renderPage(`/admin/permissions?profileId=${PROFILE.id}`);
 
-    await waitFor(() => expect(screen.getByText("Pagos a proveedores")).toBeTruthy());
+    await waitForCatalog();
 
     expect(screen.getByText("Total: 1 pantallas, 3 permisos")).toBeTruthy();
     expect(screen.getByText("Acceso: 1")).toBeTruthy();

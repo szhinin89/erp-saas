@@ -16,6 +16,7 @@ import { PaymentScheduleSection } from "../components/PaymentScheduleSection";
 import { RetentionSection } from "../components/RetentionSection";
 import { PurchaseFooterActions } from "../components/PurchaseFooterActions";
 import { PurchaseDialogs } from "../components/PurchaseDialogs";
+import { HELP_KEYS } from "../../../help";
 import "../../../styles/shared/items-catalog.css";
 import "../../../styles/shared/erp-form-core.css";
 import "../styles/purchases-invoice.css";
@@ -57,6 +58,7 @@ export function PurchasesPage() {
 
   return (
     <ErpPageTemplate
+      helpKey={ctx.tab === "nuevo" ? HELP_KEYS.PURCHASES_INVOICE_FORM : HELP_KEYS.PURCHASES_INVOICES_OVERVIEW}
       title={ctx.tab === "nuevo" ? tabs[1].label : t("purchases.page.title", "Facturas de compra")}
       subtitle={t("purchases.page.subtitle", "Registro de facturas de compra de proveedores.")}
     >

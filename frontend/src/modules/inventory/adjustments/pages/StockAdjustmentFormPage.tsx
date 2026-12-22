@@ -22,6 +22,7 @@ import { AdjustmentLineCard } from "../components/AdjustmentLineCard";
 import { AdjustmentLifecycleModals } from "../components/AdjustmentLifecycleModals";
 import { AdjustmentAuditRows } from "../components/AdjustmentAuditRows";
 import { adjustmentStatusBadge } from "../utils/adjustmentStatusBadge";
+import { HELP_KEYS } from "../../../../help";
 import "./StockAdjustmentFormPage.css";
 
 /**
@@ -51,6 +52,7 @@ export function StockAdjustmentFormPage() {
 
   return (
     <ErpPageTemplate
+      helpKey={HELP_KEYS.INVENTORY_ADJUSTMENT_FORM}
       kicker={t("inventory.adjustments.kicker", "Inventario")}
       title={
         ctx.adjustment

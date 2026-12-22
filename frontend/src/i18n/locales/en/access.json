@@ -173,5 +173,14 @@
   "profiles.form.namePlaceholder": "E.g. Cashier, Warehouse clerk, Biller",
   "profiles.form.descriptionHint": "Describe what someone with this profile does, e.g. “Invoices at the till and looks up customers”.",
   "permissionsAssignment.commercialRejected": "{{count}} permission(s) not saved: outside the contracted services",
-  "permissionsAssignment.commercialUnavailable": "Outside the contracted services"
+  "permissionsAssignment.commercialUnavailable": "Outside the contracted services",
+  "help.access.usersOverview.title": "Company users",
+  "help.access.usersOverview.short": "Manages the access, role, profile and authorized branches of the company's users.",
+  "help.access.usersOverview.long": "The Company administrator has full access by role; an Operational user accesses according to their profile and must have one assigned. Authorized branches limit where they can operate. «Revoke» removes the user's access to this company without deleting their account and can be reactivated. A temporary password forces a change at the next sign-in and closes active sessions.",
+  "help.access.profilesOverview.title": "Profiles",
+  "help.access.profilesOverview.short": "The company's functional profiles that group permissions by module.",
+  "help.access.profilesOverview.long": "Each company has its own profiles. A deactivated profile grants no permissions to the users assigned to it; it can be activated again. «Manage permissions» opens the profile's permission assignment.",
+  "help.access.permissionsAssignmentOverview.title": "Permission assignment",
+  "help.access.permissionsAssignmentOverview.short": "Turns a profile's permissions on or off by module, screen and action.",
+  "help.access.permissionsAssignmentOverview.long": "Select a profile. «Access» allows viewing a screen and «Action» allows performing an operation on it. Use the search and quick actions to select or clear groups; selecting everything asks for confirmation. «Save permissions» shows the differences from what is saved and applies the changes to every user with that profile."
 }

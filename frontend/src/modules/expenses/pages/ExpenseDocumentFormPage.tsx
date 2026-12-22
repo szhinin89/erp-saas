@@ -55,6 +55,7 @@ import { buildRetentionIntentRequest, emptyRetentionIntentState, isRetentionInte
 import { receptionXmlHeaderFields } from "../utils/expenseXmlOrigin";
 import { lineScopeIssue } from "../utils/expenseSupplierScopeModel";
 import { useExpenseSupplierScope } from "../hooks/useExpenseSupplierScope";
+import { HELP_KEYS } from "../../../help";
 import "../styles/expense-documents.css";
 
 const PERMISSIONS = {
@@ -491,6 +492,7 @@ export function ExpenseDocumentFormPage() {
 
   return (
     <PageShell
+      helpKey={HELP_KEYS.EXPENSES_DOCUMENT_FORM}
       kicker={t("app.nav.group.expenses")}
       title={isNew ? t("expenses.form.title.new") : t("expenses.form.title.edit")}
       subtitle={t("expenses.form.subtitle")}

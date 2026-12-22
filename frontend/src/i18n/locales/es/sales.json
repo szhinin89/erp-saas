@@ -178,5 +178,20 @@
   "sales.orders.origin.title": "Origen:",
   "sales.orders.origin.locked": "Los datos comerciales provienen del pedido y no pueden modificarse.",
   "sales.orders.origin.released": "Liberado del pedido: no puede modificarse ni autorizarse.",
-  "sales.orders.origin.open": "Ver pedido"
+  "sales.orders.origin.open": "Ver pedido",
+  "help.salesOrders.listOverview.title": "Órdenes de pedido",
+  "help.salesOrders.listOverview.short": "Lista los pedidos de venta de la sucursal activa con su estado de facturación.",
+  "help.salesOrders.listOverview.long": "Use los filtros de estado, fecha y búsqueda para localizar un pedido y «Ver» para abrir su detalle. Un pedido registra un acuerdo comercial: no reserva existencias ni mueve inventario, y por sí solo no genera factura, cuenta por cobrar ni contabilización. Su estado indica si está sin facturar, con facturación en proceso (factura en borrador), facturado (factura autorizada) o cancelado.",
+  "help.salesOrders.form.title": "Orden de pedido",
+  "help.salesOrders.form.short": "Registra o edita un pedido en borrador con cliente, condición de pago y productos o servicios.",
+  "help.salesOrders.form.long": "Elija el cliente, la fecha y la condición de pago, y agregue las líneas; los impuestos y el total con impuestos se calculan como referencia. La existencia que se muestra por producto es informativa y no impide guardar. «Guardar pedido» conserva el borrador sin reservar existencias ni generar factura. Un pedido con una factura asociada no se puede modificar hasta liberar el borrador o anular la factura.",
+  "help.salesOrders.detail.title": "Detalle del pedido",
+  "help.salesOrders.detail.short": "Muestra las líneas, el resumen, la factura vigente y el historial del pedido.",
+  "help.salesOrders.detail.long": "«Facturar pedido» crea una factura en borrador con el pedido completo y la abre en Facturación, donde se emite con sus reglas habituales y con turno de caja abierto; si los valores vigentes difieren de los del pedido, se muestran para que los confirme. En esa factura no se pueden cambiar los datos comerciales del pedido. «Liberar factura», con motivo, solo procede sobre un borrador: se conserva, pero ya no puede modificarse ni autorizarse, y el pedido puede editarse y facturarse de nuevo. «Cancelar pedido» lo conserva como cancelado; no está disponible con una factura vigente o con una factura autorizada en su historial.",
+  "help.salesReturns.listOverview.title": "Devoluciones de venta",
+  "help.salesReturns.listOverview.short": "Lista las devoluciones registradas sobre facturas de venta autorizadas, con su estado interno y su estado SRI.",
+  "help.salesReturns.listOverview.long": "«Nueva devolución» inicia un borrador sobre una factura autorizada. Un borrador no tiene efectos; cancelarlo lo conserva como cancelado. La devolución autorizada es definitiva: reingresa los productos al inventario, emite la nota de crédito y acredita su importe a la cuenta por cobrar de la factura o, por el excedente, genera un anticipo a favor del cliente. El estado SRI muestra el avance de la nota de crédito electrónica.",
+  "help.salesReturns.form.title": "Devolución de venta",
+  "help.salesReturns.form.short": "Prepara la devolución de una factura autorizada con su motivo y las cantidades a devolver.",
+  "help.salesReturns.form.long": "Busque la factura autorizada, indique el motivo y la cantidad de cada línea, sin superar lo pendiente de devolver; precios, descuentos e impuestos se toman de la factura original. Guardar conserva un borrador editable y sin efectos; el motivo queda fijado al crearlo. «Autorizar devolución» muestra la liquidación prevista y, al confirmar, reingresa el inventario, emite la nota de crédito y acredita la cuenta por cobrar o genera un anticipo por el excedente; no mueve caja y no se puede deshacer. Las facturas a Consumidor Final emitidas desde el 1 de enero de 2026 que se enviaron o pudieron enviarse al SRI no admiten nota de crédito."
 }

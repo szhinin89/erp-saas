@@ -202,5 +202,11 @@
   "expenses.form.retention.summary.electronicStatus": "Electronic status",
   "expenses.form.retention.summary.totalRetained": "Total withheld",
   "expenses.form.retention.summary.retained": "Withheld",
-  "expenses.form.retention.cancelledTitle": "Withholding cancelled"
+  "expenses.form.retention.cancelledTitle": "Withholding cancelled",
+  "help.expenses.listOverview.title": "Expense documents",
+  "help.expenses.listOverview.short": "Lists the expenses recorded by supplier, with no products or inventory movements.",
+  "help.expenses.listOverview.long": "«New expense» opens the form. A draft expense can be edited freely; a confirmed one can no longer be edited and can only be voided, with a reason. Purchases of inventory products are recorded in Purchase invoices: the same document cannot be recorded both as a purchase and as an expense.",
+  "help.expenses.form.title": "Expense",
+  "help.expenses.form.short": "Records a supplier document and classifies each line in an expense subcategory.",
+  "help.expenses.form.long": "Enter supplier, document, dates and payment term, and add the lines with their subcategory and VAT; the withholding is defined before confirming. Saving keeps a draft with no effects. «Confirm expense» freezes the totals, creates the accounting and, depending on the company policy, the payable, and issues the withholding. «Void expense» requires a reason and reverses the payable, journal entry and withholding together; it is blocked if supplier credit was applied or if payments prevent reversing the withholding."
 }

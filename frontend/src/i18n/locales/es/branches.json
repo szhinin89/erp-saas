@@ -50,5 +50,8 @@
   "branches.audit.createdAt": "Registrada:",
   "branches.audit.updatedAt": "Modificada:",
   "branches.audit.createdBy": "Usuario registro (id):",
-  "branches.audit.updatedBy": "Usuario modificación (id):"
+  "branches.audit.updatedBy": "Usuario modificación (id):",
+  "help.branches.overview.title": "Sucursales",
+  "help.branches.overview.short": "Sucursales organizativas de la empresa, con sus encargados y parámetros operativos.",
+  "help.branches.overview.long": "Una sucursal no es un dato fiscal: los códigos del SRI se configuran en Establecimientos. Requiere nombre, dirección y ubicación, y recibe un código interno automático. Solo una sucursal es la principal. Las sucursales se desactivan y reactivan sin eliminarse; crear o reactivar una respeta el límite de sucursales contratado."
 }

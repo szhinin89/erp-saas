@@ -17,6 +17,7 @@ import { payablesService, type PayableListItemDto } from "../api/payablesService
 import { PayableOriginBadge } from "../components/PayableOriginBadge";
 import { PayableStatusBadge } from "../components/PayableStatusBadge";
 import { PayablesFilters, type PayablesFiltersValue } from "../components/PayablesFilters";
+import { HELP_KEYS } from "../../../help";
 import "../styles/payables.css";
 import "../../../styles/shared/pay-list-cell.css";
 
@@ -129,6 +130,7 @@ export function PayablesPage() {
 
   return (
     <PageShell
+      helpKey={HELP_KEYS.PAYABLES_OVERVIEW}
       kicker="Finanzas"
       title="Cuentas por pagar"
       subtitle="Consulta de la deuda viva con proveedores, generada desde Compras y Gastos."

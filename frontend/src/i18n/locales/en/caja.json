@@ -235,5 +235,14 @@
   "caja.bankDeposit.defaultDescription": "Cash bank deposit",
   "caja.validation.number": "Enter a valid number.",
   "caja.validation.integer": "Enter a whole number.",
-  "caja.session.unauthorized": "Session expired or unauthorized. Sign in again."
+  "caja.session.unauthorized": "Session expired or unauthorized. Sign in again.",
+  "help.caja.sessionOverview.title": "Cash shift",
+  "help.caja.sessionOverview.short": "Opens, operates and closes the cash shift of a cash register.",
+  "help.caja.sessionOverview.long": "Each user can have at most one open shift per company, and only the user who opened it can operate and close it. During the shift you can record manual movements with their reason and bank deposits; no cash outflow can exceed the expected cash. Closing requires a count by denomination and calculates the difference against expected cash; depending on the settings, a difference may prevent closing or require notes. A closed shift cannot be reopened.",
+  "help.caja.fundingRequestsOverview.title": "Cash requests",
+  "help.caja.fundingRequestsOverview.short": "Requests cash for a supplier payment from another user's register in the branch.",
+  "help.caja.fundingRequestsOverview.long": "The request neither reserves cash nor pays. The cashier operating that register fulfills it, which records the payment and its cash movement, or rejects it with a reason. The requester can cancel it with a reason, and pending requests are cancelled automatically when the shift closes.",
+  "help.caja.bankAccountsOverview.title": "Bank accounts",
+  "help.caja.bankAccountsOverview.short": "Records the company's bank accounts used as destination in collections, payments and deposits.",
+  "help.caja.bankAccountsOverview.long": "Each account requires an active bank and an active company ledger account that allows posting. After creation only its display name and ledger account change; bank, type and number cannot be modified. It is disabled without being deleted. This screen moves no money and performs no bank reconciliation."
 }

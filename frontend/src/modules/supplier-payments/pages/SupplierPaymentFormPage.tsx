@@ -46,6 +46,7 @@ import {
 import "../styles/supplier-payments.css";
 import { todayIso } from "../../../lib/formatters/dateFormatters";
 import { useClientRequestId } from "../../../lib/idempotency/useClientRequestId";
+import { HELP_KEYS } from "../../../help";
 
 const PERMISSIONS = { create: "supplier-payments.create" } as const;
 
@@ -391,6 +392,7 @@ export function SupplierPaymentFormPage() {
 
   return (
     <PageShell
+      helpKey={HELP_KEYS.SUPPLIER_PAYMENT_FORM}
       kicker="Finanzas"
       title="Registrar pago a proveedor"
       subtitle="El pago se confirma de inmediato al aceptar el modal de confirmación — no hay borrador ni edición posterior."

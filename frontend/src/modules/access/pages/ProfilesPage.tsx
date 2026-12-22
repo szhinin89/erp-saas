@@ -33,6 +33,7 @@ import "./ProfilesPage.css";
 import { usePermissionsUi } from "../../../access/usePermissionsUi";
 import { useAuthStore } from "../../../store/authStore";
 import { useProfileUsage } from "../hooks/useProfileUsage";
+import { HELP_KEYS } from "../../../help";
 
 /**
  * ADMINISTRATION-CLEAN-ACCESS-01: pantalla de responsabilidad única — CRUD de perfiles
@@ -310,6 +311,7 @@ export function ProfilesPage() {
 
   return (
     <ErpPageTemplate
+      helpKey={HELP_KEYS.ACCESS_PROFILES_OVERVIEW}
       kicker={t("app.nav.group.admin")}
       title={t("profiles.title")}
       subtitle={t("profiles.subtitle")}

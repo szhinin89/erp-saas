@@ -7,6 +7,7 @@ import {
 } from "../operationalPreferencesTabs";
 import "../../../../styles/shared/items-catalog.css";
 import { ZHTabBar } from "../../../../components/zh/ZHTabBar";
+import { HELP_KEYS } from "../../../../help";
 
 const VALID_TAB_IDS = operationalPreferencesTabs.map((tab) => tab.id);
 const DEFAULT_TAB: OperationalPreferencesTabId = "salesPos";
@@ -33,6 +34,7 @@ export function OperationalPreferencesPage() {
 
   return (
     <ErpPageTemplate
+      helpKey={HELP_KEYS.SETTINGS_OPERATIONAL_PREFERENCES_OVERVIEW}
       kicker={t("settings.operations.kicker")}
       title={t("settings.operations.pageTitle")}
       subtitle={t("settings.operations.pageSubtitle")}

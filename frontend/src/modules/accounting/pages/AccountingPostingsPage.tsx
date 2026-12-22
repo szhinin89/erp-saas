@@ -28,6 +28,7 @@ import { formatApiRequestError } from "../../lib/apiError";
 import { message } from "../../../lib/messages";
 import { accountingApi, type AccountingPostingBatchItemDto, type AccountingPostingAttemptDto, type AccountingPostingDetailDto, type AccountingPostingDto, type AccountingPostingStatus, } from "../api/accountingApi";
 import { factTypeLabel, sourceModuleLabel } from "../labels/accountingLabels";
+import { HELP_KEYS } from "../../../help";
 
 import "../../../styles/shared/items-catalog.css";
 
@@ -332,6 +333,7 @@ export function AccountingPostingsPage() {
 
   return (
     <PageShell
+      helpKey={HELP_KEYS.ACCOUNTING_POSTINGS_OVERVIEW}
       kicker={t("app.nav.group.accounting")}
       title={t("accounting.continuity.postings.title")}
       subtitle={t("accounting.continuity.postings.subtitle")}

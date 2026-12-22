@@ -17,6 +17,7 @@ import { StockItemPicker } from "../../components/StockItemPicker";
 import { useStockTransferPage } from "../hooks/useStockTransferPage";
 import { compareDecimal, type DecimalText } from "../../../../lib/sanitizers";
 import { usePrecisionFormatter } from "../../../../hooks/usePrecisionPolicy";
+import { HELP_KEYS } from "../../../../help";
 import "./StockTransferPage.css";
 
 function statusBadge(
@@ -61,6 +62,7 @@ export function StockTransferPage() {
 
   return (
     <ErpPageTemplate
+      helpKey={HELP_KEYS.INVENTORY_TRANSFERS_OVERVIEW}
       title={t("inventory.transfers.title", "Transferencias entre bodegas")}
       subtitle={t(
         "inventory.transfers.description",

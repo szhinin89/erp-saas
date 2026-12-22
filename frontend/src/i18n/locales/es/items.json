@@ -349,5 +349,8 @@
   "items.barcodes.code": "Código de barras",
   "items.barcodes.type": "Tipo de código de barras",
   "items.form.itemTypeImmutableHint": "El tipo se fija al crear el ítem y no se puede modificar.",
-  "items.nature.immutableHint": "La naturaleza operativa se fija al crear el ítem y no se puede modificar."
+  "items.nature.immutableHint": "La naturaleza operativa se fija al crear el ítem y no se puede modificar.",
+  "help.items.overview.title": "Productos",
+  "help.items.overview.short": "Catálogo de productos y servicios de la empresa, con su configuración de venta, impuestos, inventario y presentaciones.",
+  "help.items.overview.long": "La naturaleza se fija al crear y no cambia: un producto participa en el inventario y un servicio no usa bodega, existencias ni Kardex. Al crear un producto se registra su presentación base «Unidad»; otras presentaciones indican cuántas unidades base contienen. Una presentación usada en documentos confirmados no cambia su cantidad base: cree una nueva. El precio de venta base es la referencia de las listas de precios. Los ítems no se eliminan: se deshabilitan y pueden habilitarse de nuevo."
 }

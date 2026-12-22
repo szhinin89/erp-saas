@@ -27,6 +27,7 @@ import { SalesOrderStockValue } from "../components/SalesOrderStockValue";
 import { useSalesOrderStock } from "../hooks/useSalesOrderStock";
 import { SalesOrderStateBadge } from "../components/SalesOrderStateBadge";
 import { salesOrderPresentationName, salesOrderTaxLabel } from "../schemas/salesOrderSchema";
+import { HELP_KEYS } from "../../../../help";
 import "../styles/sales-orders.css";
 
 type TabId = "summary" | "history";
@@ -63,6 +64,7 @@ export function SalesOrderDetailPage() {
 
   return (
     <PageShell
+      helpKey={HELP_KEYS.SALES_ORDER_DETAIL}
       kicker={t("sales.orders.title")}
       title={order ? order.orderNumber : t("sales.orders.detail.title")}
       subtitle={order?.customerName}

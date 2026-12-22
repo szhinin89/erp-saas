@@ -26,6 +26,7 @@ import {
 } from "../utils/salesReturnStatus";
 import "../styles/sales-return.css";
 import { ZhTextarea } from "../../../components/zh/inputs";
+import { HELP_KEYS } from "../../../help";
 
 /**
  * Crear / editar (mientras Draft) / consultar una devolución de venta.
@@ -233,6 +234,7 @@ export function SalesReturnFormPage() {
 
   return (
     <PageShell
+      helpKey={HELP_KEYS.SALES_RETURN_FORM}
       title={editing ? `Devolución ${editing.returnNumber}` : "Nueva devolución de venta"}
       subtitle={
         editing

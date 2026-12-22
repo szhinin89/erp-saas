@@ -18,6 +18,7 @@ import {
   type SupplierCreditFiltersValue,
 } from "../utils/supplierCreditFilters";
 import { supplierCreditSourceLabel, supplierCreditSourceRoute } from "../utils/supplierCreditOrigin";
+import { HELP_KEYS } from "../../../help";
 
 const PAGE_SIZE = 25;
 
@@ -144,6 +145,7 @@ export function SupplierCreditListPage() {
 
   return (
     <PageShell
+      helpKey={HELP_KEYS.SUPPLIER_CREDITS_OVERVIEW}
       kicker="Cuentas por pagar"
       title="Saldos a favor de proveedores"
       subtitle="Dinero que los proveedores mantienen a favor de la empresa: anticipos, pagos mayores y devoluciones de compra."

@@ -24,6 +24,7 @@ import {
   CUSTOMER_ADVANCE_PERMISSIONS,
   CUSTOMER_ADVANCES_ROUTE,
 } from "../utils/customerAdvance";
+import { HELP_KEYS } from "../../../help";
 
 const PAGE_SIZE = 25;
 
@@ -138,6 +139,7 @@ export function CustomerAdvanceListPage() {
 
   return (
     <PageShell
+      helpKey={HELP_KEYS.CUSTOMER_ADVANCES_OVERVIEW}
       kicker={t("finance.customerAdvances.kicker")}
       title={t("finance.customerAdvances.title")}
       subtitle={t("finance.customerAdvances.list.subtitle")}

@@ -52,15 +52,15 @@ const BranchesPage = lazyNamedPage(
 );
 const EmissionPointsPage = lazyNamedPage(
   () => import("../modules/emissionPoints/pages/EmissionPointsPage"),
-  "EmissionPointsPage", [],
+  "EmissionPointsPage", ["settings"],
 );
 const EstablishmentsPage = lazyNamedPage(
   () => import("../modules/establishments/pages/EstablishmentsPage"),
-  "EstablishmentsPage", [],
+  "EstablishmentsPage", ["settings"],
 );
 const DocumentSequencesPage = lazyNamedPage(
   () => import("../modules/documentSequences/pages/DocumentSequencesPage"),
-  "DocumentSequencesPage", [],
+  "DocumentSequencesPage", ["settings"],
 );
 const SalesReportPage = lazyNamedPage(
   () => import("../modules/reportes/pages/SalesReportPage"),
@@ -118,31 +118,31 @@ const DocumentFlowPoliciesPage = lazyNamedPage(
 );
 const InitialLoadHubPage = lazyNamedPage(
   () => import("../modules/initialLoad/pages/InitialLoadHubPage"),
-  "InitialLoadHubPage", [],
+  "InitialLoadHubPage", ["settings"],
 );
 const InitialLoadCustomersPage = lazyNamedPage(
   () => import("../modules/initialLoad/pages/InitialLoadCustomersPage"),
-  "InitialLoadCustomersPage", [],
+  "InitialLoadCustomersPage", ["settings"],
 );
 const InitialLoadSuppliersPage = lazyNamedPage(
   () => import("../modules/initialLoad/pages/InitialLoadSuppliersPage"),
-  "InitialLoadSuppliersPage", [],
+  "InitialLoadSuppliersPage", ["settings"],
 );
 const InitialLoadProductCatalogPage = lazyNamedPage(
   () => import("../modules/initialLoad/pages/InitialLoadProductCatalogPage"),
-  "InitialLoadProductCatalogPage", ["items"],
+  "InitialLoadProductCatalogPage", ["items", "settings"],
 );
 const InitialLoadInitialStockPage = lazyNamedPage(
   () => import("../modules/initialLoad/pages/InitialLoadInitialStockPage"),
-  "InitialLoadInitialStockPage", [],
+  "InitialLoadInitialStockPage", ["settings"],
 );
 const InitialLoadInitialReceivablesPage = lazyNamedPage(
   () => import("../modules/initialLoad/pages/InitialLoadInitialReceivablesPage"),
-  "InitialLoadInitialReceivablesPage", [],
+  "InitialLoadInitialReceivablesPage", ["settings"],
 );
 const InitialLoadInitialPayablesPage = lazyNamedPage(
   () => import("../modules/initialLoad/pages/InitialLoadInitialPayablesPage"),
-  "InitialLoadInitialPayablesPage", [],
+  "InitialLoadInitialPayablesPage", ["settings"],
 );
 
 export const mainRoutes = [

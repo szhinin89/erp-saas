@@ -29,6 +29,7 @@ import { message } from "../../../lib/messages";
 import "./ProfilesPage.css";
 import { usePermissionsUi } from "../../../access/usePermissionsUi";
 import { useAuthStore } from "../../../store/authStore";
+import { HELP_KEYS } from "../../../help";
 
 /**
  * ADMIN-PERMISSIONS-SSOT-KERNEL-02 / NAV-HIERARCHY-UNIFY-01: el árbol de grupos/categorías/
@@ -355,6 +356,7 @@ export function PermissionsAssignmentPage() {
 
   return (
     <ErpPageTemplate
+      helpKey={HELP_KEYS.ACCESS_PERMISSIONS_ASSIGNMENT_OVERVIEW}
       kicker={t("app.nav.group.admin")}
       title={t("permissionsAssignment.title")}
       subtitle={t("permissionsAssignment.subtitle")}

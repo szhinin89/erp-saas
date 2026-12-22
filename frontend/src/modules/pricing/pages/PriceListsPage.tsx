@@ -9,9 +9,7 @@ import { ErpPageTemplate } from "../../../templates/ErpPageTemplate";
 import { ZHTabBar } from "../../../components/zh/ZHTabBar";
 import { ZHBtn } from "../../../components/zh/ZHForm";
 import { ZHIconButton } from "../../../components/zh/ZHIconButton";
-import {
-  ZHDataTable, type ZHDataTableColumn
-} from "../../../components/zh/ZHDataTable";
+import { ZHDataTable, type ZHDataTableColumn } from "../../../components/zh/ZHDataTable";
 import { ZhDecimalInput } from "../../../components/zh/inputs/ZhDecimalInput";
 import { ZhCurrencyInput } from "../../../components/zh/inputs/ZhCurrencyInput";
 import { ZhSelect, ZhTextInput, ZhDateInput, } from "../../../components/zh/inputs";
@@ -31,6 +29,7 @@ import { PriceListExceptionsTab } from "./PriceListExceptionsTab";
 import { PriceListCustomersTab } from "./PriceListCustomersTab";
 import { formatApiRequestError } from "../../lib/apiError";
 import { message } from "../../../lib/messages";
+import { HELP_KEYS } from "../../../help";
 
 import "../../../styles/shared/items-catalog.css";
 
@@ -262,6 +261,7 @@ export function PriceListsPage() {
 
   return (
     <ErpPageTemplate
+      helpKey={HELP_KEYS.PRICING_PRICE_LISTS_OVERVIEW}
       title="Listas de Precios"
       subtitle="Administra las listas de precios de la empresa."
     >

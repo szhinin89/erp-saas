@@ -50,5 +50,8 @@
   "branches.audit.createdAt": "Created:",
   "branches.audit.updatedAt": "Updated:",
   "branches.audit.createdBy": "Created by (id):",
-  "branches.audit.updatedBy": "Updated by (id):"
+  "branches.audit.updatedBy": "Updated by (id):",
+  "help.branches.overview.title": "Branches",
+  "help.branches.overview.short": "The company's organizational branches, with their managers and operating settings.",
+  "help.branches.overview.long": "A branch is not tax data: SRI codes are configured in Establishments. It requires a name, address and location, and receives an automatic internal code. Only one branch is the main one. Branches are deactivated and reactivated without being deleted; creating or reactivating one respects the contracted branch limit."
 }

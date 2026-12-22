@@ -279,6 +279,7 @@ export function PurchaseCreditNoteFormPage() {
   if (!invoice) {
     return (
       <PageShell
+        helpKey={HELP_KEYS.PURCHASES_CREDIT_NOTE_FORM}
         title={t("purchases.creditNote.title", "Nota de crédito de compra")}
         subtitle={t(
           "purchases.creditNote.manual.subtitle",
@@ -334,6 +335,7 @@ export function PurchaseCreditNoteFormPage() {
 
   return (
     <PageShell
+      helpKey={HELP_KEYS.PURCHASES_CREDIT_NOTE_FORM}
       title={t("purchases.creditNote.title", "Nota de crédito de compra")}
       subtitle={`${invoice.invoiceNumber} — ${invoice.supplierName}`}
     >

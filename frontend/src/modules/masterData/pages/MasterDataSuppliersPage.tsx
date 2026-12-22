@@ -13,6 +13,7 @@ import { message } from "../../../lib/messages";
 import type { CreateBusinessPartnerBody } from "../types/businessPartner.types";
 import { revokeBpContextRole } from "./revokeBpRole";
 import { formatApiRequestError } from "../../lib/apiError";
+import { HELP_KEYS } from "../../../help";
 import "../../../styles/shared/items-catalog.css";
 import "./masterdata-pages.css";
 
@@ -168,6 +169,7 @@ export function MasterDataSuppliersPage() {
 
   return (
     <ErpPageTemplate
+      helpKey={HELP_KEYS.MASTERDATA_SUPPLIERS_OVERVIEW}
       pageClassName="md-suppliers-page"
       title={t("masterdata.suppliers.title")}
       subtitle={t("masterdata.suppliers.subtitle")}
