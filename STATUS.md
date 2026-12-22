@@ -477,10 +477,13 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
   impresión térmica confirmados por el propietario; impresión convencional diferida por falta de equipo
   ([evidencia](docs/architecture/label-engine.md#validación-física-l5)).
 - **Limitaciones:** generación desde Compras e Inventario (L4) no iniciada y fuera del alcance autorizado; barcode de
-  presentación sin tipo registrado en Ítems; una base ya migrada no recibe `label_context_defaults.is_active`;
-  revisión independiente de LABELS-UX-01 y LABELS-UX-02 no acreditada.
+  presentación sin tipo registrado en Ítems; una base ya migrada no recibe `label_context_defaults.is_active`.
+- **LABELS-UX-01/02/03 — CLOSED documental (2026-12-22):** dictamen favorable de revisión estática
+  independiente de ChatGPT del 2026-12-22, comunicado por el propietario. Aceptación funcional del motor,
+  UX y UI del 2026-12-19 y aceptación visual de UX-03 del 2026-12-22 registradas; sus dos ajustes menores
+  están satisfechos. Pendientes de revisión retirados. No se acredita aprobación de CI #1384.
 - **Pendientes:** [cola §A](docs/agent/work-queue.md#a-aceptaciones-y-validaciones-funcionales).
-- **LABELS-UX-03 — ACEPTADO VISUALMENTE (2026-12-22):** columnas 65/35 en `/labels/print`,
+- **LABELS-UX-03 — CLOSED (2026-12-22):** columnas 65/35 en `/labels/print`,
   revisión a todo el ancho y barra inferior persistente adaptable. Flujo operativo y PDF preservados.
   Ajustes finales: tablas compactas por producto y datos resueltos, configuración lateral reorganizada,
   revisión sin duplicación de configuración explícita coincidente. Aceptación visual expresa del propietario

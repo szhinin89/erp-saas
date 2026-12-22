@@ -23,17 +23,14 @@ a **FROZEN**; evidencia técnica y aceptación en [STATUS](../../STATUS.md#ítem
 ## A. Aceptaciones y validaciones funcionales
 
 - ZH Label Engine (motor, UX y UI aceptados por el propietario el 2026-12-19; [estado](../../STATUS.md#etiquetas),
-  [contrato](../architecture/label-engine.md)). Abierto:
+  [contrato](../architecture/label-engine.md)). LABELS-UX-01/02/03 **CLOSED documental (2026-12-22)**:
+  revisión estática independiente favorable de ChatGPT del 2026-12-22 y aceptaciones del propietario
+  registradas en STATUS. Sin pendientes de revisión ni aceptación UX; no acredita CI #1384. Se conservan:
   - Validación física L5 **térmica confirmada por el propietario**, no bloqueante para producción del ERP independiente;
     impresión convencional diferida hasta disponer de equipo.
     [Evidencia](../architecture/label-engine.md#validación-física-l5).
   - Decisión confirmada por el propietario: `labels.generate` clasificado en la capacidad `settings.system`
     (no comercial), igual que `labels.manage`. [Contrato](../architecture/label-engine.md#implementación-local-l3-c2-a).
-  - Revisión independiente de LABELS-UX-01 y LABELS-UX-02 no acreditada.
-  - LABELS-UX-03 **ACEPTADO VISUALMENTE (2026-12-22)** por el propietario, condicionado a dos ajustes menores
-    ya satisfechos: columna N° sin división y código de variante sin separador si no tiene descripción.
-    Sin aceptación visual pendiente ni nuevo trabajo activo; evidencia de la entrega en STATUS.
-    [Contrato](../architecture/label-engine.md#distribución-de-impresión-labels-ux-03). No autoriza producción.
   - Limitaciones: barcode de presentación sin tipo registrado en Ítems, sin cambio de modelo autorizado; una base ya
     migrada no recibe la columna `label_context_defaults.is_active` de la baseline única. L4 (Compras e Inventario)
     no iniciada y fuera del alcance autorizado.

@@ -1,10 +1,11 @@
 # ZH Label Engine — contrato arquitectónico L0
 
-Estado: motor, administración, diseñador y generación (formulario central e Ítems) implementados y técnicamente CLOSED; motor, UX y UI aceptados funcionalmente por el propietario el 2026-12-19; revisión independiente de LABELS-UX-01 y LABELS-UX-02 no acreditada. Validación física L5 parcialmente aceptada ([evidencia](#validación-física-l5)), no bloqueante para producción del ERP independiente. L4 (integración desde Compras/Inventario) no iniciada y fuera del alcance autorizado. Las secciones «Implementación local» y LABELS describen el comportamiento vigente; las secciones 1–10 conservan el contrato de diseño. Decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Alcance y aceptación: [especificación V1](../specifications/label-engine-v1-design.md). Estas aprobaciones no alteran el freeze ERP V1 ni autorizan producción.
+Estado: motor, administración, diseñador y generación (formulario central e Ítems) implementados y técnicamente CLOSED; motor, UX y UI aceptados funcionalmente por el propietario el 2026-12-19. LABELS-UX-01/02/03 CLOSED documental el 2026-12-22: dictamen favorable de revisión estática independiente de ChatGPT de esa fecha, comunicado por el propietario, y aceptación visual de UX-03 del 2026-12-22 con sus ajustes menores satisfechos. No quedan pendientes de revisión UX; no se acredita aprobación de CI #1384. L5 térmica aceptada; impresión convencional diferida no bloqueante ([evidencia](#validación-física-l5)). L4 (integración desde Compras/Inventario) no iniciada y fuera del alcance autorizado. Las secciones «Implementación local» y LABELS describen el comportamiento vigente; las secciones 1–10 conservan el contrato de diseño. Decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Alcance y aceptación: [especificación V1](../specifications/label-engine-v1-design.md). Las limitaciones conocidas se conservan; estas aprobaciones no alteran el freeze ERP V1 ni autorizan producción: NO-GO.
 
 ## Distribución de impresión LABELS-UX-03
 
-Implementada; aceptación visual del propietario del 2026-12-22 condicionada al ancho de N° y variantes
+Implementada y CLOSED documental; revisión estática independiente favorable de ChatGPT del 2026-12-22.
+Aceptación visual del propietario del 2026-12-22 condicionada al ancho de N° y variantes
 sin separador cuando no hay descripción; ambos ajustes satisfechos. `/labels/print` organiza productos y presentaciones
 a la izquierda (65 %) y configuración a la derecha (35 %) en escritorio; en móvil apila las secciones.
 La revisión preparada ocupa todo el ancho con resumen compacto. La barra inferior persistente reutiliza
@@ -379,7 +380,7 @@ cambios backend, Kernel, endpoints, motores o renderer.
 
 Reorganización exclusivamente frontend de las pantallas existentes, sin cambios de endpoints,
 contratos, permisos, base de datos, motores ni renderer. Aceptada por el
-propietario el 2026-12-19.
+propietario el 2026-12-19. CLOSED documental con revisión estática independiente favorable de ChatGPT del 2026-12-22.
 
 - **Administración** (`/settings/labels`): una sola navegación (`ZHTabBar`) entre Plantillas,
   Formatos de papel y Configuración predeterminada; sin pestañas internas Lista/Nuevo. Formato y
@@ -427,7 +428,7 @@ propietario el 2026-12-19.
 
 Diseño asistido del código de barras con la regla única del motor
 ([caja mínima](#implementación-local-l2-a)); aceptado por el
-propietario el 2026-12-19; revisión independiente no acreditada. Sin cambios de persistencia, permisos ni dominios
+propietario el 2026-12-19; CLOSED documental con revisión estática independiente favorable de ChatGPT del 2026-12-22. Sin cambios de persistencia, permisos ni dominios
 comerciales.
 
 - `POST /api/v1/labels/designer/barcode-check` (`labels.manage`, empresa operativa, envelope oficial):
