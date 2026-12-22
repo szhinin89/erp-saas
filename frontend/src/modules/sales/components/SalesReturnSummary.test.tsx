@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
-import { act, render, cleanup } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, render, cleanup, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { SalesReturnSummary } from "./SalesReturnSummary";
 import { setPrecisionPolicyForTests } from "../../../lib/config/precisionPolicy.config";
 import { TEST_PRECISION_POLICY } from "../../../test/precisionPolicyFixture";
@@ -8,6 +9,12 @@ import type {
   SalesReturnDetailDto,
   SalesReturnDto,
 } from "../api/salesReturnService";
+
+// B05 — permisos efectivos de la sesión (vacío salvo que la prueba los conceda).
+const granted = new Set<string>();
+vi.mock("../../../access/usePermissionsUi", () => ({
+  usePermissionsUi: () => ({ canShow: (key: string) => granted.has(key) }),
+}));
 
 // SALES-DS-MONEY-12 — todas las columnas/filas de este resumen migraron de
 // formatMoney a ZHMoneyValue con currencySymbol="" (el resumen nunca mostró
@@ -58,7 +65,7 @@ function buildSalesReturn(
     totalDiscount: 5,
     grandTotal: 110,
     lines: [buildLine()],
-    refundAllocations: [{ id: "ra-1", method: "Cash", amount: 110 }],
+    refundAllocations: [{ id: "ra-1", method: "Cash", amount: 110, customerAdvanceId: null }],
     createdAt: "2026-07-01T00:00:00Z",
     updatedAt: null,
     ...overrides,
@@ -67,6 +74,7 @@ function buildSalesReturn(
 
 afterEach(() => {
   cleanup();
+  granted.clear();
 });
 
 describe("SalesReturnSummary — totales migrados a ZHMoneyValue (SALES-DS-MONEY-12)", () => {
@@ -115,7 +123,7 @@ describe("SalesReturnSummary — totales migrados a ZHMoneyValue (SALES-DS-MONEY
     const { container } = render(
       <SalesReturnSummary
         salesReturn={buildSalesReturn({
-          refundAllocations: [{ id: "ra-1", method: "Cash", amount: 110 }],
+          refundAllocations: [{ id: "ra-1", method: "Cash", amount: 110, customerAdvanceId: null }],
         })}
       />,
     );
@@ -133,8 +141,8 @@ describe("SalesReturnSummary — totales migrados a ZHMoneyValue (SALES-DS-MONEY
       <SalesReturnSummary
         salesReturn={buildSalesReturn({
           refundAllocations: [
-            { id: "ra-1", method: "ReceivableCredit", amount: 60 },
-            { id: "ra-2", method: "CustomerAdvance", amount: 50 },
+            { id: "ra-1", method: "ReceivableCredit", amount: 60, customerAdvanceId: null },
+            { id: "ra-2", method: "CustomerAdvance", amount: 50, customerAdvanceId: null },
           ],
         })}
       />,
@@ -143,6 +151,72 @@ describe("SalesReturnSummary — totales migrados a ZHMoneyValue (SALES-DS-MONEY
     expect(container.textContent).toContain("Crédito a Cuenta por Cobrar");
     expect(container.textContent).toContain("Anticipo del cliente");
     expect(container.textContent).not.toContain("Efectivo (Caja)");
+  });
+
+  it("B05 presenta la liquidación persistida: reducción de CxC y anticipo generado con su importe", () => {
+    const { container } = render(
+      <SalesReturnSummary
+        salesReturn={buildSalesReturn({
+          refundAllocations: [
+            { id: "ra-1", method: "ReceivableCredit", amount: 60, customerAdvanceId: null },
+            { id: "ra-2", method: "CustomerAdvance", amount: 50, customerAdvanceId: null },
+          ],
+        })}
+      />,
+    );
+
+    expect(container.textContent).toContain("Liquidación de la devolución");
+    const rows = Array.from(container.querySelectorAll("tbody tr")).map((r) => r.textContent);
+    expect(rows).toContain(
+      "Crédito a Cuenta por CobrarReduce el saldo de la cuenta por cobrar de la factura60.00",
+    );
+    expect(rows).toContain("Anticipo del clienteGenera un anticipo a favor del cliente50.00");
+  });
+
+  const withAdvance = () =>
+    buildSalesReturn({
+      refundAllocations: [
+        { id: "ra-1", method: "ReceivableCredit", amount: 60, customerAdvanceId: null },
+        { id: "ra-2", method: "CustomerAdvance", amount: 50, customerAdvanceId: "adv-9" },
+      ],
+    });
+
+  it("B05 con finance.view enlaza el anticipo generado identificado por el servidor", () => {
+    granted.add("finance.view");
+    render(
+      <MemoryRouter>
+        <SalesReturnSummary salesReturn={withAdvance()} />
+      </MemoryRouter>,
+    );
+
+    const links = screen.getAllByRole("link", { name: "Ver anticipo" });
+    expect(links).toHaveLength(1);
+    expect(links[0].getAttribute("href")).toBe("/finance/customer-advances/adv-9");
+  });
+
+  it("B05 sin finance.view o sin identificador no enlaza el anticipo", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <SalesReturnSummary salesReturn={withAdvance()} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(container.textContent).toContain("Genera un anticipo a favor del cliente");
+    cleanup();
+
+    granted.add("finance.view");
+    render(
+      <MemoryRouter>
+        <SalesReturnSummary
+          salesReturn={buildSalesReturn({
+            refundAllocations: [
+              { id: "ra-2", method: "CustomerAdvance", amount: 50, customerAdvanceId: null },
+            ],
+          })}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("no hay estilos inline en ningún valor monetario del resumen", () => {

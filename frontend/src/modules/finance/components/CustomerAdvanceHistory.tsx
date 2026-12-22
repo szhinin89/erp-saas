@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { Badge } from "../../../components/PageShell";
 import { ZHBtn } from "../../../components/zh/ZHForm";
 import { ZHCard } from "../../../components/zh/ZHCard";
@@ -25,8 +26,7 @@ import {
 export function CustomerAdvanceHistory({
   advance,
   catalogs,
-  receivableLabel,
-  invoiceLabel,
+  documentOf,
   canReverseApplication,
   canReverseRefund,
   onReverseApplication,
@@ -34,9 +34,12 @@ export function CustomerAdvanceHistory({
 }: {
   advance: CustomerAdvanceDto;
   catalogs: CustomerAdvanceCatalogs;
-  receivableLabel: (receivableId: string) => string;
-  /** B04 — número de la factura de una aplicación directa y de su reverso. */
-  invoiceLabel: (salesInvoiceId: string) => string;
+  /**
+   * Documento del movimiento (CxC, factura de la aplicación directa y de su reverso, devolución de
+   * origen): nombre y enlace, resueltos por quien conoce permisos y consultas. `href` null = sin
+   * enlace (consulta no autorizada o fallida); null = el movimiento no tiene documento.
+   */
+  documentOf: (movement: CustomerAdvanceMovementDto) => { label: string; href: string | null } | null;
   canReverseApplication: boolean;
   canReverseRefund: boolean;
   onReverseApplication: (operationId: string) => void;
@@ -84,13 +87,13 @@ export function CustomerAdvanceHistory({
     },
     {
       key: "document",
-      header: t("finance.customerAdvances.field.receivable"),
-      render: (m) =>
-        m.receivableId
-          ? receivableLabel(m.receivableId)
-          : m.salesInvoiceId
-            ? invoiceLabel(m.salesInvoiceId)
-            : "—",
+      // Compatible con CxC, facturas (aplicación directa) y devoluciones de origen.
+      header: t("finance.customerAdvances.field.document"),
+      render: (m) => {
+        const document = documentOf(m);
+        if (!document) return "—";
+        return document.href ? <Link to={document.href}>{document.label}</Link> : document.label;
+      },
     },
     {
       key: "detail",

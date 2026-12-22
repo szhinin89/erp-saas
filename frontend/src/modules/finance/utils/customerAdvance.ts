@@ -2,6 +2,7 @@ import type { BadgeVariant } from "../../../components/PageShell";
 import type {
   CustomerAdvanceDto,
   CustomerAdvanceMovementType,
+  CustomerAdvanceOrigin,
   CustomerAdvanceStatus,
 } from "../api/customerAdvanceService";
 
@@ -20,7 +21,18 @@ export const CUSTOMER_ADVANCE_LOOKUP_PERMISSIONS = {
   bankAccounts: "treasury.banks.accounts.view",
   cashRegisters: "caja.view",
   receivables: "sales.view",
+  // Consulta de facturas y devoluciones de Ventas (GET /sales/{id}, /sales/returns/{id}).
+  salesDocuments: "sales.view",
 } as const;
+
+/** Rutas de los documentos de Ventas vinculados a un anticipo (detalle de factura y devolución). */
+export const SALES_DOCUMENT_ROUTES = {
+  invoice: (salesInvoiceId: string) => `/sales?invoiceId=${salesInvoiceId}`,
+  salesReturn: (salesReturnId: string) => `/sales/returns/${salesReturnId}`,
+} as const;
+
+export const advanceOriginKey = (origin: CustomerAdvanceOrigin) =>
+  `finance.customerAdvances.origin.${origin}`;
 
 export const advanceStatusKey = (status: CustomerAdvanceStatus) =>
   `finance.customerAdvances.status.${status}`;

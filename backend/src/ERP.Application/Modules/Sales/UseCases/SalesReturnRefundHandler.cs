@@ -105,6 +105,17 @@ public sealed class SalesReturnRefundHandler
         await _advanceRepo.AddAsync(advance, ct);
         return null;
     }
+
+    /// <summary>
+    /// B05 — Id del anticipo que generó la devolución, leído de la relación persistida después del
+    /// commit (respuesta de la autorización); misma resolución que la consulta de la devolución.
+    /// Solo lectura: no interviene en la liquidación ni en la creación del anticipo.
+    /// </summary>
+    public Task<Guid?> FindCustomerAdvanceIdAsync(
+        SalesReturn salesReturn,
+        Guid tenantId,
+        CancellationToken ct
+    ) => SalesReturnMapper.ResolveCustomerAdvanceIdAsync(_advanceRepo, tenantId, salesReturn, ct);
 }
 
 /// <summary>

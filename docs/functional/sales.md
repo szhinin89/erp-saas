@@ -164,7 +164,8 @@ utilizables del cliente con su saldo utilizable y restante; el cajero indica el 
 (o «Aplicar», hasta el saldo utilizable sin superar el total) y los cobros cubren el restante. Un
 importe sobre el saldo o anticipos sobre el total bloquean Emitir hasta corregirlos; los rechazos
 de disponibilidad concurrente del servidor se muestran por el sistema oficial de mensajes. El
-detalle de la factura muestra los anticipos aplicados con el vínculo a su detalle.
+detalle de la factura muestra los anticipos aplicados con su importe; el vínculo al detalle del
+anticipo solo con `finance.view`.
 
 ## Emisión, estados y efectivo entregado
 
@@ -294,6 +295,15 @@ lock, por lo que un cobro concurrente puede cambiarla. Una CxC anulada o un erro
 autorización y ofrecen reintento; cerrar, reabrir o cambiar de documento invalida la respuesta anterior, y un
 rechazo de autorización exige actualizar el saldo antes de volver a confirmar
 ([contrato de concurrencia](../architecture/backend.md#saldos-compartidos-lock-pesimista-antes-de-decidir-zh-collections-receivable-concurrency-01)).
+
+Autorizada, la devolución presenta su «Liquidación de la devolución» persistida (`refundAllocations`): cada destino
+con su efecto (reducción de la CxC de la factura o anticipo generado a favor del cliente) e importe, sin recalcular. La
+factura original se enlaza a su detalle en Ventas solo si se pudo consultar. Cada asignación expone
+`customerAdvanceId`: el anticipo generado, solo en el destino `CustomerAdvance` (null en los demás), resuelto por la
+relación persistida del anticipo con su devolución (`SalesReturnId`, única por tenant y empresa) con una lectura acotada
+a la empresa operativa, igual en `GET /api/v1/sales/returns/{id}` y en la respuesta de la autorización. «Ver anticipo»
+aparece solo con ese identificador y `finance.view`; el anticipo enlaza a su vez su devolución de origen
+([Anticipos](./customer-advances.md#11-pantallas)).
 
 ## Permisos e integridad transaccional
 

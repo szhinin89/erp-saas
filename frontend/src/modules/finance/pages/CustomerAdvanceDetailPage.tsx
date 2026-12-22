@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { Badge, PageShell } from "../../../components/PageShell";
 import { ZHBtn, ZHGrid } from "../../../components/zh/ZHForm";
 import { ZHCard } from "../../../components/zh/ZHCard";
@@ -13,6 +13,7 @@ import { salesLookupFacade } from "../../sales/facades/salesLookupFacade";
 import {
   customerAdvanceService,
   type CustomerAdvanceDto,
+  type CustomerAdvanceMovementDto,
   type CustomerAdvanceRefundTransactionDto,
 } from "../api/customerAdvanceService";
 import { ApplyCustomerAdvanceModal } from "../components/ApplyCustomerAdvanceModal";
@@ -25,13 +26,18 @@ import { RefundCustomerAdvanceModal } from "../components/RefundCustomerAdvanceM
 import { useCustomerAdvanceCatalogs } from "../hooks/useCustomerAdvanceCatalogs";
 import { useCustomerReceivables } from "../hooks/useCustomerReceivables";
 import {
+  advanceOriginKey,
   advanceStatusKey,
   advanceStatusVariant,
   CUSTOMER_ADVANCE_LOOKUP_PERMISSIONS,
   CUSTOMER_ADVANCE_PERMISSIONS,
   CUSTOMER_ADVANCES_ROUTE,
   isIntactAdvance,
+  SALES_DOCUMENT_ROUTES,
 } from "../utils/customerAdvance";
+
+/** Documento vinculado: nombre y enlace (null si su consulta no está autorizada o falló). */
+type LinkedDocument = { label: string; href: string | null };
 
 /**
  * Detalle de un anticipo: datos del ingreso, saldo oficial (nunca recalculado aquí), historial y
@@ -51,18 +57,29 @@ export function CustomerAdvanceDetailPage() {
   const [compensation, setCompensation] = useState<CompensationTarget | null>(null);
   const hasApplications = !!advance?.movements.some((m) => m.receivableId);
   const canListReceivables = canShow(CUSTOMER_ADVANCE_LOOKUP_PERMISSIONS.receivables);
-  // B04 — número de las facturas de aplicaciones directas (sales.view; sin permiso se indica).
+  const canViewSalesDocuments = canShow(CUSTOMER_ADVANCE_LOOKUP_PERMISSIONS.salesDocuments);
+  // B04/B05 — número de la factura de origen y de las aplicaciones directas (sales.view; sin
+  // permiso o si la consulta falla se indica y no se enlaza).
   const invoiceIds = useMemo(
     () => [
-      ...new Set(
-        (advance?.movements ?? []).flatMap((m) => (m.salesInvoiceId ? [m.salesInvoiceId] : [])),
-      ),
+      ...new Set([
+        ...(advance?.salesInvoiceId ? [advance.salesInvoiceId] : []),
+        ...(advance?.movements ?? []).flatMap((m) => (m.salesInvoiceId ? [m.salesInvoiceId] : [])),
+      ]),
     ],
     [advance],
   );
-  const [invoiceNumbers, setInvoiceNumbers] = useState<Record<string, string>>({});
+  // Los números solo valen para el anticipo y las facturas con que se consultaron: al cambiar de
+  // anticipo o de contexto no se conservan referencias de otro.
+  const invoiceLookupKey = `${advance?.id ?? ""}|${invoiceIds.join(",")}`;
+  const [invoiceLookup, setInvoiceLookup] = useState<{
+    key: string;
+    numbers: Record<string, string>;
+  }>({ key: "", numbers: {} });
+  const invoiceNumbers =
+    canViewSalesDocuments && invoiceLookup.key === invoiceLookupKey ? invoiceLookup.numbers : {};
   useEffect(() => {
-    if (!canListReceivables || invoiceIds.length === 0) return;
+    if (!canViewSalesDocuments || invoiceIds.length === 0) return;
     let alive = true;
     void Promise.all(
       invoiceIds.map((invoiceId) =>
@@ -73,14 +90,17 @@ export function CustomerAdvanceDetailPage() {
       ),
     ).then((pairs) => {
       if (alive)
-        setInvoiceNumbers(
-          Object.fromEntries(pairs.filter((p): p is readonly [string, string] => p !== null)),
-        );
+        setInvoiceLookup({
+          key: invoiceLookupKey,
+          numbers: Object.fromEntries(
+            pairs.filter((p): p is readonly [string, string] => p !== null),
+          ),
+        });
     });
     return () => {
       alive = false;
     };
-  }, [canListReceivables, invoiceIds]);
+  }, [canViewSalesDocuments, invoiceIds, invoiceLookupKey]);
   const {
     receivables,
     hasMore,
@@ -93,6 +113,8 @@ export function CustomerAdvanceDetailPage() {
 
   const load = useCallback(async () => {
     if (!id) return;
+    // Otro anticipo: no se muestran datos ni documentos del anterior mientras carga.
+    setAdvance((current) => (current?.id === id ? current : null));
     setLoading(true);
     setError("");
     try {
@@ -133,6 +155,41 @@ export function CustomerAdvanceDetailPage() {
   const receivableLabel = (receivableId: string) =>
     receivables.find((r) => r.id === receivableId)?.invoiceNumber ??
     t("finance.customerAdvances.history.receivableUnavailable");
+  // Solo se enlaza un documento cuya consulta se resolvió: la factura con su número consultado; la
+  // devolución de origen cuando su factura (misma empresa y permiso) se pudo consultar.
+  const invoiceDocument = (invoiceId: string): LinkedDocument =>
+    invoiceNumbers[invoiceId]
+      ? {
+          label: t("finance.customerAdvances.history.invoice", { number: invoiceNumbers[invoiceId] }),
+          href: SALES_DOCUMENT_ROUTES.invoice(invoiceId),
+        }
+      : { label: t("finance.customerAdvances.history.invoiceUnavailable"), href: null };
+  const originInvoice = advance.salesInvoiceId ? invoiceDocument(advance.salesInvoiceId) : null;
+  const salesReturnDocument: LinkedDocument | null = advance.salesReturnId
+    ? originInvoice?.href
+      ? {
+          label: t("finance.customerAdvances.history.salesReturn"),
+          href: SALES_DOCUMENT_ROUTES.salesReturn(advance.salesReturnId),
+        }
+      : { label: t("finance.customerAdvances.history.salesReturnUnavailable"), href: null }
+    : null;
+  const documentOf = (m: CustomerAdvanceMovementDto): LinkedDocument | null => {
+    if (m.receivableId) {
+      const receivable = receivables.find((r) => r.id === m.receivableId);
+      if (!receivable)
+        return { label: t("finance.customerAdvances.history.receivableUnavailable"), href: null };
+      return {
+        label: receivable.invoiceNumber,
+        href: receivable.invoiceId ? SALES_DOCUMENT_ROUTES.invoice(receivable.invoiceId) : null,
+      };
+    }
+    if (m.salesInvoiceId) return invoiceDocument(m.salesInvoiceId);
+    if (m.movementType === "SalesReturnCredit") return salesReturnDocument;
+    return null;
+  };
+  const documentNode = (document: LinkedDocument | null) =>
+    !document ? "—" : document.href ? <Link to={document.href}>{document.label}</Link> : document.label;
+  const fromSalesReturn = advance.origin === "SalesReturn";
   const destination = catalogs.destination(advance.companyBankAccountId, advance.cashRegisterId);
   const destinationText = `${t(
     destination.isCash
@@ -215,6 +272,17 @@ export function CustomerAdvanceDetailPage() {
       />,
     ],
     [
+      // Saldo utilizable del servidor; con saldo financiero positivo puede ser 0 (§1.1).
+      "usable",
+      <ZHMoneyValue
+        key="u"
+        precision="money"
+        value={advance.usableAmount}
+        emphasis="grand"
+        align="start"
+      />,
+    ],
+    [
       "status",
       <div key="s">
         <Badge
@@ -224,15 +292,29 @@ export function CustomerAdvanceDetailPage() {
       </div>,
     ],
   ];
-  const rows: [string, string][] = [
+  // Un saldo por devolución no tiene medio de pago ni destino financiero: muestra sus documentos.
+  const rows: [string, React.ReactNode][] = [
+    ["origin", t(advanceOriginKey(advance.origin))],
     ["customer", advance.customerName ?? "—"],
     ["advanceDate", formatDate(advance.advanceDate)],
     ["branch", catalogs.branchName(advance.branchId)],
-    ["paymentMethod", catalogs.methodName(advance.paymentMethodId)],
-    ["destination", destinationText],
-    ["reference", advance.externalReference ?? "—"],
+    ...(fromSalesReturn
+      ? ([
+          ["originalInvoice", documentNode(originInvoice)],
+          ["salesReturn", documentNode(salesReturnDocument)],
+          ["creditNote", advance.creditNoteDocumentNumber ?? "—"],
+        ] as [string, React.ReactNode][])
+      : ([
+          ["paymentMethod", catalogs.methodName(advance.paymentMethodId)],
+          ["destination", destinationText],
+          ["reference", advance.externalReference ?? "—"],
+        ] as [string, React.ReactNode][])),
     ["reason", advance.note ?? "—"],
   ];
+  const usableBlocked =
+    fromSalesReturn &&
+    advance.status === "Confirmed" &&
+    advance.usableAmount < advance.availableAmount;
 
   return (
     <PageShell
@@ -244,7 +326,7 @@ export function CustomerAdvanceDetailPage() {
       {error ? <ZHPageNotice variant="error" message={error} /> : null}
       <ZHCard>
         <ZHGrid cols={1}>
-          <ZHGrid cols={3}>
+          <ZHGrid cols={4}>
             {highlights.map(([field, value]) => (
               <div className="zh-stack" key={field}>
                 <span className="zh-summary-grid__label">
@@ -264,6 +346,9 @@ export function CustomerAdvanceDetailPage() {
               </div>
             ))}
           </div>
+          {usableBlocked ? (
+            <ZHPageNotice variant="warning" message={t("finance.customerAdvances.usable.blocked")} />
+          ) : null}
         </ZHGrid>
         <div className="zh-actions">
           {hasBalance && canShow(CUSTOMER_ADVANCE_PERMISSIONS.apply) ? (
@@ -307,12 +392,7 @@ export function CustomerAdvanceDetailPage() {
       <CustomerAdvanceHistory
         advance={advance}
         catalogs={catalogs}
-        receivableLabel={receivableLabel}
-        invoiceLabel={(invoiceId) =>
-          invoiceNumbers[invoiceId]
-            ? t("finance.customerAdvances.history.invoice", { number: invoiceNumbers[invoiceId] })
-            : t("finance.customerAdvances.history.invoiceUnavailable")
-        }
+        documentOf={documentOf}
         canReverseApplication={canReverse}
         canReverseRefund={canRefund}
         onReverseApplication={reverseApplication}

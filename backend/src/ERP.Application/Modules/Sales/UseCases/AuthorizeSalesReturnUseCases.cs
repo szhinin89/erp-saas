@@ -355,7 +355,9 @@ public sealed class AuthorizeSalesReturnHandler
                     );
             }
 
-            return Result<SalesReturnDto>.Success(SalesReturnMapper.ToDto(salesReturn));
+            // B05 — misma proyección que la consulta: anticipo generado, leído ya comprometido.
+            var advanceId = await _refundHandler.FindCustomerAdvanceIdAsync(salesReturn, tid, ct);
+            return Result<SalesReturnDto>.Success(SalesReturnMapper.ToDto(salesReturn, advanceId));
         }
         catch
         {

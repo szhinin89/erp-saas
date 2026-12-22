@@ -122,6 +122,18 @@ public sealed class CustomerAdvanceRepository : ICustomerAdvanceRepository
         return (items, total);
     }
 
+    public async Task<Guid?> FindIdBySalesReturnAsync(
+        Guid tenantId,
+        Guid salesReturnId,
+        CancellationToken ct = default
+    ) =>
+        await _db
+            .CustomerAdvances.ForOperationalScope(tenantId, _company)
+            .AsNoTracking()
+            .Where(x => x.SalesReturnId == salesReturnId)
+            .Select(x => (Guid?)x.Id)
+            .SingleOrDefaultAsync(ct);
+
     public async Task<IReadOnlyList<CustomerAdvance>> ListWithAvailableBalanceAsync(
         Guid tenantId,
         Guid customerId,

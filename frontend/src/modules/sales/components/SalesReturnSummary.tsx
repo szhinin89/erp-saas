@@ -1,10 +1,19 @@
+import { Link } from "react-router-dom";
+import { usePermissionsUi } from "../../../access/usePermissionsUi";
 import { ZHCard } from "../../../components/zh/ZHCard";
 import { ZHMoneyValue } from "../../../components/zh/ZHMoneyValue";
 import { formatDecimalDisplay } from "../../../lib/sanitizers";
 import { usePrecisionDecimals } from "../../../hooks/usePrecisionPolicy";
 import { ZHDataTable, type ZHDataTableColumn } from "../../../components/zh/ZHDataTable";
 import type { SalesReturnDto } from "../api/salesReturnService";
-import { REFUND_METHOD_LABELS } from "../constants/salesReturnRefundMethods";
+import {
+  CUSTOMER_ADVANCE_DETAIL_ROUTE,
+  CUSTOMER_ADVANCES_VIEW_PERMISSION,
+} from "../hooks/useCustomerUsableAdvances";
+import {
+  REFUND_METHOD_LABELS,
+  REFUND_SETTLEMENT_EFFECT_LABELS,
+} from "../constants/salesReturnRefundMethods";
 
 interface Props {
   salesReturn: SalesReturnDto;
@@ -12,7 +21,8 @@ interface Props {
 
 /**
  * Muestra lo ya congelado/persistido de una devolución: líneas (una vez
- * autorizada), resumen de impuestos/total y asignaciones de reembolso.
+ * autorizada), resumen de impuestos/total y la liquidación persistida (`refundAllocations`:
+ * reducción de CxC y/o anticipo generado).
  * Nunca recalcula nada — todos los valores vienen tal cual del servidor.
  * ZH-DESIGN-SYSTEM-PRECISION-04E: cada valor declara su semántica (money/tax/quantity/
  * salesUnitPrice) y el Design System resuelve la escala — sin prop `decimals` ni lectura de policy.
@@ -20,6 +30,9 @@ interface Props {
 export function SalesReturnSummary({ salesReturn }: Readonly<Props>) {
   // Celda de texto (sin componente): semántica declarada, mismo resolver y motor.
   const quantityDecimals = usePrecisionDecimals("quantity");
+  // B05 — «Ver anticipo» solo con el anticipo identificado por el servidor y `finance.view`.
+  const { canShow } = usePermissionsUi();
+  const canViewAdvance = canShow(CUSTOMER_ADVANCES_VIEW_PERMISSION);
   const lineColumns: ZHDataTableColumn<SalesReturnDto["lines"][number]>[] = [
     {
       key: "product",
@@ -67,6 +80,19 @@ export function SalesReturnSummary({ salesReturn }: Readonly<Props>) {
       key: "method",
       header: "Forma de reembolso",
       render: (a) => REFUND_METHOD_LABELS[a.method],
+    },
+    {
+      key: "effect",
+      header: "Efecto",
+      render: (a) =>
+        a.customerAdvanceId && canViewAdvance ? (
+          <div className="zh-stack">
+            <span>{REFUND_SETTLEMENT_EFFECT_LABELS[a.method]}</span>
+            <Link to={`${CUSTOMER_ADVANCE_DETAIL_ROUTE}/${a.customerAdvanceId}`}>Ver anticipo</Link>
+          </div>
+        ) : (
+          REFUND_SETTLEMENT_EFFECT_LABELS[a.method]
+        ),
     },
     {
       key: "amount",
@@ -159,7 +185,7 @@ export function SalesReturnSummary({ salesReturn }: Readonly<Props>) {
       </ZHCard>
 
       {salesReturn.refundAllocations.length > 0 && (
-        <ZHCard title="Asignación de reembolso">
+        <ZHCard title="Liquidación de la devolución">
           <ZHDataTable
             columns={refundColumns}
             rows={salesReturn.refundAllocations}

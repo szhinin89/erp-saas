@@ -18,6 +18,7 @@ import { CustomerAdvanceFilters } from "../components/CustomerAdvanceFilters";
 import { RegisterCustomerAdvanceModal } from "../components/RegisterCustomerAdvanceModal";
 import { useCustomerAdvanceCatalogs } from "../hooks/useCustomerAdvanceCatalogs";
 import {
+  advanceOriginKey,
   advanceStatusKey,
   advanceStatusVariant,
   CUSTOMER_ADVANCE_PERMISSIONS,
@@ -65,11 +66,20 @@ export function CustomerAdvanceListPage() {
     {
       key: "customer",
       header: t("finance.customerAdvances.field.customer"),
-      // Medio y referencia distinguen los anticipos de un mismo cliente.
+      // Origen, medio (solo ingreso directo), NC y referencia distinguen los anticipos de un cliente.
       render: (a) => (
         <div className="zh-stack">
           <strong>{a.customerName ?? "—"}</strong>
-          <span className="zh-text-muted">{catalogs.methodName(a.paymentMethodId)}</span>
+          <span className="zh-text-muted">
+            {a.origin === "Direct"
+              ? `${t(advanceOriginKey(a.origin))} · ${catalogs.methodName(a.paymentMethodId)}`
+              : t(advanceOriginKey(a.origin))}
+          </span>
+          {a.creditNoteDocumentNumber ? (
+            <span className="zh-text-muted">
+              {t("finance.customerAdvances.field.creditNote")}: {a.creditNoteDocumentNumber}
+            </span>
+          ) : null}
           {a.externalReference ? (
             <span className="zh-text-muted">
               {t("finance.customerAdvances.field.reference")}: {a.externalReference}
@@ -100,6 +110,13 @@ export function CustomerAdvanceListPage() {
       render: (a) => (
         <Badge variant={advanceStatusVariant(a.status)} label={t(advanceStatusKey(a.status))} />
       ),
+    },
+    {
+      // Saldo utilizable del servidor (puede ser 0 con saldo financiero positivo): nunca se deduce.
+      key: "usable",
+      header: t("finance.customerAdvances.field.usable"),
+      align: "right",
+      render: (a) => <ZHMoneyValue precision="money" value={a.usableAmount} />,
     },
     {
       key: "date",

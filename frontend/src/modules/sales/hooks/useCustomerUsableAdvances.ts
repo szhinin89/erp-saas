@@ -9,6 +9,9 @@ import {
 /** Permiso de la API de consulta de anticipos (Finance); Ventas no lo concede ni lo sustituye. */
 export const CUSTOMER_ADVANCES_VIEW_PERMISSION = "finance.view";
 
+/** Detalle de un anticipo (Finance); exige `finance.view` en su API. */
+export const CUSTOMER_ADVANCE_DETAIL_ROUTE = "/finance/customer-advances";
+
 export interface CustomerUsableAdvancesState {
   advances: CustomerAdvanceListItemDto[];
   /** Saldo utilizable por anticipo; null si no se pudo consultar (sin permiso, error o cargando). */

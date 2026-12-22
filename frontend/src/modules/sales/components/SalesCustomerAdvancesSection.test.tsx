@@ -8,7 +8,16 @@ import { SalesCustomerAdvancesSection } from "./SalesCustomerAdvancesSection";
 
 // SALES-RETURN-CUSTOMER-ADVANCE-01 (B04) — selección opcional de anticipos en la liquidación.
 
-afterEach(() => cleanup());
+const granted = new Set<string>(["finance.view"]);
+vi.mock("../../../access/usePermissionsUi", () => ({
+  usePermissionsUi: () => ({ canShow: (key: string) => granted.has(key) }),
+}));
+
+afterEach(() => {
+  cleanup();
+  granted.clear();
+  granted.add("finance.view");
+});
 
 const ADVANCE = (id: string, usableAmount: number) => ({
   id,
@@ -128,5 +137,17 @@ describe("SalesCustomerAdvancesSection", () => {
     });
     const link = screen.getByRole("link", { name: "Ver anticipo" });
     expect(link.getAttribute("href")).toBe("/finance/customer-advances/a");
+  });
+
+  it("B05 en lectura sin finance.view conserva el importe aplicado y no enlaza al anticipo", () => {
+    granted.delete("finance.view");
+    renderSection({
+      readOnly: true,
+      editing: { advanceApplications: [{ id: "x", customerAdvanceId: "a", amount: 50 }] },
+    });
+    const applied = screen.getByTestId("sales-advances-applied");
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(applied.textContent).toContain("Anticipo");
+    expect(applied.textContent).toContain("50.00");
   });
 });

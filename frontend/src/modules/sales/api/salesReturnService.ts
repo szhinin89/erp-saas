@@ -37,6 +37,8 @@ export interface SalesReturnRefundAllocationDto {
   id: string;
   method: SalesReturnRefundMethod;
   amount: number;
+  /** B05 — anticipo generado; solo en la asignación "CustomerAdvance", null en los demás destinos. */
+  customerAdvanceId: string | null;
 }
 
 export interface SalesReturnDto {

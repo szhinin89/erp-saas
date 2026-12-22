@@ -1,6 +1,7 @@
 using ERP.Application.Common;
 using ERP.Application.Modules.Sales.DTOs;
 using ERP.Domain.Modules.ElectronicDocuments.Interfaces;
+using ERP.Domain.Modules.Finance.Interfaces;
 using ERP.Domain.Modules.Sales.Interfaces;
 using FluentValidation;
 using MediatR;
@@ -48,11 +49,17 @@ public sealed class GetSalesReturnByIdHandler
     : IRequestHandler<GetSalesReturnByIdQuery, Result<SalesReturnDto>>
 {
     private readonly ISalesReturnRepository _repo;
+    private readonly ICustomerAdvanceRepository _advances;
     private readonly ICurrentTenant _t;
 
-    public GetSalesReturnByIdHandler(ISalesReturnRepository repo, ICurrentTenant t)
+    public GetSalesReturnByIdHandler(
+        ISalesReturnRepository repo,
+        ICustomerAdvanceRepository advances,
+        ICurrentTenant t
+    )
     {
         _repo = repo;
+        _advances = advances;
         _t = t;
     }
 
@@ -62,9 +69,16 @@ public sealed class GetSalesReturnByIdHandler
     )
     {
         var salesReturn = await _repo.GetByIdAsync(_t.TenantId, q.Id, ct);
-        return salesReturn is null
-            ? Result<SalesReturnDto>.NotFound("Devolución no encontrada.")
-            : Result<SalesReturnDto>.Success(SalesReturnMapper.ToDto(salesReturn));
+        if (salesReturn is null)
+            return Result<SalesReturnDto>.NotFound("Devolución no encontrada.");
+        // B05 — anticipo generado (relación persistida, misma empresa); sin él, null.
+        var advanceId = await SalesReturnMapper.ResolveCustomerAdvanceIdAsync(
+            _advances,
+            _t.TenantId,
+            salesReturn,
+            ct
+        );
+        return Result<SalesReturnDto>.Success(SalesReturnMapper.ToDto(salesReturn, advanceId));
     }
 }
 

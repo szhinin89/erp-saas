@@ -1,13 +1,33 @@
 using ERP.Application.Modules.Sales.DTOs;
 using ERP.Domain.Common;
+using ERP.Domain.Modules.Finance.Interfaces;
 using ERP.Domain.Modules.Purchases;
 using ERP.Domain.Modules.Sales.Entities;
+using ERP.Domain.Modules.Sales.Enums;
 
 namespace ERP.Application.Modules.Sales;
 
 internal static class SalesReturnMapper
 {
-    public static SalesReturnDto ToDto(SalesReturn r)
+    /// <summary>
+    /// B05 — Id del anticipo generado por la devolución: una sola lectura y solo si su liquidación
+    /// persistida tiene destino <c>CustomerAdvance</c>; acotada a tenant y empresa operativa.
+    /// </summary>
+    public static Task<Guid?> ResolveCustomerAdvanceIdAsync(
+        ICustomerAdvanceRepository advances,
+        Guid tenantId,
+        SalesReturn r,
+        CancellationToken ct
+    ) =>
+        r.RefundedTo(SalesReturnRefundMethod.CustomerAdvance) > 0m
+            ? advances.FindIdBySalesReturnAsync(tenantId, r.Id, ct)
+            : Task.FromResult<Guid?>(null);
+
+    /// <param name="customerAdvanceId">
+    /// B05 — anticipo generado (<see cref="ResolveCustomerAdvanceIdAsync"/>); solo se informa en la
+    /// asignación <c>CustomerAdvance</c>.
+    /// </param>
+    public static SalesReturnDto ToDto(SalesReturn r, Guid? customerAdvanceId = null)
     {
         // ADR-053 — importes monetarios de las líneas: proyección declarada de la Nota de Crédito.
         var declared = r.FiscalDocument();
@@ -26,7 +46,7 @@ internal static class SalesReturnMapper
             r.Lines
                 .Select(l => MapDetail(l, declared.Lines.Single(d => d.LineNumber == r.FiscalLineNumber(l))))
                 .ToList(),
-            r.RefundAllocations.Select(MapAllocation).ToList(),
+            r.RefundAllocations.Select(a => MapAllocation(a, customerAdvanceId)).ToList(),
             r.CreatedAt,
             r.UpdatedAt,
             r.TotalIrbpnr
@@ -89,6 +109,14 @@ internal static class SalesReturnMapper
     private static decimal DeclaredTax(FiscalLineResult declared, string taxCode) =>
         declared.Taxes.Where(t => t.TaxCode == taxCode).Sum(t => t.Amount);
 
-    private static SalesReturnRefundAllocationDto MapAllocation(SalesReturnRefundAllocation a) =>
-        new(a.Id, a.Method.ToString(), a.Amount);
+    private static SalesReturnRefundAllocationDto MapAllocation(
+        SalesReturnRefundAllocation a,
+        Guid? customerAdvanceId
+    ) =>
+        new(
+            a.Id,
+            a.Method.ToString(),
+            a.Amount,
+            a.Method == SalesReturnRefundMethod.CustomerAdvance ? customerAdvanceId : null
+        );
 }

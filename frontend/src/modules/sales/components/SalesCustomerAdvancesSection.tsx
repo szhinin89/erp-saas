@@ -5,9 +5,12 @@ import { ZHPageNotice } from "../../../components/zh/ZHPageNotice";
 import { ZhDecimalInput } from "../../../components/zh/inputs";
 import { formatDate } from "../../../lib/formatters/dateFormatters";
 import { usePrecisionDecimals } from "../../../hooks/usePrecisionPolicy";
+import { usePermissionsUi } from "../../../access/usePermissionsUi";
 import type { SalesPageContext } from "../hooks/useSalesPage";
-
-const ADVANCE_DETAIL_ROUTE = "/finance/customer-advances";
+import {
+  CUSTOMER_ADVANCE_DETAIL_ROUTE,
+  CUSTOMER_ADVANCES_VIEW_PERMISSION,
+} from "../hooks/useCustomerUsableAdvances";
 
 function roundMoney(value: number, moneyDecimals: number): number {
   const factor = 10 ** moneyDecimals;
@@ -19,11 +22,14 @@ function roundMoney(value: number, moneyDecimals: number): number {
  * Opcional y sin preselección: el cajero elige uno o varios anticipos y el importe de cada uno
  * (parcial o total). Los cobros cubren solo el restante; el estado del cobro sale de
  * `ctx.collection` (única fórmula). El servidor revalida saldo y elegibilidad al confirmar.
- * En lectura muestra los anticipos aplicados con su vínculo al detalle del anticipo.
+ * En lectura muestra los anticipos aplicados; el vínculo al detalle del anticipo solo con
+ * `finance.view` (la API del detalle lo exige), el importe aplicado siempre.
  */
 export function SalesCustomerAdvancesSection({ ctx }: { ctx: SalesPageContext }) {
   const moneyDecimals = usePrecisionDecimals("money");
+  const { canShow } = usePermissionsUi();
   if (ctx.readOnly) {
+    const canViewAdvance = canShow(CUSTOMER_ADVANCES_VIEW_PERMISSION);
     const applied = ctx.editing?.advanceApplications ?? [];
     if (applied.length === 0) return null;
     return (
@@ -32,7 +38,11 @@ export function SalesCustomerAdvancesSection({ ctx }: { ctx: SalesPageContext })
         <ul className="sales-advances__list">
           {applied.map((a) => (
             <li key={a.id} className="sales-advances__row">
-              <Link to={`${ADVANCE_DETAIL_ROUTE}/${a.customerAdvanceId}`}>Ver anticipo</Link>
+              {canViewAdvance ? (
+                <Link to={`${CUSTOMER_ADVANCE_DETAIL_ROUTE}/${a.customerAdvanceId}`}>Ver anticipo</Link>
+              ) : (
+                <span>Anticipo</span>
+              )}
               <ZHMoneyValue value={a.amount} precision="money" />
             </li>
           ))}

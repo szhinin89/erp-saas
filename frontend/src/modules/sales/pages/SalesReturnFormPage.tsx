@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useUnsavedChangesGuard } from "../../../hooks/useUnsavedChangesGuard";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { PageShell, Badge } from "../../../components/PageShell";
 import { ZHCard } from "../../../components/zh/ZHCard";
 import { ZHBtn, ZHField, ZHFormActions } from "../../../components/zh/ZHForm";
@@ -63,6 +63,8 @@ export function SalesReturnFormPage() {
         if (cancelled) return;
         setEditing(dto);
         setReason(dto.reason);
+        // Sin la factura de la devolución anterior: solo se nombra y enlaza la que se consulte ahora.
+        setInvoice(null);
         try {
           const inv = await salesService.getById(dto.salesInvoiceId);
           if (cancelled) return;
@@ -265,7 +267,12 @@ export function SalesReturnFormPage() {
             <div>
               <span className="zh-summary-grid__label">Factura origen</span>
               <span className="zh-summary-grid__value">
-                {invoice?.invoiceNumber ?? editing.salesInvoiceId}
+                {invoice?.id === editing.salesInvoiceId ? (
+                  // Solo si la factura se pudo consultar (sales.view); el detalle está en Ventas.
+                  <Link to={`/sales?invoiceId=${invoice.id}`}>{invoice.invoiceNumber}</Link>
+                ) : (
+                  editing.salesInvoiceId
+                )}
               </span>
             </div>
             <div>

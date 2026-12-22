@@ -51,7 +51,16 @@ public sealed record SalesReturnDetailDto(
     ExactDecimal QuantityInBaseUom
 );
 
-public sealed record SalesReturnRefundAllocationDto(Guid Id, string Method, decimal Amount);
+/// <param name="CustomerAdvanceId">
+/// B05 — anticipo generado, solo en la asignación <c>CustomerAdvance</c> (relación persistida del
+/// anticipo con su devolución); null en los demás destinos.
+/// </param>
+public sealed record SalesReturnRefundAllocationDto(
+    Guid Id,
+    string Method,
+    decimal Amount,
+    Guid? CustomerAdvanceId
+);
 
 public sealed record SalesReturnListDto(
     Guid Id,

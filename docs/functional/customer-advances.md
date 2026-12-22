@@ -253,10 +253,18 @@ del cliente y las aplicaciones recibidas y permite aplicar; la reversa se hace e
 completa. Un cobro y una aplicación se muestran por separado. Toda operación se confirma antes de enviarse y reutiliza
 su `clientRequestId` mientras los datos no cambien. El servidor decide saldos, cuotas, fechas y elegibilidad.
 
-El listado presenta primero cliente (con medio, referencia y acceso al detalle), saldo y estado. El detalle destaca
-monto original, saldo disponible y estado. El historial muestra el efecto de cada movimiento sobre el saldo del
-anticipo (no sobre el dinero): suman `Received`, `SalesReturnCredit`, `ReversalOfApplication`, `ReversalOfInvoiceApplication` y `ReversalOfRefund`; restan los demás. La aplicación directa y su reverso muestran el número de la factura (con `sales.view`). No se
-calculan saldos históricos. Aplicar y devolver toman como máximo el saldo utilizable: el selector de anticipos solo
+El listado presenta primero cliente (con origen, medio solo en el origen `Direct`, número de NC, referencia y acceso
+al detalle), saldo disponible y estado, y después el saldo utilizable. El detalle destaca monto original, saldo
+disponible (financiero), saldo utilizable y estado, ambos saldos tal como los entrega el servidor; un anticipo por
+devolución con saldo no utilizable lo indica (NC pendiente). En el origen `Direct` muestra medio, destino y referencia;
+en el origen `SalesReturn` no presenta medio ni destino, sino factura original, devolución y número de NC. El historial muestra el efecto de cada movimiento sobre el saldo del
+anticipo (no sobre el dinero): suman `Received`, `SalesReturnCredit`, `ReversalOfApplication`, `ReversalOfInvoiceApplication` y `ReversalOfRefund`; restan los demás. Su columna «Documento» nombra la CxC, la factura de la
+aplicación directa y de su reverso o la devolución de origen. No se calculan saldos históricos.
+
+**Navegación documental.** Con `sales.view`, la factura (de origen, de la aplicación directa, de su reverso o de una
+CxC) se nombra y enlaza a su detalle en Ventas solo si su consulta se resolvió; la devolución de origen se enlaza cuando
+su factura se pudo consultar. Sin permiso o con la consulta denegada se indica «no disponible» y no hay enlace. Al
+cambiar de anticipo no se conservan documentos del anterior. Aplicar y devolver toman como máximo el saldo utilizable: el selector de anticipos solo
 ofrece los que tienen saldo utilizable, «Anticipos» en la CxC muestra el utilizable del cliente y el detalle solo
 ofrece aplicar y devolver con saldo utilizable, y anular o revertir el ingreso solo en el origen `Direct`. La
 confirmación incluye el saldo disponible y el resultante estimado.

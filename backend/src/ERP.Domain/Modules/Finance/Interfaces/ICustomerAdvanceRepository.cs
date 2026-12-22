@@ -48,6 +48,18 @@ public interface ICustomerAdvanceRepository
         CancellationToken ct = default
     );
 
+    /// <summary>
+    /// B05 — Id del anticipo que originó una devolución de venta, de la empresa: relación persistida
+    /// <c>SalesReturnId</c>, única por tenant y empresa
+    /// (<c>uq_customer_advances_tenant_company_sales_return</c>). Null si no generó anticipo o está
+    /// fuera de alcance. Solo lectura, sin tracking.
+    /// </summary>
+    Task<Guid?> FindIdBySalesReturnAsync(
+        Guid tenantId,
+        Guid salesReturnId,
+        CancellationToken ct = default
+    );
+
     /// <summary>Anticipo de la empresa que ya registró esta intención del cliente (replay).</summary>
     Task<CustomerAdvance?> GetByClientRequestIdAsync(
         Guid tenantId,

@@ -1500,6 +1500,142 @@ public sealed partial class SalesReturnEndToEndTests : IClassFixture<SalesReturn
             .Be(0);
     }
 
+    // B05 — trazabilidad devolución → anticipo: la asignación CustomerAdvance identifica el anticipo
+    // generado (relación persistida SalesReturnId, única por tenant y empresa), igual en la
+    // respuesta de la autorización y en la consulta; los demás destinos informan null.
+    [Fact]
+    public async Task Escenario16d_La_liquidacion_identifica_el_anticipo_generado_en_autorizacion_y_consulta()
+    {
+        var userId = await _f.CreateUserWithBranchAccessAsync();
+        _f.SetActiveContext(userId);
+        await OpenCashSessionAsync();
+        var (invoiceId, lineId, grandTotal) = await CreateAndAuthorizeInvoiceAsync(
+            quantity: 2m,
+            unitPrice: 50m,
+            paymentTermId: _f.CreditPaymentTermId
+        );
+        const decimal pending = 20m;
+        await CollectAsync(invoiceId, grandTotal - pending, userId);
+        var draft = await CreateReturnDraftAsync(invoiceId, lineId);
+
+        var authorizeResponse = await AuthorizeReturnAsync(draft.Id);
+        authorizeResponse
+            .StatusCode.Should()
+            .Be(HttpStatusCode.OK, await authorizeResponse.Content.ReadAsStringAsync());
+        var authorized = (
+            await authorizeResponse.Content.ReadFromJsonAsync<SrEnvelope<SalesReturnResponseDto>>(
+                JsonOptions
+            )
+        )!.Data!;
+        Guid advanceId;
+        using (var scope = _f.CreateDbScope())
+        {
+            advanceId = await scope
+                .ServiceProvider.GetRequiredService<ErpDbContext>()
+                .CustomerAdvances.IgnoreQueryFilters()
+                .AsNoTracking()
+                .Where(a => a.SalesReturnId == draft.Id)
+                .Select(a => a.Id)
+                .SingleAsync();
+        }
+
+        authorized
+            .RefundAllocations.Select(a => (a.Method, a.CustomerAdvanceId))
+            .Should()
+            .BeEquivalentTo(
+                new (string, Guid?)[] { ("ReceivableCredit", null), ("CustomerAdvance", advanceId) }
+            );
+        var read = (
+            await _f.Client.GetFromJsonAsync<SrEnvelope<SalesReturnResponseDto>>(
+                $"/api/v1/sales/returns/{draft.Id}",
+                JsonOptions
+            )
+        )!.Data!;
+        read.RefundAllocations.Should().BeEquivalentTo(authorized.RefundAllocations);
+    }
+
+    [Fact]
+    public async Task Escenario16e_Devolucion_sin_anticipo_informa_identificador_nulo()
+    {
+        var userId = await _f.CreateUserWithBranchAccessAsync();
+        _f.SetActiveContext(userId);
+        await OpenCashSessionAsync();
+        var (invoiceId, lineId, _) = await CreateAndAuthorizeInvoiceAsync(
+            quantity: 2m,
+            unitPrice: 50m,
+            paymentTermId: _f.CreditPaymentTermId
+        );
+        var draft = await CreateReturnDraftAsync(invoiceId, lineId);
+
+        var authorizeResponse = await AuthorizeReturnAsync(draft.Id);
+        authorizeResponse
+            .StatusCode.Should()
+            .Be(HttpStatusCode.OK, await authorizeResponse.Content.ReadAsStringAsync());
+        var authorized = (
+            await authorizeResponse.Content.ReadFromJsonAsync<SrEnvelope<SalesReturnResponseDto>>(
+                JsonOptions
+            )
+        )!.Data!;
+        var read = (
+            await _f.Client.GetFromJsonAsync<SrEnvelope<SalesReturnResponseDto>>(
+                $"/api/v1/sales/returns/{draft.Id}",
+                JsonOptions
+            )
+        )!.Data!;
+
+        foreach (var dto in new[] { authorized, read })
+            dto.RefundAllocations.Should()
+                .ContainSingle()
+                .Which.Should()
+                .Match<SalesReturnRefundAllocationResponseDto>(a =>
+                    a.Method == "ReceivableCredit" && a.CustomerAdvanceId == null
+                );
+        using var scope = _f.CreateDbScope();
+        (
+            await scope
+                .ServiceProvider.GetRequiredService<ErpDbContext>()
+                .CustomerAdvances.IgnoreQueryFilters()
+                .CountAsync(a => a.SalesReturnId == draft.Id)
+        )
+            .Should()
+            .Be(0);
+    }
+
+    [Fact]
+    public async Task Escenario16f_El_anticipo_de_la_devolucion_no_se_resuelve_fuera_de_su_tenant_y_empresa()
+    {
+        var userId = await _f.CreateUserWithBranchAccessAsync();
+        _f.SetActiveContext(userId);
+        await OpenCashSessionAsync();
+        var (invoiceId, lineId, grandTotal) = await CreateAndAuthorizeInvoiceAsync(
+            quantity: 2m,
+            unitPrice: 50m,
+            paymentTermId: _f.CreditPaymentTermId
+        );
+        await CollectAsync(invoiceId, grandTotal, userId);
+        var draft = await CreateReturnDraftAsync(invoiceId, lineId);
+        (await AuthorizeReturnAsync(draft.Id)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        using var scope = _f.CreateDbScope();
+        var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+        Task<Guid?> FindAsync(Guid tenantId, Guid companyId) =>
+            new ERP.Infrastructure.Persistence.Repositories.Finance.CustomerAdvanceRepository(
+                db,
+                new FixedCompany(companyId)
+            ).FindIdBySalesReturnAsync(tenantId, draft.Id);
+
+        (await FindAsync(_f.TenantId, _f.CompanyId)).Should().NotBeNull("control: empresa propietaria");
+        (await FindAsync(_f.TenantId, Guid.NewGuid())).Should().BeNull("otra empresa del tenant");
+        (await FindAsync(Guid.NewGuid(), _f.CompanyId)).Should().BeNull("otro tenant");
+    }
+
+    private sealed class FixedCompany(Guid companyId) : ERP.Application.Common.ICurrentCompany
+    {
+        public Guid CompanyId => companyId;
+        public bool IsAuthenticated => true;
+        public bool HasCompanyContext => companyId != Guid.Empty;
+    }
+
     /// <summary>Cobro previo directo sobre la CxC (mismo patrón que Escenario16).</summary>
     private async Task CollectAsync(Guid invoiceId, decimal amount, Guid userId)
     {
@@ -1905,7 +2041,8 @@ internal sealed record SalesReturnDetailResponseDto(
 internal sealed record SalesReturnRefundAllocationResponseDto(
     Guid Id,
     string Method,
-    decimal Amount
+    decimal Amount,
+    Guid? CustomerAdvanceId = null
 );
 
 internal sealed record SalesReturnResponseDto(
