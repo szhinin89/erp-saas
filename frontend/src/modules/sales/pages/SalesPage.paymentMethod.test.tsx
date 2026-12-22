@@ -389,12 +389,12 @@ describe("SalesPage — selector de método de pago (ZHToggleTile, SALES-DS-TOGG
     expect(tile.className).not.toContain("zh-toggle-tile--active");
   });
 
-  it("ya no queda ningún .sales-payment-method__btn en el DOM", () => {
+  it("ya no queda ningún .zh-collection-method__btn en el DOM", () => {
     useSalesPageMock.mockReturnValue(buildCtx());
     const { container } = renderSalesPage();
 
     expect(
-      container.querySelector(".sales-payment-method__btn"),
+      container.querySelector(".zh-collection-method__btn"),
     ).toBeNull();
   });
 

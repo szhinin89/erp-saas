@@ -529,12 +529,12 @@ describe("SalesPage — valores monetarios read-only migrados a ZHMoneyValue (SA
 
     // POS-COLLECTION-INLINE-B-01: resumen compacto Total / Cobrado + un único estado.
     const amounts = Array.from(
-      container.querySelectorAll(".sales-result__rows dd .zh-money-value"),
+      container.querySelectorAll(".zh-collection-result__rows dd .zh-money-value"),
     ).map((el) => el.textContent);
     expect(amounts).toEqual(["$115.00", "$50.00"]);
 
     const pendingAmount = container.querySelector(
-      ".sales-result__highlight-amount .zh-money-value",
+      ".zh-collection-result__highlight-amount .zh-money-value",
     );
     expect(pendingAmount?.textContent).toBe("$65.00");
   });
@@ -588,7 +588,7 @@ describe("SalesPage — valores monetarios read-only migrados a ZHMoneyValue (SA
     const { container } = renderSalesPage();
 
     const cashInput = container.querySelector<HTMLInputElement>(
-      ".sales-tender__input",
+      ".zh-collection-tender__input",
     );
     expect(cashInput).toBeTruthy();
     expect(cashInput?.tagName).toBe("INPUT");

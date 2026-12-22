@@ -33,6 +33,12 @@ la deuda no bloqueante queda pospuesta con su trazabilidad en la [cola](docs/age
 admiten correcciones ante defectos bloqueantes demostrados. La siguiente etapa es la preparación para la
 primera salida a producción; el cierre funcional no declara satisfechos sus requisitos.
 
+### ZH-COLLECTION-01 C02
+
+Extraccion de presentacion reutilizable implementada; gate del propietario 204/204 PASS y revision independiente aprobada.
+Contrato tecnico en [Frontend](docs/frontend/frontend.md#presentacion-reutilizable-de-cobros-zh-collection-01-c02).
+Sin cierre de fase ni cambios del alcance funcional aprobado.
+
 ### Decisiones de cierre vigentes
 
 - **RIDE-V1-RECONCILIATION-01: CLOSED técnico y funcional** del alcance aprobado (2026-12-09), con gate del

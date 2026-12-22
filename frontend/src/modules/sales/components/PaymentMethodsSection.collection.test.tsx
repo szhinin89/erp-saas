@@ -66,10 +66,10 @@ function buildCtx(overrides: Record<string, unknown> = {}): SalesPageContext {
 
 /** POS-COLLECTION-INLINE-B-01: UNA tarjeta de resultado (con el tono del estado) y UN estado. */
 function stateLine(container: HTMLElement) {
-  return container.querySelectorAll(".sales-result");
+  return container.querySelectorAll(".zh-collection-result");
 }
 function highlight(container: HTMLElement) {
-  return container.querySelector(".sales-result__highlight-amount")?.textContent;
+  return container.querySelector(".zh-collection-result__highlight-amount")?.textContent;
 }
 
 describe("PaymentMethodsSection — efectivo único (flujo B)", () => {
@@ -77,8 +77,8 @@ describe("PaymentMethodsSection — efectivo único (flujo B)", () => {
     const { container } = render(<PaymentMethodsSection ctx={buildCtx()} />);
     expect(stateLine(container)).toHaveLength(1);
     expect(screen.getByText("Esperando monto")).toBeTruthy();
-    expect(container.querySelectorAll(".sales-result__state")).toHaveLength(1);
-    expect(container.querySelector(".sales-result__highlight")).toBeNull();
+    expect(container.querySelectorAll(".zh-collection-result__state")).toHaveLength(1);
+    expect(container.querySelector(".zh-collection-result__highlight")).toBeNull();
     expect(screen.queryByText(/Insuficiente/)).toBeNull();
     expect(screen.queryByText(/Cobro completo/)).toBeNull();
     expect(stateLine(container)[0].className).toContain("--neutral");
@@ -113,7 +113,7 @@ describe("PaymentMethodsSection — efectivo único (flujo B)", () => {
       <PaymentMethodsSection ctx={buildCtx({ cashReceivedInput: "20" })} />,
     );
     const amounts = Array.from(
-      container.querySelectorAll(".sales-result__rows dd"),
+      container.querySelectorAll(".zh-collection-result__rows dd"),
     ).map((d) => d.textContent);
     expect(amounts).toEqual(["$14.66", "$20.00"]);
     expect(highlight(container)).toBe("$5.34");
@@ -149,7 +149,7 @@ describe("PaymentMethodsSection — efectivo único (flujo B)", () => {
   it("sin composición vieja: no existen la caja de efectivo ni la de resumen separadas", () => {
     const { container } = render(<PaymentMethodsSection ctx={buildCtx({ cashReceivedInput: "5" })} />);
     expect(container.querySelectorAll(".sales-cash-box, .sales-summary-box, .sales-collection")).toHaveLength(0);
-    expect(container.querySelectorAll(".sales-result")).toHaveLength(1);
+    expect(container.querySelectorAll(".zh-collection-result")).toHaveLength(1);
     expect(screen.queryByText(/Insuficiente/)).toBeNull();
   });
 
@@ -269,5 +269,19 @@ describe("SALES-PAYMENT-CONDITION-01", () => {
       paymentTermsList: [{ id: "credit-30", name: "Credit 30", isActive: true }],
     })} />);
     expect(screen.queryByRole("combobox")).toBeNull();
+  });
+});
+
+describe("PaymentMethodsSection - readOnly integration", () => {
+  it("shows persisted payments without editable capture or collection actions", () => {
+    const { container } = render(<PaymentMethodsSection ctx={buildCtx({
+      readOnly: true,
+      editing: { payments: [{ id: "paid", paymentMethodName: "Efectivo", amount: 14.66 }] },
+    })} />);
+    expect(container.querySelector(".sales-payment-chip")?.textContent).toContain("$14.66");
+    expect(screen.queryByLabelText("Efectivo recibido", { selector: "input" })).toBeNull();
+    expect(screen.queryByTitle("Limpiar cobros")).toBeNull();
+    expect(container.querySelector(".zh-collection-methods")).toBeNull();
+    expect(container.querySelector(".zh-collection-result")).toBeNull();
   });
 });

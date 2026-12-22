@@ -1,8 +1,9 @@
+import { ZHCollectionMethods, ZHCollectionMethod } from "../../../components/zh/collection/ZHCollectionMethods";
+import { ZHCollectionCashCapture } from "../../../components/zh/collection/ZHCollectionCashCapture";
+import { ZHCollectionResult } from "../../../components/zh/collection/ZHCollectionResult";
 import { PaymentConditionSection } from "./PaymentConditionSection";
 import { useRef } from "react";
 import { ZHIconButton } from "../../../components/zh/ZHIconButton";
-import { ZHBtn } from "../../../components/zh/ZHForm";
-import { ZHToggleTile } from "../../../components/zh/ZHToggleTile";
 import { ZHMoneyValue } from "../../../components/zh/ZHMoneyValue";
 import { ZHFieldHelp } from "../../../components/zh/help";
 import { HELP_KEYS } from "../../../help";
@@ -62,84 +63,6 @@ const STATE_LABEL: Partial<Record<SalesCollectionStatus["state"], string>> = {
   pending: "Falta por cobrar",
 };
 
-/**
- * POS-COLLECTION-INLINE-B-01 — ÚNICA tarjeta dinámica de resultado del cobro (flujo B):
- * Total a cobrar / Recibido (o Cobrado en multipago) → cifra destacada (Vuelto · Falta · Excede)
- * → un solo estado. Todo sale de `ctx.collection` (computeSalesCollectionStatus): la vista no
- * recalcula reglas ni repite mensajes en otras cajas.
- */
-function CollectionResultCard({
-  c,
-  isMultiPayment,
-}: {
-  c: SalesCollectionStatus;
-  isMultiPayment: boolean;
-}) {
-  const highlight = highlightOf(c);
-  const showReceived = c.cashApplied > 0 && !isMultiPayment;
-  return (
-    <div
-      className={`sales-result sales-result--${c.tone}`}
-      data-collection-state={c.state}
-    >
-      <dl className="sales-result__rows">
-        {/* En pantallas bajas se omite (CSS): el mismo total está a la vista justo arriba. */}
-        <dt className="sales-result__total">Total a cobrar</dt>
-        <dd className="sales-result__total">
-          <ZHMoneyValue value={c.total} precision="money" />
-        </dd>
-        {showReceived ? (
-          <>
-            <dt>Recibido</dt>
-            <dd>
-              {c.cashReceived !== null ? (
-                <ZHMoneyValue value={c.cashReceived} precision="money" />
-              ) : (
-                <span className="sales-result__empty">—</span>
-              )}
-            </dd>
-          </>
-        ) : (
-          <>
-            <dt>Cobrado</dt>
-            <dd>
-              <ZHMoneyValue value={c.appliedTotal} precision="money" />
-            </dd>
-          </>
-        )}
-        {isMultiPayment && c.cashApplied > 0 && c.cashReceived !== null && (
-          <>
-            {/* Visible en pantallas altas; en el panel del POS se omite (CSS) porque el mismo
-                valor está en el campo "Efectivo recibido" justo arriba. */}
-            <dt className="sales-result__received-dup">Efectivo recibido</dt>
-            <dd className="sales-result__received-dup">
-              <ZHMoneyValue value={c.cashReceived} precision="money" />
-            </dd>
-          </>
-        )}
-      </dl>
-      {highlight && (
-        <div className="sales-result__highlight" data-highlight={highlight.label}>
-          <span className="sales-result__highlight-label">
-            {highlight.label}
-            {highlight.label === "Vuelto" && (
-              <ZHFieldHelp helpKey={HELP_KEYS.SALES_PAYMENTS_CHANGE} />
-            )}
-          </span>
-          <span className="sales-result__highlight-amount">
-            <ZHMoneyValue value={highlight.amount} precision="money" />
-          </span>
-        </div>
-      )}
-      <div className="sales-result__state" role="status">
-        <span className="material-symbols-outlined sales-result__state-icon">
-          {STATE_ICON[c.tone]}
-        </span>
-        <span>{STATE_LABEL[c.state] ?? c.label}</span>
-      </div>
-    </div>
-  );
-}
 
 // ── Payment Methods Section ─────────────────────────────────────────────
 // POS-COLLECTION-INLINE-B-01 — flujo B inline: Forma de cobro → (Efectivo) Efectivo recibido
@@ -229,7 +152,7 @@ export function PaymentMethodsSection({ ctx, commercialLocked = false }: Payment
         <>
           <PaymentConditionSection ctx={ctx} commercialLocked={commercialLocked} />
           <SalesCustomerAdvancesSection ctx={ctx} />
-          <div className="sales-payment-grid">
+          <ZHCollectionMethods>
             {ctx.paymentMethods.map((pm) => {
               const entries = ctx.payments.filter(
                 (ip) => ip.paymentMethodId === pm.id,
@@ -255,8 +178,8 @@ export function PaymentMethodsSection({ ctx, commercialLocked = false }: Payment
                 hasValue && !isCredit && !pm.requiresReference && !(isCash && c.isCashOnly);
 
               return (
-                <div key={pm.id} className="sales-payment-method">
-                  <ZHToggleTile
+                  <ZHCollectionMethod
+                    key={pm.id}
                     active={hasValue}
                     disabled={creditTileDisabled}
                     title={pm.name}
@@ -324,7 +247,7 @@ export function PaymentMethodsSection({ ctx, commercialLocked = false }: Payment
                         focusCashReceived();
                       }
                     }}
-                  />
+                  >
                   {showAppliedInput && (
                     <div className="sales-payment-amount-row">
                       <span className="sales-payment-applied-label">Aplicado $</span>
@@ -425,82 +348,50 @@ export function PaymentMethodsSection({ ctx, commercialLocked = false }: Payment
                         </span>
                       );
                     })()}
-                </div>
+                  </ZHCollectionMethod>
               );
             })}
-          </div>
+          </ZHCollectionMethods>
 
           {c.cashApplied > 0 && (
-            <div className="sales-tender">
-              <div className="sales-tender__label">
-                <label htmlFor="sales-cash-received">Efectivo recibido</label>
-                <ZHFieldHelp helpKey={HELP_KEYS.SALES_PAYMENTS_CASH_RECEIVED} />
-              </div>
-              <div className="sales-tender__field">
-                <span className="sales-tender__currency" aria-hidden="true">
-                  $
-                </span>
-                <ZhDecimalInput
-                  id="sales-cash-received"
-                  ref={cashInputRef}
-                  precision="money"
-                  positiveOnly
-                  placeholder="0.00"
-                  // Controlado: Falta / Pago exacto / Vuelto / canEmit se recalculan en cada
-                  // pulsación (POS-COLLECTION-SSOT-01), no al salir del campo.
-                  value={ctx.cashReceivedInput}
-                  onChange={(e) => ctx.setCashReceivedInput(e.target.value)}
-                  disabled={ctx.fieldDisabled}
-                  // POS-F8-CASH-INPUT-01: F8 emite aunque el foco siga aquí (opt-in
-                  // POS_EMIT_SHORTCUT_ATTR, ver useSalesPage); Enter equivale.
-                  data-pos-emit-shortcut="true"
-                  onKeyDown={(e) => {
-                      if (e.key === "Enter" && (ctx.canEmit || !!ctx.lineIssues?.length)) {
-                      e.preventDefault();
-                      ctx.openIssueFlow();
-                    }
-                  }}
-                  className="sales-tender__input"
-                />
-              </div>
-              {/* POS-OPERATIONAL-HEADER-01: en multipago el monto aplicado ya se ve rotulado
-                  ("APLICADO") en la celda de Efectivo — sin texto repetido aquí. */}
-              {!ctx.fieldDisabled && (
-                <div className="sales-tender__quick" aria-label="Montos rápidos de efectivo">
-                  {quickTenderAmounts(c.cashApplied).map((amount) => (
-                    <ZHBtn
-                      key={amount}
-                      type="button"
-                      variant="secondary"
-                      size="xs"
-                      className="sales-tender__quick-btn"
-                      onClick={() => {
-                        ctx.setCashReceivedInput(formatDecimalDisplay(amount, moneyDecimals));
-                        cashInputRef.current?.focus({ preventScroll: true });
-                      }}
-                    >
-                      ${amount}
-                    </ZHBtn>
-                  ))}
-                  <ZHBtn
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    className="sales-tender__quick-btn"
-                    onClick={() => {
-                      ctx.setCashReceivedInput("");
-                      cashInputRef.current?.focus({ preventScroll: true });
-                    }}
-                  >
-                    Limpiar
-                  </ZHBtn>
-                </div>
-              )}
-            </div>
+            <ZHCollectionCashCapture
+              inputRef={cashInputRef}
+              help={<ZHFieldHelp helpKey={HELP_KEYS.SALES_PAYMENTS_CASH_RECEIVED} />}
+              quickAmounts={quickTenderAmounts(c.cashApplied)}
+              onQuickAmount={(amount) => {
+                ctx.setCashReceivedInput(formatDecimalDisplay(amount, moneyDecimals));
+                cashInputRef.current?.focus({ preventScroll: true });
+              }}
+              onClear={() => {
+                ctx.setCashReceivedInput("");
+                cashInputRef.current?.focus({ preventScroll: true });
+              }}
+              inputProps={{
+                id: "sales-cash-received",
+                placeholder: "0.00",
+                value: ctx.cashReceivedInput,
+                onChange: (e) => ctx.setCashReceivedInput(e.target.value),
+                disabled: ctx.fieldDisabled,
+                "data-pos-emit-shortcut": "true",
+                onKeyDown: (e) => {
+                  if (e.key === "Enter" && (ctx.canEmit || !!ctx.lineIssues?.length)) {
+                    e.preventDefault();
+                    ctx.openIssueFlow();
+                  }
+                },
+              }}
+            />
           )}
 
           {c.state !== "noTotal" && (
-            <CollectionResultCard c={c} isMultiPayment={isMultiPayment} />
+            <ZHCollectionResult tone={c.tone} state={c.state} total={c.total}
+              received={c.cashReceived} applied={c.appliedTotal}
+              showReceived={c.cashApplied > 0 && !isMultiPayment}
+              showCashReceived={isMultiPayment && c.cashApplied > 0}
+              highlight={highlightOf(c)} icon={STATE_ICON[c.tone]}
+              label={STATE_LABEL[c.state] ?? c.label}
+              highlightHelp={c.state === "change" ? <ZHFieldHelp helpKey={HELP_KEYS.SALES_PAYMENTS_CHANGE} /> : undefined}
+            />
           )}
         </>
       )}

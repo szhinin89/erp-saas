@@ -386,7 +386,7 @@ describe("SalesPage — contraste de filas complementarias del método de pago (
     expect(tile.getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("no existe ningún elemento con clase sales-payment-method--active en el DOM", () => {
+  it("no existe ningún elemento con clase zh-collection-method--active en el DOM", () => {
     useSalesPageMock.mockReturnValue(
       buildCtx({
         payments: [
@@ -397,15 +397,15 @@ describe("SalesPage — contraste de filas complementarias del método de pago (
     const { container } = renderSalesPage();
 
     expect(
-      container.querySelector(".sales-payment-method--active"),
+      container.querySelector(".zh-collection-method--active"),
     ).toBeNull();
   });
 
-  it("no existe ningún elemento con clase sales-payment-method__btn en el DOM", () => {
+  it("no existe ningún elemento con clase zh-collection-method__btn en el DOM", () => {
     useSalesPageMock.mockReturnValue(buildCtx());
     const { container } = renderSalesPage();
 
-    expect(container.querySelector(".sales-payment-method__btn")).toBeNull();
+    expect(container.querySelector(".zh-collection-method__btn")).toBeNull();
   });
 
   it("no hay estilos inline en el área de método de pago", () => {
@@ -419,7 +419,7 @@ describe("SalesPage — contraste de filas complementarias del método de pago (
     const { container } = renderSalesPage();
 
     container
-      .querySelectorAll(".sales-payment-grid, .sales-payment-grid *")
+      .querySelectorAll(".zh-collection-methods, .zh-collection-methods *")
       .forEach((el) => {
         expect(el.getAttribute("style")).toBeNull();
       });

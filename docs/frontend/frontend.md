@@ -1090,3 +1090,14 @@ Los tres indicadores siguen el grid de `.pg-kpis` (tres columnas iguales; una ha
 sin overrides locales de columnas. La altura de los
 indicadores sigue su contenido y `.md-supplier-summary` limita la actividad a 56 rem. Los nombres largos de la
 actividad admiten saltos de línea sin superponerse con el tipo de evento o el tiempo.
+
+### Presentacion reutilizable de cobros (ZH-COLLECTION-01 C02)
+
+`components/zh/collection/` contiene `ZHCollectionMethods`, `ZHCollectionMethod`,
+`ZHCollectionCashCapture` y `ZHCollectionResult`: componentes de presentacion con props
+controladas y callbacks, sin dependencias de dominio. Cada metodo admite contenido hijo
+para componer su captura. Los estilos base viven en `collection.css`; Ventas conserva
+los ajustes de layout del POS, sus calculos y acciones en `PaymentMethodsSection`, y
+compone `PaymentConditionSection` y `SalesCustomerAdvancesSection`. El consumidor aporta
+montos rapidos, valores, textos, ayuda y eventos de teclado; el contrato financiero sigue
+en [Ventas](../functional/sales.md).
