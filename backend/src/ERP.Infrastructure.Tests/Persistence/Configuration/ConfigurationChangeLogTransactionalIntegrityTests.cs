@@ -1,7 +1,9 @@
 using ERP.Application.Common;
 using ERP.Application.Modules.Companies.UseCases.UpdateConsumerFinalMaxAmount;
 using ERP.Domain.Configuration.Constants;
+using ERP.Domain.Configuration.Entities;
 using ERP.Domain.Configuration.Enums;
+using ERP.Domain.Configuration.Interfaces;
 using ERP.Domain.Modules.Company.Entities;
 using ERP.Domain.Modules.Sales.Interfaces;
 using ERP.Domain.Tenants.Entities;
@@ -184,6 +186,93 @@ public sealed class ConfigurationChangeLogTransactionalIntegrityTests : IAsyncLi
 
         setting.Value.Should().Be("0.00");
         setting.Value.Should().NotBe("999.99");
+    }
+
+    /// <summary>API-DOC-F-30: siembra <paramref name="count"/> registros con ChangedAtUtc estrictamente crecientes.</summary>
+    private async Task<IReadOnlyList<Guid>> SeedChangeLogsAsync(int count)
+    {
+        await using var db = CreateContext(Guid.NewGuid());
+        var ids = new List<Guid>();
+        for (var i = 0; i < count; i++)
+        {
+            var log = ConfigurationChangeLog.Create(
+                _tenantId,
+                _companyId,
+                OrgScope.Company,
+                _companyId,
+                $"f30.key.{i}",
+                "F30Paging",
+                null,
+                $"field{i}",
+                null,
+                i.ToString(),
+                ConfigurationChangeValueType.Int,
+                _createdBy,
+                ConfigurationChangeSource.Api
+            );
+            db.ConfigurationChangeLogs.Add(log);
+            await db.SaveChangesAsync();
+            ids.Add(log.Id);
+            await Task.Delay(5);
+        }
+        return ids;
+    }
+
+    private async Task<(IReadOnlyList<ConfigurationChangeLog> Items, int TotalCount)> QueryPageAsync(
+        int page,
+        int pageSize
+    )
+    {
+        await using var db = CreateContext(Guid.NewGuid());
+        return await new ConfigurationChangeLogQueryRepository(db).GetAsync(
+            new ConfigurationChangeLogQuery(
+                _tenantId,
+                _companyId,
+                EntityType: "F30Paging",
+                Page: page,
+                PageSize: pageSize
+            )
+        );
+    }
+
+    [Fact]
+    public async Task GetAsync_pagina_int_MaxValue_no_desborda_y_conserva_TotalCount()
+    {
+        await SeedChangeLogsAsync(3);
+
+        var (items, total) = await QueryPageAsync(int.MaxValue, 200);
+
+        items.Should().BeEmpty();
+        total.Should().Be(3);
+    }
+
+    [Fact]
+    public async Task GetAsync_pagina_fuera_del_total_devuelve_vacio_y_conserva_TotalCount()
+    {
+        await SeedChangeLogsAsync(3);
+
+        var (items, total) = await QueryPageAsync(3, 2);
+
+        items.Should().BeEmpty();
+        total.Should().Be(3);
+    }
+
+    [Fact]
+    public async Task GetAsync_paginacion_normal_respeta_orden_descendente_y_tamano()
+    {
+        var ids = await SeedChangeLogsAsync(5);
+        var expectedDesc = ids.Reverse().ToList();
+
+        var (page1, total1) = await QueryPageAsync(1, 2);
+        var (page2, total2) = await QueryPageAsync(2, 2);
+        var (page3, total3) = await QueryPageAsync(3, 2);
+
+        total1.Should().Be(5);
+        total2.Should().Be(5);
+        total3.Should().Be(5);
+        page1.Select(l => l.Id).Should().Equal(expectedDesc.Take(2));
+        page2.Select(l => l.Id).Should().Equal(expectedDesc.Skip(2).Take(2));
+        page3.Select(l => l.Id).Should().Equal(expectedDesc.Skip(4));
     }
 
     private sealed class FixedCurrentTenant(Guid tenantId) : ICurrentTenant

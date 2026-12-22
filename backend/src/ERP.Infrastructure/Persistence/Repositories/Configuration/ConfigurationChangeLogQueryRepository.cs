@@ -42,8 +42,14 @@ public sealed class ConfigurationChangeLogQueryRepository : IConfigurationChange
         var pageSize = Math.Clamp(query.PageSize, 1, 200);
         var page = Math.Max(query.Page, 1);
 
+        // API-DOC-F-30: aritmética long para que páginas altas no desborden int; fuera del total
+        // no se consulta y se conserva TotalCount. offset < total <= int.MaxValue al convertir.
+        var offset = (long)(page - 1) * pageSize;
+        if (offset >= total)
+            return (Array.Empty<ConfigurationChangeLog>(), total);
+
         var items = await q.OrderByDescending(l => l.ChangedAtUtc)
-            .Skip((page - 1) * pageSize)
+            .Skip((int)offset)
             .Take(pageSize)
             .ToListAsync(cancellationToken);
 

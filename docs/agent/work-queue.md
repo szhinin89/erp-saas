@@ -29,8 +29,7 @@ su cumplimiento.
   - Limitaciones: barcode de presentación sin tipo registrado en Ítems, sin cambio de modelo autorizado; una base ya
     migrada no recibe la columna `label_context_defaults.is_active` de la baseline única. L4 (Compras e Inventario)
     no iniciada y fuera del alcance autorizado.
-- API-DOC-V1 (no CLOSED): F-30 implementado (paginación efectiva del historial de configuración), pendiente de
-  revisión; F-03, F-31, F-41 y F-49 en KEEP. Clasificación en
+- API-DOC-V1 (no CLOSED): F-03, F-31, F-41 y F-49 en KEEP; F-30 CLOSED técnico (2026-12-22). Clasificación en
   [STATUS](../../STATUS.md#dashboard-documentación-api-y-ci).
 
 ## B. Incidencias técnicas y deuda

@@ -501,7 +501,7 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
   | Hallazgo | Clasificación | Resolución |
   |---|---|---|
   | F-03 | KEEP | `ReverseCollection` es el permiso del flujo específico de reversión de cobros |
-  | F-30 | FIX implementado | El historial de configuración consulta y devuelve la misma paginación efectiva (`page` mínimo 1, `pageSize` 1–200) |
+  | F-30 | CLOSED técnico (2026-12-22) | El historial de configuración consulta y devuelve la misma paginación efectiva (`page` mínimo 1, `pageSize` 1–200); el desplazamiento se calcula en `long` y una página fuera del total devuelve una colección vacía con `TotalCount` conservado. Revisión independiente aprobada; `ConfigurationChangeLogTransactionalIntegrityTests` 5/5 PASS (PostgreSQL real) y `GetConfigurationChangeLogQueryHandlerTests` 8/8 PASS. No acredita producción (NO-GO) |
   | F-31 | KEEP | El bloqueo persistente de la política de precisión al rechazar el cambio es intencional |
   | F-34 | DEBT no bloqueante | Inconsistencias de códigos HTTP en la carga inicial (`Confirm`, `Validate`, `Upload`); sin corrección autorizada |
   | F-41 | KEEP | La edición de una lista de precios es atómica: un rechazo descarta todos los cambios |
