@@ -2,6 +2,22 @@
 
 Estado: motor, administración, diseñador y generación (formulario central e Ítems) implementados y técnicamente CLOSED; motor, UX y UI aceptados funcionalmente por el propietario el 2026-12-19; revisión independiente de LABELS-UX-01 y LABELS-UX-02 no acreditada. Validación física L5 parcialmente aceptada ([evidencia](#validación-física-l5)), no bloqueante para producción del ERP independiente. L4 (integración desde Compras/Inventario) no iniciada y fuera del alcance autorizado. Las secciones «Implementación local» y LABELS describen el comportamiento vigente; las secciones 1–10 conservan el contrato de diseño. Decisión: [ADR-059](../decisions/ADR-059-label-engine-architecture.md). Alcance y aceptación: [especificación V1](../specifications/label-engine-v1-design.md). Estas aprobaciones no alteran el freeze ERP V1 ni autorizan producción.
 
+## Distribución de impresión LABELS-UX-03
+
+Implementada; aceptación visual del propietario del 2026-12-22 condicionada al ancho de N° y variantes
+sin separador cuando no hay descripción; ambos ajustes satisfechos. `/labels/print` organiza productos y presentaciones
+a la izquierda (65 %) y configuración a la derecha (35 %) en escritorio; en móvil apila las secciones.
+La revisión preparada ocupa todo el ancho con resumen compacto. La barra inferior persistente reutiliza
+`pg-actions-bar`, `pg-actions-buttons` y botones ZH para Preparar, Generar PDF, Descargar e Imprimir.
+Se conservan los controles por producto, validaciones, invalidación de preparación y el mismo PDF para
+vista previa, descarga e impresión. No cambia el contrato de permisos, API, composición ni renderizado.
+Diseñador y administración sin cambios; las aceptaciones anteriores permanecen vigentes.
+La selección usa columnas N°, Producto, Variante, Presentación, Copias y Acciones; las filas alternan
+fondos ZH y se adaptan con etiquetas por campo en espacios reducidos. Plantilla, papel y lista de precios
+ocupan filas completas; perfil y DPI comparten fila. La revisión muestra solo datos del servidor en columnas
+N°, Producto, Presentación, Código de barras, Precio USD y Copias. Omite configuración explícita coincidente;
+conserva la efectiva cuando difiere o procede de predeterminados, junto con totales, fecha y advertencias.
+
 ## Implementación local L1
 
 L1 no incluye UI ni cambios de dominios comerciales.
@@ -599,11 +615,11 @@ UI. No bloquea la producción del ERP independiente. Resultados informados por e
 |---|---|---|
 | Impresión térmica | Gainscha GA-2408T, 203 DPI; plantilla de 32 × 25 mm, versión v7; controlador con formato personalizado «ERP ZH 32x25» y escala 100 %; producto PILSENER LATA TERMO 473CC, Code128 `12345`, PVP USD 2.80 | Visualmente conforme |
 | PDF en hoja | 12 etiquetas distribuidas 5+5+2 | Visualmente conforme |
-| Medición y escaneo de la última impresión térmica | — | Pendientes de confirmación |
+| Medición y escaneo de la última impresión térmica | — | Confirmados por el propietario; L5 térmica aceptada |
 | Impresora convencional | — | Diferida por falta de equipo |
 
-La conformidad visual no acredita medidas, lectura con escáner ni compatibilidad con otros modelos, resoluciones o
-formatos. L5 no está cerrada: los puntos abiertos siguen exigidos por la
+La confirmación térmica del propietario acredita el equipo y formato indicados, sin extenderse a otros modelos,
+resoluciones o formatos. L5 convencional permanece diferida: los puntos abiertos siguen exigidos por la
 [especificación V1](../specifications/label-engine-v1-design.md). L4 permanece fuera del alcance autorizado.
 
 ## 1. Frontera y dependencias

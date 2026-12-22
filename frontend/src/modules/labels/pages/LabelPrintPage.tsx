@@ -104,9 +104,9 @@ function LabelPrintForm({ origin, catalogs, canItems, canPricing }: { origin: Or
   const copies = (values.rows ?? []).reduce((total, r) => total + (Number(r.copies) || 0), 0);
   const step = (n: number, key: string) => `${n}. ${t(key)}`;
 
-  return <FormProvider {...form}>
+  return <FormProvider {...form}><div className="lbl-print-workspace">
     {origin.context === "Items" && <ZHPageNotice variant="info" message={t("labels.print.fromItems")} />}
-    <form className="lbl-steps" noValidate onSubmit={handleSubmit(() => print.prepare())}>
+    <form id="label-print-form" className="lbl-steps lbl-print-layout" noValidate onSubmit={handleSubmit(() => print.prepare())}>
       <ZHFormSection title={step(1, "labels.print.selection")} description={t("labels.print.selectionHint")}>
         <LabelPrintSelection busy={busy} canSearch={canItems} />
         {values.rows?.length > 0 && <p className="zh-text-muted">{t("labels.print.selectionTotals").replace("{rows}", countText(t, "row", values.rows.length)).replace("{labels}", countText(t, "label", copies))}</p>}
@@ -127,7 +127,7 @@ function LabelPrintForm({ origin, catalogs, canItems, canPricing }: { origin: Or
           </div>
         </div>}
         <div id="label-print-configuration" hidden={!open}>
-          <ZHGrid cols={2}>
+          <ZHGrid cols={1}>
             <ZHField label={t("labels.template")} error={errors.templateId?.message}><ZhSelect {...register("templateId")} disabled={busy}>
               <option value="">{defaultOption(central ? templateName(central.templateId) : "")}</option>
               {templates.map(v => <option key={v.id} value={v.id}>{`${v.name} v${v.versionNumber}`}</option>)}
@@ -136,6 +136,7 @@ function LabelPrintForm({ origin, catalogs, canItems, canPricing }: { origin: Or
               <option value="">{defaultOption(central ? paperName(central.paperFormatId) : "")}</option>
               {papers.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
             </ZhSelect></ZHField>
+          </ZHGrid><ZHGrid cols={2}>
             <ZHField label={t("labels.profile")} error={errors.profileName?.message} hint={defaultValid && central ? t("labels.print.defaultProfile").replace("{name}", central.profileName).replace("{dpi}", String(central.dpi)) : null}>
               <ZhTextInput {...register("profileName")} maxLength={100} disabled={busy} />
             </ZHField>
@@ -145,23 +146,22 @@ function LabelPrintForm({ origin, catalogs, canItems, canPricing }: { origin: Or
             </ZhSelect></ZHField>
           </ZHGrid>
         </div>
-        {canPricing && <ZHGrid cols={2}><ZHField label={t("labels.print.priceList")}><ZhSelect {...register("priceListId")} disabled={busy}>
+        {canPricing && <ZHGrid cols={1}><ZHField label={t("labels.print.priceList")}><ZhSelect {...register("priceListId")} disabled={busy}>
           <option value="">{t("labels.print.noPriceList")}</option>
           {priceLists.map(v => <option key={v.id} value={v.id}>{`${v.code} · ${v.name}`}</option>)}
         </ZhSelect></ZHField></ZHGrid>}
       </ZHFormSection>
-      <ZHFormSection title={step(3, "labels.print.prepareStep")} description={t("labels.print.prepareHint")}>
-        <div className="lbl-actions"><ZHBtn type="submit" variant={print.prepared ? "secondary" : "primary"} icon="fact_check" disabled={busy}>{t("labels.print.prepare")}</ZHBtn></div>
+      <div className="lbl-print-review"><ZHFormSection title={step(3, "labels.print.prepareStep")} description={t("labels.print.prepareHint")}>
         {print.busy === "prepare" && <p className="zh-text-muted" role="status">{t("labels.print.preparing")}</p>}
         {print.stale && <ZHPageNotice variant="warning" message={t("labels.print.stale")} />}
         {print.error && <ZHPageNotice variant="error" message={print.error} />}
         {print.prepared && <LabelPrintReview prepared={print.prepared} />}
-      </ZHFormSection>
+      </ZHFormSection></div>
     </form>
-    <ZHFormSection title={step(4, "labels.print.documentStep")} description={t(print.prepared ? "labels.print.documentHint" : "labels.print.documentPending")}>
-      {print.prepared && <LabelPrintDocument document={print.document} busy={busy} generating={print.busy === "generate"} onGenerate={() => void print.generate()} />}
-    </ZHFormSection>
-  </FormProvider>;
+    <LabelPrintDocument title={step(4, "labels.print.documentStep")} description={t(print.prepared ? "labels.print.documentHint" : "labels.print.documentPending")}
+      canGenerate={Boolean(print.prepared)} document={print.document} busy={busy} generating={print.busy === "generate"} onGenerate={() => void print.generate()}
+      prepareAction={<ZHBtn type="submit" form="label-print-form" variant={print.prepared ? "secondary" : "primary"} icon="fact_check" disabled={busy}>{t("labels.print.prepare")}</ZHBtn>} />
+  </div></FormProvider>;
 }
 
 export function LabelPrintPage() {

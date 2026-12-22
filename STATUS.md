@@ -474,12 +474,22 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
   [alcance](docs/specifications/label-engine-v1-design.md).
 - **Validación física (L5):** **parcialmente aceptada**, no bloqueante para producción del ERP independiente. Impresión en
   Gainscha GA-2408T (203 DPI, 32 × 25 mm) y PDF en hoja visualmente conformes; medición y escaneo de la última
-  impresión pendientes de confirmación; impresión convencional diferida por falta de equipo
+  impresión térmica confirmados por el propietario; impresión convencional diferida por falta de equipo
   ([evidencia](docs/architecture/label-engine.md#validación-física-l5)).
 - **Limitaciones:** generación desde Compras e Inventario (L4) no iniciada y fuera del alcance autorizado; barcode de
   presentación sin tipo registrado en Ítems; una base ya migrada no recibe `label_context_defaults.is_active`;
   revisión independiente de LABELS-UX-01 y LABELS-UX-02 no acreditada.
 - **Pendientes:** [cola §A](docs/agent/work-queue.md#a-aceptaciones-y-validaciones-funcionales).
+- **LABELS-UX-03 — ACEPTADO VISUALMENTE (2026-12-22):** columnas 65/35 en `/labels/print`,
+  revisión a todo el ancho y barra inferior persistente adaptable. Flujo operativo y PDF preservados.
+  Ajustes finales: tablas compactas por producto y datos resueltos, configuración lateral reorganizada,
+  revisión sin duplicación de configuración explícita coincidente. Aceptación visual expresa del propietario
+  condicionada únicamente al ancho de N° y a variantes sin separador cuando no hay descripción;
+  ambos ajustes menores satisfechos (ancho y no división de N°; formato de variante ya implementado y con regresión).
+  Validación técnica: unitarias 24/24 PASS; responsive con varios productos a 1440/390 px 2/2 PASS;
+  TypeScript, ESLint afectado, guardrail documental y `git diff --check` PASS.
+  Se conserva la confirmación del propietario sobre `labels.generate` en `settings.system`, L5 térmica y las
+  aceptaciones anteriores; impresión convencional diferida. Producción NO-GO.
 
 <a id="dashboard-documentación-api-y-ci"></a>
 

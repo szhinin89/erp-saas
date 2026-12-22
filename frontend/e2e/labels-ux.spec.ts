@@ -286,6 +286,20 @@ for (const [width, label] of [[1440, "desktop"], [390, "mobile"]] as const) {
   test(`${label}: selección y revisión utilizables sin desplazamiento horizontal`, async ({ page }) => {
     await open(page, width, "print");
     await expect(page.getByLabel("Copias")).toHaveCount(2);
+    const sections = page.locator(".lbl-print-layout > .zh-form-section");
+    const selectionBox = await sections.nth(0).boundingBox();
+    const configurationBox = await sections.nth(1).boundingBox();
+    expect(selectionBox).not.toBeNull();
+    expect(configurationBox).not.toBeNull();
+    if (width === 1440) {
+      expect(Math.abs(selectionBox!.y - configurationBox!.y)).toBeLessThan(2);
+      expect(selectionBox!.width / configurationBox!.width).toBeCloseTo(65 / 35, 1);
+    } else {
+      expect(configurationBox!.y).toBeGreaterThan(selectionBox!.y);
+    }
+    for (const name of ["Preparar", "Generar PDF", "Descargar", "Imprimir"]) {
+      await expect(page.locator(".lbl-print-actions").getByRole("button", { name, exact: true })).toBeVisible();
+    }
     expect(await tablesFit(page)).toBe(true);
     const copies = page.getByLabel("Copias").first();
     await reachable(page, copies);
@@ -308,7 +322,8 @@ for (const [width, label] of [[1440, "desktop"], [390, "mobile"]] as const) {
     const rows = review.locator("tbody tr");
     await expect(rows.nth(0)).toContainText("Funda x6 × 6");
     await expect(rows.nth(0)).toContainText("3 copias");
-    await expect(rows.nth(1)).toContainText("Funda x6 × 6 · Girasol");
+    await expect(rows.nth(1)).toContainText("Funda x6 × 6");
+    await expect(rows.nth(1)).toContainText("Girasol");
     await expect(rows.nth(1)).toContainText("1 copia");
     for (const text of ["ARR-002 · Arroz grano largo 2 kg", "7861234567897 (Ean13)", "3 copias"]) await reachable(page, review.getByText(text).first());
     await reachable(page, review.locator(".zh-money-value").first());

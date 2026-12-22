@@ -515,6 +515,43 @@
   gap: var(--space-4);
 }
 
+/* LABELS-UX-03: shared workspace, full-width review and persistent wrapping actions. */
+.lbl-print-workspace {
+  min-width: 0;
+}
+
+.lbl-print-layout {
+  grid-template-columns: minmax(0, 65fr) minmax(0, 35fr);
+  align-items: start;
+}
+
+.lbl-print-review {
+  grid-column: 1 / -1;
+}
+
+.lbl-print-review-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-4);
+}
+
+.lbl-print-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+  .lbl-print-layout,
+  .lbl-print-review-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Tables keep their own horizontal scroll (.table-scroll) instead of widening the page. */
 .lbl-steps > *,
 .lbl-summary > * {
@@ -560,7 +597,54 @@
 
 /* Copies and row actions share one narrow column (grouped table, mobile without horizontal scroll). */
 .lbl-copies {
-  width: 6.5rem;
+  min-width: 0;
+}
+
+.lbl-selection-table,
+.lbl-review-table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.lbl-selection-table th:nth-child(2) { width: 28%; }
+.lbl-selection-table th:nth-child(3),
+.lbl-selection-table th:nth-child(4) { width: 20%; }
+.lbl-selection-table th:nth-child(5) { width: 12%; }
+.lbl-selection-table th:last-child { width: 6rem; }
+.lbl-selection-table :is(td, th),
+.lbl-review-table :is(td, th) { white-space: normal; overflow-wrap: anywhere; }
+.lbl-selection-table .zh-datatable-row-number-col,
+.lbl-review-table .zh-datatable-row-number-col {
+  width: 3rem;
+  min-width: 3rem;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.lbl-selection-table tbody tr:nth-child(even),
+.lbl-review-table tbody tr:nth-child(even) { background: var(--color-surface-container-low); }
+.lbl-selection-table td,
+.lbl-review-table td { border-bottom: 1px solid var(--color-border); }
+.lbl-selection-table :is(select, input) { width: 100%; min-width: 0; }
+.lbl-selection-table .lbl-actions { flex-wrap: nowrap; }
+.lbl-mobile-column { display: none; }
+.lbl-review-mobile-column { display: none; }
+
+@media (max-width: 1180px) {
+  .lbl-selection-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .lbl-selection-table tbody { display: block; }
+  .lbl-selection-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lbl-selection-table td { display: block; min-width: 0; }
+  .lbl-selection-table td:nth-child(2) { grid-column: 2; }
+  .lbl-mobile-column { display: block; margin-bottom: var(--space-1); }
+}
+
+@media (max-width: 768px) {
+  .lbl-review-table { table-layout: auto; }
+  .lbl-review-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .lbl-review-table tbody { display: block; }
+  .lbl-review-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lbl-review-table :is(td, th) { min-width: 0; display: block; text-align: left; }
+  .lbl-review-mobile-column { display: block; margin-bottom: var(--space-1); }
 }
 
 /* ── Administration (LABELS-UI-01-A) ──────────────────────────────────── */

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
 import { ZHField } from "../../../components/zh/ZHForm";
 import { ZhNumberInput, ZhSelect } from "../../../components/zh/inputs";
-import { ZHDataTable } from "../../../components/zh/ZHDataTable";
+import { ZHDataTable, type ZHDataTableColumn } from "../../../components/zh/ZHDataTable";
 import { ZHIconButton } from "../../../components/zh/ZHIconButton";
 import { ZHDataValue } from "../../../components/zh/ZHDataValue";
 import { ZHPageNotice } from "../../../components/zh/ZHPageNotice";
@@ -33,7 +33,7 @@ export function LabelPrintSelection({ busy, canSearch }: { busy: boolean; canSea
     if (!alive.current) return;
     setOptions(current => ({ ...current, [itemId]: {
       label: `${detail.sku} · ${detail.shortName}`,
-      variants: detail.variants.filter(v => v.isActive).map(v => ({ id: v.id, name: `${v.sku} · ${v.name}` })),
+      variants: detail.variants.filter(v => v.isActive).map(v => ({ id: v.id, name: [v.sku, v.name?.trim()].filter(Boolean).join(" · ") })),
       levels: detail.packagingLevels.filter(v => v.isActive).map(v => ({ id: v.id, name: `${v.name} (${v.uomAbbrev})` })),
     } }));
   }).catch(() => { if (alive.current) setLoadError(true); });
@@ -72,24 +72,28 @@ export function LabelPrintSelection({ busy, canSearch }: { busy: boolean; canSea
     {canSearch && <ItemLookupPicker onSelect={select} disabled={busy || full} placeholder={t("labels.print.search")}
       emptyText={query => t("labels.print.noItems").replace("{query}", query)} />}
     {(errors.rows?.message || errors.rows?.root?.message) && <ZHPageNotice variant="error" message={errors.rows?.message ?? errors.rows?.root?.message ?? ""} />}
-    <ZHDataTable rows={fields} rowKey={v => v.key} showRowNumber tableClassName="table--compact table--align-top" emptyMessage={t("labels.print.empty")} columns={[
-      // Grouped by meaning (ZH-DS-TABLE-DENSITY-01): product with its variant/presentation, and copies with the row actions,
-      // so every essential control stays reachable at 390 px without horizontal scrolling.
-      { key: "item", header: t("labels.print.itemColumn"), render: v => {
+    <ZHDataTable rows={fields} rowKey={v => v.key} showRowNumber tableClassName="table--compact table--align-top lbl-selection-table" emptyMessage={t("labels.print.empty")} columns={([
+      // Desktop columns adapt to labeled fields in narrow spaces without changing row identity.
+      { key: "item", header: t("labels.print.item"), cellClassName: "lbl-product-cell", render: v => <ZHDataValue variant="strong">{v.itemLabel || options[v.itemId]?.label || t("labels.print.loadingItem")}</ZHDataValue> },
+      { key: "variant", header: t("labels.print.variant"), render: v => {
         const i = fields.findIndex(f => f.key === v.key);
         // Pertinent only: a product without active variants (once loaded) and no explicit reference shows no selector.
         const variant = !(options[v.itemId] && !options[v.itemId].variants.length && !values[i]?.variantId);
         return <div className="lbl-summary">
-          <ZHDataValue variant="strong">{v.itemLabel || options[v.itemId]?.label || t("labels.print.loadingItem")}</ZHDataValue>
           {variant && <ZhSelect aria-label={t("labels.print.variant")} {...register(`rows.${i}.variantId`)} disabled={busy}>
             <option value="">{t("labels.print.defaultVariant")}</option>
             {referenceOptions(values[i]?.variantId, options[v.itemId]?.variants)}
           </ZhSelect>}
+        </div>;
+      } },
+      { key: "presentation", header: t("labels.print.presentation"), render: v => {
+        const i = fields.findIndex(f => f.key === v.key);
+        return <>
           <ZhSelect aria-label={t("labels.print.presentation")} {...register(`rows.${i}.packagingLevelId`)} disabled={busy}>
             <option value="">{t("labels.print.defaultPresentation")}</option>
             {referenceOptions(values[i]?.packagingLevelId, options[v.itemId]?.levels)}
           </ZhSelect>
-        </div>;
+        </>;
       } },
       { key: "copies", header: t("labels.print.copies"), render: v => {
         const i = fields.findIndex(f => f.key === v.key);
@@ -97,12 +101,15 @@ export function LabelPrintSelection({ busy, canSearch }: { busy: boolean; canSea
           <ZHField density="compact" error={errors.rows?.[i]?.copies?.message}>
             <ZhNumberInput aria-label={t("labels.print.copies")} positiveOnly inputMode="numeric" {...register(`rows.${i}.copies`)} disabled={busy} />
           </ZHField>
-          <div className="lbl-actions">
-            <ZHIconButton icon="library_add" variant="ghost" title={t("labels.print.addPresentations")} disabled={busy || full || !options[v.itemId]?.levels.length} onClick={() => addPresentations(i)} />
-            <ZHIconButton icon="delete" variant="danger" title={t("labels.print.removeRow")} disabled={busy} onClick={() => remove(i)} />
-          </div>
         </div>;
       } },
-    ]} />
+      { key: "actions", header: t("labels.actions"), render: v => {
+        const i = fields.findIndex(f => f.key === v.key);
+        return <div className="lbl-actions">
+            <ZHIconButton icon="library_add" variant="ghost" title={t("labels.print.addPresentations")} disabled={busy || full || !options[v.itemId]?.levels.length} onClick={() => addPresentations(i)} />
+            <ZHIconButton icon="delete" variant="danger" title={t("labels.print.removeRow")} disabled={busy} onClick={() => remove(i)} />
+        </div>;
+      } },
+    ] satisfies ZHDataTableColumn<typeof fields[number]>[]).map(column => ({ ...column, render: (v: typeof fields[number]) => <><span className="lbl-mobile-column zh-text-muted zh-text-xs">{column.header}</span>{column.render(v)}</> }))} />
   </>;
 }

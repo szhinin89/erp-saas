@@ -10,6 +10,7 @@ import { itemLookupFacade } from "../../items/facades/itemLookupFacade";
 import { priceListLookupFacade } from "../../pricing/facades/priceListLookupFacade";
 import { labelPrintingService, type LabelPreparation, type LabelPrintDefault, type LabelPrintPdf, type LabelPrintRequest } from "../api/labelsService";
 import { LabelPrintPage } from "./LabelPrintPage";
+import { LabelPrintReview } from "../components/LabelPrintResult";
 import { readLabelPrintSelection, useOpenLabelPrint, type LabelPrintReference } from "../facades/labelPrintNavigationFacade";
 import { setPrecisionPolicyForTests } from "../../../lib/config/precisionPolicy.config";
 import { TEST_PRECISION_POLICY } from "../../../test/precisionPolicyFixture";
@@ -68,6 +69,34 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("Label printing (Central)", () => {
+  it("shows only the variant code when its description is blank", async () => {
+    vi.mocked(itemLookupFacade.getById).mockResolvedValue({ variants: [
+      { id: "variant1", sku: "901002001", name: "   ", isActive: true },
+    ], packagingLevels: [] } as never);
+    mount();
+    await addRow();
+    const option = await screen.findByRole("option", { name: "901002001", exact: true });
+    expect(option.textContent).toBe("901002001");
+  });
+  for (const mode of ["matching", "default", "different"] as const) {
+    it(`shows effective configuration only for defaults or differences: ${mode}`, () => {
+      const request: LabelPrintRequest = { context: "Central", rows: [], templateId: "t1", templateVersionId: "v1", paperFormatId: "p1", profileName: "Térmica", dpi: 203 };
+      const result = preparation(request);
+      result.configuration.templateSource = mode === "default" ? "Default" : "Explicit";
+      result.configuration.paperSource = mode === "default" ? "Default" : "Explicit";
+      result.configuration.profileSource = mode === "default" ? "Default" : "Explicit";
+      if (mode === "different") {
+        result.configuration.templateVersionId = "v2";
+        result.configuration.paperFormatId = "p2";
+        result.configuration.dpi = 300;
+      }
+      render(<I18nProvider><LabelPrintReview prepared={{ request, result }} /></I18nProvider>);
+      const review = document.querySelector(".lbl-review")!;
+      expect(review.textContent?.includes("Góndola v3")).toBe(mode !== "matching");
+      expect(review.textContent?.includes("Rollo")).toBe(mode !== "matching");
+      expect(review.textContent?.includes("Térmica")).toBe(mode !== "matching");
+    });
+  }
   it("denies the screen without labels.generate", async () => {
     useSessionStore.setState({ authorization: { roles: [], permissions: ["labels.manage", "items.view"] } });
     mount();
@@ -97,7 +126,7 @@ describe("Label printing (Central)", () => {
     const titles = [...document.querySelectorAll(".zh-form-section-title")].map(v => v.textContent);
     expect(titles).toEqual(["1. Productos y presentaciones", "2. Configuración", "3. Preparación y revisión", "4. PDF, descarga e impresión"]);
     expect(screen.getByText("Disponible después de preparar y revisar los datos.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Generar PDF" })).toBeNull();
+    expect((screen.getByRole("button", { name: "Generar PDF" }) as HTMLButtonElement).disabled).toBe(true);
     await prepared();
     expect(screen.getByText("1 fila · 1 etiqueta")).toBeTruthy();
     expect(screen.getByText("1 etiqueta en 1 página")).toBeTruthy();
