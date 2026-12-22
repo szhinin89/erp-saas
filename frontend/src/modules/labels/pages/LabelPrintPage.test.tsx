@@ -75,7 +75,7 @@ describe("Label printing (Central)", () => {
     ], packagingLevels: [] } as never);
     mount();
     await addRow();
-    const option = await screen.findByRole("option", { name: "901002001", exact: true });
+    const option = await screen.findByRole("option", { name: "901002001" });
     expect(option.textContent).toBe("901002001");
   });
   for (const mode of ["matching", "default", "different"] as const) {
