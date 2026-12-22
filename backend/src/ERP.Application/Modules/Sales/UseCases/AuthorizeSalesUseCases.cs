@@ -628,7 +628,9 @@ public sealed class AuthorizeSalesInvoiceHandler
             if (requirements.ToFailure<SalesInvoiceDto>() is { } requirementsFailure)
                 return requirementsFailure;
 
-            // CaptureNextAsync: atómico (advisory lock + transacción propia).
+            // CaptureNextAsync: atómico (advisory lock) dentro de la transacción ambiente de Handle
+            // (ADR-060): un fallo antes del commit revierte la captura; tras el commit el número
+            // queda consumido y una anulación posterior no lo libera.
             // Usa inv.DocTypeCode para soportar facturas, NC, ND, etc. sin hardcode.
             // Común a Electronic y Physical — ambos consumen secuencial SRI por igual.
             // PHYSICAL-FISCAL-F1 — si la modalidad tiene rango autorizado, el repositorio lo

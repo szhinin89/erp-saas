@@ -29,7 +29,7 @@ La **única operación autorizada** para obtener un consecutivo documental es:
 IDocumentSequenceRepository.CaptureNextAsync(tenantId, companyId, emissionPointId, docTypeCode, ct)
 ```
 
-Esta llamada es atómica (advisory lock + transacción propia), concurrentemente segura y crea la fila on-demand si no existe.
+Esta llamada es atómica (advisory lock `pg_advisory_xact_lock` sobre la transacción activa), concurrentemente segura y crea la fila on-demand si no existe. Sin transacción ambiente abre y confirma su propia transacción; con transacción ambiente participa de ella y el llamador decide commit o rollback ([ADR-060](../decisions/ADR-060-sales-authorization-sequence-transaction.md)).
 
 ### Prohibido en todo el sistema
 
@@ -52,6 +52,7 @@ Rationale: [diseño de configuración](../specifications/document-sequences-desi
 ### Reglas de evolución
 
 - **Extensión 2026-10-30 (PHYSICAL-FISCAL-F1, defecto demostrado: dos cajas concurrentes podían consumir un secuencial fuera del rango autorizado de un preimpreso):** sobrecarga `CaptureNextAsync(tenantId, companyId, emissionPointId, docTypeCode, authorizedRanges, ct)` → `string?`. Misma implementación única, advisory lock y transacción; el número se comprueba contra los rangos antes de cualquier escritura y, fuera de rango, devuelve `null` sin INSERT/UPDATE ni commit. La firma sin rangos conserva exactamente su comportamiento. Pruebas PostgreSQL reales en `DocumentSequenceAmbientTransactionTests` (RED sin la comprobación: se entregaban 501..511 con límite 500). Sin cambios de modelo ni migración. Detalle: [company-readiness.md § Captura acotada](./company-readiness.md#captura-acotada-al-rango-autorizado).
+- **Formalización 2026-12-22 (ADR-060, sin cambio de código):** en la autorización de Ventas (factura y nota de crédito de la devolución) el secuencial se captura dentro de la transacción de la autorización. Antes del commit, cualquier fallo revierte la operación completa, captura incluida; después del commit el número queda consumido y una cancelación posterior nunca lo libera; la comunicación con el SRI ocurre después del commit. Advisory lock, aislamiento, unicidad, rangos autorizados y orden de locks sin cambios; sin transacción ambiente se mantiene la transacción propia. Evidencia: `DocumentSequenceAmbientTransactionTests`, commits `bc9612a` (concurrencia y rollback) y `e844982` (estrés).
 - Todo nuevo tipo documental SRI se incorpora sin cambio de modelo: `CaptureNextAsync(…, "04", …)`.
 - Cualquier cambio en estrategia de concurrencia requiere nueva ADR + repetir suite de pruebas con PostgreSQL real.
 - Los 4 architecture gates CI-bloqueantes (`SEQ-GATE-01..04` en `ERP.Infrastructure.Tests`) garantizan que ningún módulo viole esta regla automáticamente.

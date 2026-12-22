@@ -35,6 +35,7 @@ Gates/cierres: [STATUS](../../STATUS.md). Futuro: [ROADMAP](../roadmap.md).
 | [ADR-011](ADR-011-outbox-retention-strategy.md) | ADR-011: Outbox Retention Strategy |
 | [ADR-015](ADR-015-postgresql-strategy.md) | ADR-015: PostgreSQL como única base relacional |
 | [ADR-019](ADR-019-document-sequence-infrastructure.md) | ADR-019: Infraestructura centralizada de secuencias documentales |
+| [ADR-060](ADR-060-sales-authorization-sequence-transaction.md) | ADR-060 — Captura del secuencial dentro de la transacción de autorización de Ventas: ACCEPTED (2026-12-22); precisa la semántica transaccional de ADR-019 |
 | [ADR-020](ADR-020-entity-tracking-infrastructure.md) | ADR-020: Infraestructura de seguimiento de entidades (EF Core Change Tracking) |
 | [ADR-022](ADR-022-audit-infrastructure-entity-vs-process.md) | ADR-022: Infraestructura de Auditoría por Dominio — Entity Audit (FROZEN) + Process Audit (futuro) |
 | [ADR-039](ADR-039-communications-architecture.md) | ADR-039 — Communications como capacidad transversal |

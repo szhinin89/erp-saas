@@ -10,6 +10,11 @@
 > estructurales sin una nueva ADR aprobada. La única operación autorizada para
 > obtener un consecutivo documental es `IDocumentSequenceRepository.CaptureNextAsync()`.
 
+> **Semántica transaccional vigente (2026-12-22):** con transacción ambiente la captura participa de ella y se revierte
+> con el llamador; sin transacción ambiente conserva la transacción propia descrita aquí. El contrato de la
+> autorización de Ventas está en [ADR-060](ADR-060-sales-authorization-sequence-transaction.md). Las secciones
+> siguientes conservan la decisión original.
+
 ---
 
 ## Contexto
@@ -200,10 +205,16 @@ ningún escenario.
   de `CaptureNextAsync` pero antes de persistir el documento. Esto no es un defecto
   de la infraestructura de secuencias; es el comportamiento correcto bajo fallo
   parcial. El SRI no penaliza huecos ocasionales.
+  *Precisado por [ADR-060](ADR-060-sales-authorization-sequence-transaction.md): aplica solo a la captura sin
+  transacción ambiente; dentro de una transacción ambiente un fallo antes del commit revierte la captura y no deja
+  hueco.*
 - `CaptureNextAsync` abre su propia transacción interna. Si el handler que la
   invoca también tiene una transacción ambient activa, la transacción interna es
   independiente (no participa en la transacción del handler). Esto es intencional:
   el número se asigna de forma irrevocable incluso si el handler falla posteriormente.
+  *Sustituido por [ADR-060](ADR-060-sales-authorization-sequence-transaction.md): con transacción ambiente la
+  captura corre dentro de ella (Npgsql no anida transacciones) y el commit o rollback es del llamador; sin
+  transacción ambiente se mantiene la transacción propia.*
 
 ### Consideraciones para evolución futura
 

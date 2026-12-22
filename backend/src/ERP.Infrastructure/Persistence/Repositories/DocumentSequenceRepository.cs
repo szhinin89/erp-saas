@@ -68,9 +68,10 @@ public sealed class DocumentSequenceRepository : IDocumentSequenceRepository
         // soporta transacciones anidadas sobre la misma conexión. pg_advisory_xact_lock se ata a
         // "la transacción actualmente activa en la conexión" sea cual sea su dueño, así que la
         // garantía de exclusión mutua es idéntica en ambos casos — solo cambia quién hace
-        // commit/rollback. Cuando no hay transacción ambiente (todos los callers existentes hoy:
-        // AuthorizeSalesInvoiceHandler, RetentionIssuer), el comportamiento es exactamente
-        // el de antes: transacción propia, commit inmediato aquí mismo.
+        // commit/rollback. ADR-060: la autorización de Ventas (factura y nota de crédito de la
+        // devolución) captura dentro de su transacción ambiente, de modo que un fallo antes de su
+        // commit revierte también la captura. Cuando no hay transacción ambiente, el
+        // comportamiento es el histórico de ADR-019: transacción propia, commit inmediato aquí mismo.
         var ownsTransaction = _db.Database.CurrentTransaction is null;
         IDbContextTransaction? tx = ownsTransaction
             ? await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, ct)

@@ -156,7 +156,7 @@ asientos manuales. Los tres hechos se agregan a la **completitud contable** (vig
 documental del asiento queda sin resolver, como los de saldo a favor de proveedor.
 
 **Empresas existentes (verificado):** el bootstrap siembra reglas solo al aprovisionar; en una empresa ya aprovisionada el hecho
-aparece «Sin regla» con la acción «Configurar» ([Accounting §23](../functional/accounting.md#23-reglas-contables-y-balance-general-accounting-11)),
+aparece «Sin regla» con la acción «Configurar» ([Accounting §23](../functional/accounting.md#23-reglas-contables-y-balance-general)),
 y una operación previa a configurarla deja la obligación `Failed` reprocesable. Sin comando de backfill. Las cuentas de
 empresas reales no se inspeccionaron.
 
@@ -311,6 +311,8 @@ confirmación y la anulación de facturas, el «sin cambios en Ventas ni en la e
 - **Consistencia.** Una transacción explícita para toda la confirmación; locks: factura → anticipos en Id
   ascendente → devoluciones de origen (`CustomerAdvanceConsumptionGuard`) → secuencial → inventario →
   contabilidad. La anulación toma factura → anticipos → CxC. Ningún flujo de anticipos toma facturas.
+  La captura del secuencial dentro de esa transacción sigue el contrato de
+  [ADR-060](ADR-060-sales-authorization-sequence-transaction.md).
 - **Contabilidad.** Sin hecho propio: `Sales/InvoiceIssued` transporta el importe (`AmountKind
   CustomerAdvance`, Debe `2.1.01.002`) y su reverso común cubre la anulación; el traductor de
   `CustomerAdvanceApplied` y la completitud contable no incluyen los nuevos tipos.
