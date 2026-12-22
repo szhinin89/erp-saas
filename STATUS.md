@@ -265,8 +265,13 @@ cumplimiento exhaustivo de todos los módulos.
 - **Limitaciones:** compras locales de mercaderías por comercializadores; supuestos especiales de ADR-054 §3
   fuera del alcance; al cambiar de idioma, los mensajes de validación visibles de Nueva compra conservan el
   idioma anterior hasta revalidar; ICE-CAPITALIZADO sin validación visual manual.
+- **Aceptación ampliada de ProductPicker — CLOSED (2026-12-22):** ejecución local por el propietario de
+  `npm run test:unit -- src/modules/purchases`: 62/62 archivos PASS, 694/694 pruebas PASS, ProductPicker 14/14 PASS,
+  32,22 s, código de salida 0, sin reproducción de la intermitencia. El alcance actual comprende 62 archivos de
+  Compras frente a los 63 históricos; no se identificó el archivo de diferencia. PURCHASES-PRODUCT-PICKER-RACE-01
+  se mantiene CLOSED. No acredita producción (NO-GO).
 - **Pendientes:** preview backend del transporte distribuido (DEBT no bloqueante);
-  aceptación ampliada de ProductPicker (63 archivos); PURCHASES-SERVICE-LINES-POSTING-DEBT es FUTURE en
+  PURCHASES-SERVICE-LINES-POSTING-DEBT es FUTURE en
   [ROADMAP](docs/roadmap.md#etapa-1--ampliaciones-futuras-del-erp-core).
 - **Producción:** los supuestos de ADR-054 §3 **no son requisito de producción** por
   [decisión expresa del propietario (2026-12-19)](docs/decisions/ADR-054-purchase-non-recoverable-taxes-inventory-cost.md#8-decisión-posterior--cierre-de-los-supuestos-de-3-2026-12-19):

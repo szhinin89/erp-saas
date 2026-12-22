@@ -29,9 +29,6 @@ su cumplimiento.
   - Limitaciones: barcode de presentación sin tipo registrado en Ítems, sin cambio de modelo autorizado; una base ya
     migrada no recibe la columna `label_context_defaults.is_active` de la baseline única. L4 (Compras e Inventario)
     no iniciada y fuera del alcance autorizado.
-- Aceptación ampliada de ProductPicker (PENDING; distinta de PURCHASES-PRODUCT-PICKER-RACE-01, CLOSED):
-  ejecución ampliada de 63 archivos por el propietario sin la intermitencia previa; aún no acreditada.
-  [STATUS](../../STATUS.md#compras).
 - API-DOC-V1 (no CLOSED): F-30 implementado (paginación efectiva del historial de configuración), pendiente de
   revisión; F-03, F-31, F-41 y F-49 en KEEP. Clasificación en
   [STATUS](../../STATUS.md#dashboard-documentación-api-y-ci).
