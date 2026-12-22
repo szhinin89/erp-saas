@@ -29,9 +29,6 @@ su cumplimiento.
   - Limitaciones: barcode de presentación sin tipo registrado en Ítems, sin cambio de modelo autorizado; una base ya
     migrada no recibe la columna `label_context_defaults.is_active` de la baseline única. L4 (Compras e Inventario)
     no iniciada y fuera del alcance autorizado.
-- DS-HELP-01: estándar compartido de ayuda general, aplicado a Etiquetas; pendiente de revisión del propietario.
-  Migración de otros módulos no autorizada.
-  [Contrato](../frontend/frontend.md#ayuda-general-de-pantalla-y-formulario-ds-help-01).
 - I18N-BUNDLE-01: traducciones por dominio bajo demanda; pendiente de revisión independiente. Por decidir por el
   propietario: eliminar las claves sin consumidor agrupadas en `unreferenced` (no autorizado).
   [Contrato](../frontend/frontend.md#i18n).

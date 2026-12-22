@@ -174,9 +174,11 @@ cumplimiento exhaustivo de todos los módulos.
   los `<Navigate>` existentes no conservan query/hash; excepciones vigentes del DS (controles nativos de Ítems
   y Compras, pestañas de `ConfigTabsLayout` y Kardex, [ADR-047](docs/decisions/ADR-047-historical-tsx-size-debt.md));
   accesibilidad con tecnología asistiva no validada.
-- **Ayuda general (DS-HELP-01):** `helpKey` en `ErpPageTemplate`/`PageShell`/`ZHScreenHeading`/`ZHModal`, con carga
-  diferida, Escape y foco dentro de modales; aplicada a Etiquetas. La migración de otros módulos no está iniciada ni
-  autorizada. Pendiente de revisión del propietario: [contrato](docs/frontend/frontend.md#ayuda-general-de-pantalla-y-formulario-ds-help-01).
+- **Ayuda general (DS-HELP-01) — CLOSED (2026-12-22):** `helpKey` en `ErpPageTemplate`/`PageShell`/`ZHScreenHeading`/`ZHModal`, con carga
+  diferida, Escape y foco dentro de modales; aplicada a Etiquetas. **Aceptación funcional:** expresa del propietario
+  (2026-12-22) de las siete validaciones: ubicación del icono, contenido, funcionamiento en modales, Escape, cierre
+  exterior, español/inglés y uso móvil. La extensión a otros módulos no está iniciada ni autorizada.
+  [Contrato](docs/frontend/frontend.md#ayuda-general-de-pantalla-y-formulario-ds-help-01).
 - **Traducciones por dominio (I18N-BUNDLE-01):** 6726 claves descargadas bajo demanda; chunk inicial de 207.0 KB
   (límite 650 KB). Siete pantallas quedaron cubiertas solo por el guardrail estático. Pendiente de revisión
   independiente: [contrato](docs/frontend/frontend.md#i18n).
