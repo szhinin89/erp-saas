@@ -141,16 +141,18 @@ cumplimiento exhaustivo de todos los módulos.
 ### Identidad, seguridad y sesión
 
 - **Estado:** CLOSED: login/JWT/refresh, aislamiento y revocación de permisos (SEC-03 a SEC-06), límites de intentos
-  (SEC-A01, implementación), suspensión de empresas (SEC-SUSP-01/02b), IAM-V1-F1 y F3 y gate de protección de la
-  política de precisión. IAM-V1-F2 implementado, pendiente solo de la aceptación del propietario.
+  (SEC-A01, implementación), suspensión de empresas (SEC-SUSP-01/02b), IAM-V1-F1, F2 y F3 y gate de protección de
+  la política de precisión. **IAM-V1-F2 CLOSED (2026-12-22).** Sin siguiente fase IAM autorizada.
 - **Fuente:** [Seguridad](docs/security/security.md); administración real por `perm:`.
 - **Aceptación:** capacidades Security-01/02 y Session-01/02/03 aprobadas
-  ([evidencia](#evidencia-de-aceptación-v1)); IAM-V1-F3 aceptado por el propietario (2026-11-11).
+  ([evidencia](#evidencia-de-aceptación-v1)); IAM-V1-F3 aceptado por el propietario (2026-11-11); IAM-V1-F2
+  con aceptación funcional expresa del propietario (2026-12-22): perfiles, resumen de permisos, asignación de
+  perfiles, acceso operativo restringido, actualización de permisos y administrador sin perfil.
 - **Limitaciones:** las de [riesgos vigentes](#riesgos-y-limitaciones-vigentes); `E2ESeedService` no siembra
   perfiles iniciales; una empresa por defecto parcial ya existente en algún entorno no se repara
   automáticamente (COMPANY-DEFAULT-PROVISIONING-ATOMICITY-01); la recuperación de ventas de una empresa
   suspendida sigue create-only y una pausa mayor a 90 días expone pendientes al error SRI 65.
-- **Pendientes:** aceptación de IAM-V1-F2 ([cola §A](docs/agent/work-queue.md#a-aceptaciones-y-validaciones-funcionales)).
+- **Pendientes:** ninguno funcional en IAM; requisitos de despliegue en **Producción**.
 - **Producción:** verificaciones de SEC-A01 en el servidor productivo (IP real tras el proxy y proxies
   confiables, Redis e instancias, `t_bcrypt` en el hardware real, concurrencia/cola/límites, bloqueo temporal
   dirigido K3, HTTPS/`X-Forwarded-Proto` y mensajes 429/503); Redis de autorización conforme a SEC-06; revisión

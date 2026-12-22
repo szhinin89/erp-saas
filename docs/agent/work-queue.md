@@ -35,9 +35,6 @@ su cumplimiento.
 - I18N-BUNDLE-01: traducciones por dominio bajo demanda; pendiente de revisión independiente. Por decidir por el
   propietario: eliminar las claves sin consumidor agrupadas en `unreferenced` (no autorizado).
   [Contrato](../frontend/frontend.md#i18n).
-- IAM-V1-F2 (IMPLEMENTADO, pendiente solo la aceptación del propietario; sin siguiente fase
-  IAM autorizada): administración de Perfiles, Permisos y Usuarios, visibilidad fail-closed y protección de
-  rutas por permisos efectivos. Estado y evidencia en [STATUS](../../STATUS.md#identidad-seguridad-y-sesión).
 - SRI-ID-TYPE-SHORT-NAME-01 (PUBLICADO): `short_name` en `global.sri_id_type`. Pendiente: verificar
   `shortName` en la API real con sesión autorizada.
 - Aceptación ampliada de ProductPicker (PENDING; distinta de PURCHASES-PRODUCT-PICKER-RACE-01, CLOSED):
