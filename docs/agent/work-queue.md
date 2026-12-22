@@ -29,9 +29,6 @@ su cumplimiento.
   - Limitaciones: barcode de presentación sin tipo registrado en Ítems, sin cambio de modelo autorizado; una base ya
     migrada no recibe la columna `label_context_defaults.is_active` de la baseline única. L4 (Compras e Inventario)
     no iniciada y fuera del alcance autorizado.
-- I18N-BUNDLE-01: traducciones por dominio bajo demanda; pendiente de revisión independiente. Por decidir por el
-  propietario: eliminar las claves sin consumidor agrupadas en `unreferenced` (no autorizado).
-  [Contrato](../frontend/frontend.md#i18n).
 - SRI-ID-TYPE-SHORT-NAME-01 (PUBLICADO): `short_name` en `global.sri_id_type`. Pendiente: verificar
   `shortName` en la API real con sesión autorizada.
 - Aceptación ampliada de ProductPicker (PENDING; distinta de PURCHASES-PRODUCT-PICKER-RACE-01, CLOSED):

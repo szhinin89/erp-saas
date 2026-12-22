@@ -191,9 +191,13 @@ cumplimiento exhaustivo de todos los módulos.
   - **Deuda no bloqueante (hallazgos previos, sin autorización de corrección):** `HELP_KEYS.SALES_EMISSION_SECTION` y
     `SALES_STOCK` sin consumidor; 14 entradas antiguas de Ventas y Compras sin `i18nPrefix` (solo español).
   [Contrato](docs/frontend/frontend.md#ayuda-general-de-pantalla-y-formulario-ds-help-01).
-- **Traducciones por dominio (I18N-BUNDLE-01):** 6726 claves descargadas bajo demanda; chunk inicial de 207.0 KB
-  (límite 650 KB). Siete pantallas quedaron cubiertas solo por el guardrail estático. Pendiente de revisión
-  independiente: [contrato](docs/frontend/frontend.md#i18n).
+- **Traducciones por dominio (I18N-BUNDLE-01) — CLOSED (2026-12-22):** 6726 claves descargadas bajo demanda; chunk
+  inicial de 207.0 KB (límite 650 KB). **Revisión técnica:** independiente y estática, favorable, del núcleo i18n, la
+  carga diferida, la integración de rutas y los guardrails; sin defectos bloqueantes dentro del alcance revisado.
+  **Aceptación:** expresa del propietario el 2026-12-22. No acredita producción (NO-GO).
+  - **Limitaciones aceptadas:** siete pantallas cubiertas exclusivamente por el guardrail estático; las claves sin
+    consumidor se conservan agrupadas en `unreferenced` por decisión autorizada del propietario.
+  [Contrato](docs/frontend/frontend.md#i18n).
 - **Fallos de prueba conocidos, ajenos a esas entregas (observados el 2026-12-19, sin causa corregida acreditada):**
   `AppLayout.test.tsx` (3), `AccountingReportsPage.test.tsx` (2, fecha fija de noviembre de 2026) y e2e
   `expense-form` (1) y `purchases-form` (4). Los 3 de e2e `help-popover` se corrigieron en DS-HELP-02 (fixture sin
