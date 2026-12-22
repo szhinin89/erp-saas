@@ -220,6 +220,11 @@ cumplimiento exhaustivo de todos los módulos.
   (T-14) sin prueba automatizada; `Down` de la baseline sin verificar; la baja con asignaciones futuras se
   bloquea, sin procedimiento de regularización. F-51 (desactivar tercero con documentos en curso) es KEEP por
   decisión del propietario.
+- **Abreviatura del tipo de identificación (SRI-ID-TYPE-SHORT-NAME-01) — CLOSED (2026-12-22):** `short_name` en
+  `global.sri_id_type`, expuesto como `shortName`. **Revisión:** del consumidor frontend. **Evidencia:** visual del
+  formulario y del listado de Clientes, con las abreviaturas CF y RUC correctas. **Aceptación:** expresa del
+  propietario el 2026-12-22. **Límite:** la respuesta JSON de la API no se inspeccionó directamente; la aceptación se
+  fundamenta en la evidencia funcional y la revisión del código. No acredita producción (NO-GO).
 - **Pendientes:** BP-CONSOLIDATION-01-DEBT (deuda no bloqueante); procedimiento de regularización de
   asignaciones futuras de Empleados (decisión del propietario); integración con Spa no autorizada.
 
