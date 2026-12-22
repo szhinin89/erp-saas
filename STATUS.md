@@ -236,8 +236,13 @@ cumplimiento exhaustivo de todos los módulos.
 - **Fuente:** [Ítems](docs/functional/items.md), [infraestructura congelada](docs/architecture/frozen-infrastructure.md).
 - **Aceptación:** Items-01 ([evidencia](#cierres-acreditados-y-límites)); E2E visual Product/Service
   Chromium 48/48 ([evidencia](docs/evidence/items-e2e-visual-01/README.md)).
-- **Limitaciones y pendientes:** ITEMS-LOOKUP-PICKER-FOCUS-RACE-01 (PENDING; requiere reapertura expresa de
-  Ítems); ICE específico sin base física por producto (D2 de ADR-053).
+- **ITEMS-LOOKUP-PICKER-FOCUS-RACE-01 — CLOSED (2026-12-22):** reinicio de foco con `useLayoutEffect`,
+  conservando `[results]`, dentro de la reapertura puntual autorizada. Regresión: FAIL esperado antes
+  (0 selecciones); después, `ItemLookupPicker.test.tsx` 8/8 PASS. ESLint, TypeScript y guardrail documental PASS.
+  **Aceptación funcional expresa del propietario (2026-12-22):** comprobada desde Impresión de etiquetas
+  mediante ArrowDown y Enter. Reapertura puntual terminada; **Ítems restablecido a FROZEN**.
+  ProductPicker de Compras intacto; restantes resoluciones preservadas. Producción permanece **NO-GO**.
+- **Limitaciones:** ICE específico sin base física por producto (D2 de ADR-053): FUTURE, fuera del alcance operativo.
 
 <a id="inventario"></a>
 
@@ -321,8 +326,7 @@ y [ADR-054 §8](docs/decisions/ADR-054-purchase-non-recoverable-taxes-inventory-
   excluido del alcance operativo; retransmisión corregida de históricos rechazados y NC que liquide descuento
   histórico de 6 decimales; facturas de Pedidos con condición de crédito congelada; el reembolso por defecto
   no tiene prueba manual en el ERP.
-- **Pendientes:** D2 como pendiente funcional sujeto a autorización;
-  RECEIVABLES-MULTI-COLLECTION-01 (mejora); F2 de devoluciones diferida en
+- **FUTURE:** D2 (ICE), RECEIVABLES-MULTI-COLLECTION-01 y F2 de devoluciones, sin desarrollo autorizado, en
   [ROADMAP](docs/roadmap.md#etapa-1--ampliaciones-futuras-del-erp-core).
 - **Producción:** D3 de ADR-053 **cerrada** por
   [decisión expresa del propietario (2026-12-19)](docs/decisions/ADR-053-sales-fiscal-calculation-engine.md#decisión-posterior-del-propietario-sobre-d3-2026-12-19):
@@ -372,8 +376,7 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
   COR-02: en los escenarios excepcionales de [Backend — RIDE](docs/architecture/backend.md#ride) los pagos se emiten sin
   plazo/unidadTiempo, sin defecto funcional demostrado en la operación ordinaria
   ([decisión 2026-12-19](docs/evidence/RIDE-V1-RECONCILIATION-01.md#decisión-posterior-del-propietario-sobre-cor-02-2026-12-19)).
-- **Pendientes:** incidencias sin causa confirmada: facturas 010–013 del 01/11 con error del SRI en Recepción
-  de Pruebas.
+- **Incidencia de Pruebas:** facturas 010-013 del 01/11; causa sin confirmar, sin defecto actual demostrado. Registro conservado, sin trabajo activo ni reenvios.
 - **Producción:** RIDE, XML y proyección ordinaria de plazos permanecen CLOSED técnicamente. Por
   [decisión expresa del propietario (2026-12-19)](docs/sri/sri-2.34-compliance-closure.md#9-clasificación-de-los-asuntos-externos-2026-12-19),
   los asuntos externos del SRI **no bloquean el cierre técnico y funcional V1** y se conservan como condiciones previas a
@@ -434,7 +437,7 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
   tablas o columnas; el saldo de una devolución sin nota de crédito electrónica autorizada (incluida la de factura física)
   queda bloqueado; el formulario de cobro admite
   una sola factura; la devolución de cobros ordinarios sigue fuera.
-- **Pendientes:** RECEIVABLES-MULTI-COLLECTION-01 (mejora sin autorización).
+- **FUTURE:** RECEIVABLES-MULTI-COLLECTION-01; fuera del alcance V1 ([ROADMAP](docs/roadmap.md#etapa-1--ampliaciones-futuras-del-erp-core)).
 
 <a id="contabilidad"></a>
 
@@ -486,9 +489,9 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
   backend y activación selectiva CLOSED (2026-12-11).
 - **Fuente:** [Enforcement](docs/architecture/enforcement.md), [Backend CI](docs/testing/backend-tests.md).
 - **Pendientes:** deuda técnica de API-DOC (F-04 a F-44 listados como deuda, más F-34) y API-DOC-F01-DATOS-HISTORICOS;
-  CI-SELECTIVE-ARCHITECTURE-01 y la evidencia de los perfiles backend y mixto. Incidencias: intermitencia
-  contractual OpenAPI sin causa confirmada; falso positivo conservador del selector de seguridad, diagnosticado y no
-  corregido.
+  evidencia de definición vigente de F-20/F-24/F-32 y de perfiles CI backend y mixto.
+  CI-SELECTIVE-ARCHITECTURE-01 es deuda no bloqueante de eficiencia. Intermitencia OpenAPI: incidencia
+  histórica sin causa ni defecto actual confirmado; falso positivo conservador del selector de seguridad sin corregir.
 - **Redis (SEC-06):** la prueba de reinicio exige `PING` en el contenedor y desde el host por el puerto publicado, con
   límite y diagnóstico. El mecanismo del fallo intermitente que motivó ese control (`RedisConnectionException` tras
   reiniciar el contenedor) no se reprodujo y sigue **sin demostrar**.
@@ -496,7 +499,10 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
   ([contrato](docs/functional/retentions.md#límites-y-finalización)). La atribución de la intermitencia de `Test8_D`
   (`OriginFinalized`) a esa carrera es inferida.
 - **Hallazgos funcionales residuales de API-DOC-V1 (clasificación del propietario, 2026-12-20):** no cierra la
-  iniciativa; F-20, F-24 y F-32 siguen requiriendo investigación y la deuda restante se conserva.
+  iniciativa. F-20, F-24 y F-32: **EVIDENCIA INSUFICIENTE**; solo constan sus identificadores, sin
+  descripción vigente de obligación, comportamiento e impacto para investigar de forma focal. No se exige
+  reconstruir información histórica eliminada ni se consideran corregidos o defectos activos demostrados.
+  La deuda restante se conserva.
 
   | Hallazgo | Clasificación | Resolución |
   |---|---|---|
@@ -507,8 +513,8 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
   | F-41 | KEEP | La edición de una lista de precios es atómica: un rechazo descarta todos los cambios |
   | F-49 | KEEP | `ResolveItem` es una búsqueda: sin coincidencia responde 200 con `data` nulo |
 
-**Activación selectiva del CI:** todo cambio de `architecture-grandfather.json` exige el perfil completo; verificar su
-reducción requiere modificar `ci.yml` (`fetch-depth: 0` y nueva detección en `ci-gate`), sin autorización
+**Activación selectiva del CI (DEUDA NO BLOQUEANTE):** todo cambio de `architecture-grandfather.json` exige el perfil completo; verificar su
+reducción requiere historial en `ci-gate` y nueva detección (`changes` ya usa `fetch-depth: 0`), sin autorización
 (CI-SELECTIVE-ARCHITECTURE-01).
 
 <a id="integración-zh-platform"></a>

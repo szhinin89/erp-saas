@@ -10,6 +10,10 @@ Platform/Billing/Subscription/Marketplace/Entitlements quedan fuera del ERP Core
 
 Ampliaciones posteriores al alcance V1 congelado; no son funcionalidades faltantes del producto aprobado.
 
+- RECEIVABLES-MULTI-COLLECTION-01: selección de varias facturas en un único formulario de cobro.
+  El backend admite aplicaciones múltiples; la UI aprobada admite una factura y distribuye entre sus cuotas.
+  FUTURE, sin implementación autorizada; no es defecto de la distribución entre cuotas.
+
 - Órdenes de compra, recepción física sin factura y liquidación de compra SRI 03:
   pendientes dentro de los límites de [Compras](functional/purchases.md#8-pendiente-no-operativo).
 - Aprobación de Compras: intención futura de modos Direct/Approval/MultiApproval,

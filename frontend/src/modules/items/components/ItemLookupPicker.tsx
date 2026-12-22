@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ZhTextInput } from "../../../components/zh/inputs/ZhTextInput";
 import { ZHPickerResultItem } from "../../../components/zh/ZHPickerResultItem";
 import { useI18n } from "../../../i18n/i18n";
@@ -38,7 +38,7 @@ export function ItemLookupPicker({
   const lookup = useItemLookupSearch({ pageSize, enabled: open, participatesInInventory });
   const { results } = lookup;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     setFocusIdx(-1);
   }, [results]);
 

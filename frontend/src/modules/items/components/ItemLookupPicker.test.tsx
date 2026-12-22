@@ -31,6 +31,26 @@ function renderPicker(props: Partial<Parameters<typeof ItemLookupPicker>[0]> = {
 
 /** ZH-PRODUCT-SELECTOR-SSOT-01 — picker manual de Item del owner items. */
 describe("ItemLookupPicker", () => {
+  it("conserva ArrowDown al llegar resultados y Enter selecciona el primer ítem (ITEMS-LOOKUP-PICKER-FOCUS-RACE-01)", async () => {
+    let resolveSearch!: (value: unknown) => void;
+    search.mockReturnValueOnce(new Promise((resolve) => { resolveSearch = resolve; }));
+    const { input, onSelect } = renderPicker();
+    fireEvent.change(input, { target: { value: "kg" } });
+    await waitFor(() => expect(search).toHaveBeenCalledTimes(1));
+    const pressed = new Promise<void>((done) => {
+      const observer = new MutationObserver(() => {
+        if (!screen.queryByText("Arroz 1kg")) return;
+        observer.disconnect();
+        fireEvent.keyDown(input, { key: "ArrowDown" });
+        done();
+      });
+      observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    });
+    resolveSearch({ items: ITEMS, totalCount: 2, pageNumber: 1, pageSize: 12 });
+    await pressed;
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(ITEMS[0]);
+  });
   beforeEach(() => {
     search.mockReset();
     search.mockResolvedValue({ items: ITEMS, totalCount: 2, pageNumber: 1, pageSize: 12 });

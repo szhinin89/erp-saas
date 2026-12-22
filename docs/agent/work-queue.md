@@ -16,6 +16,10 @@ pospuesta con su trazabilidad y solo se admiten correcciones ante defectos bloqu
 **Producción permanece NO-GO** hasta satisfacer los requisitos de §C; el cierre funcional no acredita
 su cumplimiento.
 
+ITEMS-LOOKUP-PICKER-FOCUS-RACE-01 **CLOSED (2026-12-22)**, retirado de pendientes activos tras aceptación
+funcional expresa del propietario desde Impresión de etiquetas mediante ArrowDown y Enter. Ítems restablecido
+a **FROZEN**; evidencia técnica y aceptación en [STATUS](../../STATUS.md#ítems-y-precios).
+
 ## A. Aceptaciones y validaciones funcionales
 
 - ZH Label Engine (motor, UX y UI aceptados por el propietario el 2026-12-19; [estado](../../STATUS.md#etiquetas),
@@ -29,16 +33,16 @@ su cumplimiento.
   - Limitaciones: barcode de presentación sin tipo registrado en Ítems, sin cambio de modelo autorizado; una base ya
     migrada no recibe la columna `label_context_defaults.is_active` de la baseline única. L4 (Compras e Inventario)
     no iniciada y fuera del alcance autorizado.
-- API-DOC-V1 (no CLOSED): F-03, F-31, F-41 y F-49 en KEEP; F-30 CLOSED técnico (2026-12-22). Clasificación en
+- API-DOC-V1 (**EVIDENCIA INSUFICIENTE** para resolver F-20, F-24 y F-32; no CLOSED): F-03, F-31, F-41 y F-49 en KEEP; F-30 CLOSED técnico (2026-12-22). Clasificación en
   [STATUS](../../STATUS.md#dashboard-documentación-api-y-ci).
 
-## B. Incidencias técnicas y deuda
+  Para F-20/F-24/F-32 faltan descripciones vigentes de obligación, comportamiento e impacto;
+  no se exige al propietario reconstruir información histórica eliminada. No se declaran corregidos
+  ni defectos activos demostrados. F-34 y
+  E2ESeedService se siguen solo en §B; los datos F-01 tienen su entrada propia.
 
-- RECEIVABLES-MULTI-COLLECTION-01 (mejora posterior, registrada 2026-12-07; sin implementación
-  autorizada): el backend admite cobros aplicados a varias facturas (`payment_application_lines`),
-  pero el formulario de cobro solo permite una factura por cobro. Incorporar una interfaz de cobro
-  conjunto reutilizando el motor financiero existente. La distribución automática entre cuotas
-  («Sin cuota específica») funciona y no es defecto.
+## B. Defecto identificado y deuda no bloqueante
+
 - Preview backend del transporte distribuido (**DEBT independiente no bloqueante para V1**, no corregida, sin
   autorización de implementación): una línea origen de transporte XML distribuida (Service) muestra su costo de
   compra previo al reparto mientras su costo congelado es 0; `DistributedSourceAmount` no forma parte del contrato
@@ -48,15 +52,15 @@ su cumplimiento.
   **CIERRE TÉCNICO CONDICIONADO** del 2026-12-07; no es autorización tributaria ni de producción): D2 (ICE específico)
   en el [ROADMAP](../roadmap.md#ampliaciones-trasladadas-desde-la-cola-v1);
   el riesgo residual de D1 y las limitaciones aceptadas, en [STATUS](../../STATUS.md#ventas-caja-y-devoluciones).
-- Incidencias sin causa confirmada (PENDING de diagnóstico): intermitencia contractual OpenAPI y
-  facturas 010–013 del 01/11 con error del SRI en Recepción de Pruebas. Registros en [STATUS](../../STATUS.md).
-- Redis (SEC-06) y finalización concurrente de retenciones (`Test8_D`): controles implementados, pendientes de
-  revisión. El mecanismo del fallo original de Redis no se reprodujo y sigue sin demostrar.
+  Conciliación: D1 aceptado, D2 FUTURE fuera del alcance operativo y D3 CLOSED por decisión del 2026-12-19;
+  no queda trabajo activo de esta entrada ni autorización para reabrir los motores.
+- Incidencias históricas: intermitencia OpenAPI y facturas 010–013 del 01/11 en Recepción de Pruebas.
+  Causa sin confirmar, sin defecto actual demostrado ni diagnóstico activo justificado. Se conserva
+  el registro en [STATUS](../../STATUS.md); no autoriza reenvíos.
+- Redis (SEC-06) y finalización concurrente de retenciones (`Test8_D`): SEC-06 técnicamente CLOSED;
+  finalización protegida por el bloqueo de la retención. La causa histórica permanece sin demostrar;
+  no genera otra revisión técnica obligatoria. Redis productivo se verifica exclusivamente en §C.
   Registro en [STATUS](../../STATUS.md#dashboard-documentación-api-y-ci).
-- ITEMS-LOOKUP-PICKER-FOCUS-RACE-01 (PENDING; Items FROZEN, no reabierto): `ItemLookupPicker`
-  reinicia `focusIdx` con un efecto pasivo sobre `results`, mismo patrón de carrera que
-  PURCHASES-PRODUCT-PICKER-RACE-01; requiere reapertura expresa de Items, reproducción determinista
-  y corrección en el componente. Registro en [STATUS](../../STATUS.md).
 - Compras, «Nueva compra» (deuda; no reabre la entrega aceptada): al cambiar de idioma, los mensajes de validación
   visibles conservan el idioma anterior hasta revalidar (`usePurchasesPage.ts`; sin autorización de implementación).
 - BP-CONSOLIDATION-01-DEBT (deuda técnica independiente; **no bloquea el cierre**; sin autorización de
@@ -64,15 +68,17 @@ su cumplimiento.
   aprobada; accesibilidad de `ZHPromptModal`; rama `section="review"` de `MasterDataBpFormFields` y rama de
   edición no embebida del wizard; y las limitaciones de BP-NAV-GUARD-01 (overlay de bloqueo, shell AdminCore,
   confirmación abierta al terminar la sesión).
-- CI-SELECTIVE-ARCHITECTURE-01 (PENDING): retirar una excepción de
+- CI-SELECTIVE-ARCHITECTURE-01 (**DEUDA NO BLOQUEANTE**, ineficiencia, sin omisión demostrada): retirar una excepción de
   `tools/architecture/architecture-grandfather.json` clasifica como perfil completo: el gate debe
-  volver a verificar la reducción contra el rango Git del evento y su checkout no tiene historial;
+  volver a verificar la reducción contra el rango Git del evento y el checkout de `ci-gate` no tiene historial (`changes` sí usa `fetch-depth: 0`);
   resolverlo exige modificar `ci.yml` (`fetch-depth: 0` y nueva detección en `ci-gate`), sin
-  autorización. Incluye la evidencia pendiente de los perfiles backend y mixto (CI-SELECTIVE-01).
+  autorización. La evidencia Actions backend y mixto (CI-SELECTIVE-01) sigue no acreditada; no equivale a omisión de controles.
   [STATUS](../../STATUS.md#dashboard-documentación-api-y-ci).
-- API-DOC-F01-DATOS-HISTORICOS (PENDING): revisar si
-  hay empresas creadas por integración con JSON en `website`. Sin autorización de consulta ni de cambio de datos;
-  API-DOC-V1 no está CLOSED.
+- API-DOC-F01-DATOS-HISTORICOS (**CONDICIÓN EXTERNA**, único seguimiento de datos API-DOC): código corregido;
+  sin evidencia de consulta por entorno ni de filas afectadas. Consulta de lectura para propietario/operador:
+  `SELECT tenant_id, id, website FROM public.company WHERE ltrim(website) LIKE '{%' OR ltrim(website) LIKE '[%';`
+  Detecta candidatos, no demuestra su origen. Cierre: resultado por entorno y evaluación de candidatos;
+  toda regularización requiere autorización. API-DOC-V1 no está CLOSED.
 - Deuda registrada sin autorización de implementación: hallazgos de deuda técnica e investigación de API-DOC-V1
   (incluida F-34, inconsistencias HTTP de la carga inicial, DEBT no bloqueante) y
   `E2ESeedService` sin perfiles iniciales. Detalle en [STATUS](../../STATUS.md).
@@ -132,7 +138,7 @@ No condicionan la producción del ERP independiente ni autorizan implementacione
 Ampliaciones futuras sin autorización: [ROADMAP](../roadmap.md). Estado de cada fase de Platform y Spa:
 [STATUS](../../STATUS.md#integración-zh-platform).
 
-- SPA-V1.1-DOC (planificación documental completa; [ADR-051](../decisions/ADR-051-spa-v1.1-architecture.md)
+- SPA-V1.1-DOC (**FUTURE**, fuera de pendientes activos V1; planificación documental completa; [ADR-051](../decisions/ADR-051-spa-v1.1-architecture.md)
   ACCEPTED; **no implementado, F0–F8 sin autorización**, tampoco preparación de solo lectura): pendientes reales
   COND-01..13 según corresponda (parte arquitectónica de COND-13 aprobada, autorizaciones por fase pendientes),
   autorizaciones especiales de componentes protegidos y validaciones técnicas, jurídicas y fiscales aplicables.
@@ -141,7 +147,7 @@ Ampliaciones futuras sin autorización: [ROADMAP](../roadmap.md). Estado de cada
   satisfechas. No se reabren decisiones aprobadas
   ([registro §25](../specifications/spa-v1.1-approved-decisions.md#25-aprobación-arquitectónica-de-adr-051-spa-sel-0112-y-dp-0103),
   [plan F0–F8](../specifications/spa-v1.1-implementation-plan.md)); estado en [STATUS](../../STATUS.md#spa).
-- ZH-PLATFORM-F4 (A y B implementados): auditoría independiente y aceptación no
+- ZH-PLATFORM-F4 (**ACEPTACIÓN PENDIENTE**; A y B implementados): auditoría independiente y aceptación no
   acreditadas; publicación y CI no sustituyen aceptación ni cierre.
 - ZH-PLATFORM-F5-A, F5-B1 y F5-B2 (**IMPLEMENTADAS / PENDIENTES DE AUDITORÍA**):
   auditoría independiente y aceptación; cierre de la caja dedicada (decisión
@@ -155,10 +161,10 @@ Ampliaciones futuras sin autorización: [ROADMAP](../roadmap.md). Estado de cada
   independiente y aceptación. Reglas en [Seguridad](../security/security.md#cobros-integrados-zh-platform-f5-c).
   Fuera del contrato: reversas, anticipos, retenciones, conciliación bancaria y lista de cuentas bancarias
   autorizadas por cliente técnico.
-- ZH-PLATFORM-F6-A (**IMPLEMENTADA**; pruebas 4/4; sin cambios de código productivo): `PlatformManagedSaasLifecycleHttpTests` (tenant aprovisionado bajo techo,
+- ZH-PLATFORM-F6-A (**ACEPTACIÓN PENDIENTE; implementada**; pruebas 4/4; sin cambios de código productivo): `PlatformManagedSaasLifecycleHttpTests` (tenant aprovisionado bajo techo,
   límites, suspensión y recuperación) y `PlatformFinanceStandaloneTransversalHttpTests` (Standalone sin
   configuración de Platform, matriz de identidades administrativa/financiera, flujo factura–cartera–cobro–
   contabilidad con recuperación idempotente y sustitución del emisor sin redirección). Pendientes: auditoría,
   aceptación no acreditada y medición de rendimiento. No cierra la integración real con Platform.
-- ZH-PLATFORM-F6-B (**PENDING de Platform operativo**): validación cruzada con Platform real;
+- ZH-PLATFORM-F6-B (**CONDICIÓN EXTERNA: Platform operativo**): validación cruzada con Platform real;
   no añade requisitos de producción del ERP Standalone. Se preservan las aceptaciones residuales no acreditadas.
