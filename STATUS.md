@@ -357,33 +357,46 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
 ### Finanzas: cuentas por cobrar, cobros, cuentas por pagar, pagos y anticipos
 
 - **Estado:** CxC, cobros y anulación documental de cobros CLOSED; CxP y pagos CLOSED para su alcance; anticipos de
-  proveedores aprobados; **Anticipos de clientes V1 CLOSED** (2026-11-27).
+  proveedores aprobados; **Anticipos de clientes V1 CLOSED** (2026-11-27); **devoluciones y anticipos de clientes
+  (SALES-RETURN-CUSTOMER-ADVANCE-01) CLOSED** (2026-12-22).
 - **Fuente:** [CxC](docs/functional/receivables.md), [Anticipos](docs/functional/customer-advances.md),
   [ADR-052](docs/decisions/ADR-052-customer-advances-v1-architecture.md), [ADR-035](docs/decisions/ADR-035-supplier-payment-unapplied-advance.md),
   [matriz QA CxC](docs/evidence/closeouts/receivables-collections-closeout.md).
 - **Aceptación:** Finance-01 a 06 ([evidencia](#evidencia-de-aceptación-v1)); prueba operativa del propietario
-  del ciclo bancario de Anticipos de clientes (2026-11-27).
-- **Integridad de CxC ante devoluciones (SALES-RETURN-CUSTOMER-ADVANCE-01 B01):** implementada el 2026-12-20,
-  pendiente de revisión independiente; el crédito ajusta las cuotas existentes sin recrearlas
-  ([CxC](docs/functional/receivables.md#devolución-y-anulación)).
-- **Anticipo originado por devolución de venta (SALES-RETURN-CUSTOMER-ADVANCE-01 B02):** implementado el 2026-12-20,
-  pendiente de revisión independiente: origen `SalesReturn` en el mismo libro, saldo financiero y utilizable separados
-  y consumo solo con la nota de crédito electrónica autorizada ([Anticipos §1](docs/functional/customer-advances.md#1-modelo)).
-- **Liquidación automática de devoluciones de venta (SALES-RETURN-CUSTOMER-ADVANCE-01 B03):** implementada el
-  2026-12-20, pendiente de revisión independiente; pruebas, guardrails y CI no ejecutados por el agente. La autorización
-  acredita la CxC hasta su saldo vigente y crea el anticipo por el excedente, sin caja ni asignaciones del cliente,
-  con el anticipo explícito en el hecho `Sales/SalesReturn` ([Ventas](docs/functional/sales.md#liquidación-automática-de-la-devolución)).
-  Las reglas `Sales/SalesReturn` de empresas ya aprovisionadas requieren agregar la línea Haber 2.1.01.002
-  ([Accounting §28](docs/functional/accounting.md#28-anticipos-de-clientes-customer-advances-v1-ca-f2)).
-- **Aplicación de anticipos al confirmar ventas (SALES-RETURN-CUSTOMER-ADVANCE-01 B04):** implementada el 2026-12-21,
-  READY FOR INDEPENDENT REVIEW; pruebas focalizadas ejecutadas por el agente (detalle en la entrega), suite completa y CI
-  no ejecutadas. Total = cobros reales + anticipos aplicados + deuda comercial; consumo en la transacción única de la
-  confirmación y restitución al anular ([Ventas](docs/functional/sales.md#aplicación-de-anticipos-del-cliente-al-confirmar),
-  [Anticipos §4.1](docs/functional/customer-advances.md#41-aplicación-directa-a-una-factura-de-venta)). Empresas ya
-  aprovisionadas: agregar la línea Debe 2.1.01.002 «Anticipo de clientes» a la regla `Sales/InvoiceIssued` y configurar la
-  forma de pago SRI de anticipos en Configuración → Empresa → Ventas antes de facturar electrónicamente con anticipos.
-  Las ventas de un mismo punto de emisión se serializan durante la confirmación (el secuencial se captura dentro de la
-  transacción).
+  del ciclo bancario de Anticipos de clientes (2026-11-27); aceptación funcional del propietario de
+  SALES-RETURN-CUSTOMER-ADVANCE-01 (2026-12-22).
+- **Devoluciones y anticipos de clientes (SALES-RETURN-CUSTOMER-ADVANCE-01, B01–B06) — CLOSED (2026-12-22):**
+  implementación completa (2026-12-20 a 2026-12-22). **Revisión:** B01–B06 con revisión técnica favorable dentro del
+  alcance revisado (revisión técnica focalizada de B01–B04; B05 y ADR-060 revisados en su entrega). **CI:** #1369–#1373
+  SUCCESS. **Aceptación funcional:** aprobada por el propietario el 2026-12-22. Alcance:
+  - B01 — el crédito de devolución ajusta las cuotas existentes de la CxC sin recrearlas
+    ([CxC](docs/functional/receivables.md#devolución-y-anulación)).
+  - B02 — origen `SalesReturn` en el mismo libro, saldo financiero y utilizable separados y consumo solo con la nota de
+    crédito electrónica autorizada ([Anticipos §1](docs/functional/customer-advances.md#1-modelo)).
+  - B03 — la autorización acredita la CxC hasta su saldo vigente y crea el anticipo por el excedente, sin caja ni
+    asignaciones del cliente, con el anticipo explícito en el hecho `Sales/SalesReturn`
+    ([Ventas](docs/functional/sales.md#liquidación-automática-de-la-devolución)).
+  - B04 — total = cobros reales + anticipos aplicados + deuda comercial; consumo en la transacción única de la
+    confirmación y restitución al anular ([Ventas](docs/functional/sales.md#aplicación-de-anticipos-del-cliente-al-confirmar),
+    [Anticipos §4.1](docs/functional/customer-advances.md#41-aplicación-directa-a-una-factura-de-venta)). Las ventas de
+    un mismo punto de emisión se serializan durante la confirmación.
+  - B05 — trazabilidad: origen, saldo financiero y utilizable diferenciados; la liquidación persistida de la devolución
+    identifica el anticipo generado y la navegación documental respeta los permisos de cada documento
+    ([Anticipos §11](docs/functional/customer-advances.md#11-pantallas), [Ventas](docs/functional/sales.md#liquidación-automática-de-la-devolución)).
+  - B06 — [ADR-060](docs/decisions/ADR-060-sales-authorization-sequence-transaction.md) es el contrato vigente de
+    secuenciales en la autorización de Ventas: captura dentro de la transacción, reversión íntegra antes del commit,
+    número consumido después del commit y nunca liberado por una cancelación, SRI después del commit
+    ([infraestructura congelada](docs/architecture/frozen-infrastructure.md#secuencias-documentales)).
+- **Evidencia:** B01–B03 publicadas; B04 `0ab40e5` con correcciones `22e5f93`, CI #1369 SUCCESS; concurrencia y
+  rollback del secuencial `bc9612a`, CI #1370 SUCCESS; escenarios de estrés `e844982`, CI #1371 SUCCESS (acredita el
+  pipeline del commit: la suite de estrés es manual, fuera del CI ordinario con la constante `ERP_SALES_STRESS`, y ese
+  resultado no acredita su ejecución); B05 `f2572a7`, revisión favorable, CI #1372 SUCCESS; ADR-060 `d4951d6`, revisión
+  favorable, CI #1373 SUCCESS (verificado independientemente); B01–B04, revisión técnica focalizada favorable.
+- **Requisitos operativos de empresas ya aprovisionadas:** agregar la línea Haber 2.1.01.002 a la regla
+  `Sales/SalesReturn` ([Accounting §28](docs/functional/accounting.md#28-anticipos-de-clientes-customer-advances-v1-ca-f2))
+  y la línea Debe 2.1.01.002 «Anticipo de clientes» a la regla `Sales/InvoiceIssued`, y configurar la forma de pago SRI
+  de anticipos en Configuración → Empresa → Ventas antes de facturar electrónicamente con anticipos. Aceptación operativa
+  en empresas reales no acreditada.
 - **Limitaciones:** una CxC con cuotas desalineadas por datos heredados rechaza el crédito de devolución y los
   anticipos (no se reparan datos); las cuentas y reglas de empresas reales no se inspeccionaron; bases que
   aplicaron la baseline antes de incorporar los anticipos de clientes o su origen por devolución pueden carecer de sus

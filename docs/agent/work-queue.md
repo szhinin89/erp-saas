@@ -29,10 +29,6 @@ su cumplimiento.
   - Limitaciones: barcode de presentación sin tipo registrado en Ítems, sin cambio de modelo autorizado; una base ya
     migrada no recibe la columna `label_context_defaults.is_active` de la baseline única. L4 (Compras e Inventario)
     no iniciada y fuera del alcance autorizado.
-- SALES-RETURN-CUSTOMER-ADVANCE-01 B01–B04: pendientes de revisión independiente, suite completa y CI (no ejecutadas
-  por el agente). Operativo para empresas ya aprovisionadas: agregar la línea Debe 2.1.01.002 a la regla
-  `Sales/InvoiceIssued` y configurar la forma de pago SRI de anticipos antes de facturar electrónicamente con anticipos.
-  [Estado](../../STATUS.md#finanzas), [contrato](../functional/sales.md#aplicación-de-anticipos-del-cliente-al-confirmar).
 - DS-HELP-01: estándar compartido de ayuda general, aplicado a Etiquetas; pendiente de revisión del propietario.
   Migración de otros módulos no autorizada.
   [Contrato](../frontend/frontend.md#ayuda-general-de-pantalla-y-formulario-ds-help-01).
