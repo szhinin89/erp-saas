@@ -270,17 +270,93 @@ describe("basePaymentsForAdditionalMethod — de efectivo único a multipago", (
   });
 });
 
-describe("quickTenderAmounts — montos rápidos de efectivo recibido", () => {
-  it("14.66 → 15 · 20 · 50", () => {
-    expect(quickTenderAmounts(14.66)).toEqual([15, 20, 50]);
+describe("quickTenderAmounts — montos rápidos por escala (SALES-CASH-QUICK-TENDER-01)", () => {
+  it.each([
+    // Referencias de aceptación.
+    [0.08, [0.1, 0.25, 0.5]],
+    [0.4, [0.5, 1, 5]],
+    [0.5, [1, 2, 5]],
+    [1.2, [1.5, 2, 5]],
+    [4.66, [5, 10, 20]],
+    [5.6, [6, 10, 20]],
+    [14.66, [15, 20, 50]],
+    [23.4, [25, 30, 50]],
+  ])("referencia %s → %j", (cash, expected) => {
+    expect(quickTenderAmounts(cash)).toEqual(expected);
   });
-  it("monto redondo exacto se incluye (15 → 15 · 20 · 50)", () => {
-    expect(quickTenderAmounts(15)).toEqual([15, 20, 50]);
+
+  it.each([
+    // Menos de $1: monedas reales, billete de $5 y la combinación de dos monedas de $1.
+    [0.01, [0.05, 0.1, 0.25]],
+    [0.3, [0.5, 1, 5]],
+    [0.96, [1, 2, 5]],
+    // $1 a < $5: redondeo a $0.50 / $1 y billetes habituales.
+    [1.1, [1.5, 2, 5]],
+    [3.75, [4, 5, 10]],
+    // $5 a < $20: redondeo a $1 / $5 y billetes superiores.
+    [7.3, [8, 10, 20]],
+    // $20 a < $100: redondeo a $5 / $10 y billetes de $50 / $100.
+    [42.1, [45, 50, 100]],
+  ])("escala %s → %j", (cash, expected) => {
+    expect(quickTenderAmounts(cash)).toEqual(expected);
   });
-  it("4.66 → 5 · 10 · 20", () => {
-    expect(quickTenderAmounts(4.66)).toEqual([5, 10, 20]);
+
+  it.each([
+    // Límites entre escalas: el límite pertenece a la escala superior.
+    [0.99, [1, 2, 5]],
+    [1, [1.5, 2, 5]],
+    [4.99, [5, 10, 20]],
+    [5, [6, 10, 20]],
+    [19.99, [20, 50, 100]],
+    [20, [25, 30, 50]],
+    [99.99, [100]],
+    [100, [110, 150, 200]],
+  ])("límite %s → %j", (cash, expected) => {
+    expect(quickTenderAmounts(cash)).toEqual(expected);
   });
-  it("sin efectivo aplicado → ninguno", () => {
+
+  it("importes exactos: nunca sugiere el propio importe (lo cubre «Exacto»)", () => {
+    expect(quickTenderAmounts(0.05)).toEqual([0.1, 0.25, 0.5]);
+    expect(quickTenderAmounts(0.25)).toEqual([0.5, 1, 5]);
+    expect(quickTenderAmounts(2.5)).toEqual([3, 5, 10]);
+    expect(quickTenderAmounts(10)).toEqual([11, 15, 20]);
+    expect(quickTenderAmounts(15)).toEqual([16, 20, 50]);
+    expect(quickTenderAmounts(50)).toEqual([55, 60, 100]);
+  });
+
+  it("superiores a $100: redondeo a $10 y combinaciones redondas de billetes de $50 / $100", () => {
+    expect(quickTenderAmounts(137.2)).toEqual([140, 150, 200]);
+    expect(quickTenderAmounts(1000)).toEqual([1010, 1050, 1100]);
+  });
+
+  it("no fabrica importes para completar el cupo", () => {
+    expect(quickTenderAmounts(99)).toEqual([100]);
+    expect(quickTenderAmounts(250.3)).toEqual([260, 300]);
+  });
+
+  it("únicas, ascendentes, superiores al importe y pagables en efectivo en todo un rango", () => {
+    for (let cents = 1; cents <= 30000; cents += 37) {
+      const cash = cents / 100;
+      const amounts = quickTenderAmounts(cash);
+      expect(amounts.length).toBeGreaterThan(0);
+      expect(amounts.length).toBeLessThanOrEqual(3);
+      expect(new Set(amounts).size).toBe(amounts.length);
+      expect([...amounts].sort((a, b) => a - b)).toEqual(amounts);
+      expect(amounts[0]).toBeGreaterThan(cash);
+      // Múltiplos de la moneda mínima de $0.05: importes que el cliente puede entregar.
+      expect(amounts.every((v) => Math.round(v * 100) % 5 === 0)).toBe(true);
+    }
+  });
+
+  it("respeta max sin alterar la prioridad", () => {
+    expect(quickTenderAmounts(14.66, 1)).toEqual([15]);
+    expect(quickTenderAmounts(14.66, 5)).toEqual([15, 20, 50, 100]);
+    expect(quickTenderAmounts(14.66, 0)).toEqual([]);
+  });
+
+  it("sin efectivo aplicado, negativo o no finito → ninguno", () => {
     expect(quickTenderAmounts(0)).toEqual([]);
+    expect(quickTenderAmounts(-5)).toEqual([]);
+    expect(quickTenderAmounts(Number.NaN)).toEqual([]);
   });
 });

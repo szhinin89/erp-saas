@@ -79,12 +79,6 @@
       "rule": "B-PREC-round-helper",
       "count": 1,
       "reason": "DEBT: helper Round2 propio (escala monetaria fija FiscalPrecision.TaxAmount); converger a la escala del DTO de precisión."
-    },
-    {
-      "file": "backend/src/ERP.Domain/Modules/Sales/Entities/SalesInvoiceDetail.cs",
-      "rule": "B-PREC-fiscal-default",
-      "count": 1,
-      "reason": "DEBT: default FiscalPrecision.Quantity en parámetro de Domain (compatibilidad histórica 05B); Application ya pasa la política."
     }
   ]
 }

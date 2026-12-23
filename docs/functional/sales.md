@@ -76,6 +76,15 @@ esta SSOT no las reinterpreta ni amplía.
   «Exacto» captura explícitamente `collection.cashApplied` mediante el mismo callback, formato
   monetario y foco de los montos rápidos; respeta multipagos y anticipos y no registra efectivo
   recibido automáticamente. El importe asignado a efectivo se rotula aparte del dinero recibido.
+  Los montos rápidos (`quickTenderAmounts`) sugieren hasta tres importes únicos, ascendentes y
+  estrictamente superiores al efectivo asignado. Según la escala, priorizan en este orden el redondeo
+  cercano, las monedas o billetes reales que por sí solos cubren el importe y las combinaciones
+  redondas: menos de $1, monedas de $0.05 a $1, billete de $5 y dos monedas de $1; de $1 a menos de
+  $5, redondeo a $0.50 y $1 y billetes de $5, $10 y $20; de $5 a menos de $20, redondeo a $1 y $5 y
+  billetes de $10 a $100; de $20 a menos de $100, redondeo a $5 y $10 y billetes de $50 y $100;
+  desde $100, redondeo a $10 y combinaciones de billetes de $50 y $100. Si la escala ofrece menos
+  importes, se muestran menos, sin completar el cupo. Se calculan con aritmética decimal exacta y
+  solo sugieren: el ingreso manual y «Exacto» se mantienen.
 
 ## Operaciones y estados de factura
 

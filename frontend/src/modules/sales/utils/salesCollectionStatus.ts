@@ -24,6 +24,8 @@
  * emitir con una diferencia.
  */
 
+import Decimal from "decimal.js";
+
 export type SalesCollectionState =
   /** Sin total a cobrar (sin productos). */
   | "noTotal"
@@ -246,16 +248,47 @@ export function basePaymentsForAdditionalMethod<T extends PaymentWithKey>(
   });
 }
 
-const QUICK_TENDER_DENOMINATIONS = [1, 5, 10, 20, 50, 100] as const;
+/**
+ * SALES-CASH-QUICK-TENDER-01 — escalas del efectivo asignado (la primera cuyo `below` supera al
+ * importe). Tres fuentes distintas, en este orden de prioridad:
+ * - `steps`: redondeo cercano — menor múltiplo del paso estrictamente superior al importe;
+ * - `pieces`: monedas/billetes reales, sugeridos tal cual cuando cada uno por sí solo cubre el importe;
+ * - `combos`: combinaciones redondas — menor múltiplo de la denominación superior al importe
+ *   (dos monedas de $1 bajo $1; billetes de $50/$100 desde $100, donde ninguno solo alcanza).
+ */
+const QUICK_TENDER_SCALES: readonly {
+  below: number; steps: readonly string[]; pieces: readonly string[]; combos: readonly string[];
+}[] = [
+  { below: 1, steps: [], pieces: ["0.05", "0.10", "0.25", "0.50", "1", "5"], combos: ["2"] },
+  { below: 5, steps: ["0.50", "1"], pieces: ["5", "10", "20"], combos: [] },
+  { below: 20, steps: ["1", "5"], pieces: ["10", "20", "50", "100"], combos: [] },
+  { below: 100, steps: ["5", "10"], pieces: ["50", "100"], combos: [] },
+  { below: Infinity, steps: ["10"], pieces: [], combos: ["50", "100"] },
+];
 
 /**
- * POS-COLLECTION-INLINE-B-01 — montos rápidos de "Efectivo recibido": el siguiente valor redondo
- * que cubre lo aplicado en efectivo para cada denominación (1, 5, 10, 20, 50, 100), sin repetir,
- * los `max` más cercanos. Ej. 14.66 → 15 · 20 · 50. Solo sugiere: el cajero puede escribir otro.
+ * Montos rápidos de "Efectivo recibido" (SALES-CASH-QUICK-TENDER-01): toma, por prioridad de la
+ * escala (redondeo cercano → monedas/billetes reales → combinaciones redondas), los primeros `max`
+ * importes únicos estrictamente superiores al efectivo asignado (el exacto tiene su botón «Exacto») y
+ * los devuelve ascendentes. No completa el cupo con importes fabricados. Aritmética exacta con decimal.js.
+ * Ej. 0.08 → 0.10 · 0.25 · 0.50 · 4.66 → 5 · 10 · 20 · 23.40 → 25 · 30 · 50 · 137.20 → 140 · 150 · 200.
+ * Solo sugiere: el cajero puede escribir otro importe.
  */
 export function quickTenderAmounts(cashApplied: number, max = 3): number[] {
-  if (cashApplied <= 0) return [];
-  const values = new Set<number>();
-  for (const d of QUICK_TENDER_DENOMINATIONS) values.add(Math.ceil(cashApplied / d - 1e-9) * d);
-  return [...values].sort((a, b) => a - b).slice(0, max);
+  if (!Number.isFinite(cashApplied) || cashApplied <= 0 || max <= 0) return [];
+  const amount = new Decimal(cashApplied);
+  const scale = QUICK_TENDER_SCALES.find((s) => amount.lessThan(s.below))
+    ?? QUICK_TENDER_SCALES[QUICK_TENDER_SCALES.length - 1];
+  const nextMultiple = (d: string) => amount.div(d).floor().plus(1).times(d);
+  const candidates = [
+    ...scale.steps.map(nextMultiple),
+    ...scale.pieces.map((d) => new Decimal(d)).filter((d) => d.greaterThan(amount)),
+    ...scale.combos.map(nextMultiple),
+  ];
+  const picked: Decimal[] = [];
+  for (const c of candidates) {
+    if (picked.length >= max) break;
+    if (!picked.some((p) => p.eq(c))) picked.push(c);
+  }
+  return picked.sort((a, b) => a.comparedTo(b)).map((v) => v.toNumber());
 }
