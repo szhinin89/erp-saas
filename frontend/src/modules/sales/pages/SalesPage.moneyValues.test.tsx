@@ -527,13 +527,22 @@ describe("SalesPage — valores monetarios read-only migrados a ZHMoneyValue (SA
     const { container } = renderSalesPage();
     openSalesCheckout();
 
-    // POS-COLLECTION-INLINE-B-01: resumen compacto Total / Aplicado + un único estado.
+    // ZH Collection: el modal muestra el Total en el resumen del checkout y omite el
+    // total duplicado del resultado (showTotal={false}); el resumen solo lleva Aplicado.
+    const total = container.querySelector(".sales-checkout-total .zh-money-value");
+    expect(total?.textContent).toBe("$115.00");
+    expect(container.querySelector(".zh-collection-result__total")).toBeNull();
+
     const amounts = Array.from(
       container.querySelectorAll(".zh-collection-result__rows dd .zh-money-value"),
     ).map((el) => el.textContent);
-    expect(amounts).toEqual(["$115.00", "$50.00"]);
+    expect(amounts).toEqual(["$50.00"]);
 
-    const pendingAmount = container.querySelector(
+    const highlight = container.querySelector(".zh-collection-result__highlight");
+    expect(highlight?.getAttribute("data-highlight")).toBe("Falta");
+    expect(container.querySelector(".zh-collection-result__state")?.textContent)
+      .toContain("Falta por cobrar");
+    const pendingAmount = highlight?.querySelector(
       ".zh-collection-result__highlight-amount .zh-money-value",
     );
     expect(pendingAmount?.textContent).toBe("$65.00");

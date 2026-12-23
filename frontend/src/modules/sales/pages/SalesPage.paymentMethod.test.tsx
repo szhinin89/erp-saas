@@ -346,7 +346,7 @@ describe("SalesPage — selector de método de pago (ZHToggleTile, SALES-DS-TOGG
     useSalesPageMock.mockReturnValue(ctx);
     const { rerender } = renderSalesPage();
     openSalesCheckout();
-    fireEvent.click(screen.getByRole("button", { name: "Efectivo" }));
+    fireEvent.click(screen.getByRole("button", { name: /Efectivo$/ }));
     useSalesPageMock.mockReturnValue(buildCtx({
       editing: null,
       paymentMethods: [cash],
@@ -357,7 +357,7 @@ describe("SalesPage — selector de método de pago (ZHToggleTile, SALES-DS-TOGG
     await waitFor(() => expect(document.activeElement).toBe(received));
     expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
     focus.mockClear();
-    fireEvent.click(screen.getByRole("button", { name: "Efectivo" }));
+    fireEvent.click(screen.getByRole("button", { name: /Efectivo$/ }));
     await waitFor(() => expect(focus).toHaveBeenCalledWith({ preventScroll: true }));
     focus.mockRestore();
   });
