@@ -496,6 +496,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   padding: var(--space-3);
+  padding-top: calc(44px + var(--space-3));
   margin-bottom: var(--space-2);
 }
 /* Posición/tamaño local sobre ZHIconButton (.prd-icon-btn--danger ya resuelve
@@ -504,16 +505,17 @@
   position: absolute;
   top: var(--space-2);
   right: var(--space-2);
-  padding: 2px;
+  min-width: 44px;
+  min-height: 44px;
 }
 .pdt-row-remove .material-symbols-outlined {
   font-size: 16px;
 }
 .pdt-row-fields {
-  display: flex;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-  align-items: flex-end;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: var(--space-3);
+  align-items: end;
 }
 .pdt-field {
   display: flex;
@@ -524,15 +526,15 @@
   flex: 1 1 100px;
 }
 .pdt-field--w60 {
-  width: 60px;
+  width: 100%;
   flex-shrink: 0;
 }
 .pdt-field--w90 {
-  width: 90px;
+  width: 100%;
   flex-shrink: 0;
 }
 .pdt-field--w120 {
-  width: 120px;
+  width: 100%;
   flex-shrink: 0;
 }
 /* Compuesta con .zh-field-label (SALES-FORM-DS-MIGRATION-01): bump de especificidad (2
@@ -557,7 +559,8 @@
    global `input:focus` — no se redeclara aquí. */
 .pdt-field input,
 .pdt-field select {
-  padding: 5px 6px;
+  min-height: 44px;
+  width: 100%;
   border-radius: var(--radius-sm);
 }
 .zh-modal-footer-summary {
@@ -1023,4 +1026,44 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-2);
+}
+
+.sales-checkout-total {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.sales-checkout-total .zh-money-value {
+  max-width: 100%;
+  font-size: clamp(calc(var(--font-size-2xl) + var(--font-size-xl)), 6vw, calc(var(--font-size-2xl) * 2));
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  justify-content: center;
+}
+
+.sales-checkout-total .zh-money-value__amount {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* En Ventas, received es el mismo cashReceived que captura este input.
+   Se conserva el resultado en consumidores sin captura o con el campo vacío. */
+.sales-checkout-capture:has(.zh-collection-tender__input:not([value=""])) .zh-collection-result__received-dup {
+  display: none;
+}
+
+.sales-checkout-fiscal > summary {
+  cursor: pointer;
+  padding: var(--space-3) 0;
+  color: var(--color-text-primary);
+}
+
+.sales-checkout-summary:empty {
+  display: none;
 }

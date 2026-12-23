@@ -251,7 +251,7 @@ export function PaymentDetailCapture({
                 </div>
                 <div className="pdt-field pdt-field--w60">
                   <ZHFieldLabel size="sm" className="pdt-label">
-                    Last4
+                    Últimos 4 dígitos
                   </ZHFieldLabel>
                   <ZhTextInput
                     maxLength={4}

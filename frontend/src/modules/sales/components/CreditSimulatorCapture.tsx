@@ -90,6 +90,7 @@ export function CreditSimulatorCapture({
         />
       )}
 
+      <div className="table-scroll">
       <table className="table table--compact table--neutral">
         <thead>
           <tr>
@@ -149,6 +150,7 @@ export function CreditSimulatorCapture({
           </tr>
         </tfoot>
       </table>
+      </div>
     </ZHCollectionView>
   );
 }

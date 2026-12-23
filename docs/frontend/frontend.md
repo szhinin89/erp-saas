@@ -1102,6 +1102,10 @@ compone `PaymentConditionSection` y `SalesCustomerAdvancesSection`. El consumido
 montos rapidos, valores, textos, ayuda y eventos de teclado; el contrato financiero sigue
 en [Ventas](../functional/sales.md).
 
+`ZHCollectionCashCapture` admite `exactAmount` opcional: «Exacto» delega ese valor en
+`onQuickAmount`, sin registrar efectivo al montar. `ZHCollectionResult.showTotal` permite
+omitir el total cuando el consumidor ya lo presenta en el resumen del mismo checkout.
+
 `ZHCollectionModal` (C03) compone sobre `ZHModal` la captura, un resumen opcional y las acciones del
 pie, todo controlado por el consumidor; no cierra por clic en el fondo y delega Escape y el boton
 cerrar en `onClose`, para que el consumidor regrese de una vista interna o cierre. Al abrir y al

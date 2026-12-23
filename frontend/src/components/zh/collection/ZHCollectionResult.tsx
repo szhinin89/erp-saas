@@ -5,6 +5,7 @@ export interface ZHCollectionResultProps {
   tone: "success" | "neutral" | "warning" | "error";
   state: string;
   total: number;
+  showTotal?: boolean;
   received: number | null;
   applied: number;
   showReceived: boolean;
@@ -14,7 +15,7 @@ export interface ZHCollectionResultProps {
   icon: string;
   label: string;
 }
-export function ZHCollectionResult({ tone, state, total, received, applied,
+export function ZHCollectionResult({ tone, state, total, showTotal = true, received, applied,
   showReceived, showCashReceived, highlight, highlightHelp, icon, label,
 }: ZHCollectionResultProps) {
   return (
@@ -23,15 +24,16 @@ export function ZHCollectionResult({ tone, state, total, received, applied,
       data-collection-state={state}
     >
       <dl className="zh-collection-result__rows">
-        {/* En pantallas bajas se omite (CSS): el mismo total está a la vista justo arriba. */}
+        {showTotal && <>
         <dt className="zh-collection-result__total">Total a cobrar</dt>
         <dd className="zh-collection-result__total">
-          <ZHMoneyValue value={total} precision="money" />
+          <ZHMoneyValue value={total} precision="money" emphasis="grand" />
         </dd>
+        </>}
         {showReceived ? (
           <>
-            <dt>Recibido</dt>
-            <dd>
+            <dt className="zh-collection-result__received-dup">Recibido</dt>
+            <dd className="zh-collection-result__received-dup">
               {received !== null ? (
                 <ZHMoneyValue value={received} precision="money" />
               ) : (
@@ -65,7 +67,7 @@ export function ZHCollectionResult({ tone, state, total, received, applied,
             {highlightHelp}
           </span>
           <span className="zh-collection-result__highlight-amount">
-            <ZHMoneyValue value={highlight.amount} precision="money" />
+            <ZHMoneyValue value={highlight.amount} precision="money" emphasis="total" />
           </span>
         </div>
       )}

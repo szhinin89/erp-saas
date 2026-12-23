@@ -47,6 +47,24 @@ Comportamiento en [Ventas](docs/functional/sales.md#modelo-de-dominio-y-contexto
 [Frontend](docs/frontend/frontend.md#presentacion-reutilizable-de-cobros-zh-collection-01-c02).
 Sin cambios de backend, API, BD, reglas financieras ni precision.
 
+### ZH-COLLECTION-01 C04
+
+Optimizacion visual y operativa del checkout ACCEPTED (2026-12-22).
+Total dominante, efectivo recibido y vuelto destacados, detalle fiscal desplegable,
+metodos con iconografia y superficie tactil, Exacto sobre el efectivo asignado
+y eliminacion de importes redundantes.
+
+Gate del propietario: 85/85 PASS (7 archivos).
+Revision del patch conforme y aceptacion visual del escenario de efectivo.
+Validacion responsive del agente: 320, 375, 768 y 1280 px.
+TypeScript, lint, build, guardrails y diff check PASS reportados por el agente.
+
+Contratos en [Ventas](docs/functional/sales.md#modelo-de-dominio-y-contexto-operativo)
+y [Frontend](docs/frontend/frontend.md#presentacion-reutilizable-de-cobros-zh-collection-01-c02).
+
+Sin cambios financieros, backend, API, BD, persistencia, precision ni baselines.
+Sin ampliacion del alcance funcional aprobado.
+
 ### Decisiones de cierre vigentes
 
 - **RIDE-V1-RECONCILIATION-01: CLOSED técnico y funcional** del alcance aprobado (2026-12-09), con gate del

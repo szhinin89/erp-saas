@@ -72,6 +72,28 @@ function highlight(container: HTMLElement) {
 }
 
 describe("PaymentMethodsSection — efectivo único (flujo B)", () => {
+  it.each([
+    { cash: 14.66, other: 0, advance: 0 },
+    { cash: 9.66, other: 5, advance: 0 },
+    { cash: 6.66, other: 5, advance: 3 },
+  ])("Exacto captura solo $cash de efectivo asignado (otros: $other, anticipo: $advance)", ({ cash, other, advance }) => {
+    const setCashReceivedInput = vi.fn();
+    const setInvoicePayments = vi.fn();
+    render(<PaymentMethodsSection ctx={buildCtx({
+      setCashReceivedInput, setInvoicePayments,
+      payments: [
+        { _key: 1, paymentMethodId: CASH.id, amount: cash, reference: null },
+        ...(other ? [{ _key: 2, paymentMethodId: CARD.id, amount: other, reference: null }] : []),
+      ],
+      advanceApplications: advance ? [{ advanceId: "advance-1", amount: advance }] : [],
+    })} />);
+    expect(setCashReceivedInput).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Exacto" }));
+    expect(setCashReceivedInput).toHaveBeenCalledWith(String(cash));
+    expect(document.activeElement).toBe(screen.getByLabelText("Efectivo recibido", { selector: "input" }));
+    expect(setInvoicePayments).not.toHaveBeenCalled();
+  });
+
   it("estado inicial (recibido vacío): neutro — sin 'Insuficiente' ni 'Cobro completo'", () => {
     const { container } = render(<PaymentMethodsSection ctx={buildCtx()} />);
     expect(stateLine(container)).toHaveLength(1);

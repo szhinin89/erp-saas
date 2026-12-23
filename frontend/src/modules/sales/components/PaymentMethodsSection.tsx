@@ -22,6 +22,7 @@ import { SalesCustomerAdvancesSection } from "./SalesCustomerAdvancesSection";
 export interface PaymentMethodsSectionProps {
   ctx: SalesPageContext;
   commercialLocked?: boolean;
+  showCollectionTotal?: boolean;
   /** Enter en "Efectivo recibido": confirmación del checkout, que revalida `canEmit`. */
   onConfirmShortcut?: () => void;
 }
@@ -75,7 +76,7 @@ const STATE_LABEL: Partial<Record<SalesCollectionStatus["state"], string>> = {
 //   como un segundo campo de dinero idéntico.
 // - Multipago: cada forma de cobro conserva su monto "Aplicado" explícito; Efectivo además pide
 //   "Efectivo recibido" para el vuelto.
-export function PaymentMethodsSection({ ctx, commercialLocked = false, onConfirmShortcut }: PaymentMethodsSectionProps) {
+export function PaymentMethodsSection({ ctx, commercialLocked = false, showCollectionTotal = true, onConfirmShortcut }: PaymentMethodsSectionProps) {
   // Presentación de textos compuestos: semántica declarada (04E). Los `factor` de redondeo siguen
   // leyendo la escala de money de la policy (cálculo).
   const moneyDecimals = usePrecisionDecimals("money");
@@ -182,6 +183,9 @@ export function PaymentMethodsSection({ ctx, commercialLocked = false, onConfirm
               return (
                   <ZHCollectionMethod
                     key={pm.id}
+                    icon={isCash ? "payments" : isCredit ? "schedule" : pm.detailType === "Card"
+                      ? "credit_card" : pm.detailType === "Transfer" ? "account_balance"
+                        : pm.detailType === "Check" ? "receipt_long" : "wallet"}
                     active={hasValue}
                     disabled={creditTileDisabled}
                     title={pm.name}
@@ -359,6 +363,7 @@ export function PaymentMethodsSection({ ctx, commercialLocked = false, onConfirm
             <ZHCollectionCashCapture
               inputRef={cashInputRef}
               help={<ZHFieldHelp helpKey={HELP_KEYS.SALES_PAYMENTS_CASH_RECEIVED} />}
+              exactAmount={c.cashApplied}
               quickAmounts={quickTenderAmounts(c.cashApplied)}
               onQuickAmount={(amount) => {
                 ctx.setCashReceivedInput(formatDecimalDisplay(amount, moneyDecimals));
@@ -386,7 +391,7 @@ export function PaymentMethodsSection({ ctx, commercialLocked = false, onConfirm
           )}
 
           {c.state !== "noTotal" && (
-            <ZHCollectionResult tone={c.tone} state={c.state} total={c.total}
+            <ZHCollectionResult tone={c.tone} state={c.state} total={c.total} showTotal={showCollectionTotal}
               received={c.cashReceived} applied={c.appliedTotal}
               showReceived={c.cashApplied > 0 && !isMultiPayment}
               showCashReceived={isMultiPayment && c.cashApplied > 0}

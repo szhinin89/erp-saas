@@ -60,6 +60,11 @@ esta SSOT no las reinterpreta ni amplía.
   autoriza. Durante el procesamiento y el resultado se muestra solo `SalesIssueModal`; un error de
   guardado o autorización devuelve al checkout con los datos conservados, y las líneas observadas por el
   servidor regresan a productos. La factura emitida muestra sus cobros en modo consulta en el lateral.
+  El total a cobrar se destaca una sola vez en el resumen; «Detalle fiscal y cliente» despliega
+  los importes fiscales completos. Las advertencias y errores permanecen fuera del desplegable.
+  «Exacto» captura explícitamente `collection.cashApplied` mediante el mismo callback, formato
+  monetario y foco de los montos rápidos; respeta multipagos y anticipos y no registra efectivo
+  recibido automáticamente. El importe asignado a efectivo se rotula aparte del dinero recibido.
 
 ## Operaciones y estados de factura
 

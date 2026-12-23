@@ -23,16 +23,19 @@ describe("ZH Collection presentation contract", () => {
     const quick = vi.fn();
     const clear = vi.fn();
     const view = render(<ZHCollectionCashCapture inputProps={{ id: "cash", value: "7", onChange: change }}
-      quickAmounts={[13]} onQuickAmount={quick} onClear={clear} />);
+      exactAmount={7} quickAmounts={[13]} onQuickAmount={quick} onClear={clear} />);
     const input = screen.getByLabelText("Efectivo recibido", { selector: "input" });
     fireEvent.change(input, { target: { value: "8" } });
     expect(change).toHaveBeenCalledOnce();
+    expect(quick).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Exacto" }));
+    expect(quick).toHaveBeenCalledWith(7);
     fireEvent.click(screen.getByRole("button", { name: "$13" }));
     expect(quick).toHaveBeenCalledWith(13);
     fireEvent.click(screen.getByRole("button", { name: "Limpiar" }));
     expect(clear).toHaveBeenCalledOnce();
     view.rerender(<ZHCollectionCashCapture inputProps={{ id: "cash", value: "9", disabled: true }}
-      quickAmounts={[13]} onQuickAmount={quick} onClear={clear} />);
+      exactAmount={9} quickAmounts={[13]} onQuickAmount={quick} onClear={clear} />);
     expect((input as HTMLInputElement).disabled).toBe(true);
     expect(screen.queryByRole("button")).toBeNull();
   });
@@ -45,6 +48,16 @@ describe("ZH Collection presentation contract", () => {
     expect(container.querySelector("[data-collection-state=consumer-state]")).toBeTruthy();
     expect(container.querySelector(".zh-collection-result__highlight-amount")?.textContent).toBe("$3.00");
     expect(container.querySelectorAll(".zh-collection-result__rows dd")[1].textContent).toBe("$8.00");
+  });
+
+  it("omits only the duplicated total when the consumer supplies it elsewhere", () => {
+    render(<ZHCollectionResult tone="warning" state="pending" total={30} showTotal={false}
+      received={12} applied={18} showReceived={false} showCashReceived
+      highlight={{ label: "Falta", amount: 12 }} icon="error" label="Falta por cobrar" />);
+    expect(screen.queryByText("Total a cobrar")).toBeNull();
+    expect(screen.getByText("Aplicado")).toBeTruthy();
+    expect(screen.getByText("Efectivo recibido")).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("Falta por cobrar");
   });
 });
 

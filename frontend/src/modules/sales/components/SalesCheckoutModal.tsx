@@ -24,34 +24,35 @@ function CheckoutSummary({ ctx }: { ctx: SalesPageContext }) {
   const credit = creditPm ? (ctx.payments.find((p) => p.paymentMethodId === creditPm.id)?.amount ?? 0) : 0;
   return (
     <>
-      <dl className="zh-description-grid sales-checkout-summary" aria-label="Resumen de la factura">
-        <dt>Cliente</dt>
-        <dd>{ctx.customerProfile?.name || "—"}</dd>
-        <dt>Nro. de productos</dt>
-        <dd>{ctx.lines.length}</dd>
-        <dt>Subtotal</dt>
-        <dd><ZHMoneyValue value={s.subtotal} precision="money" /></dd>
-        <dt>Descuento</dt>
-        <dd><ZHMoneyValue value={s.discount} precision="money" /></dd>
-        <dt>IVA</dt>
-        <dd><ZHMoneyValue value={s.vat} precision="tax" /></dd>
-        {(s.ice ?? 0) > 0 && (<><dt>ICE</dt><dd><ZHMoneyValue value={s.ice} precision="tax" /></dd></>)}
-        {(s.irbpnr ?? 0) > 0 && (<><dt>IRBPNR</dt><dd><ZHMoneyValue value={s.irbpnr} precision="tax" /></dd></>)}
-        <dt>Total</dt>
-        <dd><ZHMoneyValue value={s.total} precision="money" emphasis="total" /></dd>
-      </dl>
+      <div className="sales-checkout-total">
+        <span className="zh-section-title">Total a cobrar</span>
+        <ZHMoneyValue value={c.total} precision="money" emphasis="grand" />
+      </div>
+      <details className="sales-checkout-fiscal">
+        <summary>Detalle fiscal y cliente</summary>
+        <dl className="zh-description-grid sales-checkout-summary" aria-label="Resumen de la factura">
+          <dt>Cliente</dt>
+          <dd>{ctx.customerProfile?.name || "—"}</dd>
+          <dt>Nro. de productos</dt>
+          <dd>{ctx.lines.length}</dd>
+          <dt>Subtotal</dt>
+          <dd><ZHMoneyValue value={s.subtotal} precision="money" /></dd>
+          <dt>Descuento</dt>
+          <dd><ZHMoneyValue value={s.discount} precision="money" /></dd>
+          <dt>IVA</dt>
+          <dd><ZHMoneyValue value={s.vat} precision="tax" /></dd>
+          {(s.ice ?? 0) > 0 && (<><dt>ICE</dt><dd><ZHMoneyValue value={s.ice} precision="tax" /></dd></>)}
+          {(s.irbpnr ?? 0) > 0 && (<><dt>IRBPNR</dt><dd><ZHMoneyValue value={s.irbpnr} precision="tax" /></dd></>)}
+        </dl>
+      </details>
       {/* Crédito y anticipos cubren el total sin ser dinero recibido: se rotulan aparte. */}
       <dl className="zh-description-grid sales-checkout-summary" aria-label="Resumen del cobro">
-        <dt>Aplicado a la factura</dt>
-        <dd><ZHMoneyValue value={c.appliedTotal} precision="money" /></dd>
         {c.advanceApplied > 0 && (<><dt>Anticipos aplicados (no es dinero recibido)</dt>
           <dd><ZHMoneyValue value={c.advanceApplied} precision="money" /></dd></>)}
         {credit > 0 && (<><dt>A crédito (cuenta por cobrar)</dt>
           <dd><ZHMoneyValue value={credit} precision="money" /></dd></>)}
-        {c.cashApplied > 0 && (<><dt>Efectivo recibido</dt>
-          <dd>{c.cashReceived !== null ? <ZHMoneyValue value={c.cashReceived} precision="money" /> : "—"}</dd></>)}
-        {c.cashChange > 0 && (<><dt>Vuelto</dt>
-          <dd><ZHMoneyValue value={c.cashChange} precision="money" emphasis="strong" /></dd></>)}
+        {c.cashApplied > 0 && (<><dt>Importe asignado a efectivo</dt>
+          <dd><ZHMoneyValue value={c.cashApplied} precision="money" /></dd></>)}
       </dl>
     </>
   );
@@ -122,7 +123,7 @@ export function SalesCheckoutModal({ ctx, checkout, commercialLocked = false }: 
       onCancel={checkout.backToSummary}
     />
   ) : (
-    <PaymentMethodsSection ctx={ctx} commercialLocked={commercialLocked} onConfirmShortcut={checkout.confirm} />
+    <PaymentMethodsSection ctx={ctx} showCollectionTotal={false} commercialLocked={commercialLocked} onConfirmShortcut={checkout.confirm} />
   );
 
   return (
@@ -168,7 +169,7 @@ export function SalesCheckoutModal({ ctx, checkout, commercialLocked = false }: 
         </>
       ) : undefined}
     >
-      {capture}
+      <div className="sales-checkout-capture">{capture}</div>
     </ZHCollectionModal>
   );
 }

@@ -386,7 +386,7 @@ describe("SalesPage — Cobrar (F8) y checkout transversal (ZH-COLLECTION-01 C03
     fireEvent.click(cobrar());
     const summary = within(checkoutDialog()!).getByLabelText("Resumen del cobro");
     const amount = (label: string) => within(summary).getByText(label).nextElementSibling?.textContent;
-    expect(amount("Aplicado a la factura")).toBe("$115.00");
+    expect(within(checkoutDialog()!).getByText("Aplicado").nextElementSibling?.textContent).toBe("$115.00");
     expect(amount("Anticipos aplicados (no es dinero recibido)")).toBe("$20.00");
     expect(amount("A crédito (cuenta por cobrar)")).toBe("$95.00");
     expect(within(summary).queryByText("Efectivo recibido")).toBeNull();
@@ -409,7 +409,8 @@ describe("SalesPage — Cobrar (F8) y checkout transversal (ZH-COLLECTION-01 C03
     renderSalesPage();
     fireEvent.click(cobrar());
     const summary = within(checkoutDialog()!).getByLabelText("Resumen del cobro");
-    expect(within(summary).getByText("Vuelto").nextElementSibling?.textContent).toBe("$5.00");
+    expect(within(summary).getByText("Importe asignado a efectivo").nextElementSibling?.textContent).toBe("$115.00");
+    expect(within(checkoutDialog()!).getByText("Vuelto").nextElementSibling?.textContent).toBe("$5.00");
     fireEvent.keyDown(within(checkoutDialog()!).getByLabelText("Efectivo recibido", { selector: "input" }), { key: "Enter" });
     expect(ready.confirmIssue).toHaveBeenCalledTimes(1);
   });
@@ -425,7 +426,10 @@ describe("SalesPage — Cobrar (F8) y checkout transversal (ZH-COLLECTION-01 C03
     const invoice = within(dialog.getByLabelText("Resumen de la factura"));
     expect(invoice.getByText("ICE").nextElementSibling?.textContent).toBe("$0.60");
     expect(invoice.getByText("IRBPNR").nextElementSibling?.textContent).toBe("$0.06");
-    expect(invoice.getByText("Total").nextElementSibling?.textContent).toBe("$7.65");
+    expect(dialog.getAllByText("Total a cobrar")).toHaveLength(1);
+    expect(dialog.getByText("Total a cobrar").nextElementSibling?.textContent).toBe("$7.65");
+    fireEvent.click(dialog.getByText("Detalle fiscal y cliente"));
+    expect(dialog.getByText("Detalle fiscal y cliente").parentElement?.hasAttribute("open")).toBe(true);
   });
 
   it("sin impuestos especiales ni Consumidor Final no agrega filas ni advertencia", () => {

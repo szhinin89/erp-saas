@@ -329,7 +329,7 @@ describe("SalesPage - discount consistency", () => {
     expect(modalAmount("Descuento")).toBe(`$${testCase.display}`);
     expect(modalAmount("Subtotal")).toBe(`$${testCase.subtotalDisplay}`);
     expect(modalAmount("IVA")).toBe(`$${testCase.vatDisplay}`);
-    expect(modalAmount("Total")).toBe(`$${testCase.totalDisplay}`);
+    expect(screen.getByText("Total a cobrar").nextElementSibling?.textContent).toBe(`$${testCase.totalDisplay}`);
     expect(container.querySelectorAll(".sales-tax-summary .zh-money-value")[0]?.textContent)
       .toBe(`$${testCase.baseDisplay}`);
 

@@ -6,11 +6,12 @@ export interface ZHCollectionCashCaptureProps {
   inputProps: Omit<ComponentProps<typeof ZhDecimalInput>, "ref" | "precision" | "defaultValue"> & { id: string; value: string; "data-collection-autofocus"?: string };
   inputRef?: Ref<HTMLInputElement>;
   help?: ReactNode;
+  exactAmount?: number;
   quickAmounts: readonly number[];
   onQuickAmount: (amount: number) => void;
   onClear: () => void;
 }
-export function ZHCollectionCashCapture({ inputProps, inputRef, help, quickAmounts,
+export function ZHCollectionCashCapture({ inputProps, inputRef, help, exactAmount, quickAmounts,
   onQuickAmount, onClear }: ZHCollectionCashCaptureProps) {
   return (
     <div className="zh-collection-tender">
@@ -28,6 +29,11 @@ export function ZHCollectionCashCapture({ inputProps, inputRef, help, quickAmoun
           ("APLICADO") en la celda de Efectivo — sin texto repetido aquí. */}
       {!inputProps.disabled && (
         <div className="zh-collection-tender__quick" aria-label="Montos rápidos de efectivo">
+          {exactAmount !== undefined && (
+            <ZHBtn type="button" variant="primary" size="sm"
+              className="zh-collection-tender__quick-btn"
+              onClick={() => onQuickAmount(exactAmount)}>Exacto</ZHBtn>
+          )}
           {quickAmounts.map((amount) => (
             <ZHBtn
               key={amount}
