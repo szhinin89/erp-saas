@@ -55,6 +55,9 @@ a **FROZEN**; evidencia técnica y aceptación en [STATUS](../../STATUS.md#ítem
   el riesgo residual de D1 y las limitaciones aceptadas, en [STATUS](../../STATUS.md#ventas-caja-y-devoluciones).
   Conciliación: D1 aceptado, D2 FUTURE fuera del alcance operativo y D3 CLOSED por decisión del 2026-12-19;
   no queda trabajo activo de esta entrada ni autorización para reabrir los motores.
+- Fallos deterministas preexistentes (reproducidos sobre HEAD `a2c5ac4` el 2026-12-23, sin diagnóstico):
+  `SalesPage.moneyValues.test.tsx` («resumen de cobro … usa ZHMoneyValue») y `SalesPage.paymentMethod.test.tsx`
+  («click Efectivo enfoca recibido…»). Ajenos a SALES-INDEPENDENT-LINES-01 y SALES-STOCK-ACCUMULATED-PRECHECK-01.
 - Incidencias históricas: intermitencia OpenAPI y facturas 010–013 del 01/11 en Recepción de Pruebas.
   Causa sin confirmar, sin defecto actual demostrado ni diagnóstico activo justificado. Se conserva
   el registro en [STATUS](../../STATUS.md); no autoriza reenvíos.

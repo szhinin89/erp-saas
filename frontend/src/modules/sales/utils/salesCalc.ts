@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import { compareDecimal, normalizeOptionalCode, type DecimalText } from "../../../lib/sanitizers";
+import { compareDecimal, normalizeOptionalCode, sumDecimals, type DecimalText } from "../../../lib/sanitizers";
 
 // Local precision for products of decimal inputs; never mutate Decimal globally.
 const SalesDecimal = Decimal.clone({ precision: 64 });
@@ -55,26 +55,76 @@ export function lineBaseQuantity(
   return calculatedQuantityInBaseUom ?? null;
 }
 
-/** Advertencia preventiva de stock (UX únicamente): solo se activa cuando el frontend ya tiene
- * el dato de disponibilidad (`_stockQty`, snapshot tomado al agregar el ítem o cambiar de
- * bodega) y la cantidad base de la línea calculada por el servidor (ADR-053 §21: el cliente no
- * convierte) — nunca infiere ni bloquea si falta alguno; la fuente de verdad sigue siendo el
- * backend (`AuthorizeSalesUseCases`). Compara en UNIDAD BASE, con aritmética exacta. */
-export function lineExceedsStock(
-  line: {
-    _participatesInInventory?: boolean;
-    _stockControlEnabled?: boolean;
-    _stockQty?: DecimalText;
-  },
-  quantityInBaseUom: DecimalText | null | undefined,
-): boolean {
-  return (
-    !!line._participatesInInventory &&
-    line._stockControlEnabled !== false &&
-    line._stockQty != null &&
-    quantityInBaseUom != null &&
-    compareDecimal(quantityInBaseUom, line._stockQty) > 0
-  );
+/** Faltante de existencias de un grupo (producto, bodega), compartido por todas sus líneas. */
+export interface SalesStockShortage {
+  /** Disponibilidad del grupo (snapshot de la bodega), en unidad base. */
+  available: DecimalText;
+  /** Demanda acumulada de las líneas del grupo, en unidad base (suma exacta). */
+  demand: DecimalText;
+  lineCount: number;
+  baseUomCode?: string;
+}
+
+type StockCheckedLine = {
+  _key: number;
+  itemId?: string | null;
+  warehouseId?: string | null;
+  quantity: number;
+  conversionFactor?: number;
+  baseUomCode?: string;
+  _participatesInInventory?: boolean;
+  _stockControlEnabled?: boolean;
+  _stockQty?: DecimalText;
+};
+
+/** Texto decimal exacto válido (finito), o null: un dato ilegible nunca se estima. */
+const exactTextOrNull = (text: DecimalText | null | undefined): DecimalText | null => {
+  if (text == null || text === "") return null;
+  try {
+    return new SalesDecimal(text).isFinite() ? text : null;
+  } catch {
+    return null;
+  }
+};
+
+/** SALES-STOCK-ACCUMULATED-PRECHECK-01 — advertencia preventiva de stock (UX; la autoridad es
+ * `AuthorizeSalesUseCases`, que aplica el mismo criterio). La disponibilidad es del producto en la
+ * bodega: se agrupan las líneas con control por (ítem, bodega) y su demanda en UNIDAD BASE
+ * (`lineBaseQuantity`: cantidad del servidor, ADR-053 §21) se suma con aritmética exacta contra la
+ * disponibilidad del grupo — nunca la suma de snapshots. Un grupo con disponibilidad o cantidad base
+ * ausente, o con snapshots distintos entre sus líneas, no se evalúa: no se estima ni se bloquea.
+ * `calculated`: líneas calculadas por el servidor en el orden de `lines`.
+ * Devuelve el faltante por `_key` de cada línea de un grupo que excede. */
+export function accumulatedStockShortages(
+  lines: readonly StockCheckedLine[],
+  calculated: readonly ({ quantityInBaseUom?: DecimalText | null } | null | undefined)[],
+): ReadonlyMap<number, SalesStockShortage> {
+  const groups = new Map<string, { index: number; line: StockCheckedLine }[]>();
+  lines.forEach((line, index) => {
+    if (!line._participatesInInventory || line._stockControlEnabled === false || !line.itemId || !line.warehouseId)
+      return;
+    const key = JSON.stringify([line.itemId, line.warehouseId]);
+    groups.set(key, [...(groups.get(key) ?? []), { index, line }]);
+  });
+  const shortages = new Map<number, SalesStockShortage>();
+  for (const members of groups.values()) {
+    const snapshots = members.map(({ line }) => exactTextOrNull(line._stockQty));
+    const snapshot = snapshots[0];
+    if (snapshot == null || snapshots.some((s) => s == null || compareDecimal(s, snapshot) !== 0)) continue;
+    const bases = members.map(({ line, index }) =>
+      exactTextOrNull(lineBaseQuantity(line, calculated[index]?.quantityInBaseUom)));
+    if (bases.some((b) => b == null)) continue;
+    const demand = sumDecimals(bases as DecimalText[]);
+    if (compareDecimal(demand, snapshot) <= 0) continue;
+    const shortage: SalesStockShortage = {
+      available: snapshot,
+      demand,
+      lineCount: members.length,
+      baseUomCode: members[0].line.baseUomCode,
+    };
+    for (const { line } of members) shortages.set(line._key, shortage);
+  }
+  return shortages;
 }
 
 /** SALES-PRESENTATIONS-03: "Equivale a X unidades" bajo el campo Cantidad — solo con una
@@ -195,6 +245,11 @@ export type MergeCandidateLine = {
   warehouseId?: string | null;
   packagingLevelId?: string | null;
 };
+
+/** SALES-INDEPENDENT-LINES-01 — modo de incorporación del buscador de productos. "normal" aplica
+ * la consolidación de `findMergeableLineIndex`; "newLine" la omite solo en la siguiente
+ * incorporación exitosa (estado de UI, nunca persistido). */
+export type SalesLineAddMode = "normal" | "newLine";
 
 /**
  * Único punto de la condición conservadora de fusión "reescanear el mismo producto suma

@@ -286,6 +286,12 @@
   flex: 1;
   position: relative;
 }
+/* SALES-INDEPENDENT-LINES-01: selector compacto Normal / Nueva línea junto al buscador. */
+.sf-searchbar__line-mode {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: var(--space-1);
+}
 .sf-searchbar__icon {
   position: absolute;
   left: 14px;

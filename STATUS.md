@@ -65,6 +65,36 @@ y [Frontend](docs/frontend/frontend.md#presentacion-reutilizable-de-cobros-zh-co
 Sin cambios financieros, backend, API, BD, persistencia, precision ni baselines.
 Sin ampliacion del alcance funcional aprobado.
 
+### SALES-INDEPENDENT-LINES-01
+
+Incorporación voluntaria «Nueva línea» junto al buscador del POS, autorizada por el propietario e
+implementada (2026-12-23); **pendiente de gate y aceptación del propietario**. Comportamiento en
+[Ventas](docs/functional/sales.md#modelo-de-dominio-y-contexto-operativo). Solo frontend (estado de UI):
+sin cambios de backend, API, BD, Pricing, motores fiscales, contables, inventario ni ZH Collection.
+Pruebas focales del agente: 13 frontend nuevas y 1 backend (líneas devolvibles idénticas) PASS; tsc, lint,
+build, `architecture:check` y guardrails PASS. La limitación de existencias acumuladas detectada aquí
+la resuelve SALES-STOCK-ACCUMULATED-PRECHECK-01; dos fallos preexistentes de suites de checkout en el
+[WORK_QUEUE §B](docs/agent/work-queue.md#b-defecto-identificado-y-deuda-no-bloqueante).
+
+### SALES-STOCK-ACCUMULATED-PRECHECK-01
+
+Prevalidación acumulada de existencias por (producto, bodega), autorizada por el propietario e
+implementada (2026-12-23) sobre SALES-INDEPENDENT-LINES-01; **pendiente de gate y aceptación del
+propietario**. Comportamiento en [Ventas](docs/functional/sales.md#operaciones-y-estados-de-factura).
+Backend: solo el precheck de `AuthorizeSalesUseCases` (una lectura por grupo, demanda exacta en unidad
+base, mensaje con bodega y demanda acumulada). Frontend: criterio único `accumulatedStockShortages`
+compartido por hook, incidencias y fila; retirada `lineExceedsStock`. Sin cambios en `CurrentStock`,
+`StockRepository`, `SaleStockPolicy`, Kardex (un movimiento por línea), reservas, valoración, API, BD,
+Pricing ni ZH Collection. Pruebas focales del agente: 11 casos backend nuevos (94/94 en las suites de
+autorización y líneas devolvibles) y 13 frontend nuevos; regresión focal de Ventas 335/335 y, en
+`SalesPage*`, solo los dos fallos preexistentes registrados; tsc, lint, build, `architecture:check` y
+guardrails PASS. Sin ejecución contra PostgreSQL real.
+Corrección final (2026-12-23, solo `useSalesPage`): snapshot de disponibilidad único por (producto,
+bodega) en incorporación, selector de bodega de línea y `loadLinesStock` (una consulta por producto por
+carga), con un guard por grupo contra respuestas obsoletas que sustituye a los dos anteriores. 7 casos
+focales nuevos; regresión focal de Ventas 589/591, con solo los dos fallos preexistentes registrados;
+tsc, lint, build, `architecture:check` y guardrails PASS. Backend sin cambios (no se repitieron sus suites).
+
 ### Decisiones de cierre vigentes
 
 - **RIDE-V1-RECONCILIATION-01: CLOSED técnico y funcional** del alcance aprobado (2026-12-09), con gate del

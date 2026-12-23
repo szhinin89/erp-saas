@@ -5,7 +5,8 @@ import { MemoryRouter } from "react-router-dom";
 import { SalesInvoiceDetailsSection } from "./SalesInvoiceDetailsSection";
 import type { SalesLineFormValues } from "../schemas/salesInvoiceSchema";
 
-// SALES-RETAIL-READY-01-FIX03 — advertencia preventiva de stock por línea (lineExceedsStock).
+// SALES-RETAIL-READY-01-FIX03 / SALES-STOCK-ACCUMULATED-PRECHECK-01 — advertencia preventiva de
+// stock por grupo (producto, bodega): accumulatedStockShortages.
 
 afterEach(() => {
   cleanup();
@@ -77,5 +78,24 @@ describe("SalesInvoiceDetailsSection — advertencia de stock por línea", () =>
 
     expect(screen.queryByText(/Cantidad excede stock/i)).toBeNull();
     expect(screen.queryByText(/Disponible:.*Solicitado:/i)).toBeNull();
+  });
+});
+
+describe("SalesInvoiceDetailsSection — stock acumulado del mismo producto y bodega", () => {
+  it("advierte en todas las líneas del grupo aunque cada una por separado quepa", () => {
+    renderSection([
+      baseLine({ _key: 1, quantity: 6, _stockQty: "10" }),
+      baseLine({ _key: 2, quantity: 6, _stockQty: "10", discountPct: 10 }),
+    ]);
+    expect(screen.getAllByText("Acumulado excede stock")).toHaveLength(2);
+    expect(screen.getAllByText(/Solicitado en 2 líneas: 12/)).toHaveLength(2);
+  });
+
+  it("la misma cantidad en otra bodega no acumula", () => {
+    renderSection([
+      baseLine({ _key: 1, quantity: 6, _stockQty: "10" }),
+      baseLine({ _key: 2, quantity: 6, _stockQty: "10", warehouseId: "wh-2" }),
+    ]);
+    expect(screen.queryByText(/excede stock/i)).toBeNull();
   });
 });

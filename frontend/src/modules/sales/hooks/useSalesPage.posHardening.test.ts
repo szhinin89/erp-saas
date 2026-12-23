@@ -516,3 +516,278 @@ describe("bodega predeterminada al iniciar y reiniciar ventas", () => {
     expect(useUnsavedChangesGuard).toHaveBeenLastCalledWith(false);
   });
 });
+
+// SALES-INDEPENDENT-LINES-01 — "Nueva línea" omite la consolidación solo en la siguiente
+// incorporación exitosa; "Normal" (default) conserva findMergeableLineIndex intacto.
+describe("SALES-INDEPENDENT-LINES-01: incorporación voluntaria de líneas independientes", () => {
+  it("Normal consolida el reescaneo; Nueva línea crea una línea idéntica independiente y vuelve a Normal", async () => {
+    const { result } = await setup();
+    expect(result.current.lineAddMode).toBe("normal");
+    await act(async () => {
+      await result.current.addLineWithItem(item("A"));
+      await result.current.addLineWithItem(item("A"));
+    });
+    expect(result.current.lines).toHaveLength(1);
+    expect(result.current.lines[0].quantity).toBe(2);
+    const focusBefore = result.current.productSearchFocusKey;
+
+    act(() => result.current.setLineAddMode("newLine"));
+    await act(async () => { await result.current.addLineWithItem(item("A")); });
+
+    expect(result.current.lines).toHaveLength(2);
+    const [first, second] = result.current.lines;
+    expect(second).toMatchObject({
+      itemId: "A", quantity: 1, unitPrice: first.unitPrice, vatCode: first.vatCode,
+      warehouseId: first.warehouseId, packagingLevelId: first.packagingLevelId,
+    });
+    expect(second._key).not.toBe(first._key);
+    expect(result.current.lineAddMode).toBe("normal");
+    expect(result.current.productSearchFocusKey).toBeGreaterThan(focusBefore);
+
+    // De vuelta en Normal: el siguiente escaneo consolida con las reglas de siempre.
+    await act(async () => { await result.current.addLineWithItem(item("A")); });
+    expect(result.current.lines.map((l) => l.quantity)).toEqual([3, 1]);
+  });
+
+  it("conserva Nueva línea ante un precio rechazado o una incorporación sin bodega", async () => {
+    const { result } = await setup();
+    await act(async () => { await result.current.addLineWithItem(item("A")); });
+    act(() => result.current.setLineAddMode("newLine"));
+    vi.spyOn(salesItemPricingService, "get").mockRejectedValueOnce(new Error("offline"));
+    await act(async () => { await result.current.addLineWithItem(item("A")); });
+    expect(result.current.lines).toHaveLength(1);
+    expect(result.current.lineAddMode).toBe("newLine");
+
+    act(() => result.current.handleWarehouseChange(""));
+    await act(async () => { await result.current.addLineWithItem(item("A")); });
+    expect(result.current.lines).toHaveLength(1);
+    expect(result.current.lineAddMode).toBe("newLine");
+
+    act(() => result.current.handleWarehouseChange("wh-1"));
+    await act(async () => { await result.current.addLineWithItem(item("A")); });
+    expect(result.current.lines).toHaveLength(2);
+    expect(result.current.lineAddMode).toBe("normal");
+  });
+
+  it("incorporaciones concurrentes: solo una consume Nueva línea, la otra consolida", async () => {
+    const { result } = await setup();
+    await act(async () => { await result.current.addLineWithItem(item("A")); });
+    act(() => result.current.setLineAddMode("newLine"));
+    await act(async () => {
+      await Promise.all([
+        result.current.addLineWithItem(item("A")),
+        result.current.addLineWithItem(item("A")),
+      ]);
+    });
+    expect(result.current.lines.map((l) => l.quantity)).toEqual([2, 1]);
+    expect(new Set(result.current.lines.map((l) => l._key)).size).toBe(2);
+    expect(result.current.lineAddMode).toBe("normal");
+  });
+
+  it("la incorporación fallida no libera el modo para que otra concurrente lo duplique", async () => {
+    const { result } = await setup();
+    await act(async () => { await result.current.addLineWithItem(item("A")); });
+    act(() => result.current.setLineAddMode("newLine"));
+    vi.spyOn(salesItemPricingService, "get").mockRejectedValueOnce(new Error("offline"));
+    await act(async () => {
+      await Promise.all([
+        result.current.addLineWithItem(item("A")), // reclama y falla
+        result.current.addLineWithItem(item("A")), // consolida
+      ]);
+    });
+    expect(result.current.lines.map((l) => l.quantity)).toEqual([2]);
+    expect(result.current.lineAddMode).toBe("newLine");
+  });
+
+  it("cancelar, limpiar o abrir otra factura restablecen Normal", async () => {
+    const { result } = await setup();
+    act(() => result.current.setLineAddMode("newLine"));
+    act(() => result.current.setLineAddMode("normal"));
+    expect(result.current.lineAddMode).toBe("normal");
+
+    act(() => result.current.setLineAddMode("newLine"));
+    await act(async () => { await result.current.clearForm(); });
+    expect(result.current.lineAddMode).toBe("normal");
+
+    act(() => result.current.setLineAddMode("newLine"));
+    vi.spyOn(salesService, "getById").mockResolvedValue({
+      id: "inv-1", status: "Authorized", customerId: "c", customerName: "C", customerTaxId: "1",
+      customerIdentificationType: "04", customerEmail: null, customerAddress: null, issueDate: "2026-12-23",
+      dueDate: null, notes: null, paymentTermId: null, docTypeCode: "01", sriPaymentMethodCode: "01",
+      payments: [], paymentSchedule: [], isPaymentScheduleManual: false, pricingTraceabilityVersion: 1,
+      totalWithoutTaxes: 0, taxSummary: [], lines: [],
+    } as never);
+    await act(async () => { await result.current.loadForEdit("inv-1"); });
+    expect(result.current.lineAddMode).toBe("normal");
+  });
+
+  it("líneas independientes se editan por separado y se guardan y recuperan como líneas distintas", async () => {
+    const { result } = await setup();
+    await act(async () => { await result.current.addLineWithItem(item("A")); });
+    act(() => result.current.setLineAddMode("newLine"));
+    await act(async () => { await result.current.addLineWithItem(item("A")); });
+    const [k1, k2] = result.current.lines.map((l) => l._key);
+    act(() => result.current.updateLine(k2, "quantity", 4));
+    act(() => result.current.updateLine(k2, "discountPct", 10));
+    expect(result.current.lines[0]).toMatchObject({ _key: k1, quantity: 1, discountPct: 0 });
+    expect(result.current.lines[1]).toMatchObject({ _key: k2, quantity: 4, discountPct: 10 });
+
+    act(() => result.current.form.setValue("customerId", "customer"));
+    await waitFor(() => expect(result.current.summary.status).toBe("ready"));
+    act(() => {
+      result.current.form.setValue("payments", [
+        { _key: 1, paymentMethodId: "cash", amount: result.current.summary.total ?? 0 },
+      ]);
+      result.current.setCashReceivedInput("1000");
+    });
+    await waitFor(() => expect(result.current.canEmit).toBe(true));
+    await act(async () => { await result.current.confirmIssue(); });
+    const create = vi.mocked(apiPost).mock.calls.find(([url]) => url === "/api/v1/sales");
+    const sent = (create?.[1] as { lines: { itemId: string; quantity: number; discountPct: number }[] }).lines;
+    expect(sent).toHaveLength(2);
+    expect(sent.map((l) => [l.itemId, l.quantity, l.discountPct])).toEqual([["A", 1, 0], ["A", 4, 10]]);
+
+    const detail = (quantity: number) => ({
+      itemId: "A", warehouseId: "wh-1", description: "A — A", quantity, unitPrice: 10, vatCode: "10",
+      discountPct: 0, iceCode: null, notes: null, packagingLevelId: null, uomCode: "UNIT", baseUomCode: "UNIT",
+      conversionFactor: 1, snapshotSku: "A", snapshotItemName: "A", listPriceAtSale: 10, priceListName: null,
+      pricingSource: "BaseSalePrice", priceListId: null, selectionSource: null, warehouseName: "Principal",
+    });
+    vi.spyOn(salesService, "getById").mockResolvedValue({
+      id: "inv-1", status: "Authorized", customerId: "c", customerName: "C", customerTaxId: "1",
+      customerIdentificationType: "04", customerEmail: null, customerAddress: null, issueDate: "2026-12-23",
+      dueDate: null, notes: null, paymentTermId: null, docTypeCode: "01", sriPaymentMethodCode: "01",
+      payments: [], paymentSchedule: [], isPaymentScheduleManual: false, pricingTraceabilityVersion: 1,
+      totalWithoutTaxes: 0, taxSummary: [], lines: [detail(1), detail(1)],
+    } as never);
+    await act(async () => { await result.current.loadForEdit("inv-1"); });
+    expect(result.current.lines).toHaveLength(2);
+    expect(result.current.lines.map((l) => l.quantity)).toEqual([1, 1]);
+  });
+});
+
+// SALES-STOCK-ACCUMULATED-PRECHECK-01 — una sola disponibilidad acumulada, sea cual sea el modo.
+describe("SALES-STOCK-ACCUMULATED-PRECHECK-01: stock acumulado en el hook real", () => {
+  it("líneas Normal y Nueva línea del mismo producto y bodega comparten la disponibilidad", async () => {
+    const { result } = await setup();
+    await act(async () => { await result.current.addLineWithItem(item("A")); });
+    act(() => result.current.setLineAddMode("newLine"));
+    await act(async () => { await result.current.addLineWithItem(item("A")); });
+    const [k1, k2] = result.current.lines.map((l) => l._key);
+    act(() => { result.current.updateLine(k1, "quantity", 60); result.current.updateLine(k2, "quantity", 50); });
+
+    // Cada línea cabe en las 100 disponibles; juntas (110) no.
+    expect(result.current.lineIssues.filter((i) => i.column === "stock").map((i) => i.key)).toEqual([k1, k2]);
+    expect(result.current.stockShortages.get(k1)).toMatchObject({ available: "100", demand: "110", lineCount: 2 });
+    expect(result.current.hasInsufficientStock).toBe(true);
+    expect(result.current.canEmit).toBe(false);
+
+    act(() => result.current.updateLine(k2, "quantity", 40));
+    expect(result.current.lineIssues.some((i) => i.column === "stock")).toBe(false);
+    expect(result.current.hasInsufficientStock).toBe(false);
+
+    act(() => result.current.updateLine(k2, "quantity", 41));
+    expect(result.current.hasInsufficientStock).toBe(true);
+    act(() => result.current.removeLine(k1));
+    expect(result.current.hasInsufficientStock).toBe(false);
+  });
+
+  // ── Corrección final: un único snapshot de disponibilidad por (producto, bodega) ──
+  const stocked = (available: string) => ({ ...item("A"), availableStock: available });
+  const row = (warehouseId: string, warehouseName: string, available: string) =>
+    ({ warehouseId, warehouseName, canSell: true, reserved: "0", available });
+  const stockOf = (r: { current: ReturnType<typeof useSalesPage> }) =>
+    r.current.lines.map((l) => [l.warehouseId, l._stockQty ?? null]);
+
+  it("la disponibilidad más reciente se aplica a todo el grupo: 10 y luego 7 → ambas comparten 7", async () => {
+    const { result } = await setup();
+    await act(async () => { await result.current.addLineWithItem(stocked("10")); });
+    act(() => result.current.setLineAddMode("newLine"));
+    await act(async () => { await result.current.addLineWithItem(stocked("7")); });
+    expect(stockOf(result)).toEqual([["wh-1", "7"], ["wh-1", "7"]]);
+    act(() => result.current.updateLine(result.current.lines[0]._key, "quantity", 7));
+    expect(result.current.stockShortages.get(result.current.lines[1]._key))
+      .toMatchObject({ available: "7", demand: "8", lineCount: 2 });
+  });
+
+  it("el reescaneo Normal actualiza disponibilidad y demanda del grupo", async () => {
+    const { result } = await setup();
+    await act(async () => { await result.current.addLineWithItem(stocked("10")); });
+    await act(async () => { await result.current.addLineWithItem(stocked("3")); });
+    expect(result.current.lines.map((l) => [l.quantity, l._stockQty])).toEqual([[2, "3"]]);
+    await act(async () => { await result.current.addLineWithItem(stocked("2")); });
+    expect(result.current.stockShortages.get(result.current.lines[0]._key)).toMatchObject({ available: "2", demand: "3" });
+  });
+
+  it("cambiar la bodega de una línea sincroniza el grupo destino sin tocar otras bodegas; sin dato invalida", async () => {
+    const { result } = await setup();
+    await act(async () => { await result.current.addLineWithItem(stocked("10")); });
+    for (let i = 0; i < 2; i++) {
+      act(() => result.current.setLineAddMode("newLine"));
+      await act(async () => { await result.current.addLineWithItem(stocked("10")); });
+    }
+    const [k1, k2, k3] = result.current.lines.map((l) => l._key);
+    act(() => result.current.onUpdateLineWarehouse(k3, "wh-2", row("wh-2", "Alterna", "5")));
+    act(() => result.current.onUpdateLineWarehouse(k2, "wh-2", row("wh-2", "Alterna", "4")));
+    expect(stockOf(result)).toEqual([["wh-1", "10"], ["wh-2", "4"], ["wh-2", "4"]]);
+    expect(result.current.lines[1]._stockWarehouse).toBe("Alterna");
+
+    act(() => result.current.onUpdateLineWarehouse(k1, "wh-2"));
+    expect(result.current.lines[0]).toMatchObject({ warehouseId: "wh-2", _stockQty: undefined, _stockWarehouse: undefined });
+    expect(result.current.stockShortages.size).toBe(0); // grupo con dato incompleto: no se estima
+  });
+
+  it("reabrir y la cascada de bodega consultan una sola vez por producto y distribuyen por bodega", async () => {
+    const { result } = await setup();
+    const detail = (warehouseId: string) => ({
+      itemId: "beer", warehouseId, description: "PILSENER", quantity: 1, unitPrice: 2, vatCode: "10",
+      discountPct: 0, iceCode: null, notes: null, packagingLevelId: null, uomCode: "19", baseUomCode: "19",
+      conversionFactor: 1, snapshotSku: "B", snapshotItemName: "PILSENER", listPriceAtSale: 2,
+      priceListName: null, pricingSource: "BaseSalePrice", priceListId: null, selectionSource: null, warehouseName: null,
+    });
+    vi.spyOn(salesService, "getById").mockResolvedValue({
+      id: "inv-1", status: "Draft", customerId: "c", customerName: "C", customerTaxId: "1",
+      customerIdentificationType: "04", customerEmail: null, customerAddress: null, issueDate: "2026-12-23",
+      dueDate: null, notes: null, paymentTermId: null, docTypeCode: "01", sriPaymentMethodCode: "01",
+      payments: [], paymentSchedule: [], isPaymentScheduleManual: false, pricingTraceabilityVersion: 1,
+      totalWithoutTaxes: 0, taxSummary: [], lines: [detail("wh-1"), detail("wh-1"), detail("wh-2")],
+    } as never);
+    const stock = vi.spyOn(stockLookupFacade, "getWarehouseAvailability")
+      .mockResolvedValue([row("wh-1", "Principal", "10"), row("wh-2", "Alterna", "3")]);
+
+    await act(async () => { await result.current.loadForEdit("inv-1"); });
+    await waitFor(() => expect(stockOf(result)).toEqual([["wh-1", "10"], ["wh-1", "10"], ["wh-2", "3"]]));
+    expect(stock).toHaveBeenCalledTimes(1);
+
+    await act(async () => { result.current.handleWarehouseChange("wh-2"); });
+    await waitFor(() => expect(stockOf(result)).toEqual([["wh-2", "3"], ["wh-2", "3"], ["wh-2", "3"]]));
+    expect(stock).toHaveBeenCalledTimes(2);
+  });
+
+  it("una respuesta anterior no sobrescribe un dato más reciente ni alcanza a otra factura", async () => {
+    const { result } = await setup();
+    await act(async () => { await result.current.addLineWithItem(stocked("10")); });
+    let resolve!: (rows: ItemWarehouseAvailabilityDto[]) => void;
+    vi.spyOn(stockLookupFacade, "getWarehouseAvailability")
+      .mockImplementation(() => new Promise((done) => { resolve = done; }));
+    act(() => result.current.handleWarehouseChange("wh-1")); // consulta pendiente
+    await act(async () => { await result.current.addLineWithItem(stocked("6")); }); // dato más reciente
+    await act(async () => { resolve([row("wh-1", "Principal", "99")]); });
+    expect(stockOf(result)).toEqual([["wh-1", "6"]]);
+
+    act(() => result.current.handleWarehouseChange("wh-1"));
+    await act(async () => { await result.current.clearForm(); });
+    await act(async () => { await result.current.addLineWithItem(stocked("4")); });
+    await act(async () => { resolve([row("wh-1", "Principal", "99")]); });
+    expect(stockOf(result)).toEqual([["wh-1", "4"]]);
+  });
+
+  it("si la consulta falla no fabrica existencias ni conserva las de otra bodega", async () => {
+    const { result } = await setup();
+    await act(async () => { await result.current.addLineWithItem(stocked("10")); });
+    vi.spyOn(stockLookupFacade, "getWarehouseAvailability").mockRejectedValue(new Error("503"));
+    await act(async () => { result.current.handleWarehouseChange("wh-2"); });
+    expect(result.current.lines[0]).toMatchObject({ warehouseId: "wh-2", _stockQty: undefined });
+    expect(result.current.hasInsufficientStock).toBe(false);
+  });
+});

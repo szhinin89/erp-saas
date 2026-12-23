@@ -23,7 +23,7 @@ import { usePrecisionDecimals } from "../../../hooks/usePrecisionPolicy";
 import { resolveLinePriceListLabel } from "../utils/pricingTraceability";
 import {
   calcInvoicedUnitPrice,
-  lineExceedsStock,
+  type SalesStockShortage,
   stockBadgeInfo,
   parenthesizeRateLabel,
   presentationEquivalence,
@@ -41,6 +41,8 @@ interface SalesInvoiceLineGridRowProps {
   /** ADR-053 — importes oficiales de esta línea calculados por el servidor sobre el documento
    * completo (edición). null mientras no hay un cálculo vigente. */
   calculatedLine?: SalesOrderCalculatedLineDto | null;
+  /** Faltante acumulado del grupo (producto, bodega), ya calculado: la fila no recalcula stock. */
+  stockShortage?: SalesStockShortage;
   warehouses: WarehouseDto[];
   selectedWarehouseId: string;
   onUpdate: (key: number, field: string, value: unknown) => void;
@@ -83,6 +85,7 @@ export function SalesInvoiceLineGridRow({
   readOnly,
   vatLabel,
   calculatedLine,
+  stockShortage,
   warehouses,
   selectedWarehouseId,
   onUpdate,
@@ -161,14 +164,13 @@ export function SalesInvoiceLineGridRow({
     ? (line._warehouseNameAtSale ?? undefined)
     : line._stockWarehouse;
   const unitCostAtSale = readOnly ? line._unitCostAtSale : undefined;
-  // Advertencia preventiva (UX) — solo con el dato de disponibilidad ya cargado en pantalla;
-  // el backend sigue siendo quien bloquea la emisión (ver lineExceedsStock, salesCalc.ts).
   // ADR-053 §21 — cantidad base de la línea: la calculada por el servidor (o la persistida).
   const quantityInBaseUom = lineBaseQuantity(
     line,
     calculatedLine?.quantityInBaseUom ?? (readOnly ? backendLine?.quantityInBaseUom : null),
   );
-  const exceedsStock = lineExceedsStock(line, quantityInBaseUom);
+  // Aviso preventivo (UX): faltante acumulado ya calculado; el backend bloquea la emisión.
+  const exceedsStock = !!stockShortage;
   // SALES-PRESENTATIONS-03: selector solo visible cuando el ítem tiene más de una presentación
   // (unidad base + al menos una caja/pack) — con una sola (o ninguna) presentación, no se
   // muestra selector: el producto se vende en unidad base sin ruido visual, igual que hoy.
@@ -418,7 +420,7 @@ export function SalesInvoiceLineGridRow({
                     <Badge
                       label={
                         exceedsStock
-                          ? "Cantidad excede stock"
+                          ? ((stockShortage?.lineCount ?? 0) > 1 ? "Acumulado excede stock" : "Cantidad excede stock")
                           : stockBadgeInfo(stockQty).label
                       }
                       variant={

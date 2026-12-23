@@ -403,8 +403,11 @@ export function SalesPage() {
               onWarehouseChange={ctx.handleWarehouseChange}
               vatRates={ctx.vatRatesMap}
               calculatedLines={ctx.summary.lines}
+              stockShortages={ctx.stockShortages}
               focusSignal={ctx.productSearchFocusKey + checkout.productFocusSignal}
               customerId={ctx.formWatch.customerId || undefined}
+              lineAddMode={ctx.lineAddMode}
+              onLineAddModeChange={ctx.setLineAddMode}
             />
           </div>
 

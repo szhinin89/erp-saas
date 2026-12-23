@@ -555,35 +555,42 @@ public sealed class AuthorizeSalesInvoiceHandler
                 return Result<SalesInvoiceDto>.ValidationFailure($"El servicio '{line.Description}' no admite bodega.");
         }
         var preferences = await _preferences.ResolveAsync(ct);
+        // SALES-STOCK-ACCUMULATED-PRECHECK-01: la disponibilidad es del producto en la bodega, no de
+        // cada línea — varias líneas del mismo ítem y bodega (otro precio, descuento, presentación o
+        // «Nueva línea») se validan por su demanda acumulada, con una sola lectura de stock por grupo.
+        // SALES-PRESENTATIONS-02: siempre en unidad base (QuantityInBaseUom, nunca Quantity cruda).
+        // Precheck preventivo: antes de anticipos, secuencial, Kardex y demás efectos; el Kardex sigue
+        // registrando un movimiento por línea y revalida sobre el saldo real.
+        var stockGroups = inv.Lines
+            .Where(l => l.ItemId.HasValue && l.WarehouseId.HasValue)
+            .GroupBy(l => (ItemId: l.ItemId!.Value, WarehouseId: l.WarehouseId!.Value));
+        foreach (var group in stockGroups)
         {
-            foreach (var line in inv.Lines)
-            {
-                if (line.ItemId is null || line.WarehouseId is null)
-                    continue;
+            var item = operationalItems[group.Key.ItemId];
+            if (!ERP.Domain.Modules.Inventory.Policies.SaleStockPolicy.RequiresAvailableStock(
+                item.ParticipatesInInventory, preferences.Inventory.StockControlEnabled,
+                item.StockConfig.StockControlEnabled, preferences.SalesPos.AllowSellWithoutStock))
+                continue;
 
-                var item = operationalItems[line.ItemId.Value];
-                if (!ERP.Domain.Modules.Inventory.Policies.SaleStockPolicy.RequiresAvailableStock(
-                    item.ParticipatesInInventory, preferences.Inventory.StockControlEnabled,
-                    item.StockConfig.StockControlEnabled, preferences.SalesPos.AllowSellWithoutStock))
-                    continue;
+            var stock = await _stockRepo.GetStockAsync(tid, group.Key.WarehouseId, group.Key.ItemId, ct);
+            var available = stock?.AvailableQuantity ?? 0m;
+            var lines = group.ToList();
+            var demand = lines.Sum(l => l.QuantityInBaseUom);
+            if (available >= demand)
+                continue;
 
-                var stock = await _stockRepo.GetStockAsync(
-                    tid,
-                    line.WarehouseId.Value,
-                    line.ItemId.Value,
-                    ct
-                );
-                var available = stock?.AvailableQuantity ?? 0m;
-                // SALES-PRESENTATIONS-02: el stock disponible siempre está en unidad base — la
-                // comparación debe hacerse contra QuantityInBaseUom, nunca contra Quantity cruda
-                // (que puede estar expresada en la presentación vendida, ej. cajas).
-                if (available < line.QuantityInBaseUom)
-                    return Result<SalesInvoiceDto>.ValidationFailure(
-                        $"Línea '{line.Description}': stock insuficiente en la bodega seleccionada "
-                            + $"(disponible: {available} {line.BaseUomCode}, solicitado: {line.Quantity} {line.UomCode} = {line.QuantityInBaseUom} {line.BaseUomCode}). "
-                            + "Reduce la cantidad, elige otra bodega, o realiza un ingreso de inventario antes de emitir."
-                    );
-            }
+            var first = lines[0];
+            var warehouse = await _warehouseRepo.GetByIdForCompanyAsync(tid, cid, group.Key.WarehouseId, ct);
+            var warehouseLabel = warehouse is null ? "la bodega seleccionada" : $"la bodega '{warehouse.Name}'";
+            // Cantidades en texto decimal canónico (ExactDecimal: punto decimal, sin ceros de escala).
+            var requested = lines.Count == 1
+                ? $"solicitado: {new ExactDecimal(first.Quantity)} {first.UomCode} = {new ExactDecimal(demand)} {first.BaseUomCode}"
+                : $"solicitado en {lines.Count} líneas: {new ExactDecimal(demand)} {first.BaseUomCode}";
+            return Result<SalesInvoiceDto>.ValidationFailure(
+                $"Línea '{first.Description}': stock insuficiente en {warehouseLabel} "
+                    + $"(disponible: {new ExactDecimal(available)} {first.BaseUomCode}, {requested}). "
+                    + "Reduce la cantidad, elige otra bodega, o realiza un ingreso de inventario antes de emitir."
+            );
         }
 
         // ── B04: consumo de los anticipos seleccionados (locks 2 y 3) ─────────────────

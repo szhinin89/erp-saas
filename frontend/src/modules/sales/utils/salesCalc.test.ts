@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   calcInvoicedUnitPrice,
   resolveInvoicedUnitPriceEdit,
-  lineExceedsStock,
+  accumulatedStockShortages,
   presentationEquivalence,
   resolveDefaultLinePresentation,
   resolveLinePresentationChange,
@@ -42,33 +42,59 @@ describe("calcInvoicedUnitPrice", () => {
   });
 });
 
-// ── lineExceedsStock — advertencia preventiva de stock (SALES-RETAIL-READY-01-FIX03) ──
-// ADR-053 §21: compara la cantidad base calculada por el servidor con la existencia, en exacto.
-describe("lineExceedsStock", () => {
-  const tracked = { _participatesInInventory: true };
-
-  it("no advierte por disponibilidad cuando el control efectivo está OFF", () => {
-    expect(lineExceedsStock({ ...tracked, _stockControlEnabled: false, _stockQty: "0" }, "100")).toBe(false);
+// ── accumulatedStockShortages — SALES-STOCK-ACCUMULATED-PRECHECK-01 ──
+// La disponibilidad es del grupo (producto, bodega); la demanda es la suma exacta de las cantidades
+// base (ADR-053 §21: la del servidor con presentación). Sin dato fiable no estima ni bloquea.
+describe("accumulatedStockShortages", () => {
+  let key = 0;
+  const line = (overrides: Record<string, unknown> = {}) => ({
+    _key: ++key, itemId: "A", warehouseId: "wh-1", quantity: 1, conversionFactor: 1, baseUomCode: "UNIT",
+    _participatesInInventory: true, _stockQty: "10", ...overrides,
   });
 
-  it("true cuando la cantidad base supera la existencia", () => {
-    expect(lineExceedsStock({ ...tracked, _stockQty: "0" }, "1")).toBe(true);
-    expect(lineExceedsStock({ ...tracked, _stockQty: "10" }, "12")).toBe(true);
-    expect(lineExceedsStock({ ...tracked, _stockQty: "0.4999994" }, "0.4999995")).toBe(true);
+  it.each([
+    ["inferior", 9, false],
+    ["igual", 10, false],
+    ["superior", 11, true],
+  ])("demanda acumulada %s a la disponibilidad", (_label, second, exceeds) => {
+    const lines = [line({ quantity: 4 }), line({ quantity: second - 4 })];
+    const result = accumulatedStockShortages(lines, []);
+    expect(result.size).toBe(exceeds ? 2 : 0);
+    if (exceeds) expect(result.get(lines[0]._key)).toEqual({ available: "10", demand: "11", lineCount: 2, baseUomCode: "UNIT" });
   });
 
-  it("false cuando la cantidad base no supera la existencia", () => {
-    expect(lineExceedsStock({ ...tracked, _stockQty: "5" }, "5")).toBe(false);
-    expect(lineExceedsStock({ ...tracked, _stockQty: "20" }, "12")).toBe(false);
+  it("presentaciones distintas suman su cantidad base del servidor, con decimales exactos", () => {
+    const lines = [line({ quantity: 0.1, _stockQty: "6.3" }), line({ quantity: 0.5, conversionFactor: 12, _stockQty: "6.3" })];
+    expect(accumulatedStockShortages(lines, [null, { quantityInBaseUom: "6" }]).size).toBe(0); // 6.1 ≤ 6.3
+    const over = accumulatedStockShortages(lines, [null, { quantityInBaseUom: "6.2000001" }]);
+    expect(over.get(lines[1]._key)?.demand).toBe("6.3000001");
   });
 
-  it("false para ítems que no controlan inventario", () => {
-    expect(lineExceedsStock({ _participatesInInventory: false, _stockQty: "0" }, "100")).toBe(false);
+  it("no evalúa el grupo sin cantidad base vigente (cálculo ausente u obsoleto)", () => {
+    const lines = [line({ quantity: 9 }), line({ quantity: 1, conversionFactor: 12 })];
+    expect(accumulatedStockShortages(lines, []).size).toBe(0);
+    expect(accumulatedStockShortages(lines, [null, null]).size).toBe(0);
   });
 
-  it("false (no bloquea) sin existencia cargada o sin cantidad base calculada — nunca inventa", () => {
-    expect(lineExceedsStock({ ...tracked, _stockQty: undefined }, "100")).toBe(false);
-    expect(lineExceedsStock({ ...tracked, _stockQty: "0" }, null)).toBe(false);
+  it("no evalúa sin disponibilidad o con snapshots contradictorios; nunca suma snapshots", () => {
+    expect(accumulatedStockShortages([line({ quantity: 50, _stockQty: undefined })], []).size).toBe(0);
+    expect(accumulatedStockShortages([line({ quantity: 7, _stockQty: "5" }), line({ quantity: 7, _stockQty: "6" })], []).size).toBe(0);
+    // Mismo snapshot en ambas líneas: la disponibilidad es 10, no 20.
+    expect(accumulatedStockShortages([line({ quantity: 7 }), line({ quantity: 7 })], []).size).toBe(2);
+  });
+
+  it("bodegas y productos distintos son grupos independientes", () => {
+    const lines = [line({ quantity: 8 }), line({ quantity: 8, warehouseId: "wh-2" }), line({ quantity: 8, itemId: "B" })];
+    expect(accumulatedStockShortages(lines, []).size).toBe(0);
+  });
+
+  it("excluye servicios, ítems sin inventario y control de stock deshabilitado", () => {
+    const lines = [
+      line({ quantity: 20, _participatesInInventory: false }),
+      line({ quantity: 20, warehouseId: null }),
+      line({ quantity: 20, _stockControlEnabled: false }),
+    ];
+    expect(accumulatedStockShortages(lines, []).size).toBe(0);
   });
 });
 

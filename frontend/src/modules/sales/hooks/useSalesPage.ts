@@ -61,7 +61,7 @@ import {
   todayIso,
   addDaysIso,
 } from "../../../lib/formatters/dateFormatters";
-import { compareDecimal, normalizeOptionalCode } from "../../../lib/sanitizers";
+import { compareDecimal, normalizeOptionalCode, type DecimalText } from "../../../lib/sanitizers";
 import { mapInvoiceLinesToFormValues } from "../utils/salesInvoiceHydration";
 import { useCustomerPriceListContext } from "./useCustomerPriceListContext";
 import { resolvePriceListHeader } from "../utils/pricingTraceability";
@@ -73,9 +73,9 @@ import {
 import {
   resolveInvoicedUnitPriceEdit,
   formatVatLabel,
-  lineExceedsStock,
-  lineBaseQuantity,
+  accumulatedStockShortages,
   findMergeableLineIndex,
+  type SalesLineAddMode,
   resolveDefaultLinePresentation,
   resolveLinePresentationChange,
   type TaxBreakdownEntry,
@@ -135,6 +135,30 @@ function nullFieldsToUndefined<T extends object>(
       Exclude<T[typeof key], null> | undefined;
   }
   return out;
+}
+
+/** SALES-STOCK-ACCUMULATED-PRECHECK-01: clave del grupo de disponibilidad (producto, bodega). */
+const stockGroupKey = (itemId: string, warehouseId: string) => JSON.stringify([itemId, warehouseId]);
+
+/** Disponibilidad recibida del servidor para un (producto, bodega); null = sin dato válido. */
+type GroupAvailability = { available: DecimalText; warehouseName?: string } | null;
+
+/** La disponibilidad es del producto en la bodega: se aplica a TODAS las líneas del grupo, de modo
+ * que comparten un único snapshot (`accumulatedStockShortages` no elige entre snapshots). null lo
+ * invalida — nunca se conserva la existencia de otra bodega ni se estima. `extra`: campos que la
+ * misma respuesta aporta al grupo (p. ej. el control de existencias al reabrir). */
+function withGroupAvailability(
+  lines: SalesLineFormValues[],
+  itemId: string,
+  warehouseId: string,
+  availability: GroupAvailability,
+  extra?: Partial<SalesLineFormValues>,
+): SalesLineFormValues[] {
+  return lines.map((l) =>
+    l._participatesInInventory && l.itemId === itemId && l.warehouseId === warehouseId
+      ? { ...l, _stockQty: availability?.available, _stockWarehouse: availability?.warehouseName, ...extra }
+      : l,
+  );
 }
 
 function resolveDefaultWarehouseId(
@@ -425,15 +449,34 @@ export function useSalesPage() {
   // ── Issue flow state (Nueva Venta → Emitir Factura) ────────────────
   const issueInFlightRef = useRef(false);
   const lineLoadVersionRef = useRef(0);
-  const warehouseLoadVersionRef = useRef(0);
-  const lineWarehouseRequestsRef = useRef(new Map<number, object>());
-  useEffect(() => () => { ++lineLoadVersionRef.current; ++warehouseLoadVersionRef.current; }, []);
+  // SALES-STOCK-ACCUMULATED-PRECHECK-01: último origen de disponibilidad por grupo (producto, bodega).
+  // Cada aplicación o consulta reclama el grupo con un token nuevo; una respuesta solo se aplica si su
+  // token sigue vigente (no hubo un dato más reciente para ese grupo). Reiniciar la factura o
+  // desmontar vacía el mapa: ninguna respuesta pendiente afecta a otra factura.
+  const stockTokensRef = useRef(new Map<string, object>());
+  const claimStockGroup = useCallback((itemId: string, warehouseId: string) => {
+    const token = {};
+    stockTokensRef.current.set(stockGroupKey(itemId, warehouseId), token);
+    return token;
+  }, []);
+  useEffect(() => () => { ++lineLoadVersionRef.current; stockTokensRef.current.clear(); }, []);
   const [issuePhase, setIssuePhase] = useState<IssuePhase>("idle");
   const [issueStepIndex, setIssueStepIndex] = useState(0);
   const [issueResult, setIssueResult] = useState<SalesInvoiceDto | null>(null);
   const [issueError, setIssueError] = useState<IssueErrorInfo | null>(null);
   const [xmlDownloading, setXmlDownloading] = useState(false);
   const [productSearchFocusKey, setProductSearchFocusKey] = useState(0);
+  // SALES-INDEPENDENT-LINES-01: modo de incorporación (estado de UI, nunca persistido). El ref
+  // da el valor vigente a addLineWithItem; el "claim" garantiza que, ante incorporaciones
+  // concurrentes, solo UNA consuma "newLine" (las demás consolidan con normalidad).
+  const [lineAddMode, setLineAddModeState] = useState<SalesLineAddMode>("normal");
+  const lineAddModeRef = useRef<SalesLineAddMode>("normal");
+  const newLineClaimRef = useRef<object | null>(null);
+  const setLineAddMode = useCallback((mode: SalesLineAddMode) => {
+    lineAddModeRef.current = mode;
+    if (mode === "normal") newLineClaimRef.current = null;
+    setLineAddModeState(mode);
+  }, []);
 
   // ── Quick customer modal state ─────────────────────────────────────
   const [newCustId, setNewCustId] = useState("");
@@ -547,7 +590,14 @@ export function useSalesPage() {
 
   const hasCustomer = !!formWatch.customerId?.trim();
   const hasLines = lines.length > 0;
-  const lineIssues = useMemo(() => readOnly ? [] : collectSalesLineIssues(lines, serverLineIssues, calculatedSummary.lines), [lines,serverLineIssues,readOnly,calculatedSummary.lines]);
+  // SALES-STOCK-ACCUMULATED-PRECHECK-01: faltantes de stock por grupo (producto, bodega) — un solo
+  // resultado que consumen las incidencias de línea, el bloqueo de emisión y la fila (aviso preventivo;
+  // la autoridad es AuthorizeSalesUseCases con el mismo criterio).
+  const stockShortages = useMemo(
+    () => accumulatedStockShortages(lines, calculatedSummary.lines),
+    [lines, calculatedSummary.lines],
+  );
+  const lineIssues = useMemo(() => readOnly ? [] : collectSalesLineIssues(lines, serverLineIssues, calculatedSummary.lines, stockShortages), [lines,serverLineIssues,readOnly,calculatedSummary.lines,stockShortages]);
   const focusFirstInvalidLine = useCallback(() => { if (lineIssues[0]) focusSalesLineIssue(lineIssues[0]); }, [lineIssues]);
   useEffect(() => {
     if (pendingLineFocus) { focusSalesLineIssue(pendingLineFocus); setPendingLineFocus(null); }
@@ -653,13 +703,8 @@ export function useSalesPage() {
     if (next) setValue("payments", next, { shouldDirty: true });
   }, [readOnly, cashOnlyApplied, summary.total, collection.paymentsTarget, isCashMethodId, getValues, setValue]);
 
-  // Advertencia preventiva de stock (UX) — nunca bloquea si el frontend no tiene el dato de
-  // disponibilidad (_stockQty), solo anticipa el mismo resultado que ya valida el backend al
-  // emitir (AuthorizeSalesUseCases). No duplica la regla de stock, solo evita el roundtrip.
-  const hasInsufficientStock = useMemo(
-    () => lines.some((l, i) => lineExceedsStock(l, lineBaseQuantity(l, calculatedSummary.lines[i]?.quantityInBaseUom))),
-    [lines, calculatedSummary.lines],
-  );
+  // Advertencia preventiva de stock (UX): derivada del mismo resultado acumulado `stockShortages`.
+  const hasInsufficientStock = stockShortages.size > 0;
 
   const grandTotal = summary.total;
   const totalDiscount = summary.discount;
@@ -1017,6 +1062,16 @@ export function useSalesPage() {
       // → PVP con ese dato.
       const pricingCustomerId = getValues("customerId");
       const lineLoadVersion = lineLoadVersionRef.current;
+      // SALES-INDEPENDENT-LINES-01: esta incorporación reclama "newLine" si está activo y libre.
+      // finish() lo libera: solo un éxito lo consume (vuelve a "normal"); un fallo lo conserva.
+      const newLineClaim =
+        lineAddModeRef.current === "newLine" && newLineClaimRef.current === null ? {} : null;
+      if (newLineClaim) newLineClaimRef.current = newLineClaim;
+      const finish = (added: boolean) => {
+        if (!newLineClaim || newLineClaimRef.current !== newLineClaim) return;
+        newLineClaimRef.current = null;
+        if (added) setLineAddMode("normal");
+      };
       // SALES-PRESENTATIONS-03: por defecto se vende en unidad base (comportamiento actual
       // preservado) — salvo que el texto buscado haya coincidido con el barcode de una
       // presentación específica (ItemPackagingLevel.Barcode), en cuyo caso esa presentación se
@@ -1037,12 +1092,16 @@ export function useSalesPage() {
         message.error(
           extractErrorText(err, "No se pudo obtener el precio del producto."),
         );
+        finish(false);
         return;
       } finally {
         trackPrice(-1);
       }
 
-      if (pricingCustomerId !== getValues("customerId") || lineLoadVersion !== lineLoadVersionRef.current) return;
+      if (pricingCustomerId !== getValues("customerId") || lineLoadVersion !== lineLoadVersionRef.current) {
+        finish(false);
+        return;
+      }
 
       const cost =
         item.averageCost != null && item.averageCost > 0
@@ -1072,7 +1131,9 @@ export function useSalesPage() {
       // 3 veces el mismo producto suma 3 unidades, no crea 3 filas). Condición de fusión
       // centralizada en salesCalc.ts (findMergeableLineIndex) — único punto, testeable sin
       // levantar todo el hook.
-      const matchIndex = findMergeableLineIndex(currentLines, {
+      // SALES-INDEPENDENT-LINES-01: "Nueva línea" omite solo la búsqueda de fusión; la creación
+      // de la línea (precio, impuestos, bodega, presentación) es exactamente la misma.
+      const matchIndex = newLineClaim ? -1 : findMergeableLineIndex(currentLines, {
         itemId: item.id,
         unitPrice,
         vatCode,
@@ -1081,15 +1142,25 @@ export function useSalesPage() {
         packagingLevelId,
       });
 
+      // SALES-STOCK-ACCUMULATED-PRECHECK-01: la disponibilidad que trajo esta búsqueda es la más
+      // reciente del grupo (producto, bodega) y se aplica a todas sus líneas (Normal o Nueva línea).
+      const syncGroup = (next: SalesLineFormValues[]) => {
+        if (!lineWarehouseId) return next;
+        claimStockGroup(item.id, lineWarehouseId);
+        return withGroupAvailability(next, item.id, lineWarehouseId,
+          stockQty != null ? { available: stockQty, warehouseName: selectedWh?.name } : null);
+      };
+
       if (matchIndex >= 0) {
         setValue(
           "lines",
-          currentLines.map((l, idx) =>
+          syncGroup(currentLines.map((l, idx) =>
             idx === matchIndex ? { ...l, quantity: l.quantity + 1 } : l,
-          ),
+          )),
           { shouldValidate: true, shouldDirty: true },
         );
         setProductSearchFocusKey((k) => k + 1); // reenfoca "buscar producto" — flujo continuo POS
+        finish(true);
         return;
       }
 
@@ -1117,14 +1188,15 @@ export function useSalesPage() {
         _packagingLevels: item.packagingLevels,
       };
 
-      setValue("lines", [...currentLines, newLine], {
+      setValue("lines", syncGroup([...currentLines, newLine]), {
         shouldValidate: true,
         shouldDirty: true,
       });
       setLineKey((k) => k + 1);
       setProductSearchFocusKey((k) => k + 1); // reenfoca "buscar producto" tras agregar línea — flujo continuo POS
+      finish(true);
     },
-    [lineKey, selectedWarehouseId, warehouses, getValues, setValue, trackPrice],
+    [lineKey, selectedWarehouseId, warehouses, getValues, setValue, trackPrice, setLineAddMode, claimStockGroup],
   );
 
   const removeLine = useCallback(
@@ -1177,28 +1249,23 @@ export function useSalesPage() {
       warehouseId: string,
       option?: ItemWarehouseAvailabilityDto,
     ) => {
-      lineWarehouseRequestsRef.current.delete(key);
       const currentLines = getValues("lines");
-      setValue(
-        "lines",
-        currentLines.map((l) =>
-          l._key === key
-            ? {
-                ...l,
-                warehouseId,
-                ...(option
-                  ? {
-                      _stockQty: option.available,
-                      _stockWarehouse: option.warehouseName,
-                    }
-                  : {}),
-              }
-            : l,
-        ),
-        { shouldDirty: true },
+      const line = currentLines.find((l) => l._key === key);
+      // SALES-STOCK-ACCUMULATED-PRECHECK-01: la línea nunca conserva la existencia de su bodega
+      // anterior. Con la disponibilidad del selector, el grupo de destino (producto, bodega) la
+      // comparte; sin ella, solo la línea movida queda sin dato (no se toma el snapshot de otra línea).
+      const moved = currentLines.map((l) =>
+        l._key === key ? { ...l, warehouseId, _stockQty: undefined, _stockWarehouse: undefined } : l,
       );
+      let next = moved;
+      if (line?.itemId && option) {
+        claimStockGroup(line.itemId, warehouseId);
+        next = withGroupAvailability(moved, line.itemId, warehouseId,
+          { available: option.available, warehouseName: option.warehouseName });
+      }
+      setValue("lines", next, { shouldDirty: true });
     },
-    [getValues, setValue],
+    [getValues, setValue, claimStockGroup],
   );
 
   // SALES-PRESENTATIONS-03: cambio de presentación (unidad/caja/pack) de una línea ya agregada —
@@ -1259,44 +1326,40 @@ export function useSalesPage() {
   // línea conserva su valor anterior (nunca se fabrica un cero). Al reabrir, la línea no trae el
   // control de existencias del buscador: `canSell` solo lo revela sin disponible; si no se conoce,
   // la advertencia preventiva no se activa y decide la autorización del backend, como hasta ahora.
+  // SALES-STOCK-ACCUMULATED-PRECHECK-01: una sola consulta por producto en cada carga, distribuida a
+  // cada grupo (producto, bodega) de las líneas; un grupo reclamado después por un dato más reciente
+  // (otra carga, un escaneo o el selector de la línea) descarta esta respuesta. Una bodega ausente
+  // de la respuesta no recibe dato (nunca se fabrica un cero ni se reutiliza el de otra bodega).
   const loadLinesStock = useCallback(
     (targets: SalesLineFormValues[], reopening: boolean) => {
-      const version = ++warehouseLoadVersionRef.current;
+      const warehousesByItem = new Map<string, Set<string>>();
+      for (const l of targets)
+        if (l.itemId && l.warehouseId)
+          warehousesByItem.set(l.itemId, (warehousesByItem.get(l.itemId) ?? new Set()).add(l.warehouseId));
       return Promise.all(
-        targets.map(async (l) => {
-          const request = {};
-          lineWarehouseRequestsRef.current.set(l._key, request);
+        [...warehousesByItem].map(async ([itemId, warehouseIds]) => {
+          const tokens = [...warehouseIds].map((wh) => [wh, claimStockGroup(itemId, wh)] as const);
+          let options: ItemWarehouseAvailabilityDto[];
           try {
-            const options = await stockLookupFacade.getWarehouseAvailability(
-              l.itemId!,
-            );
-            const match = options.find((o) => o.warehouseId === l.warehouseId);
-            if (!match || version !== warehouseLoadVersionRef.current
-                || lineWarehouseRequestsRef.current.get(l._key) !== request) return;
-            const latest = getValues("lines");
-            setValue(
-              "lines",
-              latest.map((x) =>
-                x._key === l._key && x.itemId === l.itemId && x.warehouseId === l.warehouseId
-                  ? {
-                      ...x,
-                      _stockQty: match.available,
-                      _stockWarehouse: match.warehouseName,
-                      ...(reopening && {
-                        _stockControlEnabled: compareDecimal(match.available, 0) <= 0 && !match.canSell,
-                      }),
-                    }
-                  : x,
-              ),
-              { shouldDirty: !reopening },
-            );
+            options = await stockLookupFacade.getWarehouseAvailability(itemId);
           } catch {
-            /* conserva el valor anterior si falla la consulta */
+            return; /* conserva el valor anterior si falla la consulta */
           }
+          let latest = getValues("lines");
+          let changed = false;
+          for (const [warehouseId, token] of tokens) {
+            const match = options.find((o) => o.warehouseId === warehouseId);
+            if (!match || stockTokensRef.current.get(stockGroupKey(itemId, warehouseId)) !== token) continue;
+            latest = withGroupAvailability(latest, itemId, warehouseId,
+              { available: match.available, warehouseName: match.warehouseName },
+              reopening ? { _stockControlEnabled: compareDecimal(match.available, 0) <= 0 && !match.canSell } : undefined);
+            changed = true;
+          }
+          if (changed) setValue("lines", latest, { shouldDirty: !reopening });
         }),
       );
     },
-    [getValues, setValue],
+    [getValues, setValue, claimStockGroup],
   );
 
   // Bodega de encabezado: default para líneas nuevas + cascada a líneas existentes
@@ -1354,8 +1417,7 @@ export function useSalesPage() {
   // ── Form reset ─────────────────────────────────────────────────────
   const resetForm = useCallback(async () => {
     ++lineLoadVersionRef.current;
-    ++warehouseLoadVersionRef.current;
-    lineWarehouseRequestsRef.current.clear();
+    stockTokensRef.current.clear(); // ninguna disponibilidad pendiente alcanza a la nueva factura
     setServerLineIssues([]);
     const base = emptySalesInvoiceForm();
     reset({
@@ -1380,6 +1442,7 @@ export function useSalesPage() {
     setCreditRows([]);
     setConfirmedScheduleRows(null);
     setScheduleIsManual(false);
+    setLineAddMode("normal"); // SALES-INDEPENDENT-LINES-01: cada factura nueva inicia en modo normal
     setProductSearchFocusKey((k) => k + 1); // reenfoca "buscar producto" — UX retail
 
     // Cliente por defecto: Caja (DefaultCustomerId) → fallback universal Consumidor
@@ -1400,7 +1463,7 @@ export function useSalesPage() {
     setNavigationBaseline({ ...emptySalesInvoiceForm(),
       customerId: getValues("customerId"), paymentTermId: getValues("paymentTermId"),
       docTypeCode: getValues("docTypeCode"), sriPaymentMethodCode: getValues("sriPaymentMethodCode") });
-  }, [reset, tenantDefaults, myCashSession, setValue, loadCustomerProfile, getValues]);
+  }, [reset, tenantDefaults, myCashSession, setValue, loadCustomerProfile, getValues, setLineAddMode]);
 
   // "Limpiar Todo": solo pide confirmación si hay algo que perder (cliente y/o líneas
   // cargadas) — evita fricción cuando el formulario ya está vacío.
@@ -1506,6 +1569,8 @@ export function useSalesPage() {
     async (id: string) => {
       try {
         const inv = await salesService.getById(id);
+        setLineAddMode("normal"); // SALES-INDEPENDENT-LINES-01: otra factura → modo normal
+        stockTokensRef.current.clear(); // disponibilidad pendiente de la factura anterior: descartada
         setEditing(inv);
         setCustomerProfile({
           name: inv.customerName,
@@ -1597,7 +1662,7 @@ export function useSalesPage() {
         );
       }
     },
-    [reset, tenantDefaults, loadLinesStock],
+    [reset, tenantDefaults, loadLinesStock, setLineAddMode],
   );
 
   // ── Draft persistence (compartido por Guardar y por el auto-guardado previo a Emitir) ──
@@ -2128,6 +2193,8 @@ export function useSalesPage() {
     // Lines
     lines,
     addLineWithItem,
+    lineAddMode,
+    setLineAddMode,
     removeLine,
     updateLine,
     lineKey,
@@ -2299,6 +2366,7 @@ export function useSalesPage() {
 
     // Stock (advertencia preventiva antes de emitir)
     hasInsufficientStock,
+    stockShortages,
   };
 }
 

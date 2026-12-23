@@ -768,7 +768,10 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
     ) BuildHandlerWithStockQuantity(
         SalesInvoice inv,
         decimal availableQuantity,
-        Guid? activeBranchId = null
+        Guid? activeBranchId = null,
+        // SALES-STOCK-ACCUMULATED-PRECHECK-01: stock por bodega (null = sin registro de stock); sin
+        // este parámetro toda bodega devuelve el stock de `availableQuantity`.
+        Func<Guid, ERP.Domain.Modules.Inventory.Entities.CurrentStock?>? stockByWarehouse = null
     )
     {
         var repo = new Mock<ISalesInvoiceRepository>();
@@ -800,7 +803,8 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync(stock);
+            .ReturnsAsync((Guid _, Guid warehouseId, Guid _, CancellationToken _) =>
+                stockByWarehouse is null ? stock : stockByWarehouse(warehouseId));
         stockRepo
             .Setup(s => s.SaveChangesWithSequenceRetryAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(1);
@@ -916,6 +920,180 @@ public sealed class AuthorizeSalesInvoiceHandlerTests
             SalesCustomerAdvanceTestDoubles.NoAdvances());
 
         return (handler, stockRepo);
+    }
+
+    // ── SALES-STOCK-ACCUMULATED-PRECHECK-01: demanda acumulada por producto y bodega ─────────
+
+    /// <summary>Factura con varias líneas de stock (precio, descuento y presentación por línea).</summary>
+    private static SalesInvoice CreateDraftInvoiceWithStockLines(
+        params (Guid ItemId, Guid WarehouseId, decimal Quantity, decimal UnitPrice, decimal DiscountPct, decimal Factor)[] specs
+    )
+    {
+        var inv = SalesInvoice.CreateDraft(
+            TenantId, CompanyId, BranchId, CustomerId,
+            CustomerSnapshot.Create("Cliente Test", "1710034065", "05"),
+            invoiceNumber: "DRAFT-TEST-ACCUMULATED",
+            issueDate: DateOnly.FromDateTime(DateTime.UtcNow),
+            createdBy: UserId,
+            paymentTerm: PaymentTermSnapshot.Create(PaymentTermId, "Contado", 1, 0),
+            cashSessionId: CashSessionId,
+            emissionPointId: null,
+            emissionType: EmissionType.Physical
+        );
+        var lines = specs.Select(s =>
+        {
+            var line = SalesInvoiceDetail.Create(
+                inv.Id, TenantId, "Producto acumulado", quantity: s.Quantity, unitPrice: s.UnitPrice,
+                vatCode: "10", uomCode: s.Factor == 1m ? "UNIT" : "CAJA", itemId: s.ItemId,
+                discountPct: s.DiscountPct, conversionFactor: s.Factor, warehouseId: s.WarehouseId,
+                baseUomCode: "UNIT");
+            line.ApplyTaxes(line.VatCode, 0m, null, line.IceCode, 0m, null);
+            return line;
+        }).ToList();
+        inv.ReplaceLines(lines, SalesTestFiscalScale.Maximum, UserId);
+        var taxable = specs.Sum(s => s.Quantity * s.UnitPrice * (1m - s.DiscountPct / 100m));
+        inv.ReplacePayments(new[]
+        {
+            SalesInvoicePayment.Create(inv.Id, TenantId, PaymentMethodId, "01", "Efectivo", ExpectedGrandTotal(taxable)),
+        }, UserId);
+        return inv;
+    }
+
+    private static ERP.Domain.Modules.Inventory.Entities.CurrentStock StockOf(decimal quantity, decimal reserved = 0m)
+    {
+        var stock = ERP.Domain.Modules.Inventory.Entities.CurrentStock.Create(
+            TenantId, Guid.NewGuid(), Guid.NewGuid(), UserId, CompanyId);
+        stock.ApplyMovement(quantity, UserId);
+        if (reserved > 0m) stock.Reserve(reserved, UserId);
+        return stock;
+    }
+
+    private static void VerifyNoSaleMovements(Mock<IStockRepository> stockRepo) =>
+        stockRepo.Verify(
+            s => s.AppendMovementAsync(
+                It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(),
+                It.IsAny<ERP.Domain.Modules.Inventory.Enums.StockMovementType>(), It.IsAny<decimal>(),
+                It.IsAny<string>(), It.IsAny<DateOnly>(), It.IsAny<string>(), It.IsAny<Guid?>(),
+                It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<decimal?>(), It.IsAny<Guid?>(),
+                It.IsAny<Guid?>(), It.IsAny<CancellationToken>(), It.IsAny<Guid?>()),
+            Times.Never);
+
+    [Theory]
+    [InlineData("9.99", false)] // demanda (10) superior a la disponibilidad
+    [InlineData("10", true)]    // igual
+    [InlineData("12.5", true)]  // inferior
+    public async Task Demanda_acumulada_de_precios_descuentos_y_presentaciones_distintos_se_compara_contra_el_disponible(
+        string available, bool authorizes)
+    {
+        // 2.5 UNIT a 10 + 1 CAJA x7.5 a 50 con 10 % de descuento = 10 unidades base exactas.
+        var itemId = Guid.NewGuid();
+        var warehouseId = Guid.NewGuid();
+        var inv = CreateDraftInvoiceWithStockLines(
+            (itemId, warehouseId, 2.5m, 10m, 0m, 1m),
+            (itemId, warehouseId, 1m, 50m, 10m, 7.5m));
+        var (handler, stockRepo) = BuildHandlerWithStockQuantity(
+            inv, decimal.Parse(available, System.Globalization.CultureInfo.InvariantCulture));
+
+        var result = await handler.Handle(new AuthorizeSalesInvoiceCommand(inv.Id), CancellationToken.None);
+
+        result.IsSuccess.Should().Be(authorizes, result.Error);
+        // Una sola lectura de stock por grupo (producto, bodega).
+        stockRepo.Verify(s => s.GetStockAsync(TenantId, warehouseId, itemId, It.IsAny<CancellationToken>()), Times.Once);
+        if (authorizes) return;
+        result.Error.Should().Contain("Línea 'Producto acumulado': stock insuficiente en la bodega 'Warehouse'")
+            .And.Contain("disponible: 9.99 UNIT")
+            .And.Contain("solicitado en 2 líneas: 10");
+        VerifyNoSaleMovements(stockRepo);
+    }
+
+    [Fact]
+    public async Task Autoriza_con_un_movimiento_por_linea_referenciando_su_linea_original()
+    {
+        var itemId = Guid.NewGuid();
+        var warehouseId = Guid.NewGuid();
+        var inv = CreateDraftInvoiceWithStockLines(
+            (itemId, warehouseId, 2.5m, 10m, 0m, 1m),
+            (itemId, warehouseId, 1m, 50m, 10m, 7.5m));
+        var (handler, stockRepo) = BuildHandlerWithStockQuantity(inv, availableQuantity: 10m);
+
+        var result = await handler.Handle(new AuthorizeSalesInvoiceCommand(inv.Id), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue(result.Error);
+        foreach (var line in inv.Lines)
+            stockRepo.Verify(
+                s => s.AppendMovementAsync(
+                    TenantId, CompanyId, itemId, warehouseId,
+                    ERP.Domain.Modules.Inventory.Enums.StockMovementType.SaleExit, -line.QuantityInBaseUom,
+                    "UNIT", It.IsAny<DateOnly>(), It.IsAny<string>(), inv.Id, "SalesInvoice",
+                    It.IsAny<Guid>(), It.IsAny<decimal?>(), It.IsAny<Guid?>(), It.IsAny<Guid?>(),
+                    It.IsAny<CancellationToken>(), line.Id),
+                Times.Once);
+    }
+
+    [Theory]
+    [InlineData("5", "5", true)]  // cada bodega cubre su propia demanda: no se mezclan
+    [InlineData("4", "50", false)] // el excedente de una bodega no cubre el faltante de otra
+    public async Task Bodegas_distintas_se_validan_de_forma_independiente(string inWh1, string inWh2, bool authorizes)
+    {
+        var itemId = Guid.NewGuid();
+        var wh1 = Guid.NewGuid();
+        var wh2 = Guid.NewGuid();
+        var inv = CreateDraftInvoiceWithStockLines((itemId, wh1, 5m, 10m, 0m, 1m), (itemId, wh2, 5m, 10m, 0m, 1m));
+        var stock = new Dictionary<Guid, ERP.Domain.Modules.Inventory.Entities.CurrentStock>
+        {
+            [wh1] = StockOf(decimal.Parse(inWh1, System.Globalization.CultureInfo.InvariantCulture)),
+            [wh2] = StockOf(decimal.Parse(inWh2, System.Globalization.CultureInfo.InvariantCulture)),
+        };
+        var (handler, stockRepo) = BuildHandlerWithStockQuantity(inv, 0m, stockByWarehouse: wh => stock[wh]);
+
+        var result = await handler.Handle(new AuthorizeSalesInvoiceCommand(inv.Id), CancellationToken.None);
+
+        result.IsSuccess.Should().Be(authorizes, result.Error);
+        if (!authorizes)
+        {
+            result.Error.Should().Contain("disponible: 4 UNIT").And.Contain("solicitado: 5 UNIT = 5 UNIT");
+            VerifyNoSaleMovements(stockRepo);
+        }
+    }
+
+    [Theory]
+    [InlineData("4", true)]   // 10 − 3 reservadas = 7 disponibles ≥ 3 + 4
+    [InlineData("4.5", false)] // 7.5 > 7
+    public async Task La_demanda_acumulada_se_compara_contra_el_disponible_descontando_reservas(string second, bool authorizes)
+    {
+        var itemId = Guid.NewGuid();
+        var warehouseId = Guid.NewGuid();
+        var inv = CreateDraftInvoiceWithStockLines(
+            (itemId, warehouseId, 3m, 10m, 0m, 1m),
+            (itemId, warehouseId, decimal.Parse(second, System.Globalization.CultureInfo.InvariantCulture), 10m, 0m, 1m));
+        var (handler, stockRepo) = BuildHandlerWithStockQuantity(inv, 0m, stockByWarehouse: _ => StockOf(10m, reserved: 3m));
+
+        var result = await handler.Handle(new AuthorizeSalesInvoiceCommand(inv.Id), CancellationToken.None);
+
+        result.IsSuccess.Should().Be(authorizes, result.Error);
+        if (!authorizes) VerifyNoSaleMovements(stockRepo);
+    }
+
+    [Theory]
+    [InlineData(true, true, true)]   // venta sin stock permitida
+    [InlineData(false, false, true)] // control de inventario de la empresa deshabilitado
+    [InlineData(false, true, false)] // control vigente: sin registro de stock = 0 disponible
+    public async Task Demanda_acumulada_respeta_la_politica_de_stock_vigente(
+        bool allowSellWithoutStock, bool companyControl, bool authorizes)
+    {
+        var itemId = Guid.NewGuid();
+        var warehouseId = Guid.NewGuid();
+        var inv = CreateDraftInvoiceWithStockLines((itemId, warehouseId, 2m, 10m, 0m, 1m), (itemId, warehouseId, 3m, 10m, 0m, 1m));
+        var (handler, stockRepo) = BuildHandlerWithInsufficientStock(inv, allowSellWithoutStock, companyControl: companyControl);
+
+        var result = await handler.Handle(new AuthorizeSalesInvoiceCommand(inv.Id), CancellationToken.None);
+
+        result.IsSuccess.Should().Be(authorizes, result.Error);
+        if (!authorizes)
+        {
+            result.Error.Should().Contain("disponible: 0 UNIT").And.Contain("solicitado en 2 líneas: 5");
+            VerifyNoSaleMovements(stockRepo);
+        }
     }
 
     // ── ADR-033, Fase 2 P1: condición de pago desactivada después del borrador ─────────────

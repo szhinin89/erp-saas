@@ -92,3 +92,25 @@ describe("POS line issues", () => {
     expect(collectSalesLineIssues([line(2)], mapped.lineIssues)).toEqual([]);
   });
 });
+
+// SALES-STOCK-ACCUMULATED-PRECHECK-01 — el aviso de stock es del grupo (producto, bodega).
+describe("POS line issues — stock acumulado por producto y bodega", () => {
+  const same = (key: number, quantity: number): SalesLineFormValues => ({ ...line(key), itemId: "beer", quantity });
+  it("marca todas las líneas del grupo y se actualiza al editar o eliminar cualquiera", () => {
+    const lines = [same(1, 6), same(2, 6), { ...line(3), quantity: 6 }];
+    const issues = collectSalesLineIssues(lines);
+    expect(issues.map((i) => i.key)).toEqual([1, 2]);
+    expect(issues[0].detail).toBe("Disponible: 10 · Solicitado en 2 líneas: 12 UDS");
+    expect(collectSalesLineIssues([lines[0], { ...lines[1], quantity: 4 }, lines[2]])).toEqual([]);
+    expect(collectSalesLineIssues([lines[1], lines[2]])).toEqual([]);
+    expect(collectSalesLineIssues([lines[0], { ...lines[1], warehouseId: "wh-2" }])).toEqual([]);
+  });
+  it("un rechazo de stock del servidor alcanza al grupo y caduca al cambiar otra línea del grupo", () => {
+    const a = same(1, 3), b = { ...same(2, 3), description: "otra descripción" }, other = line(3);
+    const mapped = mapSalesServerLineIssues(error([`Línea '${a.description}': stock insuficiente en la bodega 'Principal'`]), [a, b, other]);
+    expect(mapped.lineIssues.map((i) => i.key)).toEqual([1, 2]);
+    expect(collectSalesLineIssues([a, b, { ...other, quantity: 2 }], mapped.lineIssues).map((i) => i.key)).toEqual([1, 2]);
+    expect(collectSalesLineIssues([a, { ...b, quantity: 1 }, other], mapped.lineIssues)).toEqual([]);
+    expect(collectSalesLineIssues([a, other], mapped.lineIssues)).toEqual([]);
+  });
+});

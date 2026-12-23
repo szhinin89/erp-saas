@@ -45,6 +45,17 @@ esta SSOT no las reinterpreta ni amplía.
 - El encabezado POS usa la caja abierta para una venta nueva o de esa sesión. Para una factura de otra
   sesión usa su número definitivo para establecimiento/punto; no le atribuye la caja actual. Un borrador
   de otra sesión sin número definitivo no inventa esos códigos (`salesOperationalContext.ts`).
+- Incorporación de productos (SALES-INDEPENDENT-LINES-01): junto al buscador, «Normal» (predeterminado)
+  consolida el reescaneo en la línea compatible (`findMergeableLineIndex`: mismo ítem, precio, IVA/ICE,
+  bodega y presentación, sin descuento). «Nueva línea» omite esa consolidación solo en la siguiente
+  incorporación **exitosa** —escaneo, código digitado o resultado del buscador— por el mismo
+  `addLineWithItem` (precio, impuestos y bodega sin cambios) y vuelve a «Normal». Un rechazo (sin bodega,
+  precio no resuelto, búsqueda sin resultados o respuesta obsoleta) lo conserva; ante incorporaciones
+  concurrentes solo una lo consume. F4 alterna el modo (no desde otros campos editables, salvo el
+  buscador); Escape cierra primero los resultados y luego cancela «Nueva línea»; «Nueva venta», limpiar o
+  abrir otra factura restablecen «Normal». Es estado de UI: no se persiste ni cambia contratos. Las
+  líneas resultantes se editan, guardan, recuperan y devuelven por separado (cada devolución referencia
+  su línea original).
 - Checkout de cobro (ZH-COLLECTION-01 C03): «Cobrar (F8)» abre `SalesCheckoutModal` (sobre
   `ZHCollectionModal`) antes de completar el cobro. Lo bloquean solo los `emitBlockers` previos: todos
   salvo el cobro y la configuración que depende de las formas de cobro elegidas (la misma regla evaluada
@@ -83,6 +94,24 @@ de la empresa, códigos tributarios, consistencia de cobros/condición, polític
 ítems de empresa, bodegas, disponibilidad cuando la política la exige y requisitos de emisión efectivos.
 La venta sin existencia solo opera bajo su política vigente; no permite inventar costo ni inferirlo del precio
 ([Inventario](./inventory.md), ADR-041).
+
+**Existencias acumuladas (SALES-STOCK-ACCUMULATED-PRECHECK-01).** La disponibilidad es del producto en
+la bodega. Antes de anticipos, secuencial y demás efectos, `AuthorizeSalesUseCases` agrupa las líneas sujetas a
+`SaleStockPolicy.RequiresAvailableStock` por (ítem, bodega), suma exactamente sus `QuantityInBaseUom`
+(cualquier precio, descuento, presentación o modo de incorporación) y la compara, con una sola lectura por
+grupo, contra `AvailableQuantity` (existencias menos reservas; sin registro de stock = 0). Un faltante
+rechaza la autorización sin efectos, identificando la línea, la bodega, lo disponible y la demanda
+acumulada en texto decimal canónico. El Kardex conserva un movimiento por línea (`sourceDocLineId`). El
+POS anticipa el mismo criterio (`accumulatedStockShortages`, `salesCalc.ts`): un único resultado alimenta
+las incidencias de línea, el bloqueo de emisión y el aviso de cada fila del grupo; sin disponibilidad, sin
+cantidad base vigente del servidor (ADR-053 §21) o con snapshots distintos en el grupo no estima ni
+bloquea. Un rechazo de stock del servidor marca todo el grupo y caduca al cambiar, entrar o salir
+cualquiera de sus líneas. El snapshot de disponibilidad es único por grupo (`useSalesPage`): el dato
+del servidor —buscador al incorporar (Normal o Nueva línea), selector de bodega de la línea o consulta
+oficial por producto al reabrir un borrador o cambiar la bodega general (una consulta por producto por
+carga, distribuida por bodega)— se aplica a todas las líneas del grupo; cambiar de bodega sin dato
+válido deja la línea sin snapshot, nunca con el de otra bodega. Una respuesta anterior a un dato más
+reciente del grupo, o de otra factura, se descarta; si la consulta falla no se fabrican existencias.
 
 La autorización asigna secuencial, congela líneas/totales, registra salidas de inventario y CxC por el saldo
 legítimo, y registra la obligación contable durable en el núcleo transaccional. Caja integra los cobros físicos

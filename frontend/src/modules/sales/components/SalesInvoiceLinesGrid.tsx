@@ -1,4 +1,5 @@
 import { collectSalesLineIssues, type SalesLineIssue } from "../utils/salesLineIssues";
+import { accumulatedStockShortages, type SalesStockShortage } from "../utils/salesCalc";
 import type { SalesOrderCalculatedLineDto } from "../orders/api/salesOrderService";
 import type { SalesInvoiceDetailDto } from "../api/salesService";
 import type { SalesLineFormValues } from "../schemas/salesInvoiceSchema";
@@ -17,6 +18,9 @@ interface SalesInvoiceLinesGridProps {
   vatLabel: (code: string) => string;
   /** ADR-053 — importes oficiales por línea calculados por el servidor, en el orden de `lines`. */
   calculatedLines?: (SalesOrderCalculatedLineDto | null)[];
+  /** SALES-STOCK-ACCUMULATED-PRECHECK-01: faltantes por grupo (producto, bodega) ya calculados por
+   * useSalesPage — el mismo resultado de `lineIssues`; sin él se calcula una vez aquí. */
+  stockShortages?: ReadonlyMap<number, SalesStockShortage>;
   warehouses: WarehouseDto[];
   selectedWarehouseId: string;
   onUpdate: (key: number, field: string, value: unknown) => void;
@@ -54,6 +58,7 @@ export function SalesInvoiceLinesGrid({
   commercialLocked = false,
   vatLabel,
   calculatedLines,
+  stockShortages: providedShortages,
   warehouses,
   selectedWarehouseId,
   onUpdate,
@@ -61,7 +66,8 @@ export function SalesInvoiceLinesGrid({
   onUpdatePresentation,
   onRemove,
 }: SalesInvoiceLinesGridProps) {
-  const issues = readOnly ? [] : (lineIssues ?? collectSalesLineIssues(lines, [], calculatedLines ?? []));
+  const stockShortages = providedShortages ?? accumulatedStockShortages(lines, calculatedLines ?? []);
+  const issues = readOnly ? [] : (lineIssues ?? collectSalesLineIssues(lines, [], calculatedLines ?? [], stockShortages));
   if (lines.length === 0) {
     return (
       // POS-VIEWPORT-LAYOUT-01: empty state compacto y accionable (no una gran zona vacía).
@@ -108,6 +114,7 @@ export function SalesInvoiceLinesGrid({
           readOnly={readOnly}
           vatLabel={vatLabel(l.vatCode)}
           calculatedLine={calculatedLines?.[idx] ?? null}
+          stockShortage={readOnly ? undefined : stockShortages.get(l._key)}
           warehouses={warehouses}
           selectedWarehouseId={selectedWarehouseId}
           onUpdate={onUpdate}

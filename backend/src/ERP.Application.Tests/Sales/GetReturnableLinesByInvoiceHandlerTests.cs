@@ -210,6 +210,32 @@ public sealed class GetReturnableLinesByInvoiceHandlerTests
     }
 
     /// <summary>
+    /// SALES-INDEPENDENT-LINES-01: dos líneas comercialmente idénticas (mismo producto y precio,
+    /// incorporadas como "Nueva línea") conservan identidad propia — la devolución de una no
+    /// reduce el remanente de la otra.
+    /// </summary>
+    [Fact]
+    public async Task Lineas_independientes_identicas_conservan_su_remanente_por_linea_original()
+    {
+        var (invoice, lines) = BuildAuthorizedInvoice(("Producto A", 3m, 5m), ("Producto A", 2m, 5m));
+        var fakeRepo = new InMemorySalesReturnRepository();
+        fakeRepo.Returns.Add(BuildAuthorizedReturnWithLine(invoice.Id, lines[1], quantity: 1m));
+
+        var result = await BuildHandlerWithFakeRepo(invoice, fakeRepo).Handle(
+            new GetReturnableLinesByInvoiceQuery(invoice.Id),
+            CancellationToken.None
+        );
+
+        result.Value!.Should().HaveCount(2);
+        var first = result.Value!.Single(l => l.InvoiceDetailId == lines[0].Id);
+        var second = result.Value!.Single(l => l.InvoiceDetailId == lines[1].Id);
+        first.ReturnedQuantity.Should().Be(0m);
+        first.RemainingQuantity.Should().Be(3m);
+        second.ReturnedQuantity.Should().Be(1m);
+        second.RemainingQuantity.Should().Be(1m);
+    }
+
+    /// <summary>
     /// Hallazgo ALTO auditoría de aislamiento (Sales/Purchases cross-branch): la query está marcada
     /// IBranchScopedRequest, pero eso solo exige sucursal activa autorizada — no que la factura
     /// pertenezca a esa sucursal. Debe rechazar con NotFound cuando la factura es de otra sucursal

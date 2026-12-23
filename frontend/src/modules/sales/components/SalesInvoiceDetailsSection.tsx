@@ -12,7 +12,8 @@ import { ZHFieldHelp } from "../../../components/zh/help";
 import { HELP_KEYS } from "../../../help";
 import { SalesItemSearchResultsGrid } from "./SalesItemSearchResultsGrid";
 import { SalesInvoiceLinesGrid } from "./SalesInvoiceLinesGrid";
-import { formatVatLabel } from "../utils/salesCalc";
+import { formatVatLabel, type SalesLineAddMode, type SalesStockShortage } from "../utils/salesCalc";
+import { ZHBtn } from "../../../components/zh/ZHForm";
 import { isEditableTarget } from "../../../lib/inputUtils";
 import "../styles/sales-product-card.css";
 
@@ -43,6 +44,8 @@ interface SalesInvoiceDetailsSectionProps {
   vatRates?: Record<string, number>;
   /** ADR-053 — importes oficiales por línea calculados por el servidor, en el orden de `lines`. */
   calculatedLines?: (SalesOrderCalculatedLineDto | null)[];
+  /** SALES-STOCK-ACCUMULATED-PRECHECK-01: faltantes de stock por grupo calculados por useSalesPage. */
+  stockShortages?: ReadonlyMap<number, SalesStockShortage>;
   /** Cambia (se incrementa) cada vez que el buscador de productos debe recibir foco — UX retail. */
   focusSignal?: number;
   /** SALES-CONTEXTUAL-PRICING-READ-06A: cliente actualmente seleccionado en la venta (o
@@ -50,6 +53,10 @@ interface SalesInvoiceDetailsSectionProps {
    * (IPricingResolver) resuelva Customer → CompanyDefault → PVP. Este componente nunca decide
    * qué lista de precios corresponde. */
   customerId?: string;
+  /** SALES-INDEPENDENT-LINES-01: modo de incorporación (Normal / Nueva línea). Sin
+   * `onLineAddModeChange` el selector no se renderiza y el buscador consolida como siempre. */
+  lineAddMode?: SalesLineAddMode;
+  onLineAddModeChange?: (mode: SalesLineAddMode) => void;
 }
 
 export function SalesInvoiceDetailsSection({
@@ -69,8 +76,11 @@ export function SalesInvoiceDetailsSection({
   onWarehouseChange,
   vatRates,
   calculatedLines,
+  stockShortages,
   focusSignal,
   customerId,
+  lineAddMode = "normal",
+  onLineAddModeChange,
 }: SalesInvoiceDetailsSectionProps) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<InvoiceItemSearchResultDto[]>([]);
@@ -107,6 +117,31 @@ export function SalesInvoiceDetailsSection({
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);
   }, [disabled]);
+
+  // SALES-INDEPENDENT-LINES-01: selector Normal / Nueva línea. Nunca mueve el foco fuera del
+  // buscador (flujo de escaneo continuo); el modo lo consume y restablece useSalesPage.
+  const lineModeEnabled = !!onLineAddModeChange && !disabled && !commercialLocked;
+  const chooseLineAddMode = useCallback(
+    (mode: SalesLineAddMode) => {
+      onLineAddModeChange?.(mode);
+      searchInputRef.current?.focus();
+    },
+    [onLineAddModeChange],
+  );
+
+  // Atajo F4: alterna Normal ↔ Nueva línea. Igual que F2 no actúa desde otros campos editables,
+  // salvo el propio buscador (donde el cajero está al escanear).
+  useEffect(() => {
+    if (!lineModeEnabled) return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key !== "F4" || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (isEditableTarget(e.target) && e.target !== searchInputRef.current) return;
+      e.preventDefault();
+      chooseLineAddMode(lineAddMode === "newLine" ? "normal" : "newLine");
+    };
+    document.addEventListener("keydown", handler);
+    return () => document.removeEventListener("keydown", handler);
+  }, [lineModeEnabled, lineAddMode, chooseLineAddMode]);
 
   // Mantiene visible el resultado resaltado al navegar la lista con teclado.
   useEffect(() => {
@@ -187,7 +222,9 @@ export function SalesInvoiceDetailsSection({
       return;
     }
     if (e.key === "Escape") {
-      setOpen(false);
+      // Primero cierra resultados; sin resultados abiertos cancela "Nueva línea".
+      if (open) setOpen(false);
+      else if (lineAddMode === "newLine") onLineAddModeChange?.("normal");
       return;
     }
     if (e.key !== "Enter") return;
@@ -253,7 +290,9 @@ export function SalesInvoiceDetailsSection({
             placeholder={
               selecting
                 ? "Cargando producto…"
-                : "Escribe el nombre del producto o escanea el código... (F2)"
+                : lineAddMode === "newLine"
+                  ? "Nueva línea: escanea o busca el producto… (Esc cancela)"
+                  : "Escribe el nombre del producto o escanea el código... (F2)"
             }
             value={query}
             onChange={(e) => {
@@ -292,6 +331,29 @@ export function SalesInvoiceDetailsSection({
             </div>
           )}
         </div>
+        {onLineAddModeChange && (
+          <div className="sf-searchbar__line-mode" role="group" aria-label="Modo de incorporación (F4)">
+            {([["normal", "Normal", "Consolida el mismo producto en una sola línea"],
+               ["newLine", "Nueva línea", "La siguiente incorporación crea una línea independiente (F4)"]] as const)
+              .map(([mode, label, title]) => (
+                <ZHBtn
+                  key={mode}
+                  type="button"
+                  size="sm"
+                  // "Nueva línea" activa se destaca (primary): el cajero ve que el modo está armado.
+                  variant={lineAddMode !== mode ? "ghost" : mode === "newLine" ? "primary" : "secondary"}
+                  aria-pressed={lineAddMode === mode}
+                  title={title}
+                  disabled={!lineModeEnabled || selecting}
+                  // Conserva el foco en el buscador (escaneo continuo).
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => chooseLineAddMode(mode)}
+                >
+                  {label}
+                </ZHBtn>
+              ))}
+          </div>
+        )}
         <ZHFieldHelp helpKey={HELP_KEYS.SALES_PRODUCT_SEARCH} />
         <ZhWarehouseSelector
           value={selectedWarehouseId || null}
@@ -315,6 +377,7 @@ export function SalesInvoiceDetailsSection({
           commercialLocked={commercialLocked}
           vatLabel={vatLabel}
           calculatedLines={calculatedLines}
+          stockShortages={stockShortages}
           warehouses={warehouses}
           selectedWarehouseId={selectedWarehouseId}
           onUpdate={onUpdateLine}

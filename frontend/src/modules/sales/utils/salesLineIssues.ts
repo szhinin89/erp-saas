@@ -7,7 +7,7 @@ import {
   type SalesLineFormValues,
 } from "../schemas/salesInvoiceSchema";
 import type { SalesOrderCalculatedLineDto } from "../orders/api/salesOrderService";
-import { lineBaseQuantity, lineExceedsStock } from "./salesCalc";
+import { accumulatedStockShortages, type SalesStockShortage } from "./salesCalc";
 
 export type SalesLineIssueColumn =
   "product" | "stock" | "quantity" | "price" | "discount" | "total";
@@ -28,14 +28,20 @@ export function lineIssueColumn(field: string): SalesLineIssueColumn {
   if (/vat|ice|tax/i.test(field)) return "total";
   return "product";
 }
+/** `lines`: el formulario completo. La disponibilidad es del grupo (producto, bodega), así que la
+ * huella de stock cubre todas sus líneas: un rechazo de stock del servidor deja de aplicar cuando
+ * cambia, entra o sale cualquier línea del grupo (SALES-STOCK-ACCUMULATED-PRECHECK-01). */
 export function lineIssueFingerprint(
   line: SalesLineFormValues,
   column: SalesLineIssueColumn,
+  lines: readonly SalesLineFormValues[],
 ): string {
   const common = [line.itemId, line.packagingLevelId];
   const fields =
     column === "stock"
-      ? [line.warehouseId, line.quantity, line.conversionFactor, line._stockQty]
+      ? lines
+          .filter((l) => l.itemId === line.itemId && (l.warehouseId ?? null) === (line.warehouseId ?? null))
+          .map((l) => [l._key, l.warehouseId, l.quantity, l.conversionFactor, l.packagingLevelId, l._stockQty])
       : column === "quantity"
         ? [line.quantity]
         : column === "price" || column === "discount"
@@ -45,18 +51,28 @@ export function lineIssueFingerprint(
             : [line.description, line.itemId, line.packagingLevelId];
   return JSON.stringify([...common, ...fields]);
 }
+/** Texto del aviso de stock acumulado — único, compartido por la fila y el resumen de líneas. */
+export function stockShortageDetail(shortage: SalesStockShortage): string {
+  const uom = shortage.baseUomCode ?? "UDS";
+  return shortage.lineCount > 1
+    ? `Disponible: ${shortage.available} · Solicitado en ${shortage.lineCount} líneas: ${shortage.demand} ${uom}`
+    : `Disponible: ${shortage.available} · Solicitado: ${shortage.demand} ${uom}`;
+}
 /**
  * `calculated`: líneas calculadas por el servidor en el orden del formulario (ADR-053 §21: la
  * cantidad base del aviso de stock es la del servidor; sin cálculo vigente no se avisa).
+ * `stockShortages`: resultado de `accumulatedStockShortages` ya calculado por el consumidor (el
+ * mismo que muestra la fila); si se omite, se calcula aquí con el mismo criterio.
  */
 export function collectSalesLineIssues(
   lines: SalesLineFormValues[],
   server: SalesLineIssue[] = [],
   calculated: readonly (SalesOrderCalculatedLineDto | null)[] = [],
+  stockShortages: ReadonlyMap<number, SalesStockShortage> = accumulatedStockShortages(lines, calculated),
 ): SalesLineIssue[] {
   const issues: SalesLineIssue[] = [];
-  for (const [index, line] of lines.entries()) {
-    const quantityInBaseUom = lineBaseQuantity(line, calculated[index]?.quantityInBaseUom);
+  for (const line of lines) {
+    const shortage = stockShortages.get(line._key);
     const parsed = salesLineSchema.safeParse(line);
     if (!parsed.success)
       for (const issue of parsed.error.issues) {
@@ -75,18 +91,18 @@ export function collectSalesLineIssues(
         column: "stock",
         message: "Seleccione la bodega de despacho.",
       });
-    if (lineExceedsStock(line, quantityInBaseUom))
+    if (shortage)
       issues.push({
         key: line._key,
         field: "stock",
         column: "stock",
         message: "Stock insuficiente",
-        detail: `Disponible: ${line._stockQty} · Solicitado: ${quantityInBaseUom} ${line.baseUomCode ?? "UDS"}`,
+        detail: stockShortageDetail(shortage),
       });
     for (const issue of server)
       if (
         issue.key === line._key &&
-        issue.fingerprint === lineIssueFingerprint(line, issue.column)
+        issue.fingerprint === lineIssueFingerprint(line, issue.column, lines)
       ) {
         if (
           !issues.some(
@@ -138,9 +154,15 @@ export function mapSalesServerLineIssues(
         globalMessages.push(message);
         continue;
       }
-      for (const line of matches) {
-        const field = indexed?.[3] ?? fieldFromMessage(message);
-        const column = lineIssueColumn(field);
+      const field = indexed?.[3] ?? fieldFromMessage(message);
+      const column = lineIssueColumn(field);
+      // El rechazo de stock es del grupo (producto, bodega): alcanza a todas sus líneas.
+      const targets =
+        column === "stock"
+          ? lines.filter((line) => matches.some((m) => m.itemId === line.itemId &&
+              (m.warehouseId ?? null) === (line.warehouseId ?? null)))
+          : matches;
+      for (const line of targets) {
         lineIssues.push({
           key: line._key,
           field,
@@ -150,7 +172,7 @@ export function mapSalesServerLineIssues(
                 .slice((prefix?.index ?? 0) + (prefix?.[0].length ?? 0))
                 .trim()
             : message,
-          fingerprint: lineIssueFingerprint(line, column),
+          fingerprint: lineIssueFingerprint(line, column, lines),
         });
       }
     }

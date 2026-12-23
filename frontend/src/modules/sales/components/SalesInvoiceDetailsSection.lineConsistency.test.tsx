@@ -138,14 +138,12 @@ describe("SalesInvoiceDetailsSection — consistencia cantidad/precio/descuento/
   });
 
   it("la advertencia de stock aparece cuando el reescaneo hace que la cantidad supere el disponible", () => {
-    const { rerender } = renderSection([
-      baseLine({ quantity: 1, _participatesInInventory: true, _stockQty: "1" }),
-    ]);
+    // La disponibilidad es del producto en su bodega (SALES-STOCK-ACCUMULATED-PRECHECK-01).
+    const tracked = { _participatesInInventory: true, warehouseId: "wh-1", _stockQty: "1" };
+    const { rerender } = renderSection([baseLine({ quantity: 1, ...tracked })]);
     expect(screen.queryByText(/Cantidad excede stock/i)).toBeNull();
 
-    rerender(
-      sectionElement([baseLine({ quantity: 2, _participatesInInventory: true, _stockQty: "1" })]),
-    );
+    rerender(sectionElement([baseLine({ quantity: 2, ...tracked })]));
 
     expect(screen.getByText(/Cantidad excede stock/i)).not.toBeNull();
     expect(screen.getByDisplayValue("2.0000")).not.toBeNull();
