@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
-import { renderSalesUi as render } from "../test/renderSalesUi";
+import { renderSalesUi as render, openSalesCheckout } from "../test/renderSalesUi";
 import { MemoryRouter } from "react-router-dom";
 import type { SalesPageContext } from "../hooks/useSalesPage";
 import { withPosDerivedCtx } from "../test/salesPageCtxTestUtils";
@@ -14,11 +14,11 @@ vi.mock("../components/CustomerPicker", () => ({ CustomerPicker: () => null }));
 vi.mock("../components/SalesInvoiceDetailsSection", () => ({
   SalesInvoiceDetailsSection: () => null,
 }));
-vi.mock("../components/PaymentDetailModal", () => ({
-  PaymentDetailModal: () => null,
+vi.mock("../components/PaymentDetailCapture", () => ({
+  PaymentDetailCapture: () => null,
 }));
-vi.mock("../components/CreditSimulatorModal", () => ({
-  CreditSimulatorModal: () => null,
+vi.mock("../components/CreditSimulatorCapture", () => ({
+  CreditSimulatorCapture: () => null,
 }));
 vi.mock("../components/QuickCustomerModal", () => ({
   QuickCustomerModal: () => null,
@@ -244,7 +244,6 @@ function buildCtx(
     issueError: null,
     xmlDownloading: false,
     productSearchFocusKey: 0,
-    openIssueFlow: vi.fn(),
     closeIssueFlow: vi.fn(),
     confirmIssue: vi.fn(),
     retryIssue: vi.fn(),
@@ -319,6 +318,7 @@ describe("SalesPage — selector de método de pago (ZHToggleTile, SALES-DS-TOGG
       }),
     );
     renderSalesPage();
+    openSalesCheckout();
 
     expect(screen.getByText("Efectivo")).toBeTruthy();
     expect(screen.getByText("Tarjeta")).toBeTruthy();
@@ -331,6 +331,7 @@ describe("SalesPage — selector de método de pago (ZHToggleTile, SALES-DS-TOGG
       buildCtx({ setInvoicePayments, setPayKey }),
     );
     renderSalesPage();
+    openSalesCheckout();
 
     screen.getByText("Efectivo").click();
 
@@ -344,6 +345,7 @@ describe("SalesPage — selector de método de pago (ZHToggleTile, SALES-DS-TOGG
     const ctx = buildCtx({ editing: null, paymentMethods: [cash] });
     useSalesPageMock.mockReturnValue(ctx);
     const { rerender } = renderSalesPage();
+    openSalesCheckout();
     fireEvent.click(screen.getByRole("button", { name: "Efectivo" }));
     useSalesPageMock.mockReturnValue(buildCtx({
       editing: null,
@@ -374,6 +376,7 @@ describe("SalesPage — selector de método de pago (ZHToggleTile, SALES-DS-TOGG
       }),
     );
     renderSalesPage();
+    openSalesCheckout();
 
     const tile = screen.getByText("Efectivo").closest("button")!;
     expect(tile.getAttribute("aria-pressed")).toBe("true");
@@ -383,6 +386,7 @@ describe("SalesPage — selector de método de pago (ZHToggleTile, SALES-DS-TOGG
   it("el método sin pago registrado no está activo (aria-pressed=false)", () => {
     useSalesPageMock.mockReturnValue(buildCtx());
     renderSalesPage();
+    openSalesCheckout();
 
     const tile = screen.getByText("Efectivo").closest("button")!;
     expect(tile.getAttribute("aria-pressed")).toBe("false");
@@ -392,6 +396,7 @@ describe("SalesPage — selector de método de pago (ZHToggleTile, SALES-DS-TOGG
   it("ya no queda ningún .zh-collection-method__btn en el DOM", () => {
     useSalesPageMock.mockReturnValue(buildCtx());
     const { container } = renderSalesPage();
+    openSalesCheckout();
 
     expect(
       container.querySelector(".zh-collection-method__btn"),
@@ -401,6 +406,7 @@ describe("SalesPage — selector de método de pago (ZHToggleTile, SALES-DS-TOGG
   it("el tile del método de pago no usa estilos inline", () => {
     useSalesPageMock.mockReturnValue(buildCtx());
     renderSalesPage();
+    openSalesCheckout();
 
     const tile = screen.getByText("Efectivo").closest("button")!;
     expect(tile.getAttribute("style")).toBeNull();

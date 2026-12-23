@@ -55,7 +55,6 @@ function buildCtx(overrides: Record<string, unknown> = {}): SalesPageContext {
     setPayKey: vi.fn(),
     setInvoicePayments: vi.fn(),
     setCashReceivedInput: vi.fn(),
-    openIssueFlow: vi.fn(),
     setCreditAmount: vi.fn(),
     setCreditRows: vi.fn(),
     setModalCredit: vi.fn(),
@@ -128,22 +127,22 @@ describe("PaymentMethodsSection — efectivo único (flujo B)", () => {
     expect(setCashReceivedInput).toHaveBeenCalledWith("2");
   });
 
-  it("Enter en 'Efectivo recibido' abre la emisión cuando canEmit", () => {
-    const openIssueFlow = vi.fn();
+  it("Enter en 'Efectivo recibido' delega en la confirmación del checkout (que revalida canEmit)", () => {
+    const onConfirmShortcut = vi.fn();
     render(
       <PaymentMethodsSection
-        ctx={buildCtx({ cashReceivedInput: "20", canEmit: true, openIssueFlow })}
+        ctx={buildCtx({ cashReceivedInput: "20", canEmit: true })}
+        onConfirmShortcut={onConfirmShortcut}
       />,
     );
     fireEvent.keyDown(screen.getByLabelText("Efectivo recibido", { selector: "input" }), { key: "Enter" });
-    expect(openIssueFlow).toHaveBeenCalledTimes(1);
+    expect(onConfirmShortcut).toHaveBeenCalledTimes(1);
   });
 
-  it("Enter NO emite si canEmit es false (misma autoridad que el botón y F8)", () => {
-    const openIssueFlow = vi.fn();
-    render(<PaymentMethodsSection ctx={buildCtx({ openIssueFlow, canEmit: false })} />);
-    fireEvent.keyDown(screen.getByLabelText("Efectivo recibido", { selector: "input" }), { key: "Enter" });
-    expect(openIssueFlow).not.toHaveBeenCalled();
+  it("sin confirmación declarada por el consumidor, Enter no hace nada", () => {
+    render(<PaymentMethodsSection ctx={buildCtx({ canEmit: true })} />);
+    const input = screen.getByLabelText("Efectivo recibido", { selector: "input" });
+    expect(fireEvent.keyDown(input, { key: "Enter" })).toBe(true);
   });
 
   it("sin composición vieja: no existen la caja de efectivo ni la de resumen separadas", () => {
@@ -169,10 +168,10 @@ describe("PaymentMethodsSection — efectivo único (flujo B)", () => {
     expect(screen.queryByTitle("Quitar efectivo")).toBeNull();
   });
 
-  it("el input declara el opt-in de F8 (data-pos-emit-shortcut)", () => {
+  it("el input declara el foco inicial del checkout (data-collection-autofocus)", () => {
     render(<PaymentMethodsSection ctx={buildCtx()} />);
     expect(
-      screen.getByLabelText("Efectivo recibido", { selector: "input" }).getAttribute("data-pos-emit-shortcut"),
+      screen.getByLabelText("Efectivo recibido", { selector: "input" }).getAttribute("data-collection-autofocus"),
     ).toBe("true");
   });
 });

@@ -62,7 +62,6 @@ import {
   addDaysIso,
 } from "../../../lib/formatters/dateFormatters";
 import { compareDecimal, normalizeOptionalCode } from "../../../lib/sanitizers";
-import { isEditableTarget } from "../../../lib/inputUtils";
 import { mapInvoiceLinesToFormValues } from "../utils/salesInvoiceHydration";
 import { useCustomerPriceListContext } from "./useCustomerPriceListContext";
 import { resolvePriceListHeader } from "../utils/pricingTraceability";
@@ -189,44 +188,15 @@ export type CustomerProfile = {
 export type CreditRow = { number: number; dueDate: string; amount: number };
 
 // ── Flujo de emisión ─────────────────────────────────────────────────────
-// Único modal de "Nueva Venta → Emitir Factura": recorre sus fases dentro de
-// la misma instancia (nunca abre un segundo modal distinto). 'error' solo se
+// La confirmación explícita vive en el checkout (useSalesCheckout, ZH-COLLECTION-01 C03), que
+// invoca confirmIssue; este modal solo recorre procesamiento → resultado/error. 'error' solo se
 // alcanza por fallas de infraestructura (interno/comunicación) — un error de
 // validación (cliente o servidor) nunca llega aquí: vuelve a 'idle' y se
 // muestra inline en el formulario (F-V3/F-V4 — estándar de validación del
 // repo), porque ahí es donde el usuario puede corregirlo.
-export type IssuePhase =
-  "idle" | "confirm" | "processing" | "success" | "error";
+export type IssuePhase = "idle" | "processing" | "success" | "error";
 export type IssueErrorKind = "internal" | "communication";
 export type IssueErrorInfo = { kind: IssueErrorKind; message: string };
-
-/**
- * POS-F8-CASH-INPUT-01: atributo de opt-in para el atajo de emisión. Un control editable que lo
- * declara (hoy solo "Efectivo recibido" del cobro inline) permite F8 aunque tenga el foco: es el
- * último dato que escribe el cajero y obligarlo a salir del campo antes de emitir era una regla
- * implícita imposible de adivinar. El resto de controles editables (buscador de productos,
- * modales como "Crear Cliente") siguen bloqueando F8 — ver SALES-QUICK-CUSTOMER-MODAL-INPUT-FIX-07.
- */
-export const POS_EMIT_SHORTCUT_ATTR = "data-pos-emit-shortcut";
-
-/**
- * SALES-QUICK-CUSTOMER-MODAL-FIX-07A: decisión pura del atajo global F8 ("Emitir Factura"),
- * extraída del listener de teclado para poder testearla sin montar todo useSalesPage. No
- * dispara mientras el foco está en un control editable (p. ej. un modal abierto sobre la
- * página) — ver SALES-QUICK-CUSTOMER-MODAL-INPUT-FIX-07 — salvo los controles que declaran
- * explícitamente `POS_EMIT_SHORTCUT_ATTR` (POS-F8-CASH-INPUT-01).
- */
-export function shouldTriggerF8Emit(
-  e: Pick<KeyboardEvent, "key" | "target">,
-  ctx: { tab: Tab; issuePhase: IssuePhase; canEmit: boolean },
-): boolean {
-  if (e.key !== "F8") return false;
-  const optedIn =
-    e.target instanceof HTMLElement && e.target.getAttribute(POS_EMIT_SHORTCUT_ATTR) === "true";
-  if (isEditableTarget(e.target) && !optedIn) return false;
-  if (ctx.tab !== "nuevo" || ctx.issuePhase !== "idle" || !ctx.canEmit) return false;
-  return true;
-}
 
 /** Motivo bloqueante de emisión — `source` dice qué zona de la pantalla ya muestra el detalle. */
 export type EmitBlockerSource =
@@ -408,7 +378,7 @@ export function useSalesPage() {
   );
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodDto[]>([]);
   // SALES-TRANSFER-BANK-ACCOUNT-01: cuentas bancarias activas de la empresa, para el selector de
-  // Transferencia en PaymentDetailModal — reemplaza el texto libre "Banco".
+  // Transferencia en PaymentDetailCapture — reemplaza el texto libre "Banco".
   const [bankAccounts, setBankAccounts] = useState<CompanyBankAccountDto[]>([]);
   const [banks, setBanks] = useState<BankDto[]>([]);
   // SALES-TRANSFER-BANK-ACCOUNT-01: "Banco + alias + tipo/número enmascarado" — el número de
@@ -708,7 +678,7 @@ export function useSalesPage() {
     grandTotal > consumerFinalPolicy.consumerFinalMaxAmount;
 
   // POS-CONFIG-STATUS-SEVERITY-01: solo los issues `error` bloquean (y SIEMPRE bloquean).
-  const configStatus = computeSalesConfigStatus({
+  const configInput = {
     hasCashSession,
     emissionType,
     docTypeCode: readOnly ? editing?.docTypeCode : formWatch.docTypeCode,
@@ -718,7 +688,12 @@ export function useSalesPage() {
       : formWatch.sriPaymentMethodCode,
     payments,
     paymentMethods,
-  });
+  };
+  const configStatus = computeSalesConfigStatus(configInput);
+  // ZH-COLLECTION-01 C03: la misma regla sin cobros distingue la configuración previa al checkout
+  // de la que depende de las formas de cobro elegidas (corregible dentro del cobro).
+  const configBlocksBeforeCollection =
+    computeSalesConfigStatus({ ...configInput, payments: [] }).missing.length > 0;
 
   // ── POS-CANEMIT-SSOT-01 — ÚNICA fuente de verdad de "¿se puede emitir?" ──
   // Lista ordenada de bloqueantes: el primero es el "Siguiente paso" del checklist y el motivo
@@ -1682,7 +1657,7 @@ export function useSalesPage() {
     [editing, scheduleIsManual, confirmedScheduleRows, isCashMethodId, cashReceivedValue],
   );
 
-  // ── Issue flow (Nueva Venta → Emitir Factura → Confirmación → Emisión →
+  // ── Issue flow (Nueva Venta → Cobrar (checkout con la confirmación) → Emisión →
   // Pantalla de éxito) ─────────────────────────────────────────────────
   // Único punto de emisión visible al usuario. No existe un paso separado de
   // "guardar borrador" — el Draft se crea/actualiza de forma transparente
@@ -1693,13 +1668,6 @@ export function useSalesPage() {
   // (AuthorizeSalesInvoiceHandler), no contra el formulario en pantalla —
   // por eso, si no existe un Draft aún o hay cambios sin guardar, se
   // persiste automáticamente antes de emitir.
-  const openIssueFlow = useCallback(() => {
-    if (lineIssues.length) { focusFirstInvalidLine(); return; }
-    if (!canEmit || issuePhase !== "idle") return;
-    setIssueError(null);
-    setIssuePhase("confirm");
-  }, [canEmit, issuePhase, lineIssues, focusFirstInvalidLine]);
-
   const closeIssueFlow = useCallback(() => {
     if (issuePhase === "processing") return; // no se puede cerrar mientras se emite
     setIssuePhase("idle");
@@ -1887,20 +1855,6 @@ export function useSalesPage() {
     }
     setXmlDownloading(false);
   }, [issueResult, xmlDownloading]);
-
-  // F8: mismo disparador que el botón "Emitir Factura" — única fuente de verdad (canEmit).
-  // SALES-QUICK-CUSTOMER-MODAL-INPUT-FIX-07: F8 tampoco es un carácter tecleable, pero se guarda
-  // el mismo guard explícito que F2 — ningún atajo global de Sales debe reaccionar mientras el
-  // foco está en un control editable (p. ej. dentro de un modal abierto sobre la página).
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      if (!shouldTriggerF8Emit(e, { tab, issuePhase, canEmit: canEmit || lineIssues.length > 0 })) return;
-      e.preventDefault();
-      openIssueFlow();
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [tab, issuePhase, canEmit, lineIssues, openIssueFlow]);
 
   // ── Generar documento electrónico (backfill) ───────────────────────
   // Para facturas autorizadas comercialmente que nunca llegaron a generar un ElectronicDocument
@@ -2244,6 +2198,7 @@ export function useSalesPage() {
     lineIssues,
     focusFirstInvalidLine,
     configStatus,
+    configBlocksBeforeCollection,
     paymentOk,
     summary,
     grandTotal,
@@ -2276,7 +2231,6 @@ export function useSalesPage() {
     issueError,
     xmlDownloading,
     productSearchFocusKey,
-    openIssueFlow,
     closeIssueFlow,
     confirmIssue,
     retryIssue,

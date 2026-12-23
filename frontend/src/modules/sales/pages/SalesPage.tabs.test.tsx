@@ -13,11 +13,11 @@ vi.mock("../components/CustomerPicker", () => ({ CustomerPicker: () => null }));
 vi.mock("../components/SalesInvoiceDetailsSection", () => ({
   SalesInvoiceDetailsSection: () => null,
 }));
-vi.mock("../components/PaymentDetailModal", () => ({
-  PaymentDetailModal: () => null,
+vi.mock("../components/PaymentDetailCapture", () => ({
+  PaymentDetailCapture: () => null,
 }));
-vi.mock("../components/CreditSimulatorModal", () => ({
-  CreditSimulatorModal: () => null,
+vi.mock("../components/CreditSimulatorCapture", () => ({
+  CreditSimulatorCapture: () => null,
 }));
 vi.mock("../components/QuickCustomerModal", () => ({
   QuickCustomerModal: () => null,
@@ -179,7 +179,6 @@ function buildCtx(
     issueError: null,
     xmlDownloading: false,
     productSearchFocusKey: 0,
-    openIssueFlow: vi.fn(),
     closeIssueFlow: vi.fn(),
     confirmIssue: vi.fn(),
     retryIssue: vi.fn(),
@@ -390,10 +389,11 @@ describe("SalesPage — layout de caja (POS-VIEWPORT-LAYOUT-01)", () => {
     expect(container.querySelector(".sf-ophead .prd-tabs")).toBeTruthy();
     expect(sidebar?.querySelector(".sf-sidebar__section--customer")).toBeTruthy();
     expect(sidebar?.querySelector(".sf-total-box")).toBeTruthy();
-    expect(sidebar?.textContent).toContain("Formas de Cobro");
+    // ZH-COLLECTION-01 C03: la captura del cobro vive en el checkout, no inline en el sidebar.
+    expect(sidebar?.textContent).not.toContain("Formas de Cobro");
     expect(sidebar?.querySelector(".sales-tax-summary")).toBeTruthy();
     expect(sidebar?.querySelector(".prd-tabs")).toBeNull();
-    expect(screen.getByRole("button", { name: /Emitir/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Cobrar \(F8\)/ })).toBeTruthy();
   });
 
   it("contador discreto de líneas en la barra inferior (singular / plural)", () => {

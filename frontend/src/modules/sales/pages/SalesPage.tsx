@@ -25,8 +25,6 @@ import { SalesRepricingTable } from "../components/SalesRepricingTable";
 import { SalesInvoiceDetailsSection } from "../components/SalesInvoiceDetailsSection";
 import { SalesInvoiceOrderOrigin } from "../orders/components/SalesInvoiceOrderOrigin";
 import { useSalesInvoiceOrderOrigin } from "../orders/hooks/useSalesInvoiceOrderOrigin";
-import { PaymentDetailModal } from "../components/PaymentDetailModal";
-import { CreditSimulatorModal } from "../components/CreditSimulatorModal";
 import { QuickCustomerModal } from "../components/QuickCustomerModal";
 import { SalesElectronicDiagnosticDrawer } from "../components/SalesElectronicDiagnosticDrawer";
 import { SalesIssueModal } from "../components/SalesIssueModal";
@@ -36,8 +34,8 @@ import { SalesFormChecklist } from "../components/SalesFormChecklist";
 import { SalesOperationalHeader } from "../components/SalesOperationalHeader";
 import { EmitButton } from "../components/EmitButton";
 import { PaymentMethodsSection } from "../components/PaymentMethodsSection";
-import { remainingToCollect } from "../components/paymentRemaining";
-import { deriveDetailReference } from "../utils/paymentDetailReference";
+import { SalesCheckoutModal } from "../components/SalesCheckoutModal";
+import { useSalesCheckout } from "../hooks/useSalesCheckout";
 import { useSalesPage } from "../hooks/useSalesPage";
 import { issueStepsFor } from "../utils/salesIssueSteps";
 import type { SalesListItemDto } from "../api/salesService";
@@ -49,6 +47,7 @@ import "./SalesPage.css";
 
 export function SalesPage() {
   const ctx = useSalesPage();
+  const checkout = useSalesCheckout(ctx); // ZH-COLLECTION-01 C03
   const ride = useRideActions("Sales");
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -362,8 +361,9 @@ export function SalesPage() {
               </div>
             </div>
 
-            {/* Formas de Cobro → Efectivo recibido → Resultado (flujo B) */}
-            <PaymentMethodsSection ctx={ctx} commercialLocked={order.locked} />
+            {/* ZH-COLLECTION-01 C03: la captura del cobro vive en el checkout (Cobrar F8);
+                aquí solo queda la consulta histórica de una factura emitida. */}
+            {ctx.readOnly && <PaymentMethodsSection ctx={ctx} commercialLocked={order.locked} />}
 
             {/* Errors */}
             {ctx.errors.lines && (
@@ -403,7 +403,7 @@ export function SalesPage() {
               onWarehouseChange={ctx.handleWarehouseChange}
               vatRates={ctx.vatRatesMap}
               calculatedLines={ctx.summary.lines}
-              focusSignal={ctx.productSearchFocusKey}
+              focusSignal={ctx.productSearchFocusKey + checkout.productFocusSignal}
               customerId={ctx.formWatch.customerId || undefined}
             />
           </div>
@@ -476,7 +476,7 @@ export function SalesPage() {
                 Limpiar Todo
               </ZHBtn>
 
-              {ctx.isDraft && !order.released && <EmitButton ctx={ctx} />}
+              {ctx.isDraft && !order.released && <EmitButton ctx={ctx} checkout={checkout} />}
 
               {ctx.editing &&
                 ctx.isElectronic &&
@@ -602,111 +602,12 @@ export function SalesPage() {
         onClose={ctx.manualCashMovement.closeMovementModal}
       />
 
-      <PaymentDetailModal
-        open={ctx.modalDetail}
-        methodName={ctx.detailMethodName}
-        detailType={ctx.detailMethodType}
-        requiresReference={
-          ctx.paymentMethods.find((pm) => pm.id === ctx.detailMethodId)
-            ?.requiresReference ?? false
-        }
-        bankAccountOptions={ctx.bankAccountOptions}
-        initialRows={ctx.detailRows}
-        initialKey={ctx.detailKey}
-        available={remainingToCollect(ctx, ctx.detailMethodId)}
-        onConfirm={(rows) => {
-          // POS-CASH-ONLY-FOLLOWS-TOTAL-01: base = pagos con el Efectivo único ya fijado a lo
-          // recibido (si aplica) — misma base con la que se calculó `available`.
-          const base = ctx.paymentsForAdditionalMethod(ctx.detailMethodId);
-          ctx.setInvoicePayments(() => {
-            const without = base.filter(
-              (p) => p.paymentMethodId !== ctx.detailMethodId,
-            );
-            const newPayments = rows.map((r) => ({
-              _key: ctx.payKey + r._k,
-              paymentMethodId: ctx.detailMethodId,
-              amount: r.amount,
-              // SALES-TRANSFER-PAYMENT-REFERENCE-PAYLOAD-01: antes se enviaba siempre null — el
-              // comprobante/autorización/nro. de cheque capturado en el modal nunca llegaba a
-              // payments[].reference, así que el backend rechazaba la emisión para métodos con
-              // RequiresReference=true (ej. Transferencia Bancaria) aunque el usuario ya lo
-              // hubiera ingresado.
-              reference: deriveDetailReference(ctx.detailMethodType, r),
-              cardDetail: r.card ?? null,
-              transferDetail: r.transfer ?? null,
-              chequeDetail: r.cheque ?? null,
-            }));
-            return [...without, ...newPayments];
-          });
-          ctx.setPayKey((k) => k + rows.length + 1);
-          ctx.setModalDetail(false);
-        }}
-        onCancel={() => ctx.setModalDetail(false)}
-      />
-
-      <CreditSimulatorModal
-        open={ctx.modalCredit}
-        amount={ctx.creditAmount}
-        rows={ctx.creditRows}
-        paymentTermName={ctx.selectedPt?.name}
-        installments={ctx.selectedPt?.installments}
-        daysBetween={ctx.selectedPt?.daysBetweenInstallments}
-        issueDate={ctx.formWatch.issueDate || ""}
-        isManual={ctx.scheduleIsManual}
-        onRowsChange={ctx.setCreditRows}
-        onRecalculate={() =>
-          ctx.setCreditRows(ctx.simulateCreditInstallments(ctx.creditAmount))
-        }
-        onConfirm={(rows, totalAmount) => {
-          // ADR-033, Fase 4: el cronograma confirmado (detalle exacto, no solo el total) se
-          // envía al backend al guardar el borrador — ver persistDraft/schedule en useSalesPage.
-          ctx.setConfirmedScheduleRows(rows);
-          ctx.setScheduleIsManual(true);
-          const creditPm = ctx.paymentMethods.find((p) => p.isCreditAllowed);
-          if (creditPm) {
-            const base = ctx.paymentsForAdditionalMethod(creditPm.id);
-            ctx.setInvoicePayments(() => {
-              const prev = base;
-              const exists = prev.find(
-                (p) => p.paymentMethodId === creditPm.id,
-              );
-              if (exists)
-                return prev.map((p) =>
-                  p.paymentMethodId === creditPm.id
-                    ? { ...p, amount: totalAmount }
-                    : p,
-                );
-              return [
-                ...prev,
-                {
-                  _key: ctx.payKey,
-                  paymentMethodId: creditPm.id,
-                  amount: totalAmount,
-                  reference: null,
-                },
-              ];
-            });
-            const currentPayments = ctx.payments;
-            if (!currentPayments.find((p) => p.paymentMethodId === creditPm.id))
-              ctx.setPayKey((k) => k + 1);
-          }
-          ctx.setModalCredit(false);
-        }}
-        onCancel={() => ctx.setModalCredit(false)}
-      />
+      <SalesCheckoutModal ctx={ctx} checkout={checkout} commercialLocked={order.locked} />
 
       <SalesIssueModal
         phase={ctx.issuePhase}
         isElectronic={ctx.isElectronic}
         steps={issueStepsFor(ctx.isElectronic)}
-        customerName={ctx.customerProfile?.name ?? ""}
-        isConsumerFinalCustomer={ctx.isConsumerFinalCustomer}
-        lineCount={ctx.lines.length}
-        subtotal={ctx.summary.subtotal}
-        discount={ctx.summary.discount}
-        vat={ctx.summary.vat}
-        ice={ctx.summary.ice} irbpnr={ctx.summary.irbpnr}
-        total={ctx.summary.total}
         stepIndex={ctx.issueStepIndex}
         result={ctx.issueResult}
         ridePending={ride.ridePending}
@@ -725,8 +626,7 @@ export function SalesPage() {
         error={ctx.issueError}
         onRetry={ctx.retryIssue}
         onCancel={ctx.closeIssueFlow}
-        onConfirm={() => void ctx.confirmIssue()}
-        onNewSale={ctx.startNewSale}
+        onNewSale={() => { checkout.dismiss(); ctx.startNewSale(); }}
       />
 
       <ZHPromptModal

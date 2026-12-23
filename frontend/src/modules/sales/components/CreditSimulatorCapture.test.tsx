@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { setPrecisionPolicyForTests } from "../../../lib/config/precisionPolicy.config";
 import { TEST_PRECISION_POLICY } from "../../../test/precisionPolicyFixture";
-import { CreditSimulatorModal } from "./CreditSimulatorModal";
+import { CreditSimulatorCapture } from "./CreditSimulatorCapture";
 import type { CreditRow } from "../hooks/useSalesPage";
 
 // SALES-DS-MONEY-12 — el footer "Total cuotas" de la simulación de crédito
@@ -17,8 +17,7 @@ function renderModal(rows: CreditRow[]) {
   const onConfirm = vi.fn();
   const onCancel = vi.fn();
   const utils = render(
-    <CreditSimulatorModal
-      open
+    <CreditSimulatorCapture
       amount={100}
       rows={rows}
       onRowsChange={onRowsChange}
@@ -34,7 +33,7 @@ afterEach(() => {
   cleanup();
 });
 
-describe("CreditSimulatorModal — total de cuotas migrado a ZHMoneyValue (SALES-DS-MONEY-12)", () => {
+describe("CreditSimulatorCapture — total de cuotas migrado a ZHMoneyValue (SALES-DS-MONEY-12)", () => {
   it('el total de cuotas (50 + 50 = 100) usa ZHMoneyValue con emphasis="strong"', () => {
     const { container } = renderModal([
       { number: 1, dueDate: "2026-08-01", amount: 50 },
@@ -69,7 +68,7 @@ describe("CreditSimulatorModal — total de cuotas migrado a ZHMoneyValue (SALES
  * ZH-DESIGN-SYSTEM-PRECISION-04G — el monto de cuota recibe el valor canónico (`defaultValue={row.amount}`)
  * y el propio ZhDecimalInput (precision="money") aplica la escala: sin formatMoney del consumidor.
  */
-describe("CreditSimulatorModal — defaultValue canónico (04G)", () => {
+describe("CreditSimulatorCapture — defaultValue canónico (04G)", () => {
   it("montaje con la escala de money (A=2, B=3 en un montaje nuevo); 0 → '0.00'", () => {
     setPrecisionPolicyForTests({ ...TEST_PRECISION_POLICY, moneyDecimals: 2 });
     const a = renderModal([{ number: 1, dueDate: "2026-08-01", amount: 33.335 }, { number: 2, dueDate: "2026-09-01", amount: 0 }]);

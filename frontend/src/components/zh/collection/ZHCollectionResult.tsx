@@ -41,7 +41,7 @@ export function ZHCollectionResult({ tone, state, total, received, applied,
           </>
         ) : (
           <>
-            <dt>Cobrado</dt>
+            <dt>Aplicado</dt>
             <dd>
               <ZHMoneyValue value={applied} precision="money" />
             </dd>

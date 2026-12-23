@@ -46,22 +46,24 @@ export function withPosDerivedCtx(rawCtx: object): SalesPageContext {
       moneyDecimals: policy.moneyDecimals,
     });
 
-  const configStatus =
-    ctx.configStatus ??
-    computeSalesConfigStatus({
-      hasCashSession: (ctx.hasCashSession ?? null) as boolean | null,
-      emissionType,
-      docTypeCode: ctx.readOnly
-        ? editing?.docTypeCode
-        : (ctx.formWatch as { docTypeCode?: string } | undefined)?.docTypeCode,
-      lines: (ctx.lines ?? []) as SalesPageContext["lines"],
-      defaultSriPaymentCode: ctx.readOnly
-        ? editing?.sriPaymentMethodCode
-        : (ctx.formWatch as { sriPaymentMethodCode?: string } | undefined)
-            ?.sriPaymentMethodCode,
-      payments,
-      paymentMethods,
-    });
+  const configInput = {
+    hasCashSession: (ctx.hasCashSession ?? null) as boolean | null,
+    emissionType,
+    docTypeCode: ctx.readOnly
+      ? editing?.docTypeCode
+      : (ctx.formWatch as { docTypeCode?: string } | undefined)?.docTypeCode,
+    lines: (ctx.lines ?? []) as SalesPageContext["lines"],
+    defaultSriPaymentCode: ctx.readOnly
+      ? editing?.sriPaymentMethodCode
+      : (ctx.formWatch as { sriPaymentMethodCode?: string } | undefined)
+          ?.sriPaymentMethodCode,
+    payments,
+    paymentMethods,
+  };
+  const configStatus = ctx.configStatus ?? computeSalesConfigStatus(configInput);
+  const configBlocksBeforeCollection =
+    ctx.configBlocksBeforeCollection ??
+    computeSalesConfigStatus({ ...configInput, payments: [] }).missing.length > 0;
 
   return {
     ...ctx,
@@ -75,6 +77,8 @@ export function withPosDerivedCtx(rawCtx: object): SalesPageContext {
     cashReceived: parseCashReceivedInput(cashReceivedInput),
     collection,
     configStatus,
+    configBlocksBeforeCollection,
+    lineIssues: ctx.lineIssues ?? [],
     advanceApplications,
     setAdvanceApplicationAmount: ctx.setAdvanceApplicationAmount ?? (() => {}),
     customerAdvances: ctx.customerAdvances ?? {

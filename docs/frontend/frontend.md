@@ -1101,3 +1101,12 @@ los ajustes de layout del POS, sus calculos y acciones en `PaymentMethodsSection
 compone `PaymentConditionSection` y `SalesCustomerAdvancesSection`. El consumidor aporta
 montos rapidos, valores, textos, ayuda y eventos de teclado; el contrato financiero sigue
 en [Ventas](../functional/sales.md).
+
+`ZHCollectionModal` (C03) compone sobre `ZHModal` la captura, un resumen opcional y las acciones del
+pie, todo controlado por el consumidor; no cierra por clic en el fondo y delega Escape y el boton
+cerrar en `onClose`, para que el consumidor regrese de una vista interna o cierre. Al abrir y al
+cambiar `view` enfoca `[data-collection-autofocus]` o el primer control de la vista.
+`ZHCollectionView` define una vista interna (encabezado, contenido y acciones propias) para mostrar
+la captura de un metodo dentro del mismo modal: nunca hay dos `ZHModal` abiertos durante el cobro.
+Ventas lo consume en `SalesCheckoutModal` con `useSalesCheckout`; `PaymentDetailCapture` y
+`CreditSimulatorCapture` son esas vistas internas y conservan sus validaciones y callbacks.

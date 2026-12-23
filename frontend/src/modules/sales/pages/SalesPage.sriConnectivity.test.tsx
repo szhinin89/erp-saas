@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { screen, cleanup } from "@testing-library/react";
+import { act, screen, cleanup } from "@testing-library/react";
 import { renderSalesUi as render } from "../test/renderSalesUi";
 import { MemoryRouter } from "react-router-dom";
 import type { SalesPageContext } from "../hooks/useSalesPage";
@@ -16,11 +16,11 @@ vi.mock("../components/CustomerPicker", () => ({ CustomerPicker: () => null }));
 vi.mock("../components/SalesInvoiceDetailsSection", () => ({
   SalesInvoiceDetailsSection: () => null,
 }));
-vi.mock("../components/PaymentDetailModal", () => ({
-  PaymentDetailModal: () => null,
+vi.mock("../components/PaymentDetailCapture", () => ({
+  PaymentDetailCapture: () => null,
 }));
-vi.mock("../components/CreditSimulatorModal", () => ({
-  CreditSimulatorModal: () => null,
+vi.mock("../components/CreditSimulatorCapture", () => ({
+  CreditSimulatorCapture: () => null,
 }));
 vi.mock("../components/QuickCustomerModal", () => ({
   QuickCustomerModal: () => null,
@@ -193,7 +193,6 @@ function buildCtx(
     readOnly: false,
     fieldDisabled: false,
     canEmit: true,
-    openIssueFlow: vi.fn(),
     cashDue: 0,
     cashInsufficient: false,
     cashReceived: 0,
@@ -367,7 +366,7 @@ describe("SalesPage — salud técnica SRI (ZHSriServiceHealth)", () => {
     expect(screen.queryByTestId("sri-health-authorization")).toBeNull();
   });
 
-  it("SRI no disponible NO deshabilita el botón Emitir (solo advierte, no bloquea) — canEmit sigue siendo la única autoridad", () => {
+  it("SRI no disponible NO deshabilita Cobrar ni la confirmación (solo advierte, no bloquea) — canEmit sigue siendo la única autoridad", () => {
     setHealth({
       reception: {
         state: "Unavailable",
@@ -376,16 +375,17 @@ describe("SalesPage — salud técnica SRI (ZHSriServiceHealth)", () => {
         lastObservedAtUtc: "2026-11-01T15:00:00Z",
       },
     });
-    const openIssueFlow = vi.fn();
-    useSalesPageMock.mockReturnValue(buildCtx({ canEmit: true, openIssueFlow }));
+    const confirmIssue = vi.fn();
+    useSalesPageMock.mockReturnValue(buildCtx({ canEmit: true, confirmIssue }));
     renderSalesPage();
 
-    const btn = screen
-      .getByText("Emitir Factura Electrónica (F8)")
-      .closest("button")!;
+    const btn = screen.getByText("Cobrar (F8)").closest("button")!;
     expect(btn.disabled).toBe(false);
-    btn.click();
-    expect(openIssueFlow).toHaveBeenCalledTimes(1);
+    act(() => btn.click());
+    const confirm = screen.getByRole("button", { name: "Confirmar cobro y emitir" }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(false);
+    act(() => confirm.click());
+    expect(confirmIssue).toHaveBeenCalledTimes(1);
   });
 
   it("no hay estilos inline en el indicador de salud SRI", () => {

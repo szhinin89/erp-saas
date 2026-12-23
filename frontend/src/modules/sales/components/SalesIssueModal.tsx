@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ZHModal } from "../../../components/zh/ZHModal";
 import { ZHBtn } from "../../../components/zh/ZHForm";
 import { ZHPageNotice } from "../../../components/zh/ZHPageNotice";
@@ -25,19 +25,7 @@ interface SalesIssueModalProps {
   phase: IssuePhase;
   isElectronic: boolean;
 
-  // Confirm
-  customerName: string;
-  isConsumerFinalCustomer?: boolean;
-  lineCount: number;
-  /** Importes oficiales del documento (ADR-053); null mientras no hay cálculo vigente. */
-  subtotal: number | null;
-  discount: number | null;
-  vat: number | null;
-  /** ICE e IRBPNR declarados; solo se muestran cuando el documento los tiene. */
-  ice?: number | null;
-  irbpnr?: number | null;
-  total: number | null;
-
+  // La confirmación explícita (resumen y advertencias) vive en el checkout — ZH-COLLECTION-01 C03.
   // Processing — pasos reales que el frontend conoce (issueStepsFor, POS-ISSUE-REAL-PROGRESS-01)
   steps: readonly string[];
   stepIndex: number;
@@ -56,7 +44,6 @@ interface SalesIssueModalProps {
 
   // Shared
   onCancel: () => void;
-  onConfirm: () => void;
   onNewSale: () => void;
 }
 
@@ -65,15 +52,6 @@ type ReceiptPrintState = "idle" | "printing" | "success" | "error";
 export function SalesIssueModal({
   phase,
   isElectronic,
-  customerName,
-  isConsumerFinalCustomer = false,
-  lineCount,
-  subtotal,
-  discount,
-  vat,
-  ice = null,
-  irbpnr = null,
-  total,
   steps,
   stepIndex,
   result,
@@ -85,7 +63,6 @@ export function SalesIssueModal({
   error,
   onRetry,
   onCancel,
-  onConfirm,
   onNewSale,
 }: SalesIssueModalProps) {
   // Durante la emisión no se puede cerrar el flujo (Escape, backdrop y la X
@@ -98,7 +75,6 @@ export function SalesIssueModal({
   // POS-EMISSION-VISIBILITY-01: el resultado se decide por el snapshot de la factura emitida.
   const resultIsElectronic = result?.emissionType === "Electronic";
   const rideAvailable = resultIsElectronic && result?.electronicStatus === "Authorized";
-  const confirmBtnRef = useRef<HTMLButtonElement>(null);
   const [receiptPrintState, setReceiptPrintState] =
     useState<ReceiptPrintState>("idle");
   const [receiptPrintMessage, setReceiptPrintMessage] = useState<string | null>(
@@ -136,14 +112,6 @@ export function SalesIssueModal({
       cancelled = true;
     };
   }, []);
-
-  // ZHModal enfoca automáticamente el primer elemento focusable del cuerpo/footer
-  // en orden de documento — el cuerpo de 'confirm' no tiene campos, así que ese
-  // primer elemento sería "Cancelar". Se sobrescribe a propósito para que Enter
-  // confirme la emisión de inmediato (flujo rápido de cajero).
-  useEffect(() => {
-    if (phase === "confirm") confirmBtnRef.current?.focus();
-  }, [phase]);
 
   useEffect(() => {
     setReceiptPrintState("idle");
@@ -224,7 +192,6 @@ export function SalesIssueModal({
   if (phase === "idle") return null;
 
   const TITLE_BY_PHASE: Record<Exclude<IssuePhase, "idle">, string> = {
-    confirm: isElectronic ? "Emitir Factura Electrónica" : "Emitir Factura",
     processing: isElectronic ? "Procesando factura electrónica..." : "Procesando venta...",
     success: "Venta completada",
     error: "No se pudo emitir la factura",
@@ -232,22 +199,7 @@ export function SalesIssueModal({
   const title = TITLE_BY_PHASE[phase];
 
   const footer =
-    phase === "confirm" ? (
-      <>
-        <ZHBtn type="button" variant="ghost" size="md" onClick={onCancel}>
-          Cancelar
-        </ZHBtn>
-        <ZHBtn
-          ref={confirmBtnRef}
-          type="button"
-          variant="primary"
-          size="md"
-          onClick={onConfirm}
-        >
-          Emitir Factura
-        </ZHBtn>
-      </>
-    ) : phase === "success" ? (
+    phase === "success" ? (
       <>
         {printingPrefs.mode !== "NeverAutoPrint" && (
           <ZHBtn
@@ -325,58 +277,6 @@ export function SalesIssueModal({
       closeOnBackdrop={canClose}
       footer={footer}
     >
-      {phase === "confirm" && (
-        <div className="sf-authorize-summary">
-          {isElectronic && isConsumerFinalCustomer && (
-            <ZHPageNotice variant="warning"
-              message="Desde el 01/01/2026, una vez transmitida al SRI, esta factura no admite notas de crédito. Verifique el receptor antes de emitir; si necesita identificar al cliente, cámbielo ahora." />
-          )}
-          <dl className="zh-description-grid">
-            <dt>Cliente</dt>
-            <dd>{customerName || "—"}</dd>
-            <dt>Nro. de productos</dt>
-            <dd>{lineCount}</dd>
-            <dt>Subtotal</dt>
-            <dd>
-              <ZHMoneyValue value={subtotal} precision="money" />
-            </dd>
-            <dt>Descuento</dt>
-            <dd>
-              <ZHMoneyValue value={discount} precision="money" />
-            </dd>
-            <dt>IVA</dt>
-            <dd>
-              <ZHMoneyValue value={vat} precision="tax" />
-            </dd>
-            {(ice ?? 0) > 0 && (
-              <>
-                <dt>ICE</dt>
-                <dd>
-                  <ZHMoneyValue value={ice} precision="tax" />
-                </dd>
-              </>
-            )}
-            {(irbpnr ?? 0) > 0 && (
-              <>
-                <dt>IRBPNR</dt>
-                <dd>
-                  <ZHMoneyValue value={irbpnr} precision="tax" />
-                </dd>
-              </>
-            )}
-            <dt>Total</dt>
-            <dd>
-              <ZHMoneyValue value={total} precision="money" emphasis="total" />
-            </dd>
-          </dl>
-          <p className="zh-confirm-message">
-            {isElectronic
-              ? "Esta acción emitirá la factura electrónica y no podrá editarse posteriormente."
-              : "Esta acción emitirá la factura y no podrá editarse posteriormente."}
-          </p>
-        </div>
-      )}
-
       {phase === "processing" && (
         <ul className="sf-issue-steps">
           {steps.map((label, i) => (

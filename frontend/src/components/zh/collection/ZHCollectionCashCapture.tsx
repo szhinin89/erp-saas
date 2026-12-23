@@ -3,7 +3,7 @@ import { ZhDecimalInput } from "../inputs";
 import { ZHBtn } from "../ZHForm";
 import "./collection.css";
 export interface ZHCollectionCashCaptureProps {
-  inputProps: Omit<ComponentProps<typeof ZhDecimalInput>, "ref" | "precision" | "defaultValue"> & { id: string; value: string; "data-pos-emit-shortcut"?: string };
+  inputProps: Omit<ComponentProps<typeof ZhDecimalInput>, "ref" | "precision" | "defaultValue"> & { id: string; value: string; "data-collection-autofocus"?: string };
   inputRef?: Ref<HTMLInputElement>;
   help?: ReactNode;
   quickAmounts: readonly number[];

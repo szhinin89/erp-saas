@@ -12,11 +12,11 @@ import type { SalesInvoiceDto } from "../api/salesService";
 vi.mock("../components/SalesInvoiceDetailsSection", () => ({
   SalesInvoiceDetailsSection: () => null,
 }));
-vi.mock("../components/PaymentDetailModal", () => ({
-  PaymentDetailModal: () => null,
+vi.mock("../components/PaymentDetailCapture", () => ({
+  PaymentDetailCapture: () => null,
 }));
-vi.mock("../components/CreditSimulatorModal", () => ({
-  CreditSimulatorModal: () => null,
+vi.mock("../components/CreditSimulatorCapture", () => ({
+  CreditSimulatorCapture: () => null,
 }));
 vi.mock("../components/QuickCustomerModal", () => ({
   QuickCustomerModal: () => null,
@@ -259,7 +259,6 @@ function buildCtx(overrides: Partial<SalesPageContext> = {}): SalesPageContext {
     issueError: null,
     xmlDownloading: false,
     productSearchFocusKey: 0,
-    openIssueFlow: vi.fn(),
     closeIssueFlow: vi.fn(),
     confirmIssue: vi.fn(),
     retryIssue: vi.fn(),
@@ -343,11 +342,13 @@ describe("SalesPage — orden de secciones del sidebar (SALES-POS-SIDEBAR-SECTIO
     expect(input.disabled).toBe(false);
   });
 
-  it("Formas de Cobro siguen visibles fuera del modal", () => {
+  it("Formas de Cobro viven en el checkout (Cobrar F8), sin captura duplicada en el sidebar", () => {
     useSalesPageMock.mockReturnValue(buildCtx());
-    renderSalesPage();
+    const { container } = renderSalesPage();
 
-    expect(screen.getByText("Formas de Cobro")).toBeTruthy();
+    expect(container.querySelector(".sf-sidebar")?.textContent).not.toContain("Formas de Cobro");
+    fireEvent.click(screen.getByRole("button", { name: /Cobrar \(F8\)/ }));
+    expect(screen.getByRole("dialog").textContent).toContain("Formas de Cobro");
   });
 
   it('"Total a Cobrar" sigue visible', () => {

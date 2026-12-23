@@ -22,6 +22,8 @@ import { SalesCustomerAdvancesSection } from "./SalesCustomerAdvancesSection";
 export interface PaymentMethodsSectionProps {
   ctx: SalesPageContext;
   commercialLocked?: boolean;
+  /** Enter en "Efectivo recibido": confirmación del checkout, que revalida `canEmit`. */
+  onConfirmShortcut?: () => void;
 }
 
 /**
@@ -73,7 +75,7 @@ const STATE_LABEL: Partial<Record<SalesCollectionStatus["state"], string>> = {
 //   como un segundo campo de dinero idéntico.
 // - Multipago: cada forma de cobro conserva su monto "Aplicado" explícito; Efectivo además pide
 //   "Efectivo recibido" para el vuelto.
-export function PaymentMethodsSection({ ctx, commercialLocked = false }: PaymentMethodsSectionProps) {
+export function PaymentMethodsSection({ ctx, commercialLocked = false, onConfirmShortcut }: PaymentMethodsSectionProps) {
   // Presentación de textos compuestos: semántica declarada (04E). Los `factor` de redondeo siguen
   // leyendo la escala de money de la policy (cálculo).
   const moneyDecimals = usePrecisionDecimals("money");
@@ -372,11 +374,11 @@ export function PaymentMethodsSection({ ctx, commercialLocked = false }: Payment
                 value: ctx.cashReceivedInput,
                 onChange: (e) => ctx.setCashReceivedInput(e.target.value),
                 disabled: ctx.fieldDisabled,
-                "data-pos-emit-shortcut": "true",
+                "data-collection-autofocus": "true",
                 onKeyDown: (e) => {
-                  if (e.key === "Enter" && (ctx.canEmit || !!ctx.lineIssues?.length)) {
+                  if (e.key === "Enter" && onConfirmShortcut) {
                     e.preventDefault();
-                    ctx.openIssueFlow();
+                    onConfirmShortcut();
                   }
                 },
               }}

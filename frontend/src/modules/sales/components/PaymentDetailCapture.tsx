@@ -10,7 +10,7 @@ import { ZhDecimalInput } from "../../../components/zh/inputs/ZhDecimalInput";
 import { ZhTextInput } from "../../../components/zh/inputs/ZhTextInput";
 import { ZhDateInput } from "../../../components/zh/inputs/ZhDateInput";
 import { ZhSelect } from "../../../components/zh/inputs";
-import { ZHModal } from "../../../components/zh/ZHModal";
+import { ZHCollectionView } from "../../../components/zh/collection/ZHCollectionModal";
 import { ZHBtn } from "../../../components/zh/ZHForm";
 import { ZHIconButton } from "../../../components/zh/ZHIconButton";
 import { ZHFieldLabel } from "../../../components/zh/ZHFieldLabel";
@@ -29,8 +29,8 @@ type DetailRow = {
   cheque?: ChequeDetailInput;
 };
 
+/** Vista interna del cobro (ZH-COLLECTION-01 C03): se monta al entrar, cada apertura parte de initialRows. */
 interface Props {
-  open: boolean;
   methodName: string;
   detailType: PaymentMethodDetailType;
   /** SALES-TRANSFER-PAYMENT-REFERENCE-PAYLOAD-01: viene de PaymentMethodDto.requiresReference —
@@ -47,8 +47,7 @@ interface Props {
   onCancel: () => void;
 }
 
-export function PaymentDetailModal({
-  open,
+export function PaymentDetailCapture({
   methodName,
   detailType,
   requiresReference,
@@ -61,7 +60,7 @@ export function PaymentDetailModal({
 }: Props) {
   const [rows, setRows] = useState<DetailRow[]>(initialRows);
   const [nextKey, setNextKey] = useState(initialKey);
-  useUnsavedChangesGuard(open && JSON.stringify(rows) !== JSON.stringify(initialRows));
+  useUnsavedChangesGuard(JSON.stringify(rows) !== JSON.stringify(initialRows));
   // Presentación de textos compuestos (subtítulo/mensaje): semántica declarada (04E).
   const moneyDecimals = usePrecisionDecimals("money");
 
@@ -100,13 +99,10 @@ export function PaymentDetailModal({
     setRows((prev) => prev.map((r) => (r._k === k ? fn(r) : r)));
 
   return (
-    <ZHModal
-      open={open}
-      onClose={onCancel}
-      size={isCard ? "lg" : "md"}
+    <ZHCollectionView
       title={methodName}
       subtitle={`Disponible: $${formatMoney(available, moneyDecimals)}`}
-      footer={
+      actions={
         <>
           <div className="zh-modal-footer-summary">
             <span className="zh-modal-footer-label">
@@ -414,6 +410,6 @@ export function PaymentDetailModal({
           </div>
         </div>
       ))}
-    </ZHModal>
+    </ZHCollectionView>
   );
 }

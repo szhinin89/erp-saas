@@ -77,12 +77,6 @@ function renderModal(props: Partial<Parameters<typeof SalesIssueModal>[0]> = {})
     <SalesIssueModal
       phase="success"
       isElectronic={false}
-      customerName="Consumidor Final"
-      lineCount={1}
-      subtotal={12.75}
-      discount={0}
-      vat={1.91}
-      total={14.66}
       steps={issueStepsFor(false)}
       stepIndex={0}
       result={invoice()}
@@ -94,38 +88,11 @@ function renderModal(props: Partial<Parameters<typeof SalesIssueModal>[0]> = {})
       error={null}
       onRetry={vi.fn()}
       onCancel={vi.fn()}
-      onConfirm={vi.fn()}
       onNewSale={vi.fn()}
       {...props}
     />,
   );
 }
-
-describe("SalesIssueModal — confirmación con impuestos especiales (ADR-053)", () => {
-  it("advierte antes de emitir a Consumidor Final electrónico", () => {
-    renderModal({ phase: "confirm", isElectronic: true, isConsumerFinalCustomer: true, result: null });
-    expect(screen.getByText(/una vez transmitida al SRI/)).toBeTruthy();
-  });
-
-  it("no infiere Consumidor Final por el nombre del cliente", () => {
-    renderModal({ phase: "confirm", isElectronic: true, isConsumerFinalCustomer: false, result: null });
-    expect(screen.queryByText(/una vez transmitida al SRI/)).toBeNull();
-  });
-  it("factura 010: muestra ICE 0.60 e IRBPNR 0.06 incluidos en el total 7.65", () => {
-    renderModal({ phase: "confirm", subtotal: 6, discount: 0, vat: 0.99, ice: 0.6, irbpnr: 0.06, total: 7.65, result: null });
-    expect(screen.getByText("ICE")).toBeTruthy();
-    expect(screen.getByText("IRBPNR")).toBeTruthy();
-    expect(screen.getByText(/0\.60/)).toBeTruthy();
-    expect(screen.getByText(/0\.06/)).toBeTruthy();
-    expect(screen.getByText(/7\.65/)).toBeTruthy();
-  });
-
-  it("sin impuestos especiales no agrega filas ICE/IRBPNR", () => {
-    renderModal({ phase: "confirm", ice: 0, irbpnr: 0, result: null });
-    expect(screen.queryByText("ICE")).toBeNull();
-    expect(screen.queryByText("IRBPNR")).toBeNull();
-  });
-});
 
 describe("SalesIssueModal — procesamiento sin progreso simulado", () => {
   it("física: pasos reales, sin XML / Firma / SRI", () => {

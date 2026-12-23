@@ -51,7 +51,7 @@
       "reason": "Payload del agente de impresión (contrato del agente externo), no presentación del ERP."
     },
     {
-      "file": "frontend/src/modules/sales/components/CreditSimulatorModal.tsx",
+      "file": "frontend/src/modules/sales/components/CreditSimulatorCapture.tsx",
       "rule": "F-PREC-policy-read",
       "count": 1,
       "reason": "Cálculo: factor de redondeo de la diferencia monto vs suma de cuotas."

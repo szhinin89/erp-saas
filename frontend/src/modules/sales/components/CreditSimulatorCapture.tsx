@@ -1,7 +1,7 @@
 import type { CreditRow } from "../hooks/useSalesPage";
 import { ZhDecimalInput } from "../../../components/zh/inputs/ZhDecimalInput";
 import { ZhDateInput } from "../../../components/zh/inputs/ZhDateInput";
-import { ZHModal } from "../../../components/zh/ZHModal";
+import { ZHCollectionView } from "../../../components/zh/collection/ZHCollectionModal";
 import { ZHBtn } from "../../../components/zh/ZHForm";
 import { ZHPageNotice } from "../../../components/zh/ZHPageNotice";
 import { ZHMoneyValue } from "../../../components/zh/ZHMoneyValue";
@@ -10,8 +10,8 @@ import { getPrecisionPolicy } from "../../../lib/config/precisionPolicy.config";
 import { usePrecisionDecimals } from "../../../hooks/usePrecisionPolicy";
 import { INSTALLMENT_ROUNDING_TOLERANCE } from "../constants/tolerances";
 
+/** Vista interna del cobro (ZH-COLLECTION-01 C03): cronograma de cuotas del monto a crédito. */
 interface Props {
-  open: boolean;
   amount: number;
   rows: CreditRow[];
   paymentTermName?: string;
@@ -28,8 +28,7 @@ interface Props {
   onCancel: () => void;
 }
 
-export function CreditSimulatorModal({
-  open,
+export function CreditSimulatorCapture({
   amount,
   rows,
   paymentTermName,
@@ -54,13 +53,10 @@ export function CreditSimulatorModal({
   );
 
   return (
-    <ZHModal
-      open={open}
-      onClose={onCancel}
-      size="md"
+    <ZHCollectionView
       title="Simulación de Cuotas"
       subtitle={`${isManual ? "Personalizado" : "Automático"} — Monto a crédito: $${formatMoney(amount, moneyDecimals)}${paymentTermName && installments && daysBetween ? ` — ${paymentTermName} (${installments} cuota${installments > 1 ? "s" : ""} × ${daysBetween} días)` : ""}`}
-      footer={
+      actions={
         <>
           <ZHBtn variant="ghost" size="md" onClick={onCancel}>
             Cancelar
@@ -153,6 +149,6 @@ export function CreditSimulatorModal({
           </tr>
         </tfoot>
       </table>
-    </ZHModal>
+    </ZHCollectionView>
   );
 }

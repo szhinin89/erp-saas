@@ -45,6 +45,21 @@ esta SSOT no las reinterpreta ni amplía.
 - El encabezado POS usa la caja abierta para una venta nueva o de esa sesión. Para una factura de otra
   sesión usa su número definitivo para establecimiento/punto; no le atribuye la caja actual. Un borrador
   de otra sesión sin número definitivo no inventa esos códigos (`salesOperationalContext.ts`).
+- Checkout de cobro (ZH-COLLECTION-01 C03): «Cobrar (F8)» abre `SalesCheckoutModal` (sobre
+  `ZHCollectionModal`) antes de completar el cobro. Lo bloquean solo los `emitBlockers` previos: todos
+  salvo el cobro y la configuración que depende de las formas de cobro elegidas (la misma regla evaluada
+  sin cobros, `configBlocksBeforeCollection`); con líneas observadas lleva a la primera. F8 no actúa con
+  el foco en un control editable ni con el checkout abierto. Allí se capturan condición de pago,
+  anticipos, efectivo, referencias (tarjeta, transferencia, cheque) y cuotas como vistas internas de un
+  único modal; Escape regresa de la vista interna sin aplicarla o, desde el resumen, vuelve a productos
+  conservando los cobros. El resumen reúne el del confirmador anterior (importes, ICE/IRBPNR declarados,
+  advertencia de Consumidor Final) con lo aplicado, efectivo recibido y vuelto; anticipos y crédito se
+  rotulan aparte, nunca como dinero recibido. «Confirmar cobro y emitir» (o Enter en «Efectivo
+  recibido») es la única confirmación: exige `canEmit` vigente e invoca `confirmIssue` (persistencia,
+  autorización y bloqueo de doble emisión sin cambios). Abrir o cerrar el checkout no persiste ni
+  autoriza. Durante el procesamiento y el resultado se muestra solo `SalesIssueModal`; un error de
+  guardado o autorización devuelve al checkout con los datos conservados, y las líneas observadas por el
+  servidor regresan a productos. La factura emitida muestra sus cobros en modo consulta en el lateral.
 
 ## Operaciones y estados de factura
 
@@ -163,10 +178,10 @@ fiscales y comerciales de anulación no cambian (un comprobante autorizado se co
 devolución) y el rechazo del SRI no restituye anticipos. Las devoluciones comerciales siguen la
 [liquidación automática de la devolución](#liquidación-automática-de-la-devolución).
 
-**Pantalla.** En «Formas de Cobro» (Ventas/POS), con `finance.view`, se listan los anticipos
+**Pantalla.** En «Formas de Cobro» del checkout (Ventas/POS), con `finance.view`, se listan los anticipos
 utilizables del cliente con su saldo utilizable y restante; el cajero indica el importe de cada uno
 (o «Aplicar», hasta el saldo utilizable sin superar el total) y los cobros cubren el restante. Un
-importe sobre el saldo o anticipos sobre el total bloquean Emitir hasta corregirlos; los rechazos
+importe sobre el saldo o anticipos sobre el total bloquean la confirmación hasta corregirlos; los rechazos
 de disponibilidad concurrente del servidor se muestran por el sistema oficial de mensajes. El
 detalle de la factura muestra los anticipos aplicados con su importe; el vínculo al detalle del
 anticipo solo con `finance.view`.
@@ -204,7 +219,7 @@ asignaciones, Kardex, Caja, CxC, Contabilidad, secuencias y emisión electrónic
 es distinto del de factura no autorizada. Cancelar un borrador sigue permitido; clientes identificados
 y facturas anteriores a la vigencia conservan el comportamiento existente. Frontend informa en el
 formulario de devolución y advierte en la confirmación de emisión electrónica a Consumidor Final con
-`ZHPageNotice` dentro del `SalesIssueModal` oficial.
+`ZHPageNotice` dentro del checkout de cobro (`SalesCheckoutModal`).
 Fundamento: [NAC-DGERCGC25-00000014, art. 3, último inciso](https://www.sri.gob.ec/o/sri-portlet-biblioteca-alfresco-internet/descargar?id=137046a6-787c-47fb-a2d7-176595d292dc&nombre=NAC-DGERCGC25-00000014.pdf),
 con vigencia diferida por [NAC-DGERCGC25-00000017, art. 1.f](https://www.sri.gob.ec/o/sri-portlet-biblioteca-alfresco-internet/descargar?id=e98fc8a6-299e-4ea9-8de7-2f6c70dbb4f5&nombre=NAC-DGERCGC25-00000017.pdf).
 F1 no implementa recuperación de rechazos con efectos internos ni regulariza documentos históricos.

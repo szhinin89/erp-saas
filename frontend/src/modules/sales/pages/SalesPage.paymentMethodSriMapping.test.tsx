@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen, cleanup, fireEvent } from "@testing-library/react";
-import { renderSalesUi as render } from "../test/renderSalesUi";
+import { renderSalesUi as render, openSalesCheckout } from "../test/renderSalesUi";
 import { MemoryRouter } from "react-router-dom";
 import type { SalesPageContext } from "../hooks/useSalesPage";
 import { withPosDerivedCtx } from "../test/salesPageCtxTestUtils";
@@ -16,11 +16,11 @@ vi.mock("../components/CustomerPicker", () => ({ CustomerPicker: () => null }));
 vi.mock("../components/SalesInvoiceDetailsSection", () => ({
   SalesInvoiceDetailsSection: () => null,
 }));
-vi.mock("../components/PaymentDetailModal", () => ({
-  PaymentDetailModal: () => null,
+vi.mock("../components/PaymentDetailCapture", () => ({
+  PaymentDetailCapture: () => null,
 }));
-vi.mock("../components/CreditSimulatorModal", () => ({
-  CreditSimulatorModal: () => null,
+vi.mock("../components/CreditSimulatorCapture", () => ({
+  CreditSimulatorCapture: () => null,
 }));
 vi.mock("../components/QuickCustomerModal", () => ({
   QuickCustomerModal: () => null,
@@ -264,7 +264,6 @@ function buildCtx(
     issueError: null,
     xmlDownloading: false,
     productSearchFocusKey: 0,
-    openIssueFlow: vi.fn(),
     closeIssueFlow: vi.fn(),
     confirmIssue: vi.fn(),
     retryIssue: vi.fn(),
@@ -336,6 +335,7 @@ describe("SalesPage — mapeo automático PaymentMethod → Forma Pago SRI (SALE
       }),
     );
     renderSalesPage();
+    openSalesCheckout();
 
     expect(
       screen.getByText("SRI 01"),
@@ -350,6 +350,7 @@ describe("SalesPage — mapeo automático PaymentMethod → Forma Pago SRI (SALE
       }),
     );
     renderSalesPage();
+    openSalesCheckout();
 
     expect(
       screen.getByText("SRI 20"),
@@ -368,6 +369,7 @@ describe("SalesPage — mapeo automático PaymentMethod → Forma Pago SRI (SALE
         <SalesPage />
       </MemoryRouter>,
     );
+    openSalesCheckout();
     expect(screen.getAllByText(/SRI 01/).length).toBeGreaterThan(0);
 
     useSalesPageMock.mockReturnValue(
@@ -395,6 +397,7 @@ describe("SalesPage — mapeo automático PaymentMethod → Forma Pago SRI (SALE
       }),
     );
     renderSalesPage();
+    openSalesCheckout();
 
     expect(screen.getByText(/Sin forma de pago SRI/)).toBeTruthy();
   });

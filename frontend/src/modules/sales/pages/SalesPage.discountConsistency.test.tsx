@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { screen, cleanup, within } from "@testing-library/react";
+import { screen, cleanup, fireEvent, within } from "@testing-library/react";
 import { renderSalesUi as render } from "../test/renderSalesUi";
 import { MemoryRouter } from "react-router-dom";
 import type { SalesPageContext } from "../hooks/useSalesPage";
@@ -16,11 +16,11 @@ vi.mock("../components/CustomerPicker", () => ({ CustomerPicker: () => null }));
 vi.mock("../components/SalesInvoiceDetailsSection", () => ({
   SalesInvoiceDetailsSection: () => null,
 }));
-vi.mock("../components/PaymentDetailModal", () => ({
-  PaymentDetailModal: () => null,
+vi.mock("../components/PaymentDetailCapture", () => ({
+  PaymentDetailCapture: () => null,
 }));
-vi.mock("../components/CreditSimulatorModal", () => ({
-  CreditSimulatorModal: () => null,
+vi.mock("../components/CreditSimulatorCapture", () => ({
+  CreditSimulatorCapture: () => null,
 }));
 vi.mock("../components/QuickCustomerModal", () => ({
   QuickCustomerModal: () => null,
@@ -226,7 +226,6 @@ function buildCtx(
     issueError: null,
     xmlDownloading: false,
     productSearchFocusKey: 0,
-    openIssueFlow: vi.fn(),
     closeIssueFlow: vi.fn(),
     confirmIssue: vi.fn(),
     retryIssue: vi.fn(),
@@ -297,7 +296,7 @@ describe("SalesPage - discount consistency", () => {
     { pct: 25, discount: 0.07, subtotal: 0.3, base: 0.23, vat: 0.03, total: 0.26, baseDisplay: "0.23", vatDisplay: "0.03", totalDisplay: "0.26", display: "0.07", subtotalDisplay: "0.30" },
     { pct: 10, discount: 0.03, subtotal: 0.3, base: 0.27, vat: 0.04, total: 0.31, baseDisplay: "0.27", vatDisplay: "0.04", totalDisplay: "0.31", display: "0.03", subtotalDisplay: "0.30" },
     { pct: 1.15, discount: 0, subtotal: 0.3, base: 0.3, vat: 0.04, total: 0.34, baseDisplay: "0.30", vatDisplay: "0.04", totalDisplay: "0.34", display: "0.00", subtotalDisplay: "0.30" },
-  ])("sidebar, emission modal and reopened discount agree for $pct%", (testCase) => {
+  ])("sidebar, checkout and reopened discount agree for $pct%", (testCase) => {
     const vatTax = { taxCode: "2", taxRateCode: "10", taxName: "IVA", rate: 15,
       taxableBase: testCase.base, taxAmount: testCase.vat };
     const summary = summaryFromCalculation({
@@ -314,17 +313,17 @@ describe("SalesPage - discount consistency", () => {
     });
     useSalesPageMock.mockReturnValue(buildCtx({
       summary, totalDiscount: summary.discount, grandTotal: summary.total,
-      taxBreakdown: summary.taxBreakdown, issuePhase: "confirm",
+      taxBreakdown: summary.taxBreakdown,
     }));
     const { container, rerender } = renderSalesPage();
     const sidebarDiscount = () => container.querySelector(
       ".sf-summary__discount-total .zh-money-value",
     )?.textContent;
     expect(sidebarDiscount()).toBe(testCase.discount > 0 ? `$${testCase.display}` : undefined);
-    // Acotado al modal: el resumen inline de cobro (POS-COLLECTION-INLINE-B-01) también tiene
-    // una fila "Total".
+    // ZH-COLLECTION-01 C03: el resumen de la confirmación vive en el checkout (Cobrar F8).
+    fireEvent.click(screen.getByRole("button", { name: /Cobrar \(F8\)/ }));
     const modalAmount = (label: string) =>
-      within(screen.getByRole("dialog"))
+      within(screen.getByLabelText("Resumen de la factura"))
         .getByText(label, { selector: "dt" })
         .nextElementSibling?.textContent;
     expect(modalAmount("Descuento")).toBe(`$${testCase.display}`);

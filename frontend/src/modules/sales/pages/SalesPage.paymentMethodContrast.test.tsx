@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen, cleanup } from "@testing-library/react";
-import { renderSalesUi as render } from "../test/renderSalesUi";
+import { renderSalesUi as render, openSalesCheckout } from "../test/renderSalesUi";
 import { MemoryRouter } from "react-router-dom";
 import type { SalesPageContext } from "../hooks/useSalesPage";
 import { withPosDerivedCtx } from "../test/salesPageCtxTestUtils";
@@ -15,11 +15,11 @@ vi.mock("../components/CustomerPicker", () => ({ CustomerPicker: () => null }));
 vi.mock("../components/SalesInvoiceDetailsSection", () => ({
   SalesInvoiceDetailsSection: () => null,
 }));
-vi.mock("../components/PaymentDetailModal", () => ({
-  PaymentDetailModal: () => null,
+vi.mock("../components/PaymentDetailCapture", () => ({
+  PaymentDetailCapture: () => null,
 }));
-vi.mock("../components/CreditSimulatorModal", () => ({
-  CreditSimulatorModal: () => null,
+vi.mock("../components/CreditSimulatorCapture", () => ({
+  CreditSimulatorCapture: () => null,
 }));
 vi.mock("../components/QuickCustomerModal", () => ({
   QuickCustomerModal: () => null,
@@ -245,7 +245,6 @@ function buildCtx(
     issueError: null,
     xmlDownloading: false,
     productSearchFocusKey: 0,
-    openIssueFlow: vi.fn(),
     closeIssueFlow: vi.fn(),
     confirmIssue: vi.fn(),
     retryIssue: vi.fn(),
@@ -319,6 +318,7 @@ describe("SalesPage — contraste de filas complementarias del método de pago (
       }),
     );
     const { container } = renderSalesPage();
+    openSalesCheckout();
 
     expect(container.querySelector(".sales-payment-applied-label")).toBeTruthy();
     const input = container.querySelector<HTMLInputElement>(
@@ -345,6 +345,7 @@ describe("SalesPage — contraste de filas complementarias del método de pago (
       }),
     );
     const { container } = renderSalesPage();
+    openSalesCheckout();
 
     const refAmount = container.querySelector(".sales-payment-ref-amount");
     expect(refAmount).toBeTruthy();
@@ -368,6 +369,7 @@ describe("SalesPage — contraste de filas complementarias del método de pago (
       }),
     );
     const { container } = renderSalesPage();
+    openSalesCheckout();
 
     expect(container.querySelector(".sales-payment-credit-amount")).toBeTruthy();
   });
@@ -381,6 +383,7 @@ describe("SalesPage — contraste de filas complementarias del método de pago (
       }),
     );
     renderSalesPage();
+    openSalesCheckout();
 
     const tile = screen.getByText("Efectivo").closest("button")!;
     expect(tile.getAttribute("aria-pressed")).toBe("true");
@@ -395,6 +398,7 @@ describe("SalesPage — contraste de filas complementarias del método de pago (
       }),
     );
     const { container } = renderSalesPage();
+    openSalesCheckout();
 
     expect(
       container.querySelector(".zh-collection-method--active"),
@@ -404,6 +408,7 @@ describe("SalesPage — contraste de filas complementarias del método de pago (
   it("no existe ningún elemento con clase zh-collection-method__btn en el DOM", () => {
     useSalesPageMock.mockReturnValue(buildCtx());
     const { container } = renderSalesPage();
+    openSalesCheckout();
 
     expect(container.querySelector(".zh-collection-method__btn")).toBeNull();
   });
@@ -417,6 +422,7 @@ describe("SalesPage — contraste de filas complementarias del método de pago (
       }),
     );
     const { container } = renderSalesPage();
+    openSalesCheckout();
 
     container
       .querySelectorAll(".zh-collection-methods, .zh-collection-methods *")
@@ -425,11 +431,11 @@ describe("SalesPage — contraste de filas complementarias del método de pago (
       });
   });
 
-  it("el botón Emitir (EmitButton) sigue presente y no fue tocado por el ajuste de contraste", () => {
+  it("el botón Cobrar (EmitButton) sigue presente y no fue tocado por el ajuste de contraste", () => {
     useSalesPageMock.mockReturnValue(buildCtx());
     renderSalesPage();
 
-    const emitBtn = screen.getByText(/Emitir Factura/).closest("button")!;
+    const emitBtn = screen.getByText(/Cobrar \(F8\)/).closest("button")!;
     expect(emitBtn).toBeTruthy();
     expect(emitBtn.getAttribute("style")).toBeNull();
   });

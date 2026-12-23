@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen, cleanup } from "@testing-library/react";
-import { renderSalesUi as render } from "../test/renderSalesUi";
+import { renderSalesUi as render, openSalesCheckout } from "../test/renderSalesUi";
 import { MemoryRouter } from "react-router-dom";
 import type { SalesPageContext } from "../hooks/useSalesPage";
 import { withPosDerivedCtx } from "../test/salesPageCtxTestUtils";
@@ -15,11 +15,11 @@ vi.mock("../components/CustomerPicker", () => ({ CustomerPicker: () => null }));
 vi.mock("../components/SalesInvoiceDetailsSection", () => ({
   SalesInvoiceDetailsSection: () => null,
 }));
-vi.mock("../components/PaymentDetailModal", () => ({
-  PaymentDetailModal: () => null,
+vi.mock("../components/PaymentDetailCapture", () => ({
+  PaymentDetailCapture: () => null,
 }));
-vi.mock("../components/CreditSimulatorModal", () => ({
-  CreditSimulatorModal: () => null,
+vi.mock("../components/CreditSimulatorCapture", () => ({
+  CreditSimulatorCapture: () => null,
 }));
 vi.mock("../components/QuickCustomerModal", () => ({
   QuickCustomerModal: () => null,
@@ -225,7 +225,6 @@ function buildCtx(
     issueError: null,
     xmlDownloading: false,
     productSearchFocusKey: 0,
-    openIssueFlow: vi.fn(),
     closeIssueFlow: vi.fn(),
     confirmIssue: vi.fn(),
     retryIssue: vi.fn(),
@@ -490,7 +489,7 @@ describe("SalesPage — valores monetarios read-only migrados a ZHMoneyValue (SA
     expect(container.querySelector(".sales-payment-tolerance-note")).toBeNull();
   });
 
-  it("resumen de cobro (Total / Cobrado / Falta por cobrar) usa ZHMoneyValue", () => {
+  it("resumen de cobro (Total / Aplicado / Falta por cobrar) usa ZHMoneyValue", () => {
     useSalesPageMock.mockReturnValue(
       buildCtx({
         paymentMethods: [
@@ -526,8 +525,9 @@ describe("SalesPage — valores monetarios read-only migrados a ZHMoneyValue (SA
       }),
     );
     const { container } = renderSalesPage();
+    openSalesCheckout();
 
-    // POS-COLLECTION-INLINE-B-01: resumen compacto Total / Cobrado + un único estado.
+    // POS-COLLECTION-INLINE-B-01: resumen compacto Total / Aplicado + un único estado.
     const amounts = Array.from(
       container.querySelectorAll(".zh-collection-result__rows dd .zh-money-value"),
     ).map((el) => el.textContent);
@@ -586,6 +586,7 @@ describe("SalesPage — valores monetarios read-only migrados a ZHMoneyValue (SA
       } as unknown as Partial<SalesPageContext>),
     );
     const { container } = renderSalesPage();
+    openSalesCheckout();
 
     const cashInput = container.querySelector<HTMLInputElement>(
       ".zh-collection-tender__input",

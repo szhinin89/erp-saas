@@ -39,6 +39,14 @@ Extraccion de presentacion reutilizable implementada; gate del propietario 204/2
 Contrato tecnico en [Frontend](docs/frontend/frontend.md#presentacion-reutilizable-de-cobros-zh-collection-01-c02).
 Sin cierre de fase ni cambios del alcance funcional aprobado.
 
+### ZH-COLLECTION-01 C03
+
+Checkout transversal de cobros implementado en la facturacion de Ventas (`ZHCollectionModal`,
+«Cobrar (F8)», confirmacion unica condicionada a `canEmit`); ACCEPTED tecnico y operativo (2026-12-22). Gate del propietario 830/830 PASS, revision independiente conforme y validacion transaccional de las facturas 001-001-000000020 y 001-001-000000021: PASS en caja, inventario, contabilidad, precision y documentos electronicos en ambiente de pruebas.
+Comportamiento en [Ventas](docs/functional/sales.md#modelo-de-dominio-y-contexto-operativo) y contrato tecnico en
+[Frontend](docs/frontend/frontend.md#presentacion-reutilizable-de-cobros-zh-collection-01-c02).
+Sin cambios de backend, API, BD, reglas financieras ni precision.
+
 ### Decisiones de cierre vigentes
 
 - **RIDE-V1-RECONCILIATION-01: CLOSED técnico y funcional** del alcance aprobado (2026-12-09), con gate del

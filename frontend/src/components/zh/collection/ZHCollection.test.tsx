@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { ZHCollectionCashCapture } from "./ZHCollectionCashCapture";
 import { ZHCollectionMethod, ZHCollectionMethods } from "./ZHCollectionMethods";
 import { ZHCollectionResult } from "./ZHCollectionResult";
+import { ZHCollectionModal, ZHCollectionView } from "./ZHCollectionModal";
 
 afterEach(cleanup);
 
@@ -44,5 +45,43 @@ describe("ZH Collection presentation contract", () => {
     expect(container.querySelector("[data-collection-state=consumer-state]")).toBeTruthy();
     expect(container.querySelector(".zh-collection-result__highlight-amount")?.textContent).toBe("$3.00");
     expect(container.querySelectorAll(".zh-collection-result__rows dd")[1].textContent).toBe("$8.00");
+  });
+});
+
+describe("ZHCollectionModal — composición controlada por el consumidor", () => {
+  it("compone captura, resumen y acciones; Escape delega en el consumidor y el fondo no cierra", () => {
+    const close = vi.fn();
+    const { container } = render(
+      <ZHCollectionModal open view="summary" title="Cobro" onClose={close}
+        summary={<p>Consumer summary</p>} actions={<button type="button">Consumer action</button>}>
+        <input aria-label="Consumer capture" />
+      </ZHCollectionModal>,
+    );
+    expect(screen.getByText("Consumer summary")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Consumer action" })).toBeTruthy();
+    fireEvent.click(container.querySelector(".zh-modal-overlay")!);
+    expect(close).not.toHaveBeenCalled();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it("enfoca el control declarado y, al cambiar de vista, el primer control de la nueva vista", () => {
+    const view = render(
+      <ZHCollectionModal open view="summary" title="Cobro" onClose={vi.fn()}>
+        <input aria-label="First" />
+        <input aria-label="Preferred" data-collection-autofocus="true" />
+      </ZHCollectionModal>,
+    );
+    expect(document.activeElement).toBe(screen.getByLabelText("Preferred"));
+    view.rerender(
+      <ZHCollectionModal open view="detail" title="Cobro" onClose={vi.fn()}>
+        <ZHCollectionView title="Detail" actions={<button type="button">Back</button>}>
+          <input aria-label="Detail field" />
+        </ZHCollectionView>
+      </ZHCollectionModal>,
+    );
+    expect(document.activeElement).toBe(screen.getByLabelText("Detail field"));
+    expect(screen.getByRole("region", { name: "Detail" })).toBeTruthy();
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
   });
 });

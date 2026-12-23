@@ -2,7 +2,7 @@
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, cleanup, fireEvent } from "@testing-library/react";
-import { PaymentDetailModal } from "./PaymentDetailModal";
+import { PaymentDetailCapture } from "./PaymentDetailCapture";
 import { setPrecisionPolicyForTests } from "../../../lib/config/precisionPolicy.config";
 import { TEST_PRECISION_POLICY } from "../../../test/precisionPolicyFixture";
 
@@ -14,13 +14,12 @@ const BANK_ACCOUNT_PICHINCHA = "bank-account-pichincha";
 const BANK_ACCOUNT_GUAYAQUIL = "bank-account-guayaquil";
 
 function renderModal(
-  overrides: Partial<ComponentProps<typeof PaymentDetailModal>> = {},
+  overrides: Partial<ComponentProps<typeof PaymentDetailCapture>> = {},
 ) {
   const onConfirm = vi.fn();
   const onCancel = vi.fn();
   const utils = render(
-    <PaymentDetailModal
-      open
+    <PaymentDetailCapture
       methodName="Transferencia"
       detailType="Transfer"
       requiresReference
@@ -58,7 +57,7 @@ function renderModal(
   return { ...utils, onConfirm, onCancel };
 }
 
-describe("PaymentDetailModal — botón eliminar fila (SALES-DS-PAYMENT-REMOVE-03)", () => {
+describe("PaymentDetailCapture — botón eliminar fila (SALES-DS-PAYMENT-REMOVE-03)", () => {
   it("renderiza un botón eliminar por cada fila", () => {
     renderModal();
     expect(screen.getAllByTitle("Eliminar")).toHaveLength(2);
@@ -105,7 +104,7 @@ describe("PaymentDetailModal — botón eliminar fila (SALES-DS-PAYMENT-REMOVE-0
   });
 });
 
-describe("PaymentDetailModal — total del footer migrado a ZHMoneyValue (SALES-DS-MONEY-12)", () => {
+describe("PaymentDetailCapture — total del footer migrado a ZHMoneyValue (SALES-DS-MONEY-12)", () => {
   it("el total del footer (10 + 20 = 30) usa ZHMoneyValue con emphasis=strong", () => {
     const { container } = renderModal();
 
@@ -136,7 +135,7 @@ describe("PaymentDetailModal — total del footer migrado a ZHMoneyValue (SALES-
   });
 });
 
-describe("PaymentDetailModal — referencia obligatoria (SALES-TRANSFER-PAYMENT-REFERENCE-PAYLOAD-01)", () => {
+describe("PaymentDetailCapture — referencia obligatoria (SALES-TRANSFER-PAYMENT-REFERENCE-PAYLOAD-01)", () => {
   it("confirma normalmente cuando cada fila con monto ya tiene comprobante", () => {
     const { onConfirm } = renderModal();
     fireEvent.click(screen.getByText(/^Confirmar/));
@@ -180,7 +179,7 @@ describe("PaymentDetailModal — referencia obligatoria (SALES-TRANSFER-PAYMENT-
   });
 });
 
-describe("PaymentDetailModal — cuenta bancaria destino obligatoria (SALES-TRANSFER-BANK-ACCOUNT-01)", () => {
+describe("PaymentDetailCapture — cuenta bancaria destino obligatoria (SALES-TRANSFER-BANK-ACCOUNT-01)", () => {
   it("el campo Banco se reemplaza por un select de cuentas bancarias para Transferencia", () => {
     renderModal();
 
@@ -244,7 +243,7 @@ describe("PaymentDetailModal — cuenta bancaria destino obligatoria (SALES-TRAN
 });
 
 /** ZH-DESIGN-SYSTEM-PRECISION-04B — monto de cada fila declara `precision="money"`. */
-describe("PaymentDetailModal — precision='money' (04B)", () => {
+describe("PaymentDetailCapture — precision='money' (04B)", () => {
   it("editar el monto de una fila → onConfirm recibe el valor canónico (mismo contrato de filas)", () => {
     setPrecisionPolicyForTests({ ...TEST_PRECISION_POLICY, moneyDecimals: 2 });
     const { onConfirm, container } = renderModal();
@@ -274,7 +273,7 @@ describe("PaymentDetailModal — precision='money' (04B)", () => {
  * ZH-DESIGN-SYSTEM-PRECISION-04G — `defaultValue={row.amount > 0 ? row.amount : ""}`: el input
  * (precision="money") aplica la escala; "" (sin monto) conserva su significado.
  */
-describe("PaymentDetailModal — defaultValue canónico (04G)", () => {
+describe("PaymentDetailCapture — defaultValue canónico (04G)", () => {
   it("monto existente con la escala de money; monto 0 → vacío (placeholder)", () => {
     setPrecisionPolicyForTests({ ...TEST_PRECISION_POLICY, moneyDecimals: 3 });
     const { container } = renderModal({

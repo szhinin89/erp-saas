@@ -161,7 +161,6 @@ describe("POS hardening: real hook, mocked transport only", () => {
     });
     expect(new Set(result.current.lineIssues.map(issue=>issue.key)).size).toBe(invalid.length);
     expect(result.current.canEmit).toBe(false);
-    act(() => result.current.openIssueFlow());
     expect(result.current.issuePhase).toBe("idle");
     await act(async () => { await result.current.confirmIssue(); });
     // Solo el cálculo oficial (ADR-053) llega al servidor; ni guardado ni emisión.
@@ -185,7 +184,6 @@ describe("POS hardening: real hook, mocked transport only", () => {
       return {id:"invoice",status:"Draft",payments:[],lines:[],emissionType:"Physical"};
     });
     expect(result.current.canEmit).toBe(true);
-    act(()=> result.current.openIssueFlow());
     await act(async()=> {await result.current.confirmIssue();});
     expect(result.current.saveError).toBeNull();
     expect(result.current.lineIssues).toHaveLength(1);
@@ -466,7 +464,6 @@ describe("POS hardening: real hook, mocked transport only", () => {
     expect(result.current.payments[0].amount).toBe(applied);
     expect(result.current.cashChange).toBeCloseTo(20 - applied, 2);
     await waitFor(() => expect(result.current.canEmit).toBe(true));
-    act(() => result.current.openIssueFlow());
     await act(async () => {
       await Promise.all([
         result.current.confirmIssue(),

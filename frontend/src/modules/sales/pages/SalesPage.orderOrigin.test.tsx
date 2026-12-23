@@ -24,11 +24,11 @@ vi.mock("../orders/api/salesOrderService", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../orders/api/salesOrderService")>()),
   salesOrderService: { originByInvoice: (id: string) => originByInvoice(id) },
 }));
-vi.mock("../components/PaymentDetailModal", () => ({
-  PaymentDetailModal: () => null,
+vi.mock("../components/PaymentDetailCapture", () => ({
+  PaymentDetailCapture: () => null,
 }));
-vi.mock("../components/CreditSimulatorModal", () => ({
-  CreditSimulatorModal: () => null,
+vi.mock("../components/CreditSimulatorCapture", () => ({
+  CreditSimulatorCapture: () => null,
 }));
 vi.mock("../components/QuickCustomerModal", () => ({
   QuickCustomerModal: () => null,
@@ -209,7 +209,6 @@ function buildCtx(overrides: Partial<SalesPageContext> = {}): SalesPageContext {
     issueError: null,
     xmlDownloading: false,
     productSearchFocusKey: 0,
-    openIssueFlow: vi.fn(),
     closeIssueFlow: vi.fn(),
     confirmIssue: vi.fn(),
     retryIssue: vi.fn(),
@@ -284,7 +283,7 @@ describe("SalesPage — factura con origen en un pedido (F1-B)", () => {
     expect(originByInvoice).not.toHaveBeenCalled();
     expect(lockedDetails()).toBe(false);
     expect(screen.queryByText("Origen:")).toBeNull();
-    expect(screen.getByText(/Emitir Factura/)).toBeTruthy();
+    expect(screen.getByText(/Cobrar \(F8\)/)).toBeTruthy();
   });
 
   it("un borrador de venta directa abierto sigue editable", async () => {
@@ -307,7 +306,7 @@ describe("SalesPage — factura con origen en un pedido (F1-B)", () => {
     await waitFor(() => expect(lockedDetails()).toBe(true));
     expect(screen.queryByRole("button", { name: /Cambiar cliente/ })).toBeNull();
     expect(screen.getByRole("button", { name: "Ver pedido" })).toBeTruthy();
-    expect(screen.getByText(/Emitir Factura/)).toBeTruthy();
+    expect(screen.getByText(/Cobrar \(F8\)/)).toBeTruthy();
   });
 
   it("sin permiso de pedidos muestra el origen sin acceso al pedido", async () => {
@@ -328,7 +327,7 @@ describe("SalesPage — factura con origen en un pedido (F1-B)", () => {
     renderSalesPage();
 
     expect(await screen.findByText(/no puede modificarse ni autorizarse/)).toBeTruthy();
-    expect(screen.queryByText(/Emitir Factura/)).toBeNull();
+    expect(screen.queryByText(/Cobrar \(F8\)/)).toBeNull();
   });
 
   it("si la consulta de origen falla no inventa un pedido", async () => {

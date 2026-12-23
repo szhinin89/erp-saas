@@ -3,7 +3,7 @@ import type { SalesPageContext } from "../hooks/useSalesPage";
 
 /** Saldo pendiente de cobro excluyendo los pagos ya asignados a una forma de pago específica —
  * único punto de este cálculo (redondeo a la precisión configurada), usado tanto para el
- * disponible mostrado en PaymentDetailModal como para precargar el monto de un nuevo pago en
+ * disponible mostrado en PaymentDetailCapture como para precargar el monto de un nuevo pago en
  * la grilla de formas de cobro. Parte de `ctx.paymentsForAdditionalMethod` (POS-CASH-ONLY-
  * FOLLOWS-TOTAL-01): si hoy el único cobro es Efectivo, lo aplicado en Efectivo ya se considera
  * fijado a lo recibido, así que la nueva forma de cobro cubre solo el resto. Puede devolver
