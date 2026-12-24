@@ -15,3 +15,11 @@ export function resolveSalesEmissionType(
   if (editing) return editing.emissionType || null;
   return session?.emissionType ?? null;
 }
+
+/** POS-EMISSION-VISIBILITY-01: el RIDE solo existe para facturas electrónicas autorizadas — se
+ * decide por el snapshot de la factura, nunca por la caja abierta actual. */
+export function isSalesInvoiceRideAvailable(
+  invoice: { status: string; emissionType: string },
+): boolean {
+  return invoice.status === "Authorized" && invoice.emissionType === "Electronic";
+}

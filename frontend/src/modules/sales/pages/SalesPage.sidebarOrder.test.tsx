@@ -122,12 +122,6 @@ function buildInvoice(overrides: Partial<SalesInvoiceDto> = {}): SalesInvoiceDto
 
 function buildCtx(overrides: Partial<SalesPageContext> = {}): SalesPageContext {
   const base = {
-    tab: "nuevo",
-    setTab: vi.fn(),
-    listItems: [],
-    listLoading: false,
-    listSearch: "",
-    setListSearch: vi.fn(),
     saving: false,
     saveError: null,
     setSaveError: vi.fn(),
@@ -246,7 +240,6 @@ function buildCtx(overrides: Partial<SalesPageContext> = {}): SalesPageContext {
     isElectronic: true,
     selectedPt: null,
 
-    fetchList: vi.fn(),
     resetForm: vi.fn(),
     clearForm: vi.fn(),
     loadForEdit: vi.fn(),

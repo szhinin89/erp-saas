@@ -68,31 +68,31 @@ function buildCtx(overrides: Partial<SalesPageContext> = {}): SalesPageContext {
 
 describe("SalesOperationalHeader — header operativo", () => {
   it("renderiza el header operativo accesible", () => {
-    render(<SalesOperationalHeader ctx={buildCtx()} />);
+    render(<SalesOperationalHeader onOpenInvoiceLookup={vi.fn()} ctx={buildCtx()} />);
     expect(screen.getByRole("region", { name: "Contexto de la venta" })).toBeTruthy();
   });
 
   it("no muestra los campos completos de emisión directamente en el panel (sin abrir el modal)", () => {
-    render(<SalesOperationalHeader ctx={buildCtx()} />);
+    render(<SalesOperationalHeader onOpenInvoiceLookup={vi.fn()} ctx={buildCtx()} />);
     expect(screen.queryByText("Tipo Documento")).toBeNull();
     expect(screen.queryByText("Forma Pago SRI por Defecto")).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("muestra sucursal y establecimiento en el header", () => {
-    render(<SalesOperationalHeader ctx={buildCtx()} />);
+    render(<SalesOperationalHeader onOpenInvoiceLookup={vi.fn()} ctx={buildCtx()} />);
     expect(screen.getByText("Sucursal Principal")).toBeTruthy();
     expect(screen.getByText("Establecimiento")).toBeTruthy();
   });
 
   it("muestra tipo fisico y punto de emision en el header", () => {
-    render(<SalesOperationalHeader ctx={buildCtx()} />);
+    render(<SalesOperationalHeader onOpenInvoiceLookup={vi.fn()} ctx={buildCtx()} />);
     expect(screen.getByText("Física")).toBeTruthy();
     expect(screen.getByText("001")).toBeTruthy();
   });
 
   it('estado OK (ready): no muestra badge "LISTA" ni ningún aviso de "Emisión OK" — solo resumen + botón', () => {
-    render(<SalesOperationalHeader ctx={buildCtx()} />);
+    render(<SalesOperationalHeader onOpenInvoiceLookup={vi.fn()} ctx={buildCtx()} />);
     expect(screen.queryByText("Lista")).toBeNull();
     expect(screen.queryByText("LISTA")).toBeNull();
     expect(screen.queryByText(/emisión ok/i)).toBeNull();
@@ -104,13 +104,14 @@ describe("SalesOperationalHeader — header operativo", () => {
   });
 
   it('estado OK (ready): no muestra ningún badge verde en el header', () => {
-    const { container } = render(<SalesOperationalHeader ctx={buildCtx()} />);
+    const { container } = render(<SalesOperationalHeader onOpenInvoiceLookup={vi.fn()} ctx={buildCtx()} />);
     expect(container.querySelector(".badge--success")).toBeNull();
   });
 
   it('estado incompleto: aviso rojo "Falta configuración" cuando falta un dato BLOQUEANTE (caja abierta sin tipo de emisión)', () => {
     render(
       <SalesOperationalHeader
+        onOpenInvoiceLookup={vi.fn()}
         ctx={buildCtx({
           myCashSession: { ...BASE_SESSION, emissionType: null },
         } as unknown as Partial<SalesPageContext>)}
@@ -125,6 +126,7 @@ describe("SalesOperationalHeader — header operativo", () => {
   it("sin caja abierta: el header no repite el aviso (lo muestra CashSessionNotice)", () => {
     render(
       <SalesOperationalHeader
+        onOpenInvoiceLookup={vi.fn()}
         ctx={buildCtx({ hasCashSession: false, myCashSession: null })}
       />,
     );
@@ -134,6 +136,7 @@ describe("SalesOperationalHeader — header operativo", () => {
   it('estado advertencia (electrónica): aviso amarillo "Revisar configuración" cuando no hay Forma Pago SRI por defecto y aún no hay cobros (no bloquea)', () => {
     render(
       <SalesOperationalHeader
+        onOpenInvoiceLookup={vi.fn()}
         ctx={buildCtx({
           ...ELECTRONIC,
           formWatch: { docTypeCode: "01", sriPaymentMethodCode: "", customerId: "cust-1" },
@@ -147,6 +150,7 @@ describe("SalesOperationalHeader — header operativo", () => {
   it("electrónica: una forma de cobro que usa el default SRI es solo informativa — el header no alarma", () => {
     render(
       <SalesOperationalHeader
+        onOpenInvoiceLookup={vi.fn()}
         ctx={buildCtx({
           ...ELECTRONIC,
           paymentMethods: [UNMAPPED_PM],
@@ -161,6 +165,7 @@ describe("SalesOperationalHeader — header operativo", () => {
   it("física: nunca muestra avisos de Forma de pago SRI, aunque no haya default ni mapeo", () => {
     render(
       <SalesOperationalHeader
+        onOpenInvoiceLookup={vi.fn()}
         ctx={buildCtx({
           formWatch: { docTypeCode: "01", sriPaymentMethodCode: "", customerId: "cust-1" },
           paymentMethods: [UNMAPPED_PM],
@@ -176,6 +181,7 @@ describe("SalesOperationalHeader — header operativo", () => {
   it("no bloquea/alarma mientras la sesión de caja todavía se está verificando (hasCashSession null)", () => {
     render(
       <SalesOperationalHeader
+        onOpenInvoiceLookup={vi.fn()}
         ctx={buildCtx({ hasCashSession: null, myCashSession: undefined })}
       />,
     );
@@ -189,16 +195,16 @@ describe("SalesOperationalHeader — header operativo", () => {
   // fieldDisabled; el modal decide qué queda editable con ctx.readOnly/ctx.fieldDisabled.
   it('muestra un único botón "Configuración" (bloqueado o editable)', () => {
     const { rerender } = render(
-      <SalesOperationalHeader ctx={buildCtx({ fieldDisabled: true })} />,
+      <SalesOperationalHeader onOpenInvoiceLookup={vi.fn()} ctx={buildCtx({ fieldDisabled: true })} />,
     );
     expect(screen.getAllByRole("button", { name: /Configuración$/ })).toHaveLength(1);
 
-    rerender(<SalesOperationalHeader ctx={buildCtx({ fieldDisabled: false })} />);
+    rerender(<SalesOperationalHeader onOpenInvoiceLookup={vi.fn()} ctx={buildCtx({ fieldDisabled: false })} />);
     expect(screen.getAllByRole("button", { name: /Configuración$/ })).toHaveLength(1);
   });
 
   it('no muestra "Ver detalle" ni "Cambiar configuración"', () => {
-    render(<SalesOperationalHeader ctx={buildCtx()} />);
+    render(<SalesOperationalHeader onOpenInvoiceLookup={vi.fn()} ctx={buildCtx()} />);
     expect(screen.queryByRole("button", { name: "Ver detalle" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Cambiar configuración" })).toBeNull();
   });
@@ -206,7 +212,7 @@ describe("SalesOperationalHeader — header operativo", () => {
 
 describe("SalesOperationalHeader — modal de detalle", () => {
   it("física: el modal NO muestra Forma Pago SRI por Defecto (solo existe en el XML electrónico)", () => {
-    render(<SalesOperationalHeader ctx={buildCtx()} />);
+    render(<SalesOperationalHeader onOpenInvoiceLookup={vi.fn()} ctx={buildCtx()} />);
     fireEvent.click(screen.getByRole("button", { name: /Configuración$/ }));
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText("Tipo Emisión:")).toBeTruthy();
@@ -214,7 +220,7 @@ describe("SalesOperationalHeader — modal de detalle", () => {
   });
 
   it('"Configuración" abre el modal con los datos completos de emisión (electrónica)', () => {
-    render(<SalesOperationalHeader ctx={buildCtx(ELECTRONIC)} />);
+    render(<SalesOperationalHeader onOpenInvoiceLookup={vi.fn()} ctx={buildCtx(ELECTRONIC)} />);
     fireEvent.click(screen.getByRole("button", { name: /Configuración$/ }));
 
     const dialog = screen.getByRole("dialog");
@@ -227,7 +233,7 @@ describe("SalesOperationalHeader — modal de detalle", () => {
   });
 
   it('Tipo Documento sigue mostrando "01 — Factura" dentro del modal', () => {
-    render(<SalesOperationalHeader ctx={buildCtx()} />);
+    render(<SalesOperationalHeader onOpenInvoiceLookup={vi.fn()} ctx={buildCtx()} />);
     fireEvent.click(screen.getByRole("button", { name: /Configuración$/ }));
 
     expect(screen.getByDisplayValue("01 — Factura")).toBeTruthy();
@@ -237,6 +243,7 @@ describe("SalesOperationalHeader — modal de detalle", () => {
     const setValue = vi.fn();
     render(
       <SalesOperationalHeader
+        onOpenInvoiceLookup={vi.fn()}
         ctx={buildCtx({
           setValue,
           sriDocTypes: [
@@ -256,7 +263,7 @@ describe("SalesOperationalHeader — modal de detalle", () => {
 
   it("cambiar Forma Pago SRI por Defecto desde el modal actualiza el mismo form (ctx.setValue)", () => {
     const setValue = vi.fn();
-    render(<SalesOperationalHeader ctx={buildCtx({ ...ELECTRONIC, setValue })} />);
+    render(<SalesOperationalHeader onOpenInvoiceLookup={vi.fn()} ctx={buildCtx({ ...ELECTRONIC, setValue })} />);
     fireEvent.click(screen.getByRole("button", { name: /Configuración$/ }));
 
     const select = screen.getByDisplayValue("01 — Sin utilización del sistema financiero");
@@ -266,7 +273,7 @@ describe("SalesOperationalHeader — modal de detalle", () => {
   });
 
   it("con el formulario editable, el modal permite cambiar los selects (no disabled)", () => {
-    render(<SalesOperationalHeader ctx={buildCtx({ ...ELECTRONIC, fieldDisabled: false })} />);
+    render(<SalesOperationalHeader onOpenInvoiceLookup={vi.fn()} ctx={buildCtx({ ...ELECTRONIC, fieldDisabled: false })} />);
     fireEvent.click(screen.getByRole("button", { name: /Configuración$/ }));
 
     const docTypeSelect = screen.getByDisplayValue(
@@ -280,7 +287,7 @@ describe("SalesOperationalHeader — modal de detalle", () => {
   });
 
   it("con el formulario bloqueado (fieldDisabled), el mismo botón abre el modal en solo lectura", () => {
-    render(<SalesOperationalHeader ctx={buildCtx({ ...ELECTRONIC, fieldDisabled: true })} />);
+    render(<SalesOperationalHeader onOpenInvoiceLookup={vi.fn()} ctx={buildCtx({ ...ELECTRONIC, fieldDisabled: true })} />);
     fireEvent.click(screen.getByRole("button", { name: /Configuración$/ }));
 
     expect(screen.getByRole("dialog")).toBeTruthy();
@@ -297,6 +304,7 @@ describe("SalesOperationalHeader — modal de detalle", () => {
   it("cuando falta un dato bloqueante, el modal lista los faltantes", () => {
     render(
       <SalesOperationalHeader
+        onOpenInvoiceLookup={vi.fn()}
         ctx={buildCtx({
           myCashSession: { ...BASE_SESSION, emissionType: null },
         } as unknown as Partial<SalesPageContext>)}
@@ -312,6 +320,7 @@ describe("SalesOperationalHeader — modal de detalle", () => {
   it("cuando hay un fallback en uso (electrónica), el modal muestra la causa como información", () => {
     render(
       <SalesOperationalHeader
+        onOpenInvoiceLookup={vi.fn()}
         ctx={buildCtx({
           ...ELECTRONIC,
           paymentMethods: [UNMAPPED_PM],
@@ -330,7 +339,7 @@ describe("SalesOperationalHeader — modal de detalle", () => {
   });
 
   it("cuando todo está OK, el modal no muestra ningún badge de estado — solo los datos", () => {
-    const { container } = render(<SalesOperationalHeader ctx={buildCtx()} />);
+    const { container } = render(<SalesOperationalHeader onOpenInvoiceLookup={vi.fn()} ctx={buildCtx()} />);
     fireEvent.click(screen.getByRole("button", { name: /Configuración$/ }));
 
     const dialog = screen.getByRole("dialog");
@@ -341,7 +350,7 @@ describe("SalesOperationalHeader — modal de detalle", () => {
   });
 
   it("no introduce estilos inline", () => {
-    const { container } = render(<SalesOperationalHeader ctx={buildCtx()} />);
+    const { container } = render(<SalesOperationalHeader onOpenInvoiceLookup={vi.fn()} ctx={buildCtx()} />);
     fireEvent.click(screen.getByRole("button", { name: /Configuración$/ }));
     // El modal se porta vía React normal dentro del mismo árbol (ZHModal no usa portal a otro
     // nodo), así que basta con el container de render — se excluye <body> a propósito: ZHModal

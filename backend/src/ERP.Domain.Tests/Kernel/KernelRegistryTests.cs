@@ -117,6 +117,38 @@ public sealed class KernelRegistryTests
     }
 
     [Fact]
+    public void Navigation_separates_point_of_sale_and_sales_invoice_list_with_same_access()
+    {
+        // SALES-POS-WORKSPACE-01: /sales conserva el Id, permisos y acciones relacionadas del
+        // ítem existente como «Punto de venta»; /sales/invoices es un ítem propio con el mismo
+        // permiso, capability y entitlement, sin acciones relacionadas nuevas.
+        var navigation = KernelRegistry.Navigation;
+        var pos = navigation.Single(n => n.RoutePath == "/sales");
+        var invoices = navigation.Single(n => n.RoutePath == "/sales/invoices");
+
+        pos.Id.Should().Be(Guid.Parse("d1000000-0000-4000-9000-000000000001"));
+        pos.LabelKey.Should().Be("app.nav.item.sales.pos");
+        pos.RelatedActionPermissionKeys.Should().BeEquivalentTo(
+            ERP.Domain.Kernel.Permissions.SalesPermissions.Create,
+            ERP.Domain.Kernel.Permissions.SalesPermissions.Update,
+            ERP.Domain.Kernel.Permissions.RidePermissions.View,
+            ERP.Domain.Kernel.Permissions.RidePermissions.Regenerate);
+
+        invoices.Id.Should().Be(Guid.Parse("d1000000-0000-4000-9000-000000000006"));
+        invoices.Id.Should().NotBe(pos.Id);
+        invoices.LabelKey.Should().Be("app.nav.item.sales.invoices");
+        invoices.RelatedActionPermissionKeys.Should().BeNullOrEmpty();
+
+        foreach (var item in new[] { pos, invoices })
+        {
+            item.PermissionKey.Should().Be(ERP.Domain.Kernel.Permissions.SalesPermissions.View);
+            item.FeatureKey.Should().Be(ERP.Domain.Kernel.Capabilities.ErpCapabilities.SalesInvoicing);
+            item.RequiresExternalEntitlement.Should().BeTrue();
+            item.ParentItemId.Should().Be(Guid.Parse("e4000000-0000-4000-9000-000000000010"));
+        }
+    }
+
+    [Fact]
     public void Navigation_contains_sales_returns_list_but_not_purchase_returns_or_credit_note_subpaths()
     {
         var navigation = KernelRegistry.Navigation;

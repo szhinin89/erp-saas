@@ -5,7 +5,8 @@ import { renderSalesUi as render, openSalesCheckout } from "../test/renderSalesU
 import { MemoryRouter } from "react-router-dom";
 import type { SalesPageContext } from "../hooks/useSalesPage";
 import { withPosDerivedCtx } from "../test/salesPageCtxTestUtils";
-import type { SalesInvoiceDto } from "../api/salesService";
+import type { SalesInvoiceDto, SalesListItemDto } from "../api/salesService";
+import { salesInvoiceListState } from "../test/salesInvoiceListTestUtils";
 
 // ── Mocks de componentes pesados: esta suite prueba la migración de valores
 // monetarios read-only restantes de SalesPage a ZHMoneyValue (SALES-DS-MONEY-12):
@@ -49,12 +50,29 @@ vi.mock("../hooks/useSalesPage", () => ({
   useSalesPage: () => useSalesPageMock(),
 }));
 
+// SALES-POS-WORKSPACE-01: el listado vive en /sales/invoices — mismo estado de consulta mockeado.
+const useSalesInvoiceListMock = vi.fn();
+vi.mock("../hooks/useSalesInvoiceList", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../hooks/useSalesInvoiceList")>()),
+  useSalesInvoiceList: () => useSalesInvoiceListMock(),
+}));
+
 import { SalesPage } from "./SalesPage";
+import { SalesInvoiceListPage } from "./SalesInvoiceListPage";
 
 vi.mock("../../caja/facades/manualCashMovementFacade", () => ({
   ManualCashMovementModal: () => null,
 }));
 
+
+function renderInvoiceList(items: SalesListItemDto[]) {
+  useSalesInvoiceListMock.mockReturnValue(salesInvoiceListState({ items }));
+  return render(
+    <MemoryRouter>
+      <SalesInvoiceListPage />
+    </MemoryRouter>,
+  );
+}
 
 function renderSalesPage() {
   return render(
@@ -117,12 +135,6 @@ function buildCtx(
   overrides: Partial<SalesPageContext> = {},
 ): SalesPageContext {
   const base = {
-    tab: "nuevo",
-    setTab: vi.fn(),
-    listItems: [],
-    listLoading: false,
-    listSearch: "",
-    setListSearch: vi.fn(),
     saving: false,
     saveError: null,
     setSaveError: vi.fn(),
@@ -212,7 +224,6 @@ function buildCtx(
     isElectronic: true,
     selectedPt: null,
 
-    fetchList: vi.fn(),
     resetForm: vi.fn(),
     clearForm: vi.fn(),
     loadForEdit: vi.fn(),
@@ -297,27 +308,21 @@ describe("SalesPage — valores monetarios read-only migrados a ZHMoneyValue (SA
   });
 
   it('listado de facturas: columna Total usa ZHMoneyValue con decimals=totalAmount', () => {
-    useSalesPageMock.mockReturnValue(
-      buildCtx({
-        tab: "listado",
-        listItems: [
-          {
-            id: "inv-1",
-            invoiceNumber: "001-001-000000123",
-            issueDate: "2026-07-01",
-            customerId: "cust-1",
-            customerName: "Juan Pérez",
-            grandTotal: 115,
-            lineCount: 2,
-            status: "Authorized",
-            createdAt: "2026-07-01T00:00:00Z",
-            emissionType: "Electronic",
-            electronicStatus: "None",
-          },
-        ],
-      }),
-    );
-    const { container } = renderSalesPage();
+    const { container } = renderInvoiceList([
+      {
+        id: "inv-1",
+        invoiceNumber: "001-001-000000123",
+        issueDate: "2026-07-01",
+        customerId: "cust-1",
+        customerName: "Juan Pérez",
+        grandTotal: 115,
+        lineCount: 2,
+        status: "Authorized",
+        createdAt: "2026-07-01T00:00:00Z",
+        emissionType: "Electronic",
+        electronicStatus: "None",
+      },
+    ]);
 
     const cell = getMoneyValueByText("$115.00");
     expect(cell).toBeTruthy();
@@ -325,27 +330,21 @@ describe("SalesPage — valores monetarios read-only migrados a ZHMoneyValue (SA
   });
 
   it('listado de facturas: muestra "N°" primero, antes de "Nro. Factura", sin reemplazar el número funcional (ZH-LISTING-MAIN-ROW-NUMBER-FIX-07)', () => {
-    useSalesPageMock.mockReturnValue(
-      buildCtx({
-        tab: "listado",
-        listItems: [
-          {
-            id: "inv-1",
-            invoiceNumber: "001-001-000000123",
-            issueDate: "2026-07-01",
-            customerId: "cust-1",
-            customerName: "Juan Pérez",
-            grandTotal: 115,
-            lineCount: 2,
-            status: "Authorized",
-            createdAt: "2026-07-01T00:00:00Z",
-            emissionType: "Electronic",
-            electronicStatus: "None",
-          },
-        ],
-      }),
-    );
-    renderSalesPage();
+    renderInvoiceList([
+      {
+        id: "inv-1",
+        invoiceNumber: "001-001-000000123",
+        issueDate: "2026-07-01",
+        customerId: "cust-1",
+        customerName: "Juan Pérez",
+        grandTotal: 115,
+        lineCount: 2,
+        status: "Authorized",
+        createdAt: "2026-07-01T00:00:00Z",
+        emissionType: "Electronic",
+        electronicStatus: "None",
+      },
+    ]);
 
     const headers = screen.getAllByRole("columnheader").map((th) => th.textContent);
     expect(headers[0]).toBe("N°");
@@ -633,7 +632,6 @@ describe("SalesPage — valores monetarios read-only migrados a ZHMoneyValue (SA
       const hasDsClass =
         btn.className.includes("zh-btn") ||
         btn.className.includes("prd-icon-btn") ||
-        btn.className.includes("prd-tab-btn") ||
         btn.className.includes("zh-toggle-tile") ||
         btn.className.includes("zh-help-icon");
       expect(hasDsClass, `unexpected native button className="${btn.className}"`).toBe(true);

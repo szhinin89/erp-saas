@@ -95,6 +95,20 @@ carga), con un guard por grupo contra respuestas obsoletas que sustituye a los d
 focales nuevos; regresión focal de Ventas 589/591, con solo los dos fallos preexistentes registrados;
 tsc, lint, build, `architecture:check` y guardrails PASS. Backend sin cambios (no se repitieron sus suites).
 
+### SALES-POS-WORKSPACE-01
+
+Separación del Punto de venta (`/sales`) y Facturas de venta (`/sales/invoices`) con consulta rápida de
+solo lectura desde el POS, autorizada por el propietario e implementada (2026-12-24); **pendiente de
+revisión independiente, gate y aceptación del propietario**. Comportamiento en
+[Ventas](docs/functional/sales.md#modelo-de-dominio-y-contexto-operativo) y
+[mapa de navegación](docs/navigation/menu-map.md). Backend: solo el registro declarativo del menú
+(`SalesModule`, nuevo ítem con el mismo permiso, capability y entitlement) y sus pruebas; sin endpoints ni
+permisos nuevos. Frontend: listado paginado independiente, consulta rápida (sin `resetForm`/`loadForEdit`),
+F2, F4, F8 y Escape del POS suspendidos mientras está abierta, anulación → listado. `SalesPage.tsx` en
+436 líneas: retirada su excepción PR-7; techos activos de `SalesPage.ride.test.tsx` (517) y
+`SalesPage.moneyValues.test.tsx` (583) ajustados a su conteo real (línea base de ADR-047 intacta). Sin cambios en motores fiscales, contables, inventario,
+Pricing, ZH Collection, precisión, emisión ni persistencia.
+
 ### Decisiones de cierre vigentes
 
 - **RIDE-V1-RECONCILIATION-01: CLOSED técnico y funcional** del alcance aprobado (2026-12-09), con gate del

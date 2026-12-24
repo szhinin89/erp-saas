@@ -83,7 +83,8 @@ Inventario                                  [Module("inventory")]
 Ventas                                      [Module("sales")]
 ├─ Ventas
 │  ├─ Gestión de Ventas                     /sales/orders
-│  ├─ Facturas y punto de venta             /sales
+│  ├─ Punto de venta                        /sales
+│  ├─ Facturas de venta                     /sales/invoices
 │  └─ Devoluciones de venta                 /sales/returns
 └─ Reportes
    └─ Reporte de Ventas                     /reportes/ventas
@@ -248,6 +249,12 @@ Compras/Inventario/Contabilidad.
   F1-B agrega a la pantalla las acciones asignables `sales.orders.invoice` y `sales.orders.selection.release`, sin
   rutas nuevas; facturar exige además `sales.create` y abrir la factura, `sales.view`.
 
+- Ruta nueva en SALES-POS-WORKSPACE-01 (sin URL anterior; no aplica redirect): `/sales/invoices`
+  («Facturas de venta», `SortOrder` 15), con el mismo permiso `sales.view`, capability `sales.invoicing` y
+  entitlement que `/sales`; cada una exige su propio ítem de menú. `/sales` conserva su `Id`, permisos y
+  acciones relacionadas, y se rotula «Punto de venta» (`app.nav.item.sales.pos`); `/sales?invoiceId=`
+  sigue abriendo una factura en el POS.
+
 - Ruta nueva en BANK-CATALOG-01 (pantalla nueva, sin URL anterior — no aplica redirect legacy):
   `/settings/catalogs/banks`.
 
@@ -355,6 +362,8 @@ por el botón de Inicio del header, nunca desde el launcher de módulos.
   laborales»; comportamiento en [employees.md](../functional/employees.md).
 - **2026-11-27 — PEDIDOS-VENTA-V1 F1**: Ventas → Ventas → «Gestión de Ventas» (`/sales/orders`, `SortOrder` 5), sin
   renombrar ni mover Facturas ni Devoluciones.
+- **2026-12-24 — SALES-POS-WORKSPACE-01**: «Facturas y punto de venta» se separa en «Punto de venta»
+  (`/sales`, mismo `Id`) y «Facturas de venta» (`/sales/invoices`, `Id` `d1000000-0000-4000-9000-000000000006`).
 
 ZH-NAV-COMMERCIAL-TERMS-01: PaymentTerm conserva su NavItem ID estable y sus permisos.
 Los aliases de PaymentTerm redirigen directamente

@@ -5,6 +5,7 @@ import { renderSalesUi as render } from "../test/renderSalesUi";
 import { MemoryRouter } from "react-router-dom";
 import type { SalesPageContext } from "../hooks/useSalesPage";
 import { withPosDerivedCtx } from "../test/salesPageCtxTestUtils";
+import { salesInvoiceListState, salesListRow } from "../test/salesInvoiceListTestUtils";
 import { resolveSalesEmissionType } from "../utils/salesEmissionType";
 import type { SalesInvoiceDto, SalesListItemDto } from "../api/salesService";
 
@@ -53,12 +54,29 @@ vi.mock("../hooks/useSalesPage", () => ({
   useSalesPage: () => useSalesPageMock(),
 }));
 
+// SALES-POS-WORKSPACE-01: el listado vive en /sales/invoices — mismo estado de consulta mockeado.
+const useSalesInvoiceListMock = vi.fn();
+vi.mock("../hooks/useSalesInvoiceList", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../hooks/useSalesInvoiceList")>()),
+  useSalesInvoiceList: () => useSalesInvoiceListMock(),
+}));
+
 import { SalesPage } from "./SalesPage";
+import { SalesInvoiceListPage } from "./SalesInvoiceListPage";
 
 vi.mock("../../caja/facades/manualCashMovementFacade", () => ({
   ManualCashMovementModal: () => null,
 }));
 
+
+function renderInvoiceList(items: SalesListItemDto[]) {
+  useSalesInvoiceListMock.mockReturnValue(salesInvoiceListState({ items }));
+  return render(
+    <MemoryRouter>
+      <SalesInvoiceListPage />
+    </MemoryRouter>,
+  );
+}
 
 function renderSalesPage() {
   return render(
@@ -119,18 +137,8 @@ function buildInvoice(
   };
 }
 
-function buildCtx(
-  overrides: Partial<SalesPageContext> & {
-    listItems?: SalesListItemDto[];
-  } = {},
-): SalesPageContext {
+function buildCtx(overrides: Partial<SalesPageContext> = {}): SalesPageContext {
   const base = {
-    tab: "listado",
-    setTab: vi.fn(),
-    listItems: [],
-    listLoading: false,
-    listSearch: "",
-    setListSearch: vi.fn(),
     saving: false,
     saveError: null,
     setSaveError: vi.fn(),
@@ -220,7 +228,6 @@ function buildCtx(
     isElectronic: true,
     selectedPt: null,
 
-    fetchList: vi.fn(),
     resetForm: vi.fn(),
     clearForm: vi.fn(),
     loadForEdit: vi.fn(),
@@ -297,73 +304,65 @@ describe("SalesPage — acciones de RIDE", () => {
     cleanup();
   });
 
-  describe("grilla (listado)", () => {
+  describe("grilla (listado de facturas, /sales/invoices)", () => {
     it('muestra "Ver RIDE" solo en la fila de una factura Authorized', () => {
-      useSalesPageMock.mockReturnValue(
-        buildCtx({
-          tab: "listado",
-          listItems: [
-            {
-              id: "inv-authorized",
-              invoiceNumber: "001-001-000000001",
-              issueDate: "2026-07-01",
-              customerId: "c1",
-              customerName: "A",
-              status: "Authorized",
-              lineCount: 1,
-              grandTotal: 10,
-              createdAt: "",
-              emissionType: "Electronic",
-              electronicStatus: "None",
-            },
-            {
-              id: "inv-draft",
-              invoiceNumber: "001-001-000000002",
-              issueDate: "2026-07-01",
-              customerId: "c2",
-              customerName: "B",
-              status: "Draft",
-              lineCount: 1,
-              grandTotal: 10,
-              createdAt: "",
-              emissionType: "Electronic",
-              electronicStatus: "None",
-            },
-          ],
-        }),
-      );
-
-      renderSalesPage();
+      renderInvoiceList([
+        {
+          id: "inv-authorized",
+          invoiceNumber: "001-001-000000001",
+          issueDate: "2026-07-01",
+          customerId: "c1",
+          customerName: "A",
+          status: "Authorized",
+          lineCount: 1,
+          grandTotal: 10,
+          createdAt: "",
+          emissionType: "Electronic",
+          electronicStatus: "None",
+        },
+        {
+          id: "inv-draft",
+          invoiceNumber: "001-001-000000002",
+          issueDate: "2026-07-01",
+          customerId: "c2",
+          customerName: "B",
+          status: "Draft",
+          lineCount: 1,
+          grandTotal: 10,
+          createdAt: "",
+          emissionType: "Electronic",
+          electronicStatus: "None",
+        },
+      ]);
 
       const rideButtons = screen.getAllByTitle("Ver RIDE");
       expect(rideButtons).toHaveLength(1);
     });
 
     it("no muestra ninguna acción de RIDE cuando no hay facturas Authorized", () => {
-      useSalesPageMock.mockReturnValue(
-        buildCtx({
-          tab: "listado",
-          listItems: [
-            {
-              id: "inv-cancelled",
-              invoiceNumber: "001-001-000000003",
-              issueDate: "2026-07-01",
-              customerId: "c3",
-              customerName: "C",
-              status: "Cancelled",
-              lineCount: 1,
-              grandTotal: 10,
-              createdAt: "",
-              emissionType: "Electronic",
-              electronicStatus: "None",
-            },
-          ],
-        }),
-      );
-
-      renderSalesPage();
+      renderInvoiceList([
+        {
+          id: "inv-cancelled",
+          invoiceNumber: "001-001-000000003",
+          issueDate: "2026-07-01",
+          customerId: "c3",
+          customerName: "C",
+          status: "Cancelled",
+          lineCount: 1,
+          grandTotal: 10,
+          createdAt: "",
+          emissionType: "Electronic",
+          electronicStatus: "None",
+        },
+      ]);
 
       expect(screen.queryByTitle("Ver RIDE")).toBeNull();
+    });
+
+    it('el click en "Ver RIDE" de la fila invoca handleViewRide con el id de la factura', () => {
+      renderInvoiceList([salesListRow({ id: "inv-555" })]);
+      screen.getByTitle("Ver RIDE").click();
+      expect(handleViewRideMock).toHaveBeenCalledWith("inv-555");
     });
   });
 
@@ -371,7 +370,6 @@ describe("SalesPage — acciones de RIDE", () => {
     it("muestra Ver/Descargar/Regenerar RIDE cuando la factura editada está Authorized", () => {
       useSalesPageMock.mockReturnValue(
         buildCtx({
-          tab: "nuevo",
           editing: buildInvoice({
             status: "Authorized",
             electronicStatus: "Authorized",
@@ -389,7 +387,6 @@ describe("SalesPage — acciones de RIDE", () => {
     it("no muestra ninguna acción de RIDE mientras la factura está en Draft", () => {
       useSalesPageMock.mockReturnValue(
         buildCtx({
-          tab: "nuevo",
           isDraft: true,
           readOnly: false,
           fieldDisabled: false,
@@ -407,7 +404,6 @@ describe("SalesPage — acciones de RIDE", () => {
     it("no muestra ninguna acción de RIDE para una factura sin editar (nueva)", () => {
       useSalesPageMock.mockReturnValue(
         buildCtx({
-          tab: "nuevo",
           isDraft: true,
           readOnly: false,
           fieldDisabled: false,
@@ -423,7 +419,6 @@ describe("SalesPage — acciones de RIDE", () => {
     it('el click en "Ver RIDE" invoca handleViewRide con el id de la factura', () => {
       useSalesPageMock.mockReturnValue(
         buildCtx({
-          tab: "nuevo",
           editing: buildInvoice({
             id: "inv-777",
             status: "Authorized",
@@ -546,7 +541,6 @@ describe("SalesPage — visibilidad Electrónica/Física por snapshot de la fact
     });
     const myCashSession = { emissionType: sessionType } as unknown as SalesPageContext["myCashSession"];
     return buildCtx({
-      tab: "nuevo",
       isDraft: false,
       readOnly: true,
       editing,
@@ -582,14 +576,8 @@ describe("SalesPage — visibilidad Electrónica/Física por snapshot de la fact
       emissionType,
       electronicStatus: "None",
     });
-    useSalesPageMock.mockReturnValue(
-      buildCtx({
-        tab: "listado",
-        isElectronic: false,
-        listItems: [row("000000001", "Electronic"), row("000000002", "Physical")],
-      }),
-    );
-    renderSalesPage();
+    // La caja actual no participa: el listado no recibe el contexto del POS.
+    renderInvoiceList([row("000000001", "Electronic"), row("000000002", "Physical")]);
     expect(screen.getByLabelText("Ver RIDE de factura 001-001-000000001")).toBeTruthy();
     expect(screen.queryByLabelText("Ver RIDE de factura 001-001-000000002")).toBeNull();
   });

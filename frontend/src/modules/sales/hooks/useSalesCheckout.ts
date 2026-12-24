@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { isEditableTarget } from "../../../lib/inputUtils";
-import type { EmitBlocker, IssuePhase, SalesPageContext, Tab } from "./useSalesPage";
+import type { EmitBlocker, IssuePhase, SalesPageContext } from "./useSalesPage";
 
 /** Vista activa del checkout: derivada de los estados de captura ya existentes del hook. */
 export type SalesCheckoutView = "summary" | "detail" | "credit";
@@ -29,18 +29,20 @@ export function canOpenSalesCheckout(
 /**
  * Atajo F8 «Cobrar»: decisión pura. Nunca dispara con el foco en un control editable
  * (SALES-QUICK-CUSTOMER-MODAL-INPUT-FIX-07) ni con el checkout ya abierto: dentro del cobro la
- * confirmación es explícita (botón o Enter en los controles que lo declaran).
+ * confirmación es explícita (botón o Enter en los controles que lo declaran). `posActive` es falso
+ * mientras otra vista cubre el POS (p. ej. la consulta rápida de facturas, SALES-POS-WORKSPACE-01).
  */
 export function shouldTriggerF8Checkout(
   e: Pick<KeyboardEvent, "key" | "target">,
-  ctx: { tab: Tab; issuePhase: IssuePhase; checkoutOpen: boolean; canOpen: boolean },
+  ctx: { posActive: boolean; issuePhase: IssuePhase; checkoutOpen: boolean; canOpen: boolean },
 ): boolean {
   if (e.key !== "F8" || isEditableTarget(e.target)) return false;
-  return ctx.tab === "nuevo" && ctx.issuePhase === "idle" && !ctx.checkoutOpen && ctx.canOpen;
+  return ctx.posActive && ctx.issuePhase === "idle" && !ctx.checkoutOpen && ctx.canOpen;
 }
 
-/** Estado del checkout de Ventas; persistencia, autorización y emisión siguen en useSalesPage. */
-export function useSalesCheckout(ctx: SalesPageContext) {
+/** Estado del checkout de Ventas; persistencia, autorización y emisión siguen en useSalesPage.
+ * `posActive` falso suspende F8 y oculta el checkout sin perder lo capturado. */
+export function useSalesCheckout(ctx: SalesPageContext, posActive = true) {
   const [open, setOpen] = useState(false);
   const [productFocusSignal, setProductFocusSignal] = useState(0);
   const canOpen = canOpenSalesCheckout(ctx);
@@ -48,7 +50,7 @@ export function useSalesCheckout(ctx: SalesPageContext) {
   const view: SalesCheckoutView = ctx.modalDetail ? "detail" : ctx.modalCredit ? "credit" : "summary";
   // Oculto mientras se procesa o se muestra el resultado (un solo ZHModal a la vez); vuelve a
   // mostrarse con los datos conservados si la emisión regresa a 'idle' por un error corregible.
-  const visible = open && ctx.tab === "nuevo" && ctx.isDraft && ctx.issuePhase === "idle" && !hasLineIssues;
+  const visible = open && posActive && ctx.isDraft && ctx.issuePhase === "idle" && !hasLineIssues;
 
   const openCheckout = useCallback(() => {
     if (hasLineIssues) { ctx.focusFirstInvalidLine(); return; }
@@ -93,14 +95,14 @@ export function useSalesCheckout(ctx: SalesPageContext) {
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (!shouldTriggerF8Checkout(e, { tab: ctx.tab, issuePhase: ctx.issuePhase,
+      if (!shouldTriggerF8Checkout(e, { posActive, issuePhase: ctx.issuePhase,
         checkoutOpen: open, canOpen: canOpen || hasLineIssues })) return;
       e.preventDefault();
       openCheckout();
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [ctx.tab, ctx.issuePhase, open, canOpen, hasLineIssues, openCheckout]);
+  }, [posActive, ctx.issuePhase, open, canOpen, hasLineIssues, openCheckout]);
 
   return { open, visible, view, canOpen, productFocusSignal, openCheckout, closeCheckout,
     backToSummary, handleClose, confirm, dismiss };

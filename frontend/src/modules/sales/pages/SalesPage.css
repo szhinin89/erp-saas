@@ -1,6 +1,6 @@
 
 
-/* Layout y listado */
+/* Layout */
 .sales-page-root {
   padding: var(--space-2) var(--space-4) 0;
 }
@@ -16,24 +16,12 @@
   flex-shrink: 0;
 }
 
-.sales-page-listbar {
-  margin-bottom: var(--space-4);
-}
 .sales-page-save-error {
   margin-bottom: var(--space-3);
 }
-.sales-page-spacer {
-  flex: 1;
-}
-.sales-page-search {
-  max-width: 300px;
-}
-.sales-page-invoice-number {
-  font-weight: var(--text-label-md-weight);
-}
-/* ZHMoneyValue (SALES-DS-MONEY-12) dentro de celdas .zh-table-cell--num
-   (listado de facturas) hereda tipografía de la celda en vez de imponer su
-   propio tamaño/peso por defecto. Escopado a esta página para no afectar
+/* ZHMoneyValue (SALES-DS-MONEY-12) dentro de celdas .zh-table-cell--num (tablas del
+   POS: simulador de crédito, cambio de cliente, consulta rápida) hereda tipografía de
+   la celda en vez de imponer su propio tamaño/peso por defecto. Escopado a esta página para no afectar
    otras tablas .zh-table-cell--num fuera de Ventas. */
 .sales-page-root .zh-table-cell--num .zh-money-value {
   font-size: inherit;
@@ -240,32 +228,12 @@
     padding: var(--space-2) 0 0;
   }
 
-  .sales-page-listbar {
-    margin-bottom: var(--space-3);
-  }
-
-  .sales-page-search {
-    min-width: min(100%, 220px);
-  }
-
   .zh-collection-methods {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   }
 }
 
 @media (max-width: 600px) {
-  .sales-page-listbar {
-    align-items: stretch;
-  }
-
-  .sales-page-spacer {
-    display: none;
-  }
-
-  .sales-page-search {
-    max-width: none;
-  }
-
   .zh-collection-methods {
     grid-template-columns: 1fr;
   }

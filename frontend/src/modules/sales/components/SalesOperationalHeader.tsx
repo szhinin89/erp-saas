@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { ZHBtn } from "../../../components/zh/ZHForm";
-import { ZHTabBar, type ZHTab } from "../../../components/zh/ZHTabBar";
 import { Badge, type BadgeVariant } from "../../../components/PageShell";
 import { ELECTRONIC_INVOICING_STATUS_REGISTRY } from "../../../components/zh/electronicInvoicingStatusRegistry";
 import type { ZHFormAlertType } from "../../../components/zh/ZHForm";
@@ -89,7 +88,8 @@ function ContextItem({ label, value, code }: { label: string; value: string | nu
 
 /**
  * POS-OPERATIONAL-HEADER-01 — header operativo compacto del POS (una franja sobre el layout):
- * pestañas Nueva Factura / Historial + contexto fiscal de la venta (sucursal, establecimiento,
+ * título operativo + «Consultar factura» (SALES-POS-WORKSPACE-01: el historial vive en
+ * `/sales/invoices`; la consulta rápida es de solo lectura y no altera la venta activa) + contexto fiscal de la venta (sucursal, establecimiento,
  * punto de emisión, tipo de emisión, ambiente SRI si es electrónica) + estado de configuración +
  * botón Configuración (abre el mismo modal de siempre). Reemplaza la tarjeta grande del panel
  * izquierdo, que repetía estos datos y ocupaba alto que el cobro necesita.
@@ -97,7 +97,13 @@ function ContextItem({ label, value, code }: { label: string; value: string | nu
  * Solo presentación: tipo de emisión (ctx.emissionType), estado de configuración
  * (ctx.configStatus) y contexto (resolveSalesOperationalContext) vienen ya resueltos.
  */
-export function SalesOperationalHeader({ ctx }: { ctx: SalesPageContext }) {
+export function SalesOperationalHeader({
+  ctx,
+  onOpenInvoiceLookup,
+}: {
+  ctx: SalesPageContext;
+  onOpenInvoiceLookup: () => void;
+}) {
   const { t } = useI18n();
   const [configOpen, setConfigOpen] = useState(false);
   const registers = useSessionRegisters(ctx.myCashSession?.cashRegisterId);
@@ -105,28 +111,19 @@ export function SalesOperationalHeader({ ctx }: { ctx: SalesPageContext }) {
   const status = ctx.configStatus;
   const loading = ctx.hasCashSession === null;
 
-  const tabs: ZHTab<"form" | "history">[] = [
-    {
-      id: "form",
-      label: ctx.editing ? "Editar Factura" : "Nueva Factura",
-      icon: "receipt_long",
-      inert: true,
-    },
-    { id: "history", label: "Historial", icon: "history" },
-  ];
-
   return (
     <div className="sf-ophead" role="region" aria-label="Contexto de la venta">
-      <ZHTabBar
-        tabs={tabs}
-        activeTab="form"
-        onChange={(id) => {
-          if (id === "history") {
-            void ctx.resetForm();
-            ctx.setTab("listado");
-          }
-        }}
-      />
+      <div className="sf-ophead__title">
+        <span className="material-symbols-outlined zh-icon-md" aria-hidden="true">receipt_long</span>
+        <h1 className="zh-section-title">
+          {ctx.editing ? `Factura ${ctx.editing.invoiceNumber}` : "Punto de venta"}
+        </h1>
+      </div>
+
+      <ZHBtn type="button" variant="secondary" size="sm" onClick={onOpenInvoiceLookup}>
+        <span className="material-symbols-outlined zh-icon-md">manage_search</span>
+        Consultar factura
+      </ZHBtn>
 
       <div className="sf-ophead__context">
         {loading ? (

@@ -15,7 +15,7 @@ namespace ERP.Domain.Kernel.Modules;
 // se mueve a SriModule.cs (el árbol objetivo lo agrupa con Facturación electrónica
 // bajo un tile "SRI/Comprobantes electrónicos" propio, ya que ambos son sobre el ciclo de vida del
 // comprobante electrónico ante el SRI, no una operación de venta en sí). Ventas queda con:
-// Facturas de venta/POS, Devoluciones, Reporte de Ventas — igual al
+// Punto de venta, Facturas de venta (SALES-POS-WORKSPACE-01), Devoluciones, Reporte de Ventas — igual al
 // árbol objetivo. Mismos Ids/rutas/permisos en los módulos nuevos, solo cambia a qué [Module]
 // pertenecen.
 [Module("sales", Icon = "💰", SortOrder = 70)]
@@ -61,12 +61,14 @@ public static class SalesModule
     // factura — useRideActions.ts, consumido desde SalesPage.tsx) tampoco estaban en el catálogo
     // asignable; se agregan aquí (pantalla donde realmente se usan) en vez de crear un NavItem
     // propio para un permiso transversal de borde HTTP sin pantalla propia.
+    // SALES-POS-WORKSPACE-01: esta opción (mismo Id, ruta y permisos) queda como «Punto de venta»;
+    // el historial de facturas se separó en InvoiceList (/sales/invoices).
     [NavItem(
-        "Facturas y punto de venta",
+        "Punto de venta",
         Permission = SalesPermissions.View,
         FeatureKey = ErpCapabilities.SalesInvoicing,
         RequiresExternalEntitlement = true,
-        LabelKey = "app.nav.item.sales.invoices",
+        LabelKey = "app.nav.item.sales.pos",
         SortOrder = 10,
         Id = "d1000000-0000-4000-9000-000000000001",
         ParentId = "e4000000-0000-4000-9000-000000000010",
@@ -79,6 +81,21 @@ public static class SalesModule
             + RidePermissions.Regenerate
     )]
     public const string Invoices = "/sales";
+
+    // SALES-POS-WORKSPACE-01: historial administrativo de facturas de venta, separado del POS.
+    // Mismo permiso, capability y entitlement que el Punto de venta; sin permisos nuevos (abrir o
+    // reintentar una factura vuelve al POS por /sales?invoiceId=, que conserva sus permisos).
+    [NavItem(
+        "Facturas de venta",
+        Permission = SalesPermissions.View,
+        FeatureKey = ErpCapabilities.SalesInvoicing,
+        RequiresExternalEntitlement = true,
+        LabelKey = "app.nav.item.sales.invoices",
+        SortOrder = 15,
+        Id = "d1000000-0000-4000-9000-000000000006",
+        ParentId = "e4000000-0000-4000-9000-000000000010"
+    )]
+    public const string InvoiceList = "/sales/invoices";
 
     [NavItem(
         "Devoluciones de venta",

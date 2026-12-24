@@ -131,17 +131,12 @@
     },
     {
       "file": "frontend/src/modules/sales/pages/SalesPage.moneyValues.test.tsx",
-      "maxLines": 597,
+      "maxLines": 583,
       "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
     },
     {
       "file": "frontend/src/modules/sales/pages/SalesPage.ride.test.tsx",
-      "maxLines": 533,
-      "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
-    },
-    {
-      "file": "frontend/src/modules/sales/pages/SalesPage.tsx",
-      "maxLines": 773,
+      "maxLines": 517,
       "adr": "docs/decisions/ADR-047-historical-tsx-size-debt.md"
     },
     {

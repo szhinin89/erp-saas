@@ -1438,7 +1438,7 @@ public sealed class SalesOrderAccessHttpTests : IAsyncLifetime
 
         menu.Should()
             .Contain(Route)
-            .And.NotContain(["/sales", "/sales/returns", "/reportes/ventas"]);
+            .And.NotContain(["/sales", "/sales/invoices", "/sales/returns", "/reportes/ventas"]);
         (await UserAsync(HttpMethod.Get, Orders)).Should().Be(HttpStatusCode.OK);
         (await UserAsync(HttpMethod.Get, $"{Orders}/item-search?q=a"))
             .Should()

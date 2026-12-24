@@ -85,6 +85,24 @@ esta SSOT no las reinterpreta ni amplía.
   desde $100, redondeo a $10 y combinaciones de billetes de $50 y $100. Si la escala ofrece menos
   importes, se muestran menos, sin completar el cupo. Se calculan con aritmética decimal exacta y
   solo sugieren: el ingreso manual y «Exacto» se mantienen.
+- Espacio de trabajo (SALES-POS-WORKSPACE-01): «Punto de venta» (`/sales`) es solo la captura y
+  consulta del documento en curso; su cabecera muestra el título operativo y «Consultar factura», sin
+  pestañas, y al iniciar no consulta el historial. «Facturas de venta» (`/sales/invoices`) es el listado
+  administrativo: `GET /api/v1/sales` paginado por el servidor (`total`/`page`/`pageSize`), búsqueda y
+  estado comercial (cambiar un filtro vuelve a la página 1), estados comercial y SRI separados, y
+  distingue carga, error y ausencia de resultados; solo se aplica la respuesta de la consulta más
+  reciente. Reabrir una factura o reintentar un borrador navega a `/sales?invoiceId=`, la misma entrada
+  que usan Kardex y Pedidos; Kardex se ofrece para facturas `Authorized` y el RIDE solo para
+  `Authorized` electrónicas (snapshot de cada fila). «Consultar factura» abre ese mismo listado en un
+  modal de solo lectura: consulta al abrir, el detalle se lee con `GET /api/v1/sales/{id}` y muestra
+  cliente, documento, líneas, importes, impuestos, descuentos, cobros, anticipos, cuotas y estados
+  persistidos sin recalcular; ofrece Ver/Descargar RIDE bajo la misma condición. No reinicia, hidrata
+  ni modifica la venta activa (cliente, productos, cantidades, precios, descuentos, bodegas,
+  anticipos, cobros y cronograma), descarta respuestas pendientes al cerrar o cambiar de factura,
+  suspende F2, F4 y F8 mientras está abierto (Escape solo lo cierra, devolviendo el foco a «Consultar
+  factura», sin actuar sobre el formulario); al cerrarse los atajos recuperan su comportamiento. Tras
+  una anulación confirmada el POS navega al listado (sujeto a la protección de cambios sin guardar);
+  si falla, el documento permanece abierto con su aviso de error.
 
 ## Operaciones y estados de factura
 

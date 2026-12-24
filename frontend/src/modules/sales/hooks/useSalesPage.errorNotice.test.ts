@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { buildSalesErrorNotice, extractErrorText } from "./useSalesPage";
+import { buildSalesErrorNotice } from "./useSalesPage";
+import { extractErrorText } from "../utils/salesErrorText";
 
 function axiosError(status: number, data: unknown): unknown {
   return {

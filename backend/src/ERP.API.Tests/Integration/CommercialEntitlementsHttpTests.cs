@@ -255,7 +255,8 @@ public sealed class CommercialEntitlementsHttpTests : IClassFixture<CommercialEn
         permissions.Should().NotContain("*").And.Contain(SalesPermissions.Create).And.NotContain(PricingPermissions.Create);
         session.GetProperty("commercial").GetProperty("state").GetString().Should().Be("active");
         var menu = (await Data(admin, "/api/v1/me/menu")).ToString();
-        menu.Should().Contain("/sales").And.NotContain("/accounting/reports").And.NotContain("/purchases");
+        // SALES-POS-WORKSPACE-01: Punto de venta y Facturas de venta comparten capability/entitlement.
+        menu.Should().Contain("/sales").And.Contain("/sales/invoices").And.NotContain("/accounting/reports").And.NotContain("/purchases");
         _f.Logs.AllText().Should().Contain("commercial.access.denied");
     }
 

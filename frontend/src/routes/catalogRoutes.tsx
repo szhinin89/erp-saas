@@ -132,6 +132,10 @@ const SalesPage = lazyNamedPage(
   () => import("../modules/sales/pages/SalesPage"),
   "SalesPage", ["caja", "electronicDocuments", "masterData", "sales"],
 );
+const SalesInvoiceListPage = lazyNamedPage(
+  () => import("../modules/sales/pages/SalesInvoiceListPage"),
+  "SalesInvoiceListPage", ["sales"],
+);
 const PaymentMethodsPage = lazyNamedPage(
   () => import("../modules/sales/pages/PaymentMethodsPage"),
   "PaymentMethodsPage", [],
@@ -325,6 +329,8 @@ export const catalogRoutes = [
 
   // -- Sales ---------------------------------------------------------------
   <Route key="sales" path="/sales" element={<SalesPage />} />,
+  // SALES-POS-WORKSPACE-01: historial administrativo separado del Punto de venta (/sales).
+  <Route key="sales-invoices" path="/sales/invoices" element={<SalesInvoiceListPage />} />,
   // DESTINOS-CONTABLES-COBROS-VENTAS-01: ruta canónica movida a
   // /accounting/configuration/sales-collection-destinations (ver bloque Accounting más abajo) —
   // se conserva este redirect por enlaces/tests legacy, sin duplicar la pantalla.

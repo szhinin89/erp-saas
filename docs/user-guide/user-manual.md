@@ -407,7 +407,7 @@ y [límites electrónicos](../architecture/backend.md#límites-y-finalización).
 ## 10.1 Preparar y confirmar una venta
 
 - **Finalidad:** facturar productos o servicios y registrar sus condiciones de cobro.
-- **Ubicación en el menú:** Ventas → Ventas → Facturas y punto de venta.
+- **Ubicación en el menú:** Ventas → Ventas → Punto de venta.
 - **Requisitos previos:** turno propio abierto, caja preparada, cliente e ítems disponibles;
   permisos, modo contable y requisitos de la modalidad de emisión.
 - **Instrucciones:** prepare la venta; seleccione el cliente correcto; busque los ítems y
@@ -420,6 +420,22 @@ y [límites electrónicos](../architecture/backend.md#límites-y-finalización).
   la venta. Revise la identificación antes de emitir a Consumidor Final: existen restricciones
   para notas de crédito posteriores. Confirmar no asegura autorización SRI ni RIDE inmediato;
   una condición de crédito no se convierte automáticamente en Contado por pagar el total.
+
+## 10.1.1 Consultar facturas emitidas
+
+- **Finalidad:** revisar facturas y borradores sin interrumpir la venta en curso.
+- **Ubicación en el menú:** Ventas → Ventas → Facturas de venta; desde el Punto de venta,
+  botón «Consultar factura».
+- **Requisitos previos:** permiso de consulta de ventas.
+- **Instrucciones:** en Facturas de venta busque por número o cliente, filtre por estado y
+  recorra las páginas; abra una factura o un borrador para continuarlo en el Punto de venta, o
+  consulte su movimiento de inventario y su RIDE cuando corresponda. En el Punto de venta,
+  «Consultar factura» muestra el mismo listado y el detalle de solo lectura; cierre con Escape
+  para volver a la venta.
+- **Resultado:** consulta del documento tal como quedó registrado; la venta en curso conserva
+  cliente, productos, cobros y demás datos capturados.
+- **Advertencias y restricciones:** la consulta rápida no edita, reabre ni recalcula facturas.
+  El RIDE solo existe para facturas electrónicas confirmadas.
 
 ## 10.2 Registrar y facturar un pedido completo
 
@@ -442,7 +458,7 @@ y [límites electrónicos](../architecture/backend.md#límites-y-finalización).
 
 - **Finalidad:** corregir la operación por el camino permitido, sin duplicar devoluciones.
 - **Ubicación en el menú:** Ventas → Ventas → Devoluciones de venta;
-  anulación desde Facturas y punto de venta.
+  anulación desde la factura abierta en el Punto de venta (al confirmarse se vuelve a Facturas de venta).
 - **Requisitos previos:** factura de origen y cliente identificados, cantidades remanentes y
   permisos; elegibilidad comercial, financiera y fiscal de la corrección.
 - **Instrucciones:** consulte la factura y sus cobros/devoluciones; para devolver, prepare

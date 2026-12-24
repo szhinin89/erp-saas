@@ -6,7 +6,6 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type {
   SalesInvoiceDto,
-  SalesListItemDto,
   CardDetailInput,
   TransferDetailInput,
   ChequeDetailInput,
@@ -65,11 +64,7 @@ import { compareDecimal, normalizeOptionalCode, type DecimalText } from "../../.
 import { mapInvoiceLinesToFormValues } from "../utils/salesInvoiceHydration";
 import { useCustomerPriceListContext } from "./useCustomerPriceListContext";
 import { resolvePriceListHeader } from "../utils/pricingTraceability";
-import {
-  readApiErrorMessage,
-  readApiErrorMessages,
-  logApiDevError,
-} from "../../lib/apiError";
+import { extractErrorText } from "../utils/salesErrorText";
 import {
   resolveInvoicedUnitPriceEdit,
   formatVatLabel,
@@ -197,8 +192,6 @@ function classifyCashSessionCheckError(err: unknown): CashSessionCheckErrorReaso
 
 // ── Types ──────────────────────────────────────────────────────────────
 
-export type Tab = "listado" | "nuevo";
-
 export type CustomerProfile = {
   name: string;
   taxId: string;
@@ -241,15 +234,6 @@ export type EmitBlocker = { source: EmitBlockerSource; message: string };
  * ya usada en el resto del ERP). `message.dev` nunca llega al usuario: solo se registra en
  * consola vía `logApiDevError`. */
 export type SalesErrorNotice = { title: string; detail: string };
-
-/** Todos los `data.errors` del backend unidos en un solo texto legible cuando existen (nunca
- * solo el primero); si no hay ninguno, cae a `message.user` y luego al fallback local. */
-export function extractErrorText(err: unknown, fallback: string): string {
-  logApiDevError(err);
-  const details = readApiErrorMessages(err);
-  if (details.length > 0) return details.join(" • ");
-  return readApiErrorMessage(err) ?? fallback;
-}
 
 export function buildSalesErrorNotice(
   err: unknown,
@@ -325,13 +309,6 @@ const BANK_ACCOUNT_TYPE_LABELS: Record<string, string> = {
 
 export function useSalesPage() {
   // ── Page state ─────────────────────────────────────────────────────
-  const [tab, setTab] = useState<Tab>("nuevo");
-  const [listItems, setListItems] = useState<SalesListItemDto[]>([]);
-  const [listLoading, setListLoading] = useState(false);
-  // Falla de consulta del historial: nunca se presenta como "sin facturas".
-  const [listError, setListError] = useState<string | null>(null);
-  const [listSearch, setListSearch] = useState("");
-
   const [saving, setSaving] = useState(false);
   const pricePendingRef = useRef(0);
   const [pricePending, setPricePending] = useState(false);
@@ -643,7 +620,7 @@ export function useSalesPage() {
   const navigationDefaults = editing && form.formState.defaultValues ? form.formState.defaultValues as SalesInvoiceFormValues : navigationBaseline;
   const scheduleChanged = scheduleIsManual !== (editing?.isPaymentScheduleManual ?? false) || (scheduleIsManual &&
     JSON.stringify(confirmedScheduleRows ?? []) !== JSON.stringify(editing?.paymentSchedule?.map(s => ({ number: s.installmentNumber, dueDate: s.dueDate, amount: s.amount })) ?? []));
-  useUnsavedChangesGuard(tab === "nuevo" && !readOnly &&
+  useUnsavedChangesGuard(!readOnly &&
     (salesFormSnapshot(formWatch) !== salesFormSnapshot(navigationDefaults) || cashReceivedChanged || scheduleChanged ||
       (!editing && selectedWarehouseId !== resolveDefaultWarehouseId(myCashSession, tenantDefaults))));
   // Sin importes vigentes el total es desconocido: el cobro queda en "noTotal" (no muestra montos).
@@ -956,24 +933,6 @@ export function useSalesPage() {
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  // ── List ───────────────────────────────────────────────────────────
-  const fetchList = useCallback(async () => {
-    setListLoading(true);
-    setListError(null);
-    try {
-      const r = await salesService.list(listSearch || undefined);
-      setListItems(r.items);
-    } catch (err) {
-      setListItems([]);
-      setListError(extractErrorText(err, "No se pudo cargar el historial de facturas."));
-    }
-    setListLoading(false);
-  }, [listSearch]);
-
-  useEffect(() => {
-    fetchList();
-  }, [fetchList]);
 
   // ── Customer profile loader ────────────────────────────────────────
   const loadCustomerProfile = useCallback(
@@ -1650,8 +1609,6 @@ export function useSalesPage() {
           inv.isPaymentScheduleManual && scheduleRows.length > 0 ? scheduleRows : null,
         );
         setScheduleIsManual(inv.isPaymentScheduleManual);
-
-        setTab("nuevo");
       } catch (err: unknown) {
         setSaveError(
           buildSalesErrorNotice(
@@ -1866,7 +1823,6 @@ export function useSalesPage() {
 
       setIssueResult(authorized);
       setIssuePhase("success");
-      fetchList(); // refresca el listado en segundo plano — sin recargar la página
     } finally {
       issueInFlightRef.current = false;
       setSaving(false);
@@ -1887,7 +1843,6 @@ export function useSalesPage() {
     getValues,
     persistDraft,
     reset,
-    fetchList,
   ]);
 
   const retryIssue = useCallback(() => {
@@ -1962,25 +1917,27 @@ export function useSalesPage() {
   }, [editing]);
 
   // ── Cancel ─────────────────────────────────────────────────────────
+  // SALES-POS-WORKSPACE-01: devuelve `true` solo si la anulación se confirmó; la página decide la
+  // navegación al listado. Ante un fallo el documento permanece abierto con su aviso de error.
   const handleCancel = useCallback(
-    async (reason: string) => {
+    async (reason: string): Promise<boolean> => {
       setModalCancelReason(false);
-      if (!editing) return;
+      if (!editing) return false;
+      let cancelled = false;
       setSaving(true);
       try {
         await salesService.cancel(editing.id, reason);
         message.success("Factura anulada correctamente.");
-        void resetForm();
-        setTab("listado");
-        fetchList();
+        cancelled = true;
       } catch (e: unknown) {
         setSaveError(
           buildSalesErrorNotice(e, "No se pudo anular la factura.", "Error al anular."),
         );
       }
       setSaving(false);
+      return cancelled;
     },
-    [editing, resetForm, fetchList],
+    [editing],
   );
 
   // ── Credit simulation ──────────────────────────────────────────────
@@ -2168,13 +2125,6 @@ export function useSalesPage() {
   // ── Return ─────────────────────────────────────────────────────────
   return {
     // Page
-    tab,
-    setTab,
-    listItems,
-    listLoading,
-    listError,
-    listSearch,
-    setListSearch,
     saving,
     saveError,
     setSaveError,
@@ -2284,7 +2234,6 @@ export function useSalesPage() {
     consumerFinalAmountExceeded,
 
     // Actions
-    fetchList,
     resetForm,
     clearForm,
     loadForEdit,

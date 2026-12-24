@@ -16,7 +16,7 @@ const CONFIG: EmitBlocker = { source: "config", message: "Revise la configuraci�
 const CUSTOMER: EmitBlocker = { source: "customer", message: "Seleccione un cliente para comenzar." };
 const DOCUMENT: EmitBlocker = { source: "document", message: "Línea rechazada." };
 
-const READY = { tab: "nuevo" as const, issuePhase: "idle" as const, checkoutOpen: false, canOpen: true };
+const READY = { posActive: true, issuePhase: "idle" as const, checkoutOpen: false, canOpen: true };
 
 describe("ZH-COLLECTION-01 C03 — clasificación de emitBlockers", () => {
   it("cobro y configuración dependiente del cobro se corrigen dentro del checkout", () => {
@@ -48,11 +48,11 @@ describe("shouldTriggerF8Checkout", () => {
     expect(shouldTriggerF8Checkout({ key: "F8", target: div }, READY)).toBe(false);
   });
 
-  it("fuera de un control editable respeta pestaña, fase, checkout abierto y bloqueantes previos", () => {
+  it("fuera de un control editable respeta POS activo, fase, checkout abierto y bloqueantes previos", () => {
     const button = document.createElement("button");
     expect(shouldTriggerF8Checkout({ key: "F8", target: button }, READY)).toBe(true);
     expect(shouldTriggerF8Checkout({ key: "F8", target: null }, READY)).toBe(true);
-    expect(shouldTriggerF8Checkout({ key: "F8", target: button }, { ...READY, tab: "listado" })).toBe(false);
+    expect(shouldTriggerF8Checkout({ key: "F8", target: button }, { ...READY, posActive: false })).toBe(false);
     expect(shouldTriggerF8Checkout({ key: "F8", target: button }, { ...READY, issuePhase: "processing" })).toBe(false);
     expect(shouldTriggerF8Checkout({ key: "F8", target: button }, { ...READY, checkoutOpen: true })).toBe(false);
     expect(shouldTriggerF8Checkout({ key: "F8", target: button }, { ...READY, canOpen: false })).toBe(false);
@@ -64,7 +64,6 @@ type FakeCtx = SalesPageContext & { confirmIssue: ReturnType<typeof vi.fn> };
 
 function fakeCtx(overrides: Partial<Record<keyof SalesPageContext, unknown>> = {}): FakeCtx {
   return {
-    tab: "nuevo",
     isDraft: true,
     issuePhase: "idle",
     fieldDisabled: false,
@@ -83,8 +82,10 @@ function fakeCtx(overrides: Partial<Record<keyof SalesPageContext, unknown>> = {
   } as unknown as FakeCtx;
 }
 
-function setup(initial: FakeCtx) {
-  return renderHook(({ ctx }) => useSalesCheckout(ctx), { initialProps: { ctx: initial } });
+function setup(initial: FakeCtx, posActive = true) {
+  return renderHook(({ ctx, active }) => useSalesCheckout(ctx, active), {
+    initialProps: { ctx: initial, active: posActive },
+  });
 }
 
 describe("useSalesCheckout", () => {
@@ -122,7 +123,7 @@ describe("useSalesCheckout", () => {
     act(() => result.current.handleClose());
     expect(ctx.setModalDetail).toHaveBeenCalledWith(false);
     expect(result.current.open).toBe(true);
-    rerender({ ctx: { ...ctx, modalDetail: false } as FakeCtx });
+    rerender({ ctx: { ...ctx, modalDetail: false } as FakeCtx, active: true });
     const signal = result.current.productFocusSignal;
     act(() => result.current.handleClose());
     expect(result.current.open).toBe(false);
@@ -136,12 +137,12 @@ describe("useSalesCheckout", () => {
     act(() => result.current.confirm());
     expect(pending.confirmIssue).not.toHaveBeenCalled();
     const ready = fakeCtx({ canEmit: true, emitBlockers: [] });
-    rerender({ ctx: ready });
+    rerender({ ctx: ready, active: true });
     act(() => result.current.confirm());
     expect(ready.confirmIssue).toHaveBeenCalledOnce();
-    rerender({ ctx: { ...ready, saving: true } as FakeCtx });
+    rerender({ ctx: { ...ready, saving: true } as FakeCtx, active: true });
     act(() => result.current.confirm());
-    rerender({ ctx: { ...ready, issuePhase: "processing" } as FakeCtx });
+    rerender({ ctx: { ...ready, issuePhase: "processing" } as FakeCtx, active: true });
     act(() => result.current.confirm());
     expect(ready.confirmIssue).toHaveBeenCalledOnce();
   });
@@ -150,11 +151,26 @@ describe("useSalesCheckout", () => {
     const ctx = fakeCtx({ canEmit: true, emitBlockers: [] });
     const { result, rerender } = setup(ctx);
     act(() => result.current.openCheckout());
-    rerender({ ctx: { ...ctx, issuePhase: "processing" } as FakeCtx });
+    rerender({ ctx: { ...ctx, issuePhase: "processing" } as FakeCtx, active: true });
     expect(result.current.visible).toBe(false);
-    rerender({ ctx: { ...ctx, issuePhase: "error" } as FakeCtx });
+    rerender({ ctx: { ...ctx, issuePhase: "error" } as FakeCtx, active: true });
     expect(result.current.visible).toBe(false);
-    rerender({ ctx });
+    rerender({ ctx, active: true });
+    expect(result.current.visible).toBe(true);
+  });
+
+  it("con el POS cubierto (consulta de facturas) F8 no abre y el checkout abierto se oculta sin perderse", () => {
+    const ctx = fakeCtx();
+    const covered = setup(ctx, false);
+    act(() => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "F8" })); });
+    expect(covered.result.current.open).toBe(false);
+
+    const { result, rerender } = setup(ctx);
+    act(() => result.current.openCheckout());
+    rerender({ ctx, active: false });
+    expect(result.current.visible).toBe(false);
+    expect(result.current.open).toBe(true);
+    rerender({ ctx, active: true });
     expect(result.current.visible).toBe(true);
   });
 
@@ -162,9 +178,9 @@ describe("useSalesCheckout", () => {
     const ctx = fakeCtx();
     const { result, rerender } = setup(ctx);
     act(() => result.current.openCheckout());
-    rerender({ ctx: { ...ctx, lineIssues: [{ key: "1" }] } as unknown as FakeCtx });
+    rerender({ ctx: { ...ctx, lineIssues: [{ key: "1" }] } as unknown as FakeCtx, active: true });
     expect(result.current.open).toBe(false);
-    rerender({ ctx });
+    rerender({ ctx, active: true });
     act(() => result.current.openCheckout());
     act(() => result.current.dismiss());
     expect(result.current.open).toBe(false);

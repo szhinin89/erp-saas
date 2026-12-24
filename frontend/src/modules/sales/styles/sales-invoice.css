@@ -89,61 +89,6 @@
   color: var(--color-primary);
 }
 
-/* ── Tabs (ZHTabBar, look local al sidebar POS — ver SALES-DS-TABS-02) ── */
-/* SALES-POS-TABS-ALIGN-FIX-01: el grupo pasa a tener un único borde exterior + radius solo en
-   las esquinas externas (el contenedor `.prd-tabs` es dueño del borde/radius; `overflow: hidden`
-   recorta las esquinas de los botones a esa forma). Antes cada botón conservaba su propio
-   border-radius superior individual (heredado de `.prd-tab-btn`, items-catalog.css) y solo el
-   primero sumaba un `border-right` propio — esa combinación producía una esquina redondeada de
-   "Historial" chocando contra el borde recto de `.sf-sidebar`, visible como un borde más marcado
-   a la derecha, y una costura entre pestañas en vez de un único grupo. El ajuste queda scoped a
-   `.sf-sidebar` — la clase base `.prd-tab-btn` (items-catalog.css) no cambia, así que el resto de
-   pantallas que la reutilizan no se ven afectadas. */
-.sf-ophead .prd-tabs {
-  display: flex;
-  flex: none;
-  width: auto;
-  gap: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  margin-bottom: 0;
-}
-.sf-ophead .prd-tab-btn {
-  appearance: none;
-  box-sizing: border-box;
-  flex: 1 1 0;
-  min-width: 0;
-  justify-content: center;
-  align-items: center;
-  gap: 6px;
-  padding: var(--space-2) var(--space-3);
-  /* font-size/font-weight/line-height: heredados de .prd-tab-btn (items-catalog.css, 13px/500/1)
-     — no se reinventa tipografía aquí, solo el layout "fill" y el look de pill activo/inactivo
-     propio del sidebar POS (SALES-DS-VISUAL-BASELINE-15). */
-  border: none;
-  border-radius: 0;
-  margin-bottom: 0;
-  transition: all 0.15s;
-  background: var(--color-surface-container-low);
-  color: var(--color-text-secondary);
-}
-/* Único divisor interno entre pestañas (nunca en el borde exterior del grupo) — reemplaza el
-   border-right suelto que tenía antes solo el primer botón. */
-.sf-ophead .prd-tab-btn + .prd-tab-btn {
-  border-left: 1px solid var(--color-border);
-}
-.sf-ophead .prd-tab-btn--active {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-.sf-ophead .prd-tab-btn--active .prd-tab-icon {
-  color: var(--color-on-primary);
-}
-.sf-ophead .prd-tab-icon {
-  font-size: 18px;
-}
-
 /* ── Emission Data ────────────────────────────────────────────── */
 /* SALES-POS-UI-REFINE-01: grilla de 2 columnas en vez de una columna simple — compacta la
    sección informativa (Sucursal/Caja/Punto/Tipo Emisión/Tipo Documento/Forma Pago SRI/Nro.)
@@ -932,7 +877,7 @@
 }
 
 /* ── Header operativo compacto (POS-OPERATIONAL-HEADER-01) ───────────────────
-   Una franja sobre todo el POS: pestañas · contexto fiscal (sucursal, establecimiento, punto,
+   Una franja sobre todo el POS: título y «Consultar factura» · contexto fiscal (sucursal, establecimiento, punto,
    tipo de emisión, ambiente) · estado de configuración · Configuración. Siempre visible. */
 .sf-ophead {
   grid-area: header;
@@ -973,6 +918,19 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* SALES-POS-WORKSPACE-01: título operativo (reemplaza las pestañas Nueva Factura / Historial). */
+.sf-ophead__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  min-width: 0;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+.sf-ophead__title > h1 {
+  margin: 0;
+}
 .sf-ophead > .zh-btn {
   flex: none;
 }
@@ -999,18 +957,14 @@
   white-space: nowrap;
 }
 
-/* POS-OPERATIONAL-HEADER-01 — 768/720 de alto: menos aire vertical en secciones, pestañas del
-   header y barra inferior (escala de espaciado; la tipografía no cambia). */
+/* POS-OPERATIONAL-HEADER-01 — 768/720 de alto: menos aire vertical en secciones y barra
+   inferior (escala de espaciado; la tipografía no cambia). */
 @media (max-height: 780px) {
   .sf-sidebar__section {
     padding: var(--space-2) var(--space-4) var(--space-2);
   }
   .sf-sidebar__header {
     margin-bottom: var(--space-1);
-  }
-  .sf-ophead .prd-tab-btn {
-    padding-top: var(--space-1);
-    padding-bottom: var(--space-1);
   }
   .sf-bottombar {
     padding-top: var(--space-1);

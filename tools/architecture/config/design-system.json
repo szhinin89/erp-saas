@@ -113,7 +113,7 @@
       "frontend/src/components/zh/zh-file-upload.css": 1,
       "frontend/src/modules/configuracion/facturacionElectronica/sections/sri-config-page.css": 1,
       "frontend/src/modules/items/catalog/wizard/catalog-wizard.css": 1,
-      "frontend/src/modules/sales/styles/sales-invoice.css": 2,
+      "frontend/src/modules/sales/styles/sales-invoice.css": 1,
       "frontend/src/modules/sales/styles/sales-product-card.css": 3,
       "frontend/src/styles/shared/items-catalog.css": 5
     }

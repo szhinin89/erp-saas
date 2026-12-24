@@ -51,7 +51,7 @@ describe("rutas de Gestión de Ventas", () => {
   });
 
   it("tener Facturación no abre ninguna pantalla de pedidos", () => {
-    const billing = menu("/sales", "/sales/returns");
+    const billing = menu("/sales", "/sales/invoices", "/sales/returns");
     for (const url of URLS) expect(isRouteAllowed(url, billing)).toBe(false);
   });
 
@@ -61,9 +61,8 @@ describe("rutas de Gestión de Ventas", () => {
     expect(isRouteAllowed("/sales/returns", orders)).toBe(false);
   });
 
-  it("el menú se llama Gestión de Ventas en ambos idiomas y Facturación no se renombra", () => {
+  it("el menú se llama Gestión de Ventas en ambos idiomas", () => {
     expect(es["app.nav.item.sales.orders"]).toBe("Gestión de Ventas");
     expect(en["app.nav.item.sales.orders"]).toBe("Sales Management");
-    expect(es["app.nav.item.sales.invoices"]).toBe("Facturas y punto de venta");
   });
 });

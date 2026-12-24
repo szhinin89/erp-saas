@@ -1,0 +1,12 @@
+/* SALES-POS-WORKSPACE-01 — listado de facturas de venta, compartido por /sales/invoices y la
+   consulta rápida del POS (SalesInvoiceList). */
+.sales-invoice-list__number {
+  font-weight: var(--text-label-md-weight);
+}
+/* ZHMoneyValue (SALES-DS-MONEY-12) dentro de celdas .zh-table-cell--num hereda la tipografía de la
+   celda en vez de imponer su propio tamaño/peso por defecto. */
+.sales-invoice-list .zh-table-cell--num .zh-money-value {
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+}

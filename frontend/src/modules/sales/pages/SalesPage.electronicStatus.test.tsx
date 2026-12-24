@@ -5,6 +5,8 @@ import { renderSalesUi as render } from "../test/renderSalesUi";
 import { MemoryRouter } from "react-router-dom";
 import type { SalesPageContext } from "../hooks/useSalesPage";
 import { withPosDerivedCtx } from "../test/salesPageCtxTestUtils";
+import { salesInvoiceListState } from "../test/salesInvoiceListTestUtils";
+import type { SalesInvoiceListState } from "../hooks/useSalesInvoiceList";
 import { resolveSalesEmissionType } from "../utils/salesEmissionType";
 import type { SalesInvoiceDto, SalesListItemDto } from "../api/salesService";
 
@@ -53,12 +55,29 @@ vi.mock("../hooks/useSalesPage", () => ({
   useSalesPage: () => useSalesPageMock(),
 }));
 
+// SALES-POS-WORKSPACE-01: el listado vive en /sales/invoices — mismo estado de consulta mockeado.
+const useSalesInvoiceListMock = vi.fn();
+vi.mock("../hooks/useSalesInvoiceList", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../hooks/useSalesInvoiceList")>()),
+  useSalesInvoiceList: () => useSalesInvoiceListMock(),
+}));
+
 import { SalesPage } from "./SalesPage";
+import { SalesInvoiceListPage } from "./SalesInvoiceListPage";
 
 vi.mock("../../caja/facades/manualCashMovementFacade", () => ({
   ManualCashMovementModal: () => null,
 }));
 
+
+function renderInvoiceList(state: Partial<SalesInvoiceListState>) {
+  useSalesInvoiceListMock.mockReturnValue(salesInvoiceListState(state));
+  return render(
+    <MemoryRouter>
+      <SalesInvoiceListPage />
+    </MemoryRouter>,
+  );
+}
 
 function renderSalesPage() {
   return render(
@@ -119,18 +138,8 @@ function buildInvoice(
   };
 }
 
-function buildCtx(
-  overrides: Partial<SalesPageContext> & {
-    listItems?: SalesListItemDto[];
-  } = {},
-): SalesPageContext {
+function buildCtx(overrides: Partial<SalesPageContext> = {}): SalesPageContext {
   const base = {
-    tab: "listado",
-    setTab: vi.fn(),
-    listItems: [],
-    listLoading: false,
-    listSearch: "",
-    setListSearch: vi.fn(),
     saving: false,
     saveError: null,
     setSaveError: vi.fn(),
@@ -220,7 +229,6 @@ function buildCtx(
     isElectronic: true,
     selectedPt: null,
 
-    fetchList: vi.fn(),
     resetForm: vi.fn(),
     clearForm: vi.fn(),
     loadForEdit: vi.fn(),
@@ -300,7 +308,6 @@ describe("SalesPage - electronic invoice snapshot visibility", () => {
     });
     const myCashSession = { emissionType: sessionType } as unknown as SalesPageContext["myCashSession"];
     return buildCtx({
-      tab: "nuevo",
       isDraft: false,
       readOnly: true,
       editing,
@@ -345,18 +352,14 @@ describe("SalesPage — claridad entre estado de la venta y estado SRI", () => {
   });
 
   it("listado: columnas separadas «Estado venta» / «Estado SRI» con el estado electrónico real", () => {
-    useSalesPageMock.mockReturnValue(
-      buildCtx({
-        tab: "listado",
-        listItems: [
-          listRow("000000015", "Draft"),
-          listRow("000000016", "Signed"),
-          listRow("000000017", "Authorized"),
-          listRow("000000018", "None", "Physical"),
-        ],
-      }),
-    );
-    renderSalesPage();
+    renderInvoiceList({
+      items: [
+        listRow("000000015", "Draft"),
+        listRow("000000016", "Signed"),
+        listRow("000000017", "Authorized"),
+        listRow("000000018", "None", "Physical"),
+      ],
+    });
 
     const headers = screen.getAllByRole("columnheader").map((th) => th.textContent);
     expect(headers).toContain("Estado venta");
@@ -384,7 +387,6 @@ describe("SalesPage — claridad entre estado de la venta y estado SRI", () => {
   it("detalle: venta Confirmada con documento electrónico en Draft → «Sin emitir», nunca «Autorizada por SRI»", () => {
     useSalesPageMock.mockReturnValue(
       buildCtx({
-        tab: "nuevo",
         isDraft: false,
         readOnly: true,
         editing: buildInvoice({ status: "Authorized", electronicStatus: "Draft" }),
@@ -400,7 +402,6 @@ describe("SalesPage — claridad entre estado de la venta y estado SRI", () => {
   it("detalle: documento electrónico autorizado → «Autorizada por SRI»", () => {
     useSalesPageMock.mockReturnValue(
       buildCtx({
-        tab: "nuevo",
         isDraft: false,
         readOnly: true,
         editing: buildInvoice({ status: "Authorized", electronicStatus: "Authorized" }),
@@ -414,7 +415,6 @@ describe("SalesPage — claridad entre estado de la venta y estado SRI", () => {
   it("detalle de una venta física: muestra el estado de la venta y ningún estado SRI", () => {
     useSalesPageMock.mockReturnValue(
       buildCtx({
-        tab: "nuevo",
         isDraft: false,
         readOnly: true,
         isElectronic: false,
@@ -432,14 +432,11 @@ describe("SalesPage — claridad entre estado de la venta y estado SRI", () => {
   });
 });
 
-describe("SalesPage — historial: error de consulta vs. ausencia de resultados", () => {
+describe("Facturas de venta — error de consulta vs. ausencia de resultados", () => {
   afterEach(() => cleanup());
 
   it("una consulta fallida muestra el error y nunca «Sin facturas registradas»", () => {
-    useSalesPageMock.mockReturnValue(
-      buildCtx({ tab: "listado", listError: "Error interno del servidor." }),
-    );
-    renderSalesPage();
+    renderInvoiceList({ error: "Error interno del servidor." });
 
     expect(screen.getByText("No se pudo cargar el historial de facturas.")).toBeTruthy();
     expect(screen.getByText("Error interno del servidor.")).toBeTruthy();
@@ -447,8 +444,7 @@ describe("SalesPage — historial: error de consulta vs. ausencia de resultados"
   });
 
   it("una consulta exitosa sin resultados muestra «Sin facturas registradas»", () => {
-    useSalesPageMock.mockReturnValue(buildCtx({ tab: "listado", listError: null }));
-    renderSalesPage();
+    renderInvoiceList({ error: null });
 
     expect(screen.getByText("Sin facturas registradas.")).toBeTruthy();
     expect(screen.queryByText("No se pudo cargar el historial de facturas.")).toBeNull();

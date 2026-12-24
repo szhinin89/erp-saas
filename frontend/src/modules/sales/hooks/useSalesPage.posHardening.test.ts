@@ -485,6 +485,45 @@ describe("POS hardening: real hook, mocked transport only", () => {
       payments: [{ amount: applied, tenderedAmount: 20 }],
     });
   });
+
+  // SALES-POS-WORKSPACE-01: el POS ya no es dueño del historial — no lo consulta al iniciar; la
+  // anulación informa su resultado para que la página navegue (o conserve el documento si falla).
+  const isInvoiceListRequest = (url: unknown) => typeof url === "string" && /^\/api\/v1\/sales(\?|$)/.test(url);
+
+  it("al iniciar el POS no se consulta el listado de facturas", async () => {
+    await setup();
+    expect(vi.mocked(apiGet).mock.calls.filter(([url]) => isInvoiceListRequest(url))).toHaveLength(0);
+  });
+
+  it("anulación exitosa devuelve true sin reiniciar ni consultar el listado", async () => {
+    const { result } = await setup();
+    vi.spyOn(salesService, "getById").mockResolvedValue(savedInvoice("Authorized"));
+    await act(async () => { await result.current.loadForEdit("inv-1"); });
+    const cancel = vi.spyOn(salesService, "cancel").mockResolvedValue(undefined as never);
+
+    let cancelled: boolean | undefined;
+    await act(async () => { cancelled = await result.current.handleCancel("Error de digitación"); });
+
+    expect(cancelled).toBe(true);
+    expect(cancel).toHaveBeenCalledWith("inv-1", "Error de digitación");
+    expect(result.current.saveError).toBeNull();
+    expect(vi.mocked(apiGet).mock.calls.filter(([url]) => isInvoiceListRequest(url))).toHaveLength(0);
+  });
+
+  it("anulación fallida devuelve false, conserva el documento y muestra el error existente", async () => {
+    const { result } = await setup();
+    vi.spyOn(salesService, "getById").mockResolvedValue(savedInvoice("Authorized"));
+    await act(async () => { await result.current.loadForEdit("inv-1"); });
+    vi.spyOn(salesService, "cancel").mockRejectedValue(new Error("500"));
+
+    let cancelled: boolean | undefined;
+    await act(async () => { cancelled = await result.current.handleCancel("Error de digitación"); });
+
+    expect(cancelled).toBe(false);
+    expect(result.current.editing?.id).toBe("inv-1");
+    expect(result.current.saveError?.title).toBe("No se pudo anular la factura.");
+    expect(result.current.saving).toBe(false);
+  });
 });
 
 

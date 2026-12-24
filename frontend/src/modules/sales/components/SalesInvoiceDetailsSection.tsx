@@ -57,6 +57,9 @@ interface SalesInvoiceDetailsSectionProps {
    * `onLineAddModeChange` el selector no se renderiza y el buscador consolida como siempre. */
   lineAddMode?: SalesLineAddMode;
   onLineAddModeChange?: (mode: SalesLineAddMode) => void;
+  /** SALES-POS-WORKSPACE-01: otra vista cubre el POS (consulta rápida de facturas): F2, F4 y Escape
+   * no actúan sobre la venta activa; al volver a `false` recuperan su comportamiento original. */
+  shortcutsSuspended?: boolean;
 }
 
 export function SalesInvoiceDetailsSection({
@@ -81,6 +84,7 @@ export function SalesInvoiceDetailsSection({
   customerId,
   lineAddMode = "normal",
   onLineAddModeChange,
+  shortcutsSuspended = false,
 }: SalesInvoiceDetailsSectionProps) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<InvoiceItemSearchResultDto[]>([]);
@@ -108,6 +112,7 @@ export function SalesInvoiceDetailsSection({
   // que nunca forma parte de texto tecleado, pero el guard queda explícito para que ningún atajo
   // global de Sales pueda interceptar foco desde un control editable.
   useEffect(() => {
+    if (shortcutsSuspended) return;
     const handler = (e: KeyboardEvent) => {
       if (e.key === "F2" && !disabled && !isEditableTarget(e.target)) {
         e.preventDefault();
@@ -116,7 +121,7 @@ export function SalesInvoiceDetailsSection({
     };
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);
-  }, [disabled]);
+  }, [disabled, shortcutsSuspended]);
 
   // SALES-INDEPENDENT-LINES-01: selector Normal / Nueva línea. Nunca mueve el foco fuera del
   // buscador (flujo de escaneo continuo); el modo lo consume y restablece useSalesPage.
@@ -132,7 +137,7 @@ export function SalesInvoiceDetailsSection({
   // Atajo F4: alterna Normal ↔ Nueva línea. Igual que F2 no actúa desde otros campos editables,
   // salvo el propio buscador (donde el cajero está al escanear).
   useEffect(() => {
-    if (!lineModeEnabled) return;
+    if (!lineModeEnabled || shortcutsSuspended) return;
     const handler = (e: KeyboardEvent) => {
       if (e.key !== "F4" || e.altKey || e.ctrlKey || e.metaKey) return;
       if (isEditableTarget(e.target) && e.target !== searchInputRef.current) return;
@@ -141,7 +146,7 @@ export function SalesInvoiceDetailsSection({
     };
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);
-  }, [lineModeEnabled, lineAddMode, chooseLineAddMode]);
+  }, [lineModeEnabled, shortcutsSuspended, lineAddMode, chooseLineAddMode]);
 
   // Mantiene visible el resultado resaltado al navegar la lista con teclado.
   useEffect(() => {
@@ -222,6 +227,7 @@ export function SalesInvoiceDetailsSection({
       return;
     }
     if (e.key === "Escape") {
+      if (shortcutsSuspended) return;
       // Primero cierra resultados; sin resultados abiertos cancela "Nueva línea".
       if (open) setOpen(false);
       else if (lineAddMode === "newLine") onLineAddModeChange?.("normal");
