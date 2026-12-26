@@ -114,13 +114,13 @@ export function StockAdjustmentFormPage() {
                   error={ctx.errors.movementType?.message}
                 >
                   <ZhSelect
-                    disabled={ctx.formLocked}
+                    disabled={ctx.editingLocked}
                     aria-required="true"
                     aria-label={t(
                       "inventory.adjustments.fields.movementType",
                       "Tipo de movimiento",
                     )}
-                    {...ctx.form.register("movementType")}
+                    {...ctx.movementTypeField}
                   >
                     <option value="Ingreso">
                       {t("inventory.adjustments.movementType.ingreso", "Ingreso")}
@@ -137,13 +137,13 @@ export function StockAdjustmentFormPage() {
                   error={ctx.errors.warehouseId?.message}
                 >
                   <ZhSelect
-                    disabled={ctx.formLocked}
+                    disabled={ctx.editingLocked}
                     aria-required="true"
                     aria-label={t(
                       "inventory.adjustments.fields.warehouse",
                       "Bodega",
                     )}
-                    {...ctx.form.register("warehouseId")}
+                    {...ctx.warehouseField}
                   >
                     <option value="">
                       {t(
@@ -174,7 +174,7 @@ export function StockAdjustmentFormPage() {
                   hintType="warning"
                 >
                   <ZhSelect
-                    disabled={ctx.formLocked}
+                    disabled={ctx.editingLocked}
                     aria-required="true"
                     aria-label={t("inventory.adjustments.fields.reason", "Motivo")}
                     {...ctx.form.register("reasonId")}
@@ -211,7 +211,7 @@ export function StockAdjustmentFormPage() {
                   <ZhTextarea
                     rows={3}
                     maxLength={1000}
-                    disabled={ctx.formLocked}
+                    disabled={ctx.editingLocked}
                     aria-required={ctx.notesRequired ? "true" : undefined}
                     aria-label={t(
                       "inventory.adjustments.fields.notes",
@@ -232,7 +232,7 @@ export function StockAdjustmentFormPage() {
                 <div className="adj-picker-wrap">
                   <StockItemPicker
                     onSelect={(p) => void ctx.addLine(p)}
-                    disabled={ctx.formLocked}
+                    disabled={ctx.editingLocked}
                     placeholder={t(
                       "inventory.adjustments.placeholders.searchProduct",
                       "Buscar producto por SKU o nombre...",
@@ -262,7 +262,8 @@ export function StockAdjustmentFormPage() {
                       index={index}
                       view={view}
                       movementType={ctx.movementType}
-                      formLocked={ctx.formLocked}
+                      formLocked={ctx.editingLocked}
+                      historical={ctx.formLocked}
                       onPatch={ctx.updateLine}
                       onRemove={ctx.removeLine}
                     />
@@ -313,6 +314,18 @@ export function StockAdjustmentFormPage() {
                   </ZHDataValue>
                 }
               />
+              {ctx.exceedsAvailableLines.length > 0 && (
+                <ZHPageNotice
+                  variant="info"
+                  message={t(
+                    "inventory.adjustments.messages.exceedsAvailableSummary",
+                    "Hay líneas que superan la disponibilidad (existencia física menos reservado) de la bodega seleccionada. No impide guardar el borrador.",
+                  )}
+                  detail={ctx.exceedsAvailableLines
+                    .map((v) => v.line.itemName)
+                    .join(", ")}
+                />
+              )}
               {ctx.insufficientStockLines.length > 0 && (
                 <ZHPageNotice
                   variant="warning"
@@ -342,7 +355,7 @@ export function StockAdjustmentFormPage() {
                   variant="primary"
                   size="sm"
                   type="button"
-                  disabled={ctx.saving}
+                  disabled={ctx.saving || ctx.addingLines || ctx.lifecycle.busy}
                   onClick={() => void ctx.save()}
                 >
                   {ctx.saving
@@ -361,7 +374,7 @@ export function StockAdjustmentFormPage() {
                     variant="primary"
                     size="sm"
                     type="button"
-                    disabled={ctx.lifecycle.busy}
+                    disabled={ctx.lifecycle.busy || ctx.saving || ctx.addingLines}
                     onClick={() =>
                       ctx.lifecycle.setExecuteTarget({
                         id: ctx.adjustment!.id,
@@ -378,7 +391,7 @@ export function StockAdjustmentFormPage() {
                   variant="ghost"
                   size="sm"
                   type="button"
-                  disabled={ctx.lifecycle.busy}
+                  disabled={ctx.lifecycle.busy || ctx.saving}
                   onClick={() =>
                     ctx.lifecycle.setCancelTarget({
                       id: ctx.adjustment!.id,

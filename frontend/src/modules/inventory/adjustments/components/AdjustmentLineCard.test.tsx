@@ -16,8 +16,21 @@ afterEach(() => cleanup());
 
 type CardProps = Parameters<typeof AdjustmentLineCard>[0];
 
+type StockBalance = CardProps["view"]["stockBalance"];
+
+const KNOWN_10: StockBalance = { status: "known", warehouseId: "wh-1", quantity: "10", reserved: "0", available: "10" };
+
 function renderCard(
-  overrides: { quantity?: number; unitCostBase?: number | null; movementType?: "Ingreso" | "Egreso" } = {},
+  overrides: {
+    quantity?: number;
+    unitCostBase?: number | null;
+    movementType?: "Ingreso" | "Egreso";
+    stockBalance?: StockBalance;
+    historical?: boolean;
+    stockBefore?: string | null;
+    stockAfter?: string | null;
+    exceedsAvailable?: boolean;
+  } = {},
 ) {
   const onPatch = vi.fn();
   const view = {
@@ -30,13 +43,17 @@ function renderCard(
       packagingLevelId: null,
       packagingLevels: [],
       baseUomCode: "UND",
-      currentStock: "10",
       lineNotes: "",
+      stockBalance: overrides.stockBalance ?? KNOWN_10,
+      stockBefore: overrides.stockBefore ?? null,
+      stockAfter: overrides.stockAfter ?? null,
     },
+    stockBalance: overrides.stockBalance ?? KNOWN_10,
     uomCode: "UND",
     // ADR-053 §21 — cantidad base exacta calculada por el servidor (texto exacto).
     quantityInBaseUom: String(overrides.quantity ?? 12.5),
     insufficientStock: false,
+    exceedsAvailable: overrides.exceedsAvailable ?? false,
   } as unknown as CardProps["view"];
   render(
     <I18nProvider>
@@ -44,7 +61,8 @@ function renderCard(
         index={0}
         view={view}
         movementType={overrides.movementType ?? "Ingreso"}
-        formLocked={false}
+        formLocked={overrides.historical ?? false}
+        historical={overrides.historical ?? false}
         onPatch={onPatch}
         onRemove={() => {}}
       />
@@ -122,11 +140,11 @@ describe("AdjustmentLineCard — displays read-only con precisión semántica (0
     renderCard({ movementType: "Egreso" });
     // ADR-053 §21 — cantidad base y existencia: semántica baseQuantity (mínimo: decimales de cantidad).
     expect(document.body.textContent).toMatch(/Equivale a 12\.5000/);
-    expect(document.body.textContent).toContain("10.0000 UND");
+    expect(stockRow("Física")).toBe("10.0000");
     expect(screen.getByText("0.226100")).toBeTruthy();
     act(() => setPrecisionPolicyForTests({ ...TEST_PRECISION_POLICY, quantityDecimals: 2, unitCostDecimals: 4 }));
     expect(document.body.textContent).toMatch(/Equivale a 12\.50 /);
-    expect(document.body.textContent).toContain("10.00 UND");
+    expect(stockRow("Física")).toBe("10.00");
     expect(screen.getByText("0.2261")).toBeTruthy();
     // El input editable montado sin tocar conserva su texto (no se reescribe sin edición).
     expect((screen.getByLabelText(/Cantidad Arroz/) as HTMLInputElement).value).toBe("12.5000");
@@ -155,5 +173,75 @@ describe("AdjustmentLineCard — commit solo tras edición real (04A1)", () => {
     fireEvent.focus(quantity);
     fireEvent.blur(quantity);
     expect(onPatch).not.toHaveBeenCalled();
+  });
+});
+
+/** Texto del valor de una fila del saldo actual (Física / Reservado / Disponible). */
+function stockRow(label: string): string {
+  const dt = screen.getByText(label, { selector: "dt" });
+  return (dt.nextElementSibling?.textContent ?? "").trim();
+}
+
+function stockCell(): HTMLElement {
+  return document.querySelector(".adj-line__stock") as HTMLElement;
+}
+
+describe("AdjustmentLineCard — saldo actual (INVENTORY-AVAILABILITY-SSOT-04)", () => {
+  it("física 100, reservado 30, disponible 70 en unidad base con precisión baseQuantity", () => {
+    setPrecisionPolicyForTests({ ...TEST_PRECISION_POLICY, quantityDecimals: 2 });
+    renderCard({
+      stockBalance: { status: "known", warehouseId: "wh-1", quantity: "100", reserved: "30", available: "70" },
+    });
+    expect(stockCell().textContent).toContain("Stock actual (UND)");
+    expect(stockRow("Física")).toBe("100.00");
+    expect(stockRow("Reservado")).toBe("30.00");
+    expect(stockRow("Disponible")).toBe("70.00");
+    expect(stockCell().querySelector("[data-stock-state]")?.getAttribute("data-stock-state")).toBe("available");
+  });
+
+  it("cero: muestra 0 y la insignia Sin stock (nunca desconocido)", () => {
+    setPrecisionPolicyForTests({ ...TEST_PRECISION_POLICY, quantityDecimals: 2 });
+    renderCard({ stockBalance: { status: "known", warehouseId: "wh-1", quantity: "0", reserved: "0", available: "0" } });
+    expect(stockRow("Física")).toBe("0.00");
+    expect(stockRow("Disponible")).toContain("0.00");
+    expect(screen.getByText("Sin stock")).toBeTruthy();
+  });
+
+  it("negativo: disponible negativo del backend con su insignia", () => {
+    setPrecisionPolicyForTests({ ...TEST_PRECISION_POLICY, quantityDecimals: 2 });
+    renderCard({ stockBalance: { status: "known", warehouseId: "wh-1", quantity: "5", reserved: "8", available: "-3" } });
+    expect(stockRow("Disponible")).toContain("-3.00");
+    expect(screen.getByText("Disponibilidad negativa")).toBeTruthy();
+  });
+
+  it("desconocido (error o sin bodega): sin cero ficticio", () => {
+    renderCard({ stockBalance: { status: "unknown", warehouseId: "wh-1" } });
+    expect(stockRow("Física")).toBe("—");
+    expect(stockRow("Reservado")).toBe("—");
+    expect(stockRow("Disponible")).toBe("Stock no determinado");
+    expect(stockCell().textContent).not.toMatch(/0\.0/);
+  });
+
+  it("en consulta: Consultando…", () => {
+    renderCard({ stockBalance: { status: "loading", warehouseId: "wh-1" } });
+    expect(stockCell().textContent).toContain("Consultando…");
+    expect(screen.queryByText("Física")).toBeNull();
+  });
+
+  it("aviso informativo de disponibilidad en la línea", () => {
+    renderCard({ movementType: "Egreso", exceedsAvailable: true });
+    expect(screen.getByText("Supera lo disponible")).toBeTruthy();
+    expect(screen.queryByText("Stock insuficiente")).toBeNull();
+  });
+
+  it("histórico: existencias antes/después registradas, sin saldo actual ni reservado", () => {
+    setPrecisionPolicyForTests({ ...TEST_PRECISION_POLICY, quantityDecimals: 2 });
+    renderCard({ historical: true, stockBefore: "5", stockAfter: "7" });
+    expect(document.body.textContent).toContain("Existencia antes");
+    expect(document.body.textContent).toContain("5.00 UND");
+    expect(document.body.textContent).toContain("7.00 UND");
+    expect(stockCell()).toBeNull();
+    expect(screen.queryByText("Reservado")).toBeNull();
+    expect(screen.queryByText(/Quitar línea/)).toBeNull();
   });
 });

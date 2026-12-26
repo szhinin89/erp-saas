@@ -181,6 +181,38 @@ y cambios del formulario; si falla se recupera la edición y, si tiene éxito, n
 líneas persistidas. Payload, endpoints y validaciones sin cambios. Pruebas focales 31/31 en 3 archivos (4 nuevas);
 tsc, lint, build, `architecture:check`, guardrails PR-7 y `git diff --check` PASS.
 
+### INVENTORY-AVAILABILITY-SSOT-04
+
+Ajustes de inventario adoptan la representación centralizada de existencias, autorizado por el propietario e
+implementado (2026-12-26); **READY FOR INDEPENDENT REVIEW**, pendiente de revisión independiente, gate y aceptación
+del propietario. Contrato en [Inventario § 6](docs/functional/inventory.md#6-ajustes-de-inventario). Solo frontend
+(`useStockAdjustmentFormPage`, `AdjustmentLineCard`, `StockAdjustmentFormPage`, CSS e i18n), sobre la consulta vigente
+`stockService.getStock(itemId, warehouseId)`: una por producto y bodega, con física, reservado y disponible del
+`CurrentStockDto` sin recalcular. Sin registro sigue siendo cero; error o sin bodega pasa a «Stock no determinado»
+(antes el error ya era desconocido). Saldos asociados a la bodega consultada, invalidados al instante al cambiarla o
+quitarla y releídos una vez por producto sin tocar cantidades, presentaciones, costos ni observaciones; respuestas de
+otra bodega, documento, línea quitada o cierre descartadas; incorporaciones concurrentes sin duplicados ni claves
+repetidas y resueltas contra bodega y tipo vigentes; prellenado del costo promedio en Ingreso conservado. Guardar se
+impide con incorporaciones pendientes y bloquea edición e incorporaciones mientras envía, recuperándola si falla. En
+Egreso se conserva el aviso de insuficiencia física y se añade uno informativo al superar solo la disponibilidad;
+ninguno bloquea el borrador. Corrige que un ajuste ejecutado o anulado rotulara como «Stock actual» la existencia
+previa: ahora muestra existencia antes y después registradas, sin saldos actuales ni reservas; al ejecutar se toman
+del DTO devuelto, sin consulta adicional. `ZHStockAvailability` sin cambios. Sin cambios en backend, API, BD,
+migraciones, Kardex, reservas, contabilidad, costeo, permisos, reglas de ejecución ni ADR-053 (equivalencias y costos
+siguen en la vista previa del servidor).
+Pruebas focales del agente: frontend 50/50 en 4 archivos (`AdjustmentLineCard.test.tsx` 15, 7 nuevas; nuevo
+`StockAdjustmentFormPage.availability.test.tsx` 16; `StockAdjustmentFormPage.test.tsx` 10 y `StockAdjustmentsPage.test.tsx`
+9 sin cambios). tsc, lint, build, `architecture:check`, guardrails PR-7 y `git diff --check` PASS. Backend sin cambios
+(no se ejecutaron sus suites).
+Corrección focal de concurrencia del ciclo de vida (2026-12-26): guardar y ejecutar/anular son mutuamente excluyentes
+en la interfaz y en los handlers (al abrir y al confirmar); no se ejecuta ni anula con incorporaciones pendientes o un
+guardado en curso, y durante la operación no se guarda ni se editan líneas. El bloqueo de documento no editable queda
+separado del de operación en curso: terminar una operación solo libera la suya, nunca desbloquea un documento
+ejecutado o anulado, y la respuesta de otro documento no se aplica; ante error se recupera la edición solo si el
+documento vigente sigue en borrador. Confirmaciones, permisos y la lista de ajustes sin cambios. Pruebas focales 56/56
+en 5 archivos (nuevo `StockAdjustmentFormPage.lifecycle.test.tsx` 6); tsc, lint, build, `architecture:check`,
+guardrails PR-7 y `git diff --check` PASS.
+
 ### Decisiones de cierre vigentes
 
 - **RIDE-V1-RECONCILIATION-01: CLOSED técnico y funcional** del alcance aprobado (2026-12-09), con gate del

@@ -62,6 +62,36 @@
   flex: 0 0 150px;
 }
 
+/* INVENTORY-AVAILABILITY-SSOT-04 — saldo actual compacto: física / reservado / disponible. */
+.adj-line__stock {
+  flex-basis: 220px;
+}
+
+.adj-line__stock-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+
+.adj-line__stock-row {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.adj-line__stock-row dd {
+  margin: 0;
+}
+
+.adj-line__stock-available {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
 .adj-line__warning {
   display: flex;
   align-items: center;

@@ -32,12 +32,13 @@ export function resolveLineUomCode(
 
 /**
  * Solo aviso visual (no bloqueante): el backend valida stock real al Ejecutar. Compara la cantidad
- * base exacta calculada por el servidor con la existencia exacta; false si alguna aún no se conoce.
+ * base exacta calculada por el servidor con un saldo exacto ya entregado por el backend (existencia
+ * física o disponible); false si alguno aún no se conoce. No recalcula el saldo.
  */
-export function isStockInsufficient(
+export function exceedsKnownBalance(
   quantityInBaseUom: DecimalText | null,
-  currentStock: DecimalText | null,
+  balance: DecimalText | null,
 ): boolean {
-  if (quantityInBaseUom === null || currentStock === null) return false;
-  return compareDecimal(quantityInBaseUom, currentStock) > 0;
+  if (quantityInBaseUom === null || balance === null) return false;
+  return compareDecimal(quantityInBaseUom, balance) > 0;
 }
