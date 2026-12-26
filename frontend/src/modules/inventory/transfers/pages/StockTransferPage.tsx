@@ -14,9 +14,9 @@ import { ZhDecimalInput } from "../../../../components/zh/inputs/ZhDecimalInput"
 import { ZhTextInput } from "../../../../components/zh/inputs/ZhTextInput";
 import { Badge, EmptyState } from "../../../../components/PageShell";
 import { StockItemPicker } from "../../components/StockItemPicker";
-import { useStockTransferPage } from "../hooks/useStockTransferPage";
-import { compareDecimal, type DecimalText } from "../../../../lib/sanitizers";
-import { usePrecisionFormatter } from "../../../../hooks/usePrecisionPolicy";
+import { knownSourceAvailable, useStockTransferPage, type TransferLine } from "../hooks/useStockTransferPage";
+import { compareDecimal } from "../../../../lib/sanitizers";
+import { ZHStockAvailability } from "../../facades/stockAvailabilityDisplayFacade";
 import { HELP_KEYS } from "../../../../help";
 import "./StockTransferPage.css";
 
@@ -31,16 +31,52 @@ function statusBadge(
   return { label: t("inventory.transfers.status.draft", "Borrador"), variant: "orange" };
 }
 
-function availabilityBadge(
-  available: DecimalText,
-  availableText: string,
-  quantity: number,
-  t: (key: string, fallbackOrParams?: string | Record<string, string | number>) => string,
-): { label: string; variant: "red" | "orange" | "green" } {
-  const label = t("inventory.transfers.labels.available", { count: availableText });
-  if (compareDecimal(quantity, available) > 0) return { label, variant: "red" };
-  if (compareDecimal(available, 5) <= 0) return { label, variant: "orange" };
-  return { label, variant: "green" };
+/** Umbral visual de "Stock bajo" (presentación de esta pantalla, sin efecto en validaciones). */
+const LOW_STOCK_THRESHOLD = 5;
+
+/**
+ * INVENTORY-AVAILABILITY-SSOT-03 — saldo de la línea en el origen vigente con la representación
+ * compartida (`ZHStockAvailability`, precisión `baseQuantity`, unidad base real del ítem). Un saldo
+ * de otro origen, ausente o con error se muestra como no determinado, nunca como 0.
+ */
+function SourceAvailabilityValue({
+  line,
+  sourceWarehouseId,
+}: Readonly<{ line: TransferLine; sourceWarehouseId: string }>) {
+  const { t } = useI18n();
+  if (line.sourceAvailability.status === "loading") {
+    return (
+      <span className="zh-text-muted" data-stock-state="loading" role="status">
+        {t("inventory.transfers.availability.loading")}
+      </span>
+    );
+  }
+  const available = knownSourceAvailable(line, sourceWarehouseId);
+  // Con cero o negativo la insignia de su estado ya indica la falta; el aviso no la oculta.
+  const exceeds =
+    available !== null && compareDecimal(available, 0) > 0 && compareDecimal(line.quantity, available) > 0;
+  return (
+    <span className="itf-line__stock-value">
+      <ZHStockAvailability
+        participatesInInventory
+        available={available}
+        uomLabel={line.baseUomCode || undefined}
+        lowStockThreshold={LOW_STOCK_THRESHOLD}
+        alert={
+          exceeds
+            ? { label: t("inventory.transfers.availability.exceeds"), variant: "red" }
+            : undefined
+        }
+        labels={{
+          available: t("inventory.transfers.availability.available"),
+          low: t("inventory.transfers.availability.low"),
+          zero: t("inventory.transfers.availability.zero"),
+          negative: t("inventory.transfers.availability.negative"),
+          unknown: t("inventory.transfers.availability.unknown"),
+        }}
+      />
+    </span>
+  );
 }
 
 /**
@@ -55,7 +91,6 @@ function availabilityBadge(
  */
 export function StockTransferPage() {
   const { t } = useI18n();
-  const baseQuantity = usePrecisionFormatter("baseQuantity");
   const ctx = useStockTransferPage();
 
   const badge = ctx.transfer ? statusBadge(ctx.transfer.status, t) : null;
@@ -97,7 +132,7 @@ export function StockTransferPage() {
                 value={ctx.sourceWarehouseId || null}
                 onChange={(id) => ctx.setSourceWarehouseId(id)}
                 fallbackWarehouses={ctx.warehouses}
-                disabled={ctx.formLocked}
+                disabled={ctx.editingLocked}
                 placeholder={t(
                   "inventory.transfers.placeholders.sourceWarehouse",
                   "Seleccione bodega origen",
@@ -118,7 +153,7 @@ export function StockTransferPage() {
                 value={ctx.targetWarehouseId || null}
                 onChange={(id) => ctx.setTargetWarehouseId(id)}
                 fallbackWarehouses={ctx.warehouses}
-                disabled={ctx.formLocked}
+                disabled={ctx.editingLocked}
                 placeholder={t(
                   "inventory.transfers.placeholders.targetWarehouse",
                   "Seleccione bodega destino",
@@ -142,7 +177,7 @@ export function StockTransferPage() {
             <div className="itf-picker-wrap">
               <StockItemPicker
                 onSelect={(p) => void ctx.addLine(p)}
-                disabled={ctx.formLocked}
+                disabled={ctx.editingLocked}
                 placeholder={t(
                   "inventory.transfers.placeholders.searchProduct",
                   "Buscar por SKU o nombre...",
@@ -178,6 +213,7 @@ export function StockTransferPage() {
                           ariaLabel={t("inventory.transfers.actions.removeLineAria", {
                             name: line.name,
                           })}
+                          disabled={ctx.creating}
                           onClick={() => ctx.removeLine(line._key)}
                         />
                       )}
@@ -205,25 +241,19 @@ export function StockTransferPage() {
                         positiveOnly
                         density="compact"
                         defaultValue={line.quantity}
-                        disabled={ctx.formLocked}
+                        disabled={ctx.editingLocked}
                         // 04A1: commit solo tras edición real (no por foco/blur ni por escala oculta).
                         onValueCommit={(value) => ctx.updateLineQuantity(line._key, Number(value) || 0)}
                       />
                     </div>
 
-                    {line.availableAtSource !== null && (
+                    {/* Confirmada: el saldo previo ya no es la disponibilidad actual (sin releer). */}
+                    {ctx.sourceWarehouseId && !ctx.isConfirmed && (
                       <div className="itf-line__stock">
                         <ZHFieldLabel size="sm">
                           {t("inventory.transfers.fields.availableAtSource", "En origen")}
                         </ZHFieldLabel>
-                        <Badge
-                          {...availabilityBadge(
-                            line.availableAtSource,
-                            baseQuantity(line.availableAtSource),
-                            line.quantity,
-                            t,
-                          )}
-                        />
+                        <SourceAvailabilityValue line={line} sourceWarehouseId={ctx.sourceWarehouseId} />
                       </div>
                     )}
                   </div>
@@ -243,6 +273,7 @@ export function StockTransferPage() {
                 <ZhTextInput
                   value={ctx.reason}
                   onChange={(e) => ctx.setReason(e.target.value)}
+                  disabled={ctx.creating}
                   maxLength={200}
                   placeholder={t(
                     "inventory.transfers.placeholders.reason",
@@ -254,6 +285,7 @@ export function StockTransferPage() {
                 <ZhTextInput
                   value={ctx.notes}
                   onChange={(e) => ctx.setNotes(e.target.value)}
+                  disabled={ctx.creating}
                   maxLength={500}
                 />
               </ZHField>
@@ -321,7 +353,7 @@ export function StockTransferPage() {
                 size="sm"
                 type="button"
                 onClick={() => void ctx.createTransfer()}
-                disabled={ctx.creating}
+                disabled={ctx.creating || ctx.addingLines}
               >
                 {ctx.creating
                   ? t("inventory.transfers.actions.creating", "Creando...")

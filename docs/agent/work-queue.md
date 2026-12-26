@@ -59,7 +59,7 @@ a **FROZEN**; evidencia técnica y aceptación en [STATUS](../../STATUS.md#ítem
   (reproducidos sobre `9cfad05`): **resueltos** el 2026-12-23 por SALES-POS-TEST-ALIGNMENT-01, solo en las pruebas
   (desalineación con el diseño vigente de ZH Collection: total fuera del resultado con `showTotal={false}` y nombre
   accesible del método de pago); sin defecto funcional ni cambio productivo. Sin trabajo pendiente.
-- INVENTORY-AVAILABILITY-SSOT-01 (alcance no autorizado, no bloqueante): Compras, Ajustes, Transferencias y
+- INVENTORY-AVAILABILITY-SSOT-01 (alcance no autorizado, no bloqueante): Compras, Ajustes y
   Reportes todavía no usan el lector único ni `ZHStockAvailability`
   ([contrato](../functional/inventory.md#lectura-de-disponibilidad-inventory-availability-ssot-01)); adoptarlos
   requiere autorización.

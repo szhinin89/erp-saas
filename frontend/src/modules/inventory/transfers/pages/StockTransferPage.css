@@ -83,6 +83,14 @@
   flex: 0 0 auto;
 }
 
+/* SSOT-03 — cantidad base e insignia de ZHStockAvailability en una fila compacta. */
+.itf-line__stock-value {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
 .itf-details {
   margin-top: var(--space-1);
 }

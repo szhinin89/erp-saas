@@ -157,6 +157,30 @@ PostgreSQL real `SalesOrderApiTests` + `SalesOrderInvoicingApiTests.El_stock_res
 pedido, detalle y formulario de pedidos, buscador y fila POS). tsc, lint, build, `architecture:check`, guardrails PR-7
 y `git diff --check` PASS.
 
+### INVENTORY-AVAILABILITY-SSOT-03
+
+Transferencias adoptan la representación centralizada de disponibilidad, autorizado por el propietario e implementado
+(2026-12-26); **READY FOR INDEPENDENT REVIEW**, pendiente de revisión independiente, gate y aceptación del propietario.
+Contrato en [Inventario](docs/functional/inventory.md#lectura-de-disponibilidad-inventory-availability-ssot-01).
+Solo frontend (`useStockTransferPage`, `StockTransferPage`), sobre `stockService.getWarehouseAvailability`, cuyo handler
+ya usa el lector único. Corrige el fallback `?? "0"`: una bodega ausente o un error ahora es «Stock no determinado».
+Cada saldo queda asociado al producto y a la bodega origen; cambiar el origen invalida al instante los saldos y relee
+una vez por producto, sin polling ni consultas al editar cantidad o destino; las respuestas obsoletas (origen anterior,
+línea quitada, reset o cierre) se descartan; las incorporaciones concurrentes no duplican productos ni claves. Se
+conservan la cantidad editada, la inicialización al agregar, el umbral de stock bajo (5) y el aviso de cantidad
+superior (solo con saldo positivo; cero y negativo muestran su propia insignia). La validación preventiva usa solo
+saldos conocidos del origen vigente. Tras confirmar se oculta el saldo previo. `availabilityBadge` sustituido por
+`ZHStockAvailability` (componente compartido sin cambios). Sin cambios en backend, API, payload de creación,
+confirmación, permisos, Kardex, costos, reservas ni precisión.
+Pruebas focales del agente: frontend 27/27 en 3 archivos (`useStockTransferPage.test.tsx` 6, nuevo
+`useStockTransferPage.availability.test.tsx` 12, `StockTransferPage.test.tsx` 9). tsc, lint, build,
+`architecture:check`, guardrails PR-7 y `git diff --check` PASS. Backend sin cambios (no se ejecutaron sus suites).
+Corrección focal de concurrencia (2026-12-26): no se crea la transferencia mientras haya incorporaciones de productos
+pendientes (botón deshabilitado y protección en el handler); desde que empieza la creación se bloquean incorporaciones
+y cambios del formulario; si falla se recupera la edición y, si tiene éxito, ninguna respuesta pendiente modifica las
+líneas persistidas. Payload, endpoints y validaciones sin cambios. Pruebas focales 31/31 en 3 archivos (4 nuevas);
+tsc, lint, build, `architecture:check`, guardrails PR-7 y `git diff --check` PASS.
+
 ### Decisiones de cierre vigentes
 
 - **RIDE-V1-RECONCILIATION-01: CLOSED técnico y funcional** del alcance aprobado (2026-12-09), con gate del

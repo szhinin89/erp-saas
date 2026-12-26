@@ -1,5 +1,5 @@
 import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { warehouseService } from "../../warehouses/api/warehouseService";
 import type { WarehouseDto } from "../../warehouses/api/warehouseService";
 import { stockService } from "../../stock/api/stockService";
@@ -40,16 +40,50 @@ function friendlyConfirmError(
   });
 }
 
+/**
+ * INVENTORY-AVAILABILITY-SSOT-03 — saldo de una línea en la bodega origen, siempre asociado a la
+ * bodega consultada. `unknown` = ausencia en la respuesta, error o sin origen: nunca equivale a 0.
+ * Informativo: el backend sigue siendo la autoridad real al confirmar.
+ */
+export type SourceAvailability =
+  | { status: "loading"; warehouseId: string }
+  | { status: "known"; warehouseId: string; available: DecimalText }
+  | { status: "unknown"; warehouseId: string | null };
+
 export type TransferLine = {
   _key: number;
   productId: string;
   sku: string;
   name: string;
+  /** Unidad base del ítem, tal como la entregó el buscador de stock. */
+  baseUomCode: string;
   quantity: number;
-  /** Disponible en la bodega origen al momento de agregar la línea — null si no se pudo
-   * consultar (no bloquea: el backend sigue siendo la autoridad real al confirmar). */
-  availableAtSource: DecimalText | null;
+  sourceAvailability: SourceAvailability;
 };
+
+/** Saldo conocido de la línea solo si corresponde a la bodega origen vigente; si no, null. */
+export function knownSourceAvailable(line: TransferLine, sourceWarehouseId: string): DecimalText | null {
+  const availability = line.sourceAvailability;
+  return availability.status === "known" && availability.warehouseId === sourceWarehouseId
+    ? availability.available
+    : null;
+}
+
+/** Disponibilidad del producto en la bodega indicada (endpoint vigente, lector único en backend). */
+async function readSourceAvailability(
+  productId: string,
+  warehouseId: string,
+): Promise<SourceAvailability> {
+  try {
+    const options = await stockService.getWarehouseAvailability(productId);
+    const found = options.find((o) => o.warehouseId === warehouseId);
+    return found
+      ? { status: "known", warehouseId, available: found.available }
+      : { status: "unknown", warehouseId };
+  } catch {
+    return { status: "unknown", warehouseId };
+  }
+}
 
 /**
  * P1-INVENTORY-WAREHOUSE-TRANSFER-UI-01 — el backend (StockController) solo expone crear
@@ -62,12 +96,47 @@ export function useStockTransferPage() {
   const { t } = useI18n();
   const [warehouses, setWarehouses] = useState<WarehouseDto[]>([]);
   const [branches, setBranches] = useState<BranchListItemDto[]>([]);
-  const [sourceWarehouseId, setSourceWarehouseId] = useState("");
-  const [targetWarehouseId, setTargetWarehouseId] = useState("");
-  const [reason, setReason] = useState("");
-  const [notes, setNotes] = useState("");
+  const [sourceWarehouseId, setSourceWarehouseIdState] = useState("");
+  const [targetWarehouseId, setTargetWarehouseIdState] = useState("");
+  const [reason, setReasonState] = useState("");
+  const [notes, setNotesState] = useState("");
   const [lines, setLines] = useState<TransferLine[]>([]);
-  const [lineKey, setLineKey] = useState(1);
+  // Incorporaciones en curso (reactivo, para deshabilitar Crear) y bloqueo síncrono de edición
+  // desde que empieza la creación: lo enviado es exactamente lo que queda en pantalla.
+  const [pendingAdds, setPendingAdds] = useState(0);
+  const editLockRef = useRef(false);
+  // Copias síncronas para decidir entre llamadas concurrentes (antes de que React re-renderice).
+  const linesRef = useRef<TransferLine[]>([]);
+  const sourceRef = useRef("");
+  const nextKeyRef = useRef(1);
+  const pendingProductsRef = useRef(new Set<string>());
+  // Una respuesta solo se aplica si su época sigue vigente: el formulario (reset/cierre) y el origen.
+  const formEpochRef = useRef(0);
+  const sourceEpochRef = useRef(0);
+
+  const commitLines = useCallback((update: (prev: TransferLine[]) => TransferLine[]) => {
+    linesRef.current = update(linesRef.current);
+    setLines(linesRef.current);
+  }, []);
+
+  const syncPendingAdds = useCallback(() => setPendingAdds(pendingProductsRef.current.size), []);
+
+  const setTargetWarehouseId = useCallback((id: string) => {
+    if (!editLockRef.current) setTargetWarehouseIdState(id);
+  }, []);
+  const setReason = useCallback((value: string) => {
+    if (!editLockRef.current) setReasonState(value);
+  }, []);
+  const setNotes = useCallback((value: string) => {
+    if (!editLockRef.current) setNotesState(value);
+  }, []);
+
+  useEffect(() => {
+    const epochs = formEpochRef;
+    return () => {
+      epochs.current += 1;
+    };
+  }, []);
 
   const [transfer, setTransfer] = useState<StockTransferDto | null>(null);
   const [creating, setCreating] = useState(false);
@@ -107,10 +176,15 @@ export function useStockTransferPage() {
   const isDraft = transfer !== null && transfer.status === "Draft";
   const isConfirmed = transfer !== null && transfer.status === "Confirmed";
   const formLocked = transfer !== null; // ya se creó — backend no soporta editar un Draft
+  /** Edición bloqueada: transferencia creada o creación en curso. */
+  const editingLocked = formLocked || creating;
+  const addingLines = pendingAdds > 0;
 
   const addLine = useCallback(
     async (product: StockItemProfile) => {
-      if (lines.some((l) => l.productId === product.id)) {
+      if (editLockRef.current) return;
+      const pending = pendingProductsRef.current;
+      if (linesRef.current.some((l) => l.productId === product.id) || pending.has(product.id)) {
         message.warning(
           t(
             "inventory.transfers.messages.duplicateProduct",
@@ -120,46 +194,102 @@ export function useStockTransferPage() {
         return;
       }
 
-      let availableAtSource: DecimalText | null = null;
-      if (sourceWarehouseId) {
-        try {
-          const options = await stockService.getWarehouseAvailability(product.id);
-          availableAtSource =
-            options.find((o) => o.warehouseId === sourceWarehouseId)?.available ?? "0";
-        } catch {
-          availableAtSource = null;
+      const formEpoch = formEpochRef.current;
+      pending.add(product.id);
+      syncPendingAdds();
+      try {
+        // Si el origen cambia durante la consulta, se vuelve a leer para el origen vigente.
+        let availability: SourceAvailability = { status: "unknown", warehouseId: null };
+        for (;;) {
+          const source = sourceRef.current;
+          const sourceEpoch = sourceEpochRef.current;
+          availability = source
+            ? await readSourceAvailability(product.id, source)
+            : { status: "unknown", warehouseId: null };
+          // Reset, cierre o formulario ya enviado: se descarta.
+          if (formEpoch !== formEpochRef.current || editLockRef.current) return;
+          if (sourceEpoch === sourceEpochRef.current) break;
         }
-      }
 
-      setLines((prev) => [
-        ...prev,
-        {
-          _key: lineKey,
-          productId: product.id,
-          sku: product.sku,
-          name: product.name,
-          // Una unidad, o lo disponible si es menos de una (nunca cero ni negativo).
-          quantity:
-            availableAtSource !== null &&
-            compareDecimal(availableAtSource, 0) > 0 &&
-            compareDecimal(availableAtSource, 1) < 0
-              ? Number(availableAtSource)
-              : 1,
-          availableAtSource,
-        },
-      ]);
-      setLineKey((k) => k + 1);
+        const available = availability.status === "known" ? availability.available : null;
+        const key = nextKeyRef.current;
+        nextKeyRef.current += 1;
+        commitLines((prev) => [
+          ...prev,
+          {
+            _key: key,
+            productId: product.id,
+            sku: product.sku,
+            name: product.name,
+            baseUomCode: product.baseUomCode,
+            // Una unidad, o lo disponible si es menos de una (nunca cero ni negativo).
+            quantity:
+              available !== null && compareDecimal(available, 0) > 0 && compareDecimal(available, 1) < 0
+                ? Number(available)
+                : 1,
+            sourceAvailability: availability,
+          },
+        ]);
+      } finally {
+        pending.delete(product.id);
+        syncPendingAdds();
+      }
     },
-    [lines, lineKey, sourceWarehouseId, t],
+    [commitLines, syncPendingAdds, t],
   );
 
-  const updateLineQuantity = useCallback((key: number, quantity: number) => {
-    setLines((prev) => prev.map((l) => (l._key === key ? { ...l, quantity } : l)));
-  }, []);
+  /** Cambiar el origen invalida al instante los saldos previos y relee una vez por producto. */
+  const setSourceWarehouseId = useCallback(
+    (id: string) => {
+      if (editLockRef.current || id === sourceRef.current) return;
+      sourceRef.current = id;
+      sourceEpochRef.current += 1;
+      const sourceEpoch = sourceEpochRef.current;
+      const formEpoch = formEpochRef.current;
+      setSourceWarehouseIdState(id);
+      commitLines((prev) =>
+        prev.map((l) => ({
+          ...l,
+          sourceAvailability: id
+            ? { status: "loading", warehouseId: id }
+            : { status: "unknown", warehouseId: null },
+        })),
+      );
+      if (!id) return;
+      for (const productId of new Set(linesRef.current.map((l) => l.productId))) {
+        void readSourceAvailability(productId, id).then((availability) => {
+          if (sourceEpoch !== sourceEpochRef.current || formEpoch !== formEpochRef.current) return;
+          // Solo cambia el saldo; la cantidad del usuario se conserva. Una línea quitada ya no está.
+          commitLines((prev) =>
+            prev.map((l) =>
+              l.productId === productId &&
+              l.sourceAvailability.status === "loading" &&
+              l.sourceAvailability.warehouseId === id
+                ? { ...l, sourceAvailability: availability }
+                : l,
+            ),
+          );
+        });
+      }
+    },
+    [commitLines],
+  );
 
-  const removeLine = useCallback((key: number) => {
-    setLines((prev) => prev.filter((l) => l._key !== key));
-  }, []);
+  const updateLineQuantity = useCallback(
+    (key: number, quantity: number) => {
+      if (editLockRef.current) return;
+      commitLines((prev) => prev.map((l) => (l._key === key ? { ...l, quantity } : l)));
+    },
+    [commitLines],
+  );
+
+  const removeLine = useCallback(
+    (key: number) => {
+      if (editLockRef.current) return;
+      commitLines((prev) => prev.filter((l) => l._key !== key));
+    },
+    [commitLines],
+  );
 
   const validate = useCallback((): string | null => {
     if (!sourceWarehouseId)
@@ -179,7 +309,9 @@ export function useStockTransferPage() {
           "inventory.transfers.messages.quantityGreaterThanZero",
           "La cantidad debe ser mayor a cero.",
         );
-      if (line.availableAtSource !== null && compareDecimal(line.quantity, line.availableAtSource) > 0)
+      // Solo saldos conocidos del origen vigente; un saldo desconocido o en consulta no bloquea.
+      const available = knownSourceAvailable(line, sourceWarehouseId);
+      if (available !== null && compareDecimal(line.quantity, available) > 0)
         return t(
           "inventory.transfers.messages.insufficientStock",
           "No hay stock suficiente en la bodega origen.",
@@ -189,13 +321,25 @@ export function useStockTransferPage() {
   }, [sourceWarehouseId, targetWarehouseId, lines, t]);
 
   const createTransfer = useCallback(async () => {
+    if (editLockRef.current) return; // creación en curso o transferencia ya creada
     setError(null);
     setSuccessMessage(null);
+    // Una incorporación pendiente dejaría el payload incompleto: se espera a que termine.
+    if (pendingProductsRef.current.size > 0) {
+      setError(
+        t(
+          "inventory.transfers.messages.addingPending",
+          "Espere a que terminen de agregarse los productos.",
+        ),
+      );
+      return;
+    }
     const validationError = validate();
     if (validationError) {
       setError(validationError);
       return;
     }
+    editLockRef.current = true;
     setCreating(true);
     try {
       const created = await stockTransferService.create({
@@ -209,8 +353,20 @@ export function useStockTransferPage() {
           description: `${l.sku} — ${l.name}`,
         })),
       });
+      // Formulario persistido: ninguna respuesta pendiente vuelve a tocar sus líneas; un saldo que
+      // seguía en consulta queda como no determinado.
+      formEpochRef.current += 1;
+      sourceEpochRef.current += 1;
+      commitLines((prev) =>
+        prev.map((l) =>
+          l.sourceAvailability.status === "loading"
+            ? { ...l, sourceAvailability: { status: "unknown", warehouseId: l.sourceAvailability.warehouseId } }
+            : l,
+        ),
+      );
       setTransfer(created);
     } catch (err) {
+      editLockRef.current = false; // la creación falló: se recupera la edición normal
       setError(
         readApiErrorMessage(err) ??
           t(
@@ -221,7 +377,7 @@ export function useStockTransferPage() {
     } finally {
       setCreating(false);
     }
-  }, [validate, sourceWarehouseId, targetWarehouseId, reason, notes, lines, t]);
+  }, [validate, sourceWarehouseId, targetWarehouseId, reason, notes, lines, commitLines, t]);
 
   // CRITICAL-CONFIRMATIONS-INVENTORY-ACCOUNTING-05: mueve stock real entre bodegas y registra
   // movimiento en Kardex — se confirma antes de ejecutar, con resumen de lo que se va a mover.
@@ -280,16 +436,23 @@ export function useStockTransferPage() {
   }, [transfer, confirming, sourceWarehouse, targetWarehouse, lines.length, totalUnits, t]);
 
   const resetForm = useCallback(() => {
-    setSourceWarehouseId("");
-    setTargetWarehouseId("");
-    setReason("");
-    setNotes("");
-    setLines([]);
-    setLineKey(1);
+    // Invalida toda consulta pendiente (incorporaciones y saldos) del formulario anterior.
+    formEpochRef.current += 1;
+    sourceEpochRef.current += 1;
+    sourceRef.current = "";
+    pendingProductsRef.current = new Set<string>();
+    setPendingAdds(0);
+    editLockRef.current = false;
+    nextKeyRef.current = 1;
+    setSourceWarehouseIdState("");
+    setTargetWarehouseIdState("");
+    setReasonState("");
+    setNotesState("");
+    commitLines(() => []);
     setTransfer(null);
     setError(null);
     setSuccessMessage(null);
-  }, []);
+  }, [commitLines]);
 
   return {
     warehouses,
@@ -314,6 +477,8 @@ export function useStockTransferPage() {
     isDraft,
     isConfirmed,
     formLocked,
+    editingLocked,
+    addingLines,
     creating,
     confirming,
     error,
