@@ -22,7 +22,7 @@ function makeResult(
     sku: "15865",
     description: "CLUB 850CC RB CAJA X12",
     productFamilyName: null,
-    uomAbbrev: "CAJA",
+    uomAbbrev: "UND",
     participatesInInventory: true,
     warehouseName: "Matriz",
     availableStock: "5",
@@ -181,9 +181,51 @@ describe("SalesItemSearchResultsGrid", () => {
   it("sin stock (0) muestra el badge correspondiente y la cantidad real, nunca un guion", () => {
     const { container } = renderGrid([makeResult({ availableStock: "0" })]);
     expect(screen.getByText(/sin stock/i)).not.toBeNull();
-    expect(container.querySelector(".sf-result__stock-qty")?.textContent).toBe(
-      "0.0000 CAJA",
-    );
+    const qty = container.querySelector(".sf-result__stock-qty");
+    expect(qty?.getAttribute("data-stock-state")).toBe("zero");
+    expect(qty?.textContent).toMatch(/^0(\.0+)? UND$/);
+  });
+
+  // INVENTORY-AVAILABILITY-SSOT-01 — la disponibilidad está en unidad base: se rotula con la unidad
+  // base del ítem, nunca con la presentación encontrada por el escaneo ni con "UDS" fijo.
+  it("rotula el stock con la unidad base aunque el escaneo coincida con una presentación", () => {
+    const { container } = renderGrid([
+      makeResult({
+        uomAbbrev: "kg",
+        baseUomCode: "KG",
+        availableStock: "30",
+        packagingLevels: [
+          { id: "base", name: "KILO", uomCode: "KG", baseQuantity: 1, barcode: null, isBaseUnit: true, isSaleDefault: false },
+          { id: "box", name: "CAJA", uomCode: "KG", baseQuantity: 12, barcode: "786", isBaseUnit: false, isSaleDefault: true },
+        ],
+        matchedPackagingLevelId: "box",
+      }),
+      makeResult({ id: "no-abbrev", uomAbbrev: "", baseUomCode: "LT", availableStock: "2" }),
+    ]);
+    const quantities = [...container.querySelectorAll(".sf-result__stock-qty")].map((el) => el.textContent);
+    expect(quantities[0]).toMatch(/^30(\.0+)? kg$/);
+    expect(quantities[1]).toMatch(/^2(\.0+)? LT$/);
+    expect(quantities.join(" ")).not.toMatch(/CAJA|UDS/);
+  });
+
+  // INVENTORY-AVAILABILITY-SSOT-01 — misma representación que las líneas POS (ZHStockAvailability).
+  it("negativo, no inventariable y no determinado se diferencian sin inventar cero", () => {
+    const { container } = renderGrid([
+      makeResult({ id: "neg", availableStock: "-2.5" }),
+      makeResult({ id: "svc", participatesInInventory: false, availableStock: null }),
+      makeResult({ id: "unk", availableStock: null }),
+    ]);
+    const cells = [...container.querySelectorAll(".sf-result__col-stock")];
+    expect(cells.map((c) => c.querySelector("[data-stock-state]")?.getAttribute("data-stock-state")))
+      .toEqual(["negative", "notApplicable", "unknown"]);
+    expect(cells[0]!.textContent).toContain("-2.5");
+    expect(cells[0]!.textContent).toContain("Disponibilidad negativa");
+    expect(cells[1]!.textContent).toBe("No aplica inventario");
+    expect(cells[2]!.textContent).toBe("Stock no determinado");
+    expect(cells[2]!.textContent).not.toMatch(/\b0\b|sin stock/i);
+    // Diseño compacto: insignias en mayúsculas (Badge upper) y texto atenuado para los estados sin cantidad.
+    expect(cells[0]!.querySelector(".badge--upper")).not.toBeNull();
+    expect(cells[1]!.querySelector(".sf-result__stock-qty--muted")).not.toBeNull();
   });
 
   it("sin precio configurado muestra 'Sin precio' / 'Sin precio configurado', nunca $0.00", () => {

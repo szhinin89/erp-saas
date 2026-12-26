@@ -109,6 +109,34 @@ F2, F4, F8 y Escape del POS suspendidos mientras está abierta, anulación → l
 `SalesPage.moneyValues.test.tsx` (583) ajustados a su conteo real (línea base de ADR-047 intacta). Sin cambios en motores fiscales, contables, inventario,
 Pricing, ZH Collection, precisión, emisión ni persistencia.
 
+### INVENTORY-AVAILABILITY-SSOT-01
+
+Lectura única de disponibilidad de inventario, autorizada por el propietario e implementada (2026-12-24);
+**READY FOR INDEPENDENT REVIEW**, pendiente de revisión independiente, gate y aceptación del propietario.
+Corrige el POS, que no mostraba stock cuando no existía registro `CurrentStock`; ahora muestra 0. Contrato en
+[Inventario](docs/functional/inventory.md#lectura-de-disponibilidad-inventory-availability-ssot-01).
+Backend: `IInventoryAvailabilityReader` (una consulta SQL por lote, sin N+1), usado por
+`InvoiceItemSearchRepository` (lote por página; la cantidad de consultas no crece con los resultados) y
+`GetItemWarehouseAvailabilityQueryHandler`. Frontend: `ZHStockAvailability` (Inventario, vía facade) en
+`SalesInvoiceLineGridRow`. Sin cambios en `CurrentStock`, `StockRepository`, Kardex, reservas, costos,
+`SaleStockPolicy`, `SalesWarehouseGuard`, permisos, contratos DTO, endpoints, BD ni migraciones.
+Pruebas focales del agente: backend PostgreSQL real 43/43 (11 nuevas en `InventoryAvailabilityReaderTests`
+y regresión de `InvoiceItemSearchRepositoryTests`, `SalesWarehouseScopeA6Tests` e `ItemCompanyScopeA1Tests`);
+frontend 156/156 en 7 archivos (componente, fila, hook POS y suites de la fila). tsc, lint, build,
+`architecture:check`, guardrails PR-7 y `git diff --check` PASS.
+Cierre de consistencia visual (2026-12-24, autorizado, solo frontend): `SalesItemSearchResultsGrid` usa
+`ZHStockAvailability`; retirados `stockBadgeInfo` y el fallback `availableStock ?? 0` (un dato desconocido ya no
+se muestra como 0, un negativo ya no como «Sin stock»; «Sin control» pasa a «No aplica inventario»). Pruebas
+focales 121/121 en 6 archivos; tsc, lint, build, `architecture:check`, guardrails y `git diff --check` PASS.
+Backend sin cambios (no se repitieron sus suites).
+Corrección de revisión independiente (2026-12-24): el lector consulta la relación exacta de pares pedidos
+(`unnest` de dos arreglos `uuid[]` parametrizados) en lugar del producto cartesiano; retirado `MaxCombinations`,
+se conserva el máximo de 500 pares. La disponibilidad por bodega lee en lotes de 500, sin truncar y en el mismo
+orden. Buscador y líneas POS rotulan el stock con la unidad base (`uomAbbrev`/`baseUomCode`), no con la
+presentación ni con «UDS» fijo. Pruebas focales: backend PostgreSQL real 47/47 (4 nuevas: 500 pares dispersos en
+un comando parametrizado, más de 500 pares rechazado, más de 500 bodegas en lotes, unidad base con presentación);
+frontend 224/224 en 12 archivos. tsc, lint, build, `architecture:check`, guardrails y `git diff --check` PASS.
+
 ### Decisiones de cierre vigentes
 
 - **RIDE-V1-RECONCILIATION-01: CLOSED técnico y funcional** del alcance aprobado (2026-12-09), con gate del

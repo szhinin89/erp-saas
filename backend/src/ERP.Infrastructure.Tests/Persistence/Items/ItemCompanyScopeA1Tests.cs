@@ -210,7 +210,7 @@ public sealed class ItemCompanyScopeA1Tests : IAsyncLifetime
         (await db.Set<ItemAudit>().ToListAsync()).Should().BeEmpty();
         Func<Task> replace = () => repo.ReplaceImagesAsync(a.Id, []);
         await replace.Should().ThrowAsync<ERP.Domain.Exceptions.DomainRuleViolationException>();
-        var search = new InvoiceItemSearchRepository(db);
+        var search = new InvoiceItemSearchRepository(db, new InventoryAvailabilityReader(db));
         (await search.SearchAsync(_tenantId, _companyB, "FOREIGN", null, 20)).Should().BeEmpty();
     }
 

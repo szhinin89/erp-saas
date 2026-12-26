@@ -758,6 +758,24 @@ describe("SALES-STOCK-ACCUMULATED-PRECHECK-01: stock acumulado en el hook real",
     expect(result.current.stockShortages.get(result.current.lines[0]._key)).toMatchObject({ available: "2", demand: "3" });
   });
 
+  // INVENTORY-AVAILABILITY-SSOT-01 — el buscador ya trae la disponibilidad (0 si no hay registro).
+  it("stock cero del buscador se conserva como dato y los escaneos no consultan disponibilidad", async () => {
+    const { result } = await setup();
+    const availability = vi.spyOn(stockLookupFacade, "getWarehouseAvailability");
+    await act(async () => {
+      await result.current.addLineWithItem(stocked("0"));
+      await result.current.addLineWithItem(stocked("0"));
+    });
+    act(() => result.current.setLineAddMode("newLine"));
+    await act(async () => { await result.current.addLineWithItem(stocked("0")); });
+    expect(stockOf(result)).toEqual([["wh-1", "0"], ["wh-1", "0"]]);
+    // La unidad base que rotula el stock sale del mismo resultado del buscador (sin HTTP).
+    expect(result.current.lines.map((l) => l._baseUomAbbrev)).toEqual(["UNIT", "UNIT"]);
+    expect(result.current.stockShortages.get(result.current.lines[0]._key))
+      .toMatchObject({ available: "0", demand: "3", lineCount: 2 });
+    expect(availability).not.toHaveBeenCalled();
+  });
+
   it("cambiar la bodega de una línea sincroniza el grupo destino sin tocar otras bodegas; sin dato invalida", async () => {
     const { result } = await setup();
     await act(async () => { await result.current.addLineWithItem(stocked("10")); });

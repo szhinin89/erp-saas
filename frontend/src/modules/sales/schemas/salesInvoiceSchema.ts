@@ -47,6 +47,9 @@ export const salesLineSchema = z.object({
   // ADR-053 §21 — existencia exacta en unidad base (texto exacto del contrato).
   _stockQty: z.string().optional(),
   _stockWarehouse: z.string().optional(),
+  // INVENTORY-AVAILABILITY-SSOT-01: abreviatura de catálogo de la unidad BASE (baseUomCode) con la que
+  // se rotula _stockQty; tomada del buscador al incorporar. Sin ella se rotula con baseUomCode.
+  _baseUomAbbrev: z.string().optional(),
   _participatesInInventory: z.boolean().optional(),
   _stockControlEnabled: z.boolean().optional(),
   // SALES-HISTORICAL-PRICING-SNAPSHOT-01: snapshot histórico persistido, hidratado SOLO al

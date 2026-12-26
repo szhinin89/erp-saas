@@ -6,10 +6,10 @@ import type { SalesInvoiceDetailDto } from "../api/salesService";
 import type { SalesLineFormValues } from "../schemas/salesInvoiceSchema";
 import type { WarehouseDto } from "../../inventory/facades/warehouseLookupFacade";
 import type { ItemWarehouseAvailabilityDto } from "../../inventory/facades/stockLookupFacade";
+import { ZHStockAvailability } from "../../inventory/facades/stockAvailabilityDisplayFacade";
 import { ZhDecimalInput } from "../../../components/zh/inputs/ZhDecimalInput";
 import { ZhSelect } from "../../../components/zh/inputs/ZhSelect";
 import { ZhWarehouseSelector } from "../../../components/zh/inputs/ZhWarehouseSelector";
-import { Badge } from "../../../components/PageShell";
 import { ZHRowDeleteAction } from "../../../components/zh/ZHRowDeleteAction";
 import { ZHLineCard } from "../../../components/zh/ZHLineCard";
 import { ZHFieldLabel } from "../../../components/zh/ZHFieldLabel";
@@ -24,12 +24,18 @@ import { resolveLinePriceListLabel } from "../utils/pricingTraceability";
 import {
   calcInvoicedUnitPrice,
   type SalesStockShortage,
-  stockBadgeInfo,
   parenthesizeRateLabel,
   presentationEquivalence,
   lineBaseQuantity,
   discountBadgeText,
 } from "../utils/salesCalc";
+
+/** Clases de layout del POS aplicadas a ZHStockAvailability (el componente no trae CSS propio). */
+const STOCK_CLASSES = {
+  quantity: "sf-product__stock-qty",
+  empty: "sf-product__stock-qty--empty",
+  uom: "sf-product__stock-uom",
+};
 
 interface SalesInvoiceLineGridRowProps {
   line: SalesLineFormValues;
@@ -171,6 +177,8 @@ export function SalesInvoiceLineGridRow({
   );
   // Aviso preventivo (UX): faltante acumulado ya calculado; el backend bloquea la emisión.
   const exceedsStock = !!stockShortage;
+  const stockShortageLabel =
+    (stockShortage?.lineCount ?? 0) > 1 ? "Acumulado excede stock" : "Cantidad excede stock";
   // SALES-PRESENTATIONS-03: selector solo visible cuando el ítem tiene más de una presentación
   // (unidad base + al menos una caja/pack) — con una sola (o ninguna) presentación, no se
   // muestra selector: el producto se vende en unidad base sin ruido visual, igual que hoy.
@@ -407,29 +415,16 @@ export function SalesInvoiceLineGridRow({
                   Stock actual no consultado
                 </span>
               ) : (
-                <>
-                  <span
-                    className={`sf-product__stock-qty ${stockQty == null ? "sf-product__stock-qty--empty" : ""}`}
-                  >
-                    <ZHNumberValue precision="baseQuantity" value={stockQty} align="start" />
-                    {stockQty != null && (
-                      <span className="sf-product__stock-uom"> UDS</span>
-                    )}
-                  </span>
-                  {line._participatesInInventory && stockQty != null && (
-                    <Badge
-                      label={
-                        exceedsStock
-                          ? ((stockShortage?.lineCount ?? 0) > 1 ? "Acumulado excede stock" : "Cantidad excede stock")
-                          : stockBadgeInfo(stockQty).label
-                      }
-                      variant={
-                        exceedsStock ? "red" : stockBadgeInfo(stockQty).variant
-                      }
-                      size="md"
-                    />
-                  )}
-                </>
+                // INVENTORY-AVAILABILITY-SSOT-01: representación única de Inventario; el faltante
+                // acumulado (ya calculado por el grupo producto/bodega) solo se pasa como aviso.
+                <ZHStockAvailability
+                  participatesInInventory={!!line._participatesInInventory}
+                  available={stockQty}
+                  uomLabel={line._baseUomAbbrev ?? line.baseUomCode}
+                  lowStockThreshold={5}
+                  alert={exceedsStock ? { label: stockShortageLabel, variant: "red" } : undefined}
+                  classNames={STOCK_CLASSES}
+                />
               )}
               {line._participatesInInventory && line.itemId && (
                 // Reutiliza el Kardex ya existente (mismo destino que "Ver Movimiento de

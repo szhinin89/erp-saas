@@ -400,7 +400,7 @@ public sealed class SalesWarehouseA6Fixture : IAsyncLifetime
         StandardPrecisionPolicyProvider.Instance, SalesCustomerAdvanceTestWiring.NoAdvances());
 
     public SearchItemsForInvoiceHandler Search(ErpDbContext db) => new(
-        new InvoiceItemSearchRepository(db), Mock.Of<ISriCatalogResolver>(), Pricing().Object, Tenant, Company, Preferences(), Branch,
+        new InvoiceItemSearchRepository(db, new InventoryAvailabilityReader(db)), Mock.Of<ISriCatalogResolver>(), Pricing().Object, Tenant, Company, Preferences(), Branch,
         new WarehouseRepository(db, Company), new ItemRepository(db), Tax().Object, Responsibilities().Object,
         StandardPrecisionPolicyProvider.Instance);
 

@@ -1,3 +1,5 @@
+using ERP.Application.Common;
+using ERP.Application.Modules.Inventory.Stock.Availability;
 using ERP.Application.Modules.Sales;
 using ERP.Application.Modules.Sales.DTOs;
 using Microsoft.EntityFrameworkCore;
@@ -19,8 +21,13 @@ namespace ERP.Infrastructure.Persistence.Repositories.Sales;
 public sealed class InvoiceItemSearchRepository : IInvoiceItemSearchRepository
 {
     private readonly ErpDbContext _db;
+    private readonly IInventoryAvailabilityReader _availability;
 
-    public InvoiceItemSearchRepository(ErpDbContext db) => _db = db;
+    public InvoiceItemSearchRepository(ErpDbContext db, IInventoryAvailabilityReader availability)
+    {
+        _db = db;
+        _availability = availability;
+    }
 
     public async Task<IReadOnlyList<InvoiceItemMatch>> SearchAsync(
         Guid tenantId,
@@ -113,17 +120,9 @@ public sealed class InvoiceItemSearchRepository : IInvoiceItemSearchRepository
                     ?? i.DefaultUomCode,
                 i.Nature == ERP.Domain.Modules.Items.Entities.ItemNature.Product,
                 i.Nature == ERP.Domain.Modules.Items.Entities.ItemNature.Product ? warehouseName : null,
-                i.Nature == ERP.Domain.Modules.Items.Entities.ItemNature.Product && warehouseId != null
-                    ? _db
-                        .CurrentStocks.Where(cs =>
-                            cs.ProductId == i.Id
-                            && cs.WarehouseId == warehouseId.Value
-                            && cs.CompanyId == companyId
-                            && cs.TenantId == tenantId
-                        )
-                        .Select(cs => (decimal?)(cs.Quantity - cs.ReservedQuantity))
-                        .FirstOrDefault()
-                    : (decimal?)null,
+                // INVENTORY-AVAILABILITY-SSOT-01: la disponibilidad la completa abajo, en lote,
+                // IInventoryAvailabilityReader (fuente única); esta proyección no la calcula.
+                (ExactDecimal?)null,
                 i.Nature == ERP.Domain.Modules.Items.Entities.ItemNature.Product && warehouseId != null
                     ? _db
                         .CurrentStocks.Where(cs =>
@@ -178,6 +177,36 @@ public sealed class InvoiceItemSearchRepository : IInvoiceItemSearchRepository
         // acotado a 20 por SearchItemsForInvoiceHandler, sin costo real).
         var order = rankedIds.Select((id, idx) => (id, idx)).ToDictionary(t => t.id, t => t.idx);
         matches.Sort((a, b) => order[a.Id].CompareTo(order[b.Id]));
-        return matches;
+        return warehouseId is { } wh ? await WithAvailabilityAsync(tenantId, companyId, wh, matches, ct) : matches;
+    }
+
+    /// <summary>
+    /// INVENTORY-AVAILABILITY-SSOT-01 — una sola lectura en lote (un viaje SQL, sin importar cuántos
+    /// productos traiga la página) para los inventariables del resultado. Sin registro de stock → 0;
+    /// par no determinable → null (desconocido). Servicios: null (no aplica). Sin bodega no se llama.
+    /// </summary>
+    private async Task<IReadOnlyList<InvoiceItemMatch>> WithAvailabilityAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid warehouseId,
+        List<InvoiceItemMatch> matches,
+        CancellationToken ct
+    )
+    {
+        var keys = matches
+            .Where(m => m.ParticipatesInInventory)
+            .Select(m => new InventoryAvailabilityKey(m.Id, warehouseId))
+            .ToList();
+        if (keys.Count == 0)
+            return matches;
+        var availability = await _availability.ReadManyAsync(tenantId, companyId, keys, ct);
+        return matches
+            .Select(m =>
+                m.ParticipatesInInventory
+                && availability.TryGetValue(new InventoryAvailabilityKey(m.Id, warehouseId), out var snapshot)
+                    ? m with { AvailableStock = snapshot.AvailableQuantity }
+                    : m
+            )
+            .ToList();
     }
 }

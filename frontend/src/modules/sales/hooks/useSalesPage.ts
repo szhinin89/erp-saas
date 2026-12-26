@@ -1142,6 +1142,7 @@ export function useSalesPage() {
         _cost: cost,
         _stockQty: stockQty,
         _stockWarehouse: selectedWh?.name,
+        _baseUomAbbrev: item.uomAbbrev || undefined,
         _participatesInInventory: item.participatesInInventory,
         _stockControlEnabled: item.stockControlEnabled,
         _packagingLevels: item.packagingLevels,

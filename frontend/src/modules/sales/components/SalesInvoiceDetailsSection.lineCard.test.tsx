@@ -37,6 +37,9 @@ function baseLine(overrides: Partial<SalesLineFormValues> = {}): SalesLineFormVa
     _pvp: 26,
     _cost: 24.3041,
     _stockQty: "5",
+    // Unidad base del ítem y su abreviatura de catálogo (rotulan el stock).
+    baseUomCode: "UNIT",
+    _baseUomAbbrev: "UDS",
     _stockWarehouse: "Bodega Principal",
     _participatesInInventory: true,
     ...overrides,

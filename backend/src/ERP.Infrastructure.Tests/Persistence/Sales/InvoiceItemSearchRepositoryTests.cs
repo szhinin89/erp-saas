@@ -4,6 +4,7 @@ using ERP.Domain.Modules.Items.ValueObjects;
 using ERP.Domain.Tenants.Entities;
 using ERP.Domain.Modules.Company.Entities;
 using ERP.Infrastructure.Persistence;
+using ERP.Infrastructure.Persistence.Repositories.Inventory;
 using ERP.Infrastructure.Persistence.Repositories.Sales;
 using FluentAssertions;
 using MediatR;
@@ -114,7 +115,7 @@ public sealed class InvoiceItemSearchRepositoryTests : IAsyncLifetime
         }
 
         await using var readDb = CreateContext(_tenantId);
-        var repo = new InvoiceItemSearchRepository(readDb);
+        var repo = new InvoiceItemSearchRepository(readDb, new InventoryAvailabilityReader(readDb));
 
         var results = await repo.SearchAsync(_tenantId, _companyId, "COLA-3", null, 10);
 
@@ -135,7 +136,7 @@ public sealed class InvoiceItemSearchRepositoryTests : IAsyncLifetime
         }
 
         await using var readDb = CreateContext(_tenantId);
-        var repo = new InvoiceItemSearchRepository(readDb);
+        var repo = new InvoiceItemSearchRepository(readDb, new InventoryAvailabilityReader(readDb));
 
         var results = await repo.SearchAsync(_tenantId, _companyId, "Chocolate", null, 10);
 
@@ -164,7 +165,7 @@ public sealed class InvoiceItemSearchRepositoryTests : IAsyncLifetime
         }
 
         await using var readDb = CreateContext(_tenantId);
-        var repo = new InvoiceItemSearchRepository(readDb);
+        var repo = new InvoiceItemSearchRepository(readDb, new InventoryAvailabilityReader(readDb));
 
         var results = await repo.SearchAsync(_tenantId, _companyId, barcode, null, 10);
 
@@ -203,7 +204,7 @@ public sealed class InvoiceItemSearchRepositoryTests : IAsyncLifetime
         }
 
         await using var readDb = CreateContext(_tenantId);
-        var repo = new InvoiceItemSearchRepository(readDb);
+        var repo = new InvoiceItemSearchRepository(readDb, new InventoryAvailabilityReader(readDb));
 
         var results = await repo.SearchAsync(_tenantId, _companyId, scannedCode, null, 10);
 
@@ -263,7 +264,7 @@ public sealed class InvoiceItemSearchRepositoryTests : IAsyncLifetime
         // Búsqueda ejecutada en el contexto del tenant original (_tenantId), que no tiene
         // ningún ítem con ese código de barras.
         await using var readDb = CreateContext(_tenantId);
-        var repo = new InvoiceItemSearchRepository(readDb);
+        var repo = new InvoiceItemSearchRepository(readDb, new InventoryAvailabilityReader(readDb));
 
         var results = await repo.SearchAsync(_tenantId, _companyId, barcode, null, 10);
 
@@ -291,7 +292,7 @@ public sealed class InvoiceItemSearchRepositoryTests : IAsyncLifetime
         }
 
         await using var readDb = CreateContext(_tenantId);
-        var repo = new InvoiceItemSearchRepository(readDb);
+        var repo = new InvoiceItemSearchRepository(readDb, new InventoryAvailabilityReader(readDb));
 
         var results = await repo.SearchAsync(_tenantId, _companyId, "Pan Integral", null, 2);
 
@@ -317,7 +318,7 @@ public sealed class InvoiceItemSearchRepositoryTests : IAsyncLifetime
         }
 
         await using var readDb = CreateContext(_tenantId);
-        var repo = new InvoiceItemSearchRepository(readDb);
+        var repo = new InvoiceItemSearchRepository(readDb, new InventoryAvailabilityReader(readDb));
         var results = await repo.SearchAsync(_tenantId, _companyId,
             padded ? $"  {barcode}  " : barcode, null, 1);
 
@@ -345,7 +346,7 @@ public sealed class InvoiceItemSearchRepositoryTests : IAsyncLifetime
         }
 
         await using var readDb = CreateContext(_tenantId);
-        var results = await new InvoiceItemSearchRepository(readDb).SearchAsync(
+        var results = await new InvoiceItemSearchRepository(readDb, new InventoryAvailabilityReader(readDb)).SearchAsync(
             foreignTenant ? Guid.NewGuid() : _tenantId,
             foreignTenant ? _companyId : Guid.NewGuid(), barcode, null, 10);
 

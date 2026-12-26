@@ -970,6 +970,11 @@ public static class DependencyInjection
         >();
         services.AddScoped<ERP.Domain.Modules.Inventory.Interfaces.IInventoryCostLedger,
             ERP.Infrastructure.Persistence.Repositories.Inventory.InventoryCostLedger>();
+        // INVENTORY-AVAILABILITY-SSOT-01 — lectura única de disponibilidad (CurrentStock, solo lectura).
+        services.AddScoped<
+            ERP.Application.Modules.Inventory.Stock.Availability.IInventoryAvailabilityReader,
+            ERP.Infrastructure.Persistence.Repositories.Inventory.InventoryAvailabilityReader
+        >();
         services.AddScoped<
             ERP.Domain.Modules.Inventory.Interfaces.IStockAdjustmentRepository,
             ERP.Infrastructure.Persistence.Repositories.Inventory.StockAdjustmentRepository

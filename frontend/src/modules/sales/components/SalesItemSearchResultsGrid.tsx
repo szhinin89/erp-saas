@@ -2,12 +2,10 @@ import type { ReactNode } from "react";
 import type { InvoiceItemSearchResultDto } from "../api/invoiceItemSearchService";
 import { ZHMoneyValue } from "../../../components/zh/ZHMoneyValue";
 import { ZHBtn } from "../../../components/zh/ZHForm";
-import { Badge } from "../../../components/PageShell";
 import { ZHFieldHelp } from "../../../components/zh/help";
 import { HELP_KEYS } from "../../../help";
-import { formatDecimalDisplay } from "../../../lib/sanitizers";
-import { usePrecisionDecimals } from "../../../hooks/usePrecisionPolicy";
-import { stockBadgeInfo, discountBadgeText } from "../utils/salesCalc";
+import { discountBadgeText } from "../utils/salesCalc";
+import { ZHStockAvailability } from "../../inventory/facades/stockAvailabilityDisplayFacade";
 
 // SALES-ITEM-SEARCH-RESULTS-GRID-COMPONENT-01: extraído de SalesInvoiceDetailsSection —
 // componente local del módulo Sales/POS (no Design System global) porque su layout depende de
@@ -34,6 +32,12 @@ function highlightMatch(text: string, query: string): ReactNode {
     </>
   );
 }
+
+/** Clases de layout del buscador aplicadas a ZHStockAvailability (el componente no trae CSS propio). */
+const STOCK_CLASSES = {
+  quantity: "sf-result__stock-qty",
+  empty: "sf-result__stock-qty--muted",
+};
 
 interface SalesItemSearchResultsGridProps {
   results: InvoiceItemSearchResultDto[];
@@ -62,9 +66,6 @@ export function SalesItemSearchResultsGrid({
   onHoverIndex,
   registerResultRef,
 }: SalesItemSearchResultsGridProps) {
-  // Texto compuesto "stock UOM": semántica declarada, mismo resolver y motor (04E).
-  const quantityDecimals = usePrecisionDecimals("quantity");
-
   return (
     <>
       {/* SALES-ITEM-SEARCH-RESULT-TABLE-UX-01: grilla horizontal con encabezado de columnas
@@ -88,7 +89,6 @@ export function SalesItemSearchResultsGrid({
       </div>
 
       {results.map((item, i) => {
-        const badge = stockBadgeInfo(item.availableStock ?? 0);
         const hasPrice = item.salePriceWithoutTax != null;
         // SALES-PRICE-LIST-DISCOUNT-VISIBILITY-01: cuando la lista de precios default aplica un
         // descuento/recargo, el precio destacado debe ser el que realmente se facturará (el
@@ -125,28 +125,16 @@ export function SalesItemSearchResultsGrid({
             </span>
 
             <span className="sf-result__col sf-result__col-stock">
-              {item.participatesInInventory ? (
-                item.availableStock != null ? (
-                  <>
-                    <span className="sf-result__stock-qty">
-                      {formatDecimalDisplay(item.availableStock, quantityDecimals)}{" "}
-                      {item.uomAbbrev}
-                    </span>
-                    <Badge label={badge.label} variant={badge.variant} upper size="md" />
-                  </>
-                ) : (
-                  <Badge
-                    label={stockBadgeInfo(0).label}
-                    variant={stockBadgeInfo(0).variant}
-                    upper
-                    size="md"
-                  />
-                )
-              ) : (
-                <span className="sf-result__stock-qty sf-result__stock-qty--muted">
-                  Sin control
-                </span>
-              )}
+              {/* INVENTORY-AVAILABILITY-SSOT-01: misma representación que las líneas POS; el dato
+                  ausente queda «Stock no determinado», nunca 0. */}
+              <ZHStockAvailability
+                participatesInInventory={item.participatesInInventory}
+                available={item.availableStock}
+                uomLabel={item.uomAbbrev || item.baseUomCode}
+                lowStockThreshold={5}
+                classNames={STOCK_CLASSES}
+                upperBadge
+              />
             </span>
 
             {/* SALES-ITEM-SEARCH-RESULT-PRICE-HIERARCHY-01: orden de lectura

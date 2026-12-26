@@ -132,7 +132,9 @@ acumulada en texto decimal canónico. El Kardex conserva un movimiento por líne
 POS anticipa el mismo criterio (`accumulatedStockShortages`, `salesCalc.ts`): un único resultado alimenta
 las incidencias de línea, el bloqueo de emisión y el aviso de cada fila del grupo; sin disponibilidad, sin
 cantidad base vigente del servidor (ADR-053 §21) o con snapshots distintos en el grupo no estima ni
-bloquea. Un rechazo de stock del servidor marca todo el grupo y caduca al cambiar, entrar o salir
+bloquea. El buscador entrega la disponibilidad desde el lector único de Inventario (sin registro = 0) y
+cada fila la presenta con `ZHStockAvailability` ([Inventario § Lectura de disponibilidad](./inventory.md#lectura-de-disponibilidad-inventory-availability-ssot-01)),
+sin consultas adicionales por escaneo. Un rechazo de stock del servidor marca todo el grupo y caduca al cambiar, entrar o salir
 cualquiera de sus líneas. El snapshot de disponibilidad es único por grupo (`useSalesPage`): el dato
 del servidor —buscador al incorporar (Normal o Nueva línea), selector de bodega de la línea o consulta
 oficial por producto al reabrir un borrador o cambiar la bodega general (una consulta por producto por

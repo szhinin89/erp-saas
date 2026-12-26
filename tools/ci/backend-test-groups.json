@@ -396,6 +396,7 @@
         "ERP.Infrastructure.Tests.Persistence.AuthorizePurchaseReturnConcurrencyTests",
         "ERP.Infrastructure.Tests.Persistence.AuthorizePurchaseReturnLockAConcurrencyTests",
         "ERP.Infrastructure.Tests.Persistence.CashMovementDirectQueryAuditTests",
+        "ERP.Infrastructure.Tests.Persistence.Inventory.InventoryAvailabilityReaderTests",
         "ERP.Infrastructure.Tests.Persistence.MasterData.BpNestedResourceOwnershipIntegrationTests",
         "ERP.Infrastructure.Tests.Persistence.RegisterSupplierCreditNoteIntegrationTests",
         "ERP.Infrastructure.Tests.Persistence.Sales.BaseUnitQuantityPostgreSqlTests",

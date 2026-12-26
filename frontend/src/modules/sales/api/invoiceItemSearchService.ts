@@ -21,6 +21,7 @@ export interface InvoiceItemSearchResultDto {
   sku: string;
   description: string;
   productFamilyName: string | null;
+  /** Abreviatura de catálogo de la unidad BASE (`baseUomCode`, Item.DefaultUomCode): rotula `availableStock`. */
   uomAbbrev: string;
   participatesInInventory: boolean;
   stockControlEnabled?: boolean;

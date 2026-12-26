@@ -91,6 +91,48 @@ describe("SalesInvoiceDetailsSection — stock acumulado del mismo producto y bo
     expect(screen.getAllByText(/Solicitado en 2 líneas: 12/)).toHaveLength(2);
   });
 
+  it("INVENTORY-AVAILABILITY-SSOT-01: líneas independientes sin stock muestran 0 y el aviso acumulado", () => {
+    const { container } = renderSection([
+      baseLine({ _key: 1, quantity: 1, _stockQty: "0" }),
+      baseLine({ _key: 2, quantity: 1, _stockQty: "0", discountPct: 5 }),
+    ]);
+    const states = [...container.querySelectorAll("[data-stock-state]")];
+    expect(states.map((el) => el.getAttribute("data-stock-state"))).toEqual(["zero", "zero"]);
+    expect(states.every((el) => /^0\b/.test(el.textContent ?? ""))).toBe(true);
+    expect(screen.getAllByText("Acumulado excede stock")).toHaveLength(2);
+  });
+
+  it("INVENTORY-AVAILABILITY-SSOT-01: sin stock, negativo, no aplica y no determinado se diferencian", () => {
+    const { container } = renderSection([
+      baseLine({ _key: 1, itemId: "a", quantity: 0, _stockQty: "0" }),
+      baseLine({ _key: 2, itemId: "b", quantity: 0, _stockQty: "-3" }),
+      baseLine({ _key: 3, itemId: "c", _participatesInInventory: false, _stockQty: undefined }),
+      baseLine({ _key: 4, itemId: "d", quantity: 0, _stockQty: undefined }),
+    ]);
+    expect([...container.querySelectorAll("[data-stock-state]")].map((el) => el.getAttribute("data-stock-state")))
+      .toEqual(["zero", "negative", "notApplicable", "unknown"]);
+    expect(screen.getByText("Sin stock")).not.toBeNull();
+    // Saldo negativo: el faltante ya calculado prevalece sobre la insignia de estado.
+    expect(screen.getByText("Cantidad excede stock")).not.toBeNull();
+    expect(container.querySelector('[data-stock-state="negative"]')?.textContent).toContain("-3");
+    expect(screen.getByText("No aplica inventario")).not.toBeNull();
+    expect(screen.getByText("Stock no determinado")).not.toBeNull();
+  });
+
+  it("INVENTORY-AVAILABILITY-SSOT-01: el stock se rotula con la unidad base, no con la presentación ni UDS", () => {
+    const { container } = renderSection([
+      baseLine({
+        _key: 1, itemId: "kg", quantity: 1, _stockQty: "30", uomCode: "KG", baseUomCode: "KG",
+        conversionFactor: 12, packagingLevelId: "box", _baseUomAbbrev: "kg",
+      }),
+      baseLine({ _key: 2, itemId: "lt", quantity: 1, _stockQty: "5", baseUomCode: "LT" }),
+    ]);
+    const quantities = [...container.querySelectorAll("[data-stock-state]")].map((el) => el.textContent);
+    expect(quantities[0]).toMatch(/^30(\.0+)? kg$/);
+    expect(quantities[1]).toMatch(/^5(\.0+)? LT$/);
+    expect(quantities.join(" ")).not.toMatch(/UDS|CAJA/);
+  });
+
   it("la misma cantidad en otra bodega no acumula", () => {
     renderSection([
       baseLine({ _key: 1, quantity: 6, _stockQty: "10" }),

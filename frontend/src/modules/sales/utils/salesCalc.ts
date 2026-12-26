@@ -189,19 +189,6 @@ export function resolveLinePresentationChange(
   };
 }
 
-export type StockBadgeVariant = "green" | "orange" | "red";
-export type StockBadgeInfo = { label: string; variant: StockBadgeVariant };
-
-/** Único punto de la clasificación visual de stock disponible (Disponible/Stock bajo/Sin
- * stock) — mismos umbrales que ya usaba la tarjeta de línea de factura (≤0 sin stock, ≤5 stock
- * bajo), reutilizados también por el buscador de productos para no duplicar el criterio. Es
- * solo presentación: no decide si se puede vender, eso lo sigue validando el backend. */
-export function stockBadgeInfo(stockQty: number | DecimalText): StockBadgeInfo {
-  if (compareDecimal(stockQty, 0) <= 0) return { label: "Sin stock", variant: "red" };
-  if (compareDecimal(stockQty, 5) <= 0) return { label: "Stock bajo", variant: "orange" };
-  return { label: "Disponible", variant: "green" };
-}
-
 // SALES-INVOICE-LINES-GRID-UX-01: compartido entre el buscador de productos
 // (SalesItemSearchResultsGrid) y las líneas ya agregadas a la factura (SalesInvoiceDetailsSection)
 // — discountDescription viene del backend (PricingCalculation.Summarize) con el formato
