@@ -30,6 +30,20 @@ interface ZHStockAvailabilityProps {
   classNames?: { quantity?: string; empty?: string; uom?: string };
   /** Insignia en mayúsculas (`Badge upper`), para layouts compactos como el buscador POS. */
   upperBadge?: boolean;
+  /** Textos del consumidor por estado (p. ej. i18n), aditivo: sin valor se usa el texto por defecto;
+   * `null` en un estado con insignia la oculta. No cambia la clasificación de estados. */
+  labels?: Partial<Record<StockAvailabilityState, string | null>>;
+}
+
+function stateBadge(
+  state: StockAvailabilityState,
+  labels: ZHStockAvailabilityProps["labels"],
+): { label: string; variant: BadgeVariant } | undefined {
+  const badge = STATE_BADGE[state];
+  if (!badge) return undefined;
+  const label = labels?.[state];
+  if (label === null) return undefined;
+  return label === undefined ? badge : { ...badge, label };
 }
 
 /**
@@ -45,9 +59,10 @@ export function ZHStockAvailability({
   alert,
   classNames,
   upperBadge,
+  labels,
 }: ZHStockAvailabilityProps) {
   const state = resolveStockAvailabilityState(participatesInInventory, available, lowStockThreshold);
-  const text = STATE_TEXT[state];
+  const text = STATE_TEXT[state] == null ? undefined : (labels?.[state] ?? STATE_TEXT[state]);
   if (text != null) {
     return (
       <span
@@ -58,7 +73,7 @@ export function ZHStockAvailability({
       </span>
     );
   }
-  const badge = alert ?? STATE_BADGE[state];
+  const badge = alert ?? stateBadge(state, labels);
   return (
     <>
       <span className={classNames?.quantity} data-stock-state={state}>

@@ -88,4 +88,15 @@ describe("ZHStockAvailability", () => {
     setPrecisionPolicyForTests({ ...TEST_PRECISION_POLICY });
     expect(view(true, "0.123456789").text).toContain("0.123456789");
   });
+
+  it("los textos del consumidor reemplazan o ocultan la insignia sin cambiar el estado (SSOT-02)", () => {
+    const labels = { available: null, zero: "Out of stock", unknown: "Not determined" };
+    expect(view(true, "12", { labels })).toMatchObject({ state: "available", badge: null });
+    cleanup();
+    expect(view(true, "0", { labels })).toMatchObject({ state: "zero", badge: "Out of stock" });
+    cleanup();
+    expect(view(true, "-1", { labels })).toMatchObject({ state: "negative", badge: "Disponibilidad negativa" });
+    cleanup();
+    expect(view(true, null, { labels })).toMatchObject({ state: "unknown", text: "Not determined" });
+  });
 });

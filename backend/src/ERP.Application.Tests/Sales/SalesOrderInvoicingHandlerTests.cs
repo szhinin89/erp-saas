@@ -1,6 +1,7 @@
 using ERP.Application.Common;
 using ERP.Application.Modules.Companies;
 using ERP.Application.Modules.Companies.UseCases.PrecisionPolicy;
+using ERP.Application.Modules.Inventory.Stock.Availability;
 using ERP.Application.Modules.Sales.Behaviors;
 using ERP.Application.Modules.Sales.DTOs;
 using ERP.Application.Modules.Sales.UseCases;
@@ -226,66 +227,212 @@ public sealed class SalesOrderInvoicingHandlerTests
 
     // ── Existencia informativa ───────────────────────────────────────────
 
+    // INVENTORY-AVAILABILITY-SSOT-02 — la existencia sale del lector único de disponibilidad.
+
     [Fact]
     public async Task La_existencia_usa_la_presentacion_y_no_confunde_error_con_cero()
     {
-        var item = Item.Create(
-            TenantId, "PRD", "Producto", "Producto", Guid.NewGuid(), "UNIT",
-            ItemTaxConfig.Create("4", "4"), ItemSaleConfig.Create(isForSale: true),
-            ItemStockConfig.Create(), Guid.NewGuid(), companyId: CompanyId,
-            nature: ItemNature.Product
-        );
-        var service = Item.Create(
-            TenantId, "SRV", "Servicio", "Servicio", Guid.NewGuid(), "UNIT",
-            ItemTaxConfig.Create("4", "4"), ItemSaleConfig.Create(isForSale: true),
-            ItemStockConfig.Create(), Guid.NewGuid(), companyId: CompanyId,
-            nature: ItemNature.Service
-        );
-        var warehouse = Warehouse.Create(
-            TenantId, BranchId, "Principal", "B1", null, null, null, null, null, null, null, null,
-            null, Guid.NewGuid(), CompanyId);
-        var items = new Mock<IItemRepository>();
-        foreach (var known in new[] { item, service })
-            items
-                .Setup(r => r.GetByIdAsync(known.Id, TenantId, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(known);
-        var warehouses = new Mock<IWarehouseRepository>();
-        warehouses
-            .Setup(r => r.GetByIdForCompanyAsync(
-                TenantId, CompanyId, warehouse.Id, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(warehouse);
-        var stock = new Mock<IStockRepository>();
-        stock
-            .Setup(r => r.GetStockByWarehouseAsync(
-                TenantId, warehouse.Id, item.Id, It.IsAny<CancellationToken>()))
-            .ReturnsAsync([]);
-        var handler = new GetSalesOrderStockHandler(
-            stock.Object, items.Object, warehouses.Object, Precision(), Tenant, Company, Branch);
+        var stock = new StockFixture();
 
-        var result = await handler.Handle(
-            new(
-            [
-                new(item.Id, warehouse.Id),
-                new(service.Id, null),
-                new(Guid.NewGuid(), warehouse.Id),
-                new(item.Id, warehouse.Id, Guid.NewGuid()),
-                new(item.Id, null),
-            ]),
-            default
-        );
-        var foreign = await handler.Handle(new([new(item.Id, Guid.NewGuid())]), default);
+        var result = await stock.Handle(
+            new(stock.Product.Id, stock.Warehouse.Id),
+            new(stock.Service.Id, null),
+            new(Guid.NewGuid(), stock.Warehouse.Id),
+            new(stock.Product.Id, stock.Warehouse.Id, Guid.NewGuid()),
+            new(stock.Product.Id, null));
+        var foreign = await stock.Handler().Handle(
+            new([new(stock.Product.Id, Guid.NewGuid())]), default);
 
         result.Value!.Select(l => l.Status)
             .Should()
             .Equal("Available", "NotTracked", "Unavailable", "Unavailable", "Unavailable");
         result.Value![0].Quantity.Should().Be(0m, "sin registro de existencias el saldo es cero");
+        result.Value![0].BaseQuantity.Should().Be(new ExactDecimal(0m));
         result.Value!.Skip(1).Should().OnlyContain(l => l.Quantity == null && l.BaseQuantity == null);
-        foreign.IsSuccess.Should().BeFalse();
-        stock.Verify(
-            r => r.GetStockByWarehouseAsync(
-                TenantId, warehouse.Id, item.Id, It.IsAny<CancellationToken>()),
+        foreign.IsSuccess.Should().BeFalse("la bodega está fuera del alcance de la sucursal");
+        stock.Reads.Should().ContainSingle()
+            .Which.Should().Equal(new InventoryAvailabilityKey(stock.Product.Id, stock.Warehouse.Id));
+    }
+
+    [Fact]
+    public async Task Una_sola_lectura_agrupada_resuelve_repetidas_y_presentaciones_en_orden()
+    {
+        var stock = new StockFixture();
+        stock.Set(stock.Product, stock.Warehouse, physical: 30m, reserved: 5m);
+        stock.Set(stock.Second, stock.Warehouse, physical: 7m, reserved: 0m);
+        var box = stock.Product.PackagingLevels.Single(p => p.UomCode == "CJ").Id;
+
+        var result = await stock.Handle(
+            new(stock.Second.Id, stock.Warehouse.Id),
+            new(stock.Product.Id, stock.Warehouse.Id, box),
+            new(stock.Product.Id, stock.Warehouse.Id),
+            new(stock.Second.Id, stock.Warehouse.Id),
+            new(stock.Product.Id, stock.Warehouse.Id, box));
+
+        result.Value!.Select(l => (l.Quantity, l.UomCode, l.BaseQuantity!.Value.Value, l.BaseUomCode))
+            .Should()
+            .Equal(
+                (7m, "UNIT", 7m, "UNIT"),
+                (2.08m, "CJ", 25m, "UNIT"),
+                (25m, "UNIT", 25m, "UNIT"),
+                (7m, "UNIT", 7m, "UNIT"),
+                (2.08m, "CJ", 25m, "UNIT"));
+        stock.Items.Verify(
+            r => r.GetByIdsWithCommercialIdentityAsync(
+                It.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 2), TenantId,
+                It.IsAny<CancellationToken>()),
             Times.Once);
-        stock.VerifyNoOtherCalls();
+        stock.Items.VerifyNoOtherCalls();
+        stock.Reads.Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new[]
+            {
+                new InventoryAvailabilityKey(stock.Second.Id, stock.Warehouse.Id),
+                new InventoryAvailabilityKey(stock.Product.Id, stock.Warehouse.Id),
+            });
+    }
+
+    [Fact]
+    public async Task El_saldo_negativo_y_las_reservas_conservan_la_base_real_sin_sumar_el_pedido()
+    {
+        var stock = new StockFixture();
+        stock.Set(stock.Product, stock.Warehouse, physical: 4m, reserved: 9m);
+        var box = stock.Product.PackagingLevels.Single(p => p.UomCode == "CJ").Id;
+
+        var result = await stock.Handle(
+            new(stock.Product.Id, stock.Warehouse.Id),
+            new(stock.Product.Id, stock.Warehouse.Id, box));
+
+        result.Value!.Should().OnlyContain(l => l.Status == "Available");
+        result.Value![0].BaseQuantity.Should().Be(new ExactDecimal(-5m));
+        result.Value![0].Quantity.Should().Be(-5m);
+        result.Value![1].BaseQuantity.Should().Be(new ExactDecimal(-5m));
+        result.Value![1].Quantity.Should().Be(
+            BaseUnitQuantity.CompletePresentations(-5m, 12m, 2),
+            "la conversión vigente redondea hacia abajo con la precisión de cantidades");
+    }
+
+    [Fact]
+    public async Task Productos_ajenos_servicios_y_pares_no_determinables_no_son_cero_ni_consultan()
+    {
+        var stock = new StockFixture();
+        var foreign = Product("AJN", Guid.NewGuid());
+        stock.Load(foreign);
+
+        var result = await stock.Handle(
+            new(foreign.Id, stock.Warehouse.Id),
+            new(stock.Service.Id, stock.Warehouse.Id));
+        var readsWithoutPairs = stock.Reads.Count;
+        // El lector omite un par válido para Ventas pero no determinable: nunca cero ficticio.
+        stock.Omit = true;
+        var notDetermined = await stock.Handle(new SalesOrderStockLineInput(stock.Product.Id, stock.Warehouse.Id));
+
+        result.Value!.Select(l => l.Status).Should().Equal("Unavailable", "NotTracked");
+        readsWithoutPairs.Should().Be(0, "sin pares válidos no se consultan existencias");
+        stock.Reads.Should().ContainSingle();
+        notDetermined.Value![0].Should().Be(SalesOrderStockLineDto.Without("Unavailable"));
+    }
+
+    [Fact]
+    public async Task Doscientas_lineas_se_responden_completas_con_una_sola_lectura()
+    {
+        var stock = new StockFixture();
+        stock.Set(stock.Product, stock.Warehouse, physical: 10m, reserved: 0m);
+        var lines = Enumerable.Range(0, GetSalesOrderStockValidator.MaxLines)
+            .Select(i => new SalesOrderStockLineInput(
+                i % 2 == 0 ? stock.Product.Id : stock.Service.Id, stock.Warehouse.Id))
+            .ToArray();
+
+        var result = await stock.Handle(lines);
+
+        result.Value!.Should().HaveCount(GetSalesOrderStockValidator.MaxLines);
+        result.Value!.Where((_, i) => i % 2 == 0).Should().OnlyContain(l => l.Quantity == 10m);
+        result.Value!.Where((_, i) => i % 2 == 1).Should().OnlyContain(l => l.Status == "NotTracked");
+        stock.Reads.Should().ContainSingle().Which.Should().ContainSingle();
+    }
+
+    private static Item Product(string code, Guid companyId, ItemNature nature = ItemNature.Product)
+    {
+        var item = Item.Create(
+            TenantId, code, code, code, Guid.NewGuid(), "UNIT",
+            ItemTaxConfig.Create("4", "4"), ItemSaleConfig.Create(isForSale: true),
+            ItemStockConfig.Create(), Guid.NewGuid(), companyId: companyId,
+            nature: nature
+        );
+        if (nature == ItemNature.Product)
+            item.ReplacePackagingLevels(
+                [
+                    ("Unidad", 1, 1m, "UNIT", null, null, true, true, true),
+                    ("Caja", 2, 12m, "CJ", null, null, false, false, false),
+                ],
+                Guid.NewGuid()
+            );
+        return item;
+    }
+
+    private sealed class StockFixture
+    {
+        private readonly List<Item> _loaded = [];
+        private readonly Dictionary<InventoryAvailabilityKey, InventoryAvailabilitySnapshot> _stock = [];
+        private readonly Mock<IWarehouseRepository> _warehouses = new();
+        private readonly Mock<IInventoryAvailabilityReader> _availability = new();
+
+        public StockFixture()
+        {
+            Product = SalesOrderInvoicingHandlerTests.Product("PRD", CompanyId);
+            Second = SalesOrderInvoicingHandlerTests.Product("PRD2", CompanyId);
+            Service = SalesOrderInvoicingHandlerTests.Product("SRV", CompanyId, ItemNature.Service);
+            Warehouse = ERP.Domain.Modules.Inventory.Entities.Warehouse.Create(
+                TenantId, BranchId, "Principal", "B1", null, null, null, null, null, null, null, null,
+                null, Guid.NewGuid(), CompanyId);
+            _loaded.AddRange([Product, Second, Service]);
+            Items
+                .Setup(r => r.GetByIdsWithCommercialIdentityAsync(
+                    It.IsAny<IReadOnlyCollection<Guid>>(), TenantId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync((IReadOnlyCollection<Guid> ids, Guid _, CancellationToken _) =>
+                    _loaded.Where(i => ids.Contains(i.Id)).ToList());
+            _warehouses
+                .Setup(r => r.GetByIdForCompanyAsync(
+                    TenantId, CompanyId, Warehouse.Id, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(Warehouse);
+            _availability
+                .Setup(r => r.ReadManyAsync(
+                    TenantId, CompanyId, It.IsAny<IReadOnlyCollection<InventoryAvailabilityKey>>(),
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync((Guid _, Guid _, IReadOnlyCollection<InventoryAvailabilityKey> keys,
+                    CancellationToken _) =>
+                {
+                    Reads.Add(keys.ToList());
+                    // Contrato del lector: par válido sin registro → cero; par no determinable → omitido.
+                    return Omit
+                        ? new Dictionary<InventoryAvailabilityKey, InventoryAvailabilitySnapshot>()
+                        : keys.ToDictionary(k => k, k => _stock.GetValueOrDefault(k)
+                            ?? new InventoryAvailabilitySnapshot(k, 0m, 0m, false));
+                });
+        }
+
+        public Item Product { get; }
+        public Item Second { get; }
+        public Item Service { get; }
+        public Warehouse Warehouse { get; }
+        public Mock<IItemRepository> Items { get; } = new();
+        public List<List<InventoryAvailabilityKey>> Reads { get; } = [];
+        public bool Omit { get; set; }
+
+        public void Load(Item item) => _loaded.Add(item);
+
+        public void Set(Item item, Warehouse warehouse, decimal physical, decimal reserved)
+        {
+            var key = new InventoryAvailabilityKey(item.Id, warehouse.Id);
+            _stock[key] = new InventoryAvailabilitySnapshot(key, physical, reserved, true);
+        }
+
+        public GetSalesOrderStockHandler Handler() =>
+            new(_availability.Object, Items.Object, _warehouses.Object, Precision(), Tenant, Company,
+                Branch);
+
+        public Task<Result<IReadOnlyList<SalesOrderStockLineDto>>> Handle(
+            params SalesOrderStockLineInput[] lines
+        ) => Handler().Handle(new(lines), default);
     }
 
     [Theory]

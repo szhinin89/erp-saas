@@ -137,6 +137,26 @@ presentación ni con «UDS» fijo. Pruebas focales: backend PostgreSQL real 47/4
 un comando parametrizado, más de 500 pares rechazado, más de 500 bodegas en lotes, unidad base con presentación);
 frontend 224/224 en 12 archivos. tsc, lint, build, `architecture:check`, guardrails y `git diff --check` PASS.
 
+### INVENTORY-AVAILABILITY-SSOT-02
+
+Pedidos de venta adoptan el lector único de disponibilidad, autorizado por el propietario e implementado (2026-12-26);
+**READY FOR INDEPENDENT REVIEW**, pendiente de revisión independiente, gate y aceptación del propietario. Contrato en
+[Inventario](docs/functional/inventory.md#lectura-de-disponibilidad-inventory-availability-ssot-01).
+Backend: `GetSalesOrderStockHandler` usa `IInventoryAvailabilityReader` en lugar de `IStockRepository`: ítems en lote
+(`GetByIdsWithCommercialIdentityAsync`), una sola lectura de pares válidos deduplicados (ninguna si no hay pares) y
+respuesta en el orden y número de líneas pedidas. Se conservan `SalesWarehouseGuard`, validador (200 líneas),
+`SalesLinePackagingResolver`, `BaseUnitQuantity.CompletePresentations`, estados y DTO. Frontend:
+`SalesOrderStockValue` muestra la disponibilidad base con `ZHStockAvailability` (vía facade, precisión `baseQuantity`)
+y las presentaciones completas del backend aparte; cero y negativo diferenciados. `ZHStockAvailability` admite
+`labels` opcionales (aditivo; el POS no cambia). Sin cambios en endpoints, contratos API, permisos, reservas, Kardex,
+BD ni migraciones.
+Pruebas focales del agente: backend `SalesOrderInvoicingHandlerTests` 34/34 (5 de existencia: lectura agrupada,
+repetidas y presentaciones en orden, reservas y negativo, ajenos/servicios/no determinables, 200 líneas) y
+PostgreSQL real `SalesOrderApiTests` + `SalesOrderInvoicingApiTests.El_stock_respeta_bodega_y_presentacion_y_no_bloquea_el_pedido`
+25/25; `ERP.Architecture.Tests` 173/173. Frontend 112/112 en 9 archivos (componente compartido, existencia del
+pedido, detalle y formulario de pedidos, buscador y fila POS). tsc, lint, build, `architecture:check`, guardrails PR-7
+y `git diff --check` PASS.
+
 ### Decisiones de cierre vigentes
 
 - **RIDE-V1-RECONCILIATION-01: CLOSED técnico y funcional** del alcance aprobado (2026-12-09), con gate del

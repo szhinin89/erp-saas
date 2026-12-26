@@ -335,6 +335,11 @@ html:has(.so-actionbar) {
   font-size: var(--text-label-sm-size);
 }
 
+/* SSOT-02 — insignia de ZHStockAvailability (cero/negativo) separada de la unidad base. */
+.so-stock .badge {
+  margin-inline-start: var(--space-1, 4px);
+}
+
 .so-billing__header {
   display: flex;
   flex-wrap: wrap;
