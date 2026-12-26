@@ -72,13 +72,35 @@ public sealed class KernelCapabilityCatalogTests
     [Fact]
     public void Registry_counts_reconcile_modules_categories_and_screens()
     {
-        // 99 entradas = 32 categorías (contenedores) + 67 pantallas, incluidas
-        // /settings/labels y /labels/print dentro de la categoría Sistema existente.
+        // 100 entradas = 32 categorías (contenedores) + 68 pantallas, incluidas
+        // /settings/labels y /labels/print dentro de la categoría Sistema existente y, desde
+        // SALES-POS-WORKSPACE-01, Facturas de venta (/sales/invoices) junto al Punto de venta (/sales).
         KernelRegistry.Modules.Should().HaveCount(13);
-        KernelRegistry.Navigation.Should().HaveCount(99);
+        KernelRegistry.Navigation.Should().HaveCount(100);
         KernelRegistry.Navigation.Count(n => n.PermissionKey is null).Should().Be(32);
-        Screens.Should().HaveCount(67);
+        Screens.Should().HaveCount(68);
         Screens.Select(n => n.RoutePath).Should().Contain("/suppliers/credits");
+    }
+
+    [Fact]
+    public void Pos_and_invoice_history_are_distinct_stable_screens_with_the_same_access_contract()
+    {
+        // SALES-POS-WORKSPACE-01: Punto de venta e historial de facturas son pantallas distintas con
+        // identificadores fijos, el mismo permiso, la misma capacidad y entitlement externo.
+        var expected = new Dictionary<string, Guid>(Ordinal)
+        {
+            ["/sales"] = Guid.Parse("d1000000-0000-4000-9000-000000000001"),
+            ["/sales/invoices"] = Guid.Parse("d1000000-0000-4000-9000-000000000006"),
+        };
+        var screens = Screens.Where(s => expected.ContainsKey(s.RoutePath)).ToList();
+
+        screens.Should().HaveCount(2);
+        screens.ToDictionary(s => s.RoutePath, s => s.Id, Ordinal).Should().BeEquivalentTo(expected);
+        screens.Select(s => s.Id).Should().OnlyHaveUniqueItems();
+        screens.Should().OnlyContain(s =>
+            s.PermissionKey == SalesPermissions.View
+            && s.FeatureKey == ErpCapabilities.SalesInvoicing
+            && s.RequiresExternalEntitlement);
     }
 
     [Fact]
@@ -226,7 +248,7 @@ public sealed class KernelCapabilityCatalogTests
                 {
                     [AccountingPermissions.View] = 6,
                     [PurchasePermissions.View] = 4,
-                    [SalesPermissions.View] = 4,
+                    [SalesPermissions.View] = 5,
                     [CatalogPermissions.Manage] = 4,
                     [CajaPermissions.View] = 3,
                     [MasterDataPermissions.BusinessPartnersView] = 2,

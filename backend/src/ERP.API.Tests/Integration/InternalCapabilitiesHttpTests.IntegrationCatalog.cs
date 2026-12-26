@@ -78,8 +78,28 @@ public sealed partial class InternalCapabilitiesHttpTests
 
         first.GetProperty("modules").GetArrayLength().Should().Be(KernelRegistry.Modules.Count);
         first.GetProperty("categories").GetArrayLength().Should().Be(32);
-        first.GetProperty("screens").GetArrayLength().Should().Be(67);
         first.GetProperty("capabilities").GetArrayLength().Should().Be(KernelRegistry.Capabilities.Count);
+
+        // Pantallas publicadas por HTTP = pantallas autorizadas del registro: misma identidad, ruta,
+        // permiso y capacidad, correspondencia completa y sin duplicados (no solo la misma cantidad).
+        var registryScreens = KernelRegistry
+            .Navigation.Where(n => n.PermissionKey is not null)
+            .Select(n => (n.Id, n.RoutePath, n.PermissionKey, n.FeatureKey, n.RequiresExternalEntitlement))
+            .ToList();
+        var publishedScreens = first
+            .GetProperty("screens")
+            .EnumerateArray()
+            .Select(s => (
+                Id: s.GetProperty("id").GetGuid(),
+                RoutePath: s.GetProperty("route").GetString()!,
+                PermissionKey: s.GetProperty("accessPermission").GetString(),
+                FeatureKey: s.GetProperty("capability").GetString(),
+                RequiresExternalEntitlement: s.GetProperty("requiresExternalEntitlement").GetBoolean()
+            ))
+            .ToList();
+        registryScreens.Select(s => s.Id).Should().OnlyHaveUniqueItems();
+        publishedScreens.Select(s => s.Id).Should().OnlyHaveUniqueItems();
+        publishedScreens.Should().BeEquivalentTo(registryScreens);
 
         // Operaciones tomadas de los endpoints reales, con su permiso y capacidad.
         var operations = first

@@ -48,6 +48,17 @@ public sealed class IntegrationCatalogTests
     private static IReadOnlyList<IntegrationOperationDescriptor> RealPermissionOperations =>
         Operations.Where(o => !o.PermissionKeys.Contains(UnknownPermission)).ToList();
 
+    /// <summary>Pantallas autorizadas del registro (con permiso de acceso): única fuente del recuento.</summary>
+    private static IReadOnlyList<Guid> RegistryScreenIds =>
+        KernelRegistry.Navigation.Where(n => n.PermissionKey is not null).Select(n => n.Id).ToList();
+
+    /// <summary>El catálogo publica exactamente las pantallas autorizadas del registro, sin duplicados.</summary>
+    private static void ShouldReconcileWithRegistryScreens(IReadOnlyList<IntegrationCatalogScreenDto> screens)
+    {
+        RegistryScreenIds.Should().OnlyHaveUniqueItems();
+        screens.Select(s => s.Id).Should().OnlyHaveUniqueItems().And.BeEquivalentTo(RegistryScreenIds);
+    }
+
     private static IntegrationCatalogDto Build(IReadOnlyList<IntegrationOperationDescriptor>? operations = null) =>
         IntegrationCatalogBuilder.Build(
             KernelRegistry.Modules,
@@ -104,7 +115,7 @@ public sealed class IntegrationCatalogTests
 
         catalog.Modules.Should().HaveCount(KernelRegistry.Modules.Count);
         catalog.Categories.Should().HaveCount(32);
-        catalog.Screens.Should().HaveCount(67);
+        ShouldReconcileWithRegistryScreens(catalog.Screens);
         catalog.Capabilities.Select(c => c.Key)
             .Should()
             .BeEquivalentTo(KernelRegistry.Capabilities.Select(c => c.Key));
@@ -500,7 +511,7 @@ public sealed class IntegrationCatalogTests
             snapshot.AccessFor(capability).Should().Be(CapabilityAccess.Full);
 
         // Sin operaciones disponibles (p. ej. host sin MVC) el catálogo sigue construyéndose.
-        Build([]).Screens.Should().HaveCount(67);
+        ShouldReconcileWithRegistryScreens(Build([]).Screens);
     }
 
     private sealed class FixedOperationSource(IReadOnlyList<IntegrationOperationDescriptor> operations)
