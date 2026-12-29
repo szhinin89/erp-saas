@@ -60,6 +60,24 @@ Se agregó **`PriceListItem`** (`ERP.Domain/Modules/Pricing/Entities/PriceListIt
 
 Esta entidad es deliberadamente ciega a reglas de precio — un módulo de Ventas/Compras que necesite el precio de un ítem sigue consumiendo exclusivamente `IPricingResolver`, nunca `PriceListItem`. `PriceListItem` solo responde "¿a qué listas pertenece este ítem", nunca "cuánto cuesta".
 
+## Addendum 2026-12-29 — `PresentationPrice` (PRICING-PRESENTATIONS-01 F1)
+
+Ampliación autorizada por el propietario, limitada a precios específicos por presentación. Precisa la decisión 1: además
+de una regla `FixedPrice`, **`PresentationPrice`** almacena un precio neto absoluto, el de una presentación completa
+(`ItemPackagingLevel`), general (`PriceListId` nulo) o de una lista a la que el ítem esté asignado. `Item.BaseSalePrice`
+sigue siendo la única fuente del precio base: no se guardan precios derivados por factor ni copias del precio base.
+
+- Identidad (empresa, ítem, presentación, lista) inmutable y única aunque el registro esté inactivo; se reactiva, no se
+  duplica. Dos índices únicos parciales porque PostgreSQL no considera iguales dos `NULL`.
+- La base impide referencias cruzadas mediante FK compuestas con tenant y empresa; la de `PriceListItem` exige que la
+  asignación exista, no que esté activa (eso corresponde a la resolución).
+- Domain recibe la escala del precio desde Application (`CompanyPrecisionPolicy`); fuera de escala se rechaza.
+- Concurrencia optimista con `xmin`; auditoría propia `PresentationPriceAudit` según
+  [audit-infrastructure](../security/audit-infrastructure.md).
+
+**F1 es solo dominio y persistencia:** `IPricingResolver` no consulta esta entidad y ningún módulo, API ni pantalla la
+usa; los precios vigentes no cambian. La precedencia frente a listas y reglas se define en F2.
+
 ## Referencias
 
 - Auditoría previa a esta decisión: sesión de evolución arquitectónica 2026-07-04/05 (ver conversación).

@@ -274,6 +274,14 @@ CSS; componentes compartidos, backend, contratos y cálculos sin cambios. Prueba
 proporciones, densidad, tipografía y colores contra tokens, pie y desplazamiento contenido); tsc, lint, build,
 `architecture:check`, guardrails PR-7 y `git diff --check` PASS. **READY FOR FINAL INDEPENDENT REVIEW.**
 
+### PRICING-PRESENTATIONS-01 F1
+
+Dominio y persistencia de precios específicos por presentación, autorizados por el propietario e implementados
+(2026-12-29); **READY FOR INDEPENDENT REVIEW**, pendiente de revisión independiente y gate del propietario. Decisión en
+[ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-29--presentationprice-pricing-presentations-01-f1);
+esquema en la migración única ([DATABASE](docs/database/database.md#migraciones)). Sin efecto operativo: sin resolver, API,
+frontend ni integraciones; los precios vigentes no cambian. F2 no iniciada. Producción permanece **NO-GO**.
+
 ### Decisiones de cierre vigentes
 
 - **RIDE-V1-RECONCILIATION-01: CLOSED técnico y funcional** del alcance aprobado (2026-12-09), con gate del

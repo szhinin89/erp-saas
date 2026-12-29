@@ -1202,6 +1202,33 @@ namespace ERP.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "presentation_price_audit",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    company_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    item_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    packaging_level_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    price_list_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    old_price = table.Column<decimal>(type: "numeric(18,6)", nullable: true),
+                    new_price = table.Column<decimal>(type: "numeric(18,6)", nullable: false),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    entity_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    action = table.Column<string>(type: "character varying(80)", maxLength: 80, nullable: false),
+                    user_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    user_name = table.Column<string>(type: "character varying(254)", maxLength: 254, nullable: false),
+                    occurred_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    correlation_id = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    request_id = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    source = table.Column<int>(type: "integer", nullable: false),
+                    reason = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_presentation_price_audit", x => x.id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "price_list_audit",
                 columns: table => new
                 {
@@ -1276,6 +1303,7 @@ namespace ERP.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_price_lists", x => x.id);
+                    table.UniqueConstraint("AK_price_lists_id_tenant_id_company_id", x => new { x.id, x.tenant_id, x.company_id });
                 });
 
             migrationBuilder.CreateTable(
@@ -3869,6 +3897,7 @@ namespace ERP.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_item_packaging_levels", x => x.id);
+                    table.UniqueConstraint("AK_item_packaging_levels_id_item_id_tenant_id_company_id", x => new { x.id, x.item_id, x.tenant_id, x.company_id });
                     table.ForeignKey(
                         name: "FK_item_packaging_levels_items_item_id_tenant_id_company_id",
                         columns: x => new { x.item_id, x.tenant_id, x.company_id },
@@ -4006,6 +4035,7 @@ namespace ERP.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_price_list_items", x => x.id);
+                    table.UniqueConstraint("AK_price_list_items_price_list_id_item_id_tenant_id_company_id", x => new { x.price_list_id, x.item_id, x.tenant_id, x.company_id });
                     table.ForeignKey(
                         name: "FK_price_list_items_items_item_id_tenant_id_company_id",
                         columns: x => new { x.item_id, x.tenant_id, x.company_id },
@@ -4017,6 +4047,54 @@ namespace ERP.Infrastructure.Migrations
                         column: x => x.price_list_id,
                         principalTable: "price_lists",
                         principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "presentation_prices",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    company_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    item_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    packaging_level_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    price_list_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    price = table.Column<decimal>(type: "numeric(18,6)", nullable: false),
+                    is_active = table.Column<bool>(type: "boolean", nullable: false),
+                    xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    created_by = table.Column<Guid>(type: "uuid", nullable: false),
+                    updated_by = table.Column<Guid>(type: "uuid", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_presentation_prices", x => x.id);
+                    table.CheckConstraint("ck_presentation_prices_price_non_negative", "price >= 0");
+                    table.ForeignKey(
+                        name: "fk_presentation_prices_item",
+                        columns: x => new { x.item_id, x.tenant_id, x.company_id },
+                        principalTable: "items",
+                        principalColumns: new[] { "id", "tenant_id", "company_id" },
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "fk_presentation_prices_packaging_level",
+                        columns: x => new { x.packaging_level_id, x.item_id, x.tenant_id, x.company_id },
+                        principalTable: "item_packaging_levels",
+                        principalColumns: new[] { "id", "item_id", "tenant_id", "company_id" },
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "fk_presentation_prices_price_list",
+                        columns: x => new { x.price_list_id, x.tenant_id, x.company_id },
+                        principalTable: "price_lists",
+                        principalColumns: new[] { "id", "tenant_id", "company_id" },
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "fk_presentation_prices_price_list_item",
+                        columns: x => new { x.price_list_id, x.item_id, x.tenant_id, x.company_id },
+                        principalTable: "price_list_items",
+                        principalColumns: new[] { "price_list_id", "item_id", "tenant_id", "company_id" },
                         onDelete: ReferentialAction.Restrict);
                 });
 
@@ -13104,6 +13182,55 @@ namespace ERP.Infrastructure.Migrations
                 columns: new[] { "tenant_id", "company_id", "normalized_name" },
                 unique: true);
 
+            migrationBuilder.CreateIndex(
+                name: "ix_presentation_price_audit_entity_occurred_at",
+                table: "presentation_price_audit",
+                columns: new[] { "tenant_id", "entity_id", "occurred_at_utc" });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_presentation_price_audit_item_occurred_at",
+                table: "presentation_price_audit",
+                columns: new[] { "tenant_id", "item_id", "occurred_at_utc" });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_presentation_price_audit_user_occurred_at",
+                table: "presentation_price_audit",
+                columns: new[] { "tenant_id", "user_id", "occurred_at_utc" });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_presentation_prices_item",
+                table: "presentation_prices",
+                columns: new[] { "item_id", "tenant_id", "company_id" });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_presentation_prices_packaging_level",
+                table: "presentation_prices",
+                columns: new[] { "packaging_level_id", "item_id", "tenant_id", "company_id" });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_presentation_prices_price_list",
+                table: "presentation_prices",
+                columns: new[] { "price_list_id", "tenant_id", "company_id" });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_presentation_prices_price_list_item",
+                table: "presentation_prices",
+                columns: new[] { "price_list_id", "item_id", "tenant_id", "company_id" });
+
+            migrationBuilder.CreateIndex(
+                name: "uq_presentation_prices_general",
+                table: "presentation_prices",
+                columns: new[] { "tenant_id", "company_id", "item_id", "packaging_level_id" },
+                unique: true,
+                filter: "price_list_id IS NULL");
+
+            migrationBuilder.CreateIndex(
+                name: "uq_presentation_prices_price_list",
+                table: "presentation_prices",
+                columns: new[] { "tenant_id", "company_id", "item_id", "packaging_level_id", "price_list_id" },
+                unique: true,
+                filter: "price_list_id IS NOT NULL");
+
             migrationBuilder.AddForeignKey(
                 name: "FK_label_context_defaults_label_templates_tenant_id_company_id~",
                 table: "label_context_defaults",
@@ -13484,6 +13611,12 @@ namespace ERP.Infrastructure.Migrations
 
             migrationBuilder.DropTable(
                 name: "posting_rule_lines");
+
+            migrationBuilder.DropTable(
+                name: "presentation_price_audit");
+
+            migrationBuilder.DropTable(
+                name: "presentation_prices");
 
             migrationBuilder.DropTable(
                 name: "price_list_audit");

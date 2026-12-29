@@ -11,6 +11,8 @@ public sealed class PriceListItemConfiguration : IEntityTypeConfiguration<PriceL
         builder.ToTable("price_list_items");
 
         builder.HasKey(x => x.Id);
+        // PRICING-PRESENTATIONS-01: destino de la FK compuesta de presentation_prices.
+        builder.HasAlternateKey(x => new { x.PriceListId, x.ItemId, x.TenantId, x.CompanyId });
         builder.Property(x => x.Id).HasColumnName("id").IsRequired();
         builder.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
         builder.Property(x => x.CompanyId).HasColumnName("company_id").IsRequired();

@@ -447,6 +447,7 @@
         "ERP.Infrastructure.Tests.Persistence.SriCatalogs.SriCatalogComplianceTests",
         "ERP.Infrastructure.Tests.Persistence.SriIceAndIrbpnrSeedAlignmentTests",
         "ERP.Infrastructure.Tests.Persistence.UtcDateTimeGuardInterceptorTests",
+        "ERP.Infrastructure.Tests.Pricing.PresentationPricePostgreSqlTests",
         "ERP.Infrastructure.Tests.Pricing.PriceListCustomerRepositoryIntegrationTests",
         "ERP.Infrastructure.Tests.Pricing.PricingExplicitListBatchPostgreSqlTests",
         "ERP.Infrastructure.Tests.Ride.ElectronicDocumentRideSourceXmlProviderMapDocumentTypeTests",

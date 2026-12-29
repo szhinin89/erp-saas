@@ -389,9 +389,11 @@ public class ErpDbContext : DbContext
     public DbSet<PricingRule> PricingRules => Set<PricingRule>();
     public DbSet<PriceListItem> PriceListItems => Set<PriceListItem>();
     public DbSet<PriceListCustomer> PriceListCustomers => Set<PriceListCustomer>();
+    public DbSet<PresentationPrice> PresentationPrices => Set<PresentationPrice>();
     public DbSet<PricingRuleAudit> PricingRuleAudits => Set<PricingRuleAudit>();
     public DbSet<PriceListItemAudit> PriceListItemAudits => Set<PriceListItemAudit>();
     public DbSet<PriceListAudit> PriceListAudits => Set<PriceListAudit>();
+    public DbSet<PresentationPriceAudit> PresentationPriceAudits => Set<PresentationPriceAudit>();
 
     // ── Accounting BC (ADR-026 — fundamentos + Posting Engine, partida doble sin JournalFactory/JournalValidator reales) ─
     public DbSet<Account> Accounts => Set<Account>();

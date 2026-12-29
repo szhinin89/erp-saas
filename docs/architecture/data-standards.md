@@ -106,7 +106,7 @@ la precisión funcional la decide la política. No confundir ambas.
 | Cantidades capturadas | `numeric(20,6)` | Cantidades de línea en la presentación del documento, cantidades de transferencia y de documentos sin presentación |
 | Cantidades en unidad base (ADR-053 §21) | `numeric(28,16)` (`BaseUnitQuantity.ColumnType`) | `QuantityInBaseUom` de factura, pedido, devolución de venta, compra y ajuste; existencias (cantidad y reservada); Kardex (cantidad, anterior y resultante); obligaciones y asignaciones de costo de venta; existencia antes y después del ajuste |
 | Importes exactos de línea de venta (ADR-053 §20) | `numeric(28,20)` | Descuento, base e impuestos de líneas de factura y pedido, y su total; total del pedido auditado (`FiscalPrecision.ExactAmount`) |
-| Valores derivados de escala fija | `numeric(18,6)` | `DiscountAmount` de compras y devoluciones, `TotalLineCost`, costos totales, precios base y de lista |
+| Valores derivados de escala fija | `numeric(18,6)` | `DiscountAmount` de compras y devoluciones, `TotalLineCost`, costos totales, precios base, de lista y por presentación |
 | Porcentajes operativos | `numeric(9,6)` | Descuento %, descuento máximo % |
 | Porcentajes fiscales | `numeric(5,2)` | IVA, ICE, retención % |
 | Escalas fijas de contrato | `numeric(18,4)` / `numeric(16,6)` / `numeric(10,3)` | Capacidad de bodega, tipo de cambio, metas de despacho / stock mínimo y máximo / peso de empaque |

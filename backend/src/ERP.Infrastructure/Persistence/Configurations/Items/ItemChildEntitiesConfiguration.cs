@@ -107,7 +107,11 @@ public sealed class ItemPackagingLevelConfiguration : IEntityTypeConfiguration<I
         builder.Property<Guid>("CompanyId").HasColumnName("company_id").IsRequired();
 
         builder.HasKey(x => x.Id);
-        builder.Property(x => x.Id).HasColumnName("id");
+        // PRICING-PRESENTATIONS-01: destino de la FK compuesta de presentation_prices.
+        builder.HasAlternateKey("Id", "ItemId", "TenantId", "CompanyId");
+        // El Id lo genera siempre el dominio. Sin esto, EF adjunta como Modified (no Added) una presentación
+        // agregada por navegación a un ítem ya persistido y no puede fijar CompanyId, parte de la clave alternativa.
+        builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
         builder.Property(x => x.ItemId).HasColumnName("item_id").IsRequired();
         builder.Property(x => x.Name).HasColumnName("name").HasMaxLength(50).IsRequired();

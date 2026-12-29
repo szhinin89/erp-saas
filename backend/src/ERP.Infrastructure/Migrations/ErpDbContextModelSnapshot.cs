@@ -11324,7 +11324,6 @@ namespace ERP.Infrastructure.Migrations
             modelBuilder.Entity("ERP.Domain.Modules.Items.Entities.ItemPackagingLevel", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -12695,6 +12694,185 @@ namespace ERP.Infrastructure.Migrations
                         {
                             t.HasCheckConstraint("chk_supplier_payment_sequence_current_seq_positive", "\"current_seq\" >= 1");
                         });
+                });
+
+            modelBuilder.Entity("ERP.Domain.Modules.Pricing.Entities.PresentationPrice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("item_id");
+
+                    b.Property<Guid>("PackagingLevelId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("packaging_level_id");
+
+                    b.Property<decimal>("Price")
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("price");
+
+                    b.Property<Guid?>("PriceListId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("price_list_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemId", "TenantId", "CompanyId")
+                        .HasDatabaseName("ix_presentation_prices_item");
+
+                    b.HasIndex("PriceListId", "TenantId", "CompanyId")
+                        .HasDatabaseName("ix_presentation_prices_price_list");
+
+                    b.HasIndex("PackagingLevelId", "ItemId", "TenantId", "CompanyId")
+                        .HasDatabaseName("ix_presentation_prices_packaging_level");
+
+                    b.HasIndex("PriceListId", "ItemId", "TenantId", "CompanyId")
+                        .HasDatabaseName("ix_presentation_prices_price_list_item");
+
+                    b.HasIndex("TenantId", "CompanyId", "ItemId", "PackagingLevelId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_presentation_prices_general")
+                        .HasFilter("price_list_id IS NULL");
+
+                    b.HasIndex("TenantId", "CompanyId", "ItemId", "PackagingLevelId", "PriceListId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_presentation_prices_price_list")
+                        .HasFilter("price_list_id IS NOT NULL");
+
+                    b.ToTable("presentation_prices", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_presentation_prices_price_non_negative", "price >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("ERP.Domain.Modules.Pricing.Entities.PresentationPriceAudit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("action");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("CorrelationId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("correlation_id");
+
+                    b.Property<Guid>("EntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("entity_id");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("item_id");
+
+                    b.Property<decimal>("NewPrice")
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("new_price");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at_utc");
+
+                    b.Property<decimal?>("OldPrice")
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("old_price");
+
+                    b.Property<Guid>("PackagingLevelId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("packaging_level_id");
+
+                    b.Property<Guid?>("PriceListId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("price_list_id");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("RequestId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("request_id");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("integer")
+                        .HasColumnName("source");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("UserName")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("user_name");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "EntityId", "OccurredAtUtc")
+                        .HasDatabaseName("ix_presentation_price_audit_entity_occurred_at");
+
+                    b.HasIndex("TenantId", "ItemId", "OccurredAtUtc")
+                        .HasDatabaseName("ix_presentation_price_audit_item_occurred_at");
+
+                    b.HasIndex("TenantId", "UserId", "OccurredAtUtc")
+                        .HasDatabaseName("ix_presentation_price_audit_user_occurred_at");
+
+                    b.ToTable("presentation_price_audit", (string)null);
                 });
 
             modelBuilder.Entity("ERP.Domain.Modules.Pricing.Entities.PriceList", b =>
@@ -24308,6 +24486,39 @@ namespace ERP.Infrastructure.Migrations
                         .HasForeignKey("PriceListId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("ERP.Domain.Modules.Pricing.Entities.PresentationPrice", b =>
+                {
+                    b.HasOne("ERP.Domain.Modules.Items.Entities.Item", null)
+                        .WithMany()
+                        .HasForeignKey("ItemId", "TenantId", "CompanyId")
+                        .HasPrincipalKey("Id", "TenantId", "CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_presentation_prices_item");
+
+                    b.HasOne("ERP.Domain.Modules.Pricing.Entities.PriceList", null)
+                        .WithMany()
+                        .HasForeignKey("PriceListId", "TenantId", "CompanyId")
+                        .HasPrincipalKey("Id", "TenantId", "CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_presentation_prices_price_list");
+
+                    b.HasOne("ERP.Domain.Modules.Items.Entities.ItemPackagingLevel", null)
+                        .WithMany()
+                        .HasForeignKey("PackagingLevelId", "ItemId", "TenantId", "CompanyId")
+                        .HasPrincipalKey("Id", "ItemId", "TenantId", "CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_presentation_prices_packaging_level");
+
+                    b.HasOne("ERP.Domain.Modules.Pricing.Entities.PriceListItem", null)
+                        .WithMany()
+                        .HasForeignKey("PriceListId", "ItemId", "TenantId", "CompanyId")
+                        .HasPrincipalKey("PriceListId", "ItemId", "TenantId", "CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_presentation_prices_price_list_item");
                 });
 
             modelBuilder.Entity("ERP.Domain.Modules.Pricing.Entities.PriceListItem", b =>

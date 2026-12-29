@@ -525,6 +525,10 @@ public static class DependencyInjection
             ERP.Domain.Modules.Pricing.Interfaces.IPriceListCustomerRepository,
             ERP.Infrastructure.Persistence.Repositories.Pricing.PriceListCustomerRepository
         >();
+        services.AddScoped<
+            ERP.Domain.Modules.Pricing.Interfaces.IPresentationPriceRepository,
+            ERP.Infrastructure.Persistence.Repositories.Pricing.PresentationPriceRepository
+        >();
 
         // ── Accounting BC (ADR-026 — fundamentos) ───────────────────────────────
         services.AddScoped<

@@ -55,6 +55,11 @@ snapshot con cinco tablas Labels. Se conserva íntegro el SQL preexistente; no s
 agregan objetos raw ni migraciones incrementales. Ver [contrato Labels](../architecture/label-engine.md#implementación-local-l1).
 No aplicada a bases operativas; revisión independiente aprobada; CI remoto y gate del propietario pendientes.
 
+PRICING-PRESENTATIONS-01 F1 (2026-12-29): ampliación de la baseline, Designer y snapshot con `presentation_prices` y
+`presentation_price_audit`, y las claves alternativas de `item_packaging_levels`, `price_lists` y `price_list_items` que
+exigen sus FK compuestas. Se conserva íntegro el SQL preexistente, sin objetos raw ni migraciones incrementales. No
+aplicada a bases operativas.
+
 Migración única: `20261101012214_InitialProductionBaseline`, la definición inicial vigente de todo el esquema,
 incluidos los catálogos GLOBAL con todas sus correcciones SRI (`HasData`) y los objetos raw SQL de la tabla siguiente.
 La geografía INEC llega aparte, por el único script de `Seeding/InstallData` (CGE 2026). No existe upgrade-path:
