@@ -68,7 +68,9 @@ public sealed class PricingContextualResolutionTests
                 Tenant.Object,
                 Company.Object,
                 CompanyClock.Object,
-                PrecisionPolicyTestDouble.Mock()
+                PrecisionPolicyTestDouble.Mock(),
+                // Los contratos por unidad base no consultan precios por presentación.
+                new Mock<IPresentationPriceRepository>(MockBehavior.Strict).Object
             );
     }
 

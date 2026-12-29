@@ -236,12 +236,12 @@ public sealed class PresentationPricePostgreSqlTests(PresentationPricePostgreSql
             await s.Repo.GetByIdAsync(tenant, id) is null ? 0 : 1,
             await s.Repo.FindByKeyAsync(tenant, p.ItemId, p.LevelId, null) is null ? 0 : 1,
             (await s.Repo.GetByItemAsync(tenant, p.ItemId)).Count,
-            (await s.Repo.GetActiveByPresentationsAsync(tenant, [(p.ItemId, p.LevelId)], null)).Count,
+            (await s.Repo.GetActiveByPresentationsAsync(tenant, [(p.ItemId, p.LevelId)], [])).Count,
         ];
     }
 
     [Fact]
-    public async Task La_lectura_batch_devuelve_solo_activos_del_general_y_de_la_lista_pedida()
+    public async Task La_lectura_batch_devuelve_solo_activos_del_general_y_de_las_listas_pedidas()
     {
         var p1 = await f.NewPresentationAsync(f.A);
         var p2 = await f.NewPresentationAsync(f.A);
@@ -254,13 +254,14 @@ public sealed class PresentationPricePostgreSqlTests(PresentationPricePostgreSql
         await using var s = f.Scope(f.A);
         (Guid, Guid)[] both = [(p1.ItemId, p1.LevelId), (p2.ItemId, p2.LevelId)];
         (await Ids(both, f.A.ListId)).Should().BeEquivalentTo([general1, list1, general2]);
-        (await Ids(both, null)).Should().BeEquivalentTo([general1, general2]);
+        (await Ids(both, f.A.UnassignedListId, f.A.ListId)).Should().BeEquivalentTo([general1, list1, general2]);
+        (await Ids(both)).Should().BeEquivalentTo([general1, general2]);
         (await Ids(both, f.A.UnassignedListId)).Should().BeEquivalentTo([general1, general2]);
         (await Ids([(p1.ItemId, p2.LevelId), (p2.ItemId, p1.LevelId)], f.A.ListId)).Should().BeEmpty();
         (await Ids([], f.A.ListId)).Should().BeEmpty();
 
-        async Task<IEnumerable<Guid>> Ids((Guid, Guid)[] keys, Guid? list) =>
-            (await s.Repo.GetActiveByPresentationsAsync(f.A.TenantId, keys, list)).Select(x => x.Id);
+        async Task<IEnumerable<Guid>> Ids((Guid, Guid)[] keys, params Guid[] lists) =>
+            (await s.Repo.GetActiveByPresentationsAsync(f.A.TenantId, keys, lists)).Select(x => x.Id);
     }
 
     // ── Concurrencia ──────────────────────────────────────────────────────

@@ -280,7 +280,14 @@ Dominio y persistencia de precios específicos por presentación, autorizados po
 (2026-12-29); **READY FOR INDEPENDENT REVIEW**, pendiente de revisión independiente y gate del propietario. Decisión en
 [ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-29--presentationprice-pricing-presentations-01-f1);
 esquema en la migración única ([DATABASE](docs/database/database.md#migraciones)). Sin efecto operativo: sin resolver, API,
-frontend ni integraciones; los precios vigentes no cambian. F2 no iniciada. Producción permanece **NO-GO**.
+frontend ni integraciones; los precios vigentes no cambian. Producción permanece **NO-GO**.
+
+### PRICING-PRESENTATIONS-01 F2
+
+Resolución de precios netos por presentación y lista en `IPricingResolver` (2026-12-29); **READY FOR INDEPENDENT REVIEW**,
+pendiente de revisión independiente y gate del propietario. Precedencia y semántica en
+[ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-29--resolución-por-presentación-pricing-presentations-01-f2).
+Sin consumidores: Ventas, POS, Pedidos, Etiquetas, API y frontend no cambian. Sin migraciones. F3 no iniciada.
 
 ### Decisiones de cierre vigentes
 

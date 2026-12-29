@@ -38,6 +38,25 @@ public sealed record PricingContext(Guid ItemId, Guid? CustomerId = null);
 /// </summary>
 public sealed record PricingBatchContext(IReadOnlyList<Guid> ItemIds, Guid? CustomerId = null);
 
+/// <summary>
+/// Identidad comercial de una presentación (PRICING-PRESENTATIONS-01 F2). <c>PackagingLevelId</c> null =
+/// unidad base; equivale comercialmente a la presentación base explícita. El código de barras no participa.
+/// </summary>
+public sealed record PresentationPriceKey(Guid ItemId, Guid? PackagingLevelId = null);
+
+/// <summary><see cref="PricingContext"/> con la presentación que se vende.</summary>
+public sealed record PresentationPricingContext(
+    Guid ItemId,
+    Guid? PackagingLevelId = null,
+    Guid? CustomerId = null
+);
+
+/// <summary><see cref="PricingBatchContext"/> por presentación; admite varias del mismo producto.</summary>
+public sealed record PresentationPricingBatchContext(
+    IReadOnlyCollection<PresentationPriceKey> Presentations,
+    Guid? CustomerId = null
+);
+
 public interface IPricingResolver
 {
     Task<Result<PricingResult>> ResolveAsync(
@@ -80,6 +99,48 @@ public interface IPricingResolver
     /// </summary>
     Task<Result<IReadOnlyDictionary<Guid, PricingResult>>> ResolveManyForPriceListAsync(
         IReadOnlyList<Guid> itemIds,
+        Guid priceListId,
+        CancellationToken ct = default
+    );
+
+    /// <summary>
+    /// PRICING-PRESENTATIONS-01 F2: precio neto de una presentación completa. Selecciona la lista igual que
+    /// <see cref="ResolveAsync(PricingContext, CancellationToken)"/> y aplica la precedencia de
+    /// <see cref="PricingCalculation.ResolvePresentation"/>. Falla si el ítem no existe en la empresa, no
+    /// tiene <c>BaseSalePrice</c>, o la presentación no es suya, está inactiva o no tiene un factor válido.
+    /// </summary>
+    Task<Result<PresentationPricingResult>> ResolvePresentationAsync(
+        PresentationPricingContext context,
+        CancellationToken ct = default
+    );
+
+    /// <summary>
+    /// <see cref="ResolvePresentationAsync"/> con lista explícita, con la semántica de
+    /// <see cref="ResolveAsync(Guid, Guid?, CancellationToken)"/>: una lista inaplicable no bloquea.
+    /// </summary>
+    Task<Result<PresentationPricingResult>> ResolvePresentationForPriceListAsync(
+        PresentationPriceKey presentation,
+        Guid priceListId,
+        CancellationToken ct = default
+    );
+
+    /// <summary>
+    /// <see cref="ResolvePresentationAsync"/> para N presentaciones con consultas agrupadas. Devuelve una
+    /// entrada por clave distinta solicitada, con el mismo éxito o error que la resolución individual: una
+    /// presentación inválida no invalida el lote.
+    /// </summary>
+    Task<
+        IReadOnlyDictionary<PresentationPriceKey, Result<PresentationPricingResult>>
+    > ResolveManyPresentationsAsync(
+        PresentationPricingBatchContext context,
+        CancellationToken ct = default
+    );
+
+    /// <summary><see cref="ResolveManyPresentationsAsync"/> con lista explícita.</summary>
+    Task<
+        IReadOnlyDictionary<PresentationPriceKey, Result<PresentationPricingResult>>
+    > ResolveManyPresentationsForPriceListAsync(
+        IReadOnlyCollection<PresentationPriceKey> presentations,
         Guid priceListId,
         CancellationToken ct = default
     );

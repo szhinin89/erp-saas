@@ -114,7 +114,8 @@ public sealed class PricingOperationalPrecisionTests
             tenant.Object,
             company.Object,
             new Mock<ICompanyClock>().Object,
-            provider.Object
+            provider.Object,
+            new Mock<IPresentationPriceRepository>(MockBehavior.Strict).Object
         );
     }
 

@@ -131,7 +131,8 @@ public sealed class PricingExplicitListBatchPostgreSqlTests : IAsyncLifetime
             new PriceListItemRepository(db, currentCompany), Mock.Of<IPriceListSelectionResolver>(MockBehavior.Strict),
             new PricingAdjustmentStrategyResolver([new PercentDiscountStrategy(), new PercentMarkupStrategy(),
                 new FixedAdjustmentStrategy(), new FixedPriceStrategy()]),
-            currentTenant, currentCompany, clock.Object, precision.Object);
+            currentTenant, currentCompany, clock.Object, precision.Object,
+            new PresentationPriceRepository(db, currentCompany));
     }
 
     [Fact]

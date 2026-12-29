@@ -8,7 +8,7 @@ using ERP.Domain.Modules.Pricing.Interfaces;
 
 namespace ERP.Application.Modules.Pricing.Services;
 
-public sealed class PricingResolver : IPricingResolver
+public sealed partial class PricingResolver : IPricingResolver
 {
     // PRICE-LIST-EXPIRED-FALLBACK-PVP-01: sentinel de "sin lista aplicable" — mismo vocabulario
     // que PricingCalculation.Summarize usa para PriceSource.BasePrice ("Precio base"), nunca un
@@ -20,6 +20,10 @@ public sealed class PricingResolver : IPricingResolver
     // default que Company.CurrencyCode (Domain), no un valor inventado aquí.
     private const string DefaultCurrencyCode = "USD";
 
+    private const string ItemNotFound = "Ítem no encontrado.";
+    private const string MissingBasePrice =
+        "El ítem no tiene precio base configurado. Verifique el maestro de productos.";
+
     private readonly IItemRepository _items;
     private readonly IPriceListRepository _priceLists;
     private readonly IPricingRuleRepository _rules;
@@ -30,6 +34,7 @@ public sealed class PricingResolver : IPricingResolver
     private readonly ICurrentCompany _c;
     private readonly ICompanyClock _companyClock;
     private readonly ICompanyPrecisionPolicyProvider _precision;
+    private readonly IPresentationPriceRepository _presentationPrices;
 
     public PricingResolver(
         IItemRepository items,
@@ -41,7 +46,8 @@ public sealed class PricingResolver : IPricingResolver
         ICurrentTenant t,
         ICurrentCompany c,
         ICompanyClock companyClock,
-        ICompanyPrecisionPolicyProvider precision
+        ICompanyPrecisionPolicyProvider precision,
+        IPresentationPriceRepository presentationPrices
     )
     {
         _items = items;
@@ -54,6 +60,7 @@ public sealed class PricingResolver : IPricingResolver
         _c = c;
         _companyClock = companyClock;
         _precision = precision;
+        _presentationPrices = presentationPrices;
     }
 
     public async Task<Result<PricingResult>> ResolveAsync(
@@ -67,11 +74,9 @@ public sealed class PricingResolver : IPricingResolver
         // 1. Load Item → Load Base Price
         var item = await _items.GetByIdLightAsync(itemId, tenantId, ct);
         if (item is null)
-            return Result<PricingResult>.NotFound("Ítem no encontrado.");
+            return Result<PricingResult>.NotFound(ItemNotFound);
         if (!item.BaseSalePrice.HasValue)
-            return Result<PricingResult>.ValidationFailure(
-                "El ítem no tiene precio base configurado. Verifique el maestro de productos."
-            );
+            return Result<PricingResult>.ValidationFailure(MissingBasePrice);
         var basePrice = item.BaseSalePrice.Value;
         // ERP-PRECISION-OPERATIONAL-05B: el redondeo del precio unitario resuelto lo gobierna la
         // política de precisión de la empresa activa (Application resuelve, Pricing no hardcodea).
@@ -127,11 +132,9 @@ public sealed class PricingResolver : IPricingResolver
 
         var item = await _items.GetByIdLightAsync(context.ItemId, tenantId, ct);
         if (item is null)
-            return Result<PricingResult>.NotFound("Ítem no encontrado.");
+            return Result<PricingResult>.NotFound(ItemNotFound);
         if (!item.BaseSalePrice.HasValue)
-            return Result<PricingResult>.ValidationFailure(
-                "El ítem no tiene precio base configurado. Verifique el maestro de productos."
-            );
+            return Result<PricingResult>.ValidationFailure(MissingBasePrice);
         var basePrice = item.BaseSalePrice.Value;
         var priceDecimals = (await _precision.GetEffectiveAsync(ct)).SalesUnitPriceDecimals;
 
@@ -212,28 +215,13 @@ public sealed class PricingResolver : IPricingResolver
         // 3 queries por candidato (nunca por ítem): la PriceList en sí, sus PriceListItem
         // activos (para saber qué ítems están asignados) y sus PricingRule activas (para
         // resolver excepción por ítem sin una query adicional cada vez).
-        var priceListsById = new Dictionary<Guid, PriceList>();
-        var assignedItemIdsByList = new Dictionary<Guid, HashSet<Guid>>();
-        var rulesByListAndItem = new Dictionary<Guid, IReadOnlyDictionary<Guid, PricingRule>>();
-
+        var lists = new List<ListSnapshot>();
         foreach (var candidate in candidates)
         {
             var priceList = await _priceLists.GetByIdAsync(tenantId, candidate.PriceListId, ct);
             if (priceList is null)
                 continue;
-            priceListsById[candidate.PriceListId] = priceList;
-
-            var assignments = await _assignments.GetByPriceListAsync(
-                tenantId,
-                candidate.PriceListId,
-                ct
-            );
-            assignedItemIdsByList[candidate.PriceListId] = assignments
-                .Select(a => a.ItemId)
-                .ToHashSet();
-
-            var rules = await _rules.GetByPriceListAsync(tenantId, candidate.PriceListId, ct);
-            rulesByListAndItem[candidate.PriceListId] = rules.ToDictionary(r => r.ItemId);
+            lists.Add(await LoadListAsync(tenantId, priceList, candidate.Source, ct));
         }
 
         // Decisión por ítem: 100% en memoria, ninguna consulta adicional — recorre los mismos
@@ -243,29 +231,12 @@ public sealed class PricingResolver : IPricingResolver
             if (!basePriceByItemId.TryGetValue(itemId, out var basePrice))
                 continue;
 
-            PricingResult? resolved = null;
-            foreach (var candidate in candidates)
-            {
-                if (
-                    !priceListsById.TryGetValue(candidate.PriceListId, out var priceList)
-                    || !assignedItemIdsByList[candidate.PriceListId].Contains(itemId)
-                )
-                    continue;
-
-                rulesByListAndItem[candidate.PriceListId].TryGetValue(itemId, out var itemRule);
-                resolved = BuildResultForList(
-                    itemId,
-                    priceList,
-                    basePrice,
-                    itemRule,
-                    candidate.Source,
-                    _strategies,
-                    priceDecimals
-                );
-                break;
-            }
-
-            results[itemId] = resolved ?? BasePriceResult(itemId, basePrice, null, priceDecimals);
+            var match = lists
+                .FirstOrDefault(l => l.AssignedItemIds.Contains(itemId))
+                ?.MatchFor(itemId);
+            results[itemId] = match is null
+                ? BasePriceResult(itemId, basePrice, null, priceDecimals)
+                : BuildResultForList(itemId, match, basePrice, _strategies, priceDecimals);
         }
 
         return Result<IReadOnlyDictionary<Guid, PricingResult>>.Success(results);
@@ -293,33 +264,18 @@ public sealed class PricingResolver : IPricingResolver
             .Where(i => i.BaseSalePrice.HasValue)
             .ToDictionary(i => i.Id, i => i.BaseSalePrice!.Value);
         var priceDecimals = (await _precision.GetEffectiveAsync(ct)).SalesUnitPriceDecimals;
-        var priceList = await _priceLists.GetByIdAsync(tenantId, priceListId, ct);
-        var companyToday = await _companyClock.TodayAsync(_c.CompanyId, tenantId, ct);
-        var listApplies =
-            priceList is not null && priceList.IsActive && priceList.IsValidOn(companyToday);
-
-        var assigned = new HashSet<Guid>();
-        var rulesByItem = new Dictionary<Guid, PricingRule>();
-        if (listApplies)
-        {
-            assigned = (await _assignments.GetByPriceListAsync(tenantId, priceListId, ct))
-                .Select(a => a.ItemId)
-                .ToHashSet();
-            rulesByItem = (await _rules.GetByPriceListAsync(tenantId, priceListId, ct))
-                .ToDictionary(r => r.ItemId);
-        }
+        var (priceList, listApplies) = await LoadExplicitListAsync(tenantId, priceListId, ct);
+        var snapshot = listApplies ? await LoadListAsync(tenantId, priceList!, null, ct) : null;
 
         foreach (var itemId in ids)
         {
             if (!basePriceByItemId.TryGetValue(itemId, out var basePrice))
                 continue;
-            results[itemId] = listApplies && assigned.Contains(itemId)
+            results[itemId] = snapshot is not null && snapshot.AssignedItemIds.Contains(itemId)
                 ? BuildResultForList(
                     itemId,
-                    priceList!,
+                    snapshot.MatchFor(itemId),
                     basePrice,
-                    rulesByItem.GetValueOrDefault(itemId),
-                    null,
                     _strategies,
                     priceDecimals
                 )
@@ -345,19 +301,76 @@ public sealed class PricingResolver : IPricingResolver
         CancellationToken ct
     )
     {
+        var match = await FindListMatchAsync(tenantId, itemId, priceList, selectionSource, ct);
+        return match is null
+            ? null
+            : BuildResultForList(itemId, match, basePrice, _strategies, priceDecimals);
+    }
+
+    /// <summary>Lista que aplica al ítem (asignación activa) y su regla activa en ella.</summary>
+    private sealed record ListMatch(
+        PriceList List,
+        PricingRule? ItemRule,
+        PriceListSelectionSource? Source
+    );
+
+    /// <summary>Asignaciones y reglas activas de una lista, leídas una sola vez por lote.</summary>
+    private sealed record ListSnapshot(
+        PriceList List,
+        PriceListSelectionSource? Source,
+        HashSet<Guid> AssignedItemIds,
+        Dictionary<Guid, PricingRule> RulesByItem
+    )
+    {
+        /// <summary>Solo para ítems de <see cref="AssignedItemIds"/>.</summary>
+        public ListMatch MatchFor(Guid itemId) =>
+            new(List, RulesByItem.GetValueOrDefault(itemId), Source);
+    }
+
+    private async Task<ListMatch?> FindListMatchAsync(
+        Guid tenantId,
+        Guid itemId,
+        PriceList priceList,
+        PriceListSelectionSource? selectionSource,
+        CancellationToken ct
+    )
+    {
         var assignment = await _assignments.FindByKeyAsync(tenantId, priceList.Id, itemId, ct);
         if (assignment is not { IsActive: true })
             return null;
 
         var itemRule = await _rules.GetActiveForItemInListAsync(tenantId, priceList.Id, itemId, ct);
-        return BuildResultForList(
-            itemId,
+        return new(priceList, itemRule, selectionSource);
+    }
+
+    private async Task<ListSnapshot> LoadListAsync(
+        Guid tenantId,
+        PriceList priceList,
+        PriceListSelectionSource? selectionSource,
+        CancellationToken ct
+    )
+    {
+        var assignments = await _assignments.GetByPriceListAsync(tenantId, priceList.Id, ct);
+        var rules = await _rules.GetByPriceListAsync(tenantId, priceList.Id, ct);
+        return new(
             priceList,
-            basePrice,
-            itemRule,
             selectionSource,
-            _strategies,
-            priceDecimals
+            assignments.Select(a => a.ItemId).ToHashSet(),
+            rules.ToDictionary(r => r.ItemId)
+        );
+    }
+
+    private async Task<(PriceList? List, bool Applies)> LoadExplicitListAsync(
+        Guid tenantId,
+        Guid priceListId,
+        CancellationToken ct
+    )
+    {
+        var priceList = await _priceLists.GetByIdAsync(tenantId, priceListId, ct);
+        var companyToday = await _companyClock.TodayAsync(_c.CompanyId, tenantId, ct);
+        return (
+            priceList,
+            priceList is not null && priceList.IsActive && priceList.IsValidOn(companyToday)
         );
     }
 
@@ -365,19 +378,18 @@ public sealed class PricingResolver : IPricingResolver
     /// Núcleo puro (sin I/O) compartido por ResolveAsync y ResolveManyAsync — PRICING-CONTEXTUAL-
     /// BATCH-RESOLUTION-05D: un solo lugar decide "excepción &gt; regla general &gt; PVP" para
     /// que single y batch nunca puedan divergir. Asume que el llamador YA confirmó que el ítem
-    /// está asignado (activo) a <paramref name="priceList"/> — esta función no vuelve a
+    /// está asignado (activo) a la lista de <paramref name="match"/> — esta función no vuelve a
     /// verificarlo.
     /// </summary>
     private static PricingResult BuildResultForList(
         Guid itemId,
-        PriceList priceList,
+        ListMatch match,
         decimal basePrice,
-        PricingRule? itemRule,
-        PriceListSelectionSource? selectionSource,
         IPricingAdjustmentStrategyResolver strategies,
         int priceDecimals
     )
     {
+        var (priceList, itemRule, selectionSource) = match;
         // Resolve Rule — regla específica del ítem (si existe) > regla general de la lista > sin
         // ajuste. Precedencia + redondeo: núcleo compartido con la simulación batch
         // (GetItemPricingSimulation) — nunca reimplementado aquí.

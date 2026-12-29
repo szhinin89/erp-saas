@@ -31,13 +31,12 @@ public interface IPresentationPriceRepository
 
     /// <summary>
     /// Lectura batch en una sola consulta, sin seguimiento: precios ACTIVOS de las presentaciones indicadas,
-    /// el general y, si se indica <paramref name="priceListId"/>, también el de esa lista. No decide cuál
-    /// prevalece.
+    /// el general y los de las listas candidatas <paramref name="priceListIds"/>. No decide cuál prevalece.
     /// </summary>
     Task<IReadOnlyList<PresentationPrice>> GetActiveByPresentationsAsync(
         Guid tenantId,
         IReadOnlyCollection<(Guid ItemId, Guid PackagingLevelId)> presentations,
-        Guid? priceListId,
+        IReadOnlyCollection<Guid> priceListIds,
         CancellationToken ct = default
     );
 

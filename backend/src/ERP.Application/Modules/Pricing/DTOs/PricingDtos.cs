@@ -116,3 +116,58 @@ public sealed record PricingResult(
     string? RuleDescription = null,
     PriceListSelectionSource? SelectionSource = null
 );
+
+/// <summary>De dónde salió el precio neto de una presentación (PRICING-PRESENTATIONS-01 F2), de mayor a
+/// menor precedencia. Las reglas indican el ajuste aplicado; su referencia la informa
+/// <see cref="PresentationPricingResult.GeneralPresentationPrice"/>.</summary>
+public enum PresentationPriceOrigin
+{
+    ListPresentationPrice,
+    ItemRule,
+    ListGeneralRule,
+    GeneralPresentationPrice,
+    ProportionalBasePrice,
+}
+
+/// <summary>Decisión pura de <see cref="Services.PricingCalculation.ResolvePresentation"/>.</summary>
+public sealed record PresentationPriceDecision(
+    decimal NetPrice,
+    PresentationPriceOrigin Origin,
+    string? RuleApplied = null,
+    decimal? GeneralPresentationPrice = null
+);
+
+/// <summary>
+/// Precio neto (sin impuestos) de una presentación completa — PRICING-PRESENTATIONS-01 F2. Contrato
+/// separado de <see cref="PricingResult"/>, cuyo <c>UnitPrice</c> sigue siendo por unidad base.
+/// </summary>
+/// <param name="ItemId">Producto cotizado.</param>
+/// <param name="PackagingLevelId">Presentación tal como se solicitó; null = unidad base sin presentación.</param>
+/// <param name="BaseUnitPrice"><c>Item.BaseSalePrice</c>, sin reglas ni redondeo.</param>
+/// <param name="ConversionFactor">Unidades base de la presentación; ya incluido en <paramref name="NetPresentationPrice"/>.</param>
+/// <param name="NetPresentationPrice">Precio de la presentación completa; no se vuelve a multiplicar ni a descontar.</param>
+/// <param name="PriceListId">Lista seleccionada; null = ninguna aplica, con el mismo sentinel "Precio base" en código y nombre.</param>
+/// <param name="PriceListCode">Código de la lista seleccionada.</param>
+/// <param name="PriceListName">Nombre de la lista seleccionada.</param>
+/// <param name="CurrencyCode">Moneda, con el mismo criterio que <see cref="PricingResult"/>.</param>
+/// <param name="SelectionSource">Candidato del que salió la lista; null con lista explícita o sin lista.</param>
+/// <param name="Origin">Nivel de la precedencia que determinó el precio.</param>
+/// <param name="RuleApplied">Regla comercial aplicada; null si no intervino ninguna.</param>
+/// <param name="RuleDescription">Texto humano de <paramref name="RuleApplied"/>.</param>
+/// <param name="GeneralPresentationPrice">Precio general de la presentación usado como precio o como referencia de la regla; null si no intervino.</param>
+public sealed record PresentationPricingResult(
+    Guid ItemId,
+    Guid? PackagingLevelId,
+    decimal BaseUnitPrice,
+    decimal ConversionFactor,
+    decimal NetPresentationPrice,
+    Guid? PriceListId,
+    string PriceListCode,
+    string PriceListName,
+    string CurrencyCode,
+    PriceListSelectionSource? SelectionSource,
+    PresentationPriceOrigin Origin,
+    string? RuleApplied,
+    string? RuleDescription,
+    decimal? GeneralPresentationPrice
+);

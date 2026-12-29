@@ -58,7 +58,7 @@ public sealed class PresentationPriceRepository : IPresentationPriceRepository
     public async Task<IReadOnlyList<PresentationPrice>> GetActiveByPresentationsAsync(
         Guid tenantId,
         IReadOnlyCollection<(Guid ItemId, Guid PackagingLevelId)> presentations,
-        Guid? priceListId,
+        IReadOnlyCollection<Guid> priceListIds,
         CancellationToken ct = default
     )
     {
@@ -74,7 +74,7 @@ public sealed class PresentationPriceRepository : IPresentationPriceRepository
                 x.IsActive
                 && itemIds.Contains(x.ItemId)
                 && levelIds.Contains(x.PackagingLevelId)
-                && (x.PriceListId == null || x.PriceListId == priceListId)
+                && (x.PriceListId == null || priceListIds.Contains(x.PriceListId.Value))
             )
             .ToListAsync(ct);
         // Un par solicitado con la presentación de otro ítem no devuelve nada.

@@ -75,8 +75,27 @@ sigue siendo la única fuente del precio base: no se guardan precios derivados p
 - Concurrencia optimista con `xmin`; auditoría propia `PresentationPriceAudit` según
   [audit-infrastructure](../security/audit-infrastructure.md).
 
-**F1 es solo dominio y persistencia:** `IPricingResolver` no consulta esta entidad y ningún módulo, API ni pantalla la
-usa; los precios vigentes no cambian. La precedencia frente a listas y reglas se define en F2.
+## Addendum 2026-12-29 — Resolución por presentación (PRICING-PRESENTATIONS-01 F2)
+
+`IPricingResolver` resuelve el precio neto de una presentación completa, individual o por lote, con cliente o lista
+explícita (`ResolvePresentation*`, `ResolveManyPresentations*`). La selección, vigencia y asignación de la lista son las
+mismas que por unidad base; el motor no se duplica. Con la lista ya seleccionada, prevalece el primero que exista:
+
+1. precio activo de la presentación en esa lista; 2. regla activa del ítem en ella; 3. regla general de la lista;
+4. precio general activo de la presentación; 5. precio base × factor.
+
+- El precio de lista es final: no recibe reglas. Nunca se combinan configuraciones de listas distintas.
+- Porcentajes: sobre el precio general de la presentación o, si no existe, su equivalente proporcional. `FixedPrice` y
+  `FixedAdjustment` son por unidad base y se multiplican por el factor; `FixedPrice` no usa el precio general.
+- Sin precio general que intervenga se conserva la secuencia vigente: precio por unidad base redondeado × factor
+  (`SalesLineCommercialRules.PresentationUnitPrice`, [ADR-053](./ADR-053-sales-fiscal-calculation-engine.md)). Con él se
+  redondea una sola vez, a `SalesUnitPriceDecimals`. El límite inferior es cero, y cero es un precio válido.
+- Presentación `null` y presentación base explícita tienen el mismo precio; el resultado conserva la solicitada.
+- `Item.BaseSalePrice` sigue siendo obligatorio, aunque exista un precio por presentación.
+- `PresentationPricingResult` es un contrato aparte; `PricingResult` y sus métodos no cambian de significado.
+
+**F2 es solo motor:** Ventas, Pedidos, POS, Etiquetas, API y pantallas siguen usando la resolución por unidad base; los
+precios publicados no cambian.
 
 ## Referencias
 

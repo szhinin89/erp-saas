@@ -42,7 +42,8 @@ Una sola política de precisión, leída siempre como `EffectivePrecisionPolicyD
 - Los precios por presentación de Ventas/Pedidos los calcula
   `SalesLineCommercialRules.PresentationUnitPrice` en Application, a `SalesUnitPriceDecimals`, y los publica
   como `presentationUnitPrice`. Reutiliza el precio de `IPricingResolver` o el precio de origen explícito
-  de una línea de pedido; el cliente no convierte precios por factor.
+  de una línea de pedido; el cliente no convierte precios por factor. La resolución por presentación de
+  `IPricingResolver` reutiliza la misma función ([ADR-021](../decisions/ADR-021-pricing-engine-ssot.md)).
 - Prohibido crear otra política, servicio, configuración o regla de precisión (también por módulo,
   p. ej. Accounting): todos los módulos consumen esta autoridad. Si no puede identificarse el campo
   aplicable o existe más de una implementación para el mismo dato, se clasifica DEBT/FALTA antes de

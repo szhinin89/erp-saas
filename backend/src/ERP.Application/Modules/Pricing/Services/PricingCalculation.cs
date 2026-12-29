@@ -1,4 +1,5 @@
 using ERP.Application.Modules.Pricing.DTOs;
+using ERP.Application.Modules.Sales.Services;
 using ERP.Domain.Modules.Pricing.Entities;
 using ERP.Domain.Modules.Pricing.Enums;
 
@@ -27,37 +28,105 @@ public static class PricingCalculation
         int salesUnitPriceDecimals
     )
     {
-        decimal unitPrice;
-        string? ruleApplied;
+        var rule = EffectiveRule(itemRule, priceList);
+        var unitPrice = rule is null
+            ? basePrice
+            : strategies.Resolve(rule.Type).Apply(basePrice, rule.Value);
+        return (Settle(unitPrice, salesUnitPriceDecimals), rule?.Applied);
+    }
 
-        switch (ClassifySource(itemRule, priceList))
+    /// <summary>
+    /// PRICING-PRESENTATIONS-01 F2 — precio neto de una presentación completa, con la lista ya
+    /// seleccionada (<paramref name="priceList"/> null = ninguna aplica al ítem). Precedencia: precio de
+    /// la presentación en la lista &gt; regla del ítem &gt; regla general &gt; precio general de la
+    /// presentación &gt; precio base × factor. El precio de lista no recibe reglas. Los porcentajes y el
+    /// ajuste (por unidad base, × factor) se aplican una vez sobre el precio general y se redondea una vez.
+    /// Si el precio general no existe o no interviene (precio fijo por unidad base), se conserva la
+    /// secuencia vigente: precio por unidad base redondeado × factor, redondeado (ADR-053 §21).
+    /// </summary>
+    public static PresentationPriceDecision ResolvePresentation(
+        decimal basePrice,
+        decimal conversionFactor,
+        decimal? generalPresentationPrice,
+        decimal? listPresentationPrice,
+        PricingRule? itemRule,
+        PriceList? priceList,
+        IPricingAdjustmentStrategyResolver strategies,
+        int salesUnitPriceDecimals
+    )
+    {
+        if (priceList is not null && listPresentationPrice is { } listPrice)
+            return new(
+                Settle(listPrice, salesUnitPriceDecimals),
+                PresentationPriceOrigin.ListPresentationPrice
+            );
+
+        var rule = priceList is null ? null : EffectiveRule(itemRule, priceList);
+        var origin = rule?.Source switch
         {
-            case PriceSource.Exception:
-                unitPrice = strategies
-                    .Resolve(itemRule!.RuleType)
-                    .Apply(basePrice, itemRule.RuleValue);
-                ruleApplied = $"{itemRule.RuleType}:{itemRule.RuleValue:0.######} (ítem)";
-                break;
-            case PriceSource.GeneralRule:
-                unitPrice = strategies
-                    .Resolve(priceList.RuleType!.Value)
-                    .Apply(basePrice, priceList.RuleValue!.Value);
-                ruleApplied = $"{priceList.RuleType}:{priceList.RuleValue:0.######} (lista)";
-                break;
-            default:
-                unitPrice = basePrice;
-                ruleApplied = null;
-                break;
+            PriceSource.Exception => PresentationPriceOrigin.ItemRule,
+            PriceSource.GeneralRule => PresentationPriceOrigin.ListGeneralRule,
+            _ when generalPresentationPrice.HasValue =>
+                PresentationPriceOrigin.GeneralPresentationPrice,
+            _ => PresentationPriceOrigin.ProportionalBasePrice,
+        };
+
+        if (generalPresentationPrice is not { } general || rule?.Type == PricingRuleType.FixedPrice)
+        {
+            var unitPrice = priceList is null
+                ? Settle(basePrice, salesUnitPriceDecimals)
+                : Resolve(basePrice, itemRule, priceList, strategies, salesUnitPriceDecimals).UnitPrice;
+            return new(
+                SalesLineCommercialRules.PresentationUnitPrice(
+                    unitPrice,
+                    conversionFactor,
+                    salesUnitPriceDecimals
+                ),
+                origin,
+                rule?.Applied
+            );
         }
 
-        // ERP-PRECISION-OPERATIONAL-05B: escala del precio unitario = salesUnitPriceDecimals de la
-        // política de la empresa (la resuelve Application; este núcleo puro no consulta configuración).
-        unitPrice = Math.Round(unitPrice, salesUnitPriceDecimals, MidpointRounding.AwayFromZero);
-        if (unitPrice < 0)
-            unitPrice = 0;
-
-        return (unitPrice, ruleApplied);
+        var price = rule is null
+            ? general
+            : strategies
+                .Resolve(rule.Type)
+                .Apply(
+                    general,
+                    rule.Type == PricingRuleType.FixedAdjustment
+                        ? rule.Value * conversionFactor
+                        : rule.Value
+                );
+        return new(Settle(price, salesUnitPriceDecimals), origin, rule?.Applied, general);
     }
+
+    private sealed record PriceRule(PriceSource Source, PricingRuleType Type, decimal Value)
+    {
+        public string Applied =>
+            $"{Type}:{Value:0.######} ({(Source == PriceSource.Exception ? "ítem" : "lista")})";
+    }
+
+    /// <summary>Única regla que aplica (nunca se combinan); null = precio de referencia sin ajuste.</summary>
+    private static PriceRule? EffectiveRule(PricingRule? itemRule, PriceList priceList) =>
+        ClassifySource(itemRule, priceList) switch
+        {
+            PriceSource.Exception => new(
+                PriceSource.Exception,
+                itemRule!.RuleType,
+                itemRule.RuleValue
+            ),
+            PriceSource.GeneralRule => new(
+                PriceSource.GeneralRule,
+                priceList.RuleType!.Value,
+                priceList.RuleValue!.Value
+            ),
+            _ => null,
+        };
+
+    // ERP-PRECISION-OPERATIONAL-05B: escala del precio de venta = salesUnitPriceDecimals de la
+    // política de la empresa (la resuelve Application; este núcleo puro no consulta configuración).
+    private static decimal Settle(decimal price, int salesUnitPriceDecimals) =>
+        Math.Max(0m, Math.Round(price, salesUnitPriceDecimals, MidpointRounding.AwayFromZero));
 
     /// <summary>
     /// Resumen encapsulado (Source/Type/Value/Description) del mismo cálculo de precedencia que
