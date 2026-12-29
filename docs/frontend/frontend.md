@@ -297,7 +297,12 @@ migrar pantallas existentes; se aplica al tocarlas por una mejora propia.
   componentes de celda ni CSS local de densidad.
 - **Excepciones:** tablas financieras y contables, Kardex, matrices y cualquier listado cuyo valor
   sea comparar columnas horizontalmente (importes, cantidades, saldos, períodos) conservan una
-  columna por dato. La excepción se comenta en el consumidor.
+  columna por dato. La excepción se comenta en el consumidor. Excepción acotada aprobada por el
+  propietario: la columna Existencias del Reporte de stock agrupa Física, Reserva y Disponible con
+  divisiones internas alineadas a una cabecera común (mismo fondo que las demás cabeceras, título
+  con separador inferior y separadores verticales solo en los bordes exteriores del grupo)
+  ([Inventario](../functional/inventory.md#reporte-de-stock-actual-inventory-availability-ssot-06));
+  no autoriza agrupar cantidades en otros listados.
 
 Referencia: tabla Documentos del Monitor SRI
 ([contrato](#monitor-de-documentos-electrónicos-sri-sri-monitor-ux-01)).

@@ -1,11 +1,12 @@
 /* Distribución exclusiva del reporte; los componentes conservan el contrato visual ZH.
    El grid de tres KPI lo resuelve .pg-kpis según cantidad (UIUX-GLOBAL-KPI-DEFAULT-01). */
+/* Bodega un tercio y Producto / SKU dos tercios del ancho de los campos. */
 .rpt-stock-page .rpt-filters-fields {
   flex: 1 1 32rem;
 }
 
 .rpt-stock-page .rpt-filter-field {
-  flex: 1 1 14rem;
+  flex: 1 1 0;
   min-width: 0;
 }
 
@@ -25,6 +26,212 @@
 
 .rpt-stock-results--empty > .pg-pad-40 > div {
   padding: var(--space-6) var(--space-4);
+}
+
+
+/* INVENTORY-AVAILABILITY-SSOT-06 — composición definitiva del reporte. Solo tokens oficiales. */
+
+/* KPI y filtros compactos: mismo componente, menos relleno. */
+.rpt-stock-page .pg-kpis {
+  gap: var(--space-3);
+}
+
+.rpt-stock-page .pg-kpi {
+  padding: var(--space-3);
+}
+
+.rpt-stock-page .pg-kpi--h {
+  gap: var(--space-3);
+}
+
+.rpt-stock-page .rpt-filters {
+  padding: var(--space-3);
+  gap: var(--space-3);
+}
+
+.rpt-stock-page .rpt-filters-fields {
+  gap: var(--space-3);
+}
+
+/* Distribución de columnas (escritorio): orientativa, nunca a costa de recortar contenido. */
+.rpt-stock-page .zh-datatable-row-number-col {
+  width: 2%;
+}
+
+.rpt-stock-page .rpt-stock-col-product {
+  width: 29%;
+  min-width: 12rem;
+}
+
+.rpt-stock-page .rpt-stock-col-warehouse {
+  width: 13%;
+}
+
+.rpt-stock-page .rpt-stock-col-qty {
+  width: 30%;
+}
+
+.rpt-stock-page .rpt-stock-col-cost,
+.rpt-stock-page .rpt-stock-col-value {
+  width: 9%;
+}
+
+.rpt-stock-page .rpt-stock-col-status {
+  width: 8%;
+  white-space: nowrap;
+}
+
+.rpt-stock-page thead th {
+  vertical-align: middle;
+}
+
+/* Relleno horizontal de celdas: un solo valor para celdas, título y etiquetas de Existencias, de
+   modo que cabecera y cantidades comparten ancho. Se reduce en pantallas medianas (ver @media). */
+.rpt-stock-page {
+  --rpt-stock-cell-x: var(--density-table-cell-padding-x);
+}
+
+.rpt-stock-page .rpt-stock-results :is(th, td) {
+  padding-inline: var(--rpt-stock-cell-x);
+}
+
+/* Los encabezados de importes pueden pasar a dos líneas (la cabecera ya tiene dos por el grupo). */
+.rpt-stock-page th:is(.rpt-stock-col-cost, .rpt-stock-col-value) {
+  white-space: normal;
+}
+
+/* Tipografía de las columnas de texto. */
+.rpt-stock-product {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.rpt-stock-product > .zh-data-value--default {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+
+.rpt-stock-page td.rpt-stock-col-warehouse {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-primary);
+}
+
+/* Excepción visual del reporte (frontend.md, ZH-DS-TABLE-DENSITY-01): Existencias es un único
+   grupo delimitado por dos separadores verticales continuos en sus bordes exteriores, desde la
+   cabecera hasta la última fila; sin separadores internos ni fondos propios. */
+.rpt-stock-page :is(th, td).rpt-stock-col-qty {
+  border-left: var(--border-width) solid var(--color-border-interactive);
+  border-right: var(--border-width) solid var(--color-border-interactive);
+}
+
+/* La cabecera del grupo usa el fondo de las demás; título y etiquetas conservan el relleno
+   horizontal de las celdas, así que etiquetas y cantidades comparten el mismo ancho. */
+.rpt-stock-page th.rpt-stock-col-qty {
+  padding: 0;
+}
+
+.rpt-stock-qty {
+  display: flex;
+  flex-direction: column;
+}
+
+.rpt-stock-qty__title {
+  padding: var(--space-1) var(--rpt-stock-cell-x);
+  text-align: center;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-body);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.rpt-stock-qty__labels {
+  padding: var(--space-1) var(--rpt-stock-cell-x);
+}
+
+/* Misma plantilla en cabecera y filas (Física 30 %, Reserva 30 %, Disponible 40 %). Con
+   `min-width: max-content` cada `fr` se dimensiona por el valor más ancho, la columna toma el mayor
+   de todas las filas y cada fila se estira a ese ancho: las cantidades quedan bajo su etiqueta. */
+.rpt-stock-qty__grid {
+  display: grid;
+  grid-template-columns: 3fr 3fr 4fr;
+  min-width: max-content;
+  column-gap: var(--space-2);
+  justify-items: end;
+  align-items: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Disponible: cifra y, solo en cero o negativo, la insignia debajo (alineadas a la derecha), para
+   no ensanchar el grupo; la fila crece solo cuando la insignia existe. */
+.rpt-stock-qty__available {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+/* Jerarquía aprobada: física neutra, reserva gris o ámbar fuerte (compareDecimal), disponible
+   dominante con color según el estado que clasifica ZHStockAvailability (data-stock-state). Solo
+   color de texto: sin fondos. Los tonos se eligen por contraste AA. */
+.rpt-stock-qty__grid .zh-number-value.rpt-stock-qty__physical {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-body);
+}
+
+.rpt-stock-qty__grid .zh-number-value.rpt-stock-qty__reserved {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-secondary);
+}
+
+.rpt-stock-qty__grid .zh-number-value.rpt-stock-qty__reserved--positive {
+  color: var(--color-warning-strong);
+}
+
+.rpt-stock-qty__available-value .zh-number-value {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-snug);
+}
+
+.rpt-stock-qty__available-value:is([data-stock-state="available"], [data-stock-state="low"]) .zh-number-value {
+  color: var(--color-success);
+}
+
+.rpt-stock-qty__available-value:is([data-stock-state="zero"], [data-stock-state="negative"]) .zh-number-value {
+  color: var(--color-error);
+}
+
+.rpt-stock-page .zh-number-value.rpt-stock-value {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+/* Pie en una línea: registros a la izquierda, valoración a la derecha. */
+.rpt-stock-page .rpt-stock-footer {
+  padding: var(--space-2) var(--rpt-stock-cell-x);
+}
+
+.rpt-stock-total {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.rpt-stock-total .zh-number-value.rpt-stock-total__value {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+
+@media (max-width: 1280px) {
+  .rpt-stock-page {
+    --rpt-stock-cell-x: var(--space-2);
+  }
 }
 
 @media (max-width: 640px) {

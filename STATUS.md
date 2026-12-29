@@ -240,6 +240,40 @@ producto sin contexto muestra «Stock no determinado»; readiness, margen, recup
 `ZHStockAvailability` sin cambios). tsc, lint, build, `architecture:check`, guardrails PR-7 y `git diff --check`
 PASS. Backend sin cambios (no se ejecutaron sus suites).
 
+### INVENTORY-AVAILABILITY-SSOT-06
+
+Reporte de stock con existencias centralizadas y nueva composición, autorizado por el propietario e implementado
+(2026-12-29); **READY FOR FINAL INDEPENDENT REVIEW**, pendiente de revisión independiente, gate y aceptación del
+propietario. Contrato en
+[Inventario § Reporte de stock actual](docs/functional/inventory.md#reporte-de-stock-actual-inventory-availability-ssot-06).
+Backend: `StockReportRowDto` añade `ReservedQuantity` (`ExactDecimal`), mapeado directo de
+`CurrentStock.ReservedQuantity` en `GetCurrentStockReportQueryHandler`; consulta, filtros, orden, aislamiento, filas,
+estado físico, costo y valoración sin cambios, sin lector adicional ni consultas por fila. Frontend
+(`StockReportPage`, CSS, DTO): seis columnas funcionales más «N°» (Producto / SKU, Bodega, Existencias con Física /
+Reserva / Disponible bajo cabecera agrupada, Costo promedio, Valor inventario, Estado físico); disponible con
+`ZHStockAvailability` (componente sin cambios), insignia solo en cero o negativo. La agrupación de cantidades es una
+excepción acotada a ZH-DS-TABLE-DENSITY-01 registrada en [Frontend](docs/frontend/frontend.md#agrupación-semántica-y-densidad-controlada-de-tablas-zh-ds-table-density-01).
+KPI: Productos distintos, Registros de stock y Valor de inventario, reutilizado en el total inferior; se retira
+«Unidades Totales» (sumaba unidades heterogéneas). Corrige que respuestas atrasadas o de otra empresa pisaran la
+vigente, que un error dejara visibles resultados anteriores, que el cambio de empresa conservara filtros y catálogo,
+y que «Limpiar» no consultara. Sin cambios en endpoints, BD, migraciones, permisos, Kardex, reservas, costos ni
+valoración. OpenAPI: el snapshot de superficie solo referencia el esquema, sin cambio.
+Pruebas focales del agente: backend nuevo `GetCurrentStockReportQueryHandlerTests` 2/2 y
+`StockApiSurfaceSnapshotTests` + `StockEndpointsHttpContractTests` 24/24. Frontend 41/41 en 3 archivos
+(`StockReportPage.test.tsx` 15, reescrito; `StockReportPage.visual.test.tsx` 8 con alineación de cabecera y cantidades;
+`ZHStockAvailability.test.tsx` sin cambios). tsc, lint, build, `architecture:check`, guardrails PR-7 y
+`git diff --check` PASS.
+Diseño visual definitivo (2026-12-29), que sustituye los refinamientos visuales previos de SSOT-06: KPI y filtros
+compactos (Bodega un tercio, Producto / SKU dos tercios); distribución orientativa de columnas sin desplazamiento
+horizontal desde 1024 px (relleno horizontal reducido hasta 1280 px); Existencias como grupo único con cabecera de
+fondo común, título con separador inferior, separadores verticales solo en los bordes exteriores y plantilla
+30 / 30 / 40 compartida por cabecera y filas; insignia de disponible bajo la cifra; jerarquía tipográfica y cromática
+aprobada con tokens oficiales; pie con registros a la izquierda y total a la derecha. Solo `StockReportPage.tsx` y su
+CSS; componentes compartidos, backend, contratos y cálculos sin cambios. Pruebas focales frontend 50/50 en 3 archivos
+(visual a 390, 1024, 1440 y 1920 px con casos representativos: agrupación, bordes, alineación por fila,
+proporciones, densidad, tipografía y colores contra tokens, pie y desplazamiento contenido); tsc, lint, build,
+`architecture:check`, guardrails PR-7 y `git diff --check` PASS. **READY FOR FINAL INDEPENDENT REVIEW.**
+
 ### Decisiones de cierre vigentes
 
 - **RIDE-V1-RECONCILIATION-01: CLOSED técnico y funcional** del alcance aprobado (2026-12-09), con gate del

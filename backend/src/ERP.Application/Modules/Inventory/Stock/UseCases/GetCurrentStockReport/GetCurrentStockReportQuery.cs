@@ -28,6 +28,7 @@ public sealed record StockReportRowDto(
     Guid WarehouseId,
     string WarehouseName,
     ExactDecimal Quantity,
+    ExactDecimal ReservedQuantity,
     ExactDecimal AvailableQuantity,
     decimal AverageCost,
     decimal StockValue,

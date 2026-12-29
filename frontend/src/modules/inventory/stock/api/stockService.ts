@@ -61,6 +61,7 @@ export type StockReportRowDto = {
   warehouseId: string;
   warehouseName: string;
   quantity: DecimalText;
+  reservedQuantity: DecimalText;
   availableQuantity: DecimalText;
   averageCost: number;
   stockValue: number;

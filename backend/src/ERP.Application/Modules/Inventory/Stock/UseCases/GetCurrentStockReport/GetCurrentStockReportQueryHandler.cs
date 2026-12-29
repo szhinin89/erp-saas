@@ -105,6 +105,7 @@ public sealed class GetCurrentStockReportQueryHandler
             s.WarehouseId,
             warehouseName,
             s.Quantity,
+            s.ReservedQuantity,
             s.AvailableQuantity,
             s.AverageCost,
             s.TotalStockValue,

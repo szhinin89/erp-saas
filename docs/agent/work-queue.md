@@ -59,12 +59,14 @@ a **FROZEN**; evidencia técnica y aceptación en [STATUS](../../STATUS.md#ítem
   (reproducidos sobre `9cfad05`): **resueltos** el 2026-12-23 por SALES-POS-TEST-ALIGNMENT-01, solo en las pruebas
   (desalineación con el diseño vigente de ZH Collection: total fuera del resultado con `showTotal={false}` y nombre
   accesible del método de pago); sin defecto funcional ni cambio productivo. Sin trabajo pendiente.
-- INVENTORY-AVAILABILITY-SSOT-01 (alcance no autorizado, no bloqueante): Reportes todavía no usa el lector único
-  ni `ZHStockAvailability`, y Compras no usa el lector único (Ajustes y Compras adoptaron `ZHStockAvailability`
-  sobre su consulta vigente en INVENTORY-AVAILABILITY-SSOT-04 y -05, pendientes de revisión según
-  [STATUS](../../STATUS.md#inventory-availability-ssot-04) y [STATUS](../../STATUS.md#inventory-availability-ssot-05))
-  ([contrato](../functional/inventory.md#lectura-de-disponibilidad-inventory-availability-ssot-01)); adoptarlos
-  requiere autorización.
+- INVENTORY-AVAILABILITY-SSOT-01 (alcance no autorizado, no bloqueante): Compras no usa el lector único
+  (Ajustes, Compras y Reportes adoptaron `ZHStockAvailability` sobre su consulta vigente en
+  INVENTORY-AVAILABILITY-SSOT-04, -05 y -06, pendientes de revisión según
+  [STATUS](../../STATUS.md#inventory-availability-ssot-04), [STATUS](../../STATUS.md#inventory-availability-ssot-05) y
+  [STATUS](../../STATUS.md#inventory-availability-ssot-06))
+  ([contrato](../functional/inventory.md#lectura-de-disponibilidad-inventory-availability-ssot-01)); adoptarlo
+  requiere autorización. Reportes no lo necesita por decisión del propietario (SSOT-06): su consulta ya carga
+  `CurrentStock` con física, reservada y disponible.
 - Incidencias históricas: intermitencia OpenAPI y facturas 010–013 del 01/11 en Recepción de Pruebas.
   Causa sin confirmar, sin defecto actual demostrado ni diagnóstico activo justificado. Se conserva
   el registro en [STATUS](../../STATUS.md); no autoriza reenvíos.
