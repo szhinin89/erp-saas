@@ -34,6 +34,8 @@ type TFunction = (
 
 export type LineStatusTone = "success" | "warning" | "danger";
 
+export type StockReadingStatus = "loading" | "notApplicable" | "unknown" | "ready";
+
 /**
  * Rentabilidad de la línea: costo a registrar (unidad base, sin IVA) frente al PVP (unidad base,
  * sin IVA). "unavailable": sin contexto o sin cantidad a registrar; "noSalePrice": sin PVP.
@@ -173,12 +175,19 @@ export interface PurchaseLinePresentationVM {
   commercial: {
     /** Contexto realmente cargado (Item + datos resueltos) — controla real vs "—", nunca 0 falso. */
     hasContext: boolean;
+    /**
+     * INVENTORY-AVAILABILITY-SSOT-05 — lectura de la bodega efectiva tal como la entregó el backend
+     * (unidad base). La clasificación del disponible la hace `ZHStockAvailability`; aquí solo se
+     * distingue si la lectura está consultándose, no aplica (servicio), es desconocida (sin bodega,
+     * error o de una identidad anterior) o es vigente. Informativa: no bloquea la compra.
+     */
     stock: {
-      current: string;
-      available: string;
-      reserved: string;
-      statusLabel: string;
-      isCritical: boolean;
+      reading: StockReadingStatus;
+      current: DecimalText | null;
+      reserved: DecimalText | null;
+      available: DecimalText | null;
+      /** Documento histórico: saldos y costos de referencia actuales, no los del momento de confirmar. */
+      isCurrentBalance: boolean;
     };
     costs: {
       average: string;
@@ -239,6 +248,16 @@ export function buildPurchaseLinePresentation(
   const hasItem = !!line.itemId;
   const isLoading = !!line._contextLoading;
   const hasContext = hasItem && !isLoading && !!ctx;
+  // INVENTORY-AVAILABILITY-SSOT-05 — lecturas de bodega (existencias y costos de referencia) solo si
+  // corresponden a la identidad vigente de la línea (ver purchaseLineContext.ts).
+  const hasReadings = hasContext && !line._contextStale;
+  const stockReading: StockReadingStatus = isLoading
+    ? "loading"
+    : ctx && !ctx.participatesInInventory
+      ? "notApplicable"
+      : hasReadings
+        ? "ready"
+        : "unknown";
   const hasOrigin = !!line.purchaseReceptionLineId || !!line.xmlSupplierCode;
 
   // PURCHASE-LINE-HEADER-EDIT-RECALCULATE-TAX-TOTAL-01 — mismas funciones que ya usaban las
@@ -261,7 +280,6 @@ export function buildPurchaseLinePresentation(
   const displayName =
     shortName || line.description?.split(" — ")[1] || line.description || "";
 
-  const currentStock = ctx?.currentStock ?? "0";
   const averageCost = ctx?.averageCost ?? 0;
   const pvp = ctx?.pvp ?? 0;
   const selectedPackaging = ctx?.packagingLevels?.find(
@@ -334,20 +352,20 @@ export function buildPurchaseLinePresentation(
   const hasEvaluableMargin = marginState !== "unavailable" && marginState !== "noSalePrice";
 
   const referenceCost =
-    hasContext && (ctx?.lastPurchaseCost ?? 0) > 0
+    hasReadings && (ctx?.lastPurchaseCost ?? 0) > 0
       ? ctx!.lastPurchaseCost
       : averageCost;
   const referenceLabel =
-    hasContext && (ctx?.lastPurchaseCost ?? 0) > 0
+    hasReadings && (ctx?.lastPurchaseCost ?? 0) > 0
       ? t?.("purchases.lines.costReferenceLast", "último costo") ??
         "último costo"
       : t?.("purchases.lines.costReferenceAverage", "costo promedio") ??
         "costo promedio";
   const deviationRatio =
-    hasContext && referenceCost > 0 && inventoriableUnitCost > 0
+    hasReadings && referenceCost > 0 && inventoriableUnitCost > 0
       ? Math.abs(inventoriableUnitCost - referenceCost) / referenceCost
       : 0;
-  const showDeviationAlert = !historical && hasContext && deviationRatio > 0.5;
+  const showDeviationAlert = !historical && hasReadings && deviationRatio > 0.5;
   const deviationPercent = formatMoney(
     deviationRatio * 100,
     decimals.percentageDecimals,
@@ -584,21 +602,17 @@ export function buildPurchaseLinePresentation(
     commercial: {
       hasContext,
       stock: {
-        current: hasContext ? baseQuantityText(currentStock) : UNKNOWN,
-        available: hasContext ? baseQuantityText(ctx!.availableStock) : UNKNOWN,
-        reserved: hasContext ? baseQuantityText(ctx!.reservedStock) : UNKNOWN,
-        statusLabel: hasContext
-          ? compareDecimal(currentStock, 0) <= 0
-            ? (t?.("purchases.lines.stockCritical", "Crítico") ?? "Crítico")
-            : (t?.("purchases.lines.stockOk", "OK") ?? "OK")
-          : UNKNOWN,
-        isCritical: hasContext && compareDecimal(currentStock, 0) <= 0,
+        reading: stockReading,
+        current: stockReading === "ready" ? ctx!.currentStock : null,
+        reserved: stockReading === "ready" ? ctx!.reservedStock : null,
+        available: stockReading === "ready" ? ctx!.availableStock : null,
+        isCurrentBalance: !!historical,
       },
       costs: {
-        average: hasContext
+        average: hasReadings
           ? formatMoneyWithSymbol(averageCost, decimals.averageCostDecimals)
           : UNKNOWN,
-        last: hasContext
+        last: hasReadings
           ? formatMoneyWithSymbol(
               ctx!.lastPurchaseCost,
               decimals.unitCostDecimals,

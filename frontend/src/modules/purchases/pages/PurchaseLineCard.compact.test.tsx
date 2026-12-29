@@ -180,12 +180,14 @@ describe("PurchaseLineCard — layout compacto", () => {
     expect(document.body.textContent).not.toMatch(/Detalle colapsado/);
   });
 
-  it("compra manual: sin valores XML de relleno, sin ICE en cabecera y aviso de datos comerciales vacíos", () => {
+  it("compra manual: sin valores XML de relleno, sin ICE en cabecera y stock no determinado sin contexto", () => {
     renderLine(manualLineWithoutCommercialData);
     expect(screen.getByText("Compra manual — no proviene de recepción electrónica.")).toBeTruthy();
     expect(screen.queryByText("Base imp. IVA")).toBeNull();
     expect(screen.queryByText(/^ICE/)).toBeNull();
-    expect(screen.getByText("Sin datos comerciales para esta línea.")).toBeTruthy();
+    // INVENTORY-AVAILABILITY-SSOT-05 — con producto y sin contexto, el stock es desconocido (nunca 0).
+    expect(screen.getByText("Stock no determinado")).toBeTruthy();
+    expect(screen.queryByText("Costo promedio")).toBeNull();
   });
 
   it("Detalle y estado viven en la cabecera; sin franja secundaria cuando no hay información adicional", () => {
@@ -359,4 +361,51 @@ it("detalle principal: inicio contraído, expansión global/individual sin mutar
   cleanup();
   mount();
   expect(states()).toEqual(["false", "false", "false"]);
+});
+
+describe("PurchaseLineCard — disponibilidad centralizada (INVENTORY-AVAILABILITY-SSOT-05)", () => {
+  const withStock = (stock: Partial<NonNullable<PurchaseLineFormValues["context"]>>, over: Partial<PurchaseLineFormValues> = {}) =>
+    withFakePreview({ ...xmlIceEditedLine, ...over, context: { ...xmlIceEditedLine.context!, ...stock } });
+  const commercial = () => screen.getByText("Información comercial").closest("section")!;
+
+  it("existencia física positiva con disponible cero: 'Sin stock' por el disponible, no por la existencia", () => {
+    renderLine(withStock({ currentStock: "8", reservedStock: "8", availableStock: "0" }));
+    const block = commercial();
+    expect(within(block).getByText("Existencia")).toBeTruthy();
+    expect(within(block).getByText("Sin stock")).toBeTruthy();
+    expect(block.querySelector('[data-stock-state="zero"]')).not.toBeNull();
+    expect(within(block).queryByText("Crítico")).toBeNull();
+    expect(within(block).queryByText("OK")).toBeNull();
+  });
+
+  it("disponibilidad negativa", () => {
+    renderLine(withStock({ currentStock: "2", reservedStock: "5", availableStock: "-3" }));
+    expect(within(commercial()).getByText("Disponibilidad negativa")).toBeTruthy();
+  });
+
+  it("disponible positivo sin insignia redundante y en unidad base genérica", () => {
+    renderLine(withStock({ currentStock: "48", reservedStock: "8", availableStock: "40" }));
+    const block = commercial();
+    expect(block.querySelector('[data-stock-state="available"]')).not.toBeNull();
+    expect(within(block).queryByText("Disponible")).toBeNull();
+    expect(block.textContent).toMatch(/unidades/);
+    expect(block.textContent).not.toMatch(/UNIT|BOX/);
+  });
+
+  it("consultando, servicio y error/sin bodega se diferencian", () => {
+    const { unmount } = renderLine(withStock({}, { _contextLoading: true }));
+    expect(within(commercial()).getByText("Consultando existencias…")).toBeTruthy();
+    unmount();
+    const service = renderLine(withStock({ participatesInInventory: false }));
+    expect(within(commercial()).getByText("No aplica inventario")).toBeTruthy();
+    service.unmount();
+    renderLine(withStock({}, { _contextStale: true }));
+    expect(within(commercial()).getByText("Stock no determinado")).toBeTruthy();
+    expect(within(commercial()).getByText("Costo promedio").closest(".zh-info-row")!.textContent).toContain("—");
+  });
+
+  it("documento histórico: aclara que las existencias son actuales, no las registradas al confirmar", () => {
+    renderLine(withStock({}, { _historical: { quantityInBaseUom: "36", landedUnitCost: 0.55, purchaseUnitCost: 0.5, totalLineCost: 19.8 } }));
+    expect(within(commercial()).getByText(/no son los registrados al confirmar/)).toBeTruthy();
+  });
 });

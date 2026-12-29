@@ -213,6 +213,33 @@ documento vigente sigue en borrador. Confirmaciones, permisos y la lista de ajus
 en 5 archivos (nuevo `StockAdjustmentFormPage.lifecycle.test.tsx` 6); tsc, lint, build, `architecture:check`,
 guardrails PR-7 y `git diff --check` PASS.
 
+### INVENTORY-AVAILABILITY-SSOT-05
+
+Compras adopta la representación centralizada de disponibilidad y corrige la vigencia del contexto comercial de
+las líneas, autorizado por el propietario e implementado (2026-12-29); **READY FOR INDEPENDENT REVIEW**, pendiente de
+revisión independiente, gate y aceptación del propietario. Contrato en
+[Compras § Bodega por línea](docs/functional/purchases.md#bodega-por-línea-y-aplicación-masiva) e
+[Inventario § Lectura de disponibilidad](docs/functional/inventory.md#lectura-de-disponibilidad-inventory-availability-ssot-01).
+Solo frontend (`usePurchasesPage`, nuevo `purchaseLineContext.ts`, `purchaseLinePresentation`,
+`PurchaseLineDetailBlocks`, esquema del formulario e i18n) sobre el contexto vigente
+(`GET /api/v1/purchases/items/context`, sin el lector único): existencia, reserva y disponible exactos en unidad base
+con `ZHNumberValue` (`baseQuantity`) y el disponible clasificado por `ZHStockAvailability`; se retira la insignia
+local «Crítico/OK», que se basaba en la existencia física. Corrige que una respuesta atrasada del contexto pisara la
+vigente, que quitar la bodega o un error conservaran existencias y costos de referencia de la bodega anterior, y que
+cambiar de proveedor no reconsultara el código de proveedor: token por línea (éxito y error), descarte al quitar la
+línea, cambiar de documento o desmontar, e invalidación de lecturas por producto, bodega efectiva y proveedor con la
+marca runtime `_contextStale` (fuera del payload). B8, aplicación masiva de bodega, ADR-053/054, vista previa del
+servidor, distribución de costos, snapshots XML e históricos, márgenes, permisos y confirmación sin cambios; el
+desglose XML no se modificó (fija bodega y proveedor durante el modal y aplica sus contextos de forma atómica). En
+documentos confirmados o anulados las existencias y costos de referencia se rotulan como actuales. Sin cambios en
+backend, API, BD, Kardex, reservas, recepción electrónica, motores fiscales, contables, Pricing ni costeo;
+`ZHStockAvailability` sin cambios.
+Pruebas focales del agente: frontend 370/370 en 18 archivos (nuevos `usePurchasesPage.itemContext.test.ts` 10 y
+`purchaseLineContext.test.ts` 10; `PurchaseLineCard.compact.test.tsx` 30, 5 nuevas y una aserción actualizada:
+producto sin contexto muestra «Stock no determinado»; readiness, margen, recuperación de borradores, desglose y
+`ZHStockAvailability` sin cambios). tsc, lint, build, `architecture:check`, guardrails PR-7 y `git diff --check`
+PASS. Backend sin cambios (no se ejecutaron sus suites).
+
 ### Decisiones de cierre vigentes
 
 - **RIDE-V1-RECONCILIATION-01: CLOSED técnico y funcional** del alcance aprobado (2026-12-09), con gate del

@@ -77,6 +77,9 @@ export const createPurchaseLineSchema = (t: TFunction) => z.object({
     totalLineCost: z.number(),
   }).optional(),
   _contextLoading: z.boolean().optional(),
+  // INVENTORY-AVAILABILITY-SSOT-05 — runtime: las lecturas de bodega del contexto (existencias,
+  // costos de referencia) no corresponden a la identidad vigente de la línea. Nunca en el payload.
+  _contextStale: z.boolean().optional(),
   _readinessIssue: z.enum(["SUPPLIER_CODE_CONFLICT"]).optional(),
   // Detalle XML de solo lectura (Recepción Electrónica → Crear compra) — nunca se envía al API.
   // itemMatchStatus solo viene informado en líneas de Recepción ya conciliadas (Item Matching);

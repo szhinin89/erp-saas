@@ -3,6 +3,8 @@ import { Badge } from "../../../components/PageShell";
 import { ZHBtn, ZHField } from "../../../components/zh/ZHForm";
 import { ZHFieldLabel } from "../../../components/zh/ZHFieldLabel";
 import { ZHDataValue } from "../../../components/zh/ZHDataValue";
+import { ZHNumberValue } from "../../../components/zh/ZHNumberValue";
+import { ZHStockAvailability } from "../../inventory/facades/stockAvailabilityDisplayFacade";
 import { ZHInfoRow } from "../../../components/zh/ZHInfoRow";
 import { ZhSelect } from "../../../components/zh/inputs/ZhSelect";
 import { ZHFieldHelp } from "../../../components/zh/help";
@@ -275,35 +277,15 @@ export function PurchaseLineDetailBlocks({ ctx, line: l, vm, readiness, detailId
               {t("purchases.lines.commercialInfo", "Información comercial")}
             </h4>
           </header>
-          {!vm.commercial.hasContext ? (
+          {!l.itemId ? (
             <p className="pdl-block__hint">
               <ZHDataValue variant="muted">
                 {t("purchases.lines.noCommercialData", "Sin datos comerciales para esta línea.")}
               </ZHDataValue>
             </p>
           ) : (<>
-          <div className="pdl-ctx-col__stock">
-            <div className="pdl-stock-item">
-              <Badge
-                variant={vm.commercial.stock.isCritical ? "error" : "success"}
-                size="md"
-                label={vm.commercial.stock.statusLabel}
-              />
-              <ZHDataValue variant="numeric">{vm.commercial.stock.current}</ZHDataValue>
-            </div>
-            <div className="pdl-stock-item">
-              <ZHFieldLabel size="sm">
-                {t("purchases.lines.availableShort", "Disp.")}
-              </ZHFieldLabel>
-              <ZHDataValue variant="numeric">{vm.commercial.stock.available}</ZHDataValue>
-            </div>
-            <div className="pdl-stock-item">
-              <ZHFieldLabel size="sm">
-                {t("purchases.lines.reserved", "Reserva")}
-              </ZHFieldLabel>
-              <ZHDataValue variant="numeric">{vm.commercial.stock.reserved}</ZHDataValue>
-            </div>
-          </div>
+          <PurchaseLineStockReading stock={vm.commercial.stock} />
+          {vm.commercial.hasContext && (
           <div className="pdl-ctx-col__costs pdl-ctx-col__costs--grid">
             <ZHInfoRow
               label={
@@ -342,8 +324,65 @@ export function PurchaseLineDetailBlocks({ ctx, line: l, vm, readiness, detailId
               }
             />
           </div>
+          )}
           </>)}
         </section>
       </div>
   );
+}
+
+/**
+ * INVENTORY-AVAILABILITY-SSOT-05 — existencias de la bodega efectiva en unidad base. El disponible lo
+ * clasifica `ZHStockAvailability` (Inventario); informativo, no bloquea la compra.
+ */
+function PurchaseLineStockReading({ stock }: {
+  stock: ReturnType<typeof buildPurchaseLinePresentation>["commercial"]["stock"];
+}) {
+  const { t } = useI18n();
+  const unit = t("purchases.lines.baseUnitGeneric", "unidades");
+  if (stock.reading === "loading")
+    return (
+      <p className="pdl-block__hint" data-stock-state="loading">
+        <ZHDataValue variant="muted">{t("purchases.lines.stockLoading", "Consultando existencias…")}</ZHDataValue>
+      </p>
+    );
+  const currentBalanceHint = stock.isCurrentBalance && (
+    <p className="pdl-block__hint">
+      <ZHDataValue variant="muted">
+        {t("purchases.lines.currentBalanceHint", "Existencias y costos de referencia actuales; no son los registrados al confirmar.")}
+      </ZHDataValue>
+    </p>
+  );
+  if (stock.reading !== "ready")
+    return (<>
+      <div className="pdl-ctx-col__stock">
+        <ZHStockAvailability participatesInInventory={stock.reading !== "notApplicable"} available={null} />
+      </div>
+      {currentBalanceHint}
+    </>);
+  const quantity = (value: string | null) => (
+    <ZHDataValue variant="numeric">
+      <ZHNumberValue precision="baseQuantity" value={value} align="start" /> {unit}
+    </ZHDataValue>
+  );
+  return (<>
+    <div className="pdl-ctx-col__stock">
+      <div className="pdl-stock-item">
+        <ZHFieldLabel size="sm">{t("purchases.lines.currentStock", "Existencia")}</ZHFieldLabel>
+        {quantity(stock.current)}
+      </div>
+      <div className="pdl-stock-item">
+        <ZHFieldLabel size="sm">{t("purchases.lines.reserved", "Reserva")}</ZHFieldLabel>
+        {quantity(stock.reserved)}
+      </div>
+      <div className="pdl-stock-item">
+        <ZHFieldLabel size="sm">{t("purchases.lines.availableShort", "Disp.")}</ZHFieldLabel>
+        <ZHDataValue variant="numeric">
+          <ZHStockAvailability participatesInInventory available={stock.available} uomLabel={unit}
+            labels={{ available: null }} />
+        </ZHDataValue>
+      </div>
+    </div>
+    {currentBalanceHint}
+  </>);
 }

@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type {
   PurchaseAccessKeyLookupDto,
   PurchaseInvoiceDto,
+  PurchaseItemContextDto,
   PurchaseLinePersistenceDto,
   PurchaseLinePreviewOperation,
   PurchaseListItemDto,
@@ -21,6 +22,12 @@ import {
   toPurchaseLinePreviewInput,
 } from "../utils/purchaseLinePreview";
 import { purchaseService } from "../api/purchaseService";
+import {
+  effectiveLineWarehouse,
+  invalidateLineContext,
+  settleLineContextRequest,
+  startLineContextRequest,
+} from "../utils/purchaseLineContext";
 import { summarizeCostDistributions, usePurchaseCostDistributions } from "./usePurchaseCostDistributions";
 import {
   purchaseRetentionFacade,
@@ -749,45 +756,66 @@ export function usePurchasesPage() {
   // ítem participa en inventario. Ese contexto sin bodega solo se guarda para ítems NO
   // inventariables (servicio → no exige bodega); para uno inventariable no hay stock/costo real
   // que mostrar, así que la línea sigue sin contexto y exigiendo bodega, como antes.
+  // INVENTORY-AVAILABILITY-SSOT-05 — cada consulta lleva un token por línea: solo la vigente se
+  // aplica (éxito o error); al cambiar de documento o desmontar se descartan todas. Una respuesta
+  // vigente cuyo producto, bodega efectiva o proveedor ya no coinciden con la línea invalida sus
+  // lecturas en vez de aplicarlas (reglas en purchaseLineContext.ts).
+  const itemContextRequests = useRef(new Map<number, number>());
+  const itemContextSeq = useRef(0);
+  useEffect(() => {
+    const requests = itemContextRequests.current;
+    return () => requests.clear();
+  }, []);
+
   const fetchItemContext = useCallback(
     async (key: number, itemId: string, warehouseId?: string | null) => {
-      const currentLines = getValues("lines");
+      const token = ++itemContextSeq.current;
+      itemContextRequests.current.set(key, token);
+      const requestedWarehouseId = warehouseId || null;
+      // El proveedor de la factura resuelve el código de proveedor específico del
+      // ítem (ItemSupplierCode), única fuente de códigos de compra.
+      const supplierId = getValues("supplierId") || undefined;
       setValue(
         "lines",
-        currentLines.map((l) =>
-          l._key === key ? { ...l, _contextLoading: true } : l,
+        getValues("lines").map((l) =>
+          l._key === key ? startLineContextRequest(l, itemId) : l,
         ),
       );
+      let ctx: PurchaseItemContextDto | null;
       try {
-        // El proveedor de la factura resuelve el código de proveedor específico del
-        // ítem (ItemSupplierCode), única fuente de códigos de compra.
-        const supplierId = getValues("supplierId") || undefined;
-        const ctx = await purchaseService.getItemContext(
-          itemId,
-          warehouseId,
-          supplierId,
-        );
-        const keepContext = !!warehouseId || !ctx.participatesInInventory;
-        const latest = getValues("lines");
-        setValue(
-          "lines",
-          latest.map((l) =>
-            l._key === key
-              ? keepContext
-                ? { ...l, context: ctx, _contextLoading: false }
-                : { ...l, _contextLoading: false }
-              : l,
-          ),
-        );
+        ctx = await purchaseService.getItemContext(itemId, requestedWarehouseId, supplierId);
       } catch {
-        const latest = getValues("lines");
-        setValue(
-          "lines",
-          latest.map((l) =>
-            l._key === key ? { ...l, _contextLoading: false } : l,
-          ),
-        );
+        ctx = null;
       }
+      if (itemContextRequests.current.get(key) !== token) return;
+      itemContextRequests.current.delete(key);
+      const latest = getValues("lines");
+      const line = latest.find((l) => l._key === key);
+      if (!line) return;
+      const stillCurrent =
+        line.itemId === itemId &&
+        effectiveLineWarehouse(line, getValues("globalWarehouseId")) === requestedWarehouseId &&
+        (getValues("supplierId") || undefined) === supplierId;
+      setValue(
+        "lines",
+        latest.map((l) =>
+          l._key === key
+            ? settleLineContextRequest(l, stillCurrent ? ctx : null, !!requestedWarehouseId)
+            : l,
+        ),
+      );
+    },
+    [getValues, setValue],
+  );
+
+  /** Descarta la consulta en curso de la línea y oculta sus lecturas de bodega. */
+  const invalidateItemContext = useCallback(
+    (key: number) => {
+      itemContextRequests.current.delete(key);
+      setValue(
+        "lines",
+        getValues("lines").map((l) => (l._key === key ? invalidateLineContext(l) : l)),
+      );
     },
     [getValues, setValue],
   );
@@ -818,6 +846,7 @@ export function usePurchasesPage() {
     (key: number) => {
       const currentLines = getValues("lines");
       if (currentLines.find(l => l._key === key)?.xmlAllocation) return;
+      itemContextRequests.current.delete(key);
       setValue(
         "lines",
         currentLines.filter((l) => l._key !== key),
@@ -1000,10 +1029,13 @@ export function usePurchasesPage() {
     (key: number, warehouseId: string | null) => {
       const line = getValues("lines").find((l) => l._key === key);
       updateLine(key, "warehouseId", warehouseId);
-      if (line?.itemId && warehouseId)
-        void fetchItemContext(key, line.itemId, warehouseId);
+      if (!line?.itemId) return;
+      // INVENTORY-AVAILABILITY-SSOT-05 — sin bodega efectiva nunca quedan las lecturas de la anterior.
+      const effective = effectiveLineWarehouse({ warehouseId }, getValues("globalWarehouseId"));
+      if (effective) void fetchItemContext(key, line.itemId, effective);
+      else invalidateItemContext(key);
     },
-    [getValues, updateLine, fetchItemContext],
+    [getValues, updateLine, fetchItemContext, invalidateItemContext],
   );
 
   // Aplicación masiva, NO sincronización permanente (purchases.md § Bodega por línea): corre una única vez, al
@@ -1374,7 +1406,15 @@ export function usePurchasesPage() {
   const handleSupplierChange = useCallback(
     async (s: SupplierPickerRow | null) => {
       const revision = ++paymentDecisionRevision.current;
+      const previousSupplierId = getValues("supplierId") || "";
       setValue("supplierId", s?.id ?? "", { shouldValidate: true });
+      // INVENTORY-AVAILABILITY-SSOT-05 — el contexto depende del proveedor (código de proveedor):
+      // otro proveedor vuelve a consultarlo por el mismo flujo; las respuestas anteriores se descartan.
+      if ((s?.id ?? "") !== previousSupplierId) {
+        const globalWarehouseId = getValues("globalWarehouseId");
+        for (const l of getValues("lines"))
+          if (l.itemId) void fetchItemContext(l._key, l.itemId, effectiveLineWarehouse(l, globalWarehouseId));
+      }
       if (!s) {
         setSupplierProfile(null);
         return;
@@ -1395,7 +1435,7 @@ export function usePurchasesPage() {
         });
       }
     },
-    [setValue, applySupplierDefaults, resolveSupplierProfile],
+    [getValues, setValue, applySupplierDefaults, resolveSupplierProfile, fetchItemContext],
   );
 
   const validateSupplierIsActive = useCallback(
@@ -1426,6 +1466,8 @@ export function usePurchasesPage() {
   // ── Form reset ─────────────────────────────────────────────────────
   const resetForm = useCallback(() => {
     setXmlPaymentProposal(null);
+    // INVENTORY-AVAILABILITY-SSOT-05 — otro documento: se descartan los contextos en curso.
+    itemContextRequests.current.clear();
     reset(emptyPurchaseInvoiceForm());
     setEditing(null);
     setSavedDraftSnapshot(null);
@@ -1568,6 +1610,8 @@ export function usePurchasesPage() {
           (ml, i) => ml.itemId && !mappedLines[i].itemId,
         ).length;
 
+        // INVENTORY-AVAILABILITY-SSOT-05 — otro documento: se descartan los contextos en curso.
+        itemContextRequests.current.clear();
         reset({ ...loadedValues, lines: recoveredLines });
         setSavedDraftSnapshot(buildPurchaseDraftSnapshot(loadedValues));
         setSavedExtrasSnapshot(
@@ -1744,6 +1788,8 @@ export function usePurchasesPage() {
           }),
         );
 
+        // INVENTORY-AVAILABILITY-SSOT-05 — otro documento: se descartan los contextos en curso.
+        itemContextRequests.current.clear();
         reset({
           ...emptyPurchaseInvoiceForm(),
           supplierId: draft.supplierId ?? "",

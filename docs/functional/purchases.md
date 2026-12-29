@@ -71,6 +71,27 @@ individual posterior se conserva. Limpiar el selector general aplica null por el
 flujo. No duplicar recálculos ni validaciones entre ambos selectores. Service conserva
 su tratamiento sin inventario y sin exigencia de bodega.
 
+El contexto comercial de la línea (`GET /api/v1/purchases/items/context`, INVENTORY-AVAILABILITY-SSOT-05)
+se consulta por un único flujo (`fetchItemContext`) para la identidad vigente de la línea: producto, bodega
+efectiva (la de la línea o, sin ella, la general) y proveedor. Solo se aplica la última consulta de cada línea,
+tanto si responde como si falla; las respuestas de una línea quitada, de otro documento o de una pantalla
+cerrada se descartan, y una respuesta vigente cuyo producto, bodega o proveedor ya no coinciden invalida sus
+lecturas en vez de aplicarlas. Cambiar de producto descarta el contexto anterior; cambiar de bodega, de
+proveedor o quitar la bodega oculta de inmediato existencias, reserva, disponible, costo promedio y último
+costo hasta la respuesta vigente (un error los deja como desconocidos, nunca los de la bodega anterior),
+conservando los datos del ítem (presentaciones, IVA, participación en inventario, PVP) y sin tocar cantidades,
+presentaciones, costos editados ni datos XML. Cambiar de proveedor vuelve a consultar las líneas con producto.
+La marca de vigencia es solo del formulario y nunca viaja en el payload. Sin bodega, un producto inventariable
+sigue sin contexto y exigiendo bodega, y un Service conserva el suyo (B8).
+
+La información comercial muestra existencia, reserva y disponible exactos en unidad base (precisión
+`baseQuantity`, rotulados con la palabra genérica de unidad base, nunca con códigos de UOM). El disponible lo
+clasifica `ZHStockAvailability` (disponible, sin stock, disponibilidad negativa, no aplica inventario o stock no
+determinado; [Inventario § Lectura de disponibilidad](inventory.md#lectura-de-disponibilidad-inventory-availability-ssot-01)),
+no la existencia física; mientras se consulta se indica «Consultando existencias…». Es informativa: no bloquea
+guardar ni confirmar. En un documento confirmado o anulado los saldos y costos de referencia son los actuales
+y se rotulan así; el registro original de la línea sigue saliendo de su snapshot histórico.
+
 
 - Requiere un proveedor activo con configuración SRI y una condición de pago (cuotas ≥ 1). Desde una recepción solo una factura genera compra; la NC sigue su propio flujo.
 - Líneas: la bodega debe pertenecer a la sucursal de la compra; el Item debe ser de la empresa; la presentación debe pertenecer al Item y estar activa; el factor de conversión es la cantidad base de la presentación, sin redondear, y la cantidad en unidad base es su producto exacto por la cantidad (ADR-053 §21); los códigos IVA/ICE seleccionados manualmente deben estar activos en el catálogo SRI. Si el XML trae un impuesto que no está en el catálogo, se rechaza.
