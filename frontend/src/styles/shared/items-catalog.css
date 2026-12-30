@@ -631,6 +631,7 @@
 /* ── Items — fila de acciones inline (p. ej. marcar principal + quitar) ── */
 .items-row-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
@@ -661,10 +662,131 @@
   gap: var(--space-3);
 }
 
+/* Métricas de precio, costo y rentabilidad: un panel por grupo, tarjetas sin marco propio. */
+.items-metric-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.items-metric-group {
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-container-low);
+}
+.items-metric-group__title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-label-sm-size);
+  font-weight: var(--text-label-sm-weight);
+  color: var(--color-text-primary);
+}
 .items-metric-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-3);
+}
+.items-metric-group .items-metric-card {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.items-metric-card--text {
+  grid-column: 1 / -1;
+}
+.items-form .items-metric-card--text .items-metric-card__value {
+  font-family: var(--font-family);
+  font-size: var(--text-body-md-size);
+  font-weight: 500;
+}
+/* Resultado principal: ocupa la cuarta columna de la fila de captura. */
+.items-form .items-metric-card--highlight {
+  justify-content: center;
+  padding-block: var(--space-1);
+  border-color: var(--color-border-selected);
+  background: var(--color-surface-selected);
+}
+.items-form .items-metric-card--highlight .items-metric-card__value {
+  font-size: 20px;
+  color: var(--color-primary);
+}
+
+/* ── Items — distribución del formulario (cuatro pestañas) ─────
+   Ajustes contextuales de los componentes oficiales; nada fuera de .items-form. */
+.items-form-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  column-gap: var(--space-6);
+  border-bottom: 0.5px solid var(--color-border);
+}
+.items-form-columns:last-child,
+.items-form-columns > .zh-form-section {
+  border-bottom: none;
+}
+.items-form .items-field--wide {
+  grid-column: span 2;
+}
+.items-form .items-field--full {
+  grid-column: 1 / -1;
+}
+/* Título, descripción y controles comparten filas: los selectores quedan a la misma altura. */
+.items-form-columns--aligned {
+  align-items: stretch;
+}
+.items-form-columns--aligned > .zh-form-section {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  align-items: start;
+}
+.items-price-mode {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.items-price-mode .zh-toggle-tile {
+  min-height: var(--density-control-height);
+  padding-block: 0;
+}
+.items-form .pg-section {
+  min-width: 0;
+  margin-block: var(--space-3);
+}
+.items-form .pg-section-header {
+  flex-wrap: wrap;
+  padding: var(--space-2) var(--space-4);
+}
+.items-form .zh-grid + :is(.zh-grid, .zh-btn, .zh-form-alert),
+.items-form .table-scroll + .zh-btn {
+  margin-top: var(--space-3);
+}
+.items-form .zh-inline-empty {
+  margin: 0;
+  padding: 0 0 var(--space-2);
+}
+.items-form .items-section-hint {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+}
+.items-form .pg-pad-40 {
+  padding: var(--space-3) var(--space-4);
+}
+.items-form .empty-state {
+  padding: var(--space-3) var(--space-4);
+}
+.items-images-filter {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* La tabla editable se desplaza en su contenedor antes que comprimir sus controles. */
+.items-packaging-table td input:not([type="checkbox"]) {
+  min-width: 112px;
+}
+.items-packaging-table td select {
+  min-width: 180px;
 }
 
 /* ── Items admin — resumen accionable de códigos en Principal ───────── */
@@ -734,23 +856,40 @@
   color: var(--color-warning);
 }
 
-@media (max-width: 1200px) {
+@media (max-width: 1024px) {
+  .items-form .zh-grid--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .items-form-columns,
+  .items-metric-groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .items-metric-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 960px) {
-  .items-option-grid,
-  .items-metric-grid {
+  .items-option-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 640px) {
-  .items-option-grid,
-  .items-metric-grid {
+  .items-option-grid {
     grid-template-columns: 1fr;
+  }
+  .items-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .items-form .zh-grid--4 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .items-form .items-field--wide {
+    grid-column: auto;
   }
 }
 

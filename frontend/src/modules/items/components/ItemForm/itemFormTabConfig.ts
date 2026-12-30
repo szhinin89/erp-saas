@@ -1,6 +1,6 @@
 export type ItemFormTabId =
   | "principal"
-  | "inventory-presentations"
+  | "inventory"
   | "images"
   | "advanced";
 
@@ -15,9 +15,9 @@ export const ITEM_FORM_TABS: {
     labelFb: "Principal",
   },
   {
-    id: "inventory-presentations",
-    labelKey: "items.tabs.inventoryPresentations",
-    labelFb: "Inventario y presentaciones",
+    id: "inventory",
+    labelKey: "items.tabs.inventory",
+    labelFb: "Inventario",
   },
   { id: "images", labelKey: "items.tabs.images", labelFb: "Imágenes" },
   { id: "advanced", labelKey: "items.tabs.advanced", labelFb: "Avanzado" },

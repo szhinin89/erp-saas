@@ -2,10 +2,8 @@ import { Controller, useFormContext } from "react-hook-form";
 import {
   ZHField,
   ZHFormSection,
-  ZHGrid,
   ZHToggle,
 } from "../../../../components/zh/ZHForm";
-import { ZhDecimalInput } from "../../../../components/zh/inputs";
 import type { CreateItemFormValues } from "../../schemas/createItemSchema";
 
 type Props = {
@@ -14,12 +12,7 @@ type Props = {
 };
 
 export function SettingsTab({ t, disabled }: Props) {
-  const {
-    register,
-    control,
-    formState: { errors },
-  } = useFormContext<CreateItemFormValues>();
-  const fe = (msg?: string) => (msg ? t(msg, msg) : null);
+  const { register, control } = useFormContext<CreateItemFormValues>();
 
   return (
     <>
@@ -115,26 +108,6 @@ export function SettingsTab({ t, disabled }: Props) {
             )}
           />
         </div>
-        <ZHGrid cols={2}>
-          <ZHField
-            label={t(
-              "items.pricing.maxDiscount",
-              "Descuento máximo permitido (%)",
-            )}
-            fieldError={fe(errors.saleConfig?.maxDiscountPercent?.message)}
-          >
-            <ZhDecimalInput
-              precision="percentage"
-              positiveOnly
-              placeholder={t("items.pricing.maxDiscountPlaceholder", "0")}
-              {...register("saleConfig.maxDiscountPercent", {
-                valueAsNumber: true,
-                setValueAs: (v) => (v === "" ? null : Number(v)),
-              })}
-              disabled={disabled}
-            />
-          </ZHField>
-        </ZHGrid>
       </ZHFormSection>
 
       <ZHFormSection

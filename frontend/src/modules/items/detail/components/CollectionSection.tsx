@@ -1,6 +1,6 @@
 import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { ItemCodeConflicts } from "../../../../components/items/ItemCodeConflicts";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { EmptyState } from "../../../../components/PageShell";
 import { ZHBtn } from "../../../../components/zh/ZHForm";
 import { ZhSelect } from "../../../../components/zh/inputs/ZhSelect";
@@ -135,6 +135,7 @@ export function PackagingLevelsSection({
   participatesInInventory,
   disabled = false,
   onSave,
+  onEditingChange,
 }: {
   t: T;
   levels: ItemPackagingLevelDto[];
@@ -144,6 +145,8 @@ export function PackagingLevelsSection({
   participatesInInventory: boolean;
   disabled?: boolean;
   onSave: (levels: PackagingLevelInput[]) => Promise<void>;
+  /** Informa si hay una presentación en alta o edición sin guardar. */
+  onEditingChange?: (editing: boolean) => void;
 }) {
   const active = levels.filter((l) => l.isActive);
   const persistedLevels = levels.map((l) => l.level);
@@ -160,6 +163,8 @@ export function PackagingLevelsSection({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   useUnsavedChangesGuard(!disabled && ((adding && JSON.stringify(addDraft) !== JSON.stringify(emptyPackagingDraft)) || Boolean(editingId && JSON.stringify(editDraft) !== JSON.stringify(levels.find(l => l.id === editingId) ? toPackagingDraft(levels.find(l => l.id === editingId)!) : emptyPackagingDraft))));
+  const isEditing = adding || editingId !== null;
+  useEffect(() => onEditingChange?.(isEditing), [isEditing, onEditingChange]);
   const onlyBaseUnitId =
     active.filter((level) => level.isBaseUnit).length === 1
       ? active.find((level) => level.isBaseUnit)?.id
@@ -388,7 +393,7 @@ export function PackagingLevelsSection({
         </ZHBtn>
       </div>
 
-      <p className="zh-field-hint">
+      <p className="zh-field-hint items-section-hint">
         {t(
           "items.packaging.hint",
           "El inventario vive en la unidad base. Las presentaciones convierten compras/ventas a esa unidad. Ejemplo: 1 PACA x12 = 12 UNIDADES.",
@@ -425,7 +430,7 @@ export function PackagingLevelsSection({
       )}
 
       {(active.length > 0 || adding) && (
-        <div className="table-scroll">
+        <div className="table-scroll items-packaging-table">
           <table className="table">
             <thead>
               <tr>

@@ -6,6 +6,7 @@ import {
 } from "../../../../components/zh/ZHForm";
 import { ZhSelect } from "../../../../components/zh/inputs";
 import { SpecialTaxFields } from "../../../../components/items/SpecialTaxFields";
+import { useClippedOptions } from "./useClippedOptions";
 import type { SriSpecialTaxRateLookup } from "../../catalog/api/catalogService";
 import type { CreateItemFormValues } from "../../schemas/createItemSchema";
 
@@ -29,17 +30,25 @@ export function TaxConfigTab({
 }: Props) {
   const {
     register,
+    watch,
     formState: { errors },
   } = useFormContext<CreateItemFormValues>();
   const fe = (msg?: string) => (msg ? t(msg, msg) : null);
+  watch("taxConfig");
+  const { ref, clipped } = useClippedOptions();
+  // ICE e IRBPNR usan el selector compartido: su texto completo se muestra bajo el grupo.
+  const specialTexts = [
+    [t("items.tax.exciseTaxCode", "Código ICE"), clipped["taxConfig.exciseTaxCode"]],
+    [t("items.tax.irbpnrCode", "IRBPNR"), clipped["taxConfig.irbpnrCode"]],
+  ].filter(([, text]) => text);
 
   return (
-    <>
+    <div ref={ref} className="items-form-columns items-form-columns--aligned">
       <ZHFormSection
-        title={t("items.tax.saleVat", "IVA en Venta")}
+        title={t("items.tax.vat", "IVA en venta y compra")}
         description={t(
-          "items.tax.saleVatDesc",
-          'Seleccione explícitamente el IVA de venta vigente del catálogo SRI. Para tratamientos sin impuesto use 0%, no objeto o exento según corresponda.',
+          "items.tax.vatDesc",
+          "Seleccione explícitamente el IVA vigente del catálogo SRI. Para tratamientos sin impuesto use 0%, no objeto o exento según corresponda. La tarifa de compra se aplica al comprar a un proveedor y es independiente de la de venta.",
         )}
       >
         <ZHGrid cols={2}>
@@ -47,6 +56,7 @@ export function TaxConfigTab({
             label={t("items.tax.saleVatCode", "Tarifa IVA venta")}
             required
             fieldError={fe(errors.taxConfig?.saleVatCode?.message)}
+            hint={clipped["taxConfig.saleVatCode"]}
           >
             <ZhSelect {...register("taxConfig.saleVatCode")} disabled={disabled}>
               <option value="" disabled>
@@ -59,21 +69,11 @@ export function TaxConfigTab({
               ))}
             </ZhSelect>
           </ZHField>
-        </ZHGrid>
-      </ZHFormSection>
-
-      <ZHFormSection
-        title={t("items.tax.purchaseVat", "IVA en Compra")}
-        description={t(
-          "items.tax.purchaseVatDesc",
-          "Tarifa que se aplica cuando este ítem se compra a un proveedor. Independiente de la tarifa de venta.",
-        )}
-      >
-        <ZHGrid cols={2}>
           <ZHField
             label={t("items.tax.purchaseVatCode", "Tarifa IVA compra")}
             required
             fieldError={fe(errors.taxConfig?.purchaseVatCode?.message)}
+            hint={clipped["taxConfig.purchaseVatCode"]}
           >
             <ZhSelect
               {...register("taxConfig.purchaseVatCode")}
@@ -110,7 +110,16 @@ export function TaxConfigTab({
           currentIce={saved?.iceCode}
           currentIrbpnr={saved?.irbpnrCode}
         />
+        {specialTexts.length > 0 && (
+          <div>
+            {specialTexts.map(([label, text]) => (
+              <p key={label} className="zh-field-hint">
+                {label}: {text}
+              </p>
+            ))}
+          </div>
+        )}
       </ZHFormSection>
-    </>
+    </div>
   );
 }

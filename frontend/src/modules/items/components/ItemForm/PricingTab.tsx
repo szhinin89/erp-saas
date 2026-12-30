@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useFormContext } from "react-hook-form";
 import {
   ZHField,
@@ -6,7 +6,8 @@ import {
   ZHFormSection,
   ZHGrid,
 } from "../../../../components/zh/ZHForm";
-import { ZhDecimalInput, ZhSelect } from "../../../../components/zh/inputs";
+import { ZHToggleTile } from "../../../../components/zh/ZHToggleTile";
+import { ZhDecimalInput } from "../../../../components/zh/inputs";
 import { usePrecisionDecimals } from "../../../../hooks/usePrecisionPolicy";
 import { formatMoney } from "../../../../lib/sanitizers";
 import { useAsync } from "../../../../hooks/useAsync";
@@ -25,11 +26,25 @@ type Props = {
 
 type PriceInputMode = "net" | "gross";
 
+const PRICE_INPUT_MODES: {
+  mode: PriceInputMode;
+  labelKey: string;
+  labelFb: string;
+}[] = [
+  { mode: "net", labelKey: "items.pricing.net", labelFb: "Sin IVA" },
+  { mode: "gross", labelKey: "items.pricing.gross", labelFb: "Con IVA" },
+];
+
 function toNullableNumber(value: unknown): number | null {
   if (value === "" || value == null) return null;
   const numberValue = Number(value);
   return Number.isFinite(numberValue) ? numberValue : null;
 }
+
+// Vacío = sin valor (null), nunca 0. RHF también pasa aquí el null inicial y el de cada reset; y no
+// admite combinarlo con `valueAsNumber`, que tiene prioridad y convierte el vacío en NaN.
+const optionalNumber = (value: unknown) =>
+  value === "" || value == null ? null : Number(value);
 
 function roundTo(value: number, decimals: number) {
   const factor = 10 ** decimals;
@@ -87,13 +102,18 @@ function Metric({
   label,
   value,
   tone = "neutral",
+  variant,
 }: {
   label: string;
   value: string;
   tone?: "success" | "warning" | "error" | "neutral";
+  /** `text`: descripción a lo ancho del grupo; `highlight`: resultado principal junto a los campos. */
+  variant?: "text" | "highlight";
 }) {
   return (
-    <div className="items-metric-card items-metric-card--small">
+    <div
+      className={`items-metric-card items-metric-card--small${variant ? ` items-metric-card--${variant}` : ""}`}
+    >
       <span className="items-metric-card__label">{label}</span>
       <strong
         className={`items-metric-card__value items-metric-card__value--${tone}`}
@@ -105,8 +125,22 @@ function Metric({
   );
 }
 
+function MetricGroup({ title, children }: { title: string; children: ReactNode }) {
+  const titleId = useId();
+  return (
+    <div className="items-metric-group" role="group" aria-labelledby={titleId}>
+      <h4 id={titleId} className="items-metric-group__title">
+        {title}
+      </h4>
+      <div className="items-metric-grid">{children}</div>
+    </div>
+  );
+}
+
 export function PricingTab({ t, disabled, itemId, vatRateOptions }: Props) {
+  const modeLabelId = useId();
   const {
+    register,
     watch,
     setValue,
     formState: { errors },
@@ -271,7 +305,7 @@ export function PricingTab({ t, disabled, itemId, vatRateOptions }: Props) {
         "El sistema guarda siempre el precio sin IVA. Si ingresa un precio con IVA, se calculará automáticamente el precio sin IVA.",
       )}
     >
-      <ZHGrid cols={2}>
+      <ZHGrid cols={4}>
         <ZHField
           label={t("items.pricing.enteredPrice", "Precio ingresado")}
           fieldError={fe(errors.baseSalePrice?.message)}
@@ -290,20 +324,51 @@ export function PricingTab({ t, disabled, itemId, vatRateOptions }: Props) {
           </div>
         </ZHField>
 
+        {/* Grupo de botones: no usa ZHField porque su <label> activaría la primera opción. */}
+        <div className="zh-field" role="group" aria-labelledby={modeLabelId}>
+          <span id={modeLabelId} className="zh-field-label">
+            {t("items.pricing.enteredPriceIs", "El precio ingresado es")}
+          </span>
+          <div className="items-price-mode">
+            {PRICE_INPUT_MODES.map(({ mode, labelKey, labelFb }) => (
+              <ZHToggleTile
+                key={mode}
+                title={t(labelKey, labelFb)}
+                active={inputPriceMode === mode}
+                onClick={() => handleModeChange(mode)}
+                disabled={disabled}
+              />
+            ))}
+          </div>
+        </div>
+
         <ZHField
-          label={t("items.pricing.enteredPriceIs", "El precio ingresado es")}
+          label={t(
+            "items.pricing.maxDiscount",
+            "Descuento máximo permitido (%)",
+          )}
+          fieldError={fe(errors.saleConfig?.maxDiscountPercent?.message)}
         >
-          <ZhSelect
-            value={inputPriceMode}
-            onChange={(event) =>
-              handleModeChange(event.target.value as PriceInputMode)
-            }
+          <ZhDecimalInput
+            precision="percentage"
+            positiveOnly
+            placeholder={t("items.pricing.maxDiscountPlaceholder", "0")}
+            {...register("saleConfig.maxDiscountPercent", {
+              setValueAs: optionalNumber,
+            })}
             disabled={disabled}
-          >
-            <option value="net">{t("items.pricing.net", "Sin IVA")}</option>
-            <option value="gross">{t("items.pricing.gross", "Con IVA")}</option>
-          </ZhSelect>
+          />
         </ZHField>
+
+        <Metric
+          label={t("items.pricing.grossFinal", "Precio final con IVA")}
+          value={formatOptionalMoney(
+            computedGrossPrice,
+            currencyCode,
+            pp.moneyDecimals,
+          )}
+          variant="highlight"
+        />
       </ZHGrid>
 
       {!selectedVatRate && (
@@ -367,86 +432,85 @@ export function PricingTab({ t, disabled, itemId, vatRateOptions }: Props) {
         />
       )}
 
-      <div className="items-metric-grid">
-        <Metric
-          label={t("items.pricing.saleVatRate", "Tarifa IVA venta")}
-          value={formatVatRate(selectedVatRate, pp.fiscalPercentageDecimals)}
-        />
-        <Metric
-          label={t("items.pricing.netToSave", "Precio sin IVA que se guardará")}
-          value={formatOptionalMoney(
-            computedNetPrice,
-            currencyCode,
-            pp.salesUnitPriceDecimals,
-          )}
-        />
-        <Metric
-          label={t("items.pricing.vatCalculated", "IVA calculado")}
-          value={formatOptionalMoney(
-            computedTaxAmount,
-            currencyCode,
-            pp.moneyDecimals,
-          )}
-        />
-        <Metric
-          label={t("items.pricing.grossFinal", "Precio final con IVA")}
-          value={formatOptionalMoney(
-            computedGrossPrice,
-            currencyCode,
-            pp.moneyDecimals,
-          )}
-        />
-        <Metric
-          label={t("items.pricing.currentBaseCost", "Costo base actual")}
-          value={formatOptionalMoney(
-            hasCost ? averageCost : null,
-            currencyCode,
-            // ERP-PRECISION-FRONTEND-06B: la fuente sigue siendo averageCost (sin cambio de
-            // datos) → averageCostDecimals.
-            pp.averageCostDecimals,
-          )}
-        />
-        <Metric
-          label={t("items.pricing.lastCost", "Último costo")}
-          value={formatOptionalMoney(
-            lastCost,
-            currencyCode,
-            // ERP-PRECISION-FRONTEND-06B: último costo → unitCostDecimals.
-            pp.unitCostDecimals,
-          )}
-        />
-        <Metric
-          label={t("items.pricing.averageCost", "Costo promedio")}
-          value={formatOptionalMoney(
-            hasCost ? averageCost : null,
-            currencyCode,
-            // ERP-PRECISION-FRONTEND-06B: costo promedio → averageCostDecimals.
-            pp.averageCostDecimals,
-          )}
-        />
-        <Metric
-          label={t(
-            "items.pricing.estimatedProfit",
-            "Utilidad estimada por unidad",
-          )}
-          value={formatOptionalMoney(utilidad, currencyCode, pp.salesUnitPriceDecimals)}
-          tone={isLoss ? "error" : lowMargin ? "warning" : "neutral"}
-        />
-        <Metric
-          label={t("items.pricing.salesMargin", "Margen sobre venta")}
-          value={formatOptionalPercent(margen, pp.percentageDecimals)}
-          tone={isLoss ? "error" : lowMargin ? "warning" : "neutral"}
-        />
-        <Metric
-          label={t("items.pricing.costMarkup", "Markup sobre costo")}
-          value={formatOptionalPercent(markup, pp.percentageDecimals)}
-          tone={isLoss ? "error" : lowMargin ? "warning" : "neutral"}
-        />
-        <Metric
-          label={t("items.pricing.status", "Estado")}
-          value={status.label}
-          tone={status.tone}
-        />
+      <div className="items-metric-groups">
+        <MetricGroup title={t("items.pricing.group.price", "Precio e IVA")}>
+          <Metric
+            label={t("items.pricing.saleVatRate", "Tarifa IVA venta")}
+            value={formatVatRate(selectedVatRate, pp.fiscalPercentageDecimals)}
+            variant="text"
+          />
+          <Metric
+            label={t("items.pricing.netToSave", "Precio sin IVA que se guardará")}
+            value={formatOptionalMoney(
+              computedNetPrice,
+              currencyCode,
+              pp.salesUnitPriceDecimals,
+            )}
+          />
+          <Metric
+            label={t("items.pricing.vatCalculated", "IVA calculado")}
+            value={formatOptionalMoney(
+              computedTaxAmount,
+              currencyCode,
+              pp.moneyDecimals,
+            )}
+          />
+        </MetricGroup>
+        <MetricGroup title={t("items.pricing.group.cost", "Costos")}>
+          <Metric
+            label={t("items.pricing.currentBaseCost", "Costo base actual")}
+            value={formatOptionalMoney(
+              hasCost ? averageCost : null,
+              currencyCode,
+              // ERP-PRECISION-FRONTEND-06B: la fuente sigue siendo averageCost (sin cambio de
+              // datos) → averageCostDecimals.
+              pp.averageCostDecimals,
+            )}
+          />
+          <Metric
+            label={t("items.pricing.lastCost", "Último costo")}
+            value={formatOptionalMoney(
+              lastCost,
+              currencyCode,
+              // ERP-PRECISION-FRONTEND-06B: último costo → unitCostDecimals.
+              pp.unitCostDecimals,
+            )}
+          />
+          <Metric
+            label={t("items.pricing.averageCost", "Costo promedio")}
+            value={formatOptionalMoney(
+              hasCost ? averageCost : null,
+              currencyCode,
+              // ERP-PRECISION-FRONTEND-06B: costo promedio → averageCostDecimals.
+              pp.averageCostDecimals,
+            )}
+          />
+        </MetricGroup>
+        <MetricGroup title={t("items.pricing.group.profitability", "Rentabilidad")}>
+          <Metric
+            label={t(
+              "items.pricing.estimatedProfit",
+              "Utilidad estimada por unidad",
+            )}
+            value={formatOptionalMoney(utilidad, currencyCode, pp.salesUnitPriceDecimals)}
+            tone={isLoss ? "error" : lowMargin ? "warning" : "neutral"}
+          />
+          <Metric
+            label={t("items.pricing.salesMargin", "Margen sobre venta")}
+            value={formatOptionalPercent(margen, pp.percentageDecimals)}
+            tone={isLoss ? "error" : lowMargin ? "warning" : "neutral"}
+          />
+          <Metric
+            label={t("items.pricing.costMarkup", "Markup sobre costo")}
+            value={formatOptionalPercent(markup, pp.percentageDecimals)}
+            tone={isLoss ? "error" : lowMargin ? "warning" : "neutral"}
+          />
+          <Metric
+            label={t("items.pricing.status", "Estado")}
+            value={status.label}
+            tone={status.tone}
+          />
+        </MetricGroup>
       </div>
     </ZHFormSection>
   );

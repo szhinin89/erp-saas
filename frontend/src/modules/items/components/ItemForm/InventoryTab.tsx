@@ -20,6 +20,11 @@ type Props = {
   unitConversions?: ItemUnitConversionDto[];
 };
 
+// Vacío = sin valor (null), nunca 0. RHF también pasa aquí el null inicial y el de cada reset; y no
+// admite combinarlo con `valueAsNumber`, que tiene prioridad y convierte el vacío en NaN.
+const optionalNumber = (value: unknown) =>
+  value === "" || value == null ? null : Number(value);
+
 export function InventoryTab({
   t,
   disabled,
@@ -140,37 +145,67 @@ export function InventoryTab({
             )}
           />
         </div>
-        <ZHGrid cols={2}>
-          <ZHField
-            label={t("items.stock.minStockQty", "Stock mínimo")}
-            fieldError={fe(errors.stockConfig?.minStockQty?.message)}
-          >
-            <ZhDecimalInput
-              precision="quantity"
-              positiveOnly
-              {...register("stockConfig.minStockQty", {
-                valueAsNumber: true,
-                setValueAs: (v) => (v === "" ? null : Number(v)),
-              })}
-              disabled={disabled}
-            />
-          </ZHField>
-          <ZHField
-            label={t("items.stock.maxStockQty", "Stock máximo")}
-            fieldError={fe(errors.stockConfig?.maxStockQty?.message)}
-          >
-            <ZhDecimalInput
-              precision="quantity"
-              positiveOnly
-              {...register("stockConfig.maxStockQty", {
-                valueAsNumber: true,
-                setValueAs: (v) => (v === "" ? null : Number(v)),
-              })}
-              disabled={disabled}
-            />
-          </ZHField>
-        </ZHGrid>
       </ZHFormSection>
+
+      <div className="items-form-columns">
+        <ZHFormSection
+          title={t("items.stock.limitsTitle", "Límites de stock")}
+          description={t(
+            "items.stock.limitsDesc",
+            "Cantidades mínima y máxima de referencia, en la unidad base del ítem.",
+          )}
+        >
+          <ZHGrid cols={2}>
+            <ZHField
+              label={t("items.stock.minStockQty", "Stock mínimo")}
+              fieldError={fe(errors.stockConfig?.minStockQty?.message)}
+            >
+              <ZhDecimalInput
+                precision="quantity"
+                positiveOnly
+                {...register("stockConfig.minStockQty", {
+                  setValueAs: optionalNumber,
+                })}
+                disabled={disabled}
+              />
+            </ZHField>
+            <ZHField
+              label={t("items.stock.maxStockQty", "Stock máximo")}
+              fieldError={fe(errors.stockConfig?.maxStockQty?.message)}
+            >
+              <ZhDecimalInput
+                precision="quantity"
+                positiveOnly
+                {...register("stockConfig.maxStockQty", {
+                  setValueAs: optionalNumber,
+                })}
+                disabled={disabled}
+              />
+            </ZHField>
+          </ZHGrid>
+        </ZHFormSection>
+
+        {isEditMode && itemId && (
+          <ZHFormSection
+            title={t("items.traceability.title", "Trazabilidad")}
+            description={t(
+              "items.traceability.desc",
+              "Historial completo de movimientos de inventario de este producto.",
+            )}
+          >
+            <ZHBtn
+              type="button"
+              variant="primary"
+              onClick={() => navigate(`/inventory/kardex?productId=${itemId}`)}
+            >
+              <span className="material-symbols-outlined zh-icon-md">
+                history
+              </span>
+              {t("items.traceability.viewKardex", "Ver Kardex de este producto")}
+            </ZHBtn>
+          </ZHFormSection>
+        )}
+      </div>
 
       <ZHFormSection
         title={t("items.conversions.title", "Conversiones de unidad")}
@@ -182,35 +217,14 @@ export function InventoryTab({
         {isEditMode ? (
           <UnitConversionsSection t={t} conversions={unitConversions ?? []} />
         ) : (
-          <div className="empty-state">
+          <p className="zh-inline-empty">
             {t(
               "items.conversions.availableAfterCreate",
               "Guarda el ítem primero para agregar conversiones de unidad.",
             )}
-          </div>
+          </p>
         )}
       </ZHFormSection>
-
-      {isEditMode && itemId && (
-        <ZHFormSection
-          title={t("items.traceability.title", "Trazabilidad")}
-          description={t(
-            "items.traceability.desc",
-            "Historial completo de movimientos de inventario de este producto.",
-          )}
-        >
-          <ZHBtn
-            type="button"
-            variant="primary"
-            onClick={() => navigate(`/inventory/kardex?productId=${itemId}`)}
-          >
-            <span className="material-symbols-outlined zh-icon-md">
-              history
-            </span>
-            {t("items.traceability.viewKardex", "Ver Kardex de este producto")}
-          </ZHBtn>
-        </ZHFormSection>
-      )}
     </>
   );
 }

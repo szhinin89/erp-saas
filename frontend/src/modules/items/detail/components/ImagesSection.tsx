@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { usePermissionsUi } from "../../../../access/usePermissionsUi";
 import { Badge } from "../../../../components/PageShell";
 import { ZHBtn, ZHField } from "../../../../components/zh/ZHForm";
@@ -21,6 +21,7 @@ export function ImagesSection({
   onEnable: (id: string) => Promise<void>;
 }) {
   const [filter, setFilter] = useState<Filter>("active");
+  const hintId = useId();
   const { canShow } = usePermissionsUi();
   const canEdit = canShow("items.edit") && !disabled;
   const rows = images
@@ -58,17 +59,19 @@ export function ImagesSection({
           <span className="material-symbols-outlined pg-section-icon">image</span>
           <span className="pg-section-label">{t("items.images.sectionTitle", "Imágenes")} ({rows.length})</span>
         </div>
+        <ZHField label={t("items.images.filter.label")} className="items-images-filter">
+          <ZhSelect density="compact" aria-label={t("items.images.filter.label")} aria-describedby={hintId}
+            value={filter} disabled={pending}
+            onChange={(event) => setFilter(event.target.value as Filter)}>
+            <option value="active">{t("items.images.filter.active")}</option>
+            <option value="inactive">{t("items.images.filter.inactive")}</option>
+            <option value="all">{t("items.images.filter.all")}</option>
+          </ZhSelect>
+        </ZHField>
       </div>
-      <ZHField label={t("items.images.filter.label")} hint={t("items.images.activate.hint")}>
-        <ZhSelect aria-label={t("items.images.filter.label")} value={filter} disabled={pending}
-          onChange={(event) => setFilter(event.target.value as Filter)}>
-          <option value="active">{t("items.images.filter.active")}</option>
-          <option value="inactive">{t("items.images.filter.inactive")}</option>
-          <option value="all">{t("items.images.filter.all")}</option>
-        </ZhSelect>
-      </ZHField>
+      <p id={hintId} className="zh-field-hint items-section-hint">{t("items.images.activate.hint")}</p>
       {error && <ZHPageNotice variant="error" message={error} />}
-      <ZHDataTable columns={columns} rows={rows} rowKey={(img) => img.id}
+      <ZHDataTable tableClassName="table--compact" columns={columns} rows={rows} rowKey={(img) => img.id}
         emptyMessage={t("items.images.empty", "No hay imágenes.")} />
     </div>
   );

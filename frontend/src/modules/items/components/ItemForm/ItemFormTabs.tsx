@@ -1,10 +1,16 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
 import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { ItemCodeConflicts } from "../../../../components/items/ItemCodeConflicts";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, FormProvider, type Resolver } from "react-hook-form";
+import {
+  useForm,
+  FormProvider,
+  type FieldErrors,
+  type Resolver,
+} from "react-hook-form";
 import { applyServerErrors } from "../../../lib/validationErrors";
 import { formatApiRequestError } from "../../../lib/apiError";
+import { message } from "../../../../lib/messages";
 import { ZHBtn, ZHFormSection } from "../../../../components/zh/ZHForm";
 import { ZHPageNotice } from "../../../../components/zh/ZHPageNotice";
 import { ZHTabBar } from "../../../../components/zh/ZHTabBar";
@@ -35,58 +41,38 @@ import {
   BarcodePrincipalManager,
   SupplierCodesPrincipalManager,
 } from "./PrincipalCodesSummary";
+import { toFormValues } from "./itemFormValues";
 import { ITEM_FORM_TABS, type ItemFormTabId } from "./itemFormTabConfig";
-import type { ItemDetailDto } from "../../../../types/items";
 
 type TabId = ItemFormTabId;
 
-/** Mapea el DTO ya cargado (fuente única) a los valores del formulario RHF. */
-function toFormValues(item: ItemDetailDto): CreateItemFormValues {
-  return {
-    ...defaultCreateItemValues,
-    sku: item.sku,
-    shortName: item.shortName,
-    description: item.description,
-    observations: item.observations,
-    itemTypeId: item.itemTypeId,
-    nature: item.nature,
-    defaultUomCode: item.defaultUomCode,
-    categoryNodeId: item.categoryNodeId,
-    brandId: item.brandId,
-    barcodes: [],
-    supplierCodes: [],
-    taxConfig: {
-      saleVatCode: item.taxConfig.saleVatCode ?? "",
-      purchaseVatCode: item.taxConfig.purchaseVatCode ?? "",
-      exciseTaxCode: item.taxConfig.exciseTaxCode,
-      irbpnrCode: item.taxConfig.irbpnrCode,
-    },
-    saleConfig: {
-      isForSale: item.saleConfig.isForSale,
-      maxDiscountPercent: item.saleConfig.maxDiscountPercent,
-      isAvailableOnWeb: item.saleConfig.isAvailableOnWeb,
-      isAvailableOnPOS: item.saleConfig.isAvailableOnPOS,
-      isAvailableOnMobile: item.saleConfig.isAvailableOnMobile,
-      isEcommerceActive: item.saleConfig.isEcommerceActive,
-    },
-    stockConfig: {
-      stockControlEnabled: item.stockConfig.stockControlEnabled,
-      tracksLot: item.stockConfig.tracksLot,
-      tracksSeries: item.stockConfig.tracksSeries,
-      allowDecimalQty: item.stockConfig.allowDecimalQty,
-      allowDecimalSale: item.stockConfig.allowDecimalSale,
-      minStockQty: item.stockConfig.minStockQty,
-      maxStockQty: item.stockConfig.maxStockQty,
-    },
-    // SSOT (ADR-021): el precio base viene siempre de Item.BaseSalePrice, nunca de
-    // un fetch aparte a pricing — ver también ItemsPage.handleSubmit.
-    baseSalePrice: item.baseSalePrice,
-  } as CreateItemFormValues;
-}
-
 /** Aviso uniforme para pestañas de sub-colecciones que requieren un ítem ya guardado. */
 function AfterCreateNotice({ message }: { message: string }) {
-  return <div className="empty-state">{message}</div>;
+  return <p className="zh-inline-empty">{message}</p>;
+}
+
+/** Panel de una pestaña: se monta en la primera visita y después solo se oculta (conserva borradores). */
+function TabPanel({
+  id,
+  activeTab,
+  visitedTabs,
+  children,
+}: {
+  id: TabId;
+  activeTab: TabId;
+  visitedTabs: ReadonlySet<TabId>;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      id={`item-form-panel-${id}`}
+      role="tabpanel"
+      aria-labelledby={`item-form-tab-${id}`}
+      hidden={activeTab !== id}
+    >
+      {visitedTabs.has(id) && children}
+    </div>
+  );
 }
 
 type Props = {
@@ -108,6 +94,17 @@ export function ItemFormTabs({
 }: Props) {
   const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<TabId>("principal");
+  const [visitedTabs, setVisitedTabs] = useState<ReadonlySet<TabId>>(
+    () => new Set<TabId>(["principal"]),
+  );
+  const openTab = (tab: TabId) => {
+    setActiveTab(tab);
+    setVisitedTabs((prev) => (prev.has(tab) ? prev : new Set(prev).add(tab)));
+  };
+  // Editores de subcolecciones con una fila abierta: tienen guardado propio, así que
+  // guardar el ítem (que cierra el formulario) descartaría ese borrador en silencio.
+  const [barcodeEditing, setBarcodeEditing] = useState(false);
+  const [packagingEditing, setPackagingEditing] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const isEditMode = !!itemId;
 
@@ -139,13 +136,27 @@ export function ItemFormTabs({
     resolver: zodResolver(schema) as unknown as Resolver<CreateItemFormValues>,
     defaultValues: defaultCreateItemValues as CreateItemFormValues,
   });
+  // Suscripción explícita: `reset` con `keepDirtyValues` decide qué conservar según `dirtyFields`,
+  // que React Hook Form solo garantiza actualizado si se lee durante el render.
+  void form.formState.dirtyFields;
   useUnsavedChangesGuard(!disabled && form.formState.isDirty);
 
   // El detalle del ítem llega de forma asíncrona (única fuente: `detail`, ver arriba).
   // En cuanto está disponible, se vuelca al formulario — reemplaza el antiguo patrón de
   // `defaultValues` síncronos, que asumía que el detalle ya venía cargado por el padre.
+  // Las subcolecciones (códigos, presentaciones, variantes, imágenes) refrescan ese mismo
+  // detalle al guardar: para el ítem ya cargado se conservan los campos pendientes del usuario.
+  const loadedItemId = useRef<string | null>(null);
   useEffect(() => {
-    if (detail.item) form.reset(toFormValues(detail.item));
+    if (!detail.item) return;
+    const isRefresh = loadedItemId.current === detail.item.id;
+    loadedItemId.current = detail.item.id;
+    form.reset(
+      toFormValues(detail.item),
+      isRefresh
+        ? { keepDirtyValues: true, keepDirty: true, keepErrors: true }
+        : undefined,
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [detail.item]);
 
@@ -190,6 +201,16 @@ export function ItemFormTabs({
 
   const handleSubmit = async (values: CreateItemFormValues) => {
     setFormError(null);
+    if (barcodeEditing || packagingEditing) {
+      openTab("principal");
+      message.warning(
+        t(
+          "items.form.pendingCollectionDraft",
+          "Guarde o cancele el código de barras o la presentación en edición antes de guardar el ítem.",
+        ),
+      );
+      return;
+    }
     try {
       await onSubmit(values);
     } catch (err) {
@@ -208,20 +229,16 @@ export function ItemFormTabs({
     }
   };
 
-  const handleSubmitError = () => {
-    // Move to first tab that has errors. Principal concentra identidad,
-    // tributación y precio; Avanzado conserva configuración comercial secundaria.
-    const errors = form.formState.errors;
-    const errorKeys = Object.keys(errors) as (keyof CreateItemFormValues)[];
-    const stockConfigKey: keyof CreateItemFormValues = "stockConfig";
-    const saleConfigKey: keyof CreateItemFormValues = "saleConfig";
-
-    if (errorKeys.includes(stockConfigKey)) {
-      setActiveTab("inventory-presentations");
-    } else if (errorKeys.includes(saleConfigKey)) {
-      setActiveTab("advanced");
-    } else {
-      setActiveTab("principal");
+  const handleSubmitError = (errors: FieldErrors<CreateItemFormValues>) => {
+    // Abre la primera pestaña con errores. Principal concentra identidad, tributación,
+    // precio y descuento máximo; los canales de venta y las observaciones están en Avanzado.
+    const { stockConfig, saleConfig, observations, ...principalErrors } = errors;
+    if (Object.keys(principalErrors).length > 0 || saleConfig?.maxDiscountPercent) {
+      openTab("principal");
+    } else if (stockConfig) {
+      openTab("inventory");
+    } else if (saleConfig || observations) {
+      openTab("advanced");
     }
   };
 
@@ -233,7 +250,7 @@ export function ItemFormTabs({
 
   return (
     <FormProvider {...form}>
-      <div>
+      <div className="items-form">
         {formError && <ZHPageNotice variant="error" message={formError} />}
         {!disabled && <ItemCodeConflicts codes={[
           { kind: "Sku", code: form.watch("sku") ?? "", row: "1", targetKey: "item", excludeId: itemId },
@@ -252,7 +269,9 @@ export function ItemFormTabs({
             label: t(tab.labelKey, tab.labelFb),
           }))}
           activeTab={activeTab}
-          onChange={setActiveTab}
+          onChange={openTab}
+          idPrefix="item-form-tab"
+          panelIdPrefix="item-form-panel"
           fill
         />
 
@@ -263,107 +282,112 @@ export function ItemFormTabs({
               : form.handleSubmit(handleSubmit, handleSubmitError)
           }
         >
-          {activeTab === "principal" && (
-            <>
-              <GeneralTab
+          <TabPanel id="principal" activeTab={activeTab} visitedTabs={visitedTabs}>
+            <GeneralTab
+              t={t}
+              disabled={fieldsDisabled}
+              isEditMode={isEditMode}
+              categoryOptions={categoryOptions}
+              brandOptions={brandOptions}
+              sriUomOptions={sriUomOptions}
+              itemTypeOptions={itemTypeOptions}
+            />
+            <TaxConfigTab
+              t={t}
+              disabled={fieldsDisabled}
+              vatRateOptions={vatRateOptions}
+              iceRateOptions={iceRateOptions}
+              irbpnrRateOptions={irbpnrRateOptions}
+              saved={detail.item ? { iceCode: detail.item.taxConfig.exciseTaxCode, irbpnrCode: detail.item.taxConfig.irbpnrCode } : undefined}
+            />
+            {!isEditMode ? (
+              <BarcodeListEditor
                 t={t}
                 disabled={fieldsDisabled}
-                isEditMode={isEditMode}
-                categoryOptions={categoryOptions}
-                brandOptions={brandOptions}
-                sriUomOptions={sriUomOptions}
-                itemTypeOptions={itemTypeOptions}
+                barcodeTypeOptions={barcodeTypeOptions}
               />
-              <TaxConfigTab
+            ) : (
+              <BarcodePrincipalManager
                 t={t}
+                item={detail.item}
                 disabled={fieldsDisabled}
-                vatRateOptions={vatRateOptions}
-                iceRateOptions={iceRateOptions}
-                irbpnrRateOptions={irbpnrRateOptions}
-                saved={detail.item ? { iceCode: detail.item.taxConfig.exciseTaxCode, irbpnrCode: detail.item.taxConfig.irbpnrCode } : undefined}
+                barcodeTypeOptions={barcodeTypeOptions}
+                onRefresh={detail.refetch}
+                onEditingChange={setBarcodeEditing}
               />
-              {!isEditMode ? (
-                <BarcodeListEditor
-                  t={t}
-                  disabled={fieldsDisabled}
-                  barcodeTypeOptions={barcodeTypeOptions}
-                />
-              ) : (
-                <BarcodePrincipalManager
-                  t={t}
-                  item={detail.item}
-                  disabled={fieldsDisabled}
-                  barcodeTypeOptions={barcodeTypeOptions}
-                  onRefresh={detail.refetch}
-                />
-              )}
-              {!isEditMode ? (
-                <SupplierCodesSection t={t} disabled={fieldsDisabled} />
-              ) : (
-                <SupplierCodesPrincipalManager
-                  t={t}
-                  item={detail.item}
-                  disabled={fieldsDisabled}
-                  onUpdatePresentation={detail.updateSupplierCodePresentation}
-                />
-              )}
-              <PricingTab
+            )}
+            <PricingTab
+              t={t}
+              disabled={fieldsDisabled}
+              itemId={itemId}
+              vatRateOptions={vatRateOptions}
+            />
+            {isEditMode && detail.item?.participatesInInventory ? (
+              <PackagingLevelsSection
                 t={t}
+                levels={detail.item.packagingLevels}
+                uomOptions={sriUomOptions}
+                baseUomCode={detail.item.defaultUomCode}
+                participatesInInventory={detail.item.participatesInInventory}
+                usedPackagingLevelIds={
+                  new Set(
+                    detail.item.supplierCodes
+                      .filter((s) => s.packagingLevelId)
+                      .map((s) => s.packagingLevelId as string),
+                  )
+                }
                 disabled={fieldsDisabled}
-                itemId={itemId}
-                vatRateOptions={vatRateOptions}
+                onSave={detail.replacePackagingLevels}
+                onEditingChange={setPackagingEditing}
               />
-            </>
-          )}
-          {activeTab === "inventory-presentations" && (
-            <>
-              <InventoryTab
-                t={t}
-                disabled={fieldsDisabled}
-                isEditMode={isEditMode}
-                itemId={itemId}
-                unitConversions={detail.item?.unitConversions}
-              />
-              {isEditMode && detail.item?.participatesInInventory ? (
-                <PackagingLevelsSection
-                  t={t}
-                  levels={detail.item.packagingLevels}
-                  uomOptions={sriUomOptions}
-                  baseUomCode={detail.item.defaultUomCode}
-                  participatesInInventory={detail.item.participatesInInventory}
-                  usedPackagingLevelIds={
-                    new Set(
-                      detail.item.supplierCodes
-                        .filter((s) => s.packagingLevelId)
-                        .map((s) => s.packagingLevelId as string),
-                    )
+            ) : (
+              <ZHFormSection
+                title={t(
+                  "items.packaging.sectionTitle",
+                  "Presentaciones y empaques",
+                )}
+                description={t(
+                  "items.packaging.sectionDesc",
+                  "Defina la unidad base X1 y las presentaciones de compra o venta, como PACA X12.",
+                )}
+              >
+                <AfterCreateNotice
+                  message={
+                    form.watch("nature") === "Service"
+                      ? t(
+                          "items.nature.serviceInventory",
+                          "Los servicios no participan en inventario.",
+                        )
+                      : t(
+                          "items.packaging.availableAfterCreate",
+                          "Disponible después de guardar el ítem.",
+                        )
                   }
-                  disabled={fieldsDisabled}
-                  onSave={detail.replacePackagingLevels}
                 />
-              ) : (
-                <ZHFormSection
-                  title={t(
-                    "items.packaging.sectionTitle",
-                    "Presentaciones y empaques",
-                  )}
-                  description={t(
-                    "items.packaging.sectionDesc",
-                    "Defina la unidad base X1 y las presentaciones de compra o venta, como PACA X12.",
-                  )}
-                >
-                  <AfterCreateNotice
-                    message={t(
-                      "items.packaging.availableAfterCreate",
-                      "Disponible después de guardar el ítem.",
-                    )}
-                  />
-                </ZHFormSection>
-              )}
-            </>
-          )}
-          {activeTab === "images" &&
-            (isEditMode && detail.item ? (
+              </ZHFormSection>
+            )}
+            {!isEditMode ? (
+              <SupplierCodesSection t={t} disabled={fieldsDisabled} />
+            ) : (
+              <SupplierCodesPrincipalManager
+                t={t}
+                item={detail.item}
+                disabled={fieldsDisabled}
+                onUpdatePresentation={detail.updateSupplierCodePresentation}
+              />
+            )}
+          </TabPanel>
+          <TabPanel id="inventory" activeTab={activeTab} visitedTabs={visitedTabs}>
+            <InventoryTab
+              t={t}
+              disabled={fieldsDisabled}
+              isEditMode={isEditMode}
+              itemId={itemId}
+              unitConversions={detail.item?.unitConversions}
+            />
+          </TabPanel>
+          <TabPanel id="images" activeTab={activeTab} visitedTabs={visitedTabs}>
+            {isEditMode && detail.item ? (
               <ImagesSection
                 t={t}
                 images={detail.item.images}
@@ -380,10 +404,11 @@ export function ItemFormTabs({
                   "Guarda el ítem primero para agregar imágenes.",
                 )}
               />
-            ))}
-          {activeTab === "advanced" && (
-            <>
-              <SettingsTab t={t} disabled={fieldsDisabled} />
+            )}
+          </TabPanel>
+          <TabPanel id="advanced" activeTab={activeTab} visitedTabs={visitedTabs}>
+            <SettingsTab t={t} disabled={fieldsDisabled} />
+            <div className="items-form-columns">
               {isEditMode && itemId && detail.item ? (
                 <VariantsSection
                   itemId={itemId}
@@ -430,8 +455,8 @@ export function ItemFormTabs({
                   />
                 </ZHFormSection>
               )}
-            </>
-          )}
+            </div>
+          </TabPanel>
 
           {/* Actions */}
           <div className="zh-form-actions-row zh-form-actions-row--end zh-form-actions-row--lg">

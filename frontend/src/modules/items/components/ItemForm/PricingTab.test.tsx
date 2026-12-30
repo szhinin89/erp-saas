@@ -141,8 +141,9 @@ function getPriceInput() {
   return screen.getByLabelText("Precio ingresado") as HTMLInputElement;
 }
 
-function getPriceModeSelect() {
-  return screen.getByLabelText("El precio ingresado es") as HTMLSelectElement;
+function getPriceModeButton(name: "Sin IVA" | "Con IVA") {
+  const group = screen.getByRole("group", { name: "El precio ingresado es" });
+  return within(group).getByRole("button", { name });
 }
 
 function getMetric(label: string) {
@@ -252,10 +253,9 @@ describe("PricingTab", () => {
     render(<PricingHarness baseSalePrice={null} />);
 
     const priceInput = getPriceInput();
-    const modeSelect = getPriceModeSelect();
 
     fireEvent.change(priceInput, { target: { value: "2.99" } });
-    fireEvent.change(modeSelect, { target: { value: "gross" } });
+    fireEvent.click(getPriceModeButton("Con IVA"));
 
     await waitFor(() => {
       expect(priceInput.value).toBe("2.99");
@@ -270,7 +270,7 @@ describe("PricingTab", () => {
   it("precio final 2.80 no representable con precio a 2 decimales: lo informa y guarda el precio derivado", async () => {
     render(<PricingHarness baseSalePrice={null} />);
 
-    fireEvent.change(getPriceModeSelect(), { target: { value: "gross" } });
+    fireEvent.click(getPriceModeButton("Con IVA"));
     fireEvent.change(getPriceInput(), { target: { value: "2.80" } });
 
     // Servidor (ADR-053): 2.80 / 1.15 → 2.43; IVA r2(0.3645) = 0.36; precio final oficial 2.79.
@@ -302,11 +302,10 @@ describe("PricingTab", () => {
     render(<PricingHarness baseSalePrice={null} />);
 
     const priceInput = getPriceInput();
-    const modeSelect = getPriceModeSelect();
 
     fireEvent.change(priceInput, { target: { value: "2.99" } });
-    fireEvent.change(modeSelect, { target: { value: "gross" } });
-    fireEvent.change(modeSelect, { target: { value: "net" } });
+    fireEvent.click(getPriceModeButton("Con IVA"));
+    fireEvent.click(getPriceModeButton("Sin IVA"));
 
     await waitFor(() => {
       expect(priceInput.value).toBe("2.99");
@@ -318,7 +317,7 @@ describe("PricingTab", () => {
 
     const priceInput = getPriceInput();
     fireEvent.change(priceInput, { target: { value: "2.99" } });
-    fireEvent.change(getPriceModeSelect(), { target: { value: "gross" } });
+    fireEvent.click(getPriceModeButton("Con IVA"));
     fireEvent.change(screen.getByLabelText("External sale VAT"), {
       target: { value: "IVA0" },
     });
@@ -335,7 +334,7 @@ describe("PricingTab", () => {
 
     const priceInput = getPriceInput();
     fireEvent.change(priceInput, { target: { value: "2.99" } });
-    fireEvent.change(getPriceModeSelect(), { target: { value: "gross" } });
+    fireEvent.click(getPriceModeButton("Con IVA"));
 
     await waitFor(() => {
       expect(priceInput.value).toBe("2.99");
@@ -352,7 +351,7 @@ describe("PricingTab", () => {
 
     const priceInput = getPriceInput();
     fireEvent.change(priceInput, { target: { value: "2.99" } });
-    fireEvent.change(getPriceModeSelect(), { target: { value: "gross" } });
+    fireEvent.click(getPriceModeButton("Con IVA"));
 
     await waitFor(() => {
       expect(getMetricValue("Tarifa IVA venta")).toContain("Exento de IVA");
@@ -444,6 +443,14 @@ describe("PricingTab", () => {
     ).toBeTruthy();
   });
 
+  it("destaca el precio final junto a los campos y muestra la tarifa como texto normal", () => {
+    render(<PricingHarness baseSalePrice={100} />);
+    expect(screen.getAllByText("Precio final con IVA")).toHaveLength(1);
+    expect(getMetric("Precio final con IVA").classList.contains("items-metric-card--highlight")).toBe(true);
+    expect(getMetric("Precio final con IVA").closest(".zh-grid")).toBe(getPriceInput().closest(".zh-grid"));
+    expect(getMetric("Tarifa IVA venta").classList.contains("items-metric-card--text")).toBe(true);
+  });
+
   it("no renderiza selector de IVA duplicado dentro del bloque de precio", () => {
     render(<PricingHarness baseSalePrice={100} />);
 
@@ -452,7 +459,7 @@ describe("PricingTab", () => {
     expect(within(pricingSection).queryByLabelText("Tarifa IVA venta")).toBe(
       null,
     );
-    expect(pricingSection.querySelectorAll("select")).toHaveLength(1);
+    expect(pricingSection.querySelectorAll("select")).toHaveLength(0);
   });
 
   it("renderiza métricas con label y value separados y sin texto montado", () => {

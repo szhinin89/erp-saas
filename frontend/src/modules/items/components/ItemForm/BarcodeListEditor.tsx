@@ -50,7 +50,7 @@ export function BarcodeListEditor({ t, disabled, barcodeTypeOptions }: Props) {
       )}
 
       {fields.map((field, index) => (
-        <ZHGrid cols={3} key={field.id}>
+        <ZHGrid cols={4} key={field.id}>
           <ZHField
             label={t("items.barcodes.code", "Código")}
             required

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { formatApiRequestError } from "../../../lib/apiError";
 import { ItemCodeConflicts } from "../../../../components/items/ItemCodeConflicts";
 import { Badge, EmptyState } from "../../../../components/PageShell";
@@ -50,9 +51,12 @@ export function BarcodePrincipalManager({
   disabled = false,
   barcodeTypeOptions,
   onRefresh,
+  onEditingChange,
 }: ManagerProps & {
   barcodeTypeOptions: { code: string; name: string }[];
   onRefresh: () => void;
+  /** Informa si hay un código en captura sin guardar. */
+  onEditingChange?: (editing: boolean) => void;
 }) {
   const barcodes = item ? flattenBarcodes(item.variants) : [];
   const activeVariants =
@@ -64,6 +68,8 @@ export function BarcodePrincipalManager({
   const [barcodeType, setBarcodeType] = useState("");
   const [busy, setBusy] = useState(false);
   const [addError, setAddError] = useState("");
+  useUnsavedChangesGuard(adding && Boolean(code || barcodeType));
+  useEffect(() => onEditingChange?.(adding), [adding, onEditingChange]);
 
   const resetAdd = () => {
     setAdding(false);
