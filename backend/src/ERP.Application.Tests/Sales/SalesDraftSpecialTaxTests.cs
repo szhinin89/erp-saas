@@ -97,13 +97,14 @@ public sealed class SalesDraftSpecialTaxTests
             // depender del comportamiento de Moq para mocks sin configurar en un método nuevo.
             Pricing
                 .Setup(p =>
-                    p.ResolveManyAsync(
-                        It.IsAny<PricingBatchContext>(),
+                    p.ResolveManyPresentationsAsync(
+                        It.IsAny<PresentationPricingBatchContext>(),
                         It.IsAny<CancellationToken>()
                     )
                 )
-                .ReturnsAsync(
-                    Result<IReadOnlyDictionary<Guid, PricingResult>>.Success(
+                .ReturnsAsync((PresentationPricingBatchContext batch, CancellationToken _) =>
+                    PresentationPricingTestDouble.Proportional(
+                        batch,
                         new Dictionary<Guid, PricingResult>()
                     )
                 );

@@ -485,7 +485,7 @@ public sealed class SalesOrdersController : ControllerBase
     )
     {
         return this.ToOkOrBadRequest(
-            await _mediator.Send(new GetSalesItemPricingQuery(itemId, customerId, packagingLevelId, sourceUnitPrice, sourcePackagingLevelId), ct)
+            await _mediator.Send(new GetSalesItemPricingQuery(itemId, customerId, packagingLevelId, sourceUnitPrice, sourcePackagingLevelId, ProportionalPresentationPrice: true), ct)
         );
     }
 }

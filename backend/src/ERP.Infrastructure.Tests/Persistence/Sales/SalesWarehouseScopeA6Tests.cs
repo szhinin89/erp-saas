@@ -357,8 +357,8 @@ public sealed class SalesWarehouseA6Fixture : IAsyncLifetime
     private Mock<IPricingResolver> Pricing()
     {
         var repo = new Mock<IPricingResolver>();
-        repo.Setup(r => r.ResolveManyAsync(It.IsAny<PricingBatchContext>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result<IReadOnlyDictionary<Guid, PricingResult>>.Success(new Dictionary<Guid, PricingResult>()));
+        repo.Setup(r => r.ResolveManyPresentationsAsync(It.IsAny<PresentationPricingBatchContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<PresentationPriceKey, Result<PresentationPricingResult>>());
         return repo;
     }
     private Mock<ISriTaxResolver> Tax()

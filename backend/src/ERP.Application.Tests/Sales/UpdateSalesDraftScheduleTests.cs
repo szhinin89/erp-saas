@@ -86,13 +86,14 @@ public sealed class UpdateSalesDraftScheduleTests
             // depender del comportamiento de Moq para mocks sin configurar en un método nuevo.
             Pricing
                 .Setup(p =>
-                    p.ResolveManyAsync(
-                        It.IsAny<PricingBatchContext>(),
+                    p.ResolveManyPresentationsAsync(
+                        It.IsAny<PresentationPricingBatchContext>(),
                         It.IsAny<CancellationToken>()
                     )
                 )
-                .ReturnsAsync(
-                    Result<IReadOnlyDictionary<Guid, PricingResult>>.Success(
+                .ReturnsAsync((PresentationPricingBatchContext batch, CancellationToken _) =>
+                    PresentationPricingTestDouble.Proportional(
+                        batch,
                         new Dictionary<Guid, PricingResult>()
                     )
                 );
@@ -951,16 +952,17 @@ public sealed class UpdateSalesDraftScheduleTests
         var oldCustomerListId = Guid.NewGuid();
         var newCustomerListId = Guid.NewGuid();
         f.Pricing.Setup(p =>
-                p.ResolveManyAsync(
-                    It.Is<PricingBatchContext>(c =>
-                        c.ItemIds.Contains(item.Id) && c.CustomerId == CustomerId
+                p.ResolveManyPresentationsAsync(
+                    It.Is<PresentationPricingBatchContext>(c =>
+                        c.Presentations.Contains(new PresentationPriceKey(item.Id, null)) && c.CustomerId == CustomerId
                     ),
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync(
-                Result<IReadOnlyDictionary<Guid, PricingResult>>.Success(
-                    new Dictionary<Guid, PricingResult>
+            .ReturnsAsync((PresentationPricingBatchContext batch, CancellationToken _) =>
+                    PresentationPricingTestDouble.Proportional(
+                        batch,
+                        new Dictionary<Guid, PricingResult>
                     {
                         [item.Id] = new PricingResult(
                             item.Id,
@@ -976,16 +978,17 @@ public sealed class UpdateSalesDraftScheduleTests
                 )
             );
         f.Pricing.Setup(p =>
-                p.ResolveManyAsync(
-                    It.Is<PricingBatchContext>(c =>
-                        c.ItemIds.Contains(item.Id) && c.CustomerId == newCustomerId
+                p.ResolveManyPresentationsAsync(
+                    It.Is<PresentationPricingBatchContext>(c =>
+                        c.Presentations.Contains(new PresentationPriceKey(item.Id, null)) && c.CustomerId == newCustomerId
                     ),
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync(
-                Result<IReadOnlyDictionary<Guid, PricingResult>>.Success(
-                    new Dictionary<Guid, PricingResult>
+            .ReturnsAsync((PresentationPricingBatchContext batch, CancellationToken _) =>
+                    PresentationPricingTestDouble.Proportional(
+                        batch,
+                        new Dictionary<Guid, PricingResult>
                     {
                         [item.Id] = new PricingResult(
                             item.Id,
@@ -1017,16 +1020,16 @@ public sealed class UpdateSalesDraftScheduleTests
         line.UnitPrice.Should().Be(80m); // UnitPrice del comando, no sobrescrito
         f.Pricing.Verify(
             p =>
-                p.ResolveManyAsync(
-                    It.Is<PricingBatchContext>(c => c.CustomerId == newCustomerId),
+                p.ResolveManyPresentationsAsync(
+                    It.Is<PresentationPricingBatchContext>(c => c.CustomerId == newCustomerId),
                     It.IsAny<CancellationToken>()
                 ),
             Times.Once
         );
         f.Pricing.Verify(
             p =>
-                p.ResolveManyAsync(
-                    It.Is<PricingBatchContext>(c => c.CustomerId == CustomerId),
+                p.ResolveManyPresentationsAsync(
+                    It.Is<PresentationPricingBatchContext>(c => c.CustomerId == CustomerId),
                     It.IsAny<CancellationToken>()
                 ),
             Times.Never

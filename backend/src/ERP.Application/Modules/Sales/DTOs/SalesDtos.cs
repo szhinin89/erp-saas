@@ -288,8 +288,9 @@ public sealed record SalesItemPricingDto(
     // SALES-PRICING-UX-TRACEABILITY-07C: null = ninguna lista aplicó (PVP). Permite a la UI
     // distinguir PVP real del sentinel de nombre "Precio base" sin hardcodear ese texto.
     Guid? PriceListId,
-    // ADR-053 §21 — presentación consultada (null = unidad base) y su precio unitario resuelto
-    // (UnitPrice × cantidad base de la presentación, a salesUnitPriceDecimals): el precio de la línea.
+    // ADR-053 §21 / ADR-021 F4-A — presentación consultada (null = unidad base) y su precio unitario
+    // resuelto por Pricing (propio de la presentación o proporcional): el precio de la línea.
+    // UnitPrice y BasePrice siguen siendo por unidad base.
     Guid? PackagingLevelId,
     decimal PresentationUnitPrice
 );

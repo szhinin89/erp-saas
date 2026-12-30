@@ -381,6 +381,8 @@ export interface UpdateSalesPayload extends CreateSalesPayload {
 export interface SalesInvoiceCalculationRequest {
   customerId: string | null;
   lines: SalesLineInput[];
+  /** Borrador en edición: el servidor verifica si proviene de un pedido de venta. */
+  invoiceId?: string;
 }
 
 export const salesService = {

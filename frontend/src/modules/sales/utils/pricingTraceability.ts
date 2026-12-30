@@ -7,6 +7,13 @@ import type { CustomerPriceListContextDto } from "../api/customerPriceListContex
  * "sin lista".
  */
 
+/** Orígenes de precio del snapshot sin regla aplicada: precio base o precio propio de la presentación. */
+export const PRICING_SOURCES_WITHOUT_RULE: ReadonlySet<string> = new Set([
+  "BaseSalePrice",
+  "GeneralPresentationPrice",
+  "ListPresentationPrice",
+]);
+
 export type LinePriceListLabel =
   | { kind: "list"; name: string }
   | { kind: "pvp" }

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  PRICING_SOURCES_WITHOUT_RULE,
   resolveLinePriceListLabel,
   resolvePriceListHeader,
   type PriceListHeaderInput,
@@ -174,5 +175,14 @@ describe("SALES-PRICING-UX-TRACEABILITY-07C — línea en vivo sin id de lista",
       name: "Lista General",
     });
     expect(resolveLinePriceListLabel({}, false)).toEqual({ kind: "none" });
+  });
+});
+
+describe("origen del precio sin regla", () => {
+  it("el precio propio de la presentación, de lista o general, no se rotula como regla", () => {
+    expect([...PRICING_SOURCES_WITHOUT_RULE]).toEqual([
+      "BaseSalePrice", "GeneralPresentationPrice", "ListPresentationPrice",
+    ]);
+    expect(PRICING_SOURCES_WITHOUT_RULE.has("PriceListRule")).toBe(false);
   });
 });

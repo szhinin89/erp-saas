@@ -81,12 +81,32 @@ public sealed class GetSalesItemPricingQueryHandler
                 return Result<SalesItemPricingDto>.ValidationFailure(sourceError);
             sourceFactor = source!.ConversionFactor;
         }
-        var presentationUnitPrice = SalesLineCommercialRules.PresentationUnitPrice(
-            request.SourceUnitPrice ?? pricingResult.Value!.UnitPrice,
-            packaging!.ConversionFactor,
-            (await _precision.GetEffectiveAsync(ct)).SalesUnitPriceDecimals,
-            sourceFactor
-        );
+        // PRICING-PRESENTATIONS-01 F4-A — precio automático: el de la presentación que resuelve Pricing.
+        // Un precio manual o acordado se convierte entre presentaciones y nunca se sustituye por el catálogo.
+        decimal presentationUnitPrice;
+        var discountDescription = pricingResult.Value!.RuleDescription;
+        if (request.SourceUnitPrice.HasValue || request.ProportionalPresentationPrice)
+            presentationUnitPrice = SalesLineCommercialRules.PresentationUnitPrice(
+                request.SourceUnitPrice ?? pricingResult.Value.UnitPrice,
+                packaging!.ConversionFactor,
+                (await _precision.GetEffectiveAsync(ct)).SalesUnitPriceDecimals,
+                sourceFactor
+            );
+        else
+        {
+            var presentation = await _pricingResolver.ResolvePresentationAsync(
+                new PresentationPricingContext(
+                    request.ItemId,
+                    packaging!.PackagingLevelId,
+                    request.CustomerId
+                ),
+                ct
+            );
+            if (!presentation.IsSuccess)
+                return Result<SalesItemPricingDto>.ValidationFailure(presentation.Error!);
+            presentationUnitPrice = presentation.Value!.NetPresentationPrice;
+            discountDescription = presentation.Value.RuleDescription;
+        }
 
         var vatCode = item.TaxConfig.SaleVatCode;
         string? vatName = null;
@@ -130,7 +150,7 @@ public sealed class GetSalesItemPricingQueryHandler
                 pricingResult.Value!.PriceListCode,
                 pricingResult.Value!.BasePrice,
                 pricingResult.Value!.PriceListName,
-                pricingResult.Value!.RuleDescription,
+                discountDescription,
                 pricingResult.Value!.PriceListId,
                 packaging.PackagingLevelId,
                 presentationUnitPrice

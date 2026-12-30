@@ -94,8 +94,7 @@ mismas que por unidad base; el motor no se duplica. Con la lista ya seleccionada
 - `Item.BaseSalePrice` sigue siendo obligatorio, aunque exista un precio por presentación.
 - `PresentationPricingResult` es un contrato aparte; `PricingResult` y sus métodos no cambian de significado.
 
-**F2 es solo motor:** Ventas, Pedidos, POS, Etiquetas, API y pantallas siguen usando la resolución por unidad base; los
-precios publicados no cambian.
+**F2 es solo motor**, sin consumidores propios; el consumo en Facturación y POS corresponde a F4-A.
 
 ## Addendum 2026-12-29 — Administración y simulación por presentación (PRICING-PRESENTATIONS-01 F3-A)
 
@@ -109,7 +108,7 @@ precios publicados no cambian.
   la presentación ([ADR-053](./ADR-053-sales-fiscal-calculation-engine.md)). Sin presentación, el contrato
   y los permisos anteriores no cambian. Con ella, las listas exigen `pricing.view`, verificado antes de consultarlas: sin él
   solo se simula el precio sin lista y los valores temporales de listas se rechazan (403).
-- Ventas, Pedidos, POS y Etiquetas todavía no consumen estos precios.
+- Consumo en Facturación y POS desde F4-A; Pedidos y Etiquetas todavía no consumen estos precios.
 
 ## Addendum 2026-12-29 — Alta atómica con configuración comercial (PRICING-PRESENTATIONS-01 F3-B1)
 
@@ -119,6 +118,20 @@ precios publicados no cambian.
 - Los comandos de listas y precios participan en la transacción del llamador si existe, como ya hacía el de presentaciones.
 - Exige `items.edit` además de `items.create`, y `pricing.create` para precios de listas: los mismos permisos que las
   operaciones individuales. Las claves temporales se resuelven en backend y no se persisten.
+
+## Addendum 2026-12-30 — Consumo en Facturación y POS (PRICING-PRESENTATIONS-01 F4-A)
+
+- Facturación y POS toman el precio de la línea de la resolución por presentación de F2: `GetSalesItemPricingQuery`, el
+  cambio de cliente (`PreviewSalesRepricingQuery`, por lote) y el piso y el snapshot del borrador (por lote). No hay motor
+  propio de Ventas ni cálculo comercial en el cliente.
+- `PresentationPricingResult.HasIndependentPrice` indica si intervino un precio propio, de lista o general. Si intervino, el
+  piso se mide contra el precio neto de la presentación, sin factor. Si no, se conserva exactamente la secuencia proporcional.
+- El snapshot de la línea registra como origen la regla aplicada o, sin regla, `GeneralPresentationPrice`,
+  `ListPresentationPrice` o `BaseSalePrice`.
+- Pedidos conserva la referencia proporcional hasta F4-B. Por eso una factura originada en un pedido también se valida con
+  ella: de otro modo un precio propio superior impediría facturar lo ya acordado. El origen lo determina el servidor por el
+  vínculo del pedido; la API no admite declararlo.
+- Etiquetas y la búsqueda por código de barras no cambian.
 
 ## Referencias
 

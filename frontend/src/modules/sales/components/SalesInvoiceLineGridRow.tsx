@@ -20,7 +20,7 @@ import { useOptionalI18n } from "../../../i18n/i18n";
 import { formatDecimalDisplay } from "../../../lib/sanitizers";
 import { ZHNumberValue } from "../../../components/zh/ZHNumberValue";
 import { usePrecisionDecimals } from "../../../hooks/usePrecisionPolicy";
-import { resolveLinePriceListLabel } from "../utils/pricingTraceability";
+import { PRICING_SOURCES_WITHOUT_RULE, resolveLinePriceListLabel } from "../utils/pricingTraceability";
 import {
   calcInvoicedUnitPrice,
   type SalesStockShortage,
@@ -164,7 +164,7 @@ export function SalesInvoiceLineGridRow({
     readOnly &&
     !hasRuleDiscount &&
     line._pricingSourceAtSale != null &&
-    line._pricingSourceAtSale !== "BaseSalePrice";
+    !PRICING_SOURCES_WITHOUT_RULE.has(line._pricingSourceAtSale);
   const stockQty = readOnly ? undefined : line._stockQty;
   const stockWarehouse = readOnly
     ? (line._warehouseNameAtSale ?? undefined)

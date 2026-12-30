@@ -73,12 +73,13 @@ public sealed class SalesOrderInvoiceUpdateGuardBehavior(
                         SalesOrderInvoiceGuard.Released,
                         ApiResponseCodes.SalesOrders.InvoiceReleased
                     );
-                return await ChangesCommercialDataAsync(request, ct)
-                    ? SalesOrderInvoiceGuard.Rejected(
+                if (await ChangesCommercialDataAsync(request, ct))
+                    return SalesOrderInvoiceGuard.Rejected(
                         SalesOrderInvoiceGuard.Locked,
                         ApiResponseCodes.SalesOrders.CommercialDataLocked
-                    )
-                    : await next(ct);
+                    );
+                request.FromSalesOrder = true;
+                return await next(ct);
             },
             ct
         );
@@ -119,6 +120,31 @@ public sealed class SalesOrderInvoiceUpdateGuardBehavior(
     }
 
     private static Guid? Normalize(Guid? id) => id == Guid.Empty ? null : id;
+}
+
+/// <summary>
+/// El cálculo en pantalla de un borrador nacido de un pedido usa la misma referencia de precio que su
+/// guardado. El origen se verifica aquí; una venta directa no cambia.
+/// </summary>
+public sealed class SalesOrderInvoiceCalculationBehavior(
+    ISalesOrderInvoiceLinkRepository links,
+    ICurrentTenant tenant,
+    ICurrentBranch branch
+) : IPipelineBehavior<CalculateSalesInvoiceQuery, Result<SalesOrderCalculationDto>>
+{
+    public async Task<Result<SalesOrderCalculationDto>> Handle(
+        CalculateSalesInvoiceQuery request,
+        RequestHandlerDelegate<Result<SalesOrderCalculationDto>> next,
+        CancellationToken ct
+    )
+    {
+        if (request.InvoiceId is { } invoiceId)
+        {
+            var origin = await links.GetByInvoiceAsync(tenant.TenantId, invoiceId, ct);
+            request.FromSalesOrder = origin?.Link.BranchId == branch.BranchId;
+        }
+        return await next(ct);
+    }
 }
 
 /// <summary>El descuento global cambia datos comerciales: no se admite con origen en un pedido.</summary>

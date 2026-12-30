@@ -151,9 +151,9 @@ ni repite sus efectos, y se informa mediante `electronicIssueError`.
 
 ## Precios y descuentos
 
-El POS consume `IPricingResolver` para el precio del ítem/cliente. El precio por presentación lo publica
-Application mediante `SalesLineCommercialRules.PresentationUnitPrice`; el cliente no convierte precios por
-su cuenta. `preview-repricing` compara en lote precios del cliente anterior y nuevo, sin persistir cambios;
+El POS consume `IPricingResolver` para el precio del ítem/cliente en la presentación de la línea: su precio
+propio, de lista o general, o el proporcional a la unidad base si no lo tiene ([precedencia](../decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-29--resolución-por-presentación-pricing-presentations-01-f2)).
+Cero es un precio válido y un precio inactivo no participa. El cliente no convierte precios por su cuenta. `preview-repricing` compara en lote precios del cliente anterior y nuevo, sin persistir cambios;
 distingue presentaciones y omite ítems sin precio resoluble. La cotización de precio unitario admite precio
 sin impuestos o total objetivo (excluyentes), no modifica el maestro y señala si el objetivo es representable.
 
@@ -161,7 +161,9 @@ Los descuentos manuales de línea y globales están sujetos a `sales.pos.allow_m
 `max_discount_percent`; cero no queda bloqueado por deshabilitar descuentos. Un máximo positivo limita
 el porcentaje; el rango es 0–100. El descuento por pricing ya forma parte del precio resuelto y no es el
 porcentaje manual. El piso de precio del ítem es una validación distinta: `PriceFloorError` comprueba el
-precio contra el precio resuelto y `MaxDiscountPercent` del producto, escalado a su presentación.
+precio contra el precio resuelto y `MaxDiscountPercent` del producto. La referencia es el precio propio de la
+presentación o, sin él, el de la unidad base escalado a ella. Las facturas originadas en un pedido usan siempre la
+referencia proporcional, la misma de [Pedidos](sales-orders.md#4-reglas-de-línea-y-cálculo).
 Todas las entradas respetan la precisión publicada; no se redondea una entrada inválida para aceptarla.
 
 ## Condición de pago y liquidación

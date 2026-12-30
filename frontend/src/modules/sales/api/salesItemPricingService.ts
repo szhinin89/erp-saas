@@ -21,7 +21,8 @@ export interface SalesItemPricingDto {
   priceListId: string | null;
   /** ADR-053 §21 — presentación consultada (null = unidad base). */
   packagingLevelId: string | null;
-  /** ADR-053 §21 — precio unitario de la presentación, calculado por el servidor: el precio de la línea. */
+  /** ADR-021 F4-A — precio unitario de la presentación (propio o proporcional), resuelto por el servidor:
+   * el precio de la línea. unitPrice y basePrice son por unidad base. */
   presentationUnitPrice: number;
 }
 

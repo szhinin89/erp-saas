@@ -47,6 +47,12 @@ public sealed class GetSalesItemPricingQueryHandlerTests
                     )
                 )
                 .ReturnsAsync(Array.Empty<string>());
+            // Sin precio propio de presentación: precio por unidad base × factor (caja de 12).
+            PricingResolver
+                .Setup(p => p.ResolvePresentationAsync(It.IsAny<PresentationPricingContext>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((PresentationPricingContext c, CancellationToken _) =>
+                    Result<PresentationPricingResult>.Success(PresentationPricingTestDouble.Of(
+                        new(c.ItemId, c.PackagingLevelId), SamplePricing(c.ItemId), c.PackagingLevelId is null ? 1m : 12m)));
         }
 
         public GetSalesItemPricingQueryHandler BuildHandler() =>
@@ -360,4 +366,29 @@ public sealed class GetSalesItemPricingQueryHandlerTests
         result.Value.UnitPrice.Should().Be(23.09m);
     }
 
+    [Fact]
+    public async Task El_precio_propio_de_la_presentacion_llega_sin_sustituir_el_precio_por_unidad_base()
+    {
+        var item = CreateItem();
+        item.ReplacePackagingLevels(
+            [("UNIDAD", 1, 1m, "UNIT", null, null, true, true, true),
+             ("CAJA", 2, 12m, "CAJA", null, null, false, false, false)], UserId);
+        var box = item.PackagingLevels.Single(p => p.UomCode == "CAJA").Id;
+        var customer = Guid.NewGuid();
+        var f = new Fixture();
+        f.ItemRepo.Setup(r => r.GetByIdForSalesPricingAsync(item.Id, TenantId, It.IsAny<CancellationToken>())).ReturnsAsync(item);
+        f.PricingResolver.Setup(p => p.ResolveAsync(It.IsAny<PricingContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<PricingResult>.Success(SamplePricing(item.Id)));
+        f.PricingResolver.Setup(p => p.ResolvePresentationAsync(new PresentationPricingContext(item.Id, box, customer), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<PresentationPricingResult>.Success(new(item.Id, box, 24.30m, 12m, 0m, Guid.NewGuid(), "GEN", "Lista General",
+                "USD", null, PresentationPriceOrigin.ListPresentationPrice, null, null, null)));
+
+        var automatic = (await f.BuildHandler().Handle(new(item.Id, customer, box), CancellationToken.None)).Value!;
+        var order = (await f.BuildHandler().Handle(new(item.Id, customer, box, ProportionalPresentationPrice: true), CancellationToken.None)).Value!;
+
+        // Cero es un precio válido y no recibe la regla de la lista.
+        (automatic.PresentationUnitPrice, automatic.UnitPrice, automatic.BasePrice, automatic.DiscountDescription)
+            .Should().Be((0m, 23.09m, 24.30m, (string?)null));
+        (order.PresentationUnitPrice, order.DiscountDescription).Should().Be((277.08m, "Descuento 5% (regla general)"));
+    }
 }

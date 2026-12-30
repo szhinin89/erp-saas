@@ -100,13 +100,14 @@ public sealed class CreateSalesDraftHandlerTests
             // depender del comportamiento de Moq para mocks sin configurar en un método nuevo.
             Pricing
                 .Setup(p =>
-                    p.ResolveManyAsync(
-                        It.IsAny<PricingBatchContext>(),
+                    p.ResolveManyPresentationsAsync(
+                        It.IsAny<PresentationPricingBatchContext>(),
                         It.IsAny<CancellationToken>()
                     )
                 )
-                .ReturnsAsync(
-                    Result<IReadOnlyDictionary<Guid, PricingResult>>.Success(
+                .ReturnsAsync((PresentationPricingBatchContext batch, CancellationToken _) =>
+                    PresentationPricingTestDouble.Proportional(
+                        batch,
                         new Dictionary<Guid, PricingResult>()
                     )
                 );
@@ -1166,7 +1167,7 @@ public sealed class CreateSalesDraftHandlerTests
 
         f.ItemRepo.Setup(r => r.GetByIdAsync(item.Id, TenantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(item);
-        // SALES-CONTEXTUAL-PRICING-DRAFT-06B: sin setup explícito de ResolveManyAsync — usa el
+        // SALES-CONTEXTUAL-PRICING-DRAFT-06B: sin setup explícito de ResolveManyPresentationsAsync — usa el
         // default de la Fixture (diccionario vacío = "sin pricing resuelto"), equivalente al
         // Failure de antes; este test no evalúa el snapshot de pricing, solo la presentación.
         f.CashSession.Setup(c => c.HasOpenSession).Returns(true);
@@ -1209,7 +1210,7 @@ public sealed class CreateSalesDraftHandlerTests
 
         f.ItemRepo.Setup(r => r.GetByIdAsync(item.Id, TenantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(item);
-        // SALES-CONTEXTUAL-PRICING-DRAFT-06B: sin setup explícito de ResolveManyAsync — usa el
+        // SALES-CONTEXTUAL-PRICING-DRAFT-06B: sin setup explícito de ResolveManyPresentationsAsync — usa el
         // default de la Fixture (diccionario vacío = "sin pricing resuelto").
         f.CashSession.Setup(c => c.HasOpenSession).Returns(true);
         f.CashSession.Setup(c => c.CashSessionId).Returns(Guid.NewGuid());
@@ -1563,17 +1564,18 @@ public sealed class CreateSalesDraftHandlerTests
             .ReturnsAsync(warehouse);
 
         var priceListId = Guid.NewGuid();
-        // SALES-CONTEXTUAL-PRICING-DRAFT-06B: ResolveManyAsync en batch, no ResolveAsync por
+        // SALES-CONTEXTUAL-PRICING-DRAFT-06B: ResolveManyPresentationsAsync en batch, no ResolveAsync por
         // ítem — mismo PricingResult que antes, ahora envuelto en el diccionario por ItemId.
         f.Pricing.Setup(p =>
-                p.ResolveManyAsync(
-                    It.Is<PricingBatchContext>(c => c.ItemIds.Contains(item.Id)),
+                p.ResolveManyPresentationsAsync(
+                    It.Is<PresentationPricingBatchContext>(c => c.Presentations.Contains(new PresentationPriceKey(item.Id, null))),
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync(
-                Result<IReadOnlyDictionary<Guid, PricingResult>>.Success(
-                    new Dictionary<Guid, PricingResult>
+            .ReturnsAsync((PresentationPricingBatchContext batch, CancellationToken _) =>
+                    PresentationPricingTestDouble.Proportional(
+                        batch,
+                        new Dictionary<Guid, PricingResult>
                     {
                         [item.Id] = new PricingResult(
                             item.Id,
@@ -1703,17 +1705,18 @@ public sealed class CreateSalesDraftHandlerTests
         f.ItemRepo.Setup(r => r.GetByIdAsync(item.Id, TenantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(item);
 
-        // SALES-CONTEXTUAL-PRICING-DRAFT-06B: ResolveManyAsync en batch, no ResolveAsync por
+        // SALES-CONTEXTUAL-PRICING-DRAFT-06B: ResolveManyPresentationsAsync en batch, no ResolveAsync por
         // ítem — mismo PricingResult que antes, ahora envuelto en el diccionario por ItemId.
         f.Pricing.Setup(p =>
-                p.ResolveManyAsync(
-                    It.Is<PricingBatchContext>(c => c.ItemIds.Contains(item.Id)),
+                p.ResolveManyPresentationsAsync(
+                    It.Is<PresentationPricingBatchContext>(c => c.Presentations.Contains(new PresentationPriceKey(item.Id, null))),
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync(
-                Result<IReadOnlyDictionary<Guid, PricingResult>>.Success(
-                    new Dictionary<Guid, PricingResult>
+            .ReturnsAsync((PresentationPricingBatchContext batch, CancellationToken _) =>
+                    PresentationPricingTestDouble.Proportional(
+                        batch,
+                        new Dictionary<Guid, PricingResult>
                     {
                         [item.Id] = new PricingResult(
                             item.Id,
@@ -1910,7 +1913,7 @@ public sealed class CreateSalesDraftHandlerTests
     // Create y Update comparten SalesLineBuilder.BuildAsync, así que estos escenarios validan
     // que el snapshot comercial de la línea (PriceListId/PriceListName/ListPriceAtSale/
     // PricingSource/DiscountSource/DiscountDescription) sale exclusivamente del PricingResult
-    // contextual (PricingContext/PricingBatchContext con CustomerId), nunca de una lista
+    // contextual (PricingContext/PresentationPricingBatchContext con CustomerId), nunca de una lista
     // resuelta dentro de Sales. Nota: CustomerId es un Guid no-nullable tanto en
     // CreateSalesDraftCommand como en UpdateSalesDraftCommand — el escenario "CustomerId null
     // si el dominio lo permite" no aplica estructuralmente en Sales y no se fuerza con un test.
@@ -1947,16 +1950,17 @@ public sealed class CreateSalesDraftHandlerTests
     private static void SetupPricing(Fixture f, Item item, PricingResult pricing) =>
         f
             .Pricing.Setup(p =>
-                p.ResolveManyAsync(
-                    It.Is<PricingBatchContext>(c =>
-                        c.ItemIds.Contains(item.Id) && c.CustomerId == CustomerId
+                p.ResolveManyPresentationsAsync(
+                    It.Is<PresentationPricingBatchContext>(c =>
+                        c.Presentations.Contains(new PresentationPriceKey(item.Id, null)) && c.CustomerId == CustomerId
                     ),
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync(
-                Result<IReadOnlyDictionary<Guid, PricingResult>>.Success(
-                    new Dictionary<Guid, PricingResult> { [item.Id] = pricing }
+            .ReturnsAsync((PresentationPricingBatchContext batch, CancellationToken _) =>
+                    PresentationPricingTestDouble.Proportional(
+                        batch,
+                        new Dictionary<Guid, PricingResult> { [item.Id] = pricing }
                 )
             );
 
@@ -2234,8 +2238,8 @@ public sealed class CreateSalesDraftHandlerTests
         result.IsSuccess.Should().BeTrue(result.Error);
         f.Pricing.Verify(
             p =>
-                p.ResolveManyAsync(
-                    It.Is<PricingBatchContext>(c => c.CustomerId == CustomerId),
+                p.ResolveManyPresentationsAsync(
+                    It.Is<PresentationPricingBatchContext>(c => c.CustomerId == CustomerId),
                     It.IsAny<CancellationToken>()
                 ),
             Times.Once

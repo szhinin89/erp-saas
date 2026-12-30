@@ -113,7 +113,11 @@ public sealed record CreateSalesDraftCommand(
     // B04: anticipos del cliente aplicados a la factura (opcional; vacío o null = ninguno). En
     // borrador no reservan saldo: la confirmación los revalida y consume.
     List<SalesAdvanceApplicationInput>? AdvanceApplications = null
-) : IRequest<Result<SalesInvoiceDto>>, IBranchScopedRequest;
+) : IRequest<Result<SalesInvoiceDto>>, IBranchScopedRequest
+{
+    /// <inheritdoc cref="CalculateSalesInvoiceQuery.FromSalesOrder"/>
+    internal bool FromSalesOrder { get; set; }
+}
 
 public sealed record UpdateSalesDraftCommand(
     Guid Id,
@@ -128,7 +132,11 @@ public sealed record UpdateSalesDraftCommand(
     // B04: null = conserva la selección vigente (salvo cambio de cliente, que la descarta);
     // lista (incluso vacía) = reemplaza la selección.
     List<SalesAdvanceApplicationInput>? AdvanceApplications = null
-) : IRequest<Result<SalesInvoiceDto>>, IBranchScopedRequest;
+) : IRequest<Result<SalesInvoiceDto>>, IBranchScopedRequest
+{
+    /// <inheritdoc cref="CalculateSalesInvoiceQuery.FromSalesOrder"/>
+    internal bool FromSalesOrder { get; set; }
+}
 
 public sealed record GetSalesInvoiceByIdQuery(Guid Id)
     : IRequest<Result<SalesInvoiceDto>>,
@@ -387,6 +395,7 @@ public sealed class CreateSalesDraftHandler
             preferences.SalesPos,
             companyResponsibleCodes,
             precision,
+            cmd.FromSalesOrder,
             ct
         );
         if (linesResult.Error is not null)
@@ -912,6 +921,7 @@ public sealed class UpdateSalesDraftHandler
             preferences.SalesPos,
             companyResponsibleCodes,
             precision,
+            cmd.FromSalesOrder,
             ct
         );
         if (linesResult.Error is not null)
@@ -1252,9 +1262,20 @@ public sealed class GetSalesInvoiceListHandler
 /// </summary>
 /// <param name="CustomerId">Cliente para resolver su lista de precios; opcional mientras se edita.</param>
 /// <param name="Lines">Líneas a calcular, en el orden del documento.</param>
-public sealed record CalculateSalesInvoiceQuery(Guid? CustomerId, List<SalesLineInput> Lines)
-    : IRequest<Result<SalesOrderCalculationDto>>,
-        IBranchScopedRequest;
+/// <param name="InvoiceId">Borrador en edición; solo identifica si proviene de un pedido de venta.</param>
+public sealed record CalculateSalesInvoiceQuery(
+    Guid? CustomerId,
+    List<SalesLineInput> Lines,
+    Guid? InvoiceId = null
+) : IRequest<Result<SalesOrderCalculationDto>>, IBranchScopedRequest
+{
+    /// <summary>
+    /// PRICING-PRESENTATIONS-01 F4-A — la factura nace de un pedido, cuyos precios se acordaron con la
+    /// referencia proporcional: sus líneas conservan esa referencia. Lo decide el servidor (interno: no forma
+    /// parte del contrato HTTP), nunca el cliente.
+    /// </summary>
+    internal bool FromSalesOrder { get; set; }
+}
 
 public sealed class CalculateSalesInvoiceValidator : AbstractValidator<CalculateSalesInvoiceQuery>
 {
@@ -1315,6 +1336,7 @@ public sealed class CalculateSalesInvoiceHandler(
             salesPos,
             responsibleCodes,
             policy,
+            q.FromSalesOrder,
             ct
         );
         if (built.Error is not null)
@@ -1348,6 +1370,7 @@ file static class SalesLineBuilder
         SalesPosPreferences salesPosPreferences,
         IReadOnlyCollection<string> companyResponsibleCodes,
         EffectivePrecisionPolicyDto precision,
+        bool fromSalesOrder,
         CancellationToken ct
     )
     {
@@ -1364,22 +1387,24 @@ file static class SalesLineBuilder
         // lectura de Sales (GetSalesItemPricingQuery/SearchItemsForInvoiceQuery) — Sales sigue
         // sin consultar PriceListCustomer/PriceListItem/PricingRule ni PricingCalculation
         // directamente, todo eso vive en IPricingResolver.
-        var itemIdsInDraft = inputs
+        // PRICING-PRESENTATIONS-01 F4-A: por (ítem, presentación); la unidad base de cada ítem se incluye
+        // porque es la referencia proporcional cuando la presentación no tiene precio propio.
+        var pricingKeys = inputs
             .Where(l => l.ItemId.HasValue)
-            .Select(l => l.ItemId!.Value)
+            .SelectMany(l => new PresentationPriceKey[]
+            {
+                new(l.ItemId!.Value),
+                new(l.ItemId.Value, fromSalesOrder ? null : l.PackagingLevelId),
+            })
             .Distinct()
             .ToList();
-        IReadOnlyDictionary<Guid, PricingResult> pricingByItemId =
-            new Dictionary<Guid, PricingResult>();
-        if (itemIdsInDraft.Count > 0)
-        {
-            var pricingBatch = await pricingResolver.ResolveManyAsync(
-                new PricingBatchContext(itemIdsInDraft, customerId),
-                ct
-            );
-            if (pricingBatch.IsSuccess)
-                pricingByItemId = pricingBatch.Value!;
-        }
+        IReadOnlyDictionary<PresentationPriceKey, Result<PresentationPricingResult>> pricingByKey =
+            pricingKeys.Count > 0
+                ? await pricingResolver.ResolveManyPresentationsAsync(
+                    new PresentationPricingBatchContext(pricingKeys, customerId),
+                    ct
+                )
+                : new Dictionary<PresentationPriceKey, Result<PresentationPricingResult>>();
 
         foreach (var l in inputs)
         {
@@ -1426,11 +1451,11 @@ file static class SalesLineBuilder
             decimal conversionFactor = 1m;
             Guid? packagingLevelId = null;
             Guid? warehouseId = null;
-            // SALES-HISTORICAL-PRICING-SNAPSHOT-01: resultado del Pricing Engine v2 para esta
+            // SALES-HISTORICAL-PRICING-SNAPSHOT-01: resultado del Pricing Engine para la presentación de esta
             // línea (si el ítem lo resolvió con éxito) — usado más abajo, tras crear la línea, para
             // congelar ListPriceAtSale/PriceListId/PriceListName/PricingSource. Independiente del
             // resultado de la validación de piso de descuento (que solo consume resolvedPrice).
-            PricingResult? pricingResultValue = null;
+            PresentationPricingResult? pricingResultValue = null;
             bool participatesInInventoryForCost = false;
 
             if (l.ItemId.HasValue)
@@ -1499,17 +1524,30 @@ file static class SalesLineBuilder
                 );
 
                 // Pricing Engine v2 (SSOT del precio de venta) — ya resuelto en batch arriba
-                // (una sola llamada para todo el Draft, con el mismo PricingContext(itemId,
-                // customerId) que usa la lectura de Sales) — aquí solo se consume el resultado
+                // (una sola llamada para todo el Draft, con el mismo cliente y presentación
+                // que usa la lectura de Sales) — aquí solo se consume el resultado
                 // para validar el piso de descuento configurado en el maestro del ítem.
-                if (pricingByItemId.TryGetValue(item.Id, out var resolvedPricing))
+                if (
+                    pricingByKey.TryGetValue(new(item.Id), out var unitPricing)
+                    && unitPricing.IsSuccess
+                    && pricingByKey.TryGetValue(
+                        new(item.Id, fromSalesOrder ? null : l.PackagingLevelId),
+                        out var linePricing
+                    )
+                    && linePricing.IsSuccess
+                )
                 {
-                    pricingResultValue = resolvedPricing;
+                    pricingResultValue = linePricing.Value!;
+                    // Precio propio de la presentación: es la referencia, sin factor. Si no interviene, se
+                    // conserva la proporcional (precio por unidad base redondeado × factor, sin redondear).
+                    var independent = pricingResultValue.HasIndependentPrice;
                     var floorError = SalesLineCommercialRules.PriceFloorError(
                         l.Description,
                         unitPrice,
-                        resolvedPricing.UnitPrice,
-                        conversionFactor,
+                        independent
+                            ? pricingResultValue.NetPresentationPrice
+                            : unitPricing.Value!.NetPresentationPrice,
+                        independent ? 1m : conversionFactor,
                         item.SaleConfig.MaxDiscountPercent
                     );
                     if (floorError is not null)
@@ -1604,17 +1642,30 @@ file static class SalesLineBuilder
             // facturado. UnitPrice (pricingResultValue) es el precio YA con el descuento de regla
             // aplicado, por lo que NO sirve como ancla de "precio lista" (bug corregido: antes se
             // tomaba UnitPrice, dejando ListPriceAtSale == UnitPrice incluso cuando sí hubo
-            // descuento de regla).
-            decimal? listPriceAtSale = pricingResultValue is not null
-                ? SalesLineCommercialRules.PresentationUnitPrice(
-                    pricingResultValue.BasePrice,
+            // descuento de regla). Con precio propio de la presentación, el ancla es ese precio (el general
+            // antes de la regla, o el de la lista, que es final), sin factor.
+            decimal? listPriceAtSale = pricingResultValue switch
+            {
+                null => null,
+                { HasIndependentPrice: true } => SalesLineCommercialRules.PresentationUnitPrice(
+                    pricingResultValue.GeneralPresentationPrice
+                        ?? pricingResultValue.NetPresentationPrice,
+                    1m,
+                    precision.SalesUnitPriceDecimals
+                ),
+                _ => SalesLineCommercialRules.PresentationUnitPrice(
+                    pricingResultValue.BaseUnitPrice,
                     conversionFactor,
                     precision.SalesUnitPriceDecimals
-                )
-                : null;
-            var pricingSource = pricingResultValue is not null
-                ? (pricingResultValue.RuleApplied ?? "BaseSalePrice")
-                : null;
+                ),
+            };
+            var pricingSource = pricingResultValue switch
+            {
+                null => null,
+                { RuleApplied: { } rule } => rule,
+                { HasIndependentPrice: true } => pricingResultValue.Origin.ToString(),
+                _ => "BaseSalePrice",
+            };
 
             // DiscountSource/DiscountDescription: el único mecanismo de descuento de línea hoy es
             // manual (l.DiscountPct — ver comentario más arriba, "SalesLineBuilder"); cuando no hay

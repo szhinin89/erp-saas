@@ -337,7 +337,10 @@ public sealed class CreateSalesOrderInvoiceHandler(
                 .ToList(),
             Notes: order.Notes,
             PaymentTermId: order.PaymentTermId
-        );
+        )
+        {
+            FromSalesOrder = true,
+        };
 
     private static Result<SalesOrderInvoiceCreatedDto> Reject(string error, string code) =>
         Result<SalesOrderInvoiceCreatedDto>.ValidationFailure(error, code);

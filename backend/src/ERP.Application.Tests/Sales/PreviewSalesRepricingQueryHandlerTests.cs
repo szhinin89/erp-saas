@@ -13,7 +13,7 @@ namespace ERP.Application.Tests.Sales;
 
 /// <summary>
 /// SALES-CUSTOMER-REPRICING-PREVIEW-06C1: PreviewSalesRepricingQueryHandler es SOLO lectura —
-/// compone dos resoluciones ya hechas por IPricingResolver.ResolveManyAsync (una por cliente,
+/// compone dos resoluciones ya hechas por IPricingResolver.ResolveManyPresentationsAsync (una por cliente,
 /// nunca por ítem) y compara. No reimplementa ninguna regla de pricing, no toca
 /// SalesLineBuilder/Draft/Authorization ni PricingCalculation.
 /// </summary>
@@ -46,28 +46,22 @@ public sealed class PreviewSalesRepricingQueryHandlerTests
         public Mock<IPricingResolver> Pricing { get; } = new();
         public Item Item { get; } = ItemWithBox();
 
-        public PreviewSalesRepricingQueryHandler BuildHandler()
-        {
-            var items = new Mock<IItemRepository>();
-            items.Setup(r => r.GetByIdAsync(It.IsAny<Guid>(), TenantId, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(Item);
-            return new(
-                Pricing.Object,
-                PrecisionPolicyTestDouble.Mock(),
-                items.Object,
-                Mock.Of<ICurrentTenant>(t => t.TenantId == TenantId)
-            );
-        }
+        public PreviewSalesRepricingQueryHandler BuildHandler() => new(Pricing.Object);
 
         public void SetupOld(Guid? customerId, IReadOnlyDictionary<Guid, PricingResult> dict) =>
             Pricing
                 .Setup(p =>
-                    p.ResolveManyAsync(
-                        It.Is<PricingBatchContext>(c => c.CustomerId == customerId),
+                    p.ResolveManyPresentationsAsync(
+                        It.Is<PresentationPricingBatchContext>(c => c.CustomerId == customerId),
                         It.IsAny<CancellationToken>()
                     )
                 )
-                .ReturnsAsync(Result<IReadOnlyDictionary<Guid, PricingResult>>.Success(dict));
+                .ReturnsAsync((PresentationPricingBatchContext batch, CancellationToken _) =>
+                    PresentationPricingTestDouble.Proportional(
+                        batch,
+                        dict,
+                        12m
+                    ));
     }
 
     private static PricingResult Result_(
@@ -472,17 +466,17 @@ public sealed class PreviewSalesRepricingQueryHandlerTests
         result.Value!.Where(i => i.ItemId != itemB).Should().OnlyContain(i => !i.Changed);
 
         f.Pricing.Verify(
-            p => p.ResolveManyAsync(It.IsAny<PricingBatchContext>(), It.IsAny<CancellationToken>()),
+            p => p.ResolveManyPresentationsAsync(It.IsAny<PresentationPricingBatchContext>(), It.IsAny<CancellationToken>()),
             Times.Exactly(2)
         );
         f.Pricing.Verify(
             p =>
-                p.ResolveManyAsync(
-                    It.Is<PricingBatchContext>(c =>
-                        c.ItemIds.Count == 3
-                        && c.ItemIds.Contains(itemA)
-                        && c.ItemIds.Contains(itemB)
-                        && c.ItemIds.Contains(itemC)
+                p.ResolveManyPresentationsAsync(
+                    It.Is<PresentationPricingBatchContext>(c =>
+                        c.Presentations.Count == 3
+                        && c.Presentations.Contains(new PresentationPriceKey(itemA, null))
+                        && c.Presentations.Contains(new PresentationPriceKey(itemB, null))
+                        && c.Presentations.Contains(new PresentationPriceKey(itemC, null))
                         && c.CustomerId == OldCustomerId
                     ),
                     It.IsAny<CancellationToken>()
@@ -491,9 +485,9 @@ public sealed class PreviewSalesRepricingQueryHandlerTests
         );
         f.Pricing.Verify(
             p =>
-                p.ResolveManyAsync(
-                    It.Is<PricingBatchContext>(c =>
-                        c.ItemIds.Count == 3 && c.CustomerId == NewCustomerId
+                p.ResolveManyPresentationsAsync(
+                    It.Is<PresentationPricingBatchContext>(c =>
+                        c.Presentations.Count == 3 && c.CustomerId == NewCustomerId
                     ),
                     It.IsAny<CancellationToken>()
                 ),
@@ -506,7 +500,7 @@ public sealed class PreviewSalesRepricingQueryHandlerTests
     {
         // "Cliente inválido" según las reglas actuales de IPricingResolver no es un CustomerId
         // que no exista (eso lo decide PricingResolver, no este handler) sino la ausencia de
-        // cliente — PricingBatchContext ya soporta CustomerId null (solo candidato
+        // cliente — PresentationPricingBatchContext ya soporta CustomerId null (solo candidato
         // CompanyDefault), comportamiento idéntico al de Sales antes de tener cliente.
         var f = new Fixture();
         f.SetupOld(
@@ -524,8 +518,8 @@ public sealed class PreviewSalesRepricingQueryHandlerTests
         item.Changed.Should().BeFalse();
         f.Pricing.Verify(
             p =>
-                p.ResolveManyAsync(
-                    It.Is<PricingBatchContext>(c => c.CustomerId == null),
+                p.ResolveManyPresentationsAsync(
+                    It.Is<PresentationPricingBatchContext>(c => c.CustomerId == null),
                     It.IsAny<CancellationToken>()
                 ),
             Times.Exactly(2)
@@ -533,29 +527,25 @@ public sealed class PreviewSalesRepricingQueryHandlerTests
     }
 
     [Fact]
-    public async Task Tenant_o_Company_fail_closed_propaga_el_error_sin_devolver_datos()
+    public async Task Un_item_sin_precio_se_omite_y_una_presentacion_invalida_rechaza_la_consulta()
     {
-        // El fail-closed de Tenant/Company vive dentro de IPricingResolver (ICurrentTenant/
-        // ICurrentCompany ambientales) — este handler no lo reimplementa, solo debe propagar el
-        // Failure tal cual, sin construir ningún item de comparación con datos parciales.
+        // El fail-closed de empresa vive en IPricingResolver: un ítem ajeno llega como no encontrado.
         var f = new Fixture();
-        f.Pricing.Setup(p =>
-                p.ResolveManyAsync(It.IsAny<PricingBatchContext>(), It.IsAny<CancellationToken>())
-            )
-            .ReturnsAsync(
-                Result<IReadOnlyDictionary<Guid, PricingResult>>.Failure(
-                    "No se pudo resolver el contexto de tenant/empresa."
-                )
-            );
+        var foreignLevel = Guid.NewGuid();
+        f.Pricing.Setup(p => p.ResolveManyPresentationsAsync(It.IsAny<PresentationPricingBatchContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((PresentationPricingBatchContext batch, CancellationToken _) =>
+                batch.Presentations.ToDictionary(k => k, k =>
+                    k.ItemId != ItemId ? Result<PresentationPricingResult>.NotFound("Ítem no encontrado.")
+                    : k.PackagingLevelId == foreignLevel ? Result<PresentationPricingResult>.ValidationFailure("Presentación ajena.")
+                    : Result<PresentationPricingResult>.Success(PresentationPricingTestDouble.Of(k, Result_(ItemId, null, "PVP", 1m, 1m)))));
 
-        var result = await f.BuildHandler()
-            .Handle(Query(OldCustomerId, NewCustomerId), CancellationToken.None);
+        var omitted = await f.BuildHandler().Handle(
+            new PreviewSalesRepricingQuery([new(ItemId), new(Guid.NewGuid(), Guid.NewGuid())], OldCustomerId, NewCustomerId), CancellationToken.None);
+        var invalid = await f.BuildHandler().Handle(
+            new PreviewSalesRepricingQuery([new(ItemId), new(ItemId, foreignLevel)], OldCustomerId, NewCustomerId), CancellationToken.None);
 
-        result.IsSuccess.Should().BeFalse();
-        f.Pricing.Verify(
-            p => p.ResolveManyAsync(It.IsAny<PricingBatchContext>(), It.IsAny<CancellationToken>()),
-            Times.Once
-        );
+        omitted.Value!.Should().ContainSingle().Which.ItemId.Should().Be(ItemId);
+        (invalid.IsSuccess, invalid.Error).Should().Be((false, "Presentación ajena."));
     }
 
     [Fact]
@@ -572,14 +562,14 @@ public sealed class PreviewSalesRepricingQueryHandlerTests
         result.IsSuccess.Should().BeTrue(result.Error);
         result.Value.Should().BeEmpty();
         f.Pricing.Verify(
-            p => p.ResolveManyAsync(It.IsAny<PricingBatchContext>(), It.IsAny<CancellationToken>()),
+            p => p.ResolveManyPresentationsAsync(It.IsAny<PresentationPricingBatchContext>(), It.IsAny<CancellationToken>()),
             Times.Never
         );
     }
     [Fact]
     public async Task El_precio_de_la_presentacion_de_la_linea_lo_calcula_el_servidor()
     {
-        // ADR-053 §21 — 1.2345 resuelto × caja de 12 = 14.814 → 14.81 (salesUnitPriceDecimals 2).
+        // ADR-053 §21 — 1.2345 se resuelve a 1.23 (salesUnitPriceDecimals 2) × caja de 12 = 14.76.
         var f = new Fixture();
         var box = f.Item.PackagingLevels.Single(p => p.UomCode == "CAJA").Id;
         f.SetupOld(OldCustomerId, new Dictionary<Guid, PricingResult> { [ItemId] = Result_(ItemId, null, "PVP", 1.5m, 1.5m) });
@@ -592,6 +582,6 @@ public sealed class PreviewSalesRepricingQueryHandlerTests
 
         result.IsSuccess.Should().BeTrue(result.Error);
         result.Value!.Select(i => (i.PackagingLevelId, i.NewPresentationUnitPrice))
-            .Should().Equal(((Guid?)null, 1.23m), ((Guid?)box, 14.81m));
+            .Should().Equal(((Guid?)null, 1.23m), ((Guid?)box, 14.76m));
     }
 }

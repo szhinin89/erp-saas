@@ -187,4 +187,9 @@ public sealed record PresentationPricingResult(
     string? RuleApplied,
     string? RuleDescription,
     decimal? GeneralPresentationPrice
-);
+)
+{
+    /// <summary>Intervino un precio propio de la presentación (de lista o general); si no, el precio es proporcional.</summary>
+    public bool HasIndependentPrice =>
+        Origin == PresentationPriceOrigin.ListPresentationPrice || GeneralPresentationPrice.HasValue;
+}

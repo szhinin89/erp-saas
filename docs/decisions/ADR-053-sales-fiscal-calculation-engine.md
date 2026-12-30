@@ -634,6 +634,8 @@ flotante de la existencia del pedido.
 de listas en `IPricingResolver`. Eliminados `suggestedUnitPriceForPresentation` y las multiplicaciones/divisiones
 de precios por factor del cliente. Pedidos convierte el precio existente de la línea en el servidor (precio y
 presentación de origen explícitos), conservando su precio manual o acordado; abrir o guardar no consulta pricing.
+Desde el 2026-12-30, si la presentación tiene precio propio, Facturación usa ese precio y no el proporcional
+([ADR-021, F4-A](./ADR-021-pricing-engine-ssot.md#addendum-2026-12-30--consumo-en-facturación-y-pos-pricing-presentations-01-f4-a)).
 La consulta dedicada del repositorio carga impuestos y presentaciones con `AsSplitQuery`.
 Los controles de vigencia y de operaciones pendientes se describen en las SSOT de Frontend, Compras y Pedidos.
 
