@@ -22,7 +22,6 @@ import { VariantsSection } from "../../detail/components/VariantsSection";
 import {
   ImagesSection,
   SubstitutesSection,
-  PackagingLevelsSection,
 } from "../../detail/components/CollectionSection";
 import {
   createItemSchema,
@@ -32,6 +31,7 @@ import {
 } from "../../schemas/createItemSchema";
 import { GeneralTab } from "./GeneralTab";
 import { PricingTab } from "./PricingTab";
+import { CommercialSetupSection } from "./CommercialSetupSection";
 import { TaxConfigTab } from "./TaxConfigTab";
 import { SettingsTab } from "./SettingsTab";
 import { InventoryTab } from "./InventoryTab";
@@ -104,7 +104,7 @@ export function ItemFormTabs({
   // Editores de subcolecciones con una fila abierta: tienen guardado propio, así que
   // guardar el ítem (que cierra el formulario) descartaría ese borrador en silencio.
   const [barcodeEditing, setBarcodeEditing] = useState(false);
-  const [packagingEditing, setPackagingEditing] = useState(false);
+  const [commercialEditing, setCommercialEditing] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const isEditMode = !!itemId;
 
@@ -201,12 +201,12 @@ export function ItemFormTabs({
 
   const handleSubmit = async (values: CreateItemFormValues) => {
     setFormError(null);
-    if (barcodeEditing || packagingEditing) {
+    if (barcodeEditing || commercialEditing) {
       openTab("principal");
       message.warning(
         t(
           "items.form.pendingCollectionDraft",
-          "Guarde o cancele el código de barras o la presentación en edición antes de guardar el ítem.",
+          "Guarde o cancele el código de barras, la presentación, el precio o las listas en edición antes de guardar el ítem.",
         ),
       );
       return;
@@ -217,6 +217,7 @@ export function ItemFormTabs({
       const applied = applyServerErrors(err, form.setError, (msg) =>
         setFormError(msg),
       );
+      if (form.getFieldState("commercialConfiguration").invalid) openTab("principal");
       if (!applied)
         setFormError(
           formatApiRequestError(err, {
@@ -260,6 +261,9 @@ export function ItemFormTabs({
           ...(!isEditMode ? (form.watch("supplierCodes") ?? []).map((c, i) => ({
             kind: "SupplierCode" as const, code: c.code, supplierId: c.supplierId,
             row: String(i + 1), targetKey: `supplier:${i}`,
+          })) : []),
+          ...(!isEditMode ? (form.watch("commercialConfiguration")?.presentations ?? []).map((p, i) => ({
+            kind: "Barcode" as const, code: p.barcode ?? "", row: String(i + 1), targetKey: `presentation:${p.key}`,
           })) : []),
         ]} />}
 
@@ -322,50 +326,14 @@ export function ItemFormTabs({
               itemId={itemId}
               vatRateOptions={vatRateOptions}
             />
-            {isEditMode && detail.item?.participatesInInventory ? (
-              <PackagingLevelsSection
-                t={t}
-                levels={detail.item.packagingLevels}
-                uomOptions={sriUomOptions}
-                baseUomCode={detail.item.defaultUomCode}
-                participatesInInventory={detail.item.participatesInInventory}
-                usedPackagingLevelIds={
-                  new Set(
-                    detail.item.supplierCodes
-                      .filter((s) => s.packagingLevelId)
-                      .map((s) => s.packagingLevelId as string),
-                  )
-                }
-                disabled={fieldsDisabled}
-                onSave={detail.replacePackagingLevels}
-                onEditingChange={setPackagingEditing}
-              />
-            ) : (
-              <ZHFormSection
-                title={t(
-                  "items.packaging.sectionTitle",
-                  "Presentaciones y empaques",
-                )}
-                description={t(
-                  "items.packaging.sectionDesc",
-                  "Defina la unidad base X1 y las presentaciones de compra o venta, como PACA X12.",
-                )}
-              >
-                <AfterCreateNotice
-                  message={
-                    form.watch("nature") === "Service"
-                      ? t(
-                          "items.nature.serviceInventory",
-                          "Los servicios no participan en inventario.",
-                        )
-                      : t(
-                          "items.packaging.availableAfterCreate",
-                          "Disponible después de guardar el ítem.",
-                        )
-                  }
-                />
-              </ZHFormSection>
-            )}
+            <CommercialSetupSection
+              t={t}
+              disabled={fieldsDisabled}
+              item={detail.item}
+              uomOptions={sriUomOptions}
+              onSavePackaging={detail.replacePackagingLevels}
+              onEditingChange={setCommercialEditing}
+            />
             {!isEditMode ? (
               <SupplierCodesSection t={t} disabled={fieldsDisabled} />
             ) : (

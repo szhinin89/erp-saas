@@ -301,15 +301,22 @@ ni cambios de API, motores, esquema o precisión.
 Administración backend, API y simulación comercial de precios por presentación (2026-12-29); **READY FOR INDEPENDENT
 REVIEW**, pendiente de revisión independiente y gate del propietario. Reglas en [Ítems](docs/functional/items.md) y decisión en
 [ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-29--administración-y-simulación-por-presentación-pricing-presentations-01-f3-a).
-Sin migraciones ni cambios de motores. No iniciados: pantallas (F3-B2) y consumo en Ventas, POS, Pedidos y Etiquetas (F4);
+Sin migraciones ni cambios de motores. No iniciado: consumo en Ventas, POS, Pedidos y Etiquetas (F4);
 los precios de venta vigentes no cambian.
 
 ### PRICING-PRESENTATIONS-01 F3-B1
 
-Alta atómica de ítems con presentaciones, asignaciones a listas y precios independientes, solo API (2026-12-29); **READY FOR
+Alta atómica de ítems con presentaciones, asignaciones a listas y precios independientes (2026-12-29); **READY FOR
 INDEPENDENT REVIEW**, pendiente de revisión independiente y gate del propietario. Reglas en [Ítems](docs/functional/items.md) y
 decisión en [ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-29--alta-atómica-con-configuración-comercial-pricing-presentations-01-f3-b1).
 Sin migraciones ni cambios de motores.
+
+### PRICING-PRESENTATIONS-01 F3-B2
+
+Presentaciones, listas, precios independientes y simulación en el formulario de Ítems, en creación y edición (2026-12-29);
+**READY FOR INDEPENDENT REVIEW**, pendiente de revisión independiente y gate del propietario. Comportamiento en
+[Ítems § 5](docs/functional/items.md#5-variantes-empaques-y-conversiones). Solo frontend: consume las API de F3-A y F3-B1 sin
+modificarlas. F4 no iniciado; los precios de venta vigentes no cambian.
 
 ### Decisiones de cierre vigentes
 

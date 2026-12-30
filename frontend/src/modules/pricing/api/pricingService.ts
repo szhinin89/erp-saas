@@ -281,4 +281,90 @@ export const pricingSimulationService = {
   simulate: (itemId: string, exceptionPreview?: SetPricingRulePayload) =>
     apiPost<{ priceListId: string; netPrice: number; ruleSummary: PricingRuleSummaryDto }[]>(
       `/api/v1/items/${itemId}/pricing-simulation`, { exceptionPreview }),
+  /** Sin itemId simula un ítem en creación: `conversionFactor` y `taxes` describen lo aún no guardado. */
+  simulatePresentation: (itemId: string | null, request: PresentationSimulationRequest) =>
+    apiPost<PresentationSimulationRowDto[]>(
+      itemId ? `/api/v1/items/${itemId}/pricing-simulation` : "/api/v1/items/pricing-simulation-preview",
+      request,
+    ),
+};
+
+// ── Precios independientes por presentación (ADR-021) ─────────────────────
+
+/** Precio neto de la presentación completa; `priceListId` null = precio general. */
+export interface PresentationPriceDto {
+  id: string;
+  itemId: string;
+  packagingLevelId: string;
+  priceListId: string | null;
+  price: number;
+  isActive: boolean;
+  rowVersion: number;
+  createdAt: string;
+  lastModifiedAt: string;
+  lastModifiedByName: string | null;
+}
+
+/** Espejo de PresentationPriceOrigin (backend): nivel de la precedencia que determinó el precio. */
+export type PresentationPriceOrigin =
+  | "ListPresentationPrice"
+  | "ItemRule"
+  | "ListGeneralRule"
+  | "GeneralPresentationPrice"
+  | "ProportionalBasePrice";
+
+/** Valores en edición; lo omitido usa lo guardado y `price: null` simula que no hay precio activo. */
+export interface PresentationSimulationRequest {
+  baseSalePrice: number;
+  maxDiscountPercent: number | null;
+  presentation: {
+    packagingLevelId: string | null;
+    conversionFactor: number | null;
+    generalPrice?: { price: number | null };
+    listPrices?: { priceListId: string; price: number | null }[];
+    discountPercent: number | null;
+    taxes: { vatCode: string; iceCode: string | null; irbpnrCode: string | null };
+  };
+}
+
+export interface PresentationSaleSimulationDto {
+  discountPercent: number;
+  netPrice: number;
+  vatAmount: number;
+  iceAmount: number;
+  irbpnrAmount: number;
+  totalTax: number;
+  total: number;
+  /** null si el ítem aún no existe. */
+  cost: number | null;
+  marginAmount: number | null;
+  marginPercent: number | null;
+  marginStatus: string | null;
+}
+
+/** `priceListId` null = precio sin lista. */
+export interface PresentationSimulationRowDto {
+  priceListId: string | null;
+  priceListName: string;
+  currencyCode: string;
+  presentation: {
+    conversionFactor: number;
+    origin: PresentationPriceOrigin;
+    ruleDescription: string | null;
+    generalPresentationPrice: number | null;
+    normal: PresentationSaleSimulationDto;
+    discounted: PresentationSaleSimulationDto | null;
+  };
+}
+
+const presentationPricesUrl = (itemId: string) => `/api/v1/items/${itemId}/presentation-prices`;
+
+export const presentationPriceService = {
+  list: (itemId: string) => apiGet<PresentationPriceDto[]>(presentationPricesUrl(itemId)),
+  create: (itemId: string, p: { packagingLevelId: string; priceListId: string | null; price: number }) =>
+    apiPost<PresentationPriceDto>(presentationPricesUrl(itemId), p),
+  update: (itemId: string, id: string, p: { price: number; rowVersion: number }) =>
+    apiPut<PresentationPriceDto>(`${presentationPricesUrl(itemId)}/${id}`, p),
+  setActive: (itemId: string, id: string, p: { isActive: boolean; rowVersion: number }) =>
+    apiPatch<PresentationPriceDto>(`${presentationPricesUrl(itemId)}/${id}`, p),
 };

@@ -109,7 +109,7 @@ precios publicados no cambian.
   la presentación ([ADR-053](./ADR-053-sales-fiscal-calculation-engine.md)). Sin presentación, el contrato
   y los permisos anteriores no cambian. Con ella, las listas exigen `pricing.view`, verificado antes de consultarlas: sin él
   solo se simula el precio sin lista y los valores temporales de listas se rechazan (403).
-- Ventas, Pedidos, POS, Etiquetas y pantallas todavía no consumen estos precios.
+- Ventas, Pedidos, POS y Etiquetas todavía no consumen estos precios.
 
 ## Addendum 2026-12-29 — Alta atómica con configuración comercial (PRICING-PRESENTATIONS-01 F3-B1)
 

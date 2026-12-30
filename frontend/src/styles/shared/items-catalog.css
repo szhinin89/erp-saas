@@ -789,6 +789,21 @@
   min-width: 180px;
 }
 
+/* Precios por presentación: la tabla se desplaza en su contenedor antes que estrechar el precio. */
+.items-commercial__block {
+  min-width: 0;
+  margin-top: var(--space-3);
+}
+.items-commercial__hint {
+  margin-block: var(--space-2);
+}
+.items-commercial__origin {
+  display: block;
+}
+.items-commercial__table td input {
+  min-width: 168px;
+}
+
 /* ── Items admin — resumen accionable de códigos en Principal ───────── */
 .items-principal-code-summary {
   display: flex;

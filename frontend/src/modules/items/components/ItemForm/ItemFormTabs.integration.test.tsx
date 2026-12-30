@@ -23,6 +23,9 @@ vi.mock("../../../masterData/facades/supplierPickerFacade", () => ({ SupplierSea
 vi.mock("../../../pricing/facades/priceListLookupFacade", () => ({
   priceListLookupFacade: { list: vi.fn().mockResolvedValue([]) },
 }));
+vi.mock("../../../pricing/facades/presentationPricingFacade", () => ({
+  presentationPricingFacade: { list: vi.fn().mockResolvedValue([]), simulate: vi.fn().mockResolvedValue([]) },
+}));
 vi.mock("../../../configuracion/empresa/facades/companyProfileLookupFacade", () => ({
   companyProfileLookupFacade: { getProfile: vi.fn().mockResolvedValue({ currencyCode: "USD" }) },
 }));
@@ -52,6 +55,7 @@ vi.mock("../../api/itemService", () => ({
     addBarcode: vi.fn(),
     disableBarcode: vi.fn(),
     replacePackagingLevels: vi.fn(),
+    getPriceLists: vi.fn().mockResolvedValue([]),
   },
 }));
 
@@ -93,6 +97,7 @@ beforeEach(() => {
   service.getById.mockResolvedValue(ITEM);
   service.getProfitability.mockResolvedValue(null as never);
   service.quoteSalePrices.mockResolvedValue([]);
+  service.getPriceLists.mockResolvedValue([]);
   service.replacePackagingLevels.mockResolvedValue({ ...ITEM });
   service.addBarcode.mockResolvedValue(undefined as never);
 });
@@ -110,10 +115,10 @@ describe("ItemFormTabs — distribución", () => {
     expect(screen.getAllByText("Descuento máximo permitido (%)")).toHaveLength(1);
   });
 
-  it("en creación las subcolecciones siguen disponibles solo después de guardar", async () => {
+  it("en creación las presentaciones se configuran sin un ítem guardado", async () => {
     await renderForm({});
-    expect(screen.queryByRole("button", { name: "Agregar presentación" })).toBeNull();
-    expect(screen.getByText("Disponible después de guardar el ítem.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Agregar presentación" })).toBeTruthy();
+    expect(screen.queryByText("Disponible después de guardar el ítem.")).toBeNull();
     expect(service.getById).not.toHaveBeenCalled();
   });
 

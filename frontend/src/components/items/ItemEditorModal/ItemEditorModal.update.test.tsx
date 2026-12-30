@@ -43,6 +43,7 @@ vi.mock("../../../modules/items/hooks/useItemTypeOptions", async () => {
 });
 
 vi.mock("../../../modules/lib/apiEnvelope", () => ({
+  apiPost: vi.fn().mockResolvedValue([]),
   apiGet: vi.fn((url: string) => {
     if (url.includes("brands"))
       return Promise.resolve([{ id: "brand-1", name: "Marca X" }, { id: "brand-2", name: "Marca Y" }]);

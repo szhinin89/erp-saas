@@ -20,7 +20,8 @@ import { useItemTypeOptions } from "../hooks/useItemTypeOptions";
 import { useItemUiStore } from "../store/itemUiStore";
 import { ItemFormTabs } from "../components/ItemForm/ItemFormTabs";
 import { ItemListTable, type ItemListSelection } from "../components/ItemListTable";
-import type { CreateItemFormValues } from "../schemas/createItemSchema";
+import { toCommercialConfiguration } from "../components/ItemForm/commercialDraft";
+import { emptyCommercialDraft, type CreateItemFormValues } from "../schemas/createItemSchema";
 import type { CreateItemRequest, UpdateItemRequest } from "../api/itemService";
 import type { ItemDto } from "../../../types/items";
 import { HELP_KEYS } from "../../../help";
@@ -105,7 +106,7 @@ export function ItemsPage() {
   const handleSubmit = async (values: CreateItemFormValues): Promise<void> => {
     // baseSalePrice (SSOT, ADR-021) vive plano en el formulario — sin sección
     // intermedia "pricing" — y viaja siempre en el mismo payload que el resto del ítem.
-    const { taxConfig, saleConfig, stockConfig, ...base } = values;
+    const { taxConfig, saleConfig, stockConfig, commercialConfiguration, ...base } = values;
     const normalizedTaxConfig = {
       saleVatCode: normalizeOptionalCode(taxConfig.saleVatCode),
       purchaseVatCode: normalizeOptionalCode(taxConfig.purchaseVatCode),
@@ -142,9 +143,17 @@ export function ItemsPage() {
       return;
     }
 
-    // Create mode: barcodes/supplierCodes/precio base viajan en el mismo request —
+    // Create mode: códigos, precio base y configuración comercial viajan en el mismo request —
     // el backend los persiste atómicamente junto con el ítem.
-    await createItem(flatPayload as CreateItemRequest);
+    const commercial = toCommercialConfiguration(
+      commercialConfiguration ?? emptyCommercialDraft,
+      values.nature,
+      values.defaultUomCode,
+    );
+    await createItem({
+      ...flatPayload,
+      ...(commercial && { commercialConfiguration: commercial }),
+    } as CreateItemRequest);
 
     message.success(t("items.created.success", "Ítem creado correctamente."));
     setActiveTab("listado");

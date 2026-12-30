@@ -80,6 +80,39 @@ const supplierCodesArraySchema = z
     message: "items.validation.supplierCodePrimaryMax",
   });
 
+// ── Borrador comercial del alta (presentaciones, listas y precios) ──
+// Las reglas de presentaciones y precios las aplican sus editores y el backend; aquí solo la forma.
+const commercialDraftSchema = z.object({
+  presentations: z.array(
+    z.object({
+      key: z.string().min(1).max(64),
+      name: z.string(),
+      level: z.number().int(),
+      baseQuantity: z.number(),
+      uomCode: z.string(),
+      barcode: z.string().nullable(),
+      weight: z.number().nullable(),
+      isBaseUnit: z.boolean(),
+      isPurchaseDefault: z.boolean(),
+      isSaleDefault: z.boolean(),
+    }),
+  ),
+  priceListIds: z.array(z.string()),
+  presentationPrices: z.array(
+    z.object({
+      presentationKey: z.string(),
+      priceListId: z.string().nullable(),
+      price: z.number().min(0),
+    }),
+  ),
+});
+export type CommercialDraft = z.output<typeof commercialDraftSchema>;
+export const emptyCommercialDraft: CommercialDraft = {
+  presentations: [],
+  priceListIds: [],
+  presentationPrices: [],
+};
+
 // ── Full create schema ─────────────────────────────────────────────────────
 
 export const createItemSchema = z.object({
@@ -129,13 +162,15 @@ export const createItemSchema = z.object({
     .min(0, "items.validation.priceMin")
     .nullable()
     .optional(),
+
+  commercialConfiguration: commercialDraftSchema.default(emptyCommercialDraft),
 });
 
 export const updateItemSchema = createItemSchema
   // itemTypeId es inmutable post-creación — UpdateItemCommand no lo acepta;
   // se omite aquí para que Zod lo excluya del payload real de actualización
   // (el <select> sigue mostrando el valor, solo deshabilitado, vía GeneralTab).
-  .omit({ barcodes: true, supplierCodes: true, itemTypeId: true })
+  .omit({ barcodes: true, supplierCodes: true, itemTypeId: true, commercialConfiguration: true })
   .extend({
     // SKU es editable (Fase 1): único por tenant, excluyendo el propio ítem — la
     // unicidad se valida en el backend (UpdateItemCommandValidator + índice único BD).
@@ -197,4 +232,5 @@ export const defaultCreateItemValues: CreateItemFormValues = {
     maxStockQty: null,
   },
   baseSalePrice: null,
+  commercialConfiguration: emptyCommercialDraft,
 };

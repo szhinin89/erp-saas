@@ -46,6 +46,25 @@ export interface CreateItemSupplierCodeRequest {
   supplierId: string;
 }
 
+/** Configuración comercial opcional del alta: se crea con el ítem en una sola transacción o no se crea nada. */
+export interface CreateItemCommercialConfiguration {
+  /** `key`: identificador temporal que `presentationPrices` referencia; no se guarda. */
+  presentations?: {
+    key: string;
+    name: string;
+    level: number;
+    baseQuantity: number;
+    uomCode: string;
+    barcode: string | null;
+    weight: number | null;
+    isBaseUnit: boolean;
+    isPurchaseDefault: boolean;
+    isSaleDefault: boolean;
+  }[];
+  priceListIds?: string[];
+  presentationPrices?: { presentationKey: string; priceListId: string | null; price: number }[];
+}
+
 export interface CreateItemRequest {
   sku: string;
   shortName: string;
@@ -81,11 +100,12 @@ export interface CreateItemRequest {
   allowDecimalSale?: boolean;
   minStockQty?: number | null;
   maxStockQty?: number | null;
+  commercialConfiguration?: CreateItemCommercialConfiguration;
 }
 
 export interface UpdateItemRequest extends Omit<
   CreateItemRequest,
-  "barcodes" | "supplierCodes" | "categoryNodeId" | "brandId" | "itemTypeId" | "nature"
+  "commercialConfiguration" | "barcodes" | "supplierCodes" | "categoryNodeId" | "brandId" | "itemTypeId" | "nature"
 > {
   id: string;
   // SKU es editable (Fase 1) — único por tenant, excluyendo el propio ítem.

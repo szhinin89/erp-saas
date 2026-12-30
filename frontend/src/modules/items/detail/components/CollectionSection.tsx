@@ -134,6 +134,7 @@ export function PackagingLevelsSection({
   usedPackagingLevelIds,
   participatesInInventory,
   disabled = false,
+  draft = false,
   onSave,
   onEditingChange,
 }: {
@@ -144,6 +145,8 @@ export function PackagingLevelsSection({
   usedPackagingLevelIds: Set<string>;
   participatesInInventory: boolean;
   disabled?: boolean;
+  /** Presentaciones de un ítem en creación: `onSave` las aplica al borrador y sus ids son temporales. */
+  draft?: boolean;
   onSave: (levels: PackagingLevelInput[]) => Promise<void>;
   /** Informa si hay una presentación en alta o edición sin guardar. */
   onEditingChange?: (editing: boolean) => void;
@@ -339,6 +342,7 @@ export function PackagingLevelsSection({
   };
 
   const actionsDisabled = disabled || busy;
+  const saveLabel = draft ? t("items.packaging.apply", "Aplicar") : t("common.save", "Guardar");
   const addWarning = packagingNameSuggestsMultiplier(
     addDraft.name,
     addDraft.baseQuantity,
@@ -363,7 +367,7 @@ export function PackagingLevelsSection({
       <ItemCodeConflicts enabled={!disabled && (adding || !!editingId)} codes={[
         ...active.map((level, i) => ({ kind: "Barcode" as const,
           code: level.id === editingId ? editDraft.barcode : level.barcode ?? "",
-          excludeId: level.id, row: String(i + 1), targetKey: level.id })),
+          excludeId: draft ? undefined : level.id, row: String(i + 1), targetKey: level.id })),
         ...(adding ? [{ kind: "Barcode" as const, code: addDraft.barcode,
           row: String(active.length + 1), targetKey: "new" }] : []),
       ]} />
@@ -582,7 +586,7 @@ export function PackagingLevelsSection({
                           disabled={busy}
                           onClick={() => void handleEditSave(l.id)}
                         >
-                          {t("common.save", "Guardar")}
+                          {saveLabel}
                         </ZHBtn>
                         <ZHBtn
                           type="button"
@@ -800,7 +804,7 @@ export function PackagingLevelsSection({
                         disabled={busy}
                         onClick={() => void handleAdd()}
                       >
-                        {t("common.save", "Guardar")}
+                        {saveLabel}
                       </ZHBtn>
                       <ZHBtn
                         type="button"
