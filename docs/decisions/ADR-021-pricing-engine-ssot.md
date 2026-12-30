@@ -108,7 +108,7 @@ mismas que por unidad base; el motor no se duplica. Con la lista ya seleccionada
   la presentación ([ADR-053](./ADR-053-sales-fiscal-calculation-engine.md)). Sin presentación, el contrato
   y los permisos anteriores no cambian. Con ella, las listas exigen `pricing.view`, verificado antes de consultarlas: sin él
   solo se simula el precio sin lista y los valores temporales de listas se rechazan (403).
-- Consumo en Facturación y POS desde F4-A y en Pedidos desde F4-B; Etiquetas todavía no consume estos precios.
+- Consumo en Facturación y POS desde F4-A y en Pedidos desde F4-B y en Etiquetas desde F4-D.
 
 ## Addendum 2026-12-29 — Alta atómica con configuración comercial (PRICING-PRESENTATIONS-01 F3-B1)
 
@@ -128,7 +128,7 @@ mismas que por unidad base; el motor no se duplica. Con la lista ya seleccionada
   piso se mide contra el precio neto de la presentación, sin factor. Si no, se conserva exactamente la secuencia proporcional.
 - El snapshot de la línea registra como origen la regla aplicada o, sin regla, `GeneralPresentationPrice`,
   `ListPresentationPrice` o `BaseSalePrice`.
-- Etiquetas y la búsqueda por código de barras no cambian.
+- La búsqueda por código de barras cambia en F4-C y Etiquetas en F4-D.
 
 ## Addendum 2026-12-30 — Pedidos y conversión a factura (PRICING-PRESENTATIONS-01 F4-B)
 
@@ -152,6 +152,14 @@ mismas que por unidad base; el motor no se duplica. Con la lista ya seleccionada
   `SalesUnitPriceQuoter` según su factor. Los campos de precio anteriores siguen siendo por unidad base.
 - Un precio propio sin regla aplicada no se informa como promoción.
 - El precio de la búsqueda es informativo: al agregar la línea se vuelve a resolver y al guardar se valida el piso.
+
+## Addendum 2026-12-30 — Etiquetas (PRICING-PRESENTATIONS-01 F4-D)
+
+- Etiquetas obtiene el precio de `ISalesPresentationPriceReader`, que resuelve en un solo lote por producto y presentación con
+  `ResolveManyPresentationsAsync` o, con lista explícita, `ResolveManyPresentationsForPriceListAsync`.
+- El precio neto resuelto es el de la presentación completa: no se vuelve a multiplicar. El factor solo interviene en los
+  impuestos, mediante `SalesUnitPriceQuoter`.
+- No hay contexto de cliente ni descuentos manuales: el precio coincide con el de Ventas para un cliente de la misma lista.
 
 ## Referencias
 

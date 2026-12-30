@@ -353,8 +353,16 @@ La búsqueda y la lectura de códigos de barras de Facturación, POS y Pedidos m
 identificada (2026-12-30); **READY FOR INDEPENDENT REVIEW**, pendiente de revisión independiente y gate del propietario. Reglas en
 [Ventas](docs/functional/sales.md#búsqueda-por-barcode-de-presentación-a5) y [Pedidos](docs/functional/sales-orders.md#4-reglas-de-línea-y-cálculo);
 decisión en [ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-30--búsqueda-y-códigos-de-barras-pricing-presentations-01-f4-c).
-`item-search` añade `presentationPrice`; sus demás campos no cambian. Sin migraciones ni cambios de motores. No iniciado:
-Etiquetas (F4-D).
+`item-search` añade `presentationPrice`; sus demás campos no cambian. Sin migraciones ni cambios de motores. Etiquetas:
+ver F4-D.
+
+### PRICING-PRESENTATIONS-01 F4-D
+
+Etiquetas, desde el módulo central y desde Ítems, imprime el precio final propio de cada presentación, general o de la lista
+elegida, igual que Ventas (2026-12-30); **READY FOR INDEPENDENT REVIEW**, pendiente de revisión independiente y gate del
+propietario. Reglas en [Etiquetas](docs/architecture/label-engine.md#implementación-local-l3-c1) y decisión en
+[ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-30--etiquetas-pricing-presentations-01-f4-d).
+Sin precio propio, los precios no cambian. Sin cambios de API, permisos, diseñador, PDF, migraciones ni motores.
 
 ### Decisiones de cierre vigentes
 

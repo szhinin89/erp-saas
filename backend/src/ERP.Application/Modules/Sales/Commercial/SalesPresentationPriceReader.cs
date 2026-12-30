@@ -37,11 +37,11 @@ public interface ISalesPresentationPriceReader
 }
 
 /// <summary>
-/// Orquesta los componentes oficiales: <see cref="IPricingResolver"/> (precio neto por unidad base),
-/// <see cref="SalesLinePackagingResolver"/> y <see cref="SalesLineCommercialRules.PresentationUnitPrice"/>
-/// (precio de la presentación, ADR-053 §21), <see cref="SalesUnitTaxConfig"/> (IVA/ICE/IRBPNR con
-/// responsabilidad de la empresa) y <see cref="SalesUnitPriceQuoter"/> con el factor de la presentación,
-/// que construye la misma línea que la factura. Sin fórmulas, redondeos ni reglas tributarias propias.
+/// Orquesta los componentes oficiales: <see cref="IPricingResolver"/> (precio neto de la presentación
+/// completa, propio o proporcional, ADR-021), <see cref="SalesLinePackagingResolver"/> (presentación válida y
+/// su factor), <see cref="SalesUnitTaxConfig"/> (IVA/ICE/IRBPNR con responsabilidad de la empresa) y
+/// <see cref="SalesUnitPriceQuoter"/> con ese factor, que construye la misma línea que la factura.
+/// Sin fórmulas, redondeos ni reglas tributarias propias.
 /// </summary>
 internal sealed class SalesPresentationPriceReader(
     IItemRepository items,
@@ -72,8 +72,12 @@ internal sealed class SalesPresentationPriceReader(
                 ct
             )
         ).ToDictionary(i => i.Id);
-        var sellable = loaded.Values.Where(i => i.IsActive && i.SaleConfig.IsForSale).Select(i => i.Id).ToArray();
-        var prices = await ResolvePricesAsync(sellable, priceListId, ct);
+        var presentations = references
+            .Where(r => loaded.TryGetValue(r.ItemId, out var item) && item.IsActive && item.SaleConfig.IsForSale)
+            .Select(KeyOf)
+            .Distinct()
+            .ToArray();
+        var prices = await ResolvePricesAsync(presentations, priceListId, ct);
         var responsible = await companyTaxes.GetResponsibleSriTaxCategoryCodesAsync(company.CompanyId, tenant.TenantId, ct);
         var policy = await precision.GetEffectiveAsync(ct);
         var scale = SalesFiscalScale.From(policy);
@@ -85,8 +89,7 @@ internal sealed class SalesPresentationPriceReader(
         {
             if (!quoted.TryGetValue(reference, out var result))
             {
-                result = await QuoteAsync(reference, loaded, prices, responsible, policy.SalesUnitPriceDecimals,
-                    scale, requestTaxes, ct);
+                result = await QuoteAsync(reference, loaded, prices, responsible, scale, requestTaxes, ct);
                 quoted[reference] = result;
             }
             results.Add(result);
@@ -94,38 +97,28 @@ internal sealed class SalesPresentationPriceReader(
         return results;
     }
 
-    /// <summary>
-    /// Lista predeterminada: <see cref="IPricingResolver.ResolveManyAsync"/>. Lista explícita:
-    /// <see cref="IPricingResolver.ResolveManyForPriceListAsync"/>, con la semántica de la resolución
-    /// individual. Ambas agrupadas; un producto ausente del resultado no tiene precio.
-    /// </summary>
-    private async Task<IReadOnlyDictionary<Guid, Result<PricingResult>>> ResolvePricesAsync(
-        Guid[] itemIds,
+    private static PresentationPriceKey KeyOf(SalesPresentationPriceReference reference) =>
+        new(reference.ItemId, reference.PackagingLevelId);
+
+    /// <summary>Un solo lote por (producto, presentación), con la lista explícita o la predeterminada.</summary>
+    private async Task<IReadOnlyDictionary<PresentationPriceKey, Result<PresentationPricingResult>>> ResolvePricesAsync(
+        PresentationPriceKey[] presentations,
         Guid? priceListId,
         CancellationToken ct
     )
     {
-        var prices = new Dictionary<Guid, Result<PricingResult>>();
-        if (itemIds.Length == 0)
-            return prices;
-        var batch = priceListId is { } listId
-            ? await pricing.ResolveManyForPriceListAsync(itemIds, listId, ct)
-            : await pricing.ResolveManyAsync(new PricingBatchContext(itemIds), ct);
-        foreach (var id in itemIds)
-            prices[id] = !batch.IsSuccess
-                ? Result<PricingResult>.ValidationFailure(batch.Error!)
-                : batch.Value!.TryGetValue(id, out var price)
-                    ? Result<PricingResult>.Success(price)
-                    : Result<PricingResult>.ValidationFailure(MissingPrice);
-        return prices;
+        if (presentations.Length == 0)
+            return new Dictionary<PresentationPriceKey, Result<PresentationPricingResult>>();
+        return priceListId is { } listId
+            ? await pricing.ResolveManyPresentationsForPriceListAsync(presentations, listId, ct)
+            : await pricing.ResolveManyPresentationsAsync(new PresentationPricingBatchContext(presentations), ct);
     }
 
     private async Task<SalesPresentationPriceResult> QuoteAsync(
         SalesPresentationPriceReference reference,
         Dictionary<Guid, Item> loaded,
-        IReadOnlyDictionary<Guid, Result<PricingResult>> prices,
+        IReadOnlyDictionary<PresentationPriceKey, Result<PresentationPricingResult>> prices,
         IReadOnlyCollection<string> responsible,
-        int salesUnitPriceDecimals,
         ERP.Domain.Common.FiscalOperationalScale scale,
         ISriTaxResolver requestTaxes,
         CancellationToken ct
@@ -140,17 +133,15 @@ internal sealed class SalesPresentationPriceReader(
         var (packaging, packagingError) = SalesLinePackagingResolver.Resolve(item, reference.PackagingLevelId, item.Code.Description);
         if (packagingError is not null)
             return new(null, packagingError);
-        var price = prices[item.Id];
+        if (item.BaseSalePrice is null)
+            return new(null, MissingPrice);
+        var price = prices[KeyOf(reference)];
         if (!price.IsSuccess)
             return new(null, price.Error ?? MissingPrice);
-        var unitPrice = SalesLineCommercialRules.PresentationUnitPrice(
-            price.Value!.UnitPrice,
-            packaging!.ConversionFactor,
-            salesUnitPriceDecimals
-        );
+        // Ya es el precio de la presentación completa: el factor solo interviene en los impuestos.
         var taxConfig = SalesUnitTaxConfig.Of(item, item.TaxConfig.SaleVatCode, responsible);
-        var (quote, error) = await SalesUnitPriceQuoter.QuoteAsync(tenant.TenantId, unitPrice, taxConfig,
-            requestTaxes, scale, ct, packaging.ConversionFactor);
+        var (quote, error) = await SalesUnitPriceQuoter.QuoteAsync(tenant.TenantId, price.Value!.NetPresentationPrice, taxConfig,
+            requestTaxes, scale, ct, packaging!.ConversionFactor);
         return quote is null ? new(null, error) : new(new(quote.Total, price.Value.CurrencyCode), null);
     }
 

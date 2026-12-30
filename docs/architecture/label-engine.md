@@ -257,16 +257,16 @@ compositor. Solo resuelve los campos que la plantilla usa.
   rechaza para esa presentación. Imprimirlo exige que Ítems registre el tipo
   (cambio de modelo fuera de esta fase).
 - Precio: `ISalesPresentationPriceReader` (Sales, implementación interna) orquesta
-  `IPricingResolver`, `SalesLinePackagingResolver`,
-  `SalesLineCommercialRules.PresentationUnitPrice`, `SalesUnitTaxConfig`,
-  `SalesFiscalScale` y `SalesUnitPriceQuoter`. El cotizador recibe ahora el factor
-  de la presentación (opcional, 1 por defecto, sin cambio para sus consumidores) y
-  construye la misma línea que la factura: IRBPNR/ICE específicos se calculan sobre
-  las unidades base de la caja. Lista predeterminada: `ResolveManyAsync` agrupado.
-  Lista explícita: `IPricingResolver.ResolveManyForPriceListAsync`, extensión aditiva
-  con la decisión exacta de `ResolveAsync(item, lista)` (lista inexistente, inactiva o
-  no vigente cae al PVP con la moneda de la lista; asignación y regla activas; ítem
-  sin precio base ausente) y consultas constantes, reutilizando los núcleos de Pricing. Producto no vendible, sin IVA de venta o sin precio base:
+  `IPricingResolver`, `SalesLinePackagingResolver`, `SalesUnitTaxConfig`,
+  `SalesFiscalScale` y `SalesUnitPriceQuoter`. El precio neto es el de la presentación
+  completa, propio o proporcional, según la precedencia de
+  [ADR-021](../decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-29--resolución-por-presentación-pricing-presentations-01-f2);
+  no se vuelve a multiplicar por el factor. El cotizador recibe ese factor y construye la
+  misma línea que la factura: IRBPNR/ICE específicos se calculan sobre las unidades base
+  de la caja. Un solo lote por producto y presentación, con consultas constantes: lista
+  predeterminada, `ResolveManyPresentationsAsync`; lista explícita,
+  `ResolveManyPresentationsForPriceListAsync` (inexistente, inactiva o no vigente: precio
+  general). Producto no vendible, sin IVA de venta o sin precio base:
   error; cero es un precio válido. Catálogo SRI memorizado solo dentro de la
   lectura; sin caché global. Moneda = código ISO del precio resuelto (`USD `): el
   ERP no tiene catálogo oficial de símbolos.
@@ -692,7 +692,7 @@ El proveedor de Compras/Inventario reutiliza la proyección Product para no dupl
 
 ### Precio
 
-Fuente [ADR-021](../decisions/ADR-021-pricing-engine-ssot.md), [ADR-053](../decisions/ADR-053-sales-fiscal-calculation-engine.md) y [precisión](data-standards.md). Resolver lista explícita permitida o default oficial; no inventar cliente ni promociones. Utilizar `IPricingResolver` mediante contrato permitido y `SalesLineCommercialRules.PresentationUnitPrice` como autoridad de precio sin impuestos por presentación (ADR-053 §21). La cotización fiscal existente `QuoteSaleUnitPriceQuery` corresponde a una unidad base sin descuento; no demuestra por sí sola la cotización final de una caja, particularmente con impuestos específicos. Resolver el total final de la presentación con la configuración fiscal y las reglas de línea oficiales, sin multiplicar el PVP final de unidad por el factor. El código consultado confirma que `SalesUnitPriceQuoter` es `internal static` en Sales y que los casos de uso de cotización/búsqueda lo consumen: no importarlo desde Labels ni convertirlo en API pública improvisada. Antes de L1/L2 definir y verificar una consulta/adaptador de lectura en el dominio propietario que reutilice cálculo existente para datos persistidos y presentación; no reutilizar directamente el endpoint de cotización de edición como autoridad de valores del cliente. Si no existe contrato exacto, extender únicamente la superficie de lectura con autorización; no duplicar fórmulas ni modificar el motor fiscal. Verificar contexto comercial, impuesto incluido, moneda y representación oficial. Falta de cotización válida = error cuando se solicita precio; precio cero válido no equivale a dato ausente. No aplicar multiplicación de empaque, impuestos ni redondeo en Labels. Sin guardar precio en plantilla.
+Fuente [ADR-021](../decisions/ADR-021-pricing-engine-ssot.md), [ADR-053](../decisions/ADR-053-sales-fiscal-calculation-engine.md) y [precisión](data-standards.md). Resolver lista explícita permitida o default oficial; no inventar cliente ni promociones. Utilizar `IPricingResolver` mediante contrato permitido como autoridad de precio sin impuestos por presentación, propio o proporcional (ADR-021; ADR-053 §21). La cotización fiscal existente `QuoteSaleUnitPriceQuery` corresponde a una unidad base sin descuento; no demuestra por sí sola la cotización final de una caja, particularmente con impuestos específicos. Resolver el total final de la presentación con la configuración fiscal y las reglas de línea oficiales, sin multiplicar el PVP final de unidad por el factor. El código consultado confirma que `SalesUnitPriceQuoter` es `internal static` en Sales y que los casos de uso de cotización/búsqueda lo consumen: no importarlo desde Labels ni convertirlo en API pública improvisada. Antes de L1/L2 definir y verificar una consulta/adaptador de lectura en el dominio propietario que reutilice cálculo existente para datos persistidos y presentación; no reutilizar directamente el endpoint de cotización de edición como autoridad de valores del cliente. Si no existe contrato exacto, extender únicamente la superficie de lectura con autorización; no duplicar fórmulas ni modificar el motor fiscal. Verificar contexto comercial, impuesto incluido, moneda y representación oficial. Falta de cotización válida = error cuando se solicita precio; precio cero válido no equivale a dato ausente. No aplicar multiplicación de empaque, impuestos ni redondeo en Labels. Sin guardar precio en plantilla.
 
 ### Barcode
 

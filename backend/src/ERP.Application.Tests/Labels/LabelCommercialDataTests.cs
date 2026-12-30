@@ -10,6 +10,7 @@ using ERP.Application.Modules.Pricing.Services;
 using ERP.Application.Modules.Sales.Commercial;
 using ERP.Application.Modules.Sales.Services;
 using ERP.Application.Modules.Sales.UseCases;
+using ERP.Application.Tests.TestSupport;
 using ERP.Domain.Kernel.Permissions;
 using ERP.Domain.Modules.Company.Interfaces;
 using ERP.Domain.Modules.Items.Entities;
@@ -88,10 +89,23 @@ public sealed class LabelCommercialDataTests
     private static PricingResult Price(Item item, decimal unitPrice, Guid? listId = null) =>
         new(item.Id, listId, listId is null ? "PVP" : "MAYOR", "Lista", "USD", unitPrice, null, unitPrice);
 
+    /// <summary>Sin precio propio de presentación: el proporcional oficial (Caja x12). Ausente = ítem sin precio base.</summary>
+    private static IReadOnlyDictionary<PresentationPriceKey, Result<PresentationPricingResult>> Proportional(
+        IReadOnlyCollection<PresentationPriceKey> keys, IEnumerable<PricingResult> prices) =>
+        PresentationPricingTestDouble.Proportional(new(keys), prices.ToDictionary(p => p.ItemId), presentationFactor: 12m);
+
     private void DefaultPrices(params (Item Item, decimal Price)[] values) =>
-        pricing.Setup(x => x.ResolveManyAsync(It.IsAny<PricingBatchContext>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result<IReadOnlyDictionary<Guid, PricingResult>>.Success(
-                values.ToDictionary(v => v.Item.Id, v => Price(v.Item, v.Price))));
+        pricing.Setup(x => x.ResolveManyPresentationsAsync(It.IsAny<PresentationPricingBatchContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((PresentationPricingBatchContext batch, CancellationToken _) =>
+                Proportional(batch.Presentations, values.Select(v => Price(v.Item, v.Price))));
+
+    /// <summary>Precio neto propio de cada presentación, sin relación con el precio base ni el factor.</summary>
+    private static IReadOnlyDictionary<PresentationPriceKey, Result<PresentationPricingResult>> Own(
+        Guid? listId, params (Item Item, Guid? Level, decimal Net)[] values) =>
+        values.ToDictionary(v => new PresentationPriceKey(v.Item.Id, v.Level), v => Result<PresentationPricingResult>.Success(
+            new(v.Item.Id, v.Level, 1.25m, v.Level is null ? 1m : 12m, v.Net, listId, "LISTA", "Lista", "USD", null,
+                listId is null ? PresentationPriceOrigin.GeneralPresentationPrice : PresentationPriceOrigin.ListPresentationPrice,
+                null, null, listId is null ? v.Net : null)));
 
     private ItemCommercialIdentityReader ItemsReader() => new(repository.Object, catalog.Object, tenant.Object);
 
@@ -190,7 +204,7 @@ public sealed class LabelCommercialDataTests
     {
         var free = Product("Z-1", price: 0m);
         var missing = Product("Z-2", price: null);
-        DefaultPrices((free, 0m)); // el resolver oficial omite ítems sin BaseSalePrice
+        DefaultPrices((free, 0m)); // el resolver oficial falla para ítems sin BaseSalePrice
 
         var result = await PriceReader().ReadAsync([new(free.Id, null), new(missing.Id, null)], null, default);
 
@@ -242,6 +256,54 @@ public sealed class LabelCommercialDataTests
         taxes.Verify(x => x.GetIrbpnrCatalogEntryAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Own_presentation_prices_are_quoted_as_resolved_without_multiplying_by_the_factor_again(bool explicitList)
+    {
+        Guid? listId = explicitList ? Guid.NewGuid() : null;
+        var item = Product("O-1", ice: "3053", irbpnr: "5001");
+        var free = Product("O-2");
+        var prices = Own(listId, (item, Box(item), 11.40m), (item, null, 1.10m), (free, Box(free), 0m));
+        if (listId is { } list)
+            pricing.Setup(x => x.ResolveManyPresentationsForPriceListAsync(It.IsAny<IReadOnlyCollection<PresentationPriceKey>>(), list,
+                It.IsAny<CancellationToken>())).ReturnsAsync(prices);
+        else
+            pricing.Setup(x => x.ResolveManyPresentationsAsync(It.IsAny<PresentationPricingBatchContext>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(prices);
+
+        var result = await PriceReader().ReadAsync(
+            [new(item.Id, Box(item)), new(free.Id, Box(free)), new(item.Id, null), new(item.Id, Box(item))], listId, default);
+
+        // Impuestos específicos por las 12 unidades base; el precio neto, tal como se resolvió.
+        var box = await InvoiceTotal(11.40m, 12m, "3053", "5001");
+        result.Select(r => r.Price!.Total).Should().Equal(box, 0m, await InvoiceTotal(1.10m, 1m, "3053", "5001"), box);
+    }
+
+    [Fact]
+    public async Task Invalid_presentations_and_resolution_errors_affect_only_their_own_reference()
+    {
+        var item = Product("E-1");
+        var other = Product("E-2");
+        var failing = Product("E-3");
+        var disabled = Product("E-4");
+        disabled.PackagingLevels.Single(p => !p.IsBaseUnit).Disable(Actor);
+        var prices = Own(null, (item, null, 1.25m)).ToDictionary();
+        prices[new(failing.Id)] = Result<PresentationPricingResult>.ValidationFailure("Precio no resoluble.");
+        pricing.Setup(x => x.ResolveManyPresentationsAsync(It.IsAny<PresentationPricingBatchContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(prices);
+
+        var result = await PriceReader().ReadAsync([new(item.Id, Box(other)), new(disabled.Id, Box(disabled)), new(failing.Id, null),
+            new(Guid.NewGuid(), null), new(item.Id, null)], null, default);
+
+        result.Take(4).Should().OnlyContain(r => r.Price == null);
+        result[0].Error.Should().Contain("no pertenece al ítem o está inactiva");
+        result[1].Error.Should().Contain("no pertenece al ítem o está inactiva");
+        result[2].Error.Should().Be("Precio no resoluble.");
+        result[3].Error.Should().Contain("no existe en la empresa");
+        result[4].Error.Should().BeNull();
+    }
+
     [Fact]
     public async Task Default_list_is_resolved_in_one_batch_and_tax_catalog_once_per_code()
     {
@@ -252,8 +314,10 @@ public sealed class LabelCommercialDataTests
         var result = await PriceReader().ReadAsync(refs, null, default);
 
         result.Should().HaveCount(15).And.OnlyContain(r => r.Price != null);
-        pricing.Verify(x => x.ResolveManyAsync(It.Is<PricingBatchContext>(c => c.ItemIds.Count == 5 && c.CustomerId == null),
+        pricing.Verify(x => x.ResolveManyPresentationsAsync(
+            It.Is<PresentationPricingBatchContext>(c => c.Presentations.Count == 10 && c.CustomerId == null),
             It.IsAny<CancellationToken>()), Times.Once);
+        pricing.VerifyNoOtherCalls();
         repository.Verify(x => x.GetByIdsWithCommercialIdentityAsync(It.IsAny<IReadOnlyCollection<Guid>>(), Tenant,
             It.IsAny<CancellationToken>()), Times.Once);
         taxes.Verify(x => x.GetVatRateWithNameAsync("4", It.IsAny<CancellationToken>()), Times.Once);
@@ -267,9 +331,10 @@ public sealed class LabelCommercialDataTests
         var listId = Guid.NewGuid();
         var a = Product("L-1");
         var b = Product("L-2", price: null);
-        pricing.Setup(x => x.ResolveManyForPriceListAsync(It.IsAny<IReadOnlyList<Guid>>(), listId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result<IReadOnlyDictionary<Guid, PricingResult>>.Success(
-                new Dictionary<Guid, PricingResult> { [a.Id] = Price(a, 0.99m, listId) }));
+        pricing.Setup(x => x.ResolveManyPresentationsForPriceListAsync(It.IsAny<IReadOnlyCollection<PresentationPriceKey>>(), listId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((IReadOnlyCollection<PresentationPriceKey> keys, Guid _, CancellationToken _) =>
+                Proportional(keys, [Price(a, 0.99m, listId)]));
 
         var result = await PriceReader().ReadAsync([new(a.Id, null), new(b.Id, null), new(a.Id, Box(a))], listId, default);
 
@@ -277,8 +342,9 @@ public sealed class LabelCommercialDataTests
         result[1].Error.Should().Be(SalesPresentationPriceReader.MissingPrice);
         result[2].Price!.Total.Should().Be(await InvoiceTotal(
             SalesLineCommercialRules.PresentationUnitPrice(0.99m, 12m, 2), 12m, null, null));
-        pricing.Verify(x => x.ResolveManyForPriceListAsync(It.Is<IReadOnlyList<Guid>>(ids => ids.Count == 2), listId,
-            It.IsAny<CancellationToken>()), Times.Once);
+        pricing.Verify(x => x.ResolveManyPresentationsForPriceListAsync(
+            It.Is<IReadOnlyCollection<PresentationPriceKey>>(keys => keys.Count == 3), listId, It.IsAny<CancellationToken>()), Times.Once);
+        pricing.VerifyNoOtherCalls();
     }
 
     [Fact]
@@ -288,7 +354,7 @@ public sealed class LabelCommercialDataTests
         DefaultPrices();
         var result = await PriceReader().ReadAsync([new(item.Id, null)], null, default);
         result.Single().Error.Should().Contain("no está habilitado para venta");
-        pricing.Verify(x => x.ResolveManyAsync(It.IsAny<PricingBatchContext>(), It.IsAny<CancellationToken>()), Times.Never);
+        pricing.VerifyNoOtherCalls();
     }
 
     // ── Proveedor Labels ────────────────────────────────────────────────────────────────
