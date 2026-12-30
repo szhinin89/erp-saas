@@ -384,11 +384,9 @@ public sealed class GetSalesItemPricingQueryHandlerTests
                 "USD", null, PresentationPriceOrigin.ListPresentationPrice, null, null, null)));
 
         var automatic = (await f.BuildHandler().Handle(new(item.Id, customer, box), CancellationToken.None)).Value!;
-        var order = (await f.BuildHandler().Handle(new(item.Id, customer, box, ProportionalPresentationPrice: true), CancellationToken.None)).Value!;
 
         // Cero es un precio válido y no recibe la regla de la lista.
         (automatic.PresentationUnitPrice, automatic.UnitPrice, automatic.BasePrice, automatic.DiscountDescription)
             .Should().Be((0m, 23.09m, 24.30m, (string?)null));
-        (order.PresentationUnitPrice, order.DiscountDescription).Should().Be((277.08m, "Descuento 5% (regla general)"));
     }
 }

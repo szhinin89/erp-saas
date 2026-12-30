@@ -1,6 +1,7 @@
 using ERP.Application.Common;
 using ERP.Application.Common.Services;
 using ERP.Application.Modules.Companies;
+using ERP.Application.Modules.Pricing.DTOs;
 using ERP.Application.Modules.Pricing.Services;
 using ERP.Application.Modules.Sales.DTOs;
 using ERP.Application.Modules.Sales.Services;
@@ -71,6 +72,7 @@ public sealed class GetSalesItemPricingQueryHandler
         if (packagingError is not null)
             return Result<SalesItemPricingDto>.ValidationFailure(packagingError);
         var sourceFactor = 1m;
+        Guid? sourceLevelId = null;
         if (request.SourceUnitPrice.HasValue)
         {
             if (request.SourceUnitPrice.Value < 0)
@@ -80,33 +82,29 @@ public sealed class GetSalesItemPricingQueryHandler
             if (sourceError is not null)
                 return Result<SalesItemPricingDto>.ValidationFailure(sourceError);
             sourceFactor = source!.ConversionFactor;
+            sourceLevelId = source.PackagingLevelId;
         }
-        // PRICING-PRESENTATIONS-01 F4-A — precio automático: el de la presentación que resuelve Pricing.
-        // Un precio manual o acordado se convierte entre presentaciones y nunca se sustituye por el catálogo.
-        decimal presentationUnitPrice;
-        var discountDescription = pricingResult.Value!.RuleDescription;
-        if (request.SourceUnitPrice.HasValue || request.ProportionalPresentationPrice)
-            presentationUnitPrice = SalesLineCommercialRules.PresentationUnitPrice(
-                request.SourceUnitPrice ?? pricingResult.Value.UnitPrice,
-                packaging!.ConversionFactor,
+        // PRICING-PRESENTATIONS-01 F4 — con un precio de origen, se convierte entre presentaciones: el manual o
+        // acordado siempre, y el automático mientras ninguna de las dos tenga precio propio.
+        var (catalog, catalogError) = await CatalogPriceAsync(
+            request,
+            packaging!.PackagingLevelId,
+            sourceLevelId,
+            ct
+        );
+        if (catalogError is not null)
+            return Result<SalesItemPricingDto>.ValidationFailure(catalogError);
+        var presentationUnitPrice =
+            catalog?.NetPresentationPrice
+            ?? SalesLineCommercialRules.PresentationUnitPrice(
+                request.SourceUnitPrice!.Value,
+                packaging.ConversionFactor,
                 (await _precision.GetEffectiveAsync(ct)).SalesUnitPriceDecimals,
                 sourceFactor
             );
-        else
-        {
-            var presentation = await _pricingResolver.ResolvePresentationAsync(
-                new PresentationPricingContext(
-                    request.ItemId,
-                    packaging!.PackagingLevelId,
-                    request.CustomerId
-                ),
-                ct
-            );
-            if (!presentation.IsSuccess)
-                return Result<SalesItemPricingDto>.ValidationFailure(presentation.Error!);
-            presentationUnitPrice = presentation.Value!.NetPresentationPrice;
-            discountDescription = presentation.Value.RuleDescription;
-        }
+        var discountDescription = catalog is null
+            ? pricingResult.Value!.RuleDescription
+            : catalog.RuleDescription;
 
         var vatCode = item.TaxConfig.SaleVatCode;
         string? vatName = null;
@@ -156,5 +154,36 @@ public sealed class GetSalesItemPricingQueryHandler
                 presentationUnitPrice
             )
         );
+    }
+
+    /// <summary>
+    /// Precio de catálogo de la presentación pedida, o null si corresponde convertir el precio de origen.
+    /// </summary>
+    private async Task<(PresentationPricingResult? Price, string? Error)> CatalogPriceAsync(
+        GetSalesItemPricingQuery request,
+        Guid? targetLevelId,
+        Guid? sourceLevelId,
+        CancellationToken ct
+    )
+    {
+        if (request.SourceUnitPrice.HasValue && !request.SourcePriceIsAutomatic)
+            return (null, null);
+
+        var target = await ResolveAsync(targetLevelId);
+        if (!target.IsSuccess)
+            return (null, target.Error);
+        if (!request.SourceUnitPrice.HasValue || target.Value!.HasIndependentPrice)
+            return (target.Value, null);
+
+        var source = await ResolveAsync(sourceLevelId);
+        if (!source.IsSuccess)
+            return (null, source.Error);
+        return (source.Value!.HasIndependentPrice ? target.Value : null, null);
+
+        Task<Result<PresentationPricingResult>> ResolveAsync(Guid? levelId) =>
+            _pricingResolver.ResolvePresentationAsync(
+                new PresentationPricingContext(request.ItemId, levelId, request.CustomerId),
+                ct
+            );
     }
 }

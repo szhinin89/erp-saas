@@ -141,16 +141,11 @@ export function useSalesInvoiceCalculation(
   lines: SalesLineFormValues[],
   enabled: boolean,
   genericError: string,
-  invoiceId?: string,
 ): SalesInvoiceSummary {
   const complete = lines.length > 0 && lines.every(isCalculable);
   const request: SalesInvoiceCalculationRequest | null =
     enabled && complete
-      ? {
-          customerId: customerId || null,
-          lines: lines.map(toSalesLineInput),
-          ...(invoiceId ? { invoiceId } : {}),
-        }
+      ? { customerId: customerId || null, lines: lines.map(toSalesLineInput) }
       : null;
   const calculation = useServerCalculation(request, salesService.calculate, (err) =>
     readApiErrorMessage(err) ?? formatApiRequestError(err, { generic: genericError }),

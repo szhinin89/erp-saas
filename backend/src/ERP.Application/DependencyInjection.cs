@@ -232,10 +232,6 @@ public static class DependencyInjection
             SalesOrderInvoiceUpdateGuardBehavior
         >();
         services.AddTransient<
-            IPipelineBehavior<CalculateSalesInvoiceQuery, Result<SalesOrderCalculationDto>>,
-            SalesOrderInvoiceCalculationBehavior
-        >();
-        services.AddTransient<
             IPipelineBehavior<ApplySalesDiscountCommand, Result<SalesInvoiceDto>>,
             SalesOrderInvoiceDiscountGuardBehavior
         >();

@@ -1532,7 +1532,8 @@ public sealed partial class SalesOrderInvoicingApiTests : IClassFixture<SalesRet
         decimal basePrice,
         decimal? maxDiscount = null,
         bool service = false,
-        Action<Item, Guid>? configure = null
+        Action<Item, Guid>? configure = null,
+        string name = "Item pedido"
     )
     {
         await using var db = Db(out var scope);
@@ -1545,8 +1546,8 @@ public sealed partial class SalesOrderInvoicingApiTests : IClassFixture<SalesRet
         var item = Item.Create(
             _f.TenantId,
             $"PF-{Guid.NewGuid():N}"[..14],
-            "Item pedido",
-            "Item pedido",
+            name,
+            name,
             typeId,
             "UNIT",
             ItemTaxConfig.Create(saleVatCode: _f.VatCode, purchaseVatCode: null),

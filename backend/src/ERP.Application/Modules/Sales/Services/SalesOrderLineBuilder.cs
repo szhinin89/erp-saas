@@ -3,7 +3,6 @@ using ERP.Application.Common.Services;
 using ERP.Application.MasterData.Services;
 using ERP.Application.Modules.Companies;
 using ERP.Application.Modules.Companies.UseCases.PrecisionPolicy;
-using ERP.Application.Modules.Pricing.DTOs;
 using ERP.Application.Modules.Pricing.Services;
 using ERP.Application.Modules.Sales.DTOs;
 using ERP.Application.Modules.Sales.UseCases;
@@ -73,7 +72,7 @@ internal sealed class SalesOrderLineBuilder(
         EffectivePrecisionPolicyDto Precision,
         SalesPosPreferences SalesPos,
         bool RequireWarehouse,
-        IReadOnlyDictionary<Guid, PricingResult> PricingByItemId,
+        SalesLinePriceReference Prices,
         IReadOnlyCollection<string> CompanyTaxCategories,
         Dictionary<Guid, Item> Items,
         Dictionary<Guid, string?> WarehouseNames
@@ -143,20 +142,20 @@ internal sealed class SalesOrderLineBuilder(
         CancellationToken ct
     )
     {
-        var batch = await pricing.ResolveManyAsync(
-            new PricingBatchContext(inputs.Select(l => l.ItemId).Distinct().ToList(), customerId),
+        var precision = await precisionPolicy.GetEffectiveAsync(ct);
+        var prices = await SalesLinePriceReference.LoadAsync(
+            pricing,
+            customerId,
+            inputs.Select(l => new PresentationPriceKey(l.ItemId, l.PackagingLevelId)),
+            precision.SalesUnitPriceDecimals,
             ct
         );
-        // Sin precios resueltos no se pueden aplicar las reglas vigentes: no hay resultado.
-        if (!batch.IsSuccess)
-            return new(null, batch.Error);
-
         var resolved = await preferences.ResolveAsync(ct);
         var context = new Context(
-            await precisionPolicy.GetEffectiveAsync(ct),
+            precision,
             resolved.SalesPos,
             requireWarehouse,
-            batch.Value!,
+            prices,
             await companyTaxes.GetResponsibleSriTaxCategoryCodesAsync(
                 company.CompanyId,
                 tenant.TenantId,
@@ -253,19 +252,9 @@ internal sealed class SalesOrderLineBuilder(
         if (discountError is not null)
             return new(null, null, discountError);
 
-        context.PricingByItemId.TryGetValue(item.Id, out var price);
-        if (price is not null)
-        {
-            var floorError = SalesLineCommercialRules.PriceFloorError(
-                label,
-                unitPrice,
-                price.UnitPrice,
-                factor,
-                item.SaleConfig.MaxDiscountPercent
-            );
-            if (floorError is not null)
-                return new(null, null, floorError);
-        }
+        var (price, priceError) = context.Prices.Check(item, packaging, label, unitPrice);
+        if (priceError is not null)
+            return new(null, null, priceError);
 
         var vatCode = item.TaxConfig.SaleVatCode;
         if (string.IsNullOrWhiteSpace(vatCode))
@@ -294,13 +283,7 @@ internal sealed class SalesOrderLineBuilder(
         var warehouseName = context.RequireWarehouse
             ? await WarehouseNameAsync(input.WarehouseId, context, ct)
             : null;
-        var listPrice = price is null
-            ? (decimal?)null
-            : SalesLineCommercialRules.PresentationUnitPrice(
-                price.BasePrice,
-                factor,
-                precision.SalesUnitPriceDecimals
-            );
+        var listPrice = context.Prices.ListPrice(price, factor);
         return new(
             request,
             amounts => new SalesOrderLineData(

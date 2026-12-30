@@ -333,8 +333,19 @@ Incluye el resaltado de fila obligatorio ([ZH-DS-ROW-HOVER-01](docs/frontend/fro
 Facturación y POS usan los precios propios de las presentaciones, generales y por lista (2026-12-30); **READY FOR INDEPENDENT
 REVIEW**, pendiente de revisión independiente y gate del propietario. Reglas en [Ventas](docs/functional/sales.md#precios-y-descuentos) y
 decisión en [ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-30--consumo-en-facturación-y-pos-pricing-presentations-01-f4-a).
-Sin precio propio, los precios no cambian. `POST /sales/calculate` admite `invoiceId` opcional. Sin migraciones ni cambios
-de motores. No iniciado: Pedidos (F4-B), búsqueda por código de barras (F4-C) y Etiquetas.
+Sin precio propio, los precios no cambian. Sin migraciones ni cambios
+de motores. Pedidos: ver F4-B.
+
+### PRICING-PRESENTATIONS-01 F4-B
+
+Pedidos usa los precios propios de las presentaciones, generales y por lista, y su factura conserva lo acordado (2026-12-30);
+**READY FOR INDEPENDENT REVIEW**, pendiente de revisión independiente y gate del propietario. Reglas en
+[Pedidos](docs/functional/sales-orders.md#4-reglas-de-línea-y-cálculo) y decisión en
+[ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-30--pedidos-y-conversión-a-factura-pricing-presentations-01-f4-b).
+Sin precio propio, los precios no cambian, tampoco al cambiar de presentación. El piso vigente se aplica a todos los pedidos,
+también a los anteriores (F4-B-C01). El precio de línea de Pedidos admite `sourcePriceIsAutomatic` opcional; se retira
+`invoiceId` de `POST /sales/calculate`. Sin migraciones ni cambios de motores. No iniciado: búsqueda por
+código de barras (F4-C) y Etiquetas (F4-D).
 
 ### Decisiones de cierre vigentes
 

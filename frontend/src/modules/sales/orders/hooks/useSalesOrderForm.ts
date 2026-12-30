@@ -64,11 +64,14 @@ export function useSalesOrderForm(orderId: string | null, onSaved: (order: Sales
     const line = getValues(`lines.${index}`);
     const snapshot = JSON.stringify(line);
     const customerId = getValues("customerId");
+    // El servidor decide si convierte el precio o propone el de catálogo; aquí solo se informa si fue editado.
+    const automatic = line.autoUnitPrice != null && Number(line.unitPrice) === line.autoUnitPrice
+      && String(line.unitPrice) !== "";
     trackPrice(1);
     try {
       const pricing = await salesOrderService.itemPricing(
         line.itemId, customerId || undefined, packagingLevelId || null,
-        Number(line.unitPrice), line.packagingLevelId,
+        Number(line.unitPrice), line.packagingLevelId, automatic,
       );
       if (getValues("customerId") !== customerId
         || JSON.stringify(getValues(`lines.${index}`)) !== snapshot) return;
@@ -77,7 +80,12 @@ export function useSalesOrderForm(orderId: string | null, onSaved: (order: Sales
         line.packagingLevels.map((p) => ({ ...p, barcode: null, isBaseUnit: false })),
         line.baseUomCode,
       );
-      setValue(`lines.${index}`, { ...line, ...change, unitPrice: pricing.presentationUnitPrice },
+      setValue(`lines.${index}`, {
+        ...line,
+        ...change,
+        unitPrice: pricing.presentationUnitPrice,
+        autoUnitPrice: automatic ? pricing.presentationUnitPrice : null,
+      },
         { shouldDirty: true, shouldValidate: true });
     } catch (err: unknown) {
       message.error(formatApiRequestError(err, { generic: t("sales.orders.form.priceError") }));
@@ -198,6 +206,7 @@ export function useSalesOrderForm(orderId: string | null, onSaved: (order: Sales
             conversionFactor: presentation.conversionFactor,
             quantity: 1,
             unitPrice: pricing.presentationUnitPrice,
+            autoUnitPrice: pricing.presentationUnitPrice,
             discountPct: 0,
             notes: "",
           },

@@ -559,7 +559,6 @@ export function useSalesPage() {
     lines,
     !readOnly,
     "No se pudieron calcular los importes de la factura.",
-    editing?.id,
   );
   const summary: SalesInvoiceSummary = useMemo(
     () => (readOnly && editing ? persistedSalesSummary(editing) : calculatedSummary),

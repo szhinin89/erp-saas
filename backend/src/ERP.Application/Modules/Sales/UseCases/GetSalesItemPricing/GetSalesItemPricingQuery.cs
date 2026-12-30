@@ -17,15 +17,15 @@ namespace ERP.Application.Modules.Sales.UseCases.GetSalesItemPricing;
 /// </summary>
 /// ADR-053 §21: <see cref="PackagingLevelId"/> (opcional) es la presentación de la línea; la respuesta
 /// incluye su precio (<see cref="SalesItemPricingDto.PresentationUnitPrice"/>), calculado aquí y nunca
-/// en el cliente. Con <see cref="ProportionalPresentationPrice"/> (Pedidos, hasta su propia integración) no
-/// intervienen los precios independientes de presentación: precio por unidad base × factor.
+/// en el cliente. Con <see cref="SourcePriceIsAutomatic"/> el precio de origen fue propuesto por el servidor y no
+/// editado: solo decide la propuesta; el guardado valida el precio igual en todos los casos.
 public sealed record GetSalesItemPricingQuery(
     Guid ItemId,
     Guid? CustomerId = null,
     Guid? PackagingLevelId = null,
     decimal? SourceUnitPrice = null,
     Guid? SourcePackagingLevelId = null,
-    bool ProportionalPresentationPrice = false
+    bool SourcePriceIsAutomatic = false
 )
     : IRequest<Result<SalesItemPricingDto>>,
         ICompanyScopedRequest;

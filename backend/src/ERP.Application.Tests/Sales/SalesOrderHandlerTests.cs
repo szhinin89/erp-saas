@@ -6,6 +6,7 @@ using ERP.Application.Modules.Companies.UseCases.PrecisionPolicy;
 using ERP.Application.Modules.Pricing.DTOs;
 using ERP.Application.Modules.Pricing.Services;
 using ERP.Application.Modules.Sales.Services;
+using ERP.Application.Tests.TestSupport;
 using ERP.Domain.Configuration.Interfaces;
 using ERP.Domain.MasterData.Entities;
 using ERP.Domain.MasterData.Enums;
@@ -222,17 +223,38 @@ public sealed class SalesOrderHandlerTests
         var builder = new BuilderFixture();
         builder
             .Pricing.Setup(p =>
-                p.ResolveManyAsync(It.IsAny<PricingBatchContext>(), It.IsAny<CancellationToken>())
+                p.ResolveManyPresentationsAsync(It.IsAny<PresentationPricingBatchContext>(), It.IsAny<CancellationToken>())
             )
-            .ReturnsAsync(
-                Result<IReadOnlyDictionary<Guid, PricingResult>>.ValidationFailure("Sin precios.")
+            .ReturnsAsync((PresentationPricingBatchContext batch, CancellationToken _) =>
+                batch.Presentations.ToDictionary(
+                    key => key,
+                    key => key.PackagingLevelId is null
+                        ? Result<PresentationPricingResult>.Success(PresentationPricingTestDouble.Of(key, UnitPrice(key.ItemId)))
+                        : Result<PresentationPricingResult>.ValidationFailure("Sin precios.")
+                )
             );
 
-        var built = await builder.BuildAsync();
+        var built = await builder.BuildAsync(builder.Box);
 
         built.Failure!.Error.Should().Be("Sin precios.");
         built.Lines.Should().BeNull();
     }
+
+    [Fact]
+    public async Task Los_precios_se_resuelven_en_un_solo_lote_por_presentacion()
+    {
+        var builder = new BuilderFixture(companyResponsible: false);
+
+        var built = await builder.BuildAsync(null, builder.Box, builder.Box, null);
+
+        built.Failure.Should().BeNull();
+        builder.Pricing.Verify(p => p.ResolveManyPresentationsAsync(
+            It.Is<PresentationPricingBatchContext>(b => b.Presentations.Count == 2), It.IsAny<CancellationToken>()), Times.Once);
+        builder.Pricing.VerifyNoOtherCalls();
+    }
+
+    private static PricingResult UnitPrice(Guid itemId) =>
+        new(itemId, null, "Precio base", "Precio base", "USD", 1m, null, 1m);
 
     [Fact]
     public async Task Si_el_impuesto_especial_no_esta_en_el_catalogo_no_hay_resultado()
@@ -269,6 +291,7 @@ public sealed class SalesOrderHandlerTests
         private readonly bool _companyResponsible;
 
         public Mock<IPricingResolver> Pricing { get; } = new();
+        public Guid Box { get; }
 
         public BuilderFixture(bool companyResponsible = true)
         {
@@ -282,21 +305,22 @@ public sealed class SalesOrderHandlerTests
                 ItemStockConfig.Create(), _userId, companyId: _companyId, nature: ItemNature.Service
             );
             _item.ReplaceSpecialTaxConfigurations([(SriTaxCategoryCodes.Ice, "3021")], _userId);
+            _item.ReplacePackagingLevels(
+                [("UNIDAD", 1, 1m, "UNIT", null, null, true, true, true), ("CAJA", 2, 6m, "CAJA", null, null, false, false, false)], _userId);
+            Box = _item.PackagingLevels.Single(l => l.Level == 2).Id;
             Pricing
                 .Setup(p =>
-                    p.ResolveManyAsync(
-                        It.IsAny<PricingBatchContext>(),
+                    p.ResolveManyPresentationsAsync(
+                        It.IsAny<PresentationPricingBatchContext>(),
                         It.IsAny<CancellationToken>()
                     )
                 )
                 .ReturnsAsync(
-                    Result<IReadOnlyDictionary<Guid, PricingResult>>.Success(
-                        new Dictionary<Guid, PricingResult>()
-                    )
+                    new Dictionary<PresentationPriceKey, Result<PresentationPricingResult>>()
                 );
         }
 
-        public Task<SalesOrderBuildResult> BuildAsync()
+        public Task<SalesOrderBuildResult> BuildAsync(params Guid?[] levels)
         {
             var partners = new Mock<IBusinessPartnerRepository>();
             partners
@@ -377,7 +401,9 @@ public sealed class SalesOrderHandlerTests
                     _customer.Id,
                     null,
                     null,
-                    [new SalesOrderLineInput(null, _item.Id, 1m, 10m)]
+                    levels.DefaultIfEmpty()
+                        .Select(level => new SalesOrderLineInput(null, _item.Id, 1m, 10m, PackagingLevelId: level))
+                        .ToList()
                 ),
                 default
             );

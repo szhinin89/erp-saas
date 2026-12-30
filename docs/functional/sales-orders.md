@@ -60,10 +60,14 @@ automáticamente a perfiles existentes.
   Lo calcula solo el backend con el motor de líneas de Facturación (sin reglas paralelas); los impuestos quedan
   guardados por línea y no se recalculan al consultar ni al cancelar. La pantalla descarta respuestas atrasadas y no
   permite guardar mientras un cálculo está en curso o fue rechazado.
-- El precio sugerido por presentación viene del mismo caso de uso de pricing que Facturación, siempre proporcional a la
-  unidad base: Pedidos todavía no usa los precios propios de las presentaciones ([ADR-021](../decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-30--consumo-en-facturación-y-pos-pricing-presentations-01-f4-a)). Al cambiar la
-  presentación de una línea existente se envían su precio y presentación de origen: el servidor convierte ese
-  precio, conservando lo acordado o editado manualmente. No se reemplaza por el catálogo vigente. Mientras se
+- El precio sugerido es el de la presentación elegida, con el mismo caso de uso y la misma precedencia que Facturación: su
+  precio propio, de lista o general, o el proporcional a la unidad base si no lo tiene
+  ([ADR-021](../decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-30--pedidos-y-conversión-a-factura-pricing-presentations-01-f4-b)). El piso
+  usa esa misma referencia.
+- Al cambiar la presentación de una línea se envían su precio, su presentación de origen y si el precio sigue siendo el
+  propuesto. El servidor convierte ese precio, con sus redondeos, si es manual, si la línea ya estaba guardada o si ninguna
+  de las dos presentaciones tiene precio propio. Si es el propuesto y alguna lo tiene, propone el de la nueva presentación.
+  Lo acordado o editado no se reemplaza por el catálogo vigente. Mientras se
   resuelve un precio se bloquean la edición y el guardado, también el envío directo del formulario; una respuesta
   solo se aplica si cliente y línea siguen correspondiendo a la solicitud.
 
@@ -84,6 +88,9 @@ bloquea el guardado ni reserva. Un servicio no la muestra; un error se informa c
   Cancelar, cerrar o Escape no generan documentos.
 - Una sola factura vigente por pedido: con el pedido bloqueado se reutiliza el borrador vigente o se crea uno, en una
   transacción; índice único sobre vínculos vigentes. Un rechazo no deja factura ni vínculo.
+- La factura conserva los precios y descuentos acordados aunque cambie el catálogo, y revalida las reglas vigentes: si un
+  precio acordado queda bajo el piso actual, se rechaza y el pedido se corrige; nunca se sustituye. Aplica también a
+  los pedidos guardados antes de que la presentación tuviera precio propio.
 
 ## 7. Protección comercial
 

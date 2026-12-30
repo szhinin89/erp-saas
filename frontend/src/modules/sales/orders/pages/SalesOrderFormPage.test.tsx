@@ -312,7 +312,7 @@ describe("SalesOrderFormPage", () => {
     await screen.findByText(/SKU-1.*Producto/);
     const presentation = screen.getByRole("option", { name: "Caja x12" }).closest("select")!;
     fireEvent.change(presentation, { target: { value: "box" } });
-    expect(salesOrderService.itemPricing).toHaveBeenCalledWith("item-p", "cust-9", "box", 1.25, null);
+    expect(salesOrderService.itemPricing).toHaveBeenCalledWith("item-p", "cust-9", "box", 1.25, null, false);
     expect((screen.getByRole("button", { name: /Guardando|Guardar pedido/ }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.submit(presentation.closest("form")!);
     expect(salesOrderService.update).not.toHaveBeenCalled();
@@ -320,6 +320,43 @@ describe("SalesOrderFormPage", () => {
     await save();
     await waitFor(() => expect(salesOrderService.update).toHaveBeenCalledTimes(1));
     expect(vi.mocked(salesOrderService.update).mock.calls[0][1].lines[0].unitPrice).toBe(15);
+  });
+
+  it("informa si el precio de la línea sigue siendo el propuesto o fue editado, y aplica el del servidor", async () => {
+    const level = (id: string, name: string, baseQuantity: number) => ({ id, name, uomCode: id, baseQuantity, barcode: null, isBaseUnit: false });
+    const packagingLevels = [level("pack", "Paquete x3", 3), level("box", "Caja x6", 6)];
+    vi.mocked(salesOrderService.searchItems).mockResolvedValue([{ ...SERVICE_ITEM, packagingLevels }] as never);
+    view("/sales/orders/new");
+    fireEvent.click(await screen.findByText("elegir cliente"));
+    await addServiceLine();
+    const presentation = screen.getByRole("option", { name: "Caja x6" }).closest("select")!;
+    const price = () => screen.getByLabelText(/precio/i) as HTMLInputElement;
+
+    vi.mocked(salesOrderService.itemPricing).mockResolvedValueOnce({ unitPrice: 0.95, presentationUnitPrice: 4.7 } as never);
+    fireEvent.change(presentation, { target: { value: "box" } });
+    expect(salesOrderService.itemPricing).toHaveBeenLastCalledWith("item-s", "cust-1", "box", 15, null, true);
+    await waitFor(() => expect(Number(price().value)).toBe(4.7));
+
+    fireEvent.change(price(), { target: { value: "4.9" } });
+    fireEvent.blur(price());
+    vi.mocked(salesOrderService.itemPricing).mockResolvedValueOnce({ unitPrice: 0.95, presentationUnitPrice: 2.45 } as never);
+    fireEvent.change(presentation, { target: { value: "pack" } });
+    expect(salesOrderService.itemPricing).toHaveBeenLastCalledWith("item-s", "cust-1", "pack", 4.9, "box", false);
+    await waitFor(() => expect(Number(price().value)).toBe(2.45));
+  });
+
+  it("descarta el precio que llega después de cambiar la línea", async () => {
+    vi.mocked(salesOrderService.getById).mockResolvedValue(savedOrder as never);
+    let resolve!: (value: never) => void;
+    vi.mocked(salesOrderService.itemPricing).mockReturnValueOnce(new Promise((done) => { resolve = done; }));
+    view("/sales/orders/ord-1/edit");
+    await screen.findByText(/SKU-1.*Producto/);
+    const price = () => screen.getByLabelText(/precio/i) as HTMLInputElement;
+    fireEvent.change(screen.getByRole("option", { name: "Caja x12" }).closest("select")!, { target: { value: "box" } });
+    fireEvent.change(price(), { target: { value: "3" } });
+    resolve({ unitPrice: 1, presentationUnitPrice: 99 } as never);
+    await waitFor(() => expect((screen.getByRole("button", { name: "Guardar pedido" }) as HTMLButtonElement).disabled).toBe(false), { timeout: 2000 });
+    expect(Number(price().value)).toBe(3);
   });
 
   it("con solo edición y sin permisos auxiliares muestra los datos del pedido y permite buscar ítems", async () => {
@@ -360,7 +397,7 @@ describe("SalesOrderFormPage", () => {
     await save();
 
     await waitFor(() => expect(salesOrderService.update).toHaveBeenCalledTimes(1));
-    expect(salesOrderService.itemPricing).toHaveBeenLastCalledWith(expect.any(String), expect.anything(), "box", 1.25, null);
+    expect(salesOrderService.itemPricing).toHaveBeenLastCalledWith(expect.any(String), expect.anything(), "box", 1.25, null, false);
     expect(vi.mocked(salesOrderService.update).mock.calls[0][1]).toMatchObject({
       lines: [{ id: "line-1", packagingLevelId: "box", quantity: 2, unitPrice: 15 }],
     });

@@ -465,6 +465,7 @@ public sealed class SalesOrdersController : ControllerBase
     /// <param name="packagingLevelId">Presentación de la línea (opcional; sin ella, unidad base): su precio llega en <c>presentationUnitPrice</c> (ADR-053 §21).</param>
     /// <param name="sourceUnitPrice">Precio unitario de origen (opcional, no negativo) que se convierte a la presentación de la línea en lugar del precio resuelto por la lista; está expresado en <c>sourcePackagingLevelId</c>.</param>
     /// <param name="sourcePackagingLevelId">Presentación en la que está expresado <c>sourceUnitPrice</c> (opcional; sin ella, unidad base). Solo se usa junto con <c>sourceUnitPrice</c>.</param>
+    /// <param name="sourcePriceIsAutomatic">Indica que <c>sourceUnitPrice</c> es el precio propuesto por el servidor, sin editar (opcional; por defecto, no). Si alguna de las dos presentaciones tiene precio propio, se propone el precio vigente de la presentación de la línea; en otro caso se convierte igual que un precio manual.</param>
     /// <param name="ct">Token de cancelación.</param>
     /// <response code="200">Precio, impuestos referenciales y descuento máximo del ítem.</response>
     /// <response code="404">El ítem no existe.</response>
@@ -481,11 +482,12 @@ public sealed class SalesOrdersController : ControllerBase
         [FromQuery] Guid? packagingLevelId,
         [FromQuery] decimal? sourceUnitPrice,
         [FromQuery] Guid? sourcePackagingLevelId,
-        CancellationToken ct
+        [FromQuery] bool sourcePriceIsAutomatic = false,
+        CancellationToken ct = default
     )
     {
         return this.ToOkOrBadRequest(
-            await _mediator.Send(new GetSalesItemPricingQuery(itemId, customerId, packagingLevelId, sourceUnitPrice, sourcePackagingLevelId, ProportionalPresentationPrice: true), ct)
+            await _mediator.Send(new GetSalesItemPricingQuery(itemId, customerId, packagingLevelId, sourceUnitPrice, sourcePackagingLevelId, sourcePriceIsAutomatic), ct)
         );
     }
 }

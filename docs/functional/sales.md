@@ -162,8 +162,8 @@ Los descuentos manuales de línea y globales están sujetos a `sales.pos.allow_m
 el porcentaje; el rango es 0–100. El descuento por pricing ya forma parte del precio resuelto y no es el
 porcentaje manual. El piso de precio del ítem es una validación distinta: `PriceFloorError` comprueba el
 precio contra el precio resuelto y `MaxDiscountPercent` del producto. La referencia es el precio propio de la
-presentación o, sin él, el de la unidad base escalado a ella. Las facturas originadas en un pedido usan siempre la
-referencia proporcional, la misma de [Pedidos](sales-orders.md#4-reglas-de-línea-y-cálculo).
+presentación o, sin él, el de la unidad base escalado a ella. Es la misma regla de
+[Pedidos](sales-orders.md#4-reglas-de-línea-y-cálculo), también para las facturas que nacen de uno.
 Todas las entradas respetan la precisión publicada; no se redondea una entrada inválida para aceptarla.
 
 ## Condición de pago y liquidación

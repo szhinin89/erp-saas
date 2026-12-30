@@ -45,6 +45,11 @@ export function buildSalesOrderSchema(t: Translate) {
       unitPrice: z.coerce
         .number({ invalid_type_error: t("sales.orders.validation.price") })
         .min(0, t("sales.orders.validation.price")),
+      /**
+       * Precio de catálogo que el servidor propuso para una línea nueva. Mientras coincida con `unitPrice`, el
+       * precio es automático; ausente en una línea guardada, cuyo precio ya es acordado. No se envía.
+       */
+      autoUnitPrice: z.number().nullable().optional(),
       discountPct: z.coerce
         .number({ invalid_type_error: t("sales.orders.validation.discount") })
         .min(0, t("sales.orders.validation.discount"))

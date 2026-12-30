@@ -327,12 +327,12 @@ export const salesOrderService = {
   },
 
   /** ADR-053 §21 — `presentationUnitPrice` es el precio de la presentación indicada (servidor). */
-  itemPricing: (itemId: string, customerId?: string, packagingLevelId?: string | null, sourceUnitPrice?: number, sourcePackagingLevelId?: string | null) =>
+  itemPricing: (itemId: string, customerId?: string, packagingLevelId?: string | null, sourceUnitPrice?: number, sourcePackagingLevelId?: string | null, sourcePriceIsAutomatic = false) =>
     apiGet<SalesItemPricingDto>(`${BASE}/items/${itemId}/pricing`, {
       params: {
         ...(customerId ? { customerId } : {}),
         ...(packagingLevelId ? { packagingLevelId } : {}),
-        ...(sourceUnitPrice != null ? { sourceUnitPrice, sourcePackagingLevelId: sourcePackagingLevelId ?? undefined } : {}),
+        ...(sourceUnitPrice != null ? { sourceUnitPrice, sourcePackagingLevelId: sourcePackagingLevelId ?? undefined, ...(sourcePriceIsAutomatic ? { sourcePriceIsAutomatic } : {}) } : {}),
       },
     }),
 };

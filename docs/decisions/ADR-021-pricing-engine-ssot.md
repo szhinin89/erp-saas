@@ -108,7 +108,7 @@ mismas que por unidad base; el motor no se duplica. Con la lista ya seleccionada
   la presentación ([ADR-053](./ADR-053-sales-fiscal-calculation-engine.md)). Sin presentación, el contrato
   y los permisos anteriores no cambian. Con ella, las listas exigen `pricing.view`, verificado antes de consultarlas: sin él
   solo se simula el precio sin lista y los valores temporales de listas se rechazan (403).
-- Consumo en Facturación y POS desde F4-A; Pedidos y Etiquetas todavía no consumen estos precios.
+- Consumo en Facturación y POS desde F4-A y en Pedidos desde F4-B; Etiquetas todavía no consume estos precios.
 
 ## Addendum 2026-12-29 — Alta atómica con configuración comercial (PRICING-PRESENTATIONS-01 F3-B1)
 
@@ -128,10 +128,21 @@ mismas que por unidad base; el motor no se duplica. Con la lista ya seleccionada
   piso se mide contra el precio neto de la presentación, sin factor. Si no, se conserva exactamente la secuencia proporcional.
 - El snapshot de la línea registra como origen la regla aplicada o, sin regla, `GeneralPresentationPrice`,
   `ListPresentationPrice` o `BaseSalePrice`.
-- Pedidos conserva la referencia proporcional hasta F4-B. Por eso una factura originada en un pedido también se valida con
-  ella: de otro modo un precio propio superior impediría facturar lo ya acordado. El origen lo determina el servidor por el
-  vínculo del pedido; la API no admite declararlo.
 - Etiquetas y la búsqueda por código de barras no cambian.
+
+## Addendum 2026-12-30 — Pedidos y conversión a factura (PRICING-PRESENTATIONS-01 F4-B)
+
+- Pedidos usa la misma resolución por presentación, por lote. `SalesLinePriceReference` es la implementación única de la
+  referencia, el piso y el precio de lista de las líneas de pedido y de factura; se retira el tratamiento proporcional
+  temporal que F4-A mantenía para los pedidos y sus facturas.
+- La factura conserva el precio acordado y, según D-1 de [ADR-049](./ADR-049-sales-order-v1-architecture.md), revalida el piso
+  contra el catálogo vigente: si lo acordado queda por debajo, se rechaza; nunca se sustituye ni se exime.
+- No hay excepción para pedidos anteriores: el pedido no registra si su precio nació de uno propio o del proporcional, y un
+  importe igual no lo demuestra. Todos se miden con el piso vigente.
+- Al cambiar la presentación de una línea, el servidor convierte el precio de origen con sus redondeos si es manual o
+  acordado, o si es automático y ninguna de las dos presentaciones tiene precio propio. Si es automático e interviene un precio
+  propio en cualquiera de ellas, propone el precio de catálogo de la de destino. `sourcePriceIsAutomatic` solo afecta esa
+  propuesta; el guardado valida el piso en todos los casos.
 
 ## Referencias
 

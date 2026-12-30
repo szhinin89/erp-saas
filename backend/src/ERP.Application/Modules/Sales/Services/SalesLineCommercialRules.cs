@@ -87,7 +87,7 @@ internal static class SalesLineCommercialRules
     /// <summary>
     /// Piso de precio configurado en el maestro del ítem, sobre el precio que resolvió el Pricing Engine:
     /// por unidad base y escalado por <paramref name="conversionFactor"/> (SALES-PRESENTATIONS-02) o, con
-    /// precio propio de la presentación, ese precio y factor 1 (PRICING-PRESENTATIONS-01 F4-A).
+    /// precio propio de la presentación, ese precio y factor 1 (PRICING-PRESENTATIONS-01 F4).
     /// </summary>
     public static string? PriceFloorError(
         string description,

@@ -246,33 +246,7 @@ public sealed partial class SalesOrderInvoicingApiTests
             .Status.Should().Be(HttpStatusCode.Forbidden);
     }
 
-    /// <summary>
-    /// Pedidos conserva su referencia proporcional (F4-B): un precio independiente superior no cambia el pedido
-    /// ni impide facturarlo; la misma línea en una venta directa sí queda sujeta al nuevo piso.
-    /// </summary>
-    [Fact]
-    public async Task Un_pedido_con_precio_proporcional_se_factura_aunque_la_presentacion_tenga_precio_propio_superior()
-    {
-        await SignInAndOpenCashAsync();
-        var item = await PricedItemAsync(maxDiscount: 0m, stock: 40m);
-        await SetPriceAsync(item.Box, null, 7m);
-        Dec(await DataAsync(GetAsync($"{Orders}/items/{item.Id}/pricing?packagingLevelId={item.Box}")), "presentationUnitPrice").Should().Be(6m);
-
-        var line = SaleLine(item, item.Box, 1m, 6m);
-        (await PostAsync($"{Invoices}/calculate", new { customerId = _f.CustomerId, lines = new[] { line } })).Status.Should().Be(HttpStatusCode.UnprocessableEntity);
-        var order = await CreateOrderAsync(Line(item.Id, 1m, 6m, _f.WarehouseId, packagingLevelId: item.Box));
-        var invoiceId = await InvoiceAsync(Id(order));
-        await DataAsync(PostAsync($"{Invoices}/calculate", new { customerId = _f.CustomerId, lines = new[] { line }, invoiceId }));
-        await PayAsync(invoiceId);
-        await DataAsync(PostAsync($"{Invoices}/{invoiceId}/authorize", new { }));
-
-        // Un borrador directo no obtiene la referencia del pedido.
-        var direct = await SaleAsync(_f.CustomerId, [SaleLine(item, item.Box, 1m, 7m)]);
-        (await PostAsync($"{Invoices}/calculate", new { customerId = _f.CustomerId, lines = new[] { line }, invoiceId = Id(direct) }))
-            .Status.Should().Be(HttpStatusCode.UnprocessableEntity);
-    }
-
-    /// <summary>Sin precios independientes, precio y piso coinciden con la ruta proporcional anterior (la de Pedidos).</summary>
+    /// <summary>Sin precios independientes, precio y piso son los proporcionales, en Facturación y en Pedidos.</summary>
     [Theory]
     [InlineData(1.25, 12, 0)]
     [InlineData(0.33, 0.5, 0)]
@@ -290,12 +264,14 @@ public sealed partial class SalesOrderInvoicingApiTests
         var item = new PricedItem(id, Guid.Empty, Guid.Empty, level, Guid.Empty, Guid.Empty, Guid.Empty);
 
         var price = await PriceAsync(item, level);
+        price.Should().Be(Math.Round(basePrice * factor, 2, MidpointRounding.AwayFromZero));
         price.Should().Be(Dec(await DataAsync(GetAsync($"{Orders}/items/{id}/pricing?packagingLevelId={level}")), "presentationUnitPrice"));
         for (var candidate = Math.Max(0m, price - 0.02m); candidate <= price + 0.01m; candidate += 0.01m)
         {
             var sale = await PostAsync($"{Invoices}/calculate", new { customerId = _f.CustomerId, lines = new[] { SaleLine(item, level, 1m, candidate) } });
             var order = await PostAsync($"{Orders}/calculate", new { customerId = _f.CustomerId, lines = new[] { Line(id, 1m, candidate, _f.WarehouseId, packagingLevelId: level) } });
-            sale.Status.Should().Be(order.Status, $"{candidate}: {sale.Body}");
+            var expected = candidate >= basePrice * factor * (1 - maxDiscount / 100m) ? HttpStatusCode.OK : HttpStatusCode.UnprocessableEntity;
+            (sale.Status, order.Status).Should().Be((expected, expected), $"{candidate}: {sale.Body}");
         }
     }
 
@@ -356,7 +332,7 @@ public sealed partial class SalesOrderInvoicingApiTests
                 ("PAQUETE X3", 2, 3m, "PK", null, null, false, false, false),
                 ("CAJA X6", 3, 6m, "CAJA", null, null, false, false, false),
                 ("PACA X24", 4, 24m, "PACA", null, null, false, false, false),
-            ], by));
+            ], by), name: "Producto con presentaciones");
         await using var db = Db(out var scope);
         using var _ = scope;
         var by = Guid.NewGuid();
