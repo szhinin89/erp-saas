@@ -76,6 +76,8 @@ public sealed class ItemPricingController : ControllerBase
     /// Simulación contra todas las listas de precio activas y vigentes del ítem. Los valores enviados como
     /// <c>baseSalePrice</c>, <c>maxDiscountPercent</c> y <c>exceptionPreview</c> son del tipo «qué pasaría si»
     /// (formulario no guardado); sin ellos usa el valor persistido. Nada de lo calculado se guarda.
+    /// <c>clearMaxDiscountPercent</c> en <c>true</c> simula sin descuento máximo del producto aunque tenga uno
+    /// guardado; junto con <c>maxDiscountPercent</c> responde 422.
     ///
     /// Con <c>presentation</c>, cada fila incluye además el precio de esa presentación completa (normal y con el
     /// descuento indicado), sus impuestos y total oficiales de factura, el costo y la rentabilidad; y se antepone
@@ -108,7 +110,8 @@ public sealed class ItemPricingController : ControllerBase
                     request.BaseSalePrice,
                     request.MaxDiscountPercent,
                     request.ExceptionPreview,
-                    request.Presentation
+                    request.Presentation,
+                    request.ClearMaxDiscountPercent
                 ),
                 ct
             ),
@@ -148,7 +151,8 @@ public sealed class ItemPricingController : ControllerBase
                     request.BaseSalePrice,
                     request.MaxDiscountPercent,
                     request.ExceptionPreview,
-                    request.Presentation
+                    request.Presentation,
+                    request.ClearMaxDiscountPercent
                 ),
                 ct
             ),
@@ -230,11 +234,20 @@ public sealed class ItemPricingController : ControllerBase
 
 public record SimulatePriceRequest(decimal NewPvp);
 
+/// <summary>Valores de un formulario no guardado; los omitidos toman el persistido del ítem.</summary>
+/// <param name="BaseSalePrice">Precio base sin impuestos.</param>
+/// <param name="MaxDiscountPercent">Descuento máximo del producto, entre 0 y 100.</param>
+/// <param name="ExceptionPreview">Regla de lista en edición.</param>
+/// <param name="Presentation">Presentación a simular.</param>
+/// <param name="ClearMaxDiscountPercent">
+/// Simula sin descuento máximo del producto. Excluyente con <paramref name="MaxDiscountPercent"/>.
+/// </param>
 public record PricingSimulationRequest(
     decimal? BaseSalePrice = null,
     decimal? MaxDiscountPercent = null,
     SetPricingRuleCommand? ExceptionPreview = null,
-    ItemPresentationSimulationInput? Presentation = null
+    ItemPresentationSimulationInput? Presentation = null,
+    bool ClearMaxDiscountPercent = false
 );
 
 public record SetItemPriceListsRequest(IReadOnlyList<Guid> PriceListIds);

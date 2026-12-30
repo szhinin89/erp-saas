@@ -317,6 +317,8 @@ export type PresentationPriceOrigin =
 export interface PresentationSimulationRequest {
   baseSalePrice: number;
   maxDiscountPercent: number | null;
+  /** Sin descuento máximo del producto; en false, un `maxDiscountPercent` nulo conserva el guardado. */
+  clearMaxDiscountPercent: boolean;
   presentation: {
     packagingLevelId: string | null;
     conversionFactor: number | null;

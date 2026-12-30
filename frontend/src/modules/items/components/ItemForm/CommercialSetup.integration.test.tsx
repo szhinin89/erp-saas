@@ -387,6 +387,19 @@ describe("Simulación", () => {
     for (const call of [pricing.create, pricing.update, items.update]) expect(call).not.toHaveBeenCalled();
   });
 
+  it("transmite el descuento máximo vacío, cero o positivo", async () => {
+    await open("edit");
+    const sent = () => {
+      const request = pricing.simulate.mock.calls.at(-1)?.[1];
+      return [request?.maxDiscountPercent, request?.clearMaxDiscountPercent];
+    };
+    await waitFor(() => expect(sent()).toEqual([20, false]));
+    for (const [typed, expected] of [["", [null, true]], ["0", [0, false]], ["15", [15, false]]] as const) {
+      fill("saleConfig.maxDiscountPercent", typed);
+      await waitFor(() => expect(sent()).toEqual(expected));
+    }
+  });
+
   it("descarta la respuesta de un precio anterior que llega tarde", async () => {
     await open("edit");
     select("CAJA X12 (×12)");

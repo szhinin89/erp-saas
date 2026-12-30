@@ -377,6 +377,61 @@ public sealed class PresentationPricesHttpTests(PresentationPricesHttpTests.Fixt
         }
     }
 
+    [Fact]
+    public async Task El_descuento_maximo_distingue_omitido_vaciado_y_porcentaje()
+    {
+        var item = await f.ItemAsync(maxDiscount: 30m);
+        using var client = f.Client(f.Admin);
+        var before = await f.SnapshotAsync();
+
+        foreach (var (max, clear, expectedMax, floor) in new (decimal?, bool?, decimal?, decimal)[]
+        {
+            (null, null, 30m, 7m),
+            (null, false, 30m, 7m),
+            // Sin límite del producto: la fila informa null y su piso es el de un producto sin descuento máximo.
+            (null, true, null, 10m),
+            (0m, null, 0m, 10m),
+            (50m, false, 50m, 5m),
+            (100m, null, 100m, 0m),
+        })
+        {
+            var rows = await Data(await client.PostAsJsonAsync(Simulation(item), Body(max, clear, 0m)));
+            var row = Row(rows, null);
+            (Nullable(row, "maxDiscountPercent"), row.GetProperty("minAllowedPrice").GetDecimal())
+                .Should().Be((expectedMax, floor), $"max={max}, clear={clear}");
+
+            // El límite efectivo decide si el descuento temporal se acepta.
+            if (expectedMax is { } limit and < 100m)
+                (await client.PostAsJsonAsync(Simulation(item), Body(max, clear, limit + 1m)))
+                    .StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+            else
+                await Data(await client.PostAsJsonAsync(Simulation(item), Body(max, clear, 100m)));
+        }
+
+        const string preview = "/api/v1/items/pricing-simulation-preview";
+        Nullable(Row(await Data(await client.PostAsJsonAsync(preview, Body(null, true, 90m))), null), "maxDiscountPercent")
+            .Should().BeNull();
+        foreach (var url in new[] { Simulation(item), preview })
+            foreach (var (max, clear) in new[] { (-0.01m, false), (100.01m, false), (0m, true), (30m, true) })
+                await Fails(await client.PostAsJsonAsync(url, Body(max, clear, 0m)), HttpStatusCode.UnprocessableEntity, "VALIDATION_ERROR");
+
+        (await f.SnapshotAsync()).Should().Equal(before);
+        (await f.QueryAsync(db => db.Items.IgnoreAutoIncludes().Where(i => i.Id == item.Id).Select(i => i.SaleConfig.MaxDiscountPercent).SingleAsync()))
+            .Should().Be(30m);
+
+        static object Body(decimal? max, bool? clear, decimal discount)
+        {
+            var body = new Dictionary<string, object?>
+            {
+                ["baseSalePrice"] = 10m,
+                ["presentation"] = new { discountPercent = discount, taxes = new { vatCode = Fixture.VatCode } },
+            };
+            if (max is not null) body["maxDiscountPercent"] = max;
+            if (clear is not null) body["clearMaxDiscountPercent"] = clear;
+            return body;
+        }
+    }
+
     // ── Lectura de respuestas ─────────────────────────────────────────────
 
     private static string Url(Product item) => $"/api/v1/items/{item.Id}/presentation-prices";

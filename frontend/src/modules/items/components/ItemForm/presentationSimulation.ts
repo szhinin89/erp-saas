@@ -90,6 +90,7 @@ export function buildSimulation({
     request: {
       baseSalePrice: sale.basePrice,
       maxDiscountPercent: sale.maxDiscountPercent,
+      clearMaxDiscountPercent: sale.maxDiscountPercent === null,
       presentation: {
         packagingLevelId: itemId ? presentation.id : null,
         conversionFactor: itemId || presentation.isBase ? null : presentation.factor,

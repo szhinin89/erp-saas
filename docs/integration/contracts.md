@@ -161,8 +161,8 @@ infiere contratos adicionales. Los puntos de emisión no crean ni modifican secu
 | POST | `/api/v1/items/{id}/presentation-prices` | Bearer + `perm:items.edit` (de lista, además `pricing.create`) | `CreatePresentationPriceRequest` | `PresentationPriceDto` |
 | PUT | `/api/v1/items/{id}/presentation-prices/{priceId}` | Bearer + `perm:items.edit` (de lista, además `pricing.update`) | `UpdatePresentationPriceRequest` | `PresentationPriceDto` |
 | PATCH | `/api/v1/items/{id}/presentation-prices/{priceId}` | Bearer + `perm:items.edit` (de lista, además `pricing.update` para activar o `pricing.delete` para desactivar) | `SetPresentationPriceActiveRequest` | `PresentationPriceDto` |
-| POST | `/api/v1/items/{id}/pricing-simulation` | Bearer + `perm:items.view` (con `presentation`, las listas exigen además `pricing.view`) | `PricingSimulationRequest` (`presentation` opcional) | `ItemPricingSimulationRowDto[]` |
-| POST | `/api/v1/items/pricing-simulation-preview` | Bearer + `perm:items.create` (con `presentation`, las listas exigen además `pricing.view`) | `PricingSimulationRequest` (`presentation` opcional) | `ItemPricingSimulationRowDto[]` |
+| POST | `/api/v1/items/{id}/pricing-simulation` | Bearer + `perm:items.view` (con `presentation`, las listas exigen además `pricing.view`) | `PricingSimulationRequest` (`presentation` opcional; `clearMaxDiscountPercent: true` simula sin descuento máximo del producto y excluye `maxDiscountPercent`, 422) | `ItemPricingSimulationRowDto[]` |
+| POST | `/api/v1/items/pricing-simulation-preview` | Bearer + `perm:items.create` (con `presentation`, las listas exigen además `pricing.view`) | `PricingSimulationRequest` (`presentation` opcional; `clearMaxDiscountPercent: true` simula sin descuento máximo del producto y excluye `maxDiscountPercent`, 422) | `ItemPricingSimulationRowDto[]` |
 | GET | `/api/v1/items/{id}/stock` | Bearer + `perm:items.view` | `warehouseId?` (query) | `StockByItemDto[]` |
 | GET | `/api/v1/items/{id}/kardex` | Bearer + `perm:items.view` | variantId, warehouseId, from, to, page, size | `KardexResponse` |
 

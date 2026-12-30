@@ -317,6 +317,8 @@ Presentaciones, listas, precios independientes y simulación en el formulario de
 **READY FOR INDEPENDENT REVIEW**, pendiente de revisión independiente y gate del propietario. Comportamiento en
 [Ítems § 5](docs/functional/items.md#5-variantes-empaques-y-conversiones). Solo frontend: consume las API de F3-A y F3-B1 sin
 modificarlas. F4 no iniciado; los precios de venta vigentes no cambian.
+**F3-B2-C01** (2026-12-29), mismo estado: `clearMaxDiscountPercent` en las dos simulaciones distingue el descuento máximo
+vaciado en el formulario del omitido ([contrato](docs/integration/contracts.md)). Sin persistencia ni migraciones.
 
 ### Decisiones de cierre vigentes
 
