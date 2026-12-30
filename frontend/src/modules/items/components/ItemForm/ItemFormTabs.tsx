@@ -41,6 +41,7 @@ import {
   BarcodePrincipalManager,
   SupplierCodesPrincipalManager,
 } from "./PrincipalCodesSummary";
+import { RetryAlert } from "./RetryAlert";
 import { toFormValues } from "./itemFormValues";
 import { ITEM_FORM_TABS, type ItemFormTabId } from "./itemFormTabConfig";
 
@@ -248,11 +249,25 @@ export function ItemFormTabs({
   if (isEditMode && detail.loading && !detail.item) {
     return <LoadingState />;
   }
+  // Sin el ítem no hay formulario: vacío y editable parecería el del ítem y guardarlo lo sobrescribiría.
+  if (isEditMode && !detail.item) {
+    return (
+      <div className="items-form">
+        <RetryAlert t={t} message={detail.error} onRetry={() => void detail.refetch()} />
+        {onCancel && (
+          <div className="zh-form-actions-row zh-form-actions-row--end">
+            <ZHBtn type="button" variant="ghost" size="md" onClick={onCancel}>{t("common.back", "Volver")}</ZHBtn>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <FormProvider {...form}>
       <div className="items-form">
         {formError && <ZHPageNotice variant="error" message={formError} />}
+        {detail.error && <ZHPageNotice variant="error" message={detail.error} />}
         {!disabled && <ItemCodeConflicts codes={[
           { kind: "Sku", code: form.watch("sku") ?? "", row: "1", targetKey: "item", excludeId: itemId },
           ...(!isEditMode ? (form.watch("barcodes") ?? []).map((b, i) => ({
@@ -329,6 +344,7 @@ export function ItemFormTabs({
             <CommercialSetupSection
               t={t}
               disabled={fieldsDisabled}
+              readOnly={disabled}
               item={detail.item}
               uomOptions={sriUomOptions}
               onSavePackaging={detail.replacePackagingLevels}

@@ -81,6 +81,34 @@ describe("PackagingLevelsSection", () => {
     expect(screen.getByRole("button", { name: "Crear UNIDAD X1" })).toBeTruthy();
   });
 
+  it("agrupa los datos en cinco grupos, edita en la misma fila y ofrece guardar solo con cambios", () => {
+    render(
+      <PackagingLevelsSection
+        t={t}
+        levels={[baseUnitLevel, ...packagingLevels]}
+        uomOptions={uomOptions}
+        baseUomCode="UNIDAD"
+        participatesInInventory
+        usedPackagingLevelIds={new Set()}
+        onSave={vi.fn()}
+      />,
+    );
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
+      "Presentación", "Conversión", "Identificación", "Configuración", "Comercial", "Acciones",
+    ]);
+    for (const role of ["textbox", "combobox", "checkbox"]) expect(screen.queryByRole(role)).toBeNull();
+
+    const rows = screen.getAllByRole("row").length;
+    fireEvent.click(screen.getAllByRole("button", { name: "Editar" })[1]);
+    expect(screen.getAllByRole("row")).toHaveLength(rows);
+    const editing = screen.getByRole("textbox", { name: "Nombre" }).closest("tr")!;
+    expect(within(editing).getAllByRole("checkbox")).toHaveLength(3);
+    expect(within(editing).getAllByRole("button").map((b) => b.textContent)).toEqual(["Cerrar"]);
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Peso" }), { target: { value: "2" } });
+    expect(within(editing).getAllByRole("button").map((b) => b.textContent)).toEqual(["Guardar", "Cancelar"]);
+  });
+
   it.each([12, 12.1234567891])("permite guardar una presentación con factor %s y precisión 10", async (factor) => {
     setPrecisionPolicyForTests({ ...TEST_PRECISION_POLICY, conversionFactorDecimals: 10 });
     const onSave = vi.fn().mockResolvedValue(undefined);
@@ -223,6 +251,10 @@ describe("PackagingLevelsSection", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Editar" }));
+    // Sin cambios solo se puede cerrar.
+    expect(screen.queryByRole("button", { name: "Guardar" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Cerrar" })).toBeTruthy();
+    fireEvent.change(screen.getByDisplayValue("UNIDAD x1"), { target: { value: "UNIDAD" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
     await waitFor(() =>

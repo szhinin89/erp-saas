@@ -108,11 +108,11 @@ public sealed class GetItemProfitabilityHandler
                 totalQty,
                 totalVal,
                 avgCost,
-                salePrice,
+                salePrice ?? 0m,
                 listName,
                 currencyCode,
                 marginAmt,
-                marginPct,
+                marginPct ?? 0m,
                 status
             )
         );
@@ -120,7 +120,7 @@ public sealed class GetItemProfitabilityHandler
 
     /// <summary>SSOT vía PricingResolver. Sin lista predeterminada o sin precio base configurado, no hay precio que mostrar.</summary>
     internal async Task<(
-        decimal Price,
+        decimal? Price,
         string? ListName,
         string? CurrencyCode
     )> ResolveDefaultPriceAsync(Guid itemId, CancellationToken ct)
@@ -128,28 +128,31 @@ public sealed class GetItemProfitabilityHandler
         var result = await _pricingResolver.ResolveAsync(itemId, ct: ct);
         return result.IsSuccess
             ? (result.Value!.UnitPrice, result.Value!.PriceListName, result.Value!.CurrencyCode)
-            : (0m, null, null);
+            : (null, null, null);
     }
 
     /// <summary>Costo promedio por unidad base; sin existencias, cero.</summary>
     internal static decimal AverageCost(decimal quantity, decimal value, int decimals) =>
         quantity > 0 ? Math.Round(value / quantity, decimals, MidpointRounding.AwayFromZero) : 0m;
 
-    internal static (decimal Amount, decimal Percent, string Status) CalcMargin(
+    /// <summary>
+    /// Utilidad y margen sobre el precio. Cero es un precio válido: la utilidad es el costo en negativo y el margen,
+    /// que divide para el precio, no está definido (null). Precio null = sin precio configurado.
+    /// </summary>
+    internal static (decimal Amount, decimal? Percent, string Status) CalcMargin(
         decimal cost,
-        decimal price,
+        decimal? configuredPrice,
         int amountDecimals,
         int percentDecimals
     )
     {
-        if (price <= 0)
-            return (0m, 0m, "SIN_PRECIO");
+        if (configuredPrice is not { } price)
+            return (0m, null, "SIN_PRECIO");
         var amount = Math.Round(price - cost, amountDecimals, MidpointRounding.AwayFromZero);
-        var percent = Math.Round(
-            amount / price * 100m,
-            percentDecimals,
-            MidpointRounding.AwayFromZero
-        );
+        decimal? percent =
+            price == 0
+                ? null
+                : Math.Round(amount / price * 100m, percentDecimals, MidpointRounding.AwayFromZero);
         var status =
             amount < 0 ? "NEGATIVO"
             : amount == 0 ? "CERO"
@@ -207,7 +210,7 @@ public sealed class SimulateItemPricingHandler
         var avgCost = GetItemProfitabilityHandler.AverageCost(totalQty, totalVal, precision.AverageCostDecimals);
 
         var pricingResult = await _pricingResolver.ResolveAsync(q.ItemId, ct: ct);
-        var currentPrice = pricingResult.IsSuccess ? pricingResult.Value!.UnitPrice : 0m;
+        decimal? currentPrice = pricingResult.IsSuccess ? pricingResult.Value!.UnitPrice : null;
         var currencyCode = pricingResult.IsSuccess ? pricingResult.Value!.CurrencyCode : null;
 
         var (curAmt, curPct, _) = GetItemProfitabilityHandler.CalcMargin(
@@ -227,13 +230,13 @@ public sealed class SimulateItemPricingHandler
             new(
                 q.ItemId,
                 avgCost,
-                currentPrice,
+                currentPrice ?? 0m,
                 currencyCode,
                 curAmt,
-                curPct,
+                curPct ?? 0m,
                 q.NewPvp,
                 simAmt,
-                simPct,
+                simPct ?? 0m,
                 Math.Round(simAmt - curAmt, precision.MoneyDecimals, MidpointRounding.AwayFromZero),
                 simStatus
             )

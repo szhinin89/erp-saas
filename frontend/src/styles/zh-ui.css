@@ -1747,6 +1747,22 @@ select.zh-input--compact {
 .table tbody tr:hover td {
   background: var(--color-surface-hover);
 }
+/* Filas en CSS Grid (ZH-DS-ROW-HOVER-01): el fondo va en la fila, para cubrir también el espacio entre
+   columnas. Un estado propio de la fila (p. ej. edición) prevalece con un selector más específico. Una tabla
+   anidada solo resalta su propia fila. */
+.table--grid-rows > tbody > tr {
+  transition: background-color var(--transition);
+}
+.table--grid-rows > tbody > tr:hover {
+  background: var(--color-surface-hover);
+}
+.table--grid-rows > tbody > tr:hover > td,
+.table--grid-rows .table tbody tr:not(:hover) > td {
+  background: none;
+}
+.table--grid-rows > tbody > .zh-datatable-row--selected:hover > td {
+  background: var(--color-surface-selected);
+}
 /* Alineación por columna también en el header: `.table th { text-align: left }`
    (0,1,1) le ganaba a las utilidades (0,1,0) y el título de una columna
    numérica quedaba a la izquierda de sus cifras (contrato: header + celda). */

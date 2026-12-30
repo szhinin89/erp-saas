@@ -6,6 +6,7 @@ import {
   type PresentationPriceDto,
 } from "../../pricing/facades/presentationPricingFacade";
 import { priceListLookupFacade } from "../../pricing/facades/priceListLookupFacade";
+import { companyProfileLookupFacade } from "../../configuracion/empresa/facades/companyProfileLookupFacade";
 import { itemService } from "../api/itemService";
 
 export type ItemPriceList = {
@@ -22,6 +23,8 @@ type Setup = {
   /** Asignaciones y precios guardados; vacíos para un ítem en creación. */
   assignedIds: string[];
   prices: PresentationPriceDto[];
+  /** Moneda de los precios sin lista: la de la lista predeterminada o la de la empresa, como en el precio base. */
+  currencyCode: string;
 };
 
 /** Lectura única de listas, asignaciones y precios por presentación. Recargarla no toca el formulario del ítem. */
@@ -33,10 +36,11 @@ export function useItemPricingSetup(itemId: string | undefined, canViewLists: bo
   const reload = useCallback(async () => {
     const request = ++latest.current;
     try {
-      const [lists, assignedIds, prices] = await Promise.all([
+      const [lists, assignedIds, prices, company] = await Promise.all([
         canViewLists ? priceListLookupFacade.list(true) : [],
         canViewLists && itemId ? itemService.getPriceLists(itemId) : [],
         itemId ? presentationPricingFacade.list(itemId) : [],
+        companyProfileLookupFacade.getProfile().catch(() => null),
       ]);
       if (request !== latest.current) return;
       const today = todayIso();
@@ -50,6 +54,7 @@ export function useItemPricingSetup(itemId: string | undefined, canViewLists: bo
         })),
         assignedIds,
         prices,
+        currencyCode: lists.find((l) => l.isDefault)?.currencyCode ?? company?.currencyCode ?? "",
       });
       setError(null);
     } catch (err) {

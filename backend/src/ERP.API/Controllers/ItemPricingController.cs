@@ -160,6 +160,59 @@ public sealed class ItemPricingController : ControllerBase
         );
 
     /// <summary>
+    /// Consulta el precio general de varias presentaciones de un ítem.
+    /// </summary>
+    /// <remarks>
+    /// Una sola consulta de lectura para el precio sin impuestos que rige en cada presentación cuando ninguna lista
+    /// aplica: su precio general activo o, sin él, el precio base por su cantidad. No incluye impuestos, costo ni
+    /// rentabilidad (ver <c>pricing-simulation</c>). <c>baseSalePrice</c> simula un precio base aún no guardado.
+    /// Cada resultado se identifica en <c>key</c> con el id de la presentación.
+    /// </remarks>
+    /// <param name="id">Id de el ítem.</param>
+    /// <param name="request">Presentaciones guardadas y precio base en edición.</param>
+    /// <param name="ct">Token de cancelación de la solicitud.</param>
+    /// <response code="200">Precio general por presentación.</response>
+    /// <response code="404">El recurso indicado no existe o no es visible para la empresa activa.</response>
+    /// <response code="422">Presentación ajena o inactiva, o ítem sin precio base.</response>
+    [HttpPost("{id:guid}/general-presentation-prices")]
+    [Authorize(Policy = $"perm:{InventoryPermissions.ItemsView}")]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<GeneralPresentationPriceDto>>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> GetGeneralPresentationPrices(
+        Guid id,
+        [FromBody] GeneralPresentationPricesRequest request,
+        CancellationToken ct
+    ) =>
+        this.ToOkOrBadRequest(
+            await _mediator.Send(
+                new GetGeneralPresentationPricesQuery(id, request.PackagingLevelIds, request.BaseSalePrice),
+                ct
+            ),
+            "OK"
+        );
+
+    /// <summary>
+    /// Consulta el precio general de las presentaciones de un ítem que aún no existe.
+    /// </summary>
+    /// <remarks>
+    /// Misma consulta que la del ítem, para el formulario de creación: cada presentación se describe con su cantidad
+    /// base y su precio propio, y se identifica con una clave temporal que se devuelve en <c>key</c>. Nada se guarda.
+    /// </remarks>
+    /// <param name="query">Precio base y presentaciones del formulario.</param>
+    /// <param name="ct">Token de cancelación de la solicitud.</param>
+    /// <response code="200">Precio general por presentación.</response>
+    /// <response code="422">Cantidades, precios o claves inválidos.</response>
+    [HttpPost("general-presentation-prices-preview")]
+    [Authorize(Policy = $"perm:{InventoryPermissions.ItemsCreate}")]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<GeneralPresentationPriceDto>>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> PreviewGeneralPresentationPrices(
+        [FromBody] PreviewGeneralPresentationPricesQuery query,
+        CancellationToken ct
+    ) => this.ToOkOrBadRequest(await _mediator.Send(query, ct), "OK");
+
+    /// <summary>
     /// Cotiza el precio de venta oficial de una unidad para una o varias líneas (ADR-053).
     /// </summary>
     /// <remarks>
@@ -248,6 +301,13 @@ public record PricingSimulationRequest(
     SetPricingRuleCommand? ExceptionPreview = null,
     ItemPresentationSimulationInput? Presentation = null,
     bool ClearMaxDiscountPercent = false
+);
+
+/// <param name="PackagingLevelIds">Presentaciones activas del ítem.</param>
+/// <param name="BaseSalePrice">Precio base sin impuestos en edición; omitido usa el guardado.</param>
+public record GeneralPresentationPricesRequest(
+    IReadOnlyList<Guid> PackagingLevelIds,
+    decimal? BaseSalePrice = null
 );
 
 public record SetItemPriceListsRequest(IReadOnlyList<Guid> PriceListIds);

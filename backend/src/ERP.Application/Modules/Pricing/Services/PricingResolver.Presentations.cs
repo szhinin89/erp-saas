@@ -94,6 +94,19 @@ public sealed partial class PricingResolver
 
     public async Task<
         IReadOnlyDictionary<PresentationPriceKey, Result<PresentationPricingResult>>
+    > ResolveManyGeneralPresentationsAsync(
+        IReadOnlyCollection<PresentationPriceKey> presentations,
+        decimal? basePrice = null,
+        CancellationToken ct = default
+    )
+    {
+        var tenantId = _t.TenantId;
+        var subjects = await LoadSubjectsAsync(tenantId, presentations, ct, basePrice);
+        return await PriceManyAsync(tenantId, subjects, [], null, ct);
+    }
+
+    public async Task<
+        IReadOnlyDictionary<PresentationPriceKey, Result<PresentationPricingResult>>
     > ResolveManyPresentationsForPriceListAsync(
         IReadOnlyCollection<PresentationPriceKey> presentations,
         Guid priceListId,
@@ -119,11 +132,15 @@ public sealed partial class PricingResolver
     /// solicitada se conserva. Sin nivel base activo, null se resuelve solo con la configuración por
     /// unidad base, como siempre.
     /// </summary>
-    private static Result<PresentationSubject> ValidateSubject(PresentationPriceKey key, Item? item)
+    private static Result<PresentationSubject> ValidateSubject(
+        PresentationPriceKey key,
+        Item? item,
+        decimal? editedBasePrice = null
+    )
     {
         if (item is null)
             return Result<PresentationSubject>.NotFound(ItemNotFound);
-        if (item.BaseSalePrice is not { } basePrice)
+        if ((editedBasePrice ?? item.BaseSalePrice) is not { } basePrice)
             return Result<PresentationSubject>.ValidationFailure(MissingBasePrice);
         if (key.PackagingLevelId is not { } levelId)
             return Result<PresentationSubject>.Success(
@@ -149,7 +166,8 @@ public sealed partial class PricingResolver
     private async Task<Dictionary<PresentationPriceKey, Result<PresentationSubject>>> LoadSubjectsAsync(
         Guid tenantId,
         IReadOnlyCollection<PresentationPriceKey> presentations,
-        CancellationToken ct
+        CancellationToken ct,
+        decimal? editedBasePrice = null
     )
     {
         var keys = presentations.Distinct().ToList();
@@ -162,7 +180,7 @@ public sealed partial class PricingResolver
                 ct
             )
         ).ToDictionary(i => i.Id);
-        return keys.ToDictionary(k => k, k => ValidateSubject(k, items.GetValueOrDefault(k.ItemId)));
+        return keys.ToDictionary(k => k, k => ValidateSubject(k, items.GetValueOrDefault(k.ItemId), editedBasePrice));
     }
 
     private async Task<Result<PresentationPricingResult>> PriceSingleAsync(

@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { ZHBtn, ZHFormAlert } from "../../../../components/zh/ZHForm";
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { ZHBtn, ZHFormAlert, ZHFormSection } from "../../../../components/zh/ZHForm";
 import { ZhCheckbox } from "../../../../components/zh/inputs";
 import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { message } from "../../../../lib/messages";
@@ -11,17 +11,23 @@ type Props = {
   lists: ItemPriceList[];
   assignedIds: string[];
   disabled: boolean;
+  /** Consulta: solo muestra las listas asignadas. */
+  readOnly: boolean;
   /** Ítem en creación: cada cambio pasa al borrador. Ítem guardado: se confirma con su propio guardado. */
   draft: boolean;
   /** Mensaje de confirmación si retirar estas listas pierde configuración; null = no hace falta. */
   removalWarning: (removedIds: string[]) => string | null;
   onSave: (priceListIds: string[]) => Promise<void> | void;
   onEditingChange?: (editing: boolean) => void;
+  /** Precios en las listas asignadas, dentro de la sección. */
+  children?: ReactNode;
 };
 
 export function PriceListAssignment({
-  t, lists, assignedIds, disabled, draft, removalWarning, onSave, onEditingChange,
+  t, lists, assignedIds, disabled, readOnly, draft, removalWarning, onSave, onEditingChange, children,
 }: Props) {
+  const optionsId = useId();
+  const [open, setOpen] = useState(false);
   const [pending, setPending] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,6 +55,7 @@ export function PriceListAssignment({
     try {
       await onSave(next);
       setPending(null);
+      if (!draft) setOpen(false);
     } catch (err) {
       setError(
         formatApiRequestError(err, {
@@ -68,24 +75,38 @@ export function PriceListAssignment({
     setPending(unchanged ? null : next);
   };
 
+  const nameOf = (l: ItemPriceList) =>
+    l.inForce ? l.name : `${l.name} (${t("items.commercial.notInForce", "Fuera de vigencia")})`;
+  const assigned = lists.filter((l) => assignedIds.includes(l.id));
+
   return (
-    <div className="items-metric-group" role="group" aria-label={t("items.commercial.lists.title", "Listas de precios del ítem")}>
-      <h4 className="items-metric-group__title">
-        {t("items.commercial.lists.title", "Listas de precios del ítem")}
-      </h4>
+    <ZHFormSection title={t("items.commercial.lists.title", "Listas de precios")}>
+      {lists.length > 0 && (
+        <div className="items-row-actions">
+          <span>
+            {assigned.map(nameOf).join(", ") || t("items.commercial.lists.none", "Sin listas asignadas")}
+          </span>
+          {!readOnly && (
+            <ZHBtn type="button" size="sm" variant="ghost" expanded={open} aria-controls={optionsId}
+              disabled={disabled || busy || isEditing} onClick={() => setOpen((v) => !v)}>
+              {t("items.commercial.lists.change", "Modificar asignación")}
+            </ZHBtn>
+          )}
+        </div>
+      )}
       {lists.length === 0 ? (
         <p className="zh-inline-empty">
           {t("items.commercial.lists.empty", "La empresa no tiene listas de precios activas.")}
         </p>
-      ) : (
-        <div className="items-option-grid">
+      ) : open && (
+        <div id={optionsId} className="items-option-grid items-commercial__block">
           {lists.map((l) => (
             <ZhCheckbox
               key={l.id}
               checked={selected.includes(l.id)}
               disabled={disabled || busy}
               onChange={(e) => toggle(l.id, e.target.checked)}
-              label={l.inForce ? l.name : `${l.name} (${t("items.commercial.notInForce", "Fuera de vigencia")})`}
+              label={nameOf(l)}
             />
           ))}
         </div>
@@ -102,6 +123,7 @@ export function PriceListAssignment({
           </ZHBtn>
         </div>
       )}
-    </div>
+      {children}
+    </ZHFormSection>
   );
 }

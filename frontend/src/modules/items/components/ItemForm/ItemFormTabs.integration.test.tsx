@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ItemFormTabs } from "./ItemFormTabs";
 import { itemService } from "../../api/itemService";
+import { presentationPricingFacade } from "../../../pricing/facades/presentationPricingFacade";
+import { priceListLookupFacade } from "../../../pricing/facades/priceListLookupFacade";
+import { apiError, generalRow, ITEM as PRICED_ITEM } from "./commercialSetupFixture";
 import { message } from "../../../../lib/messages";
 import type { ItemDetailDto } from "../../../../types/items";
 
@@ -24,7 +27,8 @@ vi.mock("../../../pricing/facades/priceListLookupFacade", () => ({
   priceListLookupFacade: { list: vi.fn().mockResolvedValue([]) },
 }));
 vi.mock("../../../pricing/facades/presentationPricingFacade", () => ({
-  presentationPricingFacade: { list: vi.fn().mockResolvedValue([]), simulate: vi.fn().mockResolvedValue([]) },
+  presentationPricingFacade: { list: vi.fn().mockResolvedValue([]), simulate: vi.fn().mockResolvedValue([]),
+    general: vi.fn(), generalPreview: vi.fn(), simulateLists: vi.fn() },
 }));
 vi.mock("../../../configuracion/empresa/facades/companyProfileLookupFacade", () => ({
   companyProfileLookupFacade: { getProfile: vi.fn().mockResolvedValue({ currencyCode: "USD" }) },
@@ -76,6 +80,8 @@ const ITEM = {
 } as unknown as ItemDetailDto;
 
 const service = vi.mocked(itemService);
+const pricing = vi.mocked(presentationPricingFacade);
+const lists = vi.mocked(priceListLookupFacade.list);
 const onSubmit = vi.fn();
 
 async function renderForm(props: { itemId?: string; disabled?: boolean } = { itemId: "item-1" }) {
@@ -100,6 +106,11 @@ beforeEach(() => {
   service.getPriceLists.mockResolvedValue([]);
   service.replacePackagingLevels.mockResolvedValue({ ...ITEM });
   service.addBarcode.mockResolvedValue(undefined as never);
+  pricing.list.mockResolvedValue([]);
+  pricing.general.mockImplementation(async (_id, r) =>
+    r.packagingLevelIds.map((id) => generalRow(id, id === "c12" ? 12 : 1, null, r.baseSalePrice)));
+  pricing.generalPreview.mockResolvedValue([]);
+  lists.mockResolvedValue([]);
 });
 afterEach(cleanup);
 
@@ -152,6 +163,7 @@ describe("ItemFormTabs — cambios pendientes", () => {
       expect((screen.getByLabelText(/^Descripción completa/) as HTMLInputElement).value).toBe("Descripción del servidor"));
     expect(name.value).toBe("Nombre pendiente");
     expect(discount().value).toBe("12");
+    await waitFor(() => expect(screen.queryByPlaceholderText("PACA x12")).toBeNull());
 
     submit();
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
@@ -258,5 +270,89 @@ describe("ItemFormTabs — errores", () => {
     submit();
     await waitFor(() => expect(screen.getByRole("tabpanel").id).toBe("item-form-panel-inventory"));
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+});
+
+describe("ItemFormTabs — carga y consultas comerciales", () => {
+  const cell = (name: string) => {
+    const tr = within(document.querySelector(".items-packaging-table") as HTMLElement).getByText(name, { selector: "strong" }).closest("tr")!;
+    const [mode, value] = [...tr.querySelectorAll(".items-packaging-commercial .items-packaging-value")];
+    return `${value.textContent} ${mode.textContent}`;
+  };
+  const basePrice = () => screen.getByPlaceholderText("0.00") as HTMLInputElement;
+  const retry = () => fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+
+  it("si el ítem no carga informa el error y no ofrece un formulario vacío que lo sobrescriba", async () => {
+    service.getById.mockRejectedValueOnce(apiError(500, "ERROR", "Servicio no disponible"));
+    render(<MemoryRouter><ItemFormTabs submitting={false} itemId="item-1" onSubmit={onSubmit} onCancel={vi.fn()} /></MemoryRouter>);
+    expect((await screen.findByRole("alert")).textContent).toContain("Servicio no disponible");
+    expect(screen.queryByLabelText(/^Nombre comercial/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Actualizar ítem" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Volver" })).toBeTruthy();
+    retry();
+    const name = (await screen.findByLabelText(/^Nombre comercial/)) as HTMLInputElement;
+    await waitFor(() => expect(name.value).toBe("Nombre guardado"));
+  });
+
+  it("un fallo en los precios queda en su sección, se reintenta y no impide usar el formulario", async () => {
+    service.getById.mockResolvedValue(PRICED_ITEM);
+    pricing.general.mockRejectedValueOnce(apiError(500, "ERROR", "Precios no disponibles"));
+    const name = await renderForm();
+    expect(await screen.findByText("Precios no disponibles")).toBeTruthy();
+    expect(cell("UNIDAD")).toMatch(/2\.0.*Base/);
+    expect(cell("CAJA X12")).toMatch(/^—/);
+    fireEvent.change(name, { target: { value: "Otro nombre" } });
+    submit();
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    retry();
+    await waitFor(() => expect(cell("CAJA X12")).toMatch(/24\.0.*Automático/));
+    expect(screen.queryByText("Precios no disponibles")).toBeNull();
+  });
+
+  it("si fallan los precios guardados los demás datos y precios siguen disponibles", async () => {
+    service.getById.mockResolvedValue(PRICED_ITEM);
+    pricing.list.mockRejectedValueOnce(apiError(500, "ERROR", "Lectura fallida"));
+    await renderForm();
+    expect(await screen.findByText("Lectura fallida")).toBeTruthy();
+    await waitFor(() => expect(cell("CAJA X12")).toMatch(/24\.0/));
+    retry();
+    await waitFor(() => expect(screen.queryByText("Lectura fallida")).toBeNull());
+  });
+
+  it("al cambiar el precio base vuelve a consultar y descarta la respuesta anterior", async () => {
+    service.getById.mockResolvedValue(PRICED_ITEM);
+    const answers: { base: number; send: () => void }[] = [];
+    pricing.general.mockImplementation((_id, r) => new Promise((resolve) => answers.push({
+      base: r.baseSalePrice, send: () => resolve(r.packagingLevelIds.map((id) => generalRow(id, id === "c12" ? 12 : 1, null, r.baseSalePrice))) })));
+    await renderForm();
+    await waitFor(() => expect(answers).toHaveLength(1));
+    expect(cell("CAJA X12")).toContain("Calculando…");
+    fireEvent.change(basePrice(), { target: { value: "3" } });
+    await waitFor(() => expect(answers.map((a) => a.base)).toEqual([2, 3]));
+    await act(async () => answers[0].send());
+    expect(cell("CAJA X12")).toContain("Calculando…");
+    await act(async () => answers[1].send());
+    expect(cell("CAJA X12")).toMatch(/36\.0/);
+  });
+
+  it("un servicio muestra el precio efectivo y la regla de sus listas asignadas, sin presentaciones", async () => {
+    service.getById.mockResolvedValue({ ...PRICED_ITEM, nature: "Service", participatesInInventory: false, packagingLevels: [], baseSalePrice: 30 });
+    service.getPriceLists.mockResolvedValue(["l1", "l3"]);
+    const list = (id: string, name: string, validUntil: string | null = null) =>
+      ({ id, code: id, name, currencyCode: "USD", isDefault: false, isActive: true, validFrom: null, validUntil }) as never;
+    lists.mockResolvedValue([list("l1", "Mayorista"), list("l2", "Distribuidor"), list("l3", "Vencida", "2001-01-01")]);
+    const row = (priceListId: string, netPrice: number, description: string) =>
+      ({ priceListId, netPrice, ruleSummary: { source: "ListRule", type: null, value: null, description } }) as never;
+    pricing.simulateLists.mockRejectedValueOnce(apiError(500, "ERROR", "Sin precios por lista"));
+    pricing.simulateLists.mockResolvedValue([row("l1", 27, "Descuento 10%"), row("l2", 30, "Precio base")]);
+    await renderForm();
+    expect(await screen.findByText("Sin precios por lista")).toBeTruthy();
+    retry();
+    await waitFor(() => expect(screen.getByRole("cell", { name: "Mayorista" }).closest("tr")!.textContent).toMatch(/27\.0.*Descuento 10%/));
+    expect(screen.getByRole("cell", { name: "Vencida" }).closest("tr")!.textContent).toContain("Fuera de vigencia");
+    expect(screen.queryByRole("cell", { name: "Distribuidor" })).toBeNull();
+    expect(pricing.simulateLists).toHaveBeenCalledWith("item-1", 30);
+    for (const call of [pricing.general, pricing.simulate]) expect(call).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Agregar presentación" })).toBeNull();
   });
 });

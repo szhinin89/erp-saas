@@ -230,7 +230,7 @@ y debe migrarse al tocar el archivo.
 | Tamaño de íconos `material-symbols-outlined` | `.zh-icon-sm` (14px) / `.zh-icon-md` (16px) / `.zh-icon-lg` (18px) / `.zh-icon-xl` (32px) | `style={{ fontSize: N }}`, `.prd-icon-sm` |
 | Header/footer de modal (`.zh-modal-overlay > .zh-modal`) | `ZHModal` (props `title`/`subtitle` para header, `footer` para acciones — ver [modal-standard.md](./modal-standard.md)) | headers/footers ad-hoc por archivo, `.md-modal*`, `ZHModalHeader` (**eliminado** — prohibido importarlo, ver modal-standard.md) |
 | Tabs de formulario/catálogo | `ZHTabBar` (`components/zh/`; clases `.prd-tabs` en `zh-ui.css`; patrón responsive automático con tres pestañas, ver contrato abajo) | `.zh-form-tabs` |
-| Listado tabular de registros (administrativo, transaccional, de detalle o dentro de un formulario) | `ZHDataTable` (`components/zh/ZHDataTable.tsx`; columnas tipadas, `rowKey`, `loading`, `emptyMessage`, paginación opcional, `showRowNumber`/`rowNumberOffset` para columna "N°" auxiliar (ZH-DATATABLE-ROW-NUMBER-01), `rowClassName` por fila, `tableClassName`/`cellClassName` para variantes ya documentadas de `zh-ui.css` (`table--compact`, `table--neutral`, `table--align-top`, `table--matrix`, `table--sticky-column`, `zh-table-cell--num`) — usa internamente `.table`/`.table-scroll`) — ZH-LISTING-STANDARD-01, ampliado a todo el frontend por ZH-LISTING-GLOBAL-STANDARD-06 | `<table className="table">` armada a mano por página; `.md-table`, `.md-table-wrap`, `.prd-table-wrap` (eliminada 15A). Excepciones documentadas: fila de alta inline sin entidad real, tabla editable compleja por celda/fila (edición inline con RHF, `useFieldArray`), preview técnico calculado en vivo dentro de un formulario activo, matriz dinámica con columnas data-driven, reporte composable con columnas libres por consumidor (`ReportPageTemplate`), o necesidad de `<tfoot>`/comportamiento que `ZHDataTable` no expone (ej. `JournalEntryDetailPage`) — documentar el motivo puntual en el código; no ampliar `ZHDataTable` para cubrirlos sin evaluar impacto en sus consumidores existentes |
+| Listado tabular de registros (administrativo, transaccional, de detalle o dentro de un formulario) | `ZHDataTable` (`components/zh/ZHDataTable.tsx`; columnas tipadas, `rowKey`, `loading`, `emptyMessage`, paginación opcional, `showRowNumber`/`rowNumberOffset` para columna "N°" auxiliar (ZH-DATATABLE-ROW-NUMBER-01), `rowClassName` por fila, `tableClassName`/`cellClassName` para variantes ya documentadas de `zh-ui.css` (`table--compact`, `table--neutral`, `table--align-top`, `table--matrix`, `table--sticky-column`, `table--grid-rows`, `zh-table-cell--num`) — usa internamente `.table`/`.table-scroll`) — ZH-LISTING-STANDARD-01, ampliado a todo el frontend por ZH-LISTING-GLOBAL-STANDARD-06 | `<table className="table">` armada a mano por página; `.md-table`, `.md-table-wrap`, `.prd-table-wrap` (eliminada 15A). Excepciones documentadas: fila de alta inline sin entidad real, tabla editable compleja por celda/fila (edición inline con RHF, `useFieldArray`), preview técnico calculado en vivo dentro de un formulario activo, matriz dinámica con columnas data-driven, reporte composable con columnas libres por consumidor (`ReportPageTemplate`), o necesidad de `<tfoot>`/comportamiento que `ZHDataTable` no expone (ej. `JournalEntryDetailPage`) — documentar el motivo puntual en el código; no ampliar `ZHDataTable` para cubrirlos sin evaluar impacto en sus consumidores existentes |
 | Bloque de "actividad reciente" | `.prd-activity__*` (`items-catalog.css`) | `.bod-activity__*` y equivalentes duplicados por módulo |
 | Barra de filtros de listado | `ZHFilterBar` (`plain` cuando ya vive dentro de una card/listado: sin padding/fondo/borde) | `.sr-list-filters` y filas de filtros locales por módulo |
 | Resumen label/valor de solo lectura de un documento (cabecera, totales) | `.zh-summary-grid` + `__label`/`__value` (`zh-ui.css` §31; `ZHMoneyValue` hereda la tipografía del valor) | `.sr-general-grid*`, `.pcn-summary-grid*` |
@@ -306,6 +306,24 @@ migrar pantallas existentes; se aplica al tocarlas por una mejora propia.
 
 Referencia: tabla Documentos del Monitor SRI
 ([contrato](#monitor-de-documentos-electrónicos-sri-sri-monitor-ux-01)).
+
+### Resaltado de fila al pasar el cursor (ZH-DS-ROW-HOVER-01)
+
+Obligatorio en toda tabla de datos nueva o modificada, también si sus filas se maquetan con CSS Grid. Las
+tablas históricas se adaptan al modificarlas; no exige una migración masiva.
+
+- **Mecanismo único:** `.table` (y por tanto `ZHDataTable`) lo incluye en `zh-ui.css` con
+  `--color-surface-hover`. Si las filas usan CSS Grid, se añade `table--grid-rows`, que pinta la fila completa,
+  incluido el espacio entre columnas. Prohibido redefinir el resaltado por módulo, con otro color o con opacidad.
+- **Alcance:** se resalta toda la fila lógica en consulta, con todos sus grupos y su detalle si está abierto. Una
+  tabla anidada resalta solo la fila señalada.
+- **Prioridad:** el resaltado no altera el contenido ni los separadores. En las tablas con `table--grid-rows`,
+  los fondos de edición, selección, error y deshabilitado prevalecen sobre él; el estado se declara en la fila con
+  un selector más específico (la selección oficial, `.zh-datatable-row--selected`, ya está cubierta).
+- **Cursor de mano** solo en filas o elementos realmente clicables (`onRowClick` de `ZHDataTable`). El resaltado
+  por sí mismo no indica que la fila sea clicable.
+
+Referencia: [Presentaciones y empaques](../functional/items.md#5-variantes-empaques-y-conversiones).
 
 ### Incidencias flotantes de linea (ZH-DS-LINE-ISSUES-01)
 
@@ -491,7 +509,8 @@ literal) y `F-04-motion` (duración literal en `transition`/`animation`; exentos
 congela por conteo en `config/design-system.json#cssLiteralAllowances` (ratchet: más
 literales → falla; menos → falla hasta bajar el allowance). **Solo documentado, sin guard**
 (señal no robusta): font-size fuera de escala (los íconos usan su propia escala), radius en px
-(círculos/barras legítimas), `z-index` (no existe contrato de capas) y sombras con `color-mix`
+(círculos/barras legítimas), ausencia de resaltado de fila (ZH-DS-ROW-HOVER-01; sus colores sí los cubren
+`F-04-color`, `F-04-primitive` y `F-04-rgb`), `z-index` (no existe contrato de capas) y sombras con `color-mix`
 literal. El mapeo estado → familia es una guía visual, **no** se impone por guard.
 Código legacy permitido temporalmente vía
 `tools/architecture/architecture-grandfather.json#designSystemGrandfathered`

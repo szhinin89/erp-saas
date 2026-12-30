@@ -17,8 +17,8 @@ export function useItemDetailPage(itemId: string | undefined) {
     setLoading(true);
     try {
       setItem(await itemService.getById(itemId));
-    } catch {
-      setError("Error al cargar el ítem.");
+    } catch (err) {
+      setError(formatApiRequestError(err, { generic: "Error al cargar el ítem." }));
     } finally {
       setLoading(false);
     }

@@ -276,15 +276,27 @@ export const pricingRuleService = {
   remove: (id: string) => apiDelete<boolean>(`${BASE}/pricing-rules/${id}`),
 };
 
+const simulationUrl = (itemId: string | null) =>
+  itemId ? `/api/v1/items/${itemId}/pricing-simulation` : "/api/v1/items/pricing-simulation-preview";
+
+export interface ListPriceSimulationRowDto {
+  priceListId: string;
+  netPrice: number;
+  ruleSummary: PricingRuleSummaryDto;
+}
+
 /** Existing read-only simulation; prices and draft precedence are resolved by the backend. */
 export const pricingSimulationService = {
   simulate: (itemId: string, exceptionPreview?: SetPricingRulePayload) =>
-    apiPost<{ priceListId: string; netPrice: number; ruleSummary: PricingRuleSummaryDto }[]>(
+    apiPost<ListPriceSimulationRowDto[]>(
       `/api/v1/items/${itemId}/pricing-simulation`, { exceptionPreview }),
+  /** Precio efectivo por unidad en cada lista activa y vigente; sin itemId, con las reglas generales de las listas. */
+  simulateLists: (itemId: string | null, baseSalePrice: number) =>
+    apiPost<ListPriceSimulationRowDto[]>(simulationUrl(itemId), { baseSalePrice }),
   /** Sin itemId simula un ítem en creación: `conversionFactor` y `taxes` describen lo aún no guardado. */
   simulatePresentation: (itemId: string | null, request: PresentationSimulationRequest) =>
     apiPost<PresentationSimulationRowDto[]>(
-      itemId ? `/api/v1/items/${itemId}/pricing-simulation` : "/api/v1/items/pricing-simulation-preview",
+      simulationUrl(itemId),
       request,
     ),
 };
@@ -337,9 +349,10 @@ export interface PresentationSaleSimulationDto {
   irbpnrAmount: number;
   totalTax: number;
   total: number;
-  /** null si el ítem aún no existe. */
+  /** null si el ítem aún no existe o no tiene existencias. */
   cost: number | null;
   marginAmount: number | null;
+  /** null sin costo o con precio cero. */
   marginPercent: number | null;
   marginStatus: string | null;
 }
@@ -359,10 +372,30 @@ export interface PresentationSimulationRowDto {
   };
 }
 
+/** Presentación de un ítem en creación; `key` es la clave temporal del borrador. */
+export interface DraftPresentationInput {
+  key: string;
+  conversionFactor: number;
+  generalPrice: number | null;
+}
+
+/** Precio que rige sin lista; `key` = id de la presentación guardada o clave del borrador. */
+export interface GeneralPresentationPriceDto {
+  key: string;
+  conversionFactor: number;
+  netPrice: number;
+  origin: PresentationPriceOrigin;
+}
+
 const presentationPricesUrl = (itemId: string) => `/api/v1/items/${itemId}/presentation-prices`;
 
 export const presentationPriceService = {
   list: (itemId: string) => apiGet<PresentationPriceDto[]>(presentationPricesUrl(itemId)),
+  /** Precio general de varias presentaciones guardadas en una sola consulta. */
+  general: (itemId: string, p: { baseSalePrice: number; packagingLevelIds: string[] }) =>
+    apiPost<GeneralPresentationPriceDto[]>(`/api/v1/items/${itemId}/general-presentation-prices`, p),
+  generalPreview: (p: { baseSalePrice: number; presentations: DraftPresentationInput[] }) =>
+    apiPost<GeneralPresentationPriceDto[]>("/api/v1/items/general-presentation-prices-preview", p),
   create: (itemId: string, p: { packagingLevelId: string; priceListId: string | null; price: number }) =>
     apiPost<PresentationPriceDto>(presentationPricesUrl(itemId), p),
   update: (itemId: string, id: string, p: { price: number; rowVersion: number }) =>

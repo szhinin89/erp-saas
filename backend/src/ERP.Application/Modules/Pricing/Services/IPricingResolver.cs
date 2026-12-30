@@ -136,6 +136,20 @@ public interface IPricingResolver
         CancellationToken ct = default
     );
 
+    /// <summary>
+    /// <see cref="ResolveManyPresentationsAsync"/> sin ninguna lista: el precio general de cada presentación.
+    /// </summary>
+    /// <param name="presentations">Presentaciones guardadas.</param>
+    /// <param name="basePrice">Precio base en edición; null usa el guardado.</param>
+    /// <param name="ct">Token de cancelación.</param>
+    Task<
+        IReadOnlyDictionary<PresentationPriceKey, Result<PresentationPricingResult>>
+    > ResolveManyGeneralPresentationsAsync(
+        IReadOnlyCollection<PresentationPriceKey> presentations,
+        decimal? basePrice = null,
+        CancellationToken ct = default
+    );
+
     /// <summary><see cref="ResolveManyPresentationsAsync"/> con lista explícita.</summary>
     Task<
         IReadOnlyDictionary<PresentationPriceKey, Result<PresentationPricingResult>>

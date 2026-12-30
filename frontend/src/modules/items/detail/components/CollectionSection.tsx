@@ -1,17 +1,21 @@
 import { useUnsavedChangesGuard } from "../../../../hooks/useUnsavedChangesGuard";
 import { ItemCodeConflicts } from "../../../../components/items/ItemCodeConflicts";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { EmptyState } from "../../../../components/PageShell";
 import { ZHBtn } from "../../../../components/zh/ZHForm";
-import { ZhSelect } from "../../../../components/zh/inputs/ZhSelect";
-import { ZhTextInput } from "../../../../components/zh/inputs/ZhTextInput";
-import { ZhDecimalInput } from "../../../../components/zh/inputs/ZhDecimalInput";
 import { ZHDataTable, type ZHDataTableColumn } from "../../../../components/zh/ZHDataTable";
 import type {
   ItemUnitConversionDto,
   ItemSubstituteDto,
   ItemPackagingLevelDto,
 } from "../../../../types/items";
+import {
+  PackagingLevelEditRow,
+  PackagingLevelsHead,
+  PackagingLevelViewRow,
+  type PackagingCommercialLayout,
+  type PackagingPriceFields,
+} from "./PackagingLevelRow";
 import {
   buildPackagingPayload,
   emptyPackagingDraft,
@@ -135,6 +139,10 @@ export function PackagingLevelsSection({
   participatesInInventory,
   disabled = false,
   draft = false,
+  readOnly = false,
+  detailPending = false,
+  renderPrice,
+  renderCommercial,
   onSave,
   onEditingChange,
 }: {
@@ -147,8 +155,17 @@ export function PackagingLevelsSection({
   disabled?: boolean;
   /** Presentaciones de un ítem en creación: `onSave` las aplica al borrador y sus ids son temporales. */
   draft?: boolean;
+  /** Consulta: solo se puede abrir el detalle de una presentación. */
+  readOnly?: boolean;
+  /** El detalle abierto tiene cambios propios sin guardar. */
+  detailPending?: boolean;
+  renderPrice?: (level: ItemPackagingLevelDto) => PackagingPriceFields;
+  /** Editor comercial de la fila abierta; `level` null = presentación en alta, aún sin guardar. */
+  renderCommercial?: (
+    level: ItemPackagingLevelDto | null, values: PackagingLevelDraft, layout: PackagingCommercialLayout,
+  ) => React.ReactNode;
   onSave: (levels: PackagingLevelInput[]) => Promise<void>;
-  /** Informa si hay una presentación en alta o edición sin guardar. */
+  /** Informa si hay una presentación en alta o con cambios sin guardar. */
   onEditingChange?: (editing: boolean) => void;
 }) {
   const active = levels.filter((l) => l.isActive);
@@ -165,13 +182,27 @@ export function PackagingLevelsSection({
   const [editError, setEditError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  useUnsavedChangesGuard(!disabled && ((adding && JSON.stringify(addDraft) !== JSON.stringify(emptyPackagingDraft)) || Boolean(editingId && JSON.stringify(editDraft) !== JSON.stringify(levels.find(l => l.id === editingId) ? toPackagingDraft(levels.find(l => l.id === editingId)!) : emptyPackagingDraft))));
-  const isEditing = adding || editingId !== null;
+  const editedLevel = active.find((l) => l.id === editingId);
+  const editChanged = !readOnly && !!editedLevel && JSON.stringify(editDraft) !== JSON.stringify(toPackagingDraft(editedLevel));
+  useUnsavedChangesGuard(!disabled && ((adding && JSON.stringify(addDraft) !== JSON.stringify(emptyPackagingDraft)) || editChanged));
+  const isEditing = adding || editChanged;
   useEffect(() => onEditingChange?.(isEditing), [isEditing, onEditingChange]);
   const onlyBaseUnitId =
     active.filter((level) => level.isBaseUnit).length === 1
       ? active.find((level) => level.isBaseUnit)?.id
       : null;
+
+  // Una presentación recién agregada queda abierta para configurar su precio, que exige que ya exista.
+  const idsBeforeAdding = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const known = idsBeforeAdding.current;
+    const added = known && levels.find((l) => l.isActive && !l.isBaseUnit && !known.has(l.id));
+    if (!added) return;
+    idsBeforeAdding.current = null;
+    setEditingId(added.id);
+    setEditDraft(toPackagingDraft(added));
+    setEditError(null);
+  }, [levels]);
 
   const buildBaseUnitDraft = (): PackagingLevelDraft => {
     const baseUom = uomOptions.find((u) => u.code === baseUomCode);
@@ -256,12 +287,14 @@ export function PackagingLevelsSection({
     }
     setBusy(true);
     setSaveError(null);
+    idsBeforeAdding.current = renderCommercial ? new Set(levels.map((l) => l.id)) : null;
     try {
       await onSave(buildPackagingPayload(rows, persistedLevels));
       setAdding(false);
       setAddDraft(emptyPackagingDraft);
       setAddError(null);
     } catch (err) {
+      idsBeforeAdding.current = null;
       setAddError(
         getErrorMessage(
           err,
@@ -302,7 +335,7 @@ export function PackagingLevelsSection({
     setSaveError(null);
     try {
       await onSave(buildPackagingPayload(rows, persistedLevels));
-      setEditingId(null);
+      if (!detailPending) setEditingId(null);
       setEditError(null);
     } catch (err) {
       setEditError(
@@ -342,25 +375,47 @@ export function PackagingLevelsSection({
   };
 
   const actionsDisabled = disabled || busy;
+  /** Un solo detalle abierto: con cambios sin guardar no se pasa a otra presentación. */
+  const locked = actionsDisabled || isEditing || detailPending;
+  const priceFields = (level: ItemPackagingLevelDto) => renderPrice?.(level) ?? { mode: "—", price: "—" };
+  /** El editor de precios envuelve la fila abierta: aporta sus campos al grupo comercial y el resto debajo. */
+  const commercial = (
+    level: ItemPackagingLevelDto | null,
+    values: PackagingLevelDraft,
+    layout: PackagingCommercialLayout,
+  ) => renderCommercial
+    ? renderCommercial(level, values, layout)
+    : layout(level ? priceFields(level) : { mode: "—", price: "—" }, null);
   const saveLabel = draft ? t("items.packaging.apply", "Aplicar") : t("common.save", "Guardar");
-  const addWarning = packagingNameSuggestsMultiplier(
-    addDraft.name,
-    addDraft.baseQuantity,
-  )
-    ? t(
-        "items.packaging.warnings.nameSuggestsMultiplier",
-        "El nombre sugiere una presentación múltiple, pero la cantidad base es 1. Revise el factor; no se infiere automáticamente.",
-      )
-    : null;
-  const editWarning = packagingNameSuggestsMultiplier(
-    editDraft.name,
-    editDraft.baseQuantity,
-  )
-    ? t(
-        "items.packaging.warnings.nameSuggestsMultiplier",
-        "El nombre sugiere una presentación múltiple, pero la cantidad base es 1. Revise el factor; no se infiere automáticamente.",
-      )
-    : null;
+  const multiplierWarning = (name: string, baseQuantity: string) =>
+    packagingNameSuggestsMultiplier(name, baseQuantity)
+      ? t("items.packaging.warnings.nameSuggestsMultiplier", "El nombre sugiere una presentación múltiple, pero la cantidad base es 1. Revise el factor; no se infiere automáticamente.")
+      : null;
+  const viewRow = (l: ItemPackagingLevelDto, detail?: React.ReactNode) => (
+    <PackagingLevelViewRow
+      t={t} level={l} fields={priceFields(l)} detail={detail}
+      warning={multiplierWarning(l.name, String(l.baseQuantity))}
+      actions={readOnly ? (
+        <ZHBtn type="button" variant="ghost" size="sm" expanded={editingId === l.id}
+          onClick={() => setEditingId(editingId === l.id ? null : l.id)}>
+          {t("items.packaging.viewPrices", "Ver precios")}
+        </ZHBtn>
+      ) : (
+        <div className="items-row-actions">
+          <ZHBtn type="button" variant="ghost" size="sm" disabled={locked} onClick={() => startEdit(l)}>
+            {t("common.edit", "Editar")}
+          </ZHBtn>
+          <ZHBtn type="button" variant="ghost" size="sm" disabled={locked || usedPackagingLevelIds.has(l.id)}
+            title={usedPackagingLevelIds.has(l.id)
+              ? t("items.packaging.inUse", "En uso por un código de proveedor; no se puede eliminar.")
+              : undefined}
+            onClick={() => void handleRemove(l.id)}>
+            {t("common.remove", "Quitar")}
+          </ZHBtn>
+        </div>
+      )}
+    />
+  );
 
   return (
     <div className="pg-section">
@@ -385,8 +440,9 @@ export function PackagingLevelsSection({
           type="button"
           variant="secondary"
           size="sm"
-          disabled={actionsDisabled || adding || editingId !== null}
+          disabled={locked}
           onClick={() => {
+            setEditingId(null);
             setAdding(true);
             setAddDraft(emptyPackagingDraft);
             setAddError(null);
@@ -434,404 +490,43 @@ export function PackagingLevelsSection({
       )}
 
       {(active.length > 0 || adding) && (
-        <div className="table-scroll items-packaging-table">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>{t("items.packaging.col.name", "Nombre")}</th>
-                <th>
-                  {t("items.packaging.col.uom", "Unidad de presentación")}
-                </th>
-                <th>
-                  {t(
-                    "items.packaging.col.baseQuantity",
-                    "Equivalencia en unidad base",
-                  )}
-                </th>
-                <th>{t("items.packaging.col.barcode", "Barcode")}</th>
-                <th>{t("items.packaging.col.weight", "Peso")}</th>
-                <th>{t("items.packaging.col.isBaseUnit", "Es unidad base")}</th>
-                <th>{t("items.packaging.col.isPurchaseDefault", "Compra")}</th>
-                <th>{t("items.packaging.col.isSaleDefault", "Venta")}</th>
-                <th className="pg-th-right">
-                  {t("common.actions", "Acciones")}
-                </th>
-              </tr>
-            </thead>
+        <div className="items-packaging-table">
+          <table className="table table--grid-rows">
+            <PackagingLevelsHead t={t} />
             <tbody>
-              {active.map((l) =>
-                editingId === l.id ? (
-                  <tr key={l.id}>
-                    <td>
-                      <ZhTextInput
-                        density="compact"
-                        value={editDraft.name}
-                        onChange={(e) =>
-                          setEditDraft((d) => ({ ...d, name: e.target.value }))
-                        }
-                        disabled={busy}
-                      />
-                    </td>
-                    <td>
-                      <ZhSelect
-                        value={editDraft.uomCode}
-                        disabled={busy}
-                        onChange={(e) =>
-                          setEditDraft((d) => ({
-                            ...d,
-                            uomCode: e.target.value,
-                          }))
-                        }
-                      >
-                        <option value="">
-                          {t("common.selectOption", "— Seleccionar —")}
-                        </option>
-                        {uomOptions.map((u) => (
-                          <option key={u.code} value={u.code}>
-                            {u.code} — {u.name}
-                          </option>
-                        ))}
-                      </ZhSelect>
-                    </td>
-                    <td>
-                      <ZhDecimalInput
-                        density="compact"
-                        precision="conversionFactor"
-                        positiveOnly
-                        value={editDraft.baseQuantity}
-                        onChange={(e) =>
-                          setEditDraft((d) => ({
-                            ...d,
-                            baseQuantity: e.target.value,
-                          }))
-                        }
-                        disabled={busy}
-                      />
-                    </td>
-                    <td>
-                      <ZhTextInput
-                        density="compact"
-                        value={editDraft.barcode}
-                        onChange={(e) =>
-                          setEditDraft((d) => ({
-                            ...d,
-                            barcode: e.target.value,
-                          }))
-                        }
-                        disabled={busy}
-                      />
-                    </td>
-                    <td>
-                      <ZhDecimalInput
-                        density="compact"
-                        precision="packagingWeight"
-                        positiveOnly
-                        value={editDraft.weight}
-                        onChange={(e) =>
-                          setEditDraft((d) => ({
-                            ...d,
-                            weight: e.target.value,
-                          }))
-                        }
-                        disabled={busy}
-                      />
-                    </td>
-                    <td>
-                      <input
-                        type="checkbox"
-                        checked={editDraft.isBaseUnit}
-                        disabled={
-                          busy || (onlyBaseUnitId === l.id && editDraft.isBaseUnit)
-                        }
-                        onChange={(e) =>
-                          setEditDraft((d) => ({
-                            ...d,
-                            isBaseUnit: e.target.checked,
-                          }))
-                        }
-                      />
-                    </td>
-                    <td>
-                      <input
-                        type="checkbox"
-                        checked={editDraft.isPurchaseDefault}
-                        disabled={busy}
-                        onChange={(e) =>
-                          setEditDraft((d) => ({
-                            ...d,
-                            isPurchaseDefault: e.target.checked,
-                          }))
-                        }
-                      />
-                    </td>
-                    <td>
-                      <input
-                        type="checkbox"
-                        checked={editDraft.isSaleDefault}
-                        disabled={busy}
-                        onChange={(e) =>
-                          setEditDraft((d) => ({
-                            ...d,
-                            isSaleDefault: e.target.checked,
-                          }))
-                        }
-                      />
-                    </td>
-                    <td className="pg-td-right">
-                      <div className="items-row-actions">
-                        <ZHBtn
-                          type="button"
-                          variant="primary"
-                          size="sm"
-                          disabled={busy}
-                          onClick={() => void handleEditSave(l.id)}
-                        >
-                          {saveLabel}
-                        </ZHBtn>
-                        <ZHBtn
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          disabled={busy}
-                          onClick={() => setEditingId(null)}
-                        >
-                          {t("common.cancel", "Cancelar")}
-                        </ZHBtn>
-                      </div>
-                      {editError && (
-                        <p className="zh-field-hint zh-field-hint--error">
-                          {editError}
-                        </p>
-                      )}
-                      {!editError && editWarning && (
-                        <p className="zh-field-hint zh-field-hint--warning">
-                          {editWarning}
-                        </p>
-                      )}
-                    </td>
-                  </tr>
-                ) : (
-                  <tr key={l.id}>
-                    <td>
-                      <strong>{l.name}</strong>
-                      {packagingNameSuggestsMultiplier(l.name, String(l.baseQuantity)) && (
-                        <p className="zh-field-hint zh-field-hint--warning">
-                          {t(
-                            "items.packaging.warnings.nameSuggestsMultiplier",
-                            "El nombre sugiere una presentación múltiple, pero la cantidad base es 1. Revise el factor; no se infiere automáticamente.",
-                          )}
-                        </p>
-                      )}
-                    </td>
-                    <td>
-                      <code title={l.uomCode}>{l.uomAbbrev}</code>
-                    </td>
-                    <td>{l.baseQuantity}</td>
-                    <td>{l.barcode ? <code>{l.barcode}</code> : "—"}</td>
-                    <td>{l.weight ?? "—"}</td>
-                    <td>
-                      {l.isBaseUnit
-                        ? t("common.yes", "Sí")
-                        : t("common.no", "No")}
-                    </td>
-                    <td>
-                      {l.isPurchaseDefault
-                        ? t("common.yes", "Sí")
-                        : t("common.no", "No")}
-                    </td>
-                    <td>
-                      {l.isSaleDefault
-                        ? t("common.yes", "Sí")
-                        : t("common.no", "No")}
-                    </td>
-                    <td className="pg-td-right">
-                      <div className="items-row-actions">
-                        <ZHBtn
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          disabled={actionsDisabled || editingId !== null || adding}
-                          onClick={() => startEdit(l)}
-                        >
-                          {t("common.edit", "Editar")}
-                        </ZHBtn>
-                        <ZHBtn
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          disabled={
-                            actionsDisabled ||
-                            editingId !== null ||
-                            adding ||
-                            usedPackagingLevelIds.has(l.id)
-                          }
-                          title={
-                            usedPackagingLevelIds.has(l.id)
-                              ? t(
-                                  "items.packaging.inUse",
-                                  "En uso por un código de proveedor; no se puede eliminar.",
-                                )
-                              : undefined
-                          }
-                          onClick={() => void handleRemove(l.id)}
-                        >
-                          {t("common.remove", "Quitar")}
-                        </ZHBtn>
-                      </div>
-                    </td>
-                  </tr>
-                ),
-              )}
-              {adding && (
-                <tr>
-                  <td>
-                    <ZhTextInput
-                      density="compact"
-                      placeholder={t(
-                        "items.packaging.namePlaceholder",
-                        "PACA x12",
-                      )}
-                      value={addDraft.name}
-                      onChange={(e) =>
-                        setAddDraft((d) => ({ ...d, name: e.target.value }))
-                      }
-                      disabled={busy}
-                    />
-                  </td>
-                  <td>
-                    <ZhSelect
-                      value={addDraft.uomCode}
-                      disabled={busy}
-                      onChange={(e) =>
-                        setAddDraft((d) => ({ ...d, uomCode: e.target.value }))
-                      }
-                    >
-                      <option value="">
-                        {t("common.selectOption", "— Seleccionar —")}
-                      </option>
-                      {uomOptions.map((u) => (
-                        <option key={u.code} value={u.code}>
-                          {u.code} — {u.name}
-                        </option>
+              {active.map((l) => (
+                <Fragment key={l.id}>
+                  {editingId !== l.id
+                    ? viewRow(l)
+                    : commercial(l, readOnly ? toPackagingDraft(l) : editDraft, (fields, detail) => readOnly
+                      ? viewRow(l, detail)
+                      : (
+                        <PackagingLevelEditRow
+                          t={t} draft={editDraft} uomOptions={uomOptions} busy={busy}
+                          onChange={(change) => setEditDraft((d) => ({ ...d, ...change }))}
+                          baseLocked={onlyBaseUnitId === l.id} changed={editChanged}
+                          error={editError} warning={multiplierWarning(editDraft.name, editDraft.baseQuantity)}
+                          saveLabel={saveLabel}
+                          closeLabel={editChanged || detailPending ? t("common.cancel", "Cancelar") : t("common.close", "Cerrar")}
+                          onSave={() => void handleEditSave(l.id)} onClose={() => setEditingId(null)}
+                          fields={fields} detail={detail}
+                        />
                       ))}
-                    </ZhSelect>
-                  </td>
-                  <td>
-                    <ZhDecimalInput
-                      density="compact"
-                      precision="conversionFactor"
-                      positiveOnly
-                      value={addDraft.baseQuantity}
-                      onChange={(e) =>
-                        setAddDraft((d) => ({
-                          ...d,
-                          baseQuantity: e.target.value,
-                        }))
-                      }
-                      disabled={busy}
-                    />
-                  </td>
-                  <td>
-                    <ZhTextInput
-                      density="compact"
-                      value={addDraft.barcode}
-                      onChange={(e) =>
-                        setAddDraft((d) => ({
-                          ...d,
-                          barcode: e.target.value,
-                        }))
-                      }
-                      disabled={busy}
-                    />
-                  </td>
-                  <td>
-                    <ZhDecimalInput
-                      density="compact"
-                      precision="packagingWeight"
-                      positiveOnly
-                      value={addDraft.weight}
-                      onChange={(e) =>
-                        setAddDraft((d) => ({ ...d, weight: e.target.value }))
-                      }
-                      disabled={busy}
-                    />
-                  </td>
-                  <td>
-                    <input
-                      type="checkbox"
-                      checked={addDraft.isBaseUnit}
-                      disabled={busy}
-                      onChange={(e) =>
-                        setAddDraft((d) => ({
-                          ...d,
-                          isBaseUnit: e.target.checked,
-                        }))
-                      }
-                    />
-                  </td>
-                  <td>
-                    <input
-                      type="checkbox"
-                      checked={addDraft.isPurchaseDefault}
-                      disabled={busy}
-                      onChange={(e) =>
-                        setAddDraft((d) => ({
-                          ...d,
-                          isPurchaseDefault: e.target.checked,
-                        }))
-                      }
-                    />
-                  </td>
-                  <td>
-                    <input
-                      type="checkbox"
-                      checked={addDraft.isSaleDefault}
-                      disabled={busy}
-                      onChange={(e) =>
-                        setAddDraft((d) => ({
-                          ...d,
-                          isSaleDefault: e.target.checked,
-                        }))
-                      }
-                    />
-                  </td>
-                  <td className="pg-td-right">
-                    <div className="items-row-actions">
-                      <ZHBtn
-                        type="button"
-                        variant="primary"
-                        size="sm"
-                        disabled={busy}
-                        onClick={() => void handleAdd()}
-                      >
-                        {saveLabel}
-                      </ZHBtn>
-                      <ZHBtn
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        disabled={busy}
-                        onClick={() => {
-                          setAdding(false);
-                          setAddError(null);
-                        }}
-                      >
-                        {t("common.cancel", "Cancelar")}
-                      </ZHBtn>
-                    </div>
-                    {addError && (
-                      <p className="zh-field-hint zh-field-hint--error">
-                        {addError}
-                      </p>
-                    )}
-                    {!addError && addWarning && (
-                      <p className="zh-field-hint zh-field-hint--warning">
-                        {addWarning}
-                      </p>
-                    )}
-                  </td>
-                </tr>
-              )}
+                </Fragment>
+              ))}
+              {adding && commercial(null, addDraft, (fields, detail) => (
+                <PackagingLevelEditRow
+                  t={t} draft={addDraft} uomOptions={uomOptions} busy={busy}
+                  namePlaceholder={t("items.packaging.namePlaceholder", "PACA x12")}
+                  onChange={(change) => setAddDraft((d) => ({ ...d, ...change }))}
+                  changed={JSON.stringify(addDraft) !== JSON.stringify(emptyPackagingDraft)}
+                  error={addError} warning={multiplierWarning(addDraft.name, addDraft.baseQuantity)}
+                  saveLabel={saveLabel} closeLabel={t("common.cancel", "Cancelar")}
+                  onSave={() => void handleAdd()}
+                  onClose={() => { setAdding(false); setAddError(null); }}
+                  fields={fields} detail={detail}
+                />
+              ))}
             </tbody>
           </table>
         </div>

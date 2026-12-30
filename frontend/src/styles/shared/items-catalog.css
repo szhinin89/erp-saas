@@ -781,27 +781,201 @@
   align-items: center;
   gap: var(--space-2);
 }
-/* La tabla editable se desplaza en su contenedor antes que comprimir sus controles. */
-.items-packaging-table td input:not([type="checkbox"]) {
-  min-width: 112px;
+/* Presentaciones: cada fila es una cuadrícula de grupos. Encabezado y filas comparten columnas, y los campos de
+   todos los grupos comparten cuatro pistas (rótulo y control de cada nivel) mediante subgrid. */
+.items-packaging-table {
+  container-type: inline-size;
 }
-.items-packaging-table td select {
-  min-width: 180px;
+.items-packaging-table > .table {
+  --items-packaging-columns: minmax(0, 2.4fr) minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1.1fr) minmax(0, 2.6fr) 140px;
+  display: block;
 }
-
-/* Precios por presentación: la tabla se desplaza en su contenedor antes que estrechar el precio. */
-.items-commercial__block {
+.items-packaging-table > .table > :is(thead, tbody) {
+  display: block;
+}
+.items-packaging-table > .table > :is(thead, tbody) > tr {
+  display: grid;
+  grid-template-columns: var(--items-packaging-columns);
+  gap: var(--space-1) var(--space-6);
+  padding: var(--space-3) var(--space-4);
+}
+.items-packaging-table > .table > thead > tr {
+  padding-block: var(--space-2);
+  background: var(--color-table-header-bg);
+}
+.items-packaging-table > .table > thead th {
+  padding: 0;
+  border: 0;
+}
+.items-packaging-table > .table > tbody > tr {
+  border-top: var(--border-width) solid var(--color-border-light);
+}
+.items-packaging-table > .table > tbody > .items-packaging-editing {
+  background: var(--color-surface-container-low);
+}
+.items-packaging-table > .table > tbody > tr > td {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  align-items: start;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+/* Separador entre grupos, centrado en el espacio entre columnas; no llega a los bordes de la fila ni al detalle. */
+.items-packaging-table > .table > tbody > tr > td + td:not(.items-packaging-detail) {
+  position: relative;
+}
+.items-packaging-table > .table > tbody > tr > td + td:not(.items-packaging-detail)::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--space-6) / -2);
+  border-left: var(--border-width) solid var(--color-border);
+}
+.items-packaging-table > .table > tbody > .items-packaging-editing > td + td:not(.items-packaging-detail)::before {
+  bottom: calc(-1 * var(--space-1));
+}
+.items-packaging-table td > .zh-field {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  min-width: 0;
+}
+.items-packaging-table td > .zh-field + .zh-field > .zh-field-label {
+  padding-top: var(--space-2);
+}
+.items-packaging-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.items-packaging-editing > td > .zh-field .zh-field-control :is(input, select) {
+  min-height: var(--density-control-height);
+}
+.items-packaging-editing .items-packaging-value {
+  display: grid;
+  align-items: center;
+  min-height: var(--density-control-height);
+}
+.items-packaging-table > .table > tbody > tr > :is(.items-packaging-flags, .items-packaging-actions) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.items-packaging-flags .zh-checkbox-label {
+  gap: var(--space-2);
+  padding: 0;
+}
+.items-packaging-flag {
+  display: grid;
+  grid-template-columns: 7ch auto;
+  gap: var(--space-2);
+}
+.items-packaging-editing > .items-packaging-commercial {
+  grid-column: span 2;
+}
+.items-packaging-table > .table > tbody > tr > .items-packaging-detail {
+  display: block;
+  grid-row: auto;
+  grid-column: 1 / -1;
+}
+.items-commercial,
+.items-packaging-footer {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--color-border);
+}
+.items-packaging-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2) var(--space-4);
+}
+.items-commercial__summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.4fr);
+  align-items: start;
+  gap: var(--space-3) var(--space-6);
+}
+.items-commercial__indicator {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.items-commercial__general-actions > .items-row-actions {
+  justify-content: flex-end;
+}
+.items-commercial__block,
+.items-commercial__lists {
   min-width: 0;
   margin-top: var(--space-3);
 }
-.items-commercial__hint {
-  margin-block: var(--space-2);
+.items-commercial__lists {
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--color-border);
 }
-.items-commercial__origin {
-  display: block;
+@container (max-width: 1040px) {
+  .items-packaging-table > .table {
+    --items-packaging-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.4fr);
+  }
+  .items-packaging-table > .table > thead {
+    display: none;
+  }
+  .items-packaging-table > .table > tbody > tr > td + td:not(.items-packaging-detail)::before {
+    display: none;
+  }
+  /* Grupos apilados: la separación entre grupos supera a la de los dos niveles de cada uno. */
+  .items-packaging-table > .table > tbody > tr {
+    padding-top: 0;
+  }
+  .items-packaging-table > .table > tbody > tr > td:not(.items-packaging-detail) {
+    padding-top: var(--space-4);
+  }
+  .items-packaging-table > .table > tbody > tr > .items-packaging-commercial {
+    grid-column: span 2;
+  }
+  .items-packaging-table > .table > tbody > tr > .items-packaging-actions {
+    grid-row: auto;
+    grid-column: 1 / -1;
+    align-items: flex-end;
+  }
 }
-.items-commercial__table td input {
-  min-width: 168px;
+@container (max-width: 640px) {
+  .items-packaging-table > .table {
+    --items-packaging-columns: repeat(2, minmax(0, 1fr));
+  }
+  .items-packaging-table > .table > tbody > tr {
+    column-gap: var(--space-4);
+  }
+  .items-packaging-editing > td:not(.items-packaging-flags) {
+    grid-column: 1 / -1;
+  }
+  /* Listas: el nombre arriba; modalidad y precio, lado a lado debajo. */
+  .items-commercial__lists .table,
+  .items-commercial__lists .table > :is(thead, tbody) {
+    display: block;
+  }
+  .items-commercial__lists .table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    border-bottom: var(--border-width) solid var(--color-border-light);
+  }
+  .items-commercial__lists .table :is(th, td) {
+    padding: var(--space-1);
+    border: 0;
+  }
+  .items-commercial__lists .table :is(th, td):is(:first-child, :nth-child(n + 4)) {
+    grid-column: 1 / -1;
+  }
+  .items-commercial__summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .items-commercial__general-actions {
+    grid-column: 1 / -1;
+  }
 }
 
 /* ── Items admin — resumen accionable de códigos en Principal ───────── */

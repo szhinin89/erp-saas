@@ -69,7 +69,9 @@ public sealed record ItemPresentationSimulationDto(
 
 /// <summary>Una presentación vendida, cotizada con el motor fiscal de la factura.</summary>
 /// <param name="NetPrice">Precio sin impuestos; con descuento, la base que declararía la factura.</param>
-/// <param name="Cost">Costo promedio × cantidad base; null si el ítem aún no existe.</param>
+/// <param name="Cost">Costo promedio × cantidad base; null si el ítem aún no existe o no tiene existencias.</param>
+/// <param name="MarginAmount">Precio menos costo; null sin costo disponible.</param>
+/// <param name="MarginPercent">Margen sobre el precio; null sin costo o con precio cero, donde no está definido.</param>
 public sealed record PresentationSaleSimulationDto(
     decimal DiscountPercent,
     decimal NetPrice,
@@ -99,8 +101,21 @@ public sealed record PresentationSimulationRequest(
     IReadOnlyList<PresentationSimulationTarget> Targets
 );
 
+/// <summary>Precio general de una presentación aún no guardada, con su cantidad base ya validada.</summary>
+public sealed record DraftGeneralPrice(decimal ConversionFactor, PresentationPriceDecision Decision);
+
 public interface IPresentationPriceSimulator
 {
+    /// <summary>
+    /// Precio general de las presentaciones de un ítem aún no creado, en el orden recibido. Mismas validaciones y
+    /// decisión que <see cref="SimulateAsync"/>, sin impuestos, costo ni rentabilidad.
+    /// </summary>
+    Task<Result<IReadOnlyList<DraftGeneralPrice>>> ResolveDraftGeneralPricesAsync(
+        decimal basePrice,
+        IReadOnlyList<ItemPresentationSimulationInput> presentations,
+        CancellationToken ct
+    );
+
     /// <summary>Un resultado por destino, en orden. Solo lectura.</summary>
     Task<Result<IReadOnlyList<ItemPresentationSimulationDto>>> SimulateAsync(
         PresentationSimulationRequest request,
@@ -128,6 +143,52 @@ internal sealed class PresentationPriceSimulator(
 
     private sealed record Prices(decimal? General, IReadOnlyDictionary<Guid, decimal> ByList);
 
+    public async Task<Result<IReadOnlyList<DraftGeneralPrice>>> ResolveDraftGeneralPricesAsync(
+        decimal basePrice,
+        IReadOnlyList<ItemPresentationSimulationInput> presentations,
+        CancellationToken ct
+    )
+    {
+        var policy = await precision.GetEffectiveAsync(ct);
+        var results = new List<DraftGeneralPrice>(presentations.Count);
+        foreach (var input in presentations)
+        {
+            var request = new PresentationSimulationRequest(null, basePrice, null, input, []);
+            var (presentation, error) = ResolvePresentation(request, policy);
+            error ??= InputError(request, presentation!, policy);
+            if (error is not null)
+                return Result<IReadOnlyList<DraftGeneralPrice>>.ValidationFailure(error);
+            results.Add(
+                new(
+                    presentation!.Factor,
+                    Decide(basePrice, presentation.Factor, input.GeneralPrice?.Price, null, null, null, policy)
+                )
+            );
+        }
+        return Result<IReadOnlyList<DraftGeneralPrice>>.Success(results);
+    }
+
+    /// <summary>Única llamada de la simulación al motor de precios.</summary>
+    private PresentationPriceDecision Decide(
+        decimal basePrice,
+        decimal factor,
+        decimal? generalPrice,
+        decimal? listPrice,
+        PricingRule? itemRule,
+        PriceList? list,
+        EffectivePrecisionPolicyDto policy
+    ) =>
+        PricingCalculation.ResolvePresentation(
+            basePrice,
+            factor,
+            generalPrice,
+            listPrice,
+            itemRule,
+            list,
+            strategies,
+            policy.SalesUnitPriceDecimals
+        );
+
     public async Task<Result<IReadOnlyList<ItemPresentationSimulationDto>>> SimulateAsync(
         PresentationSimulationRequest request,
         CancellationToken ct
@@ -154,15 +215,14 @@ internal sealed class PresentationPriceSimulator(
         {
             var list = target.Applies ? target.List : null;
             var rule = list is null ? null : target.ItemRule;
-            var decision = PricingCalculation.ResolvePresentation(
+            var decision = Decide(
                 request.BasePrice,
                 presentation.Factor,
                 prices.General,
                 list is not null && prices.ByList.TryGetValue(list.Id, out var listPrice) ? listPrice : null,
                 rule,
                 list,
-                strategies,
-                policy.SalesUnitPriceDecimals
+                policy
             );
 
             var (normal, quoteError) = await QuoteAsync(decision.NetPrice, 0m);
@@ -366,6 +426,9 @@ internal sealed class PresentationPriceSimulator(
         if (item is null)
             return null;
         var (quantity, value) = await stock.GetAggregatedStockAsync(tenant.TenantId, item.Id, ct);
+        // Sin existencias no hay costo promedio: es un dato ausente, no un costo de cero.
+        if (quantity <= 0)
+            return null;
         return Math.Round(
             GetItemProfitabilityHandler.AverageCost(quantity, value, policy.AverageCostDecimals) * factor,
             policy.AverageCostDecimals,
@@ -384,7 +447,7 @@ internal sealed class PresentationPriceSimulator(
         var line = quote.Lines.Single();
         decimal AmountOf(string code) => line.Taxes.Where(t => t.TaxCode == code).Sum(t => t.Amount);
         var net = discount == 0m ? price : line.TaxableBase;
-        (decimal Amount, decimal Percent, string Status)? margin = cost is { } knownCost
+        (decimal Amount, decimal? Percent, string Status)? margin = cost is { } knownCost
             ? GetItemProfitabilityHandler.CalcMargin(knownCost, net, policy.MoneyDecimals, policy.PercentageDecimals)
             : null;
         return new(

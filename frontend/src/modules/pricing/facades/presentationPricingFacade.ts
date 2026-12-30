@@ -5,6 +5,9 @@ import {
 } from "../api/pricingService";
 
 export type {
+  DraftPresentationInput,
+  GeneralPresentationPriceDto,
+  ListPriceSimulationRowDto,
   PresentationPriceDto,
   PresentationPriceOrigin,
   PresentationSaleSimulationDto,
@@ -17,5 +20,8 @@ export const presentationPricingFacade = {
   create: presentationPriceService.create,
   update: presentationPriceService.update,
   setActive: presentationPriceService.setActive,
+  general: presentationPriceService.general,
+  generalPreview: presentationPriceService.generalPreview,
+  simulateLists: pricingSimulationService.simulateLists,
   simulate: pricingSimulationService.simulatePresentation,
 };

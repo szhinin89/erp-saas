@@ -315,10 +315,19 @@ Sin migraciones ni cambios de motores.
 
 Presentaciones, listas, precios independientes y simulación en el formulario de Ítems, en creación y edición (2026-12-29);
 **READY FOR INDEPENDENT REVIEW**, pendiente de revisión independiente y gate del propietario. Comportamiento en
-[Ítems § 5](docs/functional/items.md#5-variantes-empaques-y-conversiones). Solo frontend: consume las API de F3-A y F3-B1 sin
-modificarlas. F4 no iniciado; los precios de venta vigentes no cambian.
+[Ítems § 5](docs/functional/items.md#5-variantes-empaques-y-conversiones). F4 no iniciado; los precios de venta vigentes no cambian.
 **F3-B2-C01** (2026-12-29), mismo estado: `clearMaxDiscountPercent` en las dos simulaciones distingue el descuento máximo
 vaciado en el formulario del omitido ([contrato](docs/integration/contracts.md)). Sin persistencia ni migraciones.
+**F3-B2-C02** (2026-12-29), mismo estado: corrección visual, solo frontend. Los precios se configuran en la tabla de
+presentaciones y se retiran el bloque separado y «Simular venta».
+**F3-B2-C03** (2026-12-29), mismo estado: «P. venta» muestra el precio de todas las presentaciones con una consulta
+agrupada de solo lectura ([contrato](docs/integration/contracts.md)); la rentabilidad con precio cero y la ausencia de
+costo se corrigen en el cálculo del servidor; los servicios recuperan el precio por lista; un ítem que no carga ya no
+abre un formulario vacío. Sin migraciones ni cambios de motores. **Límite conocido:** `profitability` y `simulate-price`
+exponen el margen como decimal no nulo e informan 0 cuando no está definido.
+**F3-B2-C04** (2026-12-30), mismo estado: adecuación visual, solo frontend. Cada presentación es una única fila con cinco
+grupos alineados que se edita en su sitio; se conserva la funcionalidad de C02 y C03. Aceptación visual pendiente del propietario.
+Incluye el resaltado de fila obligatorio ([ZH-DS-ROW-HOVER-01](docs/frontend/frontend.md#resaltado-de-fila-al-pasar-el-cursor-zh-ds-row-hover-01)).
 
 ### Decisiones de cierre vigentes
 

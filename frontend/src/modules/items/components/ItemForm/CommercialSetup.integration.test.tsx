@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { AxiosError, AxiosHeaders } from "axios";
 import { MemoryRouter } from "react-router-dom";
 import { ItemsPage } from "../../pages/ItemsPage";
 import { itemService } from "../../api/itemService";
@@ -12,11 +11,8 @@ import {
   type PresentationPriceDto,
   type PresentationSimulationRequest,
 } from "../../../pricing/facades/presentationPricingFacade";
-import type { ItemDetailDto } from "../../../../types/items";
+import { apiError, BRAND_ID, CATEGORY_ID, generalRow, ITEM, price, TYPE_ID } from "./commercialSetupFixture";
 
-const TYPE_ID = "11111111-1111-4111-8111-111111111111";
-const BRAND_ID = "22222222-2222-4222-8222-222222222222";
-const CATEGORY_ID = "33333333-3333-4333-8333-333333333333";
 const access = vi.hoisted(() => ({ denied: new Set<string>() }));
 
 vi.mock("../../../../i18n/i18n", () => {
@@ -38,7 +34,8 @@ vi.mock("../../../pricing/facades/priceListLookupFacade", () => {
     list("l1", "Mayorista"), list("l2", "Distribuidor"), list("l3", "Vencida", "2001-01-01")]) } };
 });
 vi.mock("../../../pricing/facades/presentationPricingFacade", () => ({
-  presentationPricingFacade: { list: vi.fn(), create: vi.fn(), update: vi.fn(), setActive: vi.fn(), simulate: vi.fn() },
+  presentationPricingFacade: { list: vi.fn(), create: vi.fn(), update: vi.fn(), setActive: vi.fn(), simulate: vi.fn(),
+    general: vi.fn(), generalPreview: vi.fn() },
 }));
 vi.mock("../../../configuracion/empresa/facades/companyProfileLookupFacade", () => ({
   companyProfileLookupFacade: { getProfile: vi.fn().mockResolvedValue({ currencyCode: "USD" }) },
@@ -68,26 +65,10 @@ vi.mock("../../api/itemService", () => ({
   },
 }));
 
-const level = (id: string, name: string, n: number, baseQuantity: number) => ({
-  id, name, level: n, baseQuantity, uomCode: n === 1 ? "UNI" : "CAJ", uomAbbrev: "u", barcode: null, weight: null,
-  isBaseUnit: n === 1, isPurchaseDefault: false, isSaleDefault: n === 1, isActive: true });
-const ITEM = {
-  id: "item-1", sku: "SKU-1", shortName: "Nombre guardado", description: "Descripción", observations: null,
-  itemTypeId: TYPE_ID, nature: "Product", participatesInInventory: true, defaultUomCode: "UNI",
-  categoryNodeId: CATEGORY_ID, brandId: BRAND_ID, baseSalePrice: 2,
-  taxConfig: { saleVatCode: "4", purchaseVatCode: "4", exciseTaxCode: null, irbpnrCode: null },
-  saleConfig: { isForSale: true, maxDiscountPercent: 20, isAvailableOnWeb: false, isAvailableOnPOS: true, isAvailableOnMobile: false, isEcommerceActive: false },
-  stockConfig: { stockControlEnabled: true, tracksLot: false, tracksSeries: false, allowDecimalQty: false, allowDecimalSale: false, minStockQty: null, maxStockQty: null },
-  variants: [], images: [], unitConversions: [], substitutes: [], supplierCodes: [],
-  packagingLevels: [level("u1", "UNIDAD", 1, 1), level("c12", "CAJA X12", 2, 12)],
-} as unknown as ItemDetailDto;
-
 const items = vi.mocked(itemService);
 const pricing = vi.mocked(presentationPricingFacade);
 let saved: PresentationPriceDto[] = [];
-const price = (id: string, priceListId: string | null, value: number, isActive = true, rowVersion = 1) =>
-  ({ id, itemId: "item-1", packagingLevelId: "c12", priceListId, price: value, isActive, rowVersion }) as PresentationPriceDto;
-
+let unitCost: number | null = 1;
 /** Servidor simulado: sin reglas; el precio de lista gana al general y este al proporcional (base × factor). */
 const simulate = async (itemId: string | null, r: PresentationSimulationRequest) => {
   const p = r.presentation;
@@ -100,8 +81,10 @@ const simulate = async (itemId: string | null, r: PresentationSimulationRequest)
     const netPrice = own ?? general ?? r.baseSalePrice * factor;
     const sale = (discountPercent: number) => {
       const net = netPrice * (1 - discountPercent / 100);
+      const cost = itemId && unitCost !== null ? unitCost * factor : null;
       return { discountPercent, netPrice: net, vatAmount: net * 0.15, iceAmount: 0, irbpnrAmount: 0, totalTax: net * 0.15, total: net * 1.15,
-        cost: itemId ? 12 : null, marginAmount: itemId ? net - 12 : null, marginPercent: itemId ? 25 : null, marginStatus: itemId ? "SALUDABLE" : null };
+        cost, marginAmount: cost === null ? null : net - cost, marginPercent: cost === null || net === 0 ? null : 25,
+        marginStatus: cost === null ? null : net < cost ? "NEGATIVO" : "SALUDABLE" };
     };
     return {
       priceListId: list, priceListName: list ?? "Base", currencyCode: "USD",
@@ -113,27 +96,50 @@ const simulate = async (itemId: string | null, r: PresentationSimulationRequest)
     } as const;
   });
 };
-const apiError = (status: number, code: string, user: string, errors?: Record<string, string[]>) =>
-  new AxiosError(user, code, undefined, undefined, {
-    status, statusText: "", headers: {}, config: { headers: new AxiosHeaders() },
-    data: { code, message: { user }, data: errors ? { errors } : null },
-  });
-
 const field = (name: string) => document.querySelector(`[name="${name}"]`) as HTMLInputElement;
 const fill = (name: string, value: string) => fireEvent.change(field(name), { target: { value } });
-const button = (name: string, within_: HTMLElement = document.body) => within(within_).getByRole("button", { name }) as HTMLButtonElement;
-const click = (name: string, scope?: HTMLElement) => fireEvent.click(button(name, scope));
-const table = () => document.querySelector(".items-commercial__table") as HTMLElement;
-const row = (name: string) => within(table()).getByRole("cell", { name }).closest("tr")!;
-const GENERAL = "Sin lista (precio general)";
-const presentationSelect = () => screen.getByLabelText("Presentación") as HTMLSelectElement;
-const select = (label: string) => {
-  const option = within(presentationSelect()).getByRole("option", { name: label }) as HTMLOptionElement;
-  fireEvent.change(presentationSelect(), { target: { value: option.value } });
+const button = (name: string | RegExp, within_: HTMLElement = document.body) => within(within_).getByRole("button", { name }) as HTMLButtonElement;
+const click = (name: string | RegExp, scope?: HTMLElement) => fireEvent.click(button(name, scope));
+const table = () => document.querySelector(".items-packaging-table") as HTMLElement;
+/** Fila de una presentación; en edición su nombre está en un campo. */
+const row = (name: string) => {
+  const inputs = [...table().querySelectorAll<HTMLInputElement>("td:first-child input")];
+  return (inputs.find((i) => i.value === name) ?? within(table()).getByText(name, { selector: "strong" })).closest("tr")!;
 };
-const typePrice = (name: string, value: string) =>
-  fireEvent.change(within(row(name)).getByRole("textbox"), { target: { value } });
-const shows = (name: string, text: string | RegExp) => waitFor(() => expect(row(name).textContent).toMatch(text));
+/** Grupo comercial de la fila como «precio origen»; en edición, el importe escrito y el modo elegido. */
+const priceCell = (name: string) => {
+  const cell = row(name).querySelector(".items-packaging-commercial") as HTMLElement;
+  const [mode, value] = [...cell.querySelectorAll<HTMLElement>(".items-packaging-value")];
+  const input = value.querySelector("input");
+  const chosen = mode.querySelector('[aria-pressed="true"]') ?? mode;
+  return `${input ? Number(input.value).toFixed(2) : value.textContent} ${chosen.textContent!.replace("Precio propio", "Propio")}`;
+};
+/** Fila abierta: sus grupos y, debajo, el contexto comercial. */
+const detail = () => document.querySelector(".items-packaging-detail")?.closest("tr") as HTMLElement;
+const general = () => detail().querySelector(".items-packaging-commercial") as HTMLElement;
+const listRow = (name: string) => within(detail()).getByRole("cell", { name }).closest("tr")!;
+const listMode = (name: string) => within(listRow(name)).getByRole("combobox") as HTMLSelectElement;
+const ownPrice = (scope: HTMLElement) => within(scope).getByRole("textbox") as HTMLInputElement;
+const typePrice = (scope: HTMLElement, value: string) => fireEvent.change(ownPrice(scope), { target: { value } });
+const indicators = () => [...detail().querySelectorAll(".items-commercial__indicator .zh-summary-grid__value")].map((e) => e.textContent!.trim());
+const shows = (scope: () => HTMLElement, text: string | RegExp) => waitFor(() => expect(scope().textContent).toMatch(text));
+const openSaved = async () => { await open("edit"); await openDetail("CAJA X12"); };
+async function openDetail(name: string) {
+  click("Editar", row(name));
+  await waitFor(() => expect(detail()).toBeTruthy());
+}
+async function setGeneralPrice(value: string) {
+  click("Precio propio", general());
+  typePrice(general(), value);
+  click(/Aplicar precio|Guardar precio/, detail());
+  await waitFor(() => expect(within(detail()).queryByRole("button", { name: /Aplicar precio|Guardar precio/ })).toBeNull());
+}
+async function setListPrice(name: string, value: string) {
+  fireEvent.change(listMode(name), { target: { value: "own" } });
+  typePrice(listRow(name), value);
+  click(/Aplicar precio|Guardar precio/, listRow(name));
+  await waitFor(() => expect(within(listRow(name)).queryByRole("button")).toBeNull());
+}
 
 async function open(mode: "new" | "edit" | "view") {
   const store = useItemUiStore.getState();
@@ -141,7 +147,8 @@ async function open(mode: "new" | "edit" | "view") {
   else if (mode === "edit") store.startEdit("item-1");
   else store.startView("item-1");
   render(<MemoryRouter><ItemsPage /></MemoryRouter>);
-  await screen.findByLabelText("Presentación");
+  await screen.findByRole("button", { name: "Agregar presentación" });
+  await waitFor(() => expect(priceCell(mode === "new" ? "Unidad" : "UNIDAD")).toMatch(/Base/));
 }
 function fillRequired() {
   Object.entries({ sku: "SKU-9", shortName: "Agua", description: "Agua 1L", itemTypeId: TYPE_ID, defaultUomCode: "UNI",
@@ -159,17 +166,11 @@ function addPresentation(name: string, uom: string, qty: string) {
   click("Aplicar", editor);
   return waitFor(() => expect(screen.queryByPlaceholderText("PACA x12")).toBeNull());
 }
-async function setPrice(name: string, value: string) {
-  fireEvent.click(within(row(name)).getByRole("button", { name: /Configurar precio|Editar/ }));
-  typePrice(name, value);
-  fireEvent.click(within(row(name)).getByRole("button", { name: /Aplicar|Guardar/ }));
-  await waitFor(() => expect(within(row(name)).queryByRole("textbox")).toBeNull());
-}
-
 beforeEach(() => {
   vi.clearAllMocks();
   access.denied.clear();
   saved = [];
+  unitCost = 1;
   items.getAll.mockResolvedValue({ items: [], totalCount: 0, pageNumber: 1, pageSize: 50 });
   items.getById.mockResolvedValue(ITEM);
   items.create.mockResolvedValue({ id: "nuevo" } as never);
@@ -179,6 +180,10 @@ beforeEach(() => {
   items.quoteSalePrices.mockResolvedValue([]);
   pricing.list.mockImplementation(async () => [...saved]);
   pricing.simulate.mockImplementation(simulate as never);
+  pricing.general.mockImplementation(async (_id, r) => r.packagingLevelIds.map((id) => generalRow(id, id === "c12" ? 12 : 1,
+    saved.find((s) => s.packagingLevelId === id && s.priceListId === null && s.isActive)?.price, r.baseSalePrice)));
+  pricing.generalPreview.mockImplementation(async (r) =>
+    r.presentations.map((p) => generalRow(p.key, p.conversionFactor, p.generalPrice, r.baseSalePrice)));
   vi.mocked(message.confirm).mockResolvedValue(true);
 });
 afterEach(cleanup);
@@ -196,30 +201,31 @@ describe("Alta con configuración comercial", () => {
   it("envía paquete, caja, listas y precios en un único POST y conserva el borrador si falla", async () => {
     await open("new");
     fillRequired();
-    await addPresentation("PACA x6", "PAC", "6");
-    await addPresentation("CAJA x12", "CAJ", "12");
+    click("Modificar asignación");
     fireEvent.click(screen.getByLabelText("Mayorista"));
     fireEvent.click(await screen.findByLabelText("Distribuidor"));
-    await waitFor(() => expect(row("Distribuidor")).toBeTruthy());
-
-    select("CAJA x12 (×12)");
-    await shows(GENERAL, /USD 24\.0.*Proporcional/);
-    await setPrice(GENERAL, "20");
-    await setPrice("Mayorista", "0");
-    await shows("Mayorista", /precio cero.*Precio independiente de la lista/);
-    await shows("Distribuidor", /Automático.*20\.0.*Precio general/);
-    select("PACA x6 (×6)");
-    await setPrice("Distribuidor", "11");
-
-    // El borrador sobrevive a la navegación entre pestañas y a un rechazo del servidor.
+    // Al aplicar una presentación nueva, su detalle queda abierto para fijar el precio.
+    await addPresentation("PACA x6", "PAC", "6");
+    await waitFor(() => expect(detail()).toBe(row("PACA x6")));
+    await setListPrice("Distribuidor", "11");
+    await addPresentation("CAJA x12", "CAJ", "12");
+    await waitFor(() => expect(detail()).toBe(row("CAJA x12")));
+    expect(document.querySelectorAll(".items-packaging-detail")).toHaveLength(1);
+    await shows(general, /USD 24\.0/);
+    await waitFor(() => expect(priceCell("CAJA x12")).toMatch(/24\.0.*Automático/));
+    await setGeneralPrice("20");
+    expect(priceCell("CAJA x12")).toMatch(/20\.0.*Propio/);
+    await shows(() => listRow("Distribuidor"), /20\.0/);
+    await setListPrice("Mayorista", "0");
+    expect(ownPrice(listRow("Mayorista")).value).toBe("0");
+    // Un detalle abierto sin cambios no impide guardar; el borrador sobrevive a un rechazo del servidor.
     fireEvent.click(screen.getByRole("tab", { name: "Avanzado" }));
     items.create.mockRejectedValueOnce(apiError(422, "VALIDATION_ERROR", "Datos inválidos",
       { "commercialConfiguration.presentations[0].Name": ["Nombre rechazado"] }));
     click("Crear ítem");
     expect(await screen.findByText("Nombre rechazado")).toBeTruthy();
     expect(screen.getByRole("tabpanel").id).toBe("item-form-panel-principal");
-    await shows("Distribuidor", "11.0");
-
+    expect(priceCell("CAJA x12")).toMatch(/20\.0.*Propio/);
     click("Crear ítem");
     await waitFor(() => expect(items.create).toHaveBeenCalledTimes(2));
     const [first, second] = items.create.mock.calls.map(([r]) => r.commercialConfiguration!);
@@ -229,36 +235,61 @@ describe("Alta con configuración comercial", () => {
       .toEqual([["PACA x6", 2, 6, "PAC", false], ["CAJA x12", 3, 12, "CAJ", false]]);
     expect(second.priceListIds).toEqual(["l1", "l2"]);
     expect(second.presentationPrices).toEqual([
+      { presentationKey: pack.key, priceListId: "l2", price: 11 },
       { presentationKey: box.key, priceListId: null, price: 20 },
       { presentationKey: box.key, priceListId: "l1", price: 0 },
-      { presentationKey: pack.key, priceListId: "l2", price: 11 },
     ]);
     for (const call of [items.setPriceLists, items.replacePackagingLevels, pricing.create]) expect(call).not.toHaveBeenCalled();
   });
 
-  it("la base no admite precio propio y quitar un precio vuelve a la resolución automática", async () => {
+  it("la base usa el precio del ítem, sin precio propio ni costo todavía", async () => {
     await open("new");
     fillRequired();
-    expect(within(table()).queryByRole("button")).toBeNull();
+    await waitFor(() => expect(priceCell("Unidad")).toMatch(/2\.0.*Base/));
+    await openDetail("Unidad");
+    await shows(detail, "Sin costo disponible");
+    for (const role of ["button", "textbox"]) expect(within(general()).queryByRole(role)).toBeNull();
+    expect(indicators().slice(1)).toEqual(["—", "—"]);
+  });
+
+  it("volver a automático recupera el precio que resuelve el servidor", async () => {
+    await open("new");
+    fillRequired();
     await addPresentation("CAJA x12", "CAJ", "12");
-    select("CAJA x12 (×12)");
-    await setPrice(GENERAL, "20");
-    await shows(GENERAL, "Independiente");
-    fireEvent.click(within(row(GENERAL)).getByRole("button", { name: "Quitar" }));
-    await shows(GENERAL, /Automático.*24\.0/);
+    await shows(general, /24\.0/);
+    // El valor inicial es el precio efectivo vigente.
+    click("Precio propio", general());
+    expect(ownPrice(general()).value).toBe("24");
+    typePrice(general(), "20");
+    click("Aplicar precio", detail());
+    await waitFor(() => expect(priceCell("CAJA x12")).toMatch(/20\.0.*Propio/));
+    click("Automático", general());
+    click("Aplicar precio", detail());
+    await waitFor(() => expect(priceCell("CAJA x12")).toMatch(/24\.0.*Automático/));
+  });
+
+  it("mientras se agrega muestra el precio automático, sin permitir uno propio", async () => {
+    await open("new");
+    fillRequired();
+    click("Agregar presentación");
+    const editor = screen.getByPlaceholderText("PACA x12").closest("tr")!;
+    fireEvent.change(within(editor).getAllByRole("textbox")[1], { target: { value: "12" } });
+    await shows(general, /24\.0/);
+    expect(within(general()).queryByRole("button")).toBeNull();
+    expect(detail().textContent).toContain("Guarde la presentación");
   });
 
   it("un precio a medio escribir no se guarda con el ítem", async () => {
     await open("new");
     fillRequired();
     await addPresentation("CAJA x12", "CAJ", "12");
-    select("CAJA x12 (×12)");
-    click("Configurar precio", row(GENERAL));
-    typePrice(GENERAL, "15");
+    click("Precio propio", general());
+    typePrice(general(), "15");
+    expect(button("Agregar presentación").disabled).toBe(true);
     click("Crear ítem");
     await waitFor(() => expect(message.warning).toHaveBeenCalledTimes(1));
     expect(items.create).not.toHaveBeenCalled();
-    expect((within(row(GENERAL)).getByRole("textbox") as HTMLInputElement).value).toBe("15");
+    expect(ownPrice(general()).value).toBe("15");
   });
 
   it("sin permiso para editar ítems no ofrece la configuración que el servidor rechazaría", async () => {
@@ -271,72 +302,122 @@ describe("Alta con configuración comercial", () => {
 });
 
 describe("Edición de precios por presentación", () => {
+  const respond = (next: PresentationPriceDto) => async () => { saved = [next]; return next; };
+  it("una consulta muestra el precio de todas las presentaciones, sin simular ninguna", async () => {
+    await open("edit");
+    await waitFor(() => expect(priceCell("CAJA X12")).toMatch(/USD.*24\.0.*Automático/));
+    expect(priceCell("UNIDAD")).toMatch(/USD.*2\.0.*Base/);
+    expect(pricing.general.mock.calls).toEqual([["item-1", { baseSalePrice: 2, packagingLevelIds: ["u1", "c12"] }]]);
+    expect(pricing.simulate).not.toHaveBeenCalled();
+    for (const gone of ["Simular venta", "Precios por presentación y listas"]) expect(screen.queryByText(gone)).toBeNull();
+  });
+
   it("crea, modifica, desactiva y reactiva con la rowVersion vigente y conserva los campos pendientes", async () => {
     await open("edit");
     await waitFor(() => expect(field("shortName").value).toBe("Nombre guardado"));
     fill("shortName", "Pendiente");
-    select("CAJA X12 (×12)");
-    const respond = (next: PresentationPriceDto) => async () => { saved = [next]; return next; };
-
+    await openDetail("CAJA X12");
+    await shows(general, /24\.0/);
     pricing.create.mockImplementation(respond(price("p1", null, 20)));
-    await setPrice(GENERAL, "20");
+    await setGeneralPrice("20");
     expect(pricing.create).toHaveBeenCalledWith("item-1", { packagingLevelId: "c12", priceListId: null, price: 20 });
-    await shows(GENERAL, /Independiente.*20\.0/);
-
     pricing.update.mockImplementation(respond(price("p1", null, 0, true, 2)));
-    await setPrice(GENERAL, "0");
+    typePrice(general(), "0");
+    click("Guardar precio", detail());
+    await waitFor(() => expect(priceCell("CAJA X12")).toMatch(/0\.0.*Propio/));
     expect(pricing.update).toHaveBeenCalledWith("item-1", "p1", { price: 0, rowVersion: 1 });
-    await shows(GENERAL, "precio cero");
-
     pricing.setActive.mockImplementation(respond(price("p1", null, 0, false, 3)));
-    click("Desactivar", row(GENERAL));
-    await shows(GENERAL, /Desactivado.*24\.0.*Proporcional/);
+    click("Automático", general());
+    click("Guardar precio", detail());
+    await waitFor(() => expect(priceCell("CAJA X12")).toMatch(/24\.0.*Automático/));
     expect(pricing.setActive).toHaveBeenCalledWith("item-1", "p1", { isActive: false, rowVersion: 2 });
-
-    pricing.setActive.mockImplementation(respond(price("p1", null, 0, true, 4)));
-    click("Reactivar", row(GENERAL));
-    await shows(GENERAL, "precio cero");
-    expect(pricing.setActive).toHaveBeenLastCalledWith("item-1", "p1", { isActive: true, rowVersion: 3 });
+    // Un registro inactivo se reutiliza: primero el valor y después su activación.
+    pricing.update.mockImplementation(respond(price("p1", null, 22, false, 4)));
+    pricing.setActive.mockImplementation(respond(price("p1", null, 22, true, 5)));
+    await shows(general, /24\.0/);
+    await setGeneralPrice("22");
+    expect(pricing.update).toHaveBeenLastCalledWith("item-1", "p1", { price: 22, rowVersion: 3 });
+    expect(pricing.setActive).toHaveBeenLastCalledWith("item-1", "p1", { isActive: true, rowVersion: 4 });
+    expect(pricing.create).toHaveBeenCalledTimes(1);
     expect(field("shortName").value).toBe("Pendiente");
     expect(items.getById).toHaveBeenCalledTimes(1);
   });
 
+  it("si solo falla la reactivación informa lo que quedó guardado y reintenta únicamente eso", async () => {
+    saved = [price("p1", null, 20, false)];
+    await openSaved();
+    await shows(general, /24\.0/);
+    pricing.update.mockImplementation(respond(price("p1", null, 22, false, 2)));
+    pricing.setActive.mockRejectedValueOnce(apiError(500, "ERROR", "Servicio no disponible"));
+    click("Precio propio", general());
+    typePrice(general(), "22");
+    click("Guardar precio", detail());
+    expect(await screen.findByText(/sigue desactivado.*Servicio no disponible/)).toBeTruthy();
+    expect(ownPrice(general()).value).toBe("22");
+    pricing.setActive.mockImplementation(respond(price("p1", null, 22, true, 3)));
+    click("Guardar precio", detail());
+    await waitFor(() => expect(priceCell("CAJA X12")).toMatch(/22\.0.*Propio/));
+    expect(pricing.update).toHaveBeenCalledTimes(1);
+    expect(pricing.setActive).toHaveBeenLastCalledWith("item-1", "p1", { isActive: true, rowVersion: 2 });
+  });
+
   it("ante un conflicto recarga, conserva lo escrito y reintenta con la versión nueva", async () => {
     saved = [price("p1", null, 20)];
-    await open("edit");
-    select("CAJA X12 (×12)");
-    click("Editar", row(GENERAL));
-    typePrice(GENERAL, "18");
+    await openSaved();
+    typePrice(general(), "18");
     pricing.update.mockImplementationOnce(async () => {
       saved = [price("p1", null, 21, true, 7)];
       throw apiError(409, "CONCURRENCY_CONFLICT", "El precio fue modificado por otro usuario.");
     });
-    click("Guardar", row(GENERAL));
+    click("Guardar precio", detail());
     expect(await screen.findByText("El precio fue modificado por otro usuario.")).toBeTruthy();
-    expect((within(row(GENERAL)).getByRole("textbox") as HTMLInputElement).value).toBe("18");
-    expect(row(GENERAL).textContent).toContain("Valor guardado ahora: 21");
-    pricing.update.mockResolvedValueOnce(price("p1", null, 18));
-    click("Guardar", row(GENERAL));
+    expect(ownPrice(general()).value).toBe("18");
+    expect(detail().textContent).toContain("Valor guardado ahora: 21");
+    pricing.update.mockImplementationOnce(respond(price("p1", null, 18, true, 8)));
+    click("Guardar precio", detail());
     await waitFor(() => expect(pricing.update).toHaveBeenLastCalledWith("item-1", "p1", { price: 18, rowVersion: 7 }));
+  });
+
+  it("presentación y precio se guardan por separado: guardar una conserva el otro en edición", async () => {
+    await openSaved();
+    await shows(general, /24\.0/);
+    click("Precio propio", general());
+    typePrice(general(), "20");
+    fireEvent.change(within(row("CAJA X12")).getAllByRole("textbox")[0], { target: { value: "CAJA GRANDE" } });
+    const renamed = { ...ITEM, packagingLevels: [ITEM.packagingLevels[0], { ...ITEM.packagingLevels[1], name: "CAJA GRANDE" }] };
+    items.replacePackagingLevels.mockResolvedValue(renamed);
+    items.getById.mockResolvedValue(renamed);
+    click("Guardar", row("CAJA GRANDE"));
+    await waitFor(() => expect(within(row("CAJA GRANDE")).queryByRole("button", { name: "Guardar" })).toBeNull());
+    expect(pricing.create).not.toHaveBeenCalled();
+    expect(ownPrice(general()).value).toBe("20");
+    expect(button("Guardar precio", detail())).toBeTruthy();
   });
 
   it("respeta los permisos de precios de listas", async () => {
     saved = [price("p1", "l1", 20)];
     ["pricing.create", "pricing.update"].forEach((p) => access.denied.add(p));
-    await open("edit");
-    select("CAJA X12 (×12)");
-    expect(within(row("Mayorista")).getAllByRole("button").map((b) => b.textContent)).toEqual(["Desactivar"]);
-    expect(button("Configurar precio", row(GENERAL))).toBeTruthy();
+    await openSaved();
+    // Puede volver a automático (desactivar), pero no escribir otro precio.
+    expect(listMode("Mayorista").value).toBe("own");
+    expect(within(listRow("Mayorista")).queryByRole("textbox")).toBeNull();
+    expect(button("Precio propio", general())).toBeTruthy();
     cleanup();
-
+    access.denied.add("pricing.delete");
+    await openSaved();
+    expect(within(listRow("Mayorista")).queryByRole("combobox")).toBeNull();
+    expect(listRow("Mayorista").textContent).toMatch(/Precio propio.*20\.0/);
+    cleanup();
     access.denied.add("pricing.view");
-    await open("edit");
-    expect(within(table()).getAllByRole("row")).toHaveLength(2);
-    expect(screen.queryByText("Listas de precios del ítem")).toBeNull();
+    await openSaved();
+    expect(within(detail()).queryByRole("table")).toBeNull();
+    expect(screen.queryByText("Listas de precios")).toBeNull();
   });
 
   it("las listas se guardan aparte, con confirmación al retirar, y bloquean el guardado mientras cambian", async () => {
-    await open("edit");
+    await openSaved();
+    expect(within(detail()).queryByRole("cell", { name: "Distribuidor" })).toBeNull();
+    click("Modificar asignación");
     fireEvent.click(screen.getByLabelText("Mayorista"));
     fireEvent.click(screen.getByLabelText("Distribuidor"));
     click("Actualizar ítem");
@@ -344,51 +425,62 @@ describe("Edición de precios por presentación", () => {
     expect(items.update).not.toHaveBeenCalled();
     items.setPriceLists.mockImplementation(async (_id, ids) => { items.getPriceLists.mockResolvedValue(ids); return ids; });
     click("Guardar listas");
-    await waitFor(() => expect(row("Distribuidor")).toBeTruthy());
+    await waitFor(() => expect(listRow("Distribuidor")).toBeTruthy());
+    expect(within(detail()).queryByRole("cell", { name: "Mayorista" })).toBeNull();
     expect(message.confirm).toHaveBeenCalledTimes(1);
     expect(items.setPriceLists).toHaveBeenCalledWith("item-1", ["l2"]);
     expect(screen.queryByRole("button", { name: "Guardar listas" })).toBeNull();
   });
 
-  it("en consulta muestra los precios y permite simular, sin acciones", async () => {
+  it("en consulta muestra precios y rentabilidad, sin acciones de edición", async () => {
     saved = [price("p1", null, 20)];
     await open("view");
-    select("CAJA X12 (×12)");
-    await shows(GENERAL, /Independiente.*20\.0/);
-    expect(within(table()).queryByRole("button")).toBeNull();
-    expect((screen.getByLabelText("Mayorista") as HTMLInputElement).disabled).toBe(true);
-    expect(button("Simular venta").disabled).toBe(false);
+    expect(within(table()).queryByRole("button", { name: "Editar" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Modificar asignación" })).toBeNull();
+    click("Ver precios", row("CAJA X12"));
+    await waitFor(() => expect(indicators()[0]).toMatch(/12\.0/));
+    expect(general().textContent).toMatch(/20\.0/);
+    for (const role of ["textbox", "combobox", "checkbox"]) expect(within(detail()).queryByRole(role)).toBeNull();
+    expect(within(detail()).getAllByRole("button").map((b) => b.getAttribute("aria-expanded"))).toEqual(["true"]);
   });
 });
 
-describe("Simulación", () => {
-  const cells = (concept: string) =>
-    [...within(document.querySelector(`[id="${button("Simular venta").getAttribute("aria-controls")}"]`)!)
-      .getByRole("cell", { name: concept }).closest("tr")!.cells].slice(1).map((c) => c.textContent);
-
-  it("compara la venta normal con el descuento en la lista elegida y con los impuestos del formulario", async () => {
-    saved = [price("p1", null, 20), price("p2", "l1", 16)];
-    await open("edit");
-    select("CAJA X12 (×12)");
-    click("Simular venta");
-    await shows("Mayorista", "16.0");
-    fireEvent.change(screen.getByLabelText("Lista a simular"), { target: { value: "l1" } });
-    fireEvent.change(screen.getByLabelText("Descuento temporal (%)"), { target: { value: "10" } });
-    await waitFor(() => expect(cells("Precio neto").map(Number)).toEqual([16, 14.4]));
-    expect(cells("Costo").map(Number)).toEqual([12, 12]);
-    expect(cells("Margen")[0]).toContain("Saludable");
-    // El precio proporcional se pide al servidor, no se calcula.
-    const proportional = screen.getByText("Precio proporcional al precio base").parentElement!;
-    await waitFor(() => expect(proportional.textContent).toContain("24.0"));
-    expect(pricing.simulate.mock.calls.some(([, r]) => r.presentation.generalPrice?.price === null)).toBe(true);
-
+describe("Rentabilidad de la presentación abierta", () => {
+  it("muestra costo, utilidad y margen del servidor, incluida la pérdida, sin impedir guardar", async () => {
+    unitCost = 3;
+    await openSaved();
+    await waitFor(() => expect(indicators()[0]).toMatch(/USD 36\.0/));
+    expect(indicators()[1]).toMatch(/-12\.0/);
+    click("Precio propio", general());
+    typePrice(general(), "50");
+    await waitFor(() => expect(indicators()[1]).toMatch(/USD 14\.0/));
+    expect(indicators()[2]).toMatch(/^25.*%$/);
+    typePrice(general(), "30");
+    await waitFor(() => expect(indicators()[1]).toMatch(/-6\.0/));
+    expect(button("Guardar precio", detail()).disabled).toBe(false);
+    // Impuestos y factor en edición también viajan en la consulta.
     fill("taxConfig.saleVatCode", "0");
-    await waitFor(() => expect(pricing.simulate.mock.calls.at(-1)![1].presentation.taxes.vatCode).toBe("0"));
+    fireEvent.change(within(row("CAJA X12")).getAllByRole("textbox")[1], { target: { value: "10" } });
+    await waitFor(() => expect(pricing.simulate.mock.calls.at(-1)![1].presentation)
+      .toMatchObject({ packagingLevelId: "c12", conversionFactor: 10, taxes: { vatCode: "0" }, generalPrice: { price: 30 } }));
     for (const call of [pricing.create, pricing.update, items.update]) expect(call).not.toHaveBeenCalled();
   });
 
+  it("con precio cero la utilidad es la pérdida del costo y el margen no está definido", async () => {
+    saved = [price("p1", null, 0)];
+    await openSaved();
+    await waitFor(() => expect(indicators()[1]).toMatch(/-12\.0/));
+    expect(indicators()[2]).toBe("—");
+  });
+
+  it("sin costo no presenta una rentabilidad ficticia", async () => {
+    unitCost = null;
+    await openSaved();
+    await waitFor(() => expect(indicators()).toEqual(["Sin costo disponible", "—", "—"]));
+  });
+
   it("transmite el descuento máximo vacío, cero o positivo", async () => {
-    await open("edit");
+    await openSaved();
     const sent = () => {
       const request = pricing.simulate.mock.calls.at(-1)?.[1];
       return [request?.maxDiscountPercent, request?.clearMaxDiscountPercent];
@@ -401,21 +493,20 @@ describe("Simulación", () => {
   });
 
   it("descarta la respuesta de un precio anterior que llega tarde", async () => {
-    await open("edit");
-    select("CAJA X12 (×12)");
-    await shows(GENERAL, "24.0");
+    await openSaved();
+    await shows(general, /24\.0/);
     const pendingAnswers: { price: number; send: () => void }[] = [];
     pricing.simulate.mockImplementation(((id: string, r: PresentationSimulationRequest) =>
       new Promise((resolve) => pendingAnswers.push({
         price: r.presentation.generalPrice?.price ?? -1, send: () => void simulate(id, r).then(resolve as never) }))) as never);
-    click("Configurar precio", row(GENERAL));
-    typePrice(GENERAL, "30");
+    click("Precio propio", general());
+    typePrice(general(), "30");
     await waitFor(() => expect(pendingAnswers.map((p) => p.price)).toContain(30));
-    typePrice(GENERAL, "31");
+    typePrice(general(), "31");
     await waitFor(() => expect(pendingAnswers.map((p) => p.price)).toContain(31));
     await act(async () => pendingAnswers.find((p) => p.price === 30)!.send());
-    expect(row(GENERAL).textContent).toContain("Calculando");
+    expect(indicators()[1]).toBe("—");
     await act(async () => pendingAnswers.find((p) => p.price === 31)!.send());
-    await shows(GENERAL, "31.0");
+    await waitFor(() => expect(indicators()[1]).toMatch(/19\.0/));
   });
 });

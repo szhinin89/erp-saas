@@ -253,10 +253,6 @@
         "count": 1,
         "reason": "Ítems FROZEN v1.0: el módulo no se modifica (ver frozen-infrastructure y ADR-040/041)."
       },
-      "frontend/src/modules/items/detail/components/CollectionSection.tsx": {
-        "count": 6,
-        "reason": "Ítems FROZEN v1.0: el módulo no se modifica (ver frozen-infrastructure y ADR-040/041)."
-      },
       "frontend/src/modules/purchases/components/DistributeCostModal.tsx": {
         "count": 1,
         "reason": "Compras CLOSED: solo se reabre por bug u operación (ver project_purchases_module_closed)."
