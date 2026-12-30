@@ -92,7 +92,10 @@ esta SSOT no las reinterpreta ni amplía.
   estado comercial (cambiar un filtro vuelve a la página 1), estados comercial y SRI separados, y
   distingue carga, error y ausencia de resultados; solo se aplica la respuesta de la consulta más
   reciente. Reabrir una factura o reintentar un borrador navega a `/sales?invoiceId=`, la misma entrada
-  que usan Kardex y Pedidos; Kardex se ofrece para facturas `Authorized` y el RIDE solo para
+  que usan Kardex y Pedidos. El cliente predeterminado (el de la caja o, en su defecto, Consumidor Final) y su
+  condición de pago se aplican solo a una venta nueva: ninguna respuesta pendiente sustituye el cliente de un
+  documento abierto ni el que eligió el usuario; al abrir un documento, la configuración solo completa el tipo de
+  documento y la forma de pago SRI que este no traiga. Kardex se ofrece para facturas `Authorized` y el RIDE solo para
   `Authorized` electrónicas (snapshot de cada fila). «Consultar factura» abre ese mismo listado en un
   modal de solo lectura: consulta al abrir, el detalle se lee con `GET /api/v1/sales/{id}` y muestra
   cliente, documento, líneas, importes, impuestos, descuentos, cobros, anticipos, cuotas y estados

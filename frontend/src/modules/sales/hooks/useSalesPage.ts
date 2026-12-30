@@ -426,6 +426,15 @@ export function useSalesPage() {
   // ── Issue flow state (Nueva Venta → Emitir Factura) ────────────────
   const issueInFlightRef = useRef(false);
   const lineLoadVersionRef = useRef(0);
+  // Quién fijó el cliente en pantalla: los valores predeterminados, el usuario o un documento abierto.
+  // Cada asignación reclama el contexto de forma síncrona y descarta las respuestas pendientes de la
+  // anterior; un documento abierto solo deja de serlo al iniciar otra venta.
+  const customerContextRef = useRef<{ by: "defaults" | "user" | "document" }>({ by: "defaults" });
+  const claimCustomer = useCallback((by: "defaults" | "user" | "document") => {
+    const context = { by: by === "user" && customerContextRef.current.by === "document" ? "document" as const : by };
+    customerContextRef.current = context;
+    return () => customerContextRef.current === context;
+  }, []);
   // SALES-STOCK-ACCUMULATED-PRECHECK-01: último origen de disponibilidad por grupo (producto, bodega).
   // Cada aplicación o consulta reclama el grupo con un token nuevo; una respuesta solo se aplica si su
   // token sigue vigente (no hubo un dato más reciente para ese grupo). Reiniciar la factura o
@@ -896,8 +905,12 @@ export function useSalesPage() {
         mySession.status === "fulfilled" ? mySession.value : null;
       const effectiveWhId = resolveDefaultWarehouseId(sessionData, d);
 
-      setValue("docTypeCode", effectiveDocTypeCode);
-      setValue("sriPaymentMethodCode", effectiveSriPaymentMethodCode);
+      // Documento abierto: conserva lo persistido; la configuración solo completa lo que no trae.
+      const context = customerContextRef.current.by;
+      if (context !== "document" || !getValues("docTypeCode"))
+        setValue("docTypeCode", effectiveDocTypeCode);
+      if (context !== "document" || !getValues("sriPaymentMethodCode"))
+        setValue("sriPaymentMethodCode", effectiveSriPaymentMethodCode);
       if (effectiveWhId) setSelectedWarehouseId(effectiveWhId);
 
       if (!effectiveWhId && d?.requiresManualWarehouseSelection) {
@@ -907,36 +920,16 @@ export function useSalesPage() {
         );
       }
 
-      // Cliente por defecto de la Caja — mismo loadCustomerProfile ya usado al elegir
-      // cliente manualmente (handleCustomerChange), sin lógica paralela. Si la caja no
-      // trae DefaultCustomerId, se cae al fallback universal de Consumidor Final (venta
-      // mostrador) — nunca queda el campo con datos inventados, solo vacío si tampoco existe.
-      if (sessionData?.defaultCustomerId) {
-        setValue("customerId", sessionData.defaultCustomerId, {
-          shouldDirty: true,
-        });
-        const profile = await loadCustomerProfile(
-          sessionData.defaultCustomerId,
-        );
-        setCustomerProfile(profile);
-      } else {
-        const consumidorFinal = await resolveConsumidorFinal();
-        if (consumidorFinal) {
-          setValue("customerId", consumidorFinal.id, { shouldDirty: true });
-          const profile = await loadCustomerProfile(consumidorFinal.id);
-          setCustomerProfile(profile);
-        }
-      }
-      setNavigationBaseline({ ...emptySalesInvoiceForm(),
-        customerId: getValues("customerId"), paymentTermId: getValues("paymentTermId"),
-        docTypeCode: getValues("docTypeCode"), sriPaymentMethodCode: getValues("sriPaymentMethodCode") });
+      // Solo una venta nueva sin cliente elegido recibe el cliente predeterminado.
+      if (context === "defaults") await applyDefaultCustomer(sessionData?.defaultCustomerId);
+      else if (context === "user") settleNavigationBaseline(false);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // ── Customer profile loader ────────────────────────────────────────
   const loadCustomerProfile = useCallback(
-    async (bpId: string): Promise<CustomerProfile | null> => {
+    async (bpId: string, isCurrent: () => boolean): Promise<CustomerProfile | null> => {
       try {
         const [bp, locations, contacts, trading] = await Promise.all([
           businessPartnerLookupFacade.getBusinessPartner(bpId),
@@ -944,6 +937,7 @@ export function useSalesPage() {
           businessPartnerLookupFacade.getContacts(bpId, true).catch(() => []),
           businessPartnerLookupFacade.getSalesSettings(bpId),
         ]);
+        if (!isCurrent()) return null; // respuesta tardía: no toca la condición de pago vigente
 
         const {
           paymentTermId: ptId,
@@ -1000,6 +994,29 @@ export function useSalesPage() {
     },
     [paymentTermsList, setValue, getValues],
   );
+
+  // ── Cliente predeterminado de una venta nueva (carga inicial y reinicio) ──
+  const settleNavigationBaseline = useCallback((includeCustomer: boolean) => {
+    setNavigationBaseline({ ...emptySalesInvoiceForm(),
+      ...(includeCustomer && { customerId: getValues("customerId"), paymentTermId: getValues("paymentTermId") }),
+      docTypeCode: getValues("docTypeCode"), sriPaymentMethodCode: getValues("sriPaymentMethodCode") });
+  }, [getValues]);
+
+  // Cliente por defecto de la Caja — mismo loadCustomerProfile ya usado al elegir cliente
+  // manualmente (handleCustomerChange), sin lógica paralela. Si la caja no trae DefaultCustomerId,
+  // se cae al fallback universal de Consumidor Final (venta mostrador) — nunca queda el campo con
+  // datos inventados, solo vacío si tampoco existe. La vigencia se comprueba tras cada respuesta.
+  const applyDefaultCustomer = useCallback(async (defaultCustomerId: string | null | undefined) => {
+    const isCurrent = claimCustomer("defaults");
+    const customerId = defaultCustomerId || (await resolveConsumidorFinal())?.id;
+    if (customerId && isCurrent()) {
+      setValue("customerId", customerId, { shouldDirty: true });
+      const profile = await loadCustomerProfile(customerId, isCurrent);
+      if (isCurrent()) setCustomerProfile(profile);
+    }
+    if (isCurrent()) settleNavigationBaseline(true);
+    else if (customerContextRef.current.by === "user") settleNavigationBaseline(false);
+  }, [claimCustomer, setValue, loadCustomerProfile, settleNavigationBaseline]);
 
   // ── Line operations ────────────────────────────────────────────────
   const addLineWithItem = useCallback(
@@ -1405,25 +1422,8 @@ export function useSalesPage() {
     setLineAddMode("normal"); // SALES-INDEPENDENT-LINES-01: cada factura nueva inicia en modo normal
     setProductSearchFocusKey((k) => k + 1); // reenfoca "buscar producto" — UX retail
 
-    // Cliente por defecto: Caja (DefaultCustomerId) → fallback universal Consumidor
-    // Final — mismo criterio de prioridad que la carga inicial de la pantalla.
-    const defaultCustomerId = myCashSession?.defaultCustomerId;
-    if (defaultCustomerId) {
-      setValue("customerId", defaultCustomerId, { shouldDirty: true });
-      const profile = await loadCustomerProfile(defaultCustomerId);
-      setCustomerProfile(profile);
-    } else {
-      const consumidorFinal = await resolveConsumidorFinal();
-      if (consumidorFinal) {
-        setValue("customerId", consumidorFinal.id, { shouldDirty: true });
-        const profile = await loadCustomerProfile(consumidorFinal.id);
-        setCustomerProfile(profile);
-      }
-    }
-    setNavigationBaseline({ ...emptySalesInvoiceForm(),
-      customerId: getValues("customerId"), paymentTermId: getValues("paymentTermId"),
-      docTypeCode: getValues("docTypeCode"), sriPaymentMethodCode: getValues("sriPaymentMethodCode") });
-  }, [reset, tenantDefaults, myCashSession, setValue, loadCustomerProfile, getValues, setLineAddMode]);
+    await applyDefaultCustomer(myCashSession?.defaultCustomerId);
+  }, [reset, tenantDefaults, myCashSession, applyDefaultCustomer, setLineAddMode]);
 
   // "Limpiar Todo": solo pide confirmación si hay algo que perder (cliente y/o líneas
   // cargadas) — evita fricción cuando el formulario ya está vacío.
@@ -1449,6 +1449,7 @@ export function useSalesPage() {
   // líneas o sin diferencias de precio) como tras confirmar el modal de repricing.
   const applyCustomerChangeCore = useCallback(
     async (c: CustomerPickerRow | null) => {
+      const isCurrent = claimCustomer("user");
       setValue("customerId", c?.id ?? "", {
         shouldValidate: true,
         shouldDirty: true,
@@ -1462,14 +1463,15 @@ export function useSalesPage() {
       setConfirmedScheduleRows(null);
       setScheduleIsManual(false);
       if (c) {
-        const profile = await loadCustomerProfile(c.id);
+        const profile = await loadCustomerProfile(c.id, isCurrent);
+        if (!isCurrent()) return;
         setCustomerProfile(profile);
         setProductSearchFocusKey((k) => k + 1); // reenfoca "buscar producto" tras seleccionar cliente — flujo continuo POS
       } else {
         setCustomerProfile(null);
       }
     },
-    [setValue, loadCustomerProfile],
+    [claimCustomer, setValue, loadCustomerProfile],
   );
 
   const repricing = useSalesCustomerRepricing({
@@ -1527,8 +1529,10 @@ export function useSalesPage() {
   // ── Load for edit ──────────────────────────────────────────────────
   const loadForEdit = useCallback(
     async (id: string) => {
+      claimCustomer("document"); // antes de consultar: la inicialización pendiente ya no aplica
       try {
         const inv = await salesService.getById(id);
+        claimCustomer("document"); // descarta lo que se haya elegido mientras cargaba
         setLineAddMode("normal"); // SALES-INDEPENDENT-LINES-01: otra factura → modo normal
         stockTokensRef.current.clear(); // disponibilidad pendiente de la factura anterior: descartada
         setEditing(inv);
@@ -1620,7 +1624,7 @@ export function useSalesPage() {
         );
       }
     },
-    [reset, tenantDefaults, loadLinesStock, setLineAddMode],
+    [claimCustomer, reset, tenantDefaults, loadLinesStock, setLineAddMode],
   );
 
   // ── Draft persistence (compartido por Guardar y por el auto-guardado previo a Emitir) ──
@@ -1782,6 +1786,7 @@ export function useSalesPage() {
 
         invoiceId = saved.id;
         setEditing(saved);
+        customerContextRef.current.by = "document"; // el borrador recién creado ya es un documento
         reset(getValues()); // limpia isDirty sin navegar ni alterar lo mostrado en pantalla
       }
 
@@ -2097,9 +2102,10 @@ export function useSalesPage() {
         }
       }
 
+      const isCurrent = claimCustomer("user");
       setValue("customerId", bpId, { shouldValidate: true, shouldDirty: true });
-      const profile = await loadCustomerProfile(bpId);
-      setCustomerProfile(profile);
+      const profile = await loadCustomerProfile(bpId, isCurrent);
+      if (isCurrent()) setCustomerProfile(profile);
       setModalNewCustomer(false);
     } catch (err: unknown) {
       setNewCustError(
@@ -2119,6 +2125,7 @@ export function useSalesPage() {
     newCustEmail,
     newCustPhone,
     getValues,
+    claimCustomer,
     setValue,
     loadCustomerProfile,
   ]);

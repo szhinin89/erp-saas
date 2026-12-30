@@ -364,6 +364,13 @@ propietario. Reglas en [Etiquetas](docs/architecture/label-engine.md#implementac
 [ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-30--etiquetas-pricing-presentations-01-f4-d).
 Sin precio propio, los precios no cambian. Sin cambios de API, permisos, diseñador, PDF, migraciones ni motores.
 
+### PRICING-PRESENTATIONS-01 F5-C01
+
+Defecto preexistente corregido (2026-12-30); **READY FOR INDEPENDENT REVIEW**, pendiente de revisión independiente y gate
+del propietario. Al abrir un borrador o una factura de pedido en el Punto de venta, la inicialización sustituía el cliente
+por el predeterminado: el borrador directo se emitía a Consumidor Final y el del pedido se rechazaba (422). Regla vigente en
+[Ventas](docs/functional/sales.md). Solo frontend; sin cambios de API, migraciones ni motores.
+
 ### Decisiones de cierre vigentes
 
 - **RIDE-V1-RECONCILIATION-01: CLOSED técnico y funcional** del alcance aprobado (2026-12-09), con gate del

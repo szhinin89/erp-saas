@@ -66,10 +66,14 @@ export function CustomerPicker({
   }, [query, open, search]);
 
   useEffect(() => {
-    if (value && !selected) {
+    // El valor manda: si cambió desde fuera, ni el cliente anterior ni una respuesta tardía se muestran.
+    let current = true;
+    if (value && selected?.id !== value) {
+      setSelected(null);
       businessPartnerLookupFacade
         .getBusinessPartner(value)
         .then((bp) => {
+          if (!current) return;
           setSelected({
             id: bp.id,
             identificationNumber: bp.identificationNumber,
@@ -83,6 +87,7 @@ export function CustomerPicker({
     if (!value && selected) {
       setSelected(null);
     }
+    return () => { current = false; };
   }, [value]);
 
   useEffect(() => {

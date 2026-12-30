@@ -68,7 +68,7 @@ describe("Líneas de Facturación — paridad directa / desde pedido", () => {
     const { text } = row(false);
     expect(text).toMatch(/\$2\.43/);
     expect(text).toContain("PVP");
-    expect(text).toContain("10.0000 UDS");
+    expect(text).toContain("10.0000 19");
     expect(text).toContain("Disponible");
     expect(text).toContain("Bodega Principal");
     expect(text).not.toContain("Stock actual no consultado");
