@@ -274,102 +274,37 @@ CSS; componentes compartidos, backend, contratos y cálculos sin cambios. Prueba
 proporciones, densidad, tipografía y colores contra tokens, pie y desplazamiento contenido); tsc, lint, build,
 `architecture:check`, guardrails PR-7 y `git diff --check` PASS. **READY FOR FINAL INDEPENDENT REVIEW.**
 
-### PRICING-PRESENTATIONS-01 F1
+### PRICING-PRESENTATIONS-01
 
-Dominio y persistencia de precios específicos por presentación, autorizados por el propietario e implementados
-(2026-12-29); **READY FOR INDEPENDENT REVIEW**, pendiente de revisión independiente y gate del propietario. Decisión en
-[ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-29--presentationprice-pricing-presentations-01-f1);
-esquema en la migración única ([DATABASE](docs/database/database.md#migraciones)). Sin efecto operativo: sin resolver, API,
-frontend ni integraciones; los precios vigentes no cambian. Producción permanece **NO-GO**.
+**CLOSED / ACCEPTED técnico y funcional** (2026-12-30): F0–F5 y F5-C01 aceptadas. Commit funcional final
+`6480e777a05cd9459b6743ad353a1e05b2fd9f6e`; CI 52854274003 SUCCESS, con verificación independiente. El núcleo ERP permanece
+congelado y producción **NO-GO**. Decisión en [ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md).
 
-### PRICING-PRESENTATIONS-01 F2
+| Etapa (aceptada) | Alcance | Referencia |
+|---|---|---|
+| F1 | Dominio y persistencia de precios independientes por presentación, generales y por lista, en la migración única | [ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-29--presentationprice-pricing-presentations-01-f1), [DATABASE](docs/database/database.md#migraciones) |
+| F2 | Resolución en `IPricingResolver` con la precedencia comercial del ADR-021 | [ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-29--resolución-por-presentación-pricing-presentations-01-f2) |
+| F3-UI-01 | Reorganización del formulario de Ítems | [Ítems § 8](docs/functional/items.md#8-evidencia) |
+| F3-A | Administración, API y simulación comercial | [ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-29--administración-y-simulación-por-presentación-pricing-presentations-01-f3-a), [Ítems](docs/functional/items.md) |
+| F3-B1 | Alta atómica de ítems con presentaciones, listas y precios | [ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-29--alta-atómica-con-configuración-comercial-pricing-presentations-01-f3-b1) |
+| F3-B2 (C01–C04) | Configuración y precio de venta por presentación en la tabla del formulario de Ítems, en creación y edición; descuento máximo vaciado distinguido del omitido; resaltado de fila | [Ítems § 5](docs/functional/items.md#5-variantes-empaques-y-conversiones), [contrato](docs/integration/contracts.md), [ZH-DS-ROW-HOVER-01](docs/frontend/frontend.md#resaltado-de-fila-al-pasar-el-cursor-zh-ds-row-hover-01) |
+| F4-A | Facturación y POS | [ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-30--consumo-en-facturación-y-pos-pricing-presentations-01-f4-a), [Ventas](docs/functional/sales.md#precios-y-descuentos) |
+| F4-B (C01) | Pedidos; su factura conserva el precio acordado y el piso vigente se aplica a todos los pedidos | [ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-30--pedidos-y-conversión-a-factura-pricing-presentations-01-f4-b), [Pedidos](docs/functional/sales-orders.md#4-reglas-de-línea-y-cálculo) |
+| F4-C | Búsqueda y lectura de códigos de barras en Facturación, POS y Pedidos | [ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-30--búsqueda-y-códigos-de-barras-pricing-presentations-01-f4-c), [Ventas](docs/functional/sales.md#búsqueda-por-barcode-de-presentación-a5) |
+| F4-D | Etiquetas, desde el módulo central y desde Ítems | [ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-30--etiquetas-pricing-presentations-01-f4-d), [Etiquetas](docs/architecture/label-engine.md#implementación-local-l3-c1) |
+| F5 | Validación integrada con PostgreSQL, API e interfaz reales | Resultado a continuación |
+| F5-C01 | La inicialización del Punto de venta ya no sustituye el cliente de un documento abierto ni el elegido por el usuario; `CustomerPicker` sincronizado con el cliente vigente y prueba de paridad actualizada | [Ventas](docs/functional/sales.md) |
 
-Resolución de precios netos por presentación y lista en `IPricingResolver` (2026-12-29); **READY FOR INDEPENDENT REVIEW**,
-pendiente de revisión independiente y gate del propietario. Precedencia y semántica en
-[ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-29--resolución-por-presentación-pricing-presentations-01-f2).
-Sin consumidores: Ventas, POS, Pedidos, Etiquetas, API y frontend no cambian. Sin migraciones.
-
-### PRICING-PRESENTATIONS-01 F3-UI-01
-
-Rediseño y reorganización del formulario de ítems (2026-12-29); **READY FOR INDEPENDENT REVIEW**, pendiente de revisión
-independiente y gate del propietario. Solo frontend: Presentaciones y descuento máximo pasan a Principal; distribución y
-conservación de cambios pendientes en [Ítems § 8](docs/functional/items.md#8-evidencia). Sin precios por presentación
-ni cambios de API, motores, esquema o precisión.
-
-### PRICING-PRESENTATIONS-01 F3-A
-
-Administración backend, API y simulación comercial de precios por presentación (2026-12-29); **READY FOR INDEPENDENT
-REVIEW**, pendiente de revisión independiente y gate del propietario. Reglas en [Ítems](docs/functional/items.md) y decisión en
-[ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-29--administración-y-simulación-por-presentación-pricing-presentations-01-f3-a).
-Sin migraciones ni cambios de motores. Consumo: ver F4-A.
-
-### PRICING-PRESENTATIONS-01 F3-B1
-
-Alta atómica de ítems con presentaciones, asignaciones a listas y precios independientes (2026-12-29); **READY FOR
-INDEPENDENT REVIEW**, pendiente de revisión independiente y gate del propietario. Reglas en [Ítems](docs/functional/items.md) y
-decisión en [ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-29--alta-atómica-con-configuración-comercial-pricing-presentations-01-f3-b1).
-Sin migraciones ni cambios de motores.
-
-### PRICING-PRESENTATIONS-01 F3-B2
-
-Presentaciones, listas, precios independientes y simulación en el formulario de Ítems, en creación y edición (2026-12-29);
-**READY FOR INDEPENDENT REVIEW**, pendiente de revisión independiente y gate del propietario. Comportamiento en
-[Ítems § 5](docs/functional/items.md#5-variantes-empaques-y-conversiones).
-**F3-B2-C01** (2026-12-29), mismo estado: `clearMaxDiscountPercent` en las dos simulaciones distingue el descuento máximo
-vaciado en el formulario del omitido ([contrato](docs/integration/contracts.md)). Sin persistencia ni migraciones.
-**F3-B2-C02** (2026-12-29), mismo estado: corrección visual, solo frontend. Los precios se configuran en la tabla de
-presentaciones y se retiran el bloque separado y «Simular venta».
-**F3-B2-C03** (2026-12-29), mismo estado: «P. venta» muestra el precio de todas las presentaciones con una consulta
-agrupada de solo lectura ([contrato](docs/integration/contracts.md)); la rentabilidad con precio cero y la ausencia de
-costo se corrigen en el cálculo del servidor; los servicios recuperan el precio por lista; un ítem que no carga ya no
-abre un formulario vacío. Sin migraciones ni cambios de motores. **Límite conocido:** `profitability` y `simulate-price`
-exponen el margen como decimal no nulo e informan 0 cuando no está definido.
-**F3-B2-C04** (2026-12-30), mismo estado: adecuación visual, solo frontend. Cada presentación es una única fila con cinco
-grupos alineados que se edita en su sitio; se conserva la funcionalidad de C02 y C03. Aceptación visual pendiente del propietario.
-Incluye el resaltado de fila obligatorio ([ZH-DS-ROW-HOVER-01](docs/frontend/frontend.md#resaltado-de-fila-al-pasar-el-cursor-zh-ds-row-hover-01)).
-
-### PRICING-PRESENTATIONS-01 F4-A
-
-Facturación y POS usan los precios propios de las presentaciones, generales y por lista (2026-12-30); **READY FOR INDEPENDENT
-REVIEW**, pendiente de revisión independiente y gate del propietario. Reglas en [Ventas](docs/functional/sales.md#precios-y-descuentos) y
-decisión en [ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-30--consumo-en-facturación-y-pos-pricing-presentations-01-f4-a).
-Sin precio propio, los precios no cambian. Sin migraciones ni cambios
-de motores. Pedidos: ver F4-B.
-
-### PRICING-PRESENTATIONS-01 F4-B
-
-Pedidos usa los precios propios de las presentaciones, generales y por lista, y su factura conserva lo acordado (2026-12-30);
-**READY FOR INDEPENDENT REVIEW**, pendiente de revisión independiente y gate del propietario. Reglas en
-[Pedidos](docs/functional/sales-orders.md#4-reglas-de-línea-y-cálculo) y decisión en
-[ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-30--pedidos-y-conversión-a-factura-pricing-presentations-01-f4-b).
-Sin precio propio, los precios no cambian, tampoco al cambiar de presentación. El piso vigente se aplica a todos los pedidos,
-también a los anteriores (F4-B-C01). El precio de línea de Pedidos admite `sourcePriceIsAutomatic` opcional; se retira
-`invoiceId` de `POST /sales/calculate`. Sin migraciones ni cambios de motores. Búsqueda por
-código de barras: ver F4-C.
-
-### PRICING-PRESENTATIONS-01 F4-C
-
-La búsqueda y la lectura de códigos de barras de Facturación, POS y Pedidos muestran y proponen el precio de la presentación
-identificada (2026-12-30); **READY FOR INDEPENDENT REVIEW**, pendiente de revisión independiente y gate del propietario. Reglas en
-[Ventas](docs/functional/sales.md#búsqueda-por-barcode-de-presentación-a5) y [Pedidos](docs/functional/sales-orders.md#4-reglas-de-línea-y-cálculo);
-decisión en [ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-30--búsqueda-y-códigos-de-barras-pricing-presentations-01-f4-c).
-`item-search` añade `presentationPrice`; sus demás campos no cambian. Sin migraciones ni cambios de motores. Etiquetas:
-ver F4-D.
-
-### PRICING-PRESENTATIONS-01 F4-D
-
-Etiquetas, desde el módulo central y desde Ítems, imprime el precio final propio de cada presentación, general o de la lista
-elegida, igual que Ventas (2026-12-30); **READY FOR INDEPENDENT REVIEW**, pendiente de revisión independiente y gate del
-propietario. Reglas en [Etiquetas](docs/architecture/label-engine.md#implementación-local-l3-c1) y decisión en
-[ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-30--etiquetas-pricing-presentations-01-f4-d).
-Sin precio propio, los precios no cambian. Sin cambios de API, permisos, diseñador, PDF, migraciones ni motores.
-
-### PRICING-PRESENTATIONS-01 F5-C01
-
-Defecto preexistente corregido (2026-12-30); **READY FOR INDEPENDENT REVIEW**, pendiente de revisión independiente y gate
-del propietario. Al abrir un borrador o una factura de pedido en el Punto de venta, la inicialización sustituía el cliente
-por el predeterminado: el borrador directo se emitía a Consumidor Final y el del pedido se rechazaba (422). Regla vigente en
-[Ventas](docs/functional/sales.md). Solo frontend; sin cambios de API, migraciones ni motores.
+- **Compatibilidad:** una presentación sin precio propio conserva el precio proporcional vigente.
+- **Validación (F5 y F5-C01):** precios coherentes entre los módulos integrados; flujo POS completo con caja, inventario y
+  contabilidad consistentes; borrador directo y factura de pedido emitidos localmente con su cliente. 13 regresiones
+  nuevas aprobadas y 967/967 pruebas frontend reportadas en los módulos afectados.
+- **Documentos electrónicos:** validación solo local. En F5 no se realizaron transmisiones al SRI; la emisión local no
+  equivale a una autorización efectiva del SRI.
+- **Observación no bloqueante:** la representación decimal del origen del precio depende de la cultura; sin corrección en esta
+  iniciativa.
+- **Límite conocido:** `profitability` y `simulate-price` exponen el margen como decimal no nulo e informan 0 cuando no está
+  definido.
 
 ### Decisiones de cierre vigentes
 
