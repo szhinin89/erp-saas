@@ -185,5 +185,6 @@ public sealed record SalesOrderItemSearchResultDto(
     string? PriceListName,
     string? DiscountDescription,
     decimal? DiscountedSalePriceWithoutTax,
-    decimal? DiscountedFinalSalePrice
+    decimal? DiscountedFinalSalePrice,
+    InvoiceItemPresentationPriceDto? PresentationPrice
 );

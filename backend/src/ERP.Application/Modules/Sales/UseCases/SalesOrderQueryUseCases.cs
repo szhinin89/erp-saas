@@ -232,6 +232,7 @@ public sealed class SearchSalesOrderItemsHandler(ISender sender)
             r.PriceListName,
             r.DiscountDescription,
             r.DiscountedSalePriceWithoutTax,
-            r.DiscountedFinalSalePrice
+            r.DiscountedFinalSalePrice,
+            r.PresentationPrice
         );
 }

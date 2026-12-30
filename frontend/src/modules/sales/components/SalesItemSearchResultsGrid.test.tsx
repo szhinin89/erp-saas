@@ -14,6 +14,21 @@ afterEach(() => {
   cleanup();
 });
 
+/** Precio de la presentación tal como lo entrega el servidor; sin regla, lista = precio. */
+const price = (
+  unitPrice: number,
+  finalPrice: number,
+  rule: Partial<NonNullable<InvoiceItemSearchResultDto["presentationPrice"]>> = {},
+) => ({
+  packagingLevelId: null,
+  listPrice: unitPrice,
+  unitPrice,
+  finalPrice,
+  priceListName: null,
+  discountDescription: null,
+  ...rule,
+});
+
 function makeResult(
   overrides: Partial<InvoiceItemSearchResultDto> = {},
 ): InvoiceItemSearchResultDto {
@@ -40,6 +55,7 @@ function makeResult(
     discountDescription: null,
     discountedSalePriceWithoutTax: null,
     discountedFinalSalePrice: null,
+    presentationPrice: price(24.3, 27.95),
     ...overrides,
   };
 }
@@ -102,12 +118,11 @@ describe("SalesItemSearchResultsGrid", () => {
   it("producto con descuento muestra Precio reg. (tachado) → Promo -5% → Precio final", () => {
     const { container } = renderGrid([
       makeResult({
-        salePriceWithoutTax: 2.2,
-        finalSalePrice: 2.2,
-        priceListName: "Lista General",
-        discountDescription: "Descuento 5% (regla general)",
-        discountedSalePriceWithoutTax: 2.09,
-        discountedFinalSalePrice: 2.09,
+        presentationPrice: price(2.09, 2.09, {
+          listPrice: 2.2,
+          priceListName: "Lista General",
+          discountDescription: "Descuento 5% (regla general)",
+        }),
       }),
     ]);
 
@@ -124,9 +139,10 @@ describe("SalesItemSearchResultsGrid", () => {
   it("no muestra 'regla general' ni 'excepción' (texto técnico interno) en la fila principal", () => {
     const { container } = renderGrid([
       makeResult({
-        discountDescription: "Descuento 5% (regla general)",
-        priceListName: "Lista General",
-        discountedFinalSalePrice: 26.55,
+        presentationPrice: price(23.09, 26.55, {
+          discountDescription: "Descuento 5% (regla general)",
+          priceListName: "Lista General",
+        }),
       }),
     ]);
     expect(screen.queryByText(/regla general/i)).toBeNull();
@@ -141,9 +157,7 @@ describe("SalesItemSearchResultsGrid", () => {
   it("producto con recargo muestra +3%, y ajuste no porcentual muestra 'Ajuste aplicado'", () => {
     const { container, unmount } = renderGrid([
       makeResult({
-        salePriceWithoutTax: 10,
-        discountDescription: "Recargo 3% (regla general)",
-        discountedFinalSalePrice: 10.3,
+        presentationPrice: price(10.3, 11.85, { listPrice: 10, discountDescription: "Recargo 3% (regla general)" }),
       }),
     ]);
     expect(screen.getByText("+3%")).toBeTruthy();
@@ -151,9 +165,7 @@ describe("SalesItemSearchResultsGrid", () => {
 
     renderGrid([
       makeResult({
-        salePriceWithoutTax: 10,
-        discountDescription: "Precio fijo 8 (excepción)",
-        discountedFinalSalePrice: 8,
+        presentationPrice: price(8, 9.2, { listPrice: 10, discountDescription: "Precio fijo 8 (excepción)" }),
       }),
     ]);
     expect(screen.getByText("Ajuste aplicado")).toBeTruthy();
@@ -162,7 +174,7 @@ describe("SalesItemSearchResultsGrid", () => {
 
   it("producto sin descuento muestra Promo '—' (sin inventar porcentaje)", () => {
     const { container } = renderGrid([
-      makeResult({ discountDescription: null, priceListName: null }),
+      makeResult(),
     ]);
     expect(container.querySelector(".sf-result__discount-tag")).toBeNull();
     expect(container.querySelector(".sf-result__col-promo")?.textContent).toBe(
@@ -229,10 +241,36 @@ describe("SalesItemSearchResultsGrid", () => {
   });
 
   it("sin precio configurado muestra 'Sin precio' / 'Sin precio configurado', nunca $0.00", () => {
-    renderGrid([makeResult({ salePriceWithoutTax: null, finalSalePrice: null })]);
+    renderGrid([makeResult({ salePriceWithoutTax: null, finalSalePrice: null, presentationPrice: null })]);
     expect(screen.getByText("Sin precio")).not.toBeNull();
     expect(screen.getByText("Sin precio configurado")).not.toBeNull();
     expect(screen.queryByText("$0.00")).toBeNull();
+  });
+
+  // PRICING-PRESENTATIONS-01 F4-C
+  it("muestra la presentación leída y su precio propio, sin presentarlo como promoción ni usar el de la unidad", () => {
+    const { container } = renderGrid([
+      makeResult({
+        salePriceWithoutTax: 1,
+        finalSalePrice: 1.15,
+        packagingLevels: [
+          { id: "box", name: "CAJA X6", uomCode: "CAJA", baseQuantity: 6, barcode: "786", isBaseUnit: false, isSaleDefault: false },
+        ],
+        matchedPackagingLevelId: "box",
+        presentationPrice: price(4.7, 5.41, { packagingLevelId: "box", priceListName: "Mayorista" }),
+      }),
+    ]);
+    expect(screen.getByText("CAJA X6")).toBeTruthy();
+    expect(getMoneyValueByText("$4.70")).toBeTruthy();
+    expect(getMoneyValueByText("$5.41").className).toContain("sf-result__price-final");
+    expect(container.querySelector(".sf-result__discount-tag")).toBeNull();
+    expect(container.textContent).not.toContain("1.15");
+  });
+
+  it("un precio cero es un precio, no 'Sin precio'", () => {
+    renderGrid([makeResult({ presentationPrice: price(0, 0) })]);
+    expect(screen.queryByText("Sin precio")).toBeNull();
+    expect(screen.getAllByText((_, el) => el?.classList.contains("zh-money-value") === true && el.textContent === "$0.00")).toHaveLength(2);
   });
 
   it("el botón Agregar llama a onAdd con el ítem correspondiente", () => {

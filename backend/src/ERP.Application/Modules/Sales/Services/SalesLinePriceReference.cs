@@ -53,6 +53,10 @@ internal sealed class SalesLinePriceReference
         return new(prices, salesUnitPriceDecimals);
     }
 
+    /// <summary>Precio resuelto de una presentación pedida (o de la unidad base); null si no es resoluble.</summary>
+    public PresentationPricingResult? Find(PresentationPriceKey key) =>
+        _prices.TryGetValue(key, out var price) && price.IsSuccess ? price.Value : null;
+
     /// <summary>
     /// Precio de referencia de la línea, o el rechazo del piso. Sin ambos, el ítem no tiene precio de venta
     /// resoluble y no hay piso que aplicar. Con precio propio de la presentación, la referencia es ese precio

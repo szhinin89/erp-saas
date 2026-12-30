@@ -735,6 +735,7 @@
   align-items: flex-start;
   gap: 2px;
 }
+.sf-result__col-product,
 .sf-result__col-price-normal,
 .sf-result__col-price-final {
   flex-direction: column;

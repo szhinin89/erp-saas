@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
 import { ZHBtn, ZHField } from "../../../../components/zh/ZHForm";
 import { ZHLineCard } from "../../../../components/zh/ZHLineCard";
@@ -106,11 +106,43 @@ function ItemSearch({
   const [focusIdx, setFocusIdx] = useState(-1);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [added, setAdded] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const version = useRef(0);
+  const invalidate = useCallback(() => ++version.current, []);
+
+  /** Solo la última solicitud vigente aplica y devuelve su resultado. */
+  const search = useCallback(
+    async (term: string): Promise<InvoiceItemSearchResultDto[]> => {
+      const request = invalidate();
+      setLoading(true);
+      try {
+        const found = await salesOrderService.searchItems({
+          q: term,
+          warehouseId: searchWarehouseId || undefined,
+          pageSize: 10,
+          customerId: customerId || undefined,
+        });
+        if (request !== version.current) return [];
+        setResults(found);
+        return found;
+      } catch {
+        if (request === version.current) {
+          setResults([]);
+          setFailed(true);
+        }
+        return [];
+      } finally {
+        if (request === version.current) setLoading(false);
+      }
+    },
+    [customerId, invalidate, searchWarehouseId],
+  );
 
   useEffect(() => {
     const term = query.trim();
-    const request = ++version.current;
+    invalidate();
     setFocusIdx(-1);
     setFailed(false);
     if (term.length < 2) {
@@ -119,33 +151,23 @@ function ItemSearch({
       return;
     }
     setLoading(true);
-    const timer = setTimeout(() => {
-      salesOrderService
-        .searchItems({
-          q: term,
-          warehouseId: searchWarehouseId || undefined,
-          pageSize: 10,
-          customerId: customerId || undefined,
-        })
-        .then((found) => {
-          if (request === version.current) setResults(found);
-        })
-        .catch(() => {
-          if (request !== version.current) return;
-          setResults([]);
-          setFailed(true);
-        })
-        .finally(() => {
-          if (request === version.current) setLoading(false);
-        });
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [query, searchWarehouseId, customerId]);
+    timer.current = setTimeout(() => void search(term), 300);
+    return () => {
+      clearTimeout(timer.current);
+      invalidate();
+    };
+  }, [query, search, invalidate]);
+
+  // Mientras se resuelve el precio el buscador está deshabilitado y pierde el foco: se devuelve al
+  // terminar para poder leer el siguiente código.
+  useEffect(() => {
+    if (added > 0) inputRef.current?.focus();
+  }, [added]);
 
   const select = (item: InvoiceItemSearchResultDto) => {
     setQuery("");
     setResults([]);
-    void onAddItem(item);
+    void onAddItem(item).finally(() => setAdded((n) => n + 1));
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
@@ -157,8 +179,14 @@ function ItemSearch({
     }
     if (event.key === "Enter") {
       event.preventDefault();
+      if (loading) {
+        // Un lector envía Enter antes de que termine la espera: se busca de inmediato ese código.
+        clearTimeout(timer.current);
+        void search(query.trim()).then(([first]) => first && select(first));
+        return;
+      }
       const chosen = results[focusIdx] ?? results[0];
-      if (chosen && !loading) select(chosen);
+      if (chosen) select(chosen);
     }
   };
 
@@ -170,6 +198,7 @@ function ItemSearch({
           barcode_scanner
         </span>
         <ZhTextInput
+          ref={inputRef}
           className="sf-searchbar__input"
           aria-label={t("sales.orders.lines.search")}
           placeholder={t("sales.orders.lines.searchPlaceholder")}

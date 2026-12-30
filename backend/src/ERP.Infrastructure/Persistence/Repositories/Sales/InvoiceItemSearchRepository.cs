@@ -40,6 +40,9 @@ public sealed class InvoiceItemSearchRepository : IInvoiceItemSearchRepository
     {
         var trimmedQuery = query.Trim();
         var pattern = $"%{trimmedQuery}%";
+        // El código exacto se compara literal: '%' y '_' no son comodines. ILike conserva la
+        // comparación sin distinguir mayúsculas. La búsqueda parcial usa `pattern` y no cambia.
+        var exactBarcode = SalesOrderRepository.EscapeLike(trimmedQuery);
 
         // Warehouse name resolved once — constant for all rows in this search
         var warehouseName = warehouseId.HasValue
@@ -63,7 +66,7 @@ public sealed class InvoiceItemSearchRepository : IInvoiceItemSearchRepository
                     b.ItemId == i.Id
                     && b.TenantId == tenantId
                     && b.IsActive
-                    && EF.Functions.ILike(b.Code, trimmedQuery)
+                    && EF.Functions.ILike(b.Code, exactBarcode, "\\")
                 ),
                 HasBarcodePartial = _db.ItemVariantBarcodes.Any(b =>
                     b.ItemId == i.Id
@@ -75,7 +78,7 @@ public sealed class InvoiceItemSearchRepository : IInvoiceItemSearchRepository
                 // tiene su propio barcode impreso) debe rankear igual que un barcode exacto de
                 // ItemVariantBarcode — es igualmente un escaneo real, no una coincidencia de texto.
                 HasPackagingBarcodeExact = i.PackagingLevels.Any(p =>
-                    p.IsActive && p.Barcode != null && EF.Functions.ILike(p.Barcode, trimmedQuery)
+                    p.IsActive && p.Barcode != null && EF.Functions.ILike(p.Barcode, exactBarcode, "\\")
                 ),
                 SkuExact = EF.Functions.ILike(i.Code.SKU, trimmedQuery),
                 SkuPartial = EF.Functions.ILike(i.Code.SKU, pattern),
@@ -165,7 +168,7 @@ public sealed class InvoiceItemSearchRepository : IInvoiceItemSearchRepository
                 i.PackagingLevels.Where(p =>
                         p.IsActive
                         && p.Barcode != null
-                        && EF.Functions.ILike(p.Barcode, trimmedQuery)
+                        && EF.Functions.ILike(p.Barcode, exactBarcode, "\\")
                     )
                     .Select(p => (Guid?)p.Id)
                     .FirstOrDefault(),

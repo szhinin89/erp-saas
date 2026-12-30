@@ -54,6 +54,7 @@ const item = (id: string): InvoiceItemSearchResultDto => ({
   discountDescription: null,
   discountedSalePriceWithoutTax: null,
   discountedFinalSalePrice: null,
+  presentationPrice: null,
 });
 const cash = {
   id: "cash",

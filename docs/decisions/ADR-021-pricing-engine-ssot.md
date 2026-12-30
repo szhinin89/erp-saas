@@ -144,6 +144,15 @@ mismas que por unidad base; el motor no se duplica. Con la lista ya seleccionada
   propio en cualquiera de ellas, propone el precio de catálogo de la de destino. `sourcePriceIsAutomatic` solo afecta esa
   propuesta; el guardado valida el piso en todos los casos.
 
+## Addendum 2026-12-30 — Búsqueda y códigos de barras (PRICING-PRESENTATIONS-01 F4-C)
+
+- La búsqueda de Facturación, POS y Pedidos resuelve en un solo lote la unidad base y, si el código leído identificó una, su
+  presentación; las demás no se cotizan. El código identifica producto o presentación, nunca un precio.
+- `presentationPrice` se añade al resultado: precio completo de la presentación que se agregará, con el total de
+  `SalesUnitPriceQuoter` según su factor. Los campos de precio anteriores siguen siendo por unidad base.
+- Un precio propio sin regla aplicada no se informa como promoción.
+- El precio de la búsqueda es informativo: al agregar la línea se vuelve a resolver y al guardar se valida el piso.
+
 ## Referencias
 
 - Auditoría previa a esta decisión: sesión de evolución arquitectónica 2026-07-04/05 (ver conversación).

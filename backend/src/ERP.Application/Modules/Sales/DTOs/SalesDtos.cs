@@ -358,12 +358,15 @@ public sealed record InvoiceItemMatch(
 /// <summary>
 /// SALES-PRICE-LIST-DISCOUNT-VISIBILITY-01 / SALES-CONTEXTUAL-PRICING-READ-06A:
 /// SalePriceWithoutTax/FinalSalePrice siguen siendo el precio base sin resolver (ver comentario
-/// de InvoiceItemMatch) — DiscountedSalePriceWithoutTax/DiscountedFinalSalePrice son el mismo
-/// precio ya resuelto por IPricingResolver.ResolveManyAsync (Customer → CompanyDefault → PVP,
+/// de InvoiceItemMatch) — DiscountedSalePriceWithoutTax/DiscountedFinalSalePrice son el
+/// precio de la unidad base ya resuelto por IPricingResolver (Customer → CompanyDefault → PVP,
 /// nunca recalculado en Sales), solo para que el buscador pueda anticipar "este ítem trae
 /// descuento de lista" antes de seleccionarlo. Null cuando ningún candidato (cliente ni default)
 /// tiene el ítem asignado, o la lista aplicable no trae ningún ajuste (BasePrice == precio
 /// resuelto): en ese caso el precio final real es el ya mostrado arriba.
+///
+/// Los cuatro son por unidad base. El precio de la presentación que se agrega al elegir el resultado
+/// (la identificada por su código o, sin ella, la unidad base) es <c>PresentationPrice</c>.
 /// </summary>
 public sealed record InvoiceItemSearchResultDto(
     Guid Id,
@@ -388,7 +391,27 @@ public sealed record InvoiceItemSearchResultDto(
     string? DiscountDescription,
     decimal? DiscountedSalePriceWithoutTax,
     decimal? DiscountedFinalSalePrice,
-    bool StockControlEnabled = true
+    bool StockControlEnabled = true,
+    InvoiceItemPresentationPriceDto? PresentationPrice = null
+);
+
+/// <summary>
+/// PRICING-PRESENTATIONS-01 F4-C — precio de una presentación completa para el cliente consultado: el mismo
+/// que se propone al agregarla como línea. Ya incluye el factor; no se multiplica por él.
+/// </summary>
+/// <param name="PackagingLevelId">Presentación cotizada; null = unidad base.</param>
+/// <param name="ListPrice">Precio sin impuestos antes de la regla comercial; igual a <paramref name="UnitPrice"/> si no se aplicó ninguna.</param>
+/// <param name="UnitPrice">Precio sin impuestos. Cero es un precio válido.</param>
+/// <param name="FinalPrice">Total oficial con impuestos de una presentación; null si su configuración tributaria no es cotizable.</param>
+/// <param name="PriceListName">Lista que determinó el precio, por regla o por precio propio; null si no intervino ninguna.</param>
+/// <param name="DiscountDescription">Regla comercial aplicada; null si no la hubo. Un precio propio no es una promoción.</param>
+public sealed record InvoiceItemPresentationPriceDto(
+    Guid? PackagingLevelId,
+    decimal ListPrice,
+    decimal UnitPrice,
+    decimal? FinalPrice,
+    string? PriceListName,
+    string? DiscountDescription
 );
 
 /// <summary>

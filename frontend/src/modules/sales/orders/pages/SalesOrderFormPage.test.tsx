@@ -73,6 +73,7 @@ const SERVICE_ITEM = {
   discountDescription: null,
   discountedSalePriceWithoutTax: null,
   discountedFinalSalePrice: null,
+  presentationPrice: null,
 };
 
 /** Respuesta del servidor para las líneas pedidas: importes arbitrarios que la pantalla solo muestra. */

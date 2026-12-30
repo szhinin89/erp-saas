@@ -300,6 +300,12 @@ activa entre los candidatos de la empresa y tenant solicitados, dentro del conte
 autenticado. Conserva la prioridad de barcode exacto sobre coincidencias textuales y
 devuelve `MatchedPackagingLevelId` junto con las presentaciones activas para la
 autoselección existente del POS. No requiere coincidencia adicional por SKU o nombre.
+El código exacto, de unidad o de presentación, se compara literalmente y sin distinguir mayúsculas: `%` y `_` no son comodines.
+
+El código del producto, su SKU o su nombre seleccionan la unidad base; después se puede elegir cualquier presentación activa,
+tenga o no código. El resultado muestra la presentación identificada y su precio para el cliente
+(`presentationPrice`), el mismo que se propone al agregarla ([ADR-021](../decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-30--búsqueda-y-códigos-de-barras-pricing-presentations-01-f4-c)).
+Un precio propio no se muestra como promoción.
 
 ### Tipo de emisión de una venta: snapshot inmutable (POS-EMISSION-TYPE-SNAPSHOT-01)
 

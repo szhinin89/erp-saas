@@ -1,6 +1,7 @@
 using ERP.Application.Common;
 using ERP.Application.Modules.Pricing.DTOs;
 using ERP.Application.Modules.Pricing.Services;
+using ERP.Application.Modules.Sales.Commercial;
 using ERP.Application.Modules.Sales.DTOs;
 using ERP.Application.Common.Services;
 using ERP.Application.Modules.Companies;
@@ -106,21 +107,17 @@ public sealed class SearchItemsForInvoiceHandler
         var vatMap = await _sri.ResolveVatRatesAsync(vatCodes, cancellationToken);
         var iceMap = await _sri.ResolveIceRatesAsync(iceCodes, cancellationToken);
 
-        // SALES-CONTEXTUAL-PRICING-READ-06A: una sola llamada batch al Pricing Engine para TODOS
-        // los ítems del resultado — Sales ya NO resuelve PriceList default, PriceListItem ni
-        // PricingRule por su cuenta (eso vivía aquí antes, ver SALES-ITEM-SEARCH-PRICELIST-
-        // ASSIGNMENT-AUDIT-03/PRICING-LIST-ASSIGNMENT-ENFORCEMENT-02). ResolveManyAsync ya
-        // documenta su propio conteo de queries (~2 + 3×candidatos, nunca por ítem) — sin
-        // importar cuántos resultados traiga la búsqueda.
-        var pricingResult = await _pricingResolver.ResolveManyAsync(
-            new PricingBatchContext(matches.Select(m => m.Id).ToList(), request.CustomerId),
+        // PRICING-PRESENTATIONS-01 F4-C — una sola llamada batch a Pricing para todos los resultados:
+        // la unidad base y, si el código identificó una, su presentación. Las demás no se cotizan.
+        // Sales no resuelve listas, asignaciones ni reglas por su cuenta.
+        var policy = await _precision.GetEffectiveAsync(cancellationToken);
+        var prices = await SalesLinePriceReference.LoadAsync(
+            _pricingResolver,
+            request.CustomerId,
+            matches.Select(m => new PresentationPriceKey(m.Id, m.MatchedPackagingLevelId)),
+            policy.SalesUnitPriceDecimals,
             cancellationToken
         );
-        if (!pricingResult.IsSuccess)
-            return Result<IReadOnlyList<InvoiceItemSearchResultDto>>.ValidationFailure(
-                pricingResult.Error!
-            );
-        var pricingByItemId = pricingResult.Value!;
 
         // ADR-053 etapa 7 — el precio final de una unidad lo produce la misma configuración
         // tributaria y el mismo motor que la factura (SalesUnitPriceQuoter): IVA del ítem e
@@ -137,7 +134,9 @@ public sealed class SearchItemsForInvoiceHandler
             _tenant.TenantId,
             cancellationToken
         );
-        var scale = SalesFiscalScale.From(await _precision.GetEffectiveAsync(cancellationToken));
+        var scale = SalesFiscalScale.From(policy);
+        // Cada código del catálogo SRI se consulta una sola vez por búsqueda, no por resultado.
+        var requestTaxes = new SalesPresentationPriceReader.RequestScopedTaxResolver(_taxes);
 
         var preferences = await _preferences.ResolveAsync(cancellationToken);
         var results = new List<InvoiceItemSearchResultDto>(matches.Count);
@@ -149,32 +148,55 @@ public sealed class SearchItemsForInvoiceHandler
                     : null;
             // "Promo" solo cuando el PricingResult trae una regla realmente aplicada.
             var appliedRule =
-                pricingByItemId.TryGetValue(m.Id, out var pricing) && pricing.RuleApplied is not null
-                    ? pricing
-                    : null;
-            var finalSalePrice = await UnitTotalAsync(m.SalePriceWithoutTax, taxConfig, scale, cancellationToken);
-            var discountedFinalSalePrice = await UnitTotalAsync(
-                appliedRule?.UnitPrice,
-                taxConfig,
-                scale,
-                cancellationToken
-            );
+                prices.Find(new(m.Id)) is { RuleApplied: not null } unit ? unit : null;
+            var finalSalePrice = await TotalAsync(m.SalePriceWithoutTax, 1m);
+            var discountedFinalSalePrice = await TotalAsync(appliedRule?.NetPresentationPrice, 1m);
+            var presentation = prices.Find(new(m.Id, m.MatchedPackagingLevelId));
             results.Add(
                 Enrich(m, vatMap, iceMap, appliedRule, finalSalePrice, discountedFinalSalePrice) with
                 {
+                    PresentationPrice = presentation is null
+                        ? null
+                        : ToPresentationPrice(
+                            presentation,
+                            prices.ListPrice(presentation, presentation.ConversionFactor)!.Value,
+                            await TotalAsync(presentation.NetPresentationPrice, presentation.ConversionFactor)
+                        ),
                     StockControlEnabled = ERP.Domain.Modules.Inventory.Policies.SaleStockPolicy.RequiresAvailableStock(
                         m.ParticipatesInInventory, preferences.Inventory.StockControlEnabled,
                         m.StockControlEnabled, preferences.SalesPos.AllowSellWithoutStock)
                 }
             );
+
+            Task<decimal?> TotalAsync(decimal? price, decimal factor) =>
+                UnitTotalAsync(price, factor, taxConfig, requestTaxes, scale, cancellationToken);
         }
         return Result<IReadOnlyList<InvoiceItemSearchResultDto>>.Success(results);
     }
 
-    /// <summary>Total oficial de una unidad; sin precio o con configuración tributaria no resoluble no hay precio final.</summary>
+    private static InvoiceItemPresentationPriceDto ToPresentationPrice(
+        PresentationPricingResult price,
+        decimal listPrice,
+        decimal? finalPrice
+    ) =>
+        new(
+            price.PackagingLevelId,
+            // Sin regla no hay un precio anterior que mostrar: el propio y el proporcional son el precio.
+            price.RuleApplied is null ? price.NetPresentationPrice : listPrice,
+            price.NetPresentationPrice,
+            finalPrice,
+            price.RuleApplied is not null || price.Origin == PresentationPriceOrigin.ListPresentationPrice
+                ? price.PriceListName
+                : null,
+            price.RuleDescription
+        );
+
+    /// <summary>Total oficial de una unidad o presentación (factor = sus unidades base); sin precio o con configuración tributaria no resoluble no hay precio final.</summary>
     private async Task<decimal?> UnitTotalAsync(
         decimal? unitPrice,
+        decimal conversionFactor,
         SalesUnitTaxConfig? taxConfig,
+        ISriTaxResolver taxes,
         FiscalOperationalScale scale,
         CancellationToken ct
     )
@@ -185,9 +207,10 @@ public sealed class SearchItemsForInvoiceHandler
             _tenant.TenantId,
             unitPrice.Value,
             taxConfig,
-            _taxes,
+            taxes,
             scale,
-            ct
+            ct,
+            conversionFactor
         );
         return result?.Total;
     }
@@ -196,7 +219,7 @@ public sealed class SearchItemsForInvoiceHandler
         InvoiceItemMatch match,
         IReadOnlyDictionary<string, SriVatInfo> vatMap,
         IReadOnlyDictionary<string, SriIceInfo> iceMap,
-        PricingResult? appliedRule,
+        PresentationPricingResult? appliedRule,
         decimal? finalSalePrice,
         decimal? discountedFinalSalePrice
     )
@@ -239,7 +262,7 @@ public sealed class SearchItemsForInvoiceHandler
             match.MatchedPackagingLevelId,
             appliedRule?.PriceListName,
             appliedRule?.RuleDescription,
-            appliedRule?.UnitPrice,
+            appliedRule?.NetPresentationPrice,
             discountedFinalSalePrice
         );
     }

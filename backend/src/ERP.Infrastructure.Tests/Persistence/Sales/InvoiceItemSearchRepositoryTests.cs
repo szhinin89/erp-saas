@@ -1,4 +1,5 @@
 using ERP.Application.Common;
+using ERP.Application.Modules.Sales.DTOs;
 using ERP.Domain.Modules.Items.Entities;
 using ERP.Domain.Modules.Items.ValueObjects;
 using ERP.Domain.Tenants.Entities;
@@ -351,6 +352,87 @@ public sealed class InvoiceItemSearchRepositoryTests : IAsyncLifetime
             foreignTenant ? _companyId : Guid.NewGuid(), barcode, null, 10);
 
         results.Should().BeEmpty();
+    }
+
+    // ── F4-C-C01) El código exacto se compara de forma literal ─────────
+
+    /// <summary>Producto con código de unidad y, por cada código indicado, una presentación.</summary>
+    private async Task<IReadOnlyDictionary<string, Guid>> SeedPresentationsAsync(
+        string sku,
+        string? unitBarcode,
+        params string[] barcodes
+    )
+    {
+        var item = SeedItem(_tenantId, sku, $"Producto {sku}", "Producto para venta", unitBarcode);
+        var levels = barcodes
+            .Select((code, i) => ItemPackagingLevel.Create(item.Id, _tenantId, null, $"EMP{i}", i + 2,
+                (i + 2) * 6m, "UNIT", code, null, false, false, false, _createdBy))
+            .ToList();
+        await using var db = CreateContext(_tenantId);
+        db.Items.Add(item);
+        foreach (var level in levels)
+        {
+            db.Set<ItemPackagingLevel>().Add(level);
+            db.Entry(level).Property<Guid>("CompanyId").CurrentValue = _companyId;
+        }
+        await db.SaveChangesAsync();
+        return levels.ToDictionary(l => l.Barcode!, l => l.Id);
+    }
+
+    private async Task<IReadOnlyList<InvoiceItemMatch>> SearchAsync(string query, int pageSize = 10)
+    {
+        await using var db = CreateContext(_tenantId);
+        return await new InvoiceItemSearchRepository(db, new InventoryAvailabilityReader(db))
+            .SearchAsync(_tenantId, _companyId, query, null, pageSize);
+    }
+
+    [Fact]
+    public async Task C01_exact_presentation_barcode_is_literal_and_case_insensitive()
+    {
+        var levels = await SeedPresentationsAsync(
+            "C01-EXACT", null, "CAJA-ab12", "PAQX50", "PAQ%50", "PAQ_50", @"PAQ\50", @"PAQ50\");
+
+        foreach (var (barcode, id) in levels)
+        foreach (var scanned in new[] { barcode, barcode.ToLowerInvariant(), barcode.ToUpperInvariant() })
+            (await SearchAsync(scanned)).Should().ContainSingle(scanned)
+                .Which.MatchedPackagingLevelId.Should().Be(id, scanned);
+    }
+
+    [Fact]
+    public async Task C01_wildcards_never_identify_a_presentation()
+    {
+        await SeedPresentationsAsync("C01-WILD", null, "7860000000001");
+
+        // "%" y "_" siguen encontrando el producto por la búsqueda parcial, sin presentación identificada.
+        foreach (var query in new[] { "%", "_" })
+            (await SearchAsync(query)).Should().ContainSingle(query)
+                .Which.MatchedPackagingLevelId.Should().BeNull(query);
+        foreach (var query in new[] { "78%", "786000000000_", "%0001" })
+            (await SearchAsync(query)).Should().BeEmpty(query);
+    }
+
+    [Fact]
+    public async Task C01_unit_barcode_lookalike_does_not_take_exact_priority()
+    {
+        // "C01-A" precede por nombre: solo la comparación literal deja primero al código leído.
+        await SeedPresentationsAsync("C01-A", "UNI-X9");
+        await SeedPresentationsAsync("C01-B", "UNI-_9");
+
+        (await SearchAsync("UNI-_9", pageSize: 1)).Should().ContainSingle().Which.Sku.Should().Be("C01-B");
+        (await SearchAsync("uni-x9")).Should().ContainSingle().Which.Sku.Should().Be("C01-A");
+    }
+
+    [Fact]
+    public async Task C01_partial_search_is_preserved_and_selects_no_presentation()
+    {
+        await SeedPresentationsAsync("C01-PARTIAL", "UNI-987", "7860000000001");
+
+        // Código de unidad, SKU, nombre, descripción y comodines de la búsqueda parcial.
+        foreach (var query in new[] { "I-9", "1-PAR", "cto c01-p", "para ven", "C0%PAR" })
+            (await SearchAsync(query)).Should().ContainSingle(query)
+                .Which.MatchedPackagingLevelId.Should().BeNull(query);
+        // Un código de presentación solo se encuentra completo.
+        (await SearchAsync("78600000")).Should().BeEmpty();
     }
 
     private sealed class FixedCurrentTenant(Guid tenantId) : ICurrentTenant

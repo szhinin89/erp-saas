@@ -392,7 +392,7 @@ public sealed class SalesOrdersController : ControllerBase
 
     /// <summary>Busca productos y servicios para agregarlos a un pedido, con su precio resuelto.</summary>
     /// <remarks>
-    /// Misma búsqueda, precios y disponibilidad que Ventas, sin costos. La disponibilidad es
+    /// Misma búsqueda, precios (también <c>presentationPrice</c>) y disponibilidad que Ventas, sin costos. La disponibilidad es
     /// informativa: no reserva existencias. Con menos de 2 caracteres responde una lista vacía.
     /// Exige <c>sales.orders.create</c> o <c>sales.orders.update</c>; sin ninguno responde 403.
     /// </remarks>

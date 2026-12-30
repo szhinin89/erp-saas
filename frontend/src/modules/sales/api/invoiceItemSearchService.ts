@@ -16,6 +16,20 @@ export interface InvoiceItemPackagingLevelDto {
   isSaleDefault: boolean;
 }
 
+/** Precio de una presentación completa, resuelto por el servidor: el mismo que se propone al agregarla.
+ * No se multiplica por el factor. Cero es un precio válido. */
+export interface InvoiceItemPresentationPriceDto {
+  packagingLevelId: string | null;
+  /** Sin impuestos, antes de la regla comercial; igual a `unitPrice` si no se aplicó ninguna. */
+  listPrice: number;
+  unitPrice: number;
+  /** Total con impuestos; null si la configuración tributaria no es cotizable. */
+  finalPrice: number | null;
+  priceListName: string | null;
+  /** Regla comercial aplicada; un precio propio de la presentación no es una promoción. */
+  discountDescription: string | null;
+}
+
 export interface InvoiceItemSearchResultDto {
   id: string;
   sku: string;
@@ -48,6 +62,10 @@ export interface InvoiceItemSearchResultDto {
   discountDescription: string | null;
   discountedSalePriceWithoutTax: number | null;
   discountedFinalSalePrice: number | null;
+  /** Presentación que se agrega al elegir el resultado (la del código leído o la unidad base) y su
+   * precio para el cliente consultado; null si el ítem no tiene precio. Los precios de arriba son
+   * siempre por unidad base. */
+  presentationPrice: InvoiceItemPresentationPriceDto | null;
 }
 
 export const invoiceItemSearchService = {

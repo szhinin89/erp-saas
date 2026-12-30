@@ -50,6 +50,14 @@ function makeResult(
     discountDescription: null,
     discountedSalePriceWithoutTax: null,
     discountedFinalSalePrice: null,
+    presentationPrice: {
+      packagingLevelId: null,
+      listPrice: 24.3,
+      unitPrice: 24.3,
+      finalPrice: 27.95,
+      priceListName: null,
+      discountDescription: null,
+    },
     ...overrides,
   };
 }

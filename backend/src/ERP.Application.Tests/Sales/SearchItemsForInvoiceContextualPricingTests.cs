@@ -4,6 +4,7 @@ using ERP.Application.Modules.Pricing.Services;
 using ERP.Application.Modules.Sales;
 using ERP.Application.Modules.Sales.DTOs;
 using ERP.Application.Modules.Sales.UseCases;
+using ERP.Application.Tests.TestSupport;
 using FluentAssertions;
 using Moq;
 
@@ -13,8 +14,8 @@ namespace ERP.Application.Tests.Sales;
 /// SALES-CONTEXTUAL-PRICING-READ-06A — SearchItemsForInvoiceHandler ya NO resuelve PriceList
 /// default, PriceListItem ni PricingRule por su cuenta (eso vivía aquí desde SALES-ITEM-SEARCH-
 /// PRICELIST-ASSIGNMENT-AUDIT-03 / PRICING-LIST-ASSIGNMENT-ENFORCEMENT-02): delega TODO a una
-/// única llamada batch a IPricingResolver.ResolveManyAsync y solo enriquece el DTO con el
-/// PricingResult ya resuelto. Esta suite reemplaza a SalesItemSearchPriceListAssignmentTests.cs
+/// única llamada batch a IPricingResolver.ResolveManyPresentationsAsync (PRICING-PRESENTATIONS-01 F4-C)
+/// y solo enriquece el DTO con el precio ya resuelto. Esta suite reemplaza a SalesItemSearchPriceListAssignmentTests.cs
 /// (obsoleta: mockeaba repos que el handler ya no tiene) e InvoiceItemSearchCompanyClockTests.cs
 /// (obsoleta: la vigencia de listas ahora es responsabilidad exclusiva de Pricing, ya probada en
 /// PriceListSelectionResolverTests).
@@ -41,7 +42,7 @@ public sealed class SearchItemsForInvoiceContextualPricingTests
         public Mock<ERP.Application.Common.Services.ISriTaxResolver> Taxes { get; } = new();
         public Mock<ERP.Domain.Modules.Company.Interfaces.ICompanySpecialTaxResponsibilityRepository> CompanyTaxes { get; } = new();
 
-        public Fixture(decimal basePrice = 100m, string? vatCode = "10", decimal vatPercent = 15m)
+        public Fixture(decimal basePrice = 100m, string? vatCode = "10", decimal vatPercent = 15m, Guid? matchedLevelId = null)
         {
             Tenant.Setup(t => t.TenantId).Returns(TenantId);
             Company.Setup(c => c.CompanyId).Returns(CompanyId);
@@ -86,7 +87,7 @@ public sealed class SearchItemsForInvoiceContextualPricingTests
                 null,
                 "UNI",
                 Array.Empty<InvoiceItemPackagingLevelDto>(),
-                null
+                matchedLevelId
             );
             Repo.Setup(r =>
                     r.SearchAsync(
@@ -156,19 +157,28 @@ public sealed class SearchItemsForInvoiceContextualPricingTests
                 CompanyTaxes.Object,
                 ERP.Application.Tests.TestSupport.PrecisionPolicyTestDouble.Mock());
 
-        public void SetPricing(Guid? customerId, PricingResult result) =>
+        public void SetPricing(
+            Guid? customerId,
+            PricingResult result,
+            Func<PresentationPricingResult, PresentationPricingResult>? presentation = null
+        ) =>
             PricingResolver
                 .Setup(p =>
-                    p.ResolveManyAsync(
-                        It.Is<PricingBatchContext>(c =>
-                            c.ItemIds.Contains(ItemId) && c.CustomerId == customerId
-                        ),
+                    p.ResolveManyPresentationsAsync(
+                        It.Is<PresentationPricingBatchContext>(c => c.CustomerId == customerId),
                         It.IsAny<CancellationToken>()
                     )
                 )
-                .ReturnsAsync(
-                    Result<IReadOnlyDictionary<Guid, PricingResult>>.Success(
-                        new Dictionary<Guid, PricingResult> { [ItemId] = result }
+                .ReturnsAsync((PresentationPricingBatchContext batch, CancellationToken _) =>
+                    batch.Presentations.ToDictionary(
+                        key => key,
+                        key =>
+                        {
+                            var price = PresentationPricingTestDouble.Of(key, result, key.PackagingLevelId is null ? 1m : 6m);
+                            return Result<PresentationPricingResult>.Success(
+                                key.PackagingLevelId is null || presentation is null ? price : presentation(price)
+                            );
+                        }
                     )
                 );
     }
@@ -320,8 +330,8 @@ public sealed class SearchItemsForInvoiceContextualPricingTests
         result.Value!.Single().PriceListName.Should().Be("Lista General");
         f.PricingResolver.Verify(
             p =>
-                p.ResolveManyAsync(
-                    It.Is<PricingBatchContext>(c => c.CustomerId == null),
+                p.ResolveManyPresentationsAsync(
+                    It.Is<PresentationPricingBatchContext>(c => c.CustomerId == null),
                     It.IsAny<CancellationToken>()
                 ),
             Times.Once
@@ -353,7 +363,7 @@ public sealed class SearchItemsForInvoiceContextualPricingTests
     }
 
     [Fact]
-    public async Task Llama_ResolveManyAsync_exactamente_una_vez_nunca_por_item()
+    public async Task Resuelve_precios_en_una_sola_llamada_agrupada_nunca_por_item()
     {
         var f = new Fixture(basePrice: 100m);
         f.SetPricing(CustomerId, CustomerResult(90m));
@@ -365,17 +375,69 @@ public sealed class SearchItemsForInvoiceContextualPricingTests
             );
 
         f.PricingResolver.Verify(
-            p => p.ResolveManyAsync(It.IsAny<PricingBatchContext>(), It.IsAny<CancellationToken>()),
+            p => p.ResolveManyPresentationsAsync(It.IsAny<PresentationPricingBatchContext>(), It.IsAny<CancellationToken>()),
             Times.Once
         );
-        f.PricingResolver.Verify(
-            p => p.ResolveAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()),
-            Times.Never
-        );
-        f.PricingResolver.Verify(
-            p => p.ResolveAsync(It.IsAny<PricingContext>(), It.IsAny<CancellationToken>()),
-            Times.Never
-        );
+        f.PricingResolver.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Solo_cotiza_la_unidad_base_y_la_presentacion_identificada_por_su_codigo()
+    {
+        var box = Guid.NewGuid();
+        var f = new Fixture(basePrice: 1m, matchedLevelId: box);
+        PresentationPricingBatchContext? asked = null;
+        f.SetPricing(CustomerId, PvpResult(1m));
+        f.PricingResolver
+            .Setup(p => p.ResolveManyPresentationsAsync(It.IsAny<PresentationPricingBatchContext>(), It.IsAny<CancellationToken>()))
+            .Callback((PresentationPricingBatchContext c, CancellationToken _) => asked = c)
+            .ReturnsAsync(new Dictionary<PresentationPriceKey, Result<PresentationPricingResult>>());
+
+        var result = await f.Build().Handle(new("786", null, CustomerId: CustomerId), CancellationToken.None);
+
+        asked!.Presentations.Should().BeEquivalentTo([new PresentationPriceKey(ItemId), new PresentationPriceKey(ItemId, box)]);
+        // Sin precio resoluble el resultado sigue apareciendo, sin precio de presentación.
+        result.Value!.Single().PresentationPrice.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(PresentationPriceOrigin.GeneralPresentationPrice, 5, 5.75, null)]
+    [InlineData(PresentationPriceOrigin.ListPresentationPrice, 4.70, 5.41, "Lista VIP")]
+    [InlineData(PresentationPriceOrigin.ListPresentationPrice, 0, 0, "Lista VIP")]
+    public async Task Un_precio_propio_no_se_multiplica_por_el_factor_ni_se_presenta_como_promocion(
+        PresentationPriceOrigin origin, decimal price, decimal final, string? listName)
+    {
+        var box = Guid.NewGuid();
+        var f = new Fixture(basePrice: 1m, matchedLevelId: box);
+        f.SetPricing(CustomerId, CustomerResult(0.90m) with { BasePrice = 1m }, p => p with
+        {
+            NetPresentationPrice = price, Origin = origin, RuleApplied = null, RuleDescription = null,
+            GeneralPresentationPrice = origin == PresentationPriceOrigin.GeneralPresentationPrice ? price : null,
+        });
+
+        var row = (await f.Build().Handle(new("786", null, CustomerId: CustomerId), CancellationToken.None)).Value!.Single();
+
+        row.PresentationPrice.Should().Be(new InvoiceItemPresentationPriceDto(box, price, price, final, listName, null));
+        // Los campos anteriores siguen siendo por unidad base.
+        (row.SalePriceWithoutTax, row.FinalSalePrice, row.DiscountedSalePriceWithoutTax, row.DiscountedFinalSalePrice)
+            .Should().Be((1m, 1.15m, 0.90m, 1.04m));
+    }
+
+    [Fact]
+    public async Task La_regla_sobre_la_presentacion_informa_su_precio_de_lista_y_su_lista()
+    {
+        var box = Guid.NewGuid();
+        var f = new Fixture(basePrice: 1m, matchedLevelId: box);
+        // Proporcional: 0.90 × 6. Con precio general propio 5.00 la regla se aplica sobre él: 4.50.
+        f.SetPricing(CustomerId, CustomerResult(0.90m) with { BasePrice = 1m });
+        var proportional = (await f.Build().Handle(new("786", null, CustomerId: CustomerId), CancellationToken.None)).Value!.Single();
+        f.SetPricing(CustomerId, CustomerResult(0.90m) with { BasePrice = 1m },
+            p => p with { NetPresentationPrice = 4.50m, GeneralPresentationPrice = 5m });
+        var overGeneral = (await f.Build().Handle(new("786", null, CustomerId: CustomerId), CancellationToken.None)).Value!.Single();
+
+        const string rule = "Descuento 10% (regla general)";
+        proportional.PresentationPrice.Should().Be(new InvoiceItemPresentationPriceDto(box, 6m, 5.40m, 6.21m, "Lista VIP", rule));
+        overGeneral.PresentationPrice.Should().Be(new InvoiceItemPresentationPriceDto(box, 5m, 4.50m, 5.18m, "Lista VIP", rule));
     }
 
     [Fact]

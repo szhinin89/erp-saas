@@ -334,7 +334,9 @@ public sealed class SalesController : ControllerBase
     /// <remarks>
     /// Con menos de 2 caracteres en <c>q</c> responde una lista vacía. El tamaño de página se limita
     /// al rango 1–20. El precio de cada resultado lo resuelve el motor de precios, con el cliente
-    /// informado si lo hay.
+    /// informado si lo hay. <c>presentationPrice</c> es el de la presentación que se agrega al elegirlo:
+    /// la identificada por su código (<c>matchedPackagingLevelId</c>) o la unidad base. Los demás precios
+    /// son por unidad base.
     /// </remarks>
     /// <param name="q">Texto de búsqueda (mínimo 2 caracteres).</param>
     /// <param name="warehouseId">Bodega opcional para consultar existencias; debe pertenecer a la sucursal activa.</param>

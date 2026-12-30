@@ -89,17 +89,13 @@ export function SalesItemSearchResultsGrid({
       </div>
 
       {results.map((item, i) => {
-        const hasPrice = item.salePriceWithoutTax != null;
-        // SALES-PRICE-LIST-DISCOUNT-VISIBILITY-01: cuando la lista de precios default aplica un
-        // descuento/recargo, el precio destacado debe ser el que realmente se facturará (el
-        // mismo que resolverá /items/{id}/pricing al agregar el ítem) — nunca el precio base sin
-        // resolver. discountedFinalSalePrice ya viene calculado por el backend
-        // (PricingCalculation, mismo motor que PricingResolver); no se recalcula nada acá, solo
-        // se elige cuál de los dos precios ya resueltos mostrar.
-        const hasDiscount = item.discountDescription != null;
-        const effectiveFinal = hasDiscount
-          ? item.discountedFinalSalePrice
-          : item.finalSalePrice;
+        // Precio de la presentación que se agregará (el mismo que resolverá /items/{id}/pricing),
+        // ya calculado por el backend; aquí no se recalcula ni se escala por el factor.
+        const price = item.presentationPrice;
+        const hasDiscount = price?.discountDescription != null;
+        const matchedName = item.packagingLevels.find(
+          (p) => p.id === item.matchedPackagingLevelId,
+        )?.name;
 
         return (
           <div
@@ -122,6 +118,7 @@ export function SalesItemSearchResultsGrid({
               <span className="sf-result__name">
                 {highlightMatch(item.description, searchTerm)}
               </span>
+              {matchedName && <span className="sf-result__meta-sub">{matchedName}</span>}
             </span>
 
             <span className="sf-result__col sf-result__col-stock">
@@ -142,13 +139,12 @@ export function SalesItemSearchResultsGrid({
                 "Lista General" (priceListName) ya no se muestra como texto suelto: queda solo en
                 el title de la celda Promo junto al texto completo de la regla (p. ej. "Descuento
                 5% (regla general)"), que tampoco se renderiza en pantalla. Mismos valores del
-                DTO (salePriceWithoutTax / discountedFinalSalePrice / finalSalePrice), nunca
-                recalculados. */}
-            {hasPrice ? (
+                DTO (presentationPrice), nunca recalculados. */}
+            {price ? (
               <>
                 <span className="sf-result__col sf-result__col-price-normal">
                   <ZHMoneyValue
-                    value={item.salePriceWithoutTax!}
+                    value={price.listPrice}
                     precision="salesUnitPrice"
                     className={
                       hasDiscount
@@ -161,24 +157,24 @@ export function SalesItemSearchResultsGrid({
                   className="sf-result__col sf-result__col-promo"
                   title={
                     hasDiscount
-                      ? item.priceListName
-                        ? `${item.discountDescription} — Lista: ${item.priceListName}`
-                        : item.discountDescription!
+                      ? price.priceListName
+                        ? `${price.discountDescription} — Lista: ${price.priceListName}`
+                        : price.discountDescription!
                       : undefined
                   }
                 >
                   {hasDiscount ? (
                     <span className="sf-result__discount-tag">
-                      {discountBadgeText(item.discountDescription!)}
+                      {discountBadgeText(price.discountDescription!)}
                     </span>
                   ) : (
                     <span className="sf-result__promo-empty">—</span>
                   )}
                 </span>
                 <span className="sf-result__col sf-result__col-price-final">
-                  {effectiveFinal != null && (
+                  {price.finalPrice != null && (
                     <ZHMoneyValue
-                      value={effectiveFinal}
+                      value={price.finalPrice}
                       precision="salesUnitPrice"
                       className="sf-result__price-final"
                     />

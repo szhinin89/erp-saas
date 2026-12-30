@@ -64,6 +64,9 @@ automáticamente a perfiles existentes.
   precio propio, de lista o general, o el proporcional a la unidad base si no lo tiene
   ([ADR-021](../decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-30--pedidos-y-conversión-a-factura-pricing-presentations-01-f4-b)). El piso
   usa esa misma referencia.
+- El buscador es el de Ventas, también por [código de presentación](sales.md#búsqueda-por-barcode-de-presentación-a5). Un lector puede
+  enviar Enter sin esperar los resultados: se agrega el primero de ese código y el foco vuelve al buscador. Cada lectura
+  agrega una línea; no se acumulan cantidades.
 - Al cambiar la presentación de una línea se envían su precio, su presentación de origen y si el precio sigue siendo el
   propuesto. El servidor convierte ese precio, con sus redondeos, si es manual, si la línea ya estaba guardada o si ninguna
   de las dos presentaciones tiene precio propio. Si es el propuesto y alguna lo tiene, propone el de la nueva presentación.

@@ -344,8 +344,17 @@ Pedidos usa los precios propios de las presentaciones, generales y por lista, y 
 [ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-30--pedidos-y-conversión-a-factura-pricing-presentations-01-f4-b).
 Sin precio propio, los precios no cambian, tampoco al cambiar de presentación. El piso vigente se aplica a todos los pedidos,
 también a los anteriores (F4-B-C01). El precio de línea de Pedidos admite `sourcePriceIsAutomatic` opcional; se retira
-`invoiceId` de `POST /sales/calculate`. Sin migraciones ni cambios de motores. No iniciado: búsqueda por
-código de barras (F4-C) y Etiquetas (F4-D).
+`invoiceId` de `POST /sales/calculate`. Sin migraciones ni cambios de motores. Búsqueda por
+código de barras: ver F4-C.
+
+### PRICING-PRESENTATIONS-01 F4-C
+
+La búsqueda y la lectura de códigos de barras de Facturación, POS y Pedidos muestran y proponen el precio de la presentación
+identificada (2026-12-30); **READY FOR INDEPENDENT REVIEW**, pendiente de revisión independiente y gate del propietario. Reglas en
+[Ventas](docs/functional/sales.md#búsqueda-por-barcode-de-presentación-a5) y [Pedidos](docs/functional/sales-orders.md#4-reglas-de-línea-y-cálculo);
+decisión en [ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-30--búsqueda-y-códigos-de-barras-pricing-presentations-01-f4-c).
+`item-search` añade `presentationPrice`; sus demás campos no cambian. Sin migraciones ni cambios de motores. No iniciado:
+Etiquetas (F4-D).
 
 ### Decisiones de cierre vigentes
 
