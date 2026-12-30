@@ -93,7 +93,7 @@ public sealed partial class OpenApiContractTests
     [Fact]
     public async Task F46_refresh_y_reauthenticate_sin_credenciales_responden_401_con_envelope_UNAUTHORIZED()
     {
-        var client = _factory.CreateClient();
+        using var client = CreateClient();
 
         foreach (var path in new[] { "/api/v1/auth/refresh", "/api/v1/auth/reauthenticate" })
         {
@@ -139,7 +139,7 @@ public sealed partial class OpenApiContractTests
                 services.AddScoped<IRuntimePermissionAuthorizer, AllowAllPermissionAuthorizer>()
             )
         );
-        var client = app.CreateClient();
+        using var client = app.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
             "Bearer",
             TestJwtFactory.CreateSessionJwt(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Admin")
@@ -187,7 +187,7 @@ public sealed partial class OpenApiContractTests
                 services.AddScoped<IRuntimePermissionAuthorizer, AllowAllPermissionAuthorizer>()
             )
         );
-        var client = app.CreateClient();
+        using var client = app.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
             "Bearer",
             TestJwtFactory.CreateSessionJwt(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Admin")
@@ -382,7 +382,7 @@ public sealed partial class OpenApiContractTests
                 services.AddScoped<IRuntimePermissionAuthorizer, AllowAllPermissionAuthorizer>()
             )
         );
-        var client = app.CreateClient();
+        using var client = app.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
             "Bearer",
             TestJwtFactory.CreateSessionJwt(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Admin")

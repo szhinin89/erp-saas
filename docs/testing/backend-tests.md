@@ -1,5 +1,22 @@
 # Backend CI: distribución y resultados
 
+## OpenAPI — fixture de clase
+
+`OpenApiContractTests` utiliza `IClassFixture<OpenApiContractFixture>` exclusivamente para esta
+suite. El fixture prepara una sola base efímera `erp_test` en PostgreSQL 16 real, con migraciones
+e instalación inicial mediante `PostgreSqlTestWebAppFactory.InitializeAsync()`, sin una segunda
+llamada a `MigrateAsync`. Arranca el host de metadatos y solicita `/swagger/v1/swagger.json` una vez;
+cada instancia de prueba recibe un `JsonNode.DeepClone()` independiente.
+
+Los casos HTTP conservan hosts y clientes propios para aislar cookies, cabeceras, permisos,
+cachés y limitadores. Se mantienen los hosts `WithWebHostBuilder` con sustituciones locales de
+autorización; los contextos tenant/company/user se crean por scope únicamente en esta suite.
+Cada host conserva las comprobaciones normales de migración y bootstrap de `Program.cs`.
+Las solicitudes actuales son lecturas o rechazos sin escritura persistente: no se comparte una
+sesión de EF ni se depende del orden. Un caso futuro que escriba datos debe conservar aislamiento
+de persistencia propio. Cada caso libera su host HTTP y el fixture libera el factory propietario,
+sus hosts derivados y el contenedor al finalizar la clase.
+
 ## Labels LABELS-UI-01-A — tamaños administrativos
 
 - `LabelsHttpTests` (PostgreSQL real, clase ya asignada): `publishedSize`/`draftSize` en alta, lista y Guardar

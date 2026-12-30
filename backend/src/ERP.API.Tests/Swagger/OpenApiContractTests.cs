@@ -19,29 +19,35 @@ namespace ERP.API.Tests.Swagger;
 /// que los filtros centrales deben garantizar para toda operación, presente o futura.
 /// </summary>
 [Trait("Category", "PostgreSql")]
-public sealed partial class OpenApiContractTests : IAsyncLifetime
+public sealed partial class OpenApiContractTests : IClassFixture<OpenApiContractFixture>, IAsyncLifetime
 {
     private static readonly string[] Methods = ["get", "post", "put", "patch", "delete"];
 
-    private readonly PostgreSqlTestWebAppFactory _factory = new();
-    private JsonNode _doc = null!;
+    private readonly WebApplicationFactory<Program> _factory;
+    private readonly JsonNode _doc;
+    private WebApplicationFactory<Program>? _httpApp;
 
-    public async Task InitializeAsync()
+    public OpenApiContractTests(OpenApiContractFixture fixture)
     {
-        // JwtExtensions lee la clave al registrar servicios (antes de la configuración en memoria del
-        // factory): mismo patrón que AdminCoreAuthorizationHttpFixture.
-        Environment.SetEnvironmentVariable("JWT__SECRETKEY", IntegrationTestConstants.JwtSecretKey);
-        Environment.SetEnvironmentVariable("JWT__ISSUER", "ZHTechnologies");
-        Environment.SetEnvironmentVariable("JWT__AUDIENCE", "ERPUsers");
-
-        await _factory.InitializeAsync();
-        await _factory.MigrateAsync();
-        _doc = JsonNode.Parse(
-            await _factory.CreateClient().GetStringAsync("/swagger/v1/swagger.json")
-        )!;
+        _factory = fixture.App;
+        _doc = fixture.CopyDocument();
     }
 
-    public async Task DisposeAsync() => await _factory.DisposeAsync();
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public async Task DisposeAsync()
+    {
+        if (_httpApp is not null)
+            await _httpApp.DisposeAsync();
+    }
+
+    // Cada caso HTTP conserva su propio host (cachés, limitadores y servicios), mientras que los
+    // casos de metadatos reutilizan App. Los hosts con permisos sustituidos siguen siendo locales.
+    private HttpClient CreateClient(WebApplicationFactoryClientOptions? options = null)
+    {
+        _httpApp ??= _factory.WithWebHostBuilder(_ => { });
+        return options is null ? _httpApp.CreateClient() : _httpApp.CreateClient(options);
+    }
 
     [GeneratedRegex("^[A-Za-z0-9._-]+$")]
     private static partial Regex ComponentName();
@@ -251,7 +257,7 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     public async Task Endpoints_protegidos_sin_token_responden_401_sin_cuerpo()
     {
         // HTTPS: la frontera de integración rechaza HTTP con 403 antes de autenticar (ZH-PLATFORM-F2).
-        var client = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        using var client = CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         var targets = Operations()
             .Where(o =>
                 o.Method == "get"
@@ -283,7 +289,7 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
             )
             .OrderBy(o => o.Path, StringComparer.Ordinal)
             .First();
-        var client = _factory.CreateClient();
+        using var client = CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
             "Bearer",
             TestJwtFactory.CreateSessionJwt(Guid.NewGuid(), Guid.NewGuid())
@@ -298,7 +304,7 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     [Fact]
     public async Task Endpoints_publicos_no_exigen_token()
     {
-        var client = _factory.CreateClient();
+        using var client = CreateClient();
 
         foreach (var path in new[] { "/api/v1/public/deployment", "/api/v1/setup/status" })
         {
@@ -312,12 +318,11 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     public async Task Entrada_no_enlazable_responde_422_con_envelope_VALIDATION_ERROR()
     {
         // /auth/login es público (sin token) y enlaza cuerpo: llega hasta ModelState.
-        var response = await _factory
-            .CreateClient()
-            .PostAsync(
-                "/api/v1/auth/login",
-                new StringContent("{", System.Text.Encoding.UTF8, "application/json")
-            );
+        using var client = CreateClient();
+        var response = await client.PostAsync(
+            "/api/v1/auth/login",
+            new StringContent("{", System.Text.Encoding.UTF8, "application/json")
+        );
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         var body = (await response.Content.ReadFromJsonAsync<JsonObject>())!;
@@ -353,7 +358,7 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
                 services.AddScoped<IRuntimePermissionAuthorizer, AllowAllPermissionAuthorizer>()
             )
         );
-        var client = app.CreateClient();
+        using var client = app.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
             "Bearer",
             TestJwtFactory.CreateSessionJwt(tenantId, Guid.NewGuid(), Guid.NewGuid(), "Admin")

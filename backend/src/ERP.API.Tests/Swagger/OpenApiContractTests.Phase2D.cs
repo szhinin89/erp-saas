@@ -150,7 +150,8 @@ public sealed partial class OpenApiContractTests
     [Fact]
     public async Task El_ejemplo_de_deployment_publica_exactamente_los_campos_del_endpoint_real()
     {
-        var response = await _factory.CreateClient().GetAsync("/api/v1/public/deployment");
+        using var client = CreateClient();
+        var response = await client.GetAsync("/api/v1/public/deployment");
         response.EnsureSuccessStatusCode();
         var actual = (await response.Content.ReadFromJsonAsync<JsonObject>())!;
         var example = JsonNode.Parse(OpenApiExampleCatalog.All.Single(e => e.OperationId == "Public_GetDeploymentInfo").Json)!.AsObject();
