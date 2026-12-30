@@ -91,7 +91,7 @@ public sealed class SetItemPriceListsHandler
     )
     {
         var result = Result<IReadOnlyList<Guid>>.NotFound("Ítem no encontrado.");
-        await _unitOfWork.ExecuteInTransactionAsync(
+        await _unitOfWork.ExecuteInCurrentOrNewTransactionAsync(
             async token =>
             {
                 // Antes de leer: serializa con los precios y las presentaciones del mismo ítem.

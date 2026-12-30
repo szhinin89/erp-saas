@@ -131,6 +131,7 @@
         "ERP.API.Tests.Integration.SalesAuthorizationRetryA8HttpTests",
         "ERP.API.Tests.Integration.StockEndpointsHttpContractTests",
         "ERP.API.Tests.Labels.LabelsHttpTests",
+        "ERP.API.Tests.Pricing.CreateItemCommercialConfigurationHttpTests",
         "ERP.API.Tests.Pricing.PresentationPricesHttpTests",
         "ERP.API.Tests.Integration.WarehouseBranchReassignmentHttpTests",
         "ERP.API.Tests.Purchases.PurchaseReceptionWritePermissionHttpTests",

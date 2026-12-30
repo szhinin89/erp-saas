@@ -65,7 +65,8 @@ public sealed class CreateItemCommandHandlerTests
             sri.Object,
             Mock.Of<ICurrentCompany>(c => c.CompanyId == CompanyId),
             Mock.Of<ICompanyClock>(),
-            SpecialTaxCatalog()
+            SpecialTaxCatalog(),
+            Mock.Of<MediatR.ISender>(MockBehavior.Strict)
         );
     }
 

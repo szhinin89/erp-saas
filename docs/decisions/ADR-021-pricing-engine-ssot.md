@@ -111,6 +111,15 @@ precios publicados no cambian.
   solo se simula el precio sin lista y los valores temporales de listas se rechazan (403).
 - Ventas, Pedidos, POS, Etiquetas y pantallas todavía no consumen estos precios.
 
+## Addendum 2026-12-29 — Alta atómica con configuración comercial (PRICING-PRESENTATIONS-01 F3-B1)
+
+- `CreateItemCommand.CommercialConfiguration` es opcional; sin ella el alta no cambia. Con ella, un handler de Application
+  envía los comandos existentes de alta, presentaciones, listas y precios dentro de una única transacción: no hay reglas,
+  permisos, eventos ni auditoría propios del alta. El primer resultado fallido o excepción revierte todo.
+- Los comandos de listas y precios participan en la transacción del llamador si existe, como ya hacía el de presentaciones.
+- Exige `items.edit` además de `items.create`, y `pricing.create` para precios de listas: los mismos permisos que las
+  operaciones individuales. Las claves temporales se resuelven en backend y no se persisten.
+
 ## Referencias
 
 - Auditoría previa a esta decisión: sesión de evolución arquitectónica 2026-07-04/05 (ver conversación).

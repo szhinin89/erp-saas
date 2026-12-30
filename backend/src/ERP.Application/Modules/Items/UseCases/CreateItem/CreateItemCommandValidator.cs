@@ -150,5 +150,9 @@ public sealed class CreateItemCommandValidator : AbstractValidator<CreateItemCom
             )
             .WithMessage("El stock mínimo no puede ser mayor que el máximo.")
             .WithName("StockQty");
+
+        RuleFor(x => x.CommercialConfiguration!)
+            .SetValidator(new CreateItemCommercialConfigurationValidator())
+            .When(x => x.CommercialConfiguration is not null);
     }
 }

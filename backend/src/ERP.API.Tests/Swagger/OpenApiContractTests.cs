@@ -968,7 +968,7 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     [InlineData("/api/v1/setup/admin", "POST", "200", new[] { "409" })]
     [InlineData("/api/v1/master/payment-terms", "POST", "201", new[] { "409", "422" })]
     [InlineData("/api/v1/catalog/brands", "POST", "201", new[] { "409", "422" })]
-    [InlineData("/api/v1/items", "POST", "201", new[] { "404", "409", "422" })]
+    [InlineData("/api/v1/items", "POST", "201", new[] { "403", "404", "409", "422" })]
     [InlineData("/api/v1/items/{id}", "GET", "200", new[] { "404" })]
     [InlineData("/api/v1/master/business-partners", "POST", "201", new[] { "400", "409", "422" })]
     [InlineData("/api/v1/master/business-partners/{bpId}/roles", "POST", "201", new[] { "404", "409", "422" })]

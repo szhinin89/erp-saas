@@ -14,6 +14,7 @@ using ERP.Domain.Modules.Inventory.Enums;
 using ERP.Domain.Modules.Inventory.Interfaces;
 using ERP.Domain.Modules.Inventory.Entities;
 using ERP.Domain.Modules.Items.Entities;
+using ERP.Domain.Modules.Items.Enums;
 using ERP.Domain.Modules.Items.ValueObjects;
 using ERP.Domain.Modules.Pricing.Entities;
 using ERP.Domain.Modules.Pricing.Enums;
@@ -397,14 +398,14 @@ public sealed class PresentationPricesHttpTests(PresentationPricesHttpTests.Fixt
         (sale.GetProperty("vatAmount").GetDecimal(), sale.GetProperty("iceAmount").GetDecimal(), sale.GetProperty("irbpnrAmount").GetDecimal(),
             sale.GetProperty("totalTax").GetDecimal(), sale.GetProperty("total").GetDecimal());
 
-    private static async Task<JsonElement> Data(HttpResponseMessage response, HttpStatusCode status = HttpStatusCode.OK)
+    internal static async Task<JsonElement> Data(HttpResponseMessage response, HttpStatusCode status = HttpStatusCode.OK)
     {
         var body = await response.Content.ReadAsStringAsync();
         response.StatusCode.Should().Be(status, body);
         return JsonDocument.Parse(body).RootElement.GetProperty("data");
     }
 
-    private static async Task Fails(HttpResponseMessage response, HttpStatusCode status, string code)
+    internal static async Task Fails(HttpResponseMessage response, HttpStatusCode status, string code)
     {
         var body = await response.Content.ReadAsStringAsync();
         response.StatusCode.Should().Be(status, body);
@@ -464,6 +465,25 @@ public sealed class PresentationPricesHttpTests(PresentationPricesHttpTests.Fixt
         }
 
         public async Task DisposeAsync() => await _factory.DisposeAsync();
+
+        /// <summary>Tipo, categoría hoja y marca exigidos por el alta de ítems.</summary>
+        public async Task<(Guid Type, Guid Category, Guid Brand)> CatalogAsync()
+        {
+            using var scope = Scope(out var db);
+            var category = ItemCategoryNode.Create(_tenant, $"C{Guid.NewGuid():N}"[..10], "Bebidas", CategoryNodeLevel.Category, _actor);
+            category.SetPath("/" + category.Id);
+            var brand = Brand.Create(_tenant, $"B{Guid.NewGuid():N}"[..10], "Marca", _actor);
+            db.AddRange(category, brand);
+            await db.SaveChangesAsync();
+            return (_type, category.Id, brand.Id);
+        }
+
+        public async Task<T> QueryAsync<T>(Func<ErpDbContext, Task<T>> query)
+        {
+            using var operating = JobExecutionContext.Begin(_tenant, _company);
+            using var scope = Scope(out var db);
+            return await query(db);
+        }
 
         private IServiceScope Scope(out ErpDbContext db)
         {
@@ -592,7 +612,8 @@ public sealed class PresentationPricesHttpTests(PresentationPricesHttpTests.Fixt
         {
             using var scope = Scope(out var db);
             return await db.Database.SqlQueryRaw<string>(string.Join(" UNION ALL ",
-                new[] { "items", "item_packaging_levels", "presentation_prices", "price_lists", "price_list_items", "pricing_rules", "presentation_price_audit" }
+                new[] { "items", "item_packaging_levels", "presentation_prices", "price_lists", "price_list_items", "pricing_rules", "presentation_price_audit",
+                    "price_list_item_audit", "item_audit", "item_variants", "item_variant_barcodes" }
                     .Select(t => $"SELECT '{t}|' || count(*) || '|' || coalesce(max(xmin::text::bigint), 0) AS \"Value\" FROM {t}"))).ToListAsync();
         }
     }

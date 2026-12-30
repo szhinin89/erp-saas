@@ -53,5 +53,7 @@ public sealed record CreateItemCommand(
     bool AllowDecimalSale = false,
     decimal? MinStockQty = null,
     decimal? MaxStockQty = null,
-    ERP.Domain.Modules.Items.Entities.ItemNature Nature = ERP.Domain.Modules.Items.Entities.ItemNature.Product
+    ERP.Domain.Modules.Items.Entities.ItemNature Nature = ERP.Domain.Modules.Items.Entities.ItemNature.Product,
+    // ── Presentaciones, listas y precios (opcional; atómico con el alta) ──
+    CreateItemCommercialConfiguration? CommercialConfiguration = null
 ) : IRequest<Result<ItemDto>>, ICompanyScopedRequest;

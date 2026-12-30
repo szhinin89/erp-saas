@@ -25,3 +25,19 @@ public interface IUnitOfWork
         CancellationToken cancellationToken = default
     );
 }
+
+public static class UnitOfWorkExtensions
+{
+    /// <summary>
+    /// Participa en la transacción abierta por el llamador —que decide su commit o rollback y por eso exige que
+    /// <paramref name="operation"/> guarde sus cambios— o abre una propia.
+    /// </summary>
+    public static Task ExecuteInCurrentOrNewTransactionAsync(
+        this IUnitOfWork unitOfWork,
+        Func<CancellationToken, Task> operation,
+        CancellationToken cancellationToken = default
+    ) =>
+        unitOfWork.HasActiveTransaction
+            ? operation(cancellationToken)
+            : unitOfWork.ExecuteInTransactionAsync(operation, cancellationToken);
+}

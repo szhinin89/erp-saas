@@ -245,15 +245,23 @@ public sealed class ItemsController : ControllerBase
     /// IVA de venta e IVA de compra, y al menos un código de barras con exactamente uno principal. Crea además la
     /// variante por defecto con el SKU del ítem y, para un producto, su presentación base «Unidad». El SKU es único
     /// por empresa; un SKU repetido se rechaza.
+    ///
+    /// <c>commercialConfiguration</c>, opcional, crea en la misma operación sus presentaciones, asignaciones a listas y
+    /// precios independientes; cualquier error revierte todo, incluido el ítem. Cada presentación lleva una <c>key</c>
+    /// temporal con la que <c>presentationPrices</c> la referencia. La marcada como base configura la automática y no
+    /// admite precio independiente. Aplican las reglas de los endpoints individuales y sus permisos: exige además
+    /// <c>items.edit</c> y, para precios de listas, <c>pricing.create</c>.
     /// </remarks>
     /// <param name="command">Datos del ítem.</param>
     /// <param name="cancellationToken">Token de cancelación de la solicitud.</param>
     /// <response code="201">Ítem creado.</response>
+    /// <response code="403">Sin permiso para la configuración comercial enviada; no se crea el ítem.</response>
     /// <response code="404">El recurso indicado no existe o no es visible para la empresa activa.</response>
     /// <response code="409">Conflicto con el estado actual del recurso o con un valor que debe ser único.</response>
     [HttpPost]
     [Authorize(Policy = $"perm:{InventoryPermissions.ItemsCreate}")]
     [ProducesResponseType(typeof(ApiResponse<ItemDto>), 201)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Create(

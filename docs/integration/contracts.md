@@ -144,7 +144,7 @@ infiere contratos adicionales. Los puntos de emisión no crean ni modifican secu
 | GET | `/api/v1/items/report` | Bearer + `perm:items.view` | (same as list) | `GetItemsResponse` |
 | GET | `/api/v1/items/{id}` | Bearer + `perm:items.view` | — | `ItemDetailDto` |
 | GET | `/api/v1/items/{id}/full-report` | Bearer + `perm:items.view` | — | `ItemFullReportDto` |
-| POST | `/api/v1/items` | Bearer + `perm:items.create` | `CreateItemCommand` | `ItemDto` |
+| POST | `/api/v1/items` | Bearer + `perm:items.create`; con `commercialConfiguration`, además `items.edit` y, para precios de listas, `pricing.create` | `CreateItemCommand` | `ItemDto` |
 | PUT | `/api/v1/items/{id}` | Bearer + `perm:items.edit` | `UpdateItemCommand` | — |
 | PATCH | `/api/v1/items/{id}/disable` | Bearer + `perm:items.edit` | — | — |
 | PATCH | `/api/v1/items/{id}/enable` | Bearer + `perm:items.edit` | — | — |

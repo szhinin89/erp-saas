@@ -24,6 +24,7 @@ public sealed class CreateItemCommandHandler : IRequestHandler<CreateItemCommand
     private readonly ISriCatalogResolver _sri;
     private readonly ICompanyClock _clock;
     private readonly ISriTaxResolver _taxes;
+    private readonly ISender _mediator;
 
     public CreateItemCommandHandler(
         IItemRepository repository,
@@ -36,9 +37,11 @@ public sealed class CreateItemCommandHandler : IRequestHandler<CreateItemCommand
         ISriCatalogResolver sri,
         ICurrentCompany company,
         ICompanyClock clock,
-        ISriTaxResolver taxes
+        ISriTaxResolver taxes,
+        ISender mediator
     )
     {
+        _mediator = mediator;
         _taxes = taxes;
         _repository = repository;
         _categoryNodeRepo = categoryNodeRepo;
@@ -57,6 +60,12 @@ public sealed class CreateItemCommandHandler : IRequestHandler<CreateItemCommand
         CancellationToken cancellationToken
     )
     {
+        if (cmd.CommercialConfiguration is { } configuration)
+            return await _mediator.Send(
+                new CreateItemWithCommercialConfigurationCommand(cmd, configuration),
+                cancellationToken
+            );
+
         var today = await _clock.TodayAsync(_company.CompanyId, _currentTenant.TenantId, cancellationToken);
         var vatError = await ItemVatValidation.ValidateAsync(_sri, cmd.SaleVatCode, cmd.PurchaseVatCode, today, cancellationToken);
         if (vatError is not null) return Result<ItemDto>.ValidationFailure(vatError);
@@ -139,21 +148,8 @@ public sealed class CreateItemCommandHandler : IRequestHandler<CreateItemCommand
                 );
         }
 
-        foreach (var supplierCode in cmd.SupplierCodes ?? [])
-        {
-            if (
-                await _repository.SupplierCodeExistsAsync(
-                    supplierCode.SupplierId,
-                    supplierCode.Code.Trim(),
-                    tenantId,
-                    cancellationToken
-                )
-            )
-                return Result<ItemDto>.Conflict(
-                    $"El código de proveedor '{supplierCode.Code}' ya está asignado a otro ítem para este proveedor.",
-                    "SUPPLIER_CODE_DUPLICATE"
-                );
-        }
+        if (await ValidateSupplierCodesAsync(cmd.SupplierCodes ?? [], tenantId, cancellationToken) is { } supplierConflict)
+            return supplierConflict;
 
         Item item;
         try
@@ -306,6 +302,30 @@ public sealed class CreateItemCommandHandler : IRequestHandler<CreateItemCommand
             return Result<ItemDto>.ValidationFailure(
                 "La marca seleccionada se encuentra deshabilitada."
             );
+        return null;
+    }
+
+    private async Task<Result<ItemDto>?> ValidateSupplierCodesAsync(
+        IReadOnlyList<CreateItemSupplierCodeDto> supplierCodes,
+        Guid tenantId,
+        CancellationToken ct
+    )
+    {
+        foreach (var supplierCode in supplierCodes)
+        {
+            if (
+                await _repository.SupplierCodeExistsAsync(
+                    supplierCode.SupplierId,
+                    supplierCode.Code.Trim(),
+                    tenantId,
+                    ct
+                )
+            )
+                return Result<ItemDto>.Conflict(
+                    $"El código de proveedor '{supplierCode.Code}' ya está asignado a otro ítem para este proveedor.",
+                    "SUPPLIER_CODE_DUPLICATE"
+                );
+        }
         return null;
     }
 }

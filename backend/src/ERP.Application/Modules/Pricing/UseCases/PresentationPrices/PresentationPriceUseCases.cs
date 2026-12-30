@@ -271,7 +271,7 @@ public sealed class PresentationPriceCommandHandler(
     )
     {
         var result = Result<PresentationPriceDto>.NotFound("Ítem no encontrado.");
-        await unitOfWork.ExecuteInTransactionAsync(
+        await unitOfWork.ExecuteInCurrentOrNewTransactionAsync(
             async token =>
             {
                 if (!await items.LockForUpdateAsync(itemId, context.TenantId, token))

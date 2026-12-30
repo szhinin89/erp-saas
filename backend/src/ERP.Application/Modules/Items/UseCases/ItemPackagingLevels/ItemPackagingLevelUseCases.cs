@@ -139,11 +139,8 @@ public sealed class ReplaceItemPackagingLevelsCommandHandler
                 result = await ReplaceAsync(cmd, ct);
         }
 
-        // Compras resuelve productos nuevos dentro de su propia transacción: se participa en ella.
-        if (_unitOfWork.HasActiveTransaction)
-            await ReplaceLockedAsync(cancellationToken);
-        else
-            await _unitOfWork.ExecuteInTransactionAsync(ReplaceLockedAsync, cancellationToken);
+        // Compras y el alta con configuración comercial lo envían dentro de su propia transacción.
+        await _unitOfWork.ExecuteInCurrentOrNewTransactionAsync(ReplaceLockedAsync, cancellationToken);
         return result;
     }
 
