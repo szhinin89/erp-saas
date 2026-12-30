@@ -486,7 +486,7 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
         "PaymentTerms",
     ];
 
-    /// <summary>API-DOC-V1 / Fase 2B-5, lote B: Catálogo e Ítems (80; ADR-053 etapa 7: + POST /items/sale-price-quote; ADR-053 §18: + GET /catalog/sri-irbpnr-rates).</summary>
+    /// <summary>API-DOC-V1 / Fase 2B-5, lote B: Catálogo e Ítems (84; PRICING-PRESENTATIONS-01 F3-A: + 4 de precios por presentación; ADR-053 etapa 7: + POST /items/sale-price-quote; ADR-053 §18: + GET /catalog/sri-irbpnr-rates).</summary>
     private static readonly string[] Phase2B5LotB =
     [
         "Catalog",
@@ -498,6 +498,7 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
         "Items",
         "ItemImages",
         "ItemPackagingLevels",
+        "ItemPresentationPrices",
         "ItemPricing",
         "ItemSubstitutes",
         "ItemSupplierCodes",
@@ -838,10 +839,10 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
         OperationsOf(["Ride"]).Should().HaveCount(3);
         OperationsOf([.. Phase2B5LotA, .. Phase2B5LotB, .. Phase2B5LotC, .. Phase2B5LotD1, .. Phase2B5LotD2])
             .Should()
-            .HaveCount(236);
+            .HaveCount(240);
 
         OperationsOf(Phase2B5LotA).Should().HaveCount(26); // ZH-PLATFORM-F4-B: + POST /api/v1/auth/accept-invitation
-        OperationsOf(Phase2B5LotB).Should().HaveCount(80);
+        OperationsOf(Phase2B5LotB).Should().HaveCount(84);
         OperationsOf(Phase2B5LotC).Should().HaveCount(66);
         OperationsOf(Phase2B5LotD1).Should().HaveCount(44);
 
@@ -860,11 +861,11 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
     public void El_inventario_total_no_omite_ni_duplica_operaciones()
     {
         var all = Operations().ToList();
-        all.Should().HaveCount(600); // ZH-LABEL-ENGINE-01 L1: + 10 operaciones administrativas; L3-B: + fonts y preview; L3-C.2: + 5 operativas; LABELS-UX-02: + barcode-check; LABELS-UI-01-A: + PUT templates/{id} y defaults/{context}/clear.
+        all.Should().HaveCount(604); // PRICING-PRESENTATIONS-01 F3-A: + 4; ZH-LABEL-ENGINE-01 L1: + 10 operaciones administrativas; L3-B: + fonts y preview; L3-C.2: + 5 operativas; LABELS-UX-02: + barcode-check; LABELS-UI-01-A: + PUT templates/{id} y defaults/{context}/clear.
         all.Select(o => o.Op["operationId"]!.GetValue<string>()).Should().OnlyHaveUniqueItems();
         all.Select(o => $"{o.Method} {o.Path}").Should().OnlyHaveUniqueItems();
 
-        DocumentedOperations().Should().HaveCount(596); // ZH-LABEL-ENGINE-01 L1: + 10; L3-B: + 2; L3-C.2: + 5; LABELS-UX-02: + 1; LABELS-UI-01-A: + 2; OrgConfig conserva sus cuatro excepciones.
+        DocumentedOperations().Should().HaveCount(600); // PRICING-PRESENTATIONS-01 F3-A: + 4; ZH-LABEL-ENGINE-01 L1: + 10; L3-B: + 2; L3-C.2: + 5; LABELS-UX-02: + 1; LABELS-UI-01-A: + 2; OrgConfig conserva sus cuatro excepciones.
         OperationsOf(LabelPrintingControllers).Should().HaveCount(5);
         OperationsOf(Phase2B8SalesOrders).Should().HaveCount(15);
         OperationsOf(Phase2B7CustomerAdvances).Should().HaveCount(11);

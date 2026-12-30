@@ -100,6 +100,8 @@ public static class DependencyInjection
             ERP.Application.Items.Commercial.ItemCommercialIdentityReader>();
         services.AddScoped<ERP.Application.Modules.Sales.Commercial.ISalesPresentationPriceReader,
             ERP.Application.Modules.Sales.Commercial.SalesPresentationPriceReader>();
+        services.AddScoped<ERP.Application.Modules.Pricing.UseCases.ItemPricingSimulation.IPresentationPriceSimulator,
+            ERP.Application.Modules.Pricing.UseCases.ItemPricingSimulation.PresentationPriceSimulator>();
         // ZH-PLATFORM-F3 — puerto comercial único: Standalone por defecto (sin restricciones ni Platform);
         // Infrastructure (registrada antes) aporta el adaptador de la proyección local, que resuelve la
         // modalidad efectiva; TryAdd conserva ese registro.

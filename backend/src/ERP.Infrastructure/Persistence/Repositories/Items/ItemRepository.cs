@@ -47,14 +47,24 @@ public sealed class ItemRepository : IItemRepository
         if (_context.ChangeTracker.Entries<Item>().Any(e => e.Entity.Id == id)
             || _context.ChangeTracker.Entries<ItemImage>().Any(e => e.Entity.ItemId == id))
             throw new InvalidOperationException("Image mutations must lock before tracking the item or its images.");
-        if (!_context.FilterHasCompanyContext || tenantId == Guid.Empty || tenantId != _context.FilterTenantId)
+        if (!await LockForUpdateAsync(id, tenantId, cancellationToken))
             return null;
-
-        await _context.Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT 1 FROM items WHERE id = {id} AND tenant_id = {tenantId} AND company_id = {_context.FilterCompanyId} FOR UPDATE",
-            cancellationToken);
         return await Scoped(tenantId).Include(x => x.Images)
             .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+    }
+
+    public async Task<bool> LockForUpdateAsync(
+        Guid id, Guid tenantId, CancellationToken cancellationToken = default)
+    {
+        if (_context.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("Locking an item requires an active transaction.");
+        if (!_context.FilterHasCompanyContext || tenantId == Guid.Empty || tenantId != _context.FilterTenantId)
+            return false;
+
+        var locked = await _context.Database.SqlQuery<Guid>(
+            $"SELECT id FROM items WHERE id = {id} AND tenant_id = {tenantId} AND company_id = {_context.FilterCompanyId} FOR UPDATE"
+        ).ToListAsync(cancellationToken);
+        return locked.Count == 1;
     }
 
     public async Task<Item?> GetByIdAsync(

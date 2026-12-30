@@ -76,16 +76,26 @@ public sealed class ItemPricingController : ControllerBase
     /// Simulación contra todas las listas de precio activas y vigentes del ítem. Los valores enviados como
     /// <c>baseSalePrice</c>, <c>maxDiscountPercent</c> y <c>exceptionPreview</c> son del tipo «qué pasaría si»
     /// (formulario no guardado); sin ellos usa el valor persistido. Nada de lo calculado se guarda.
+    ///
+    /// Con <c>presentation</c>, cada fila incluye además el precio de esa presentación completa (normal y con el
+    /// descuento indicado), sus impuestos y total oficiales de factura, el costo y la rentabilidad; y se antepone
+    /// una fila sin lista (<c>priceListId</c> null) con el precio que rige cuando ninguna lista aplica. En ese caso
+    /// las filas de listas exigen además <c>pricing.view</c>: sin él se devuelve solo la fila sin lista, y enviar
+    /// <c>exceptionPreview</c> o <c>presentation.listPrices</c> responde 403.
     /// </remarks>
     /// <param name="id">Id de el ítem.</param>
     /// <param name="request">Valores opcionales a simular en lugar de los persistidos.</param>
     /// <param name="ct">Token de cancelación de la solicitud.</param>
     /// <response code="200">Simulación por lista de precio.</response>
+    /// <response code="403">Valores de listas enviados con <c>presentation</c> sin permiso para ver precios.</response>
     /// <response code="404">El recurso indicado no existe o no es visible para la empresa activa.</response>
+    /// <response code="422">Valores a simular inválidos.</response>
     [HttpPost("{id:guid}/pricing-simulation")]
     [Authorize(Policy = $"perm:{InventoryPermissions.ItemsView}")]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ItemPricingSimulationRowDto>>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> GetPricingSimulation(
         Guid id,
         [FromBody] PricingSimulationRequest request,
@@ -97,7 +107,8 @@ public sealed class ItemPricingController : ControllerBase
                     id,
                     request.BaseSalePrice,
                     request.MaxDiscountPercent,
-                    request.ExceptionPreview
+                    request.ExceptionPreview,
+                    request.Presentation
                 ),
                 ct
             ),
@@ -110,16 +121,22 @@ public sealed class ItemPricingController : ControllerBase
     /// <remarks>
     /// Misma simulación que la del ítem, para el formulario de creación: sin ítem no hay reglas por ítem ni
     /// asignaciones, solo las reglas generales de cada lista de precio. <c>baseSalePrice</c> es obligatorio porque
-    /// no hay un ítem persistido del que heredarlo. Nada se guarda.
+    /// no hay un ítem persistido del que heredarlo. Nada se guarda. Con <c>presentation</c> admite una presentación
+    /// aún no guardada (<c>conversionFactor</c>) y exige <c>presentation.taxes</c>; el costo se informa como null.
+    /// Las listas exigen además <c>pricing.view</c>, igual que en la simulación del ítem.
     /// </remarks>
     /// <param name="request">Precio base y demás valores a simular.</param>
     /// <param name="ct">Token de cancelación de la solicitud.</param>
     /// <response code="200">Simulación por lista de precio.</response>
+    /// <response code="403">Valores de listas enviados con <c>presentation</c> sin permiso para ver precios.</response>
     /// <response code="404">El recurso indicado no existe o no es visible para la empresa activa.</response>
+    /// <response code="422">Valores a simular inválidos.</response>
     [HttpPost("pricing-simulation-preview")]
     [Authorize(Policy = $"perm:{InventoryPermissions.ItemsCreate}")]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ItemPricingSimulationRowDto>>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> GetPricingSimulationPreview(
         [FromBody] PricingSimulationRequest request,
         CancellationToken ct
@@ -130,7 +147,8 @@ public sealed class ItemPricingController : ControllerBase
                     null,
                     request.BaseSalePrice,
                     request.MaxDiscountPercent,
-                    request.ExceptionPreview
+                    request.ExceptionPreview,
+                    request.Presentation
                 ),
                 ct
             ),
@@ -183,7 +201,8 @@ public sealed class ItemPricingController : ControllerBase
     /// Asigna las listas de precio de un ítem.
     /// </summary>
     /// <remarks>
-    /// El conjunto de identificadores enviado define las listas de precio del ítem.
+    /// El conjunto de identificadores enviado define las listas de precio del ítem. Al retirarlo de una lista se
+    /// desactivan su regla y los precios de sus presentaciones en ella; volver a asignarlo no los reactiva.
     /// </remarks>
     /// <param name="id">Id de el ítem.</param>
     /// <param name="request">Ids de las listas de precio a asignar.</param>
@@ -214,7 +233,8 @@ public record SimulatePriceRequest(decimal NewPvp);
 public record PricingSimulationRequest(
     decimal? BaseSalePrice = null,
     decimal? MaxDiscountPercent = null,
-    SetPricingRuleCommand? ExceptionPreview = null
+    SetPricingRuleCommand? ExceptionPreview = null,
+    ItemPresentationSimulationInput? Presentation = null
 );
 
 public record SetItemPriceListsRequest(IReadOnlyList<Guid> PriceListIds);

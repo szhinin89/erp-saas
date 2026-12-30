@@ -157,6 +157,12 @@ infiere contratos adicionales. Los puntos de emisión no crean ni modifican secu
 | PUT | `/api/v1/items/{id}/unit-conversions` | Bearer + `perm:items.edit` | `ReplaceConversionsRequest` | `ItemDetailDto` |
 | PUT | `/api/v1/items/{id}/substitutes` | Bearer + `perm:items.edit` | `ReplaceSubstitutesRequest` | `ItemDetailDto` |
 | PUT | `/api/v1/items/{id}/packaging-levels` | Bearer + `perm:items.edit` | `ReplacePackagingRequest` | `ItemDetailDto` |
+| GET | `/api/v1/items/{id}/presentation-prices` | Bearer + `perm:items.view` (los de lista, además `pricing.view`) | — | `PresentationPriceDto[]` |
+| POST | `/api/v1/items/{id}/presentation-prices` | Bearer + `perm:items.edit` (de lista, además `pricing.create`) | `CreatePresentationPriceRequest` | `PresentationPriceDto` |
+| PUT | `/api/v1/items/{id}/presentation-prices/{priceId}` | Bearer + `perm:items.edit` (de lista, además `pricing.update`) | `UpdatePresentationPriceRequest` | `PresentationPriceDto` |
+| PATCH | `/api/v1/items/{id}/presentation-prices/{priceId}` | Bearer + `perm:items.edit` (de lista, además `pricing.update` para activar o `pricing.delete` para desactivar) | `SetPresentationPriceActiveRequest` | `PresentationPriceDto` |
+| POST | `/api/v1/items/{id}/pricing-simulation` | Bearer + `perm:items.view` (con `presentation`, las listas exigen además `pricing.view`) | `PricingSimulationRequest` (`presentation` opcional) | `ItemPricingSimulationRowDto[]` |
+| POST | `/api/v1/items/pricing-simulation-preview` | Bearer + `perm:items.create` (con `presentation`, las listas exigen además `pricing.view`) | `PricingSimulationRequest` (`presentation` opcional) | `ItemPricingSimulationRowDto[]` |
 | GET | `/api/v1/items/{id}/stock` | Bearer + `perm:items.view` | `warehouseId?` (query) | `StockByItemDto[]` |
 | GET | `/api/v1/items/{id}/kardex` | Bearer + `perm:items.view` | variantId, warehouseId, from, to, page, size | `KardexResponse` |
 
@@ -497,7 +503,7 @@ HTTPS (ZH-PLATFORM-F2).
 | Perfil, sucursales, establecimientos, puntos de emisión y configuración organizacional | `CompanyProfileController`, `BranchesController`, `EstablishmentsController`, `EmissionPointsController`, `OrgConfigController` | [Configuración empresarial](../functional/company-configuration.md) |
 | Carga inicial | `InitialLoadController` | [Carga inicial](../functional/initial-load.md) |
 | Gastos | Controladores de Expenses | [Gastos](../functional/expenses.md) |
-| Pricing | `PricingController`, `ItemPricingController` | [Pricing congelado](../architecture/frozen-infrastructure.md) |
+| Pricing | `PricingController`, `ItemPricingController`, `ItemPresentationPricesController` | [Pricing congelado](../architecture/frozen-infrastructure.md) |
 | SRI, XML y RIDE | Controladores de ElectronicDocuments, ElectronicInvoicing, Retentions y Ride | [Backend](../architecture/backend.md), [Retenciones](../functional/retentions.md), [arquitectura SRI](../sri/electronic-compliance-architecture.md) |
 
 La ausencia de una operación en las tablas parciales de este registro no implica un 404 ni

@@ -90,14 +90,7 @@ public sealed class GetItemProfitabilityHandler
         // Política de precisión de la empresa (CompanyPrecisionPolicy).
         var precision = await _precisionPolicyProvider.GetEffectiveAsync(ct);
         var (totalQty, totalVal) = await _stockRepo.GetAggregatedStockAsync(tid, q.ItemId, ct);
-        var avgCost =
-            totalQty > 0
-                ? Math.Round(
-                    totalVal / totalQty,
-                    precision.AverageCostDecimals,
-                    MidpointRounding.AwayFromZero
-                )
-                : 0m;
+        var avgCost = AverageCost(totalQty, totalVal, precision.AverageCostDecimals);
 
         var (salePrice, listName, currencyCode) = await ResolveDefaultPriceAsync(q.ItemId, ct);
         var (marginAmt, marginPct, status) = CalcMargin(
@@ -137,6 +130,10 @@ public sealed class GetItemProfitabilityHandler
             ? (result.Value!.UnitPrice, result.Value!.PriceListName, result.Value!.CurrencyCode)
             : (0m, null, null);
     }
+
+    /// <summary>Costo promedio por unidad base; sin existencias, cero.</summary>
+    internal static decimal AverageCost(decimal quantity, decimal value, int decimals) =>
+        quantity > 0 ? Math.Round(value / quantity, decimals, MidpointRounding.AwayFromZero) : 0m;
 
     internal static (decimal Amount, decimal Percent, string Status) CalcMargin(
         decimal cost,
@@ -207,14 +204,7 @@ public sealed class SimulateItemPricingHandler
         // Política de precisión de la empresa (CompanyPrecisionPolicy).
         var precision = await _precisionPolicyProvider.GetEffectiveAsync(ct);
         var (totalQty, totalVal) = await _stockRepo.GetAggregatedStockAsync(tid, q.ItemId, ct);
-        var avgCost =
-            totalQty > 0
-                ? Math.Round(
-                    totalVal / totalQty,
-                    precision.AverageCostDecimals,
-                    MidpointRounding.AwayFromZero
-                )
-                : 0m;
+        var avgCost = GetItemProfitabilityHandler.AverageCost(totalQty, totalVal, precision.AverageCostDecimals);
 
         var pricingResult = await _pricingResolver.ResolveAsync(q.ItemId, ct: ct);
         var currentPrice = pricingResult.IsSuccess ? pricingResult.Value!.UnitPrice : 0m;

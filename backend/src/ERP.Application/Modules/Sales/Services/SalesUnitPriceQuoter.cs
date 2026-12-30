@@ -57,6 +57,7 @@ internal static class SalesUnitPriceQuoter
     /// <paramref name="conversionFactor"/> es la cantidad base de la presentación vendida (1 = unidad
     /// base): la misma línea que la factura construye para esa presentación, de modo que los impuestos
     /// específicos se calculan sobre sus unidades base (ADR-053 §21, ADR-032).
+    /// <paramref name="discountPct"/> es el descuento de esa línea.
     /// </summary>
     public static async Task<(FiscalDocumentResult? Result, string? Error)> QuoteAsync(
         Guid tenantId,
@@ -65,10 +66,11 @@ internal static class SalesUnitPriceQuoter
         ISriTaxResolver taxResolver,
         FiscalOperationalScale scale,
         CancellationToken ct,
-        decimal conversionFactor = 1m
+        decimal conversionFactor = 1m,
+        decimal discountPct = 0m
     )
     {
-        var (line, error) = await ConfigureAsync(tenantId, unitPrice, taxes, taxResolver, ct, conversionFactor);
+        var (line, error) = await ConfigureAsync(tenantId, unitPrice, taxes, taxResolver, ct, conversionFactor, discountPct);
         if (line is null)
             return (null, error);
         try
@@ -113,7 +115,8 @@ internal static class SalesUnitPriceQuoter
         SalesUnitTaxConfig taxes,
         ISriTaxResolver taxResolver,
         CancellationToken ct,
-        decimal conversionFactor = 1m
+        decimal conversionFactor = 1m,
+        decimal discountPct = 0m
     )
     {
         var line = SalesInvoiceDetail.Create(
@@ -124,6 +127,7 @@ internal static class SalesUnitPriceQuoter
             unitPrice,
             taxes.VatCode,
             "UNIT",
+            discountPct: discountPct,
             iceCode: taxes.IceCode,
             conversionFactor: conversionFactor
         );

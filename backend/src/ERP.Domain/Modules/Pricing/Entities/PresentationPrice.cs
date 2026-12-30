@@ -16,6 +16,9 @@ public sealed class PresentationPrice
         ITenantScopedEntity,
         ICompanyOperationalEntity
 {
+    /// <summary>Límite superior (excluido) de la columna <c>numeric(18,6)</c>.</summary>
+    public const decimal PriceLimit = 1_000_000_000_000m;
+
     public Guid CompanyId { get; private set; }
     public Guid ItemId { get; private set; }
     public Guid PackagingLevelId { get; private set; }
@@ -99,7 +102,9 @@ public sealed class PresentationPrice
             throw new ArgumentException($"{name} requerido.", name);
     }
 
-    private static void ValidatePrice(decimal price, int priceDecimals)
+    /// <summary>Importe admisible: se rechaza, nunca se redondea.</summary>
+    /// <inheritdoc cref="Create" path="/param[@name='priceDecimals']"/>
+    public static void ValidatePrice(decimal price, int priceDecimals)
     {
         if (price < 0)
             throw new DomainRuleViolationException(
@@ -108,6 +113,10 @@ public sealed class PresentationPrice
         if (!DecimalScale.Fits(price, priceDecimals))
             throw new DomainRuleViolationException(
                 $"El precio de la presentación admite hasta {priceDecimals} decimales."
+            );
+        if (price >= PriceLimit)
+            throw new DomainRuleViolationException(
+                "El precio de la presentación excede el valor máximo permitido."
             );
     }
 }

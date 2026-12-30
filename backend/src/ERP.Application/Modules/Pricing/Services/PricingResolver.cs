@@ -13,12 +13,12 @@ public sealed partial class PricingResolver : IPricingResolver
     // PRICE-LIST-EXPIRED-FALLBACK-PVP-01: sentinel de "sin lista aplicable" — mismo vocabulario
     // que PricingCalculation.Summarize usa para PriceSource.BasePrice ("Precio base"), nunca un
     // código/nombre de una PriceList real.
-    private const string BasePriceCode = "PVP";
-    private const string BasePriceName = "Precio base";
+    internal const string BasePriceCode = "PVP";
+    internal const string BasePriceName = "Precio base";
 
     // Fallback de moneda cuando no hay ninguna PriceList de la que tomar CurrencyCode — mismo
     // default que Company.CurrencyCode (Domain), no un valor inventado aquí.
-    private const string DefaultCurrencyCode = "USD";
+    internal const string DefaultCurrencyCode = "USD";
 
     private const string ItemNotFound = "Ítem no encontrado.";
     private const string MissingBasePrice =

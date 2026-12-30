@@ -50,7 +50,10 @@ public sealed class GetItemPricingSimulationCompanyClockTests
                 Tenant.Object,
                 Company.Object,
                 CompanyClock.Object,
-                PrecisionPolicyTestDouble.Mock()
+                PrecisionPolicyTestDouble.Mock(),
+                Mock.Of<IPresentationPriceSimulator>(),
+                Mock.Of<ERP.Application.Access.Authorization.IRuntimePermissionAuthorizer>(MockBehavior.Strict),
+                Mock.Of<ICurrentUser>(MockBehavior.Strict)
             );
     }
 

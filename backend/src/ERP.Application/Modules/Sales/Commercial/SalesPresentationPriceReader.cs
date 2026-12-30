@@ -155,7 +155,7 @@ internal sealed class SalesPresentationPriceReader(
     }
 
     /// <summary>Memoria local a una lectura: cada código del catálogo SRI se consulta una sola vez.</summary>
-    private sealed class RequestScopedTaxResolver(ISriTaxResolver inner) : ISriTaxResolver
+    internal sealed class RequestScopedTaxResolver(ISriTaxResolver inner) : ISriTaxResolver
     {
         private readonly Dictionary<(string Kind, string Code), object?> values = [];
 

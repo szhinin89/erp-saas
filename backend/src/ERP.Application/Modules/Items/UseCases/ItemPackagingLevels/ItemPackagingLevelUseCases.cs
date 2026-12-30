@@ -5,6 +5,7 @@ using ERP.Domain.Common;
 using ERP.Domain.MasterData.Interfaces;
 using ERP.Domain.Modules.Items.Entities;
 using ERP.Domain.Modules.Items.Interfaces;
+using ERP.Domain.Modules.Pricing.Interfaces;
 using ERP.Domain.Modules.Purchases.Interfaces;
 using FluentValidation;
 using MediatR;
@@ -97,6 +98,8 @@ public sealed class ReplaceItemPackagingLevelsCommandHandler
     private readonly IItemTypeRepository _itemTypeRepo;
     private readonly IBusinessPartnerRepository _businessPartnerRepo;
     private readonly ICompanyPrecisionPolicyProvider _precision;
+    private readonly IPresentationPriceRepository _presentationPrices;
+    private readonly IUnitOfWork _unitOfWork;
 
     public ReplaceItemPackagingLevelsCommandHandler(
         IItemRepository repository,
@@ -106,7 +109,9 @@ public sealed class ReplaceItemPackagingLevelsCommandHandler
         ISriCatalogResolver sri,
         IItemTypeRepository itemTypeRepo,
         IBusinessPartnerRepository businessPartnerRepo,
-        ICompanyPrecisionPolicyProvider precision
+        ICompanyPrecisionPolicyProvider precision,
+        IPresentationPriceRepository presentationPrices,
+        IUnitOfWork unitOfWork
     )
     {
         _repository = repository;
@@ -117,9 +122,32 @@ public sealed class ReplaceItemPackagingLevelsCommandHandler
         _itemTypeRepo = itemTypeRepo;
         _businessPartnerRepo = businessPartnerRepo;
         _precision = precision;
+        _presentationPrices = presentationPrices;
+        _unitOfWork = unitOfWork;
     }
 
     public async Task<Result<ItemDetailDto>> Handle(
+        ReplaceItemPackagingLevelsCommand cmd,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = Result<ItemDetailDto>.NotFound("Ítem no encontrado.");
+        async Task ReplaceLockedAsync(CancellationToken ct)
+        {
+            // Antes de leer: serializa con los precios y las asignaciones a listas del mismo ítem.
+            if (await _repository.LockForUpdateAsync(cmd.Id, _currentTenant.TenantId, ct))
+                result = await ReplaceAsync(cmd, ct);
+        }
+
+        // Compras resuelve productos nuevos dentro de su propia transacción: se participa en ella.
+        if (_unitOfWork.HasActiveTransaction)
+            await ReplaceLockedAsync(cancellationToken);
+        else
+            await _unitOfWork.ExecuteInTransactionAsync(ReplaceLockedAsync, cancellationToken);
+        return result;
+    }
+
+    private async Task<Result<ItemDetailDto>> ReplaceAsync(
         ReplaceItemPackagingLevelsCommand cmd,
         CancellationToken cancellationToken
     )
@@ -253,6 +281,9 @@ public sealed class ReplaceItemPackagingLevelsCommandHandler
             }
         }
 
+        if (await PricedLevelErrorAsync(item, levels, cancellationToken) is { } pricedLevelError)
+            return Result<ItemDetailDto>.ValidationFailure(pricedLevelError);
+
         var newLevels = levels
             .OrderBy(l => l.Level)
             .Select(l =>
@@ -289,5 +320,37 @@ public sealed class ReplaceItemPackagingLevelsCommandHandler
                 _businessPartnerRepo
             )
         );
+    }
+
+    /// <summary>
+    /// PRICING-PRESENTATIONS-01 F3-A — una presentación con precios configurados, activos o no, conserva su
+    /// identidad comercial: no se elimina ni cambia su cantidad base, su unidad o su condición de base.
+    /// </summary>
+    private async Task<string?> PricedLevelErrorAsync(
+        Item item,
+        IReadOnlyList<PackagingLevelInput> levels,
+        CancellationToken ct
+    )
+    {
+        var priced = (await _presentationPrices.GetByItemAsync(_currentTenant.TenantId, item.Id, ct))
+            .Select(p => p.PackagingLevelId)
+            .ToHashSet();
+        foreach (var current in item.PackagingLevels.Where(p => priced.Contains(p.Id)))
+        {
+            var incoming = levels.FirstOrDefault(l => l.Id == current.Id);
+            if (incoming is null)
+                return $"No se puede quitar la presentación '{current.Name}' porque tiene precios configurados, aunque estén desactivados.";
+            if (
+                incoming.BaseQuantity != current.BaseQuantity
+                || incoming.IsBaseUnit != current.IsBaseUnit
+                || !string.Equals(
+                    incoming.UomCode.Trim(),
+                    current.UomCode,
+                    StringComparison.OrdinalIgnoreCase
+                )
+            )
+                return $"No se puede cambiar la cantidad base, la unidad ni la condición de base de la presentación '{current.Name}' porque tiene precios configurados. Cree una nueva presentación.";
+        }
+        return null;
     }
 }

@@ -138,6 +138,8 @@ public sealed partial class ResolvePurchaseReceptionLinesIntegrationTests : IAsy
             _userId
         ));
         services.AddScoped<IItemRepository, ItemRepository>();
+        services.AddScoped<ERP.Domain.Modules.Pricing.Interfaces.IPresentationPriceRepository,
+            ERP.Infrastructure.Persistence.Repositories.Pricing.PresentationPriceRepository>();
         services.AddScoped<ICategoryNodeRepository, CategoryNodeRepository>();
         services.AddScoped<IItemCatalogRepository, ItemCatalogRepository>();
         services.AddScoped<IItemTypeRepository, ItemTypeRepository>();

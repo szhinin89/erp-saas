@@ -258,7 +258,9 @@ public sealed partial class OpenApiContractTests
             .Where(n => n is not null)
             .Distinct()
             .ToList();
-        requestSchemas.Where(n => schemas[n!]!["required"] is not null).Should().HaveCount(1);
+        // PRICING-PRESENTATIONS-01 F3-A: + 3 solicitudes de precios por presentación; cero y false son valores válidos y
+        // su omisión no puede confundirse con ellos.
+        requestSchemas.Where(n => schemas[n!]!["required"] is not null).Should().HaveCount(4);
     }
 
     // ── Respuestas genéricas y conciliación de métricas ──────────────────────────────────────────
@@ -300,13 +302,13 @@ public sealed partial class OpenApiContractTests
     [Fact]
     public void Las_cifras_de_respuestas_2xx_concilian_por_respuesta_y_no_por_tipo_de_medio()
     {
-        // Una respuesta 2xx por operación (600; ZH-LABEL-ENGINE-01 L1: + 10; L3-B: + fonts y preview; L3-C.2: + 5 operativas; LABELS-UX-02: + barcode-check; LABELS-UI-01-A: + PUT templates/{id} y defaults/{context}/clear). Las de datos tipados repiten el esquema en tres tipos de medio
+        // Una respuesta 2xx por operación (604; PRICING-PRESENTATIONS-01 F3-A: + 4; ZH-LABEL-ENGINE-01 L1: + 10; L3-B: + fonts y preview; L3-C.2: + 5 operativas; LABELS-UX-02: + barcode-check; LABELS-UI-01-A: + PUT templates/{id} y defaults/{context}/clear). Las de datos tipados repiten el esquema en tres tipos de medio
         // (application/json, text/plain, text/json): contar por tipo de medio da más entradas que respuestas.
         var success = Operations()
             .SelectMany(o => o.Op["responses"]!.AsObject().Where(r => r.Key.StartsWith('2')).Select(r => (Id: o.Op["operationId"]!.GetValue<string>(), Response: r.Value!)))
             .ToList();
 
-        success.Should().HaveCount(600);
+        success.Should().HaveCount(604);
         success.Select(s => s.Id).Should().OnlyHaveUniqueItems("exactamente una respuesta 2xx por operación");
 
         var withoutEnvelope = success
@@ -316,7 +318,7 @@ public sealed partial class OpenApiContractTests
             .ToList();
 
         withoutEnvelope.Should().Equal(NonEnvelopeSuccess.Order(StringComparer.Ordinal));
-        (success.Count - withoutEnvelope.Count).Should().Be(590); // Labels: diez respuestas administrativas y fonts con envelope; L3-C.2: + templates, paper-formats, defaults y prepare; LABELS-UX-02: + barcode-check; LABELS-UI-01-A: + PUT templates/{id} y defaults/{context}/clear.
+        (success.Count - withoutEnvelope.Count).Should().Be(594); // PRICING-PRESENTATIONS-01 F3-A: + 4; Labels: diez respuestas administrativas y fonts con envelope; L3-C.2: + templates, paper-formats, defaults y prepare; LABELS-UX-02: + barcode-check; LABELS-UI-01-A: + PUT templates/{id} y defaults/{context}/clear.
         withoutEnvelope.Should().HaveCount(10); // L3-B: el PDF de preview no usa envelope; L3-C.2: tampoco el PDF de generate.
     }
 

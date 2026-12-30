@@ -1390,6 +1390,10 @@
       "name": "InventoryAdjustmentReasons"
     },
     {
+      "description": "Precios independientes por presentaci\u00F3n de un \u00EDtem, generales o de una lista.",
+      "name": "ItemPresentationPrices"
+    },
+    {
       "description": "Expediente del Kardex: consulta de trazabilidad hist\u00F3rica de inventario.\r\nStockMovement es la fuente de verdad; el detalle de un movimiento se compone\r\n(sin duplicar datos) con el documento origen del m\u00F3dulo due\u00F1o (Purchases/Sales).",
       "name": "Kardex"
     },

@@ -37,6 +37,23 @@ public sealed record PricingRuleDto(
     string? LastModifiedByName = null
 );
 
+/// <summary>
+/// Precio neto independiente de una presentación completa. <c>PriceListId</c> null = precio general.
+/// <c>RowVersion</c> es la versión que debe devolverse para modificarlo.
+/// </summary>
+public sealed record PresentationPriceDto(
+    Guid Id,
+    Guid ItemId,
+    Guid PackagingLevelId,
+    Guid? PriceListId,
+    decimal Price,
+    bool IsActive,
+    uint RowVersion,
+    DateTime CreatedAt,
+    DateTime LastModifiedAt,
+    string? LastModifiedByName
+);
+
 /// <summary>Producto perteneciente a una PriceList (PriceListItem activo) — identidad + precio base únicamente. No trae reglas ni asignaciones de otras listas: responsabilidad única de "qué ítems están en esta lista".</summary>
 public sealed record PriceListAssignedItemDto(
     Guid ItemId,

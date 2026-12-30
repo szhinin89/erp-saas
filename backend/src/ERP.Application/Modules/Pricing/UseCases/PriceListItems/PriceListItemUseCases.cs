@@ -56,6 +56,8 @@ public sealed class SetItemPriceListsHandler
     private readonly IPriceListRepository _priceListRepo;
     private readonly IPriceListItemRepository _assignmentRepo;
     private readonly IPricingRuleRepository _ruleRepo;
+    private readonly IPresentationPriceRepository _presentationPriceRepo;
+    private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentTenant _t;
     private readonly ICurrentCompany _c;
     private readonly ICurrentUser _u;
@@ -65,6 +67,8 @@ public sealed class SetItemPriceListsHandler
         IPriceListRepository priceListRepo,
         IPriceListItemRepository assignmentRepo,
         IPricingRuleRepository ruleRepo,
+        IPresentationPriceRepository presentationPriceRepo,
+        IUnitOfWork unitOfWork,
         ICurrentTenant t,
         ICurrentCompany c,
         ICurrentUser u
@@ -74,12 +78,32 @@ public sealed class SetItemPriceListsHandler
         _priceListRepo = priceListRepo;
         _assignmentRepo = assignmentRepo;
         _ruleRepo = ruleRepo;
+        _presentationPriceRepo = presentationPriceRepo;
+        _unitOfWork = unitOfWork;
         _t = t;
         _c = c;
         _u = u;
     }
 
     public async Task<Result<IReadOnlyList<Guid>>> Handle(
+        SetItemPriceListsCommand cmd,
+        CancellationToken ct
+    )
+    {
+        var result = Result<IReadOnlyList<Guid>>.NotFound("Ítem no encontrado.");
+        await _unitOfWork.ExecuteInTransactionAsync(
+            async token =>
+            {
+                // Antes de leer: serializa con los precios y las presentaciones del mismo ítem.
+                if (await _itemRepo.LockForUpdateAsync(cmd.ItemId, _t.TenantId, token))
+                    result = await ReplaceAssignmentsAsync(cmd, token);
+            },
+            ct
+        );
+        return result;
+    }
+
+    private async Task<Result<IReadOnlyList<Guid>>> ReplaceAssignmentsAsync(
         SetItemPriceListsCommand cmd,
         CancellationToken ct
     )
@@ -105,11 +129,21 @@ public sealed class SetItemPriceListsHandler
         var existing = await _assignmentRepo.GetByItemAsync(tid, cmd.ItemId, ct);
         var existingByList = existing.ToDictionary(a => a.PriceListId);
 
-        foreach (
-            var assignment in existing.Where(a =>
-                a.IsActive && !requestedIds.Contains(a.PriceListId)
+        var removed = existing
+            .Where(a => a.IsActive && !requestedIds.Contains(a.PriceListId))
+            .ToList();
+        if (removed.Count > 0)
+        {
+            // Precios de sus presentaciones en las listas que abandona. Reasignar el ítem no los reactiva.
+            var removedIds = removed.Select(a => a.PriceListId).ToHashSet();
+            foreach (
+                var price in await _presentationPriceRepo.GetByItemAsync(tid, cmd.ItemId, ct)
             )
-        )
+                if (price.IsActive && price.PriceListId is { } listId && removedIds.Contains(listId))
+                    price.Disable(_u.UserId);
+        }
+
+        foreach (var assignment in removed)
         {
             assignment.Disable(_u.UserId);
 

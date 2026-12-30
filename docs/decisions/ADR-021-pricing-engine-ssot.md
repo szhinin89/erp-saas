@@ -97,6 +97,20 @@ mismas que por unidad base; el motor no se duplica. Con la lista ya seleccionada
 **F2 es solo motor:** Ventas, Pedidos, POS, Etiquetas, API y pantallas siguen usando la resolución por unidad base; los
 precios publicados no cambian.
 
+## Addendum 2026-12-29 — Administración y simulación por presentación (PRICING-PRESENTATIONS-01 F3-A)
+
+- La administración vive en Ítems; reglas y ciclo de vida en [Ítems](../functional/items.md). Los precios generales usan los
+  permisos de Ítems; los de lista exigen además el permiso de Pricing de la operación, verificado en Application para que
+  la ruta de Ítems no lo eluda.
+- Precios, asignaciones a listas y presentaciones comparten invariantes que `xmin` no protege. Sus mutaciones bloquean la
+  fila del ítem (`IItemRepository.LockForUpdateAsync`) antes de validar y hasta el commit; no hay bloqueos globales.
+- `GetItemPricingSimulationQuery` acepta una presentación con valores en edición, sin persistirlos. El precio sale de
+  `PricingCalculation.ResolvePresentation` y los impuestos y totales de la cotización oficial de factura con el factor de
+  la presentación ([ADR-053](./ADR-053-sales-fiscal-calculation-engine.md)). Sin presentación, el contrato
+  y los permisos anteriores no cambian. Con ella, las listas exigen `pricing.view`, verificado antes de consultarlas: sin él
+  solo se simula el precio sin lista y los valores temporales de listas se rechazan (403).
+- Ventas, Pedidos, POS, Etiquetas y pantallas todavía no consumen estos precios.
+
 ## Referencias
 
 - Auditoría previa a esta decisión: sesión de evolución arquitectónica 2026-07-04/05 (ver conversación).

@@ -1,3 +1,5 @@
+using ERP.Domain.Modules.Pricing.Interfaces;
+using ERP.Domain.Modules.Pricing.Entities;
 using ERP.Application.Common;
 using ERP.Application.Items.UseCases.ItemPackagingLevels;
 using ERP.Application.Tests.TestSupport;
@@ -26,6 +28,31 @@ public sealed class ReplaceItemPackagingLevelsTests
         string uomCode,
         bool isBaseUnit
     ) => new(id, name, level, baseQuantity, uomCode, IsBaseUnit: isBaseUnit);
+
+    private static Mock<IItemRepository> ItemRepository()
+    {
+        var repo = new Mock<IItemRepository>();
+        repo.Setup(r => r.LockForUpdateAsync(It.IsAny<Guid>(), TenantId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        return repo;
+    }
+
+    private static IPurchaseInvoiceRepository NoDocuments()
+    {
+        var repo = new Mock<IPurchaseInvoiceRepository>();
+        repo.Setup(r => r.GetPackagingLevelIdsUsedInConfirmedDocumentsAsync(It.IsAny<Guid>(), It.IsAny<Guid>(),
+                It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new HashSet<Guid>());
+        return repo.Object;
+    }
+
+    private static IPresentationPriceRepository PresentationPricesOf(params PresentationPrice[] prices)
+    {
+        var repo = new Mock<IPresentationPriceRepository>();
+        repo.Setup(r => r.GetByItemAsync(TenantId, It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(prices);
+        return repo.Object;
+    }
 
     private static Item CreateItem()
     {
@@ -130,7 +157,7 @@ public sealed class ReplaceItemPackagingLevelsTests
         var item = CreateItem();
         var baseId = item.PackagingLevels.Single(p => p.IsBaseUnit).Id;
         var pacaId = item.PackagingLevels.Single(p => p.UomCode == "PACA").Id;
-        var repo = new Mock<IItemRepository>();
+        var repo = ItemRepository();
         repo.Setup(r => r.GetByIdAsync(item.Id, TenantId, It.IsAny<CancellationToken>())).ReturnsAsync(item);
 
         var result = await HandlerWith(repo).Handle(
@@ -148,7 +175,7 @@ public sealed class ReplaceItemPackagingLevelsTests
     {
         var item = CreateItem();
         var baseId = item.PackagingLevels.Single(p => p.IsBaseUnit).Id;
-        var repo = new Mock<IItemRepository>();
+        var repo = ItemRepository();
         repo.Setup(r => r.GetByIdAsync(item.Id, TenantId, It.IsAny<CancellationToken>())).ReturnsAsync(item);
 
         // PACA (nivel 2) se quita en la misma solicitud: su nivel sigue ocupado hasta guardarse.
@@ -162,17 +189,53 @@ public sealed class ReplaceItemPackagingLevelsTests
         AssertNothingPersisted(repo);
     }
 
-    private static ReplaceItemPackagingLevelsCommandHandler HandlerWith(Mock<IItemRepository> repo) =>
+    private static ReplaceItemPackagingLevelsCommandHandler HandlerWith(
+        Mock<IItemRepository> repo,
+        IPresentationPriceRepository? presentationPrices = null
+    ) =>
         new(
             repo.Object,
-            Mock.Of<IPurchaseInvoiceRepository>(),
+            NoDocuments(),
             Mock.Of<ICurrentTenant>(t => t.TenantId == TenantId),
             Mock.Of<ICurrentUser>(u => u.UserId == UserId),
             Mock.Of<ISriCatalogResolver>(),
             Mock.Of<IItemTypeRepository>(),
             Mock.Of<IBusinessPartnerRepository>(),
-            PrecisionPolicyTestDouble.Mock()
+            PrecisionPolicyTestDouble.Mock(),
+            presentationPrices ?? PresentationPricesOf(),
+            UnitOfWorkTestDouble.PassThrough().Object
         );
+
+    [Theory]
+    [InlineData(true, "quitar", null, 12, "PACA", false)]
+    [InlineData(false, "quitar", null, 12, "PACA", false)]
+    [InlineData(true, "cambiar", "PACA X12", 24, "PACA", false)]
+    [InlineData(false, "cambiar", "PACA X12", 24, "PACA", false)]
+    [InlineData(true, "cambiar", "PACA X12", 12, "CJ", false)]
+    [InlineData(false, "cambiar", "PACA X12", 12, "CJ", false)]
+    public async Task Handler_protege_la_identidad_comercial_de_una_presentacion_con_precios(
+        bool active, string action, string? name, decimal quantity, string uom, bool isBase)
+    {
+        var item = CreateItem();
+        var baseId = item.PackagingLevels.Single(p => p.IsBaseUnit).Id;
+        var pacaId = item.PackagingLevels.Single(p => p.UomCode == "PACA").Id;
+        var repo = ItemRepository();
+        repo.Setup(r => r.GetByIdAsync(item.Id, TenantId, It.IsAny<CancellationToken>())).ReturnsAsync(item);
+        var price = PresentationPrice.Create(TenantId, Guid.NewGuid(), item.Id, pacaId, null, 20m, 2, UserId);
+        if (!active)
+            price.Disable(UserId);
+        List<PackagingLevelInput> levels = [Level(baseId, "UNIDAD X1", 1, 1m, "UNIT", true)];
+        if (name is not null)
+            levels.Add(Level(pacaId, name, 2, quantity, uom, isBase));
+
+        var result = await HandlerWith(repo, PresentationPricesOf(price)).Handle(
+            new ReplaceItemPackagingLevelsCommand(item.Id, levels), CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.Code.Should().Be(ApiResponseCodes.Common.ValidationError);
+        result.Error.Should().StartWith($"No se puede {action}").And.Contain("tiene precios configurados");
+        AssertNothingPersisted(repo);
+    }
 
     private static void AssertNothingPersisted(Mock<IItemRepository> repo)
     {
@@ -188,7 +251,7 @@ public sealed class ReplaceItemPackagingLevelsTests
         var pacaId = item.PackagingLevels.Single(p => p.UomCode == "PACA").Id;
         item.AddSupplierCode("PROV-PACA", true, Guid.NewGuid(), UserId, pacaId);
 
-        var repo = new Mock<IItemRepository>();
+        var repo = ItemRepository();
         repo.Setup(r => r.GetByIdAsync(item.Id, TenantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(item);
 
@@ -205,7 +268,9 @@ public sealed class ReplaceItemPackagingLevelsTests
             Mock.Of<ISriCatalogResolver>(),
             Mock.Of<IItemTypeRepository>(),
             Mock.Of<IBusinessPartnerRepository>(),
-            PrecisionPolicyTestDouble.Mock()
+            PrecisionPolicyTestDouble.Mock(),
+            PresentationPricesOf(),
+            UnitOfWorkTestDouble.PassThrough().Object
         );
 
         var baseId = item.PackagingLevels.Single(p => p.IsBaseUnit).Id;
@@ -247,7 +312,7 @@ public sealed class ReplaceItemPackagingLevelsTests
     public async Task Handler_rechaza_item_inventariable_sin_presentacion_base()
     {
         var item = CreateItem();
-        var repo = new Mock<IItemRepository>();
+        var repo = ItemRepository();
         repo.Setup(r => r.GetByIdAsync(item.Id, TenantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(item);
 
@@ -259,7 +324,9 @@ public sealed class ReplaceItemPackagingLevelsTests
             Mock.Of<ISriCatalogResolver>(),
             Mock.Of<IItemTypeRepository>(),
             Mock.Of<IBusinessPartnerRepository>(),
-            PrecisionPolicyTestDouble.Mock()
+            PrecisionPolicyTestDouble.Mock(),
+            PresentationPricesOf(),
+            UnitOfWorkTestDouble.PassThrough().Object
         );
 
         var result = await handler.Handle(
@@ -281,7 +348,7 @@ public sealed class ReplaceItemPackagingLevelsTests
         var pacaId = item.PackagingLevels.Single(p => p.UomCode == "PACA").Id;
         var baseId = item.PackagingLevels.Single(p => p.IsBaseUnit).Id;
 
-        var repo = new Mock<IItemRepository>();
+        var repo = ItemRepository();
         repo.Setup(r => r.GetByIdAsync(item.Id, TenantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(item);
 
@@ -305,7 +372,9 @@ public sealed class ReplaceItemPackagingLevelsTests
             Mock.Of<ISriCatalogResolver>(),
             Mock.Of<IItemTypeRepository>(),
             Mock.Of<IBusinessPartnerRepository>(),
-            PrecisionPolicyTestDouble.Mock()
+            PrecisionPolicyTestDouble.Mock(),
+            PresentationPricesOf(),
+            UnitOfWorkTestDouble.PassThrough().Object
         );
 
         var result = await handler.Handle(
@@ -327,6 +396,7 @@ public sealed class ReplaceItemPackagingLevelsTests
             Mock.Of<IItemRepository>(r =>
                 r.GetByIdAsync(item.Id, TenantId, It.IsAny<CancellationToken>())
                 == Task.FromResult<Item?>(item)
+                && r.LockForUpdateAsync(item.Id, TenantId, It.IsAny<CancellationToken>()) == Task.FromResult(true)
             ),
             Mock.Of<IPurchaseInvoiceRepository>(),
             Mock.Of<ICurrentTenant>(t => t.TenantId == TenantId),
@@ -334,7 +404,9 @@ public sealed class ReplaceItemPackagingLevelsTests
             Mock.Of<ISriCatalogResolver>(),
             Mock.Of<IItemTypeRepository>(),
             Mock.Of<IBusinessPartnerRepository>(),
-            PrecisionPolicyTestDouble.Mock()
+            PrecisionPolicyTestDouble.Mock(),
+            PresentationPricesOf(),
+            UnitOfWorkTestDouble.PassThrough().Object
         );
 
     [Fact]

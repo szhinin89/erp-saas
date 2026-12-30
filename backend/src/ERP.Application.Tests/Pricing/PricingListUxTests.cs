@@ -220,7 +220,10 @@ public sealed class PricingListUxTests
             _tenant.Object,
             _company.Object,
             _clock.Object,
-            PrecisionPolicyTestDouble.Mock()
+            PrecisionPolicyTestDouble.Mock(),
+            Mock.Of<IPresentationPriceSimulator>(),
+                Mock.Of<ERP.Application.Access.Authorization.IRuntimePermissionAuthorizer>(MockBehavior.Strict),
+                Mock.Of<ICurrentUser>(MockBehavior.Strict)
         );
         var result = await handler.Handle(
             new GetItemPricingSimulationQuery(

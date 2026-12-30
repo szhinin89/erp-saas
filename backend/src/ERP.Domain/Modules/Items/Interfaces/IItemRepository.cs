@@ -13,6 +13,14 @@ public interface IItemRepository
     Task<ItemCodeOwner?> FindCodeOwnerAsync(ItemCodeLookup lookup, Guid tenantId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Bloquea la fila del ítem (<c>FOR UPDATE</c>) dentro del tenant y la empresa actuales hasta el fin de
+    /// la transacción abierta. Serializa las mutaciones que comparten invariantes entre entidades del ítem
+    /// (presentaciones, asignaciones a listas, precios por presentación): debe invocarse antes de cargar
+    /// los datos que se validan. False si el ítem no existe en la empresa.
+    /// </summary>
+    Task<bool> LockForUpdateAsync(Guid id, Guid tenantId, CancellationToken cancellationToken = default);
+
     /// <summary>Carga completa con variantes, imágenes, conversiones, sustitutos y empaques.</summary>
     Task<Item?> GetByIdAsync(Guid id, Guid tenantId, CancellationToken cancellationToken = default);
 

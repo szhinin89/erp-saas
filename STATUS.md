@@ -287,7 +287,7 @@ frontend ni integraciones; los precios vigentes no cambian. Producción permanec
 Resolución de precios netos por presentación y lista en `IPricingResolver` (2026-12-29); **READY FOR INDEPENDENT REVIEW**,
 pendiente de revisión independiente y gate del propietario. Precedencia y semántica en
 [ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-29--resolución-por-presentación-pricing-presentations-01-f2).
-Sin consumidores: Ventas, POS, Pedidos, Etiquetas, API y frontend no cambian. Sin migraciones. La integración de precios (F3) no está iniciada.
+Sin consumidores: Ventas, POS, Pedidos, Etiquetas, API y frontend no cambian. Sin migraciones.
 
 ### PRICING-PRESENTATIONS-01 F3-UI-01
 
@@ -295,6 +295,14 @@ Rediseño y reorganización del formulario de ítems (2026-12-29); **READY FOR I
 independiente y gate del propietario. Solo frontend: Presentaciones y descuento máximo pasan a Principal; distribución y
 conservación de cambios pendientes en [Ítems § 8](docs/functional/items.md#8-evidencia). Sin precios por presentación
 ni cambios de API, motores, esquema o precisión.
+
+### PRICING-PRESENTATIONS-01 F3-A
+
+Administración backend, API y simulación comercial de precios por presentación (2026-12-29); **READY FOR INDEPENDENT
+REVIEW**, pendiente de revisión independiente y gate del propietario. Reglas en [Ítems](docs/functional/items.md) y decisión en
+[ADR-021](docs/decisions/ADR-021-pricing-engine-ssot.md#addendum-2026-12-29--administración-y-simulación-por-presentación-pricing-presentations-01-f3-a).
+Sin migraciones ni cambios de motores. No iniciados: pantallas (F3-B) y consumo en Ventas, POS, Pedidos y Etiquetas (F4);
+los precios de venta vigentes no cambian.
 
 ### Decisiones de cierre vigentes
 

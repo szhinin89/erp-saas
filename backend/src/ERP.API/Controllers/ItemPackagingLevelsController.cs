@@ -32,7 +32,8 @@ public sealed class ItemPackagingLevelsController : ControllerBase
     /// El conjunto enviado sustituye al actual. Un producto exige exactamente una presentación base con cantidad
     /// base 1; un servicio admite como máximo una. No se repite la combinación de unidad de medida y cantidad base.
     /// No se puede quitar una presentación usada por códigos de proveedor o por documentos confirmados, ni cambiar
-    /// la cantidad base de una usada en documentos confirmados.
+    /// la cantidad base de una usada en documentos confirmados. Una presentación con precios configurados, aunque
+    /// estén desactivados, no se quita ni cambia su cantidad base, su unidad o su condición de base.
     /// </remarks>
     /// <param name="id">Id de el ítem.</param>
     /// <param name="request">Lista de presentaciones que quedarán asociadas al ítem.</param>

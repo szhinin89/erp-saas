@@ -8,6 +8,7 @@ using ERP.Domain.Modules.Items.ValueObjects;
 using ERP.Domain.Tenants.Entities;
 using ERP.Infrastructure.Persistence;
 using ERP.Infrastructure.Persistence.Repositories.Items;
+using ERP.Infrastructure.Persistence.Repositories.Pricing;
 using ERP.Infrastructure.Persistence.Repositories.Purchases;
 using ERP.Infrastructure.Tests.TestData;
 using FluentAssertions;
@@ -298,7 +299,9 @@ public sealed class ItemPackagingLevelsPostgreSqlTests : IAsyncLifetime
             catalog.Object,
             Mock.Of<IItemTypeRepository>(),
             Mock.Of<IBusinessPartnerRepository>(),
-            StandardPrecisionPolicyProvider.Instance);
+            StandardPrecisionPolicyProvider.Instance,
+            new PresentationPriceRepository(db, company),
+            new UnitOfWork(db));
     }
 
     private ErpDbContext Context() => new(
