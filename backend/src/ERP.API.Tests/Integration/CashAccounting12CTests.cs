@@ -1,4 +1,5 @@
 using ERP.Application.Common.Services;
+using ERP.Application.Modules.Accounting.UseCases.AccountingPeriods;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -84,8 +85,72 @@ public sealed class CashAccounting12CTests : IClassFixture<FinancialCommandIdemp
         var company = await db.Companies.IgnoreQueryFilters().SingleAsync(c => c.Id == _f.CompanyId);
         var previous = company.Timezone;
         company.Timezone = timezone;
+
+        // El bootstrap siembra el ejercicio de la zona original: en el cambio de año la nueva fecha
+        // local puede caer en el ejercicio contiguo.
+        var periods = await db.AccountingPeriods.IgnoreQueryFilters()
+            .Where(p => p.TenantId == _f.TenantId && p.CompanyId == _f.CompanyId).ToListAsync();
+        db.AccountingPeriods.AddRange(MissingPeriods(periods, LocalDate(DateTime.UtcNow, timezone)));
         await db.SaveChangesAsync();
         return previous;
+    }
+
+    private static DateOnly LocalDate(DateTime utcInstant, string timezone) =>
+        CompanyTimeZone.LocalDate(utcInstant, CompanyTimeZone.Resolve(timezone));
+
+    /// <summary>
+    /// Períodos que faltan para contabilizar en <paramref name="date"/>: anual antes de
+    /// <see cref="AccountingPeriodStructure.MonthlyFromFiscalYear"/>, mensuales desde entonces.
+    /// </summary>
+    private List<AccountingPeriod> MissingPeriods(IEnumerable<AccountingPeriod> existing, DateOnly date)
+    {
+        var periods = existing.ToList();
+        if (periods.Any(p => p.FiscalYear == date.Year))
+            return [];
+
+        IReadOnlyList<AccountingPeriodStructure.Slot> slots = date.Year >= AccountingPeriodStructure.MonthlyFromFiscalYear
+            ? AccountingPeriodStructure.MonthlyLayout(date.Year)
+            : [new(date.Year, 1, new DateOnly(date.Year, 1, 1), new DateOnly(date.Year, 12, 31))];
+
+        // Un ejercicio anterior se valida de diciembre a enero: cada período debe ser contiguo al siguiente.
+        if (periods.Any(p => p.FiscalYear > date.Year))
+            slots = slots.Reverse().ToList();
+        var missing = new List<AccountingPeriod>();
+        foreach (var slot in slots)
+        {
+            AccountingPeriodStructure.Validate(periods, slot).Should().BeNull();
+            var period = AccountingPeriod.Create(_f.TenantId, _f.CompanyId, slot.FiscalYear, slot.PeriodNumber,
+                slot.StartDate, slot.EndDate, Guid.NewGuid());
+            periods.Add(period);
+            missing.Add(period);
+        }
+        return missing;
+    }
+
+    /// <summary>Transición 2026–2027 con instantes fijos: independiente de la fecha en que se ejecute.</summary>
+    [Theory]
+    [InlineData("2026-12-31T15:00:00Z", "America/Guayaquil", "2026-12-31", 1)]
+    [InlineData("2026-12-31T15:00:00Z", "Etc/GMT+12", "2026-12-31", 1)]
+    [InlineData("2026-12-31T15:00:00Z", "Pacific/Kiritimati", "2027-01-01", 13)] // siembra 2026, agrega 2027
+    [InlineData("2027-01-01T08:00:00Z", "America/Guayaquil", "2027-01-01", 12)]
+    [InlineData("2027-01-01T08:00:00Z", "Etc/GMT+12", "2026-12-31", 13)] // siembra 2027, agrega 2026
+    [InlineData("2027-01-01T08:00:00Z", "Pacific/Kiritimati", "2027-01-01", 12)]
+    public void Transicion_2026_2027_deja_un_periodo_abierto_para_la_fecha_local(
+        string utcInstant, string timezone, string expectedDate, int expectedPeriods)
+    {
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+        var instant = DateTimeOffset.Parse(utcInstant, culture).UtcDateTime;
+        var periods = MissingPeriods([], LocalDate(instant, "America/Guayaquil")); // estado que deja el bootstrap
+        var date = LocalDate(instant, timezone);
+
+        periods.AddRange(MissingPeriods(periods, date));
+
+        date.Should().Be(DateOnly.ParseExact(expectedDate, "yyyy-MM-dd", culture));
+        periods.Should().HaveCount(expectedPeriods);
+        var period = periods.Should().ContainSingle(p => p.StartDate <= date && p.EndDate >= date).Subject;
+        period.Status.Should().Be(PeriodStatus.Open);
+        period.EndDate.Should().Be(date.Year == 2026 ? new DateOnly(2026, 12, 31) : new DateOnly(2027, 1, 31));
+        MissingPeriods(periods, date).Should().BeEmpty();
     }
 
     private async Task<DateOnly> ExpectedCompanyDateAsync(Guid sourceId, bool closed = false)
