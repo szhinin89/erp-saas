@@ -1,4 +1,5 @@
 using System.Text.Json;
+using ERP.Application.Audit;
 using ERP.Application.Behaviors;
 using ERP.Application.Common;
 using ERP.Application.Common.Persistence;
@@ -10,6 +11,8 @@ using ERP.Application.Modules.InitialLoad.DTOs;
 using ERP.Application.Modules.InitialLoad.Interfaces;
 using ERP.Application.Modules.InitialLoad.Processors;
 using ERP.Application.Modules.InitialLoad.UseCases.ConfirmImportBatch;
+using ERP.Application.Modules.Items.EventHandlers;
+using ERP.Domain.Audit;
 using ERP.Domain.MasterData.Interfaces;
 using ERP.Domain.Modules.Company.Entities;
 using ERP.Domain.Modules.InitialLoad.Entities;
@@ -20,6 +23,7 @@ using ERP.Domain.Modules.Items.Enums;
 using ERP.Domain.Modules.Items.Interfaces;
 using ERP.Domain.Modules.SriCatalogs.Entities;
 using ERP.Domain.Tenants.Entities;
+using ERP.Infrastructure.Audit;
 using ERP.Infrastructure.Persistence;
 using ERP.Infrastructure.Persistence.Catalogs;
 using ERP.Infrastructure.Persistence.Interceptors;
@@ -58,7 +62,7 @@ public sealed class InitialLoadPostgresFixture : IAsyncLifetime
 }
 
 /// <summary>PostgreSQL 16 + migraciones completas. Comandos, validadores, repositorios y UoW reales.
-/// Solo contexto, publisher ajeno a esta prueba y lectores no usados son fakes; fallos de storage se inyectan explícitamente.</summary>
+/// Solo contexto, suscriptores ajenos a la auditoría de Ítems y lectores no usados son fakes; fallos de storage se inyectan explícitamente.</summary>
 [Trait("Category", "PostgreSql")]
 public sealed partial class ConfirmItemsAtomicPostgreSqlTests : IClassFixture<InitialLoadPostgresFixture>, IAsyncLifetime
 {
@@ -84,12 +88,6 @@ public sealed partial class ConfirmItemsAtomicPostgreSqlTests : IClassFixture<In
         var company = new Mock<ICurrentCompany>();
         company.SetupGet(x => x.CompanyId).Returns(() => _company);
         company.SetupGet(x => x.HasCompanyContext).Returns(() => _company != Guid.Empty);
-        var publisher = new Mock<IPublisher>();
-        publisher.Setup(x => x.Publish(It.IsAny<INotification>(), It.IsAny<CancellationToken>()))
-            .Callback<INotification, CancellationToken>((message, _) =>
-            {
-                if (message is ERP.Domain.Modules.Items.Events.ItemCreatedEvent) _createdDuringConfirmation++;
-            }).Returns(Task.CompletedTask);
         var ctx = new Mock<IOperationalContext>();
         ctx.SetupGet(x => x.TenantId).Returns(() => _tenant);
         ctx.SetupGet(x => x.CompanyId).Returns(() => _company);
@@ -106,7 +104,9 @@ public sealed partial class ConfirmItemsAtomicPostgreSqlTests : IClassFixture<In
         services.AddSingleton(company.Object);
         services.AddSingleton(ctx.Object);
         services.AddSingleton(Mock.Of<ICurrentUser>(x => x.UserId == _user));
-        services.AddSingleton(publisher.Object);
+        // Publicación real de la auditoría de Ítems; el resto de los suscriptores es ajeno a esta prueba.
+        services.AddScoped<IPublisher>(sp => new ItemAuditingPublisher(this, sp));
+        services.AddScoped<IAuditWriter<ItemAudit>, EfAuditWriter<ItemAudit>>();
         services.AddDbContext<ErpDbContext>(o => o.UseNpgsql(postgres.ConnectionString).AddInterceptors(
             new CompanyTenantInterceptor(), new NewChildEntityTrackingInterceptor(), new ItemFailureInterceptor(this), new BatchLockObserver(this)));
         services.AddScoped<IUnitOfWork, UnitOfWork>();
@@ -199,6 +199,7 @@ public sealed partial class ConfirmItemsAtomicPostgreSqlTests : IClassFixture<In
         var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
         (await db.Items.CountAsync()).Should().Be(baselineItems);
         (await db.OutboxMessages.CountAsync()).Should().Be(_outboxBaseline, "los eventos persistidos también pertenecen a la transacción");
+        (await db.Set<ItemAudit>().CountAsync()).Should().Be(baselineItems);
         (await db.Set<ItemCategoryNode>().CountAsync()).Should().Be(1);
         (await db.Set<Brand>().CountAsync()).Should().Be(1);
         (await db.ItemVariantBarcodes.CountAsync()).Should().Be(baselineItems);
@@ -346,6 +347,27 @@ public sealed partial class ConfirmItemsAtomicPostgreSqlTests : IClassFixture<In
         result.IsSuccess.Should().BeFalse();
         _createdDuringConfirmation.Should().Be(200);
         await AssertRolledBackAsync(batch);
+    }
+
+    private sealed class ItemAuditingPublisher(ConfirmItemsAtomicPostgreSqlTests test, IServiceProvider scope) : IPublisher
+    {
+        public Task Publish(object notification, CancellationToken cancellationToken = default) =>
+            Publish((INotification)notification, cancellationToken);
+
+        public Task Publish<TNotification>(TNotification notification, CancellationToken cancellationToken = default)
+            where TNotification : INotification
+        {
+            if (notification is not ERP.Domain.Modules.Items.Events.ItemCreatedEvent created)
+                return Task.CompletedTask;
+            test._createdDuringConfirmation++;
+            return new ItemAuditHandler(new AuditService(scope), new TestAuditContext(test._tenant, test._company, test._user))
+                .Handle(created, cancellationToken);
+        }
+    }
+
+    private sealed record TestAuditContext(Guid TenantId, Guid CompanyId, Guid UserId) : IAuditContext
+    {
+        public AuditActor Actor => new(TenantId, UserId, "Tester", null, null, null, null, null, AuditSource.UserAction);
     }
 
     private sealed class ItemFailureInterceptor(ConfirmItemsAtomicPostgreSqlTests test) : SaveChangesInterceptor

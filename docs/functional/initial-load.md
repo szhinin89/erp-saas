@@ -40,6 +40,17 @@ y saldos iniciales son además idempotentes y seguros ante concurrencia, reinten
 | Cuentas por cobrar | `/initial-load/initial-receivables`, `/api/v1/initial-load/*` | Saldos pendientes al corte, nunca ventas históricas: `SalesReceivable` con origen `InitialBalance`, sin factura, con número, emisión, sucursal y lote propios y una cuota por el saldo. Exige cliente existente con rol Cliente; rechaza duplicados normalizados contra CxC de factura y de saldo inicial; emisión ≤ corte ≤ hoy; moneda obligatoria, solo USD; corte único e igual a `Company.OpeningBalanceDate`. El listado de CxC muestra el saldo inicial con número, cliente, sucursal y emisión propios. |
 | Cuentas por pagar | `/initial-load/initial-payables`, `/api/v1/initial-load/*` | Saldos NETOS pendientes al corte, nunca compras, gastos, pagos ni retenciones históricas: `AccountsPayable` con origen `InitialBalance` (tipo SRI real del documento, número normalizado y lote propios, una cuota por el saldo, `OriginId` = fila del lote). Exige proveedor existente con rol Proveedor y tipo SRI activo y de deuda; rechaza duplicados normalizados contra CxP de cualquier origen; emisión ≤ corte ≤ hoy; solo USD; corte = `Company.OpeningBalanceDate`; sucursal activa. El saldo a favor de proveedor es aplicable a la CxP inicial; la CxP inicial confirmada protege la fecha de apertura; listado y detalle muestran "Saldo inicial". Sin retención. |
 
+Creación automática de marcas y categorías (Productos): se reutiliza la entrada del tenant con el mismo nombre,
+sin distinguir mayúsculas; una activa prevalece sobre una homónima inactiva. Si solo existe inactiva, o la categoría no es
+hoja de una rama activa, la fila se bloquea ya en la validación y nunca se crea un duplicado. Si no existe, se
+crea al confirmar con el nombre original y un código derivado de él (letras, dígitos, `-` y `_`, en mayúsculas,
+máximo 20); si otra entrada del tenant o del mismo lote ya usa ese código, recibe el primer sufijo libre `-2`,
+`-3`, … dentro del máximo. Un rechazo de la creación informa su motivo y revierte el lote.
+
+La confirmación de Productos procesa páginas de 200 filas dentro de la misma transacción: marcas y categorías se
+leen una vez por fase y las entidades ya guardadas se sueltan de memoria durante la página, sin commits
+parciales. El log registra la duración de la validación, de cada página y del total.
+
 Solo los tipos con procesador registrado están disponibles. `ImportType.Prices` existe en la
 enumeración sin procesador: crear un lote de ese tipo se rechaza («Este tipo de importación aún no
 está disponible»).

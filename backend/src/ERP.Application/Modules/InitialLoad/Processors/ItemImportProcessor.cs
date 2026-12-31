@@ -41,7 +41,7 @@ namespace ERP.Application.Modules.InitialLoad.Processors;
 /// y la creación real ocurre recién en <c>ConfirmRowAsync</c> — nunca en Validate, para no dejar
 /// catálogo huérfano si el usuario cancela el lote sin confirmar.
 /// </summary>
-public sealed class ItemImportProcessor : IImportProcessor, IImportBatchValidator, ICatalogImportConfirmation
+public sealed class ItemImportProcessor : IImportProcessor, IImportBatchValidator, ICatalogImportConfirmation, IImportPhaseScope
 {
     private readonly IItemImportSheetReader _reader;
     private readonly IItemRepository _itemRepo;
@@ -54,6 +54,9 @@ public sealed class ItemImportProcessor : IImportProcessor, IImportBatchValidato
     private readonly IMediator _mediator;
     private readonly ICompanyClock _clock;
     private DateOnly? _today;
+    private ItemImportCatalogIndex? _brands;
+    private ItemImportCatalogIndex? _categories;
+    private readonly Dictionary<Guid, bool> _activeLeafCategories = [];
 
     public ItemImportProcessor(
         IItemImportSheetReader reader,
@@ -81,6 +84,14 @@ public sealed class ItemImportProcessor : IImportProcessor, IImportBatchValidato
     }
 
     public ImportType ImportType => ImportType.Items;
+
+    public void BeginPhase()
+    {
+        _today = null;
+        _brands = null;
+        _categories = null;
+        _activeLeafCategories.Clear();
+    }
 
     public string TemplateFileName => "plantilla-catalogo-productos.xlsx";
 
@@ -149,28 +160,25 @@ public sealed class ItemImportProcessor : IImportProcessor, IImportBatchValidato
         await ValidateUomAsync(uomCode, issues, ct);
         var resolvedSaleVatCode = await ValidateVatAsync(saleVatCode, ItemImportColumns.SaleVatCode, issues, ct);
         var resolvedPurchaseVatCode = await ValidateVatAsync(purchaseVatCode, ItemImportColumns.PurchaseVatCode, issues, ct);
-        await ValidateCatalogNameAsync(
+        var category = (await CategoriesAsync(ct)).FindByName(categoryName);
+        ValidateCatalogName(
             categoryName,
             "La categoría",
             "CATEGORY",
             ItemImportColumns.CategoryName,
             autoCreateCatalogValues,
-            async n =>
-                (await _categoryRepo.GetAllAsync(_ctx.TenantId, includeInactive: false, ct)).Any(
-                    c => string.Equals(c.Name, n, StringComparison.OrdinalIgnoreCase)
-                ),
+            category,
             issues
         );
-        await ValidateCatalogNameAsync(
+        if (category is { IsActive: true } && !await IsActiveLeafAsync(category.Id, ct))
+            issues.Add(new RowIssue(ImportSeverity.Error, "INVALID_CATEGORY", CategoryNotLeafMessage, ItemImportColumns.CategoryName));
+        ValidateCatalogName(
             brandName,
             "La marca",
             "BRAND",
             ItemImportColumns.BrandName,
             autoCreateCatalogValues,
-            async n =>
-                (await _catalogRepo.GetBrandsAsync(_ctx.TenantId, ct)).Any(b =>
-                    b.IsActive && string.Equals(b.Name, n, StringComparison.OrdinalIgnoreCase)
-                ),
+            (await BrandsAsync(ct)).FindByName(brandName),
             issues
         );
 
@@ -199,12 +207,6 @@ public sealed class ItemImportProcessor : IImportProcessor, IImportBatchValidato
         if (supplierId.HasValue && !string.IsNullOrWhiteSpace(supplierItemCode)
             && await _itemRepo.SupplierCodeExistsAsync(supplierId.Value, supplierItemCode, _ctx.TenantId, ct))
             issues.Add(new RowIssue(ImportSeverity.Error, "DUPLICATE_SUPPLIER_CODE", "El código ya está asignado a otro ítem para este proveedor.", ItemImportColumns.SupplierItemCode));
-
-        var category = (await _categoryRepo.GetAllAsync(_ctx.TenantId, false, ct)).FirstOrDefault(c =>
-            string.Equals(c.Name, categoryName, StringComparison.OrdinalIgnoreCase));
-        if (category is not null && (await _categoryRepo.HasActiveChildrenAsync(category.Id, ct)
-            || await _categoryRepo.AnyAncestorDisabledAsync(category.Id, ct)))
-            issues.Add(new RowIssue(ImportSeverity.Error, "INVALID_CATEGORY", "La categoría debe ser un nodo hoja de una rama activa.", ItemImportColumns.CategoryName));
 
         var parsed = new ParsedItemRow(
             sku?.Trim() ?? string.Empty,
@@ -237,16 +239,16 @@ public sealed class ItemImportProcessor : IImportProcessor, IImportBatchValidato
     {
         var parsed = JsonSerializer.Deserialize<ParsedItemRow>(parsedDataJson)!;
 
-        var categoryNodeId = await ResolveOrCreateCategoryAsync(parsed.CategoryName, autoCreateCatalogValues, ct);
-        if (categoryNodeId is null)
+        var category = await ResolveOrCreateCategoryAsync(parsed.CategoryName, autoCreateCatalogValues, ct);
+        if (!category.IsSuccess)
             return RowConfirmResult.Failed(
-                $"No se pudo resolver/crear la categoría '{parsed.CategoryName}'."
+                $"No se pudo resolver/crear la categoría '{parsed.CategoryName}': {category.Error}"
             );
 
-        var brandId = await ResolveOrCreateBrandAsync(parsed.BrandName, autoCreateCatalogValues, ct);
-        if (brandId is null)
+        var brand = await ResolveOrCreateBrandAsync(parsed.BrandName, autoCreateCatalogValues, ct);
+        if (!brand.IsSuccess)
             return RowConfirmResult.Failed(
-                $"No se pudo resolver/crear la marca '{parsed.BrandName}'."
+                $"No se pudo resolver/crear la marca '{parsed.BrandName}': {brand.Error}"
             );
 
         var barcodes = parsed
@@ -270,8 +272,8 @@ public sealed class ItemImportProcessor : IImportProcessor, IImportBatchValidato
                 parsed.Description,
                 parsed.ItemTypeId,
                 parsed.DefaultUomCode,
-                categoryNodeId.Value,
-                brandId.Value,
+                category.Value,
+                brand.Value,
                 barcodes,
                 SaleVatCode: parsed.SaleVatCode,
                 PurchaseVatCode: parsed.PurchaseVatCode,
@@ -383,13 +385,13 @@ public sealed class ItemImportProcessor : IImportProcessor, IImportBatchValidato
         return vatCode.Trim();
     }
 
-    private static async Task ValidateCatalogNameAsync(
+    private static void ValidateCatalogName(
         string? rawName,
         string label,
         string codePrefix,
         string fieldName,
         bool autoCreateCatalogValues,
-        Func<string, Task<bool>> existsAsync,
+        ItemImportCatalogIndex.Entry? existing,
         List<RowIssue> issues
     )
     {
@@ -406,8 +408,14 @@ public sealed class ItemImportProcessor : IImportProcessor, IImportBatchValidato
                 $"{label} no puede exceder 120 caracteres.", fieldName));
             return;
         }
-        if (await existsAsync(name))
+        if (existing is not null)
+        {
+            // Existe pero inactiva: Confirm la rechaza y nunca crea un duplicado por nombre.
+            if (!existing.IsActive)
+                issues.Add(new RowIssue(ImportSeverity.Error, $"{codePrefix}_INACTIVE",
+                    $"{label} '{name}' existe pero está inactiva. {ReactivateHint}", fieldName));
             return;
+        }
 
         if (autoCreateCatalogValues)
         {
@@ -614,29 +622,34 @@ public sealed class ItemImportProcessor : IImportProcessor, IImportBatchValidato
 
     // ── Confirm helpers (única capa que escribe catálogo) ───────────────────
 
-    private async Task<Guid?> ResolveOrCreateCategoryAsync(
+    private const string ReactivateHint = "Actívela o use otro nombre.";
+    private const string CategoryNotLeafMessage = "La categoría debe ser un nodo hoja de una rama activa.";
+    private const string NotInCatalogMessage = "no existe en el catálogo y la creación automática no está habilitada.";
+
+    private async Task<Result<Guid>> ResolveOrCreateCategoryAsync(
         string categoryName,
         bool autoCreateCatalogValues,
         CancellationToken ct
     )
     {
-        var categories = await _categoryRepo.GetAllAsync(_ctx.TenantId, includeInactive: true, ct);
-        var existing = categories.FirstOrDefault(c =>
-            string.Equals(c.Name, categoryName, StringComparison.OrdinalIgnoreCase)
-        );
+        var categories = await CategoriesAsync(ct);
+        var existing = categories.FindByName(categoryName);
         if (existing is not null)
-            return existing.IsActive
-                && !await _categoryRepo.HasActiveChildrenAsync(existing.Id, ct)
-                && !await _categoryRepo.AnyAncestorDisabledAsync(existing.Id, ct)
-                ? existing.Id : null;
+        {
+            if (!existing.IsActive)
+                return Result<Guid>.ValidationFailure($"está inactiva. {ReactivateHint}");
+            return await IsActiveLeafAsync(existing.Id, ct)
+                ? Result<Guid>.Success(existing.Id)
+                : Result<Guid>.ValidationFailure(CategoryNotLeafMessage);
+        }
 
         if (!autoCreateCatalogValues)
-            return null;
+            return Result<Guid>.ValidationFailure(NotInCatalogMessage);
 
         var result = await _mediator.Send(
             new CreateCategoryNodeCommand(
                 ParentId: null,
-                Code: DeriveCode(categoryName, 20),
+                Code: categories.DeriveCode(categoryName),
                 Name: categoryName,
                 Description: "Creada automáticamente desde Carga Inicial — Catálogo de Productos.",
                 Level: "Category"
@@ -644,37 +657,72 @@ public sealed class ItemImportProcessor : IImportProcessor, IImportBatchValidato
             ct
         );
 
-        return result.IsSuccess ? result.Value!.Id : null;
+        if (!result.IsSuccess)
+            return Result<Guid>.ValidationFailure(result.Error ?? "error no especificado.");
+        var created = result.Value!;
+        categories.Add(created.Id, created.Name, created.Code, created.IsActive);
+        return Result<Guid>.Success(created.Id);
     }
 
-    private async Task<Guid?> ResolveOrCreateBrandAsync(string brandName, bool autoCreateCatalogValues, CancellationToken ct)
+    private async Task<Result<Guid>> ResolveOrCreateBrandAsync(string brandName, bool autoCreateCatalogValues, CancellationToken ct)
     {
-        var brands = await _catalogRepo.GetBrandsAsync(_ctx.TenantId, ct);
-        var existing = brands.FirstOrDefault(b =>
-            string.Equals(b.Name, brandName, StringComparison.OrdinalIgnoreCase)
-        );
+        var brands = await BrandsAsync(ct);
+        var existing = brands.FindByName(brandName);
         if (existing is not null)
-            return existing.IsActive ? existing.Id : null;
+            return existing.IsActive
+                ? Result<Guid>.Success(existing.Id)
+                : Result<Guid>.ValidationFailure($"está inactiva. {ReactivateHint}");
 
         if (!autoCreateCatalogValues)
-            return null;
+            return Result<Guid>.ValidationFailure(NotInCatalogMessage);
 
         var result = await _mediator.Send(
-            new CreateBrandCommand(Code: DeriveCode(brandName, 20), Name: brandName),
+            new CreateBrandCommand(Code: brands.DeriveCode(brandName), Name: brandName),
             ct
         );
 
-        return result.IsSuccess ? result.Value!.Id : null;
+        if (!result.IsSuccess)
+            return Result<Guid>.ValidationFailure(result.Error ?? "error no especificado.");
+        var created = result.Value!;
+        brands.Add(created.Id, created.Name, created.Code, created.IsActive);
+        return Result<Guid>.Success(created.Id);
     }
 
-    private static string DeriveCode(string name, int maxLen)
+    // Una lectura completa por lote y fase; compartidos por Validate y Confirm.
+    private async Task<ItemImportCatalogIndex> CategoriesAsync(CancellationToken ct)
     {
-        var upper = name.Trim().ToUpperInvariant();
-        var chars = upper.Where(c => char.IsLetterOrDigit(c) || c == '-' || c == '_').ToArray();
-        var code = new string(chars);
-        if (string.IsNullOrEmpty(code))
-            code = "CAT";
-        return code.Length > maxLen ? code[..maxLen] : code;
+        if (_categories is null)
+        {
+            var index = new ItemImportCatalogIndex();
+            foreach (var c in await _categoryRepo.GetAllAsync(_ctx.TenantId, includeInactive: true, ct))
+                index.Add(c.Id, c.Name, c.Code, c.IsActive);
+            _categories = index;
+        }
+        return _categories;
+    }
+
+    private async Task<ItemImportCatalogIndex> BrandsAsync(CancellationToken ct)
+    {
+        if (_brands is null)
+        {
+            var index = new ItemImportCatalogIndex();
+            foreach (var b in await _catalogRepo.GetBrandsAsync(_ctx.TenantId, ct))
+                index.Add(b.Id, b.Name, b.Code, b.IsActive);
+            _brands = index;
+        }
+        return _brands;
+    }
+
+    // CreateItemCommand vuelve a comprobar hoja, rama y actividad de cada ítem contra la base.
+    private async Task<bool> IsActiveLeafAsync(Guid categoryId, CancellationToken ct)
+    {
+        if (!_activeLeafCategories.TryGetValue(categoryId, out var isActiveLeaf))
+        {
+            isActiveLeaf = !await _categoryRepo.HasActiveChildrenAsync(categoryId, ct)
+                && !await _categoryRepo.AnyAncestorDisabledAsync(categoryId, ct);
+            _activeLeafCategories[categoryId] = isActiveLeaf;
+        }
+        return isActiveLeaf;
     }
 
     private static void AddMissing(List<RowIssue> issues, string field, string message) =>

@@ -1,9 +1,11 @@
+using System.Diagnostics;
 using ERP.Application.Common;
 using ERP.Application.Modules.InitialLoad.DTOs;
 using ERP.Application.Modules.InitialLoad.Interfaces;
 using ERP.Domain.Exceptions;
 using ERP.Domain.Modules.InitialLoad.Entities;
 using ERP.Domain.Modules.InitialLoad.Enums;
+using Microsoft.Extensions.Logging;
 
 namespace ERP.Application.Modules.InitialLoad.UseCases.ValidateImportBatch;
 
@@ -31,6 +33,8 @@ public sealed partial class ValidateImportBatchHandler
             }
             await _issueRepo.DeleteByBatchAsync(batch.Id, batch.TenantId, batch.CompanyId, ct);
             await _rowRepo.DeleteByBatchAsync(batch.Id, batch.TenantId, batch.CompanyId, ct);
+            (processor as IImportPhaseScope)?.BeginPhase();
+            var started = Stopwatch.GetTimestamp();
             var result = await ValidateRowsAsync(batch, processor, ct);
             if (!result.IsSuccess)
             {
@@ -38,6 +42,7 @@ public sealed partial class ValidateImportBatchHandler
                 return result;
             }
             await _unitOfWork.CommitAsync(ct);
+            LogBatchValidated(batch.Id, batch.TotalRows, (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds);
             return result;
         }
         catch (DomainRuleViolationException ex)
@@ -63,4 +68,8 @@ public sealed partial class ValidateImportBatchHandler
         try { await _unitOfWork.RollbackAsync(CancellationToken.None); }
         finally { _unitOfWork.ClearChangeTracker(); }
     }
+
+    [LoggerMessage(Level = LogLevel.Information,
+        Message = "Lote {BatchId}: {RowCount} filas validadas en {ElapsedMs} ms")]
+    private partial void LogBatchValidated(Guid batchId, int rowCount, long elapsedMs);
 }

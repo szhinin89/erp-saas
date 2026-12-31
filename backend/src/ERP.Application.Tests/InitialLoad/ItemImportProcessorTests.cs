@@ -7,6 +7,8 @@ using ERP.Domain.MasterData.Entities;
 using Microsoft.Extensions.Logging.Abstractions;
 using System.Text.Json;
 using ERP.Application.Modules.InitialLoad.DTOs;
+using ERP.Application.Items.UseCases.Brands;
+using ERP.Application.Items.UseCases.CategoryNodes;
 using ERP.Application.Items.UseCases.CreateItem;
 using ERP.Application.Items.DTOs;
 using ERP.Application.Common;
@@ -735,5 +737,66 @@ public sealed class ItemImportProcessorTests
         var parsed = JsonSerializer.Deserialize<ParsedItemRow>(result.ParsedDataJson)!;
         (parsed.ShortName, parsed.Description).Should().Be((name, name));
         result.Issues.Any(i => i.FieldName == ItemImportColumns.Name && i.Severity == ImportSeverity.Error).Should().Be(blocked);
+    }
+
+    [Theory]
+    [InlineData(ItemImportColumns.CategoryName)]
+    [InlineData(ItemImportColumns.BrandName)]
+    public async Task Confirm_propaga_error_especifico_del_comando_de_creacion(string field)
+    {
+        SetupHappyPathCatalogs();
+        _mediator.Setup(x => x.Send(It.IsAny<CreateCategoryNodeCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<CategoryNodeDto>.Conflict("Motivo específico."));
+        _mediator.Setup(x => x.Send(It.IsAny<CreateBrandCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<BrandDto>.Conflict("Motivo específico."));
+        var row = ValidRow();
+        row[field] = "Van Camp's";
+        var processor = BuildProcessor();
+        var validation = await processor.ValidateRowAsync(1, row, true, default);
+
+        var result = await processor.ConfirmRowAsync(validation.ParsedDataJson, true, default);
+
+        result.IsSuccess.Should().BeFalse();
+        result.Error.Should().Contain("Van Camp's").And.Contain("Motivo específico.");
+    }
+
+    [Fact]
+    public async Task Catalogos_se_leen_una_vez_por_fase()
+    {
+        SetupHappyPathCatalogs();
+        var processor = BuildProcessor();
+        for (var phase = 1; phase <= 2; phase++)
+        {
+            processor.BeginPhase();
+            for (var row = 1; row <= 3; row++)
+                await processor.ValidateRowAsync(row, ValidRow(), true, default);
+            _catalogRepo.Verify(x => x.GetBrandsAsync(TenantId, It.IsAny<CancellationToken>()), Times.Exactly(phase));
+            _categoryRepo.Verify(x => x.GetAllAsync(TenantId, true, It.IsAny<CancellationToken>()), Times.Exactly(phase));
+        }
+    }
+
+    [Theory]
+    [InlineData("Van Camp's", "VANCAMPS-4", "VANCAMPS", "VANCAMPS-2", "VANCAMPS-3")]
+    // La base ya termina en "-2": la primera alternativa recortada es la propia base ocupada.
+    [InlineData("ABCDEFGHIJKLMNOPQR-2", "ABCDEFGHIJKLMNOPQR-3", "ABCDEFGHIJKLMNOPQR-2")]
+    [InlineData("!!!", "CAT-2", "CAT")]
+    [InlineData("Libre", "LIBRE", "OTRA")]
+    public async Task Codigo_alternativo_es_el_primer_sufijo_libre(string name, string expected, params string[] used)
+    {
+        SetupHappyPathCatalogs();
+        _catalogRepo.Setup(x => x.GetBrandsAsync(TenantId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(used.Select((code, i) => Brand.Create(TenantId, code, "Ocupada " + i, Guid.NewGuid())).ToList());
+        CreateBrandCommand? sent = null;
+        _mediator.Setup(x => x.Send(It.IsAny<CreateBrandCommand>(), It.IsAny<CancellationToken>()))
+            .Callback<IRequest<Result<BrandDto>>, CancellationToken>((command, _) => sent = (CreateBrandCommand)command)
+            .ReturnsAsync(Result<BrandDto>.Conflict("Solo captura"));
+        var row = ValidRow();
+        row[ItemImportColumns.BrandName] = name;
+        var processor = BuildProcessor();
+        var validation = await processor.ValidateRowAsync(1, row, true, default);
+
+        await processor.ConfirmRowAsync(validation.ParsedDataJson, true, default);
+
+        sent.Should().Be(new CreateBrandCommand(expected, name));
     }
 }
