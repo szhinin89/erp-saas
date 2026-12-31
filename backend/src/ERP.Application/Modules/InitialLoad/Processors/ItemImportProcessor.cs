@@ -11,6 +11,7 @@ using ERP.Domain.MasterData.Enums;
 using ERP.Domain.MasterData.Interfaces;
 using ERP.Domain.Modules.InitialLoad.Enums;
 using ERP.Domain.Modules.Items.Interfaces;
+using ERP.Domain.Modules.Items.ValueObjects;
 using MediatR;
 using FluentValidation;
 
@@ -134,12 +135,12 @@ public sealed class ItemImportProcessor : IImportProcessor, IImportBatchValidato
 
         if (string.IsNullOrWhiteSpace(name))
             AddMissing(issues, ItemImportColumns.Name, "El nombre es obligatorio.");
-        else if (name.Trim().Length > 50)
+        else if (name.Trim().Length > ItemCode.ShortNameMaxLength)
             issues.Add(
                 new RowIssue(
                     ImportSeverity.Error,
                     "INVALID_LENGTH",
-                    "El nombre no puede exceder 50 caracteres.",
+                    $"El nombre no puede exceder {ItemCode.ShortNameMaxLength} caracteres.",
                     ItemImportColumns.Name
                 )
             );

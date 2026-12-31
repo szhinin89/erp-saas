@@ -123,6 +123,12 @@ describe("XML sources and initial values", () => {
     expect(buildInitialRow({ ...source, supplierAuxCode: "" }, []).sku).toBe("XML-A");
     expect(buildInitialRow(source, []).barcodeType).toBe("");
   });
+  it("keeps the full XML name up to 300 characters and rejects 301", () => {
+    const name = "N".repeat(300);
+    expect(buildInitialRow({ ...source, xmlDescription: name }, [])).toMatchObject({ shortName: name, description: name });
+    const parse = (shortName: string) => pendingProductsFormSchema.safeParse({ rows: [{ ...row(), shortName }] }).success;
+    expect([50, 51, 300, 301].map((n) => parse("N".repeat(n)))).toEqual([true, true, true, false]);
+  });
   it("prefills only a real barcode, never a supplier code, and never an implicit internal type", () => {
     expect(isRealBarcode(UNIT_EAN)).toBe(true);
     expect(isRealBarcode("12345670")).toBe(true);

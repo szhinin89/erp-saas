@@ -14395,8 +14395,8 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnName("quantity_in_base_uom");
 
                     b.Property<string>("SnapshotItemName")
-                        .HasMaxLength(254)
-                        .HasColumnType("character varying(254)")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
                         .HasColumnName("snapshot_item_name");
 
                     b.Property<decimal>("SnapshotItemPvp")
@@ -17193,8 +17193,8 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnName("selection_source");
 
                     b.Property<string>("SnapshotItemName")
-                        .HasMaxLength(254)
-                        .HasColumnType("character varying(254)")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
                         .HasColumnName("snapshot_item_name");
 
                     b.Property<string>("SnapshotSku")
@@ -18472,8 +18472,8 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnName("return_id");
 
                     b.Property<string>("SnapshotItemName")
-                        .HasMaxLength(254)
-                        .HasColumnType("character varying(254)")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
                         .HasColumnName("snapshot_item_name");
 
                     b.Property<string>("SnapshotSku")
@@ -24089,8 +24089,8 @@ namespace ERP.Infrastructure.Migrations
 
                             b1.Property<string>("Description")
                                 .IsRequired()
-                                .HasMaxLength(254)
-                                .HasColumnType("character varying(254)")
+                                .HasMaxLength(300)
+                                .HasColumnType("character varying(300)")
                                 .HasColumnName("description");
 
                             b1.Property<string>("SKU")
@@ -24101,8 +24101,8 @@ namespace ERP.Infrastructure.Migrations
 
                             b1.Property<string>("ShortName")
                                 .IsRequired()
-                                .HasMaxLength(50)
-                                .HasColumnType("character varying(50)")
+                                .HasMaxLength(300)
+                                .HasColumnType("character varying(300)")
                                 .HasColumnName("short_name");
 
                             b1.HasKey("ItemId");

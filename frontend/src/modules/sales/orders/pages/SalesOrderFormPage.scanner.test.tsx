@@ -104,6 +104,16 @@ describe("SalesOrderFormPage — lector de códigos", () => {
     expect(salesOrderService.itemPricing).toHaveBeenCalledTimes(1);
   });
 
+  it("un producto con descripción de 300 caracteres se agrega sin SKU antepuesto ni truncamiento", async () => {
+    const description = "N".repeat(300);
+    vi.mocked(salesOrderService.searchItems).mockResolvedValue([{ ...SERVICE_ITEM, description }]);
+    vi.mocked(salesOrderService.itemPricing).mockResolvedValue({ unitPrice: 15 } as never);
+    view();
+    fireEvent.change(screen.getByLabelText("Buscar producto o servicio"), { target: { value: "insta" } });
+    fireEvent.click(await screen.findByRole("button", { name: /agregar/i }, { timeout: 2000 }));
+    await waitFor(() => expect(document.querySelector(".so-line__title")?.textContent).toBe(description));
+  });
+
   it("descarta el código leído si la búsqueda cambia antes de responder", async () => {
     let resolve!: (rows: never) => void;
     vi.mocked(salesOrderService.searchItems)

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ITEM_DESCRIPTION_MAX_LENGTH, ITEM_NAME_MAX_LENGTH } from "../../../lib/itemLimits";
 import type { ItemEditorMode } from "./types";
 
 /**
@@ -24,12 +25,12 @@ export function buildItemEditorSchema(mode: ItemEditorMode) {
         .string()
         .trim()
         .min(1, "El nombre comercial es obligatorio.")
-        .max(50, "El nombre comercial no puede superar 50 caracteres."),
+        .max(ITEM_NAME_MAX_LENGTH, `El nombre comercial no puede superar ${ITEM_NAME_MAX_LENGTH} caracteres.`),
       description: z
         .string()
         .trim()
         .min(1, "La descripción completa es obligatoria.")
-        .max(254, "La descripción completa no puede superar 254 caracteres."),
+        .max(ITEM_DESCRIPTION_MAX_LENGTH, `La descripción completa no puede superar ${ITEM_DESCRIPTION_MAX_LENGTH} caracteres.`),
       nature: z.enum(["Product", "Service"]).default("Product"),
       itemTypeId: z.string().min(1, "El tipo de ítem es obligatorio."),
       categoryNodeId: isCreate ? z.string().min(1, "La categoría es obligatoria.") : z.string(),

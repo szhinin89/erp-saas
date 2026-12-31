@@ -190,4 +190,27 @@ public sealed class CreateItemCommandValidatorTests
         result.Errors.Should().Contain(e => e.PropertyName == "PurchaseVatCode");
         result.Errors.Should().NotContain(e => e.PropertyName == "ExciseTaxCode");
     }
+
+    [Theory]
+    [InlineData(50, true)]
+    [InlineData(51, true)]
+    [InlineData(300, true)]
+    [InlineData(301, false)]
+    [InlineData(0, false)]
+    public void Crear_y_actualizar_limitan_el_nombre_a_300(int length, bool valid)
+    {
+        var name = new string('N', length);
+        var create = ValidCommand() with { ShortName = name };
+        var update = new ERP.Application.Items.UseCases.UpdateItem.UpdateItemCommand(Guid.NewGuid(), "SKU-001", name,
+            "Descripción", "UNIT", SaleVatCode: "4", PurchaseVatCode: "0", BaseSalePrice: 10);
+
+        var createErrors = Validator.Validate(create).Errors;
+        var updateErrors = new ERP.Application.Items.UseCases.UpdateItem.UpdateItemCommandValidator().Validate(update).Errors;
+
+        createErrors.Any(e => e.PropertyName == nameof(CreateItemCommand.ShortName)).Should().Be(!valid);
+        updateErrors.Any(e => e.PropertyName == nameof(CreateItemCommand.ShortName)).Should().Be(!valid);
+        if (length > 300)
+            createErrors.Concat(updateErrors).Select(e => e.ErrorMessage).Should()
+                .OnlyContain(m => m == "El nombre comercial no puede superar 300 caracteres.");
+    }
 }

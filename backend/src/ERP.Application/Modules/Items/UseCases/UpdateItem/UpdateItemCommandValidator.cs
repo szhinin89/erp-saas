@@ -1,3 +1,4 @@
+using ERP.Domain.Modules.Items.ValueObjects;
 using FluentValidation;
 
 namespace ERP.Application.Items.UseCases.UpdateItem;
@@ -21,14 +22,14 @@ public sealed class UpdateItemCommandValidator : AbstractValidator<UpdateItemCom
         RuleFor(x => x.ShortName)
             .NotEmpty()
             .WithMessage("El nombre comercial es obligatorio.")
-            .MaximumLength(50)
-            .WithMessage("El nombre comercial no puede superar 50 caracteres.");
+            .MaximumLength(ItemCode.ShortNameMaxLength)
+            .WithMessage($"El nombre comercial no puede superar {ItemCode.ShortNameMaxLength} caracteres.");
 
         RuleFor(x => x.Description)
             .NotEmpty()
             .WithMessage("La descripción completa es obligatoria.")
-            .MaximumLength(254)
-            .WithMessage("La descripción completa no puede superar 254 caracteres.");
+            .MaximumLength(ItemCode.DescriptionMaxLength)
+            .WithMessage($"La descripción completa no puede superar {ItemCode.DescriptionMaxLength} caracteres.");
 
         RuleFor(x => x.Observations)
             .MaximumLength(500)

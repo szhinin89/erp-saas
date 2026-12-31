@@ -1,4 +1,5 @@
 using ERP.Domain.Modules.Items.Entities;
+using ERP.Domain.Modules.Items.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -51,11 +52,11 @@ public sealed class ItemConfiguration : IEntityTypeConfiguration<Item>
                 code.Property(c => c.SKU).HasColumnName("sku").HasMaxLength(50).IsRequired();
                 code.Property(c => c.ShortName)
                     .HasColumnName("short_name")
-                    .HasMaxLength(50)
+                    .HasMaxLength(ItemCode.ShortNameMaxLength)
                     .IsRequired();
                 code.Property(c => c.Description)
                     .HasColumnName("description")
-                    .HasMaxLength(254)
+                    .HasMaxLength(ItemCode.DescriptionMaxLength)
                     .IsRequired();
             }
         );

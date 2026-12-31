@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ITEM_DESCRIPTION_MAX_LENGTH, ITEM_NAME_MAX_LENGTH } from "../../../lib/itemLimits";
 
 // ── Sections as sub-schemas ────────────────────────────────────────────────
 
@@ -127,12 +128,12 @@ export const createItemSchema = z.object({
     .string()
     .trim()
     .min(1, "items.validation.shortNameRequired")
-    .max(50, "items.validation.shortNameMax"),
+    .max(ITEM_NAME_MAX_LENGTH, "items.validation.shortNameMax"),
   description: z
     .string()
     .trim()
     .min(1, "items.validation.descriptionRequired")
-    .max(254, "items.validation.descriptionMax"),
+    .max(ITEM_DESCRIPTION_MAX_LENGTH, "items.validation.descriptionMax"),
   observations: z.string().max(500).nullable().optional(),
   nature: z.enum(["Product", "Service"]).default("Product"),
     itemTypeId: z.string().uuid("items.validation.itemTypeRequired"),

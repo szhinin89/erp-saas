@@ -11,6 +11,7 @@ import {
 } from "../api/stockTransferService";
 import type { StockItemProfile } from "../../components/StockItemPicker";
 import { message } from "../../../../lib/messages";
+import { buildItemLineDescription } from "../../../../lib/itemLimits";
 import { readApiErrorMessage, formatApiRequestError } from "../../../lib/apiError";
 import { useI18n } from "../../../../i18n/i18n";
 import { compareDecimal, type DecimalText } from "../../../../lib/sanitizers";
@@ -350,7 +351,7 @@ export function useStockTransferPage() {
         lines: lines.map((l) => ({
           productId: l.productId,
           quantity: l.quantity,
-          description: `${l.sku} — ${l.name}`,
+          description: buildItemLineDescription(l.sku, l.name),
         })),
       });
       // Formulario persistido: ninguna respuesta pendiente vuelve a tocar sus líneas; un saldo que

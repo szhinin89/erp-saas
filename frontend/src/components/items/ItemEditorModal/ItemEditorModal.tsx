@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ZHModal } from "../../zh/ZHModal";
 import { LoadingState, ErrorState } from "../../PageShell";
 import { useAsync } from "../../../hooks/useAsync";
+import { ITEM_DESCRIPTION_MAX_LENGTH, ITEM_NAME_MAX_LENGTH } from "../../../lib/itemLimits";
 import { itemService } from "../../../modules/items/api/itemService";
 import type { ItemDetailDto } from "../../../types/items";
 import { ItemEditorForm } from "./ItemEditorForm";
@@ -45,8 +46,8 @@ function buildDefaults(
     sku: (initialData?.supplierCode ?? initialData?.barcode ?? "")
       .trim()
       .toUpperCase(),
-    shortName: name.slice(0, 50),
-    description: name.slice(0, 254),
+    shortName: name.slice(0, ITEM_NAME_MAX_LENGTH),
+    description: name.slice(0, ITEM_DESCRIPTION_MAX_LENGTH),
     itemTypeId: "",
     nature: "Product",
     categoryNodeId: "",

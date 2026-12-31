@@ -8,6 +8,7 @@ import type { ProductProfile } from "../components/ProductPicker";
 import { ItemEditorModal } from "../../../components/items/ItemEditorModal/ItemEditorModal";
 import type { ItemCreatedResult } from "../../../components/items/ItemEditorModal/types";
 import { useI18n } from "../../../i18n/i18n";
+import { buildItemLineDescription } from "../../../lib/itemLimits";
 import type { PurchaseLineFormValues } from "../schemas/purchaseInvoiceSchema";
 import { buildPurchaseItemProfile, resolvePurchaseItemSelection } from "../utils/purchaseItemProfile";
 import type { usePurchasesPage } from "../hooks/usePurchasesPage";
@@ -194,7 +195,7 @@ function CreateItemLineAction({
     ctx.updateLine(
       l._key,
       "description",
-      patch.description ?? `${item.sku} — ${item.shortName}`,
+      patch.description ?? buildItemLineDescription(item.sku, item.shortName),
     );
     ctx.updateLine(l._key, "_readinessIssue", undefined);
     // El Item recién creado desde Compras trae su propio IVA de compra (ahora obligatorio en
@@ -339,7 +340,7 @@ function UpdateItemAction({
     ctx.updateLine(
       l._key,
       "description",
-      patch.description ?? `${item.sku} — ${item.shortName}`,
+      patch.description ?? buildItemLineDescription(item.sku, item.shortName),
     );
     ctx.updateLine(l._key, "_readinessIssue", undefined);
     // Si el usuario cambió el IVA de compra al editar el Item desde esta línea, la línea debe

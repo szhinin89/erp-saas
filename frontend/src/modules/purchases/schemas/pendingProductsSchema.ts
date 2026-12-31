@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ITEM_DESCRIPTION_MAX_LENGTH, ITEM_NAME_MAX_LENGTH } from "../../../lib/itemLimits";
 
 /**
  * COMPRAS-METODO-ZH-01B — resolución masiva de líneas XML pendientes.
@@ -72,9 +73,9 @@ export const pendingProductRowSchema = z
         "El SKU solo puede contener letras, números, guiones, puntos y guiones bajos.",
       );
       require("shortName", row.shortName.trim().length > 0, "El nombre comercial es obligatorio.");
-      require("shortName", row.shortName.trim().length <= 50, "El nombre comercial no puede superar 50 caracteres.");
+      require("shortName", row.shortName.trim().length <= ITEM_NAME_MAX_LENGTH, `El nombre comercial no puede superar ${ITEM_NAME_MAX_LENGTH} caracteres.`);
       require("description", row.description.trim().length > 0, "La descripción completa es obligatoria.");
-      require("description", row.description.trim().length <= 254, "La descripción completa no puede superar 254 caracteres.");
+      require("description", row.description.trim().length <= ITEM_DESCRIPTION_MAX_LENGTH, `La descripción completa no puede superar ${ITEM_DESCRIPTION_MAX_LENGTH} caracteres.`);
       require("itemTypeId", row.itemTypeId.length > 0, "El tipo de ítem es obligatorio.");
       require("brandId", row.brandId.length > 0, "La marca es obligatoria.");
       require("categoryNodeId", row.categoryNodeId.length > 0, "La categoría es obligatoria.");

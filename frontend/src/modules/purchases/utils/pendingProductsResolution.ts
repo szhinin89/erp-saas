@@ -1,4 +1,5 @@
 import { calcPriceForMargin } from "../../../lib/margin";
+import { ITEM_DESCRIPTION_MAX_LENGTH, ITEM_NAME_MAX_LENGTH } from "../../../lib/itemLimits";
 import { salePriceFromQuote, type SalePriceBreakdown } from "../../../lib/salePrice";
 import type { SaleUnitPriceQuoteDto, SaleUnitPriceQuoteLine } from "../../items/facades/itemLookupFacade";
 import { roundToDecimals } from "../../../lib/sanitizers";
@@ -143,8 +144,8 @@ export function buildInitialRow(
     selected: true,
     mode: "create",
     sku: suggestSku(source.supplierCode),
-    shortName: source.xmlDescription.trim().slice(0, 50),
-    description: source.xmlDescription.trim().slice(0, 254),
+    shortName: source.xmlDescription.trim().slice(0, ITEM_NAME_MAX_LENGTH),
+    description: source.xmlDescription.trim().slice(0, ITEM_DESCRIPTION_MAX_LENGTH),
     itemTypeId: "",
     brandId: "",
     categoryNodeId: "",

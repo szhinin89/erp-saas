@@ -52,7 +52,9 @@ public sealed class SalesFiscalXmlDeclarationTests
         decimal VatRate = 15m,
         decimal DiscountPct = 0m,
         Action<SalesInvoiceDetail>? Special = null,
-        decimal ConversionFactor = 1m
+        decimal ConversionFactor = 1m,
+        string? Description = null,
+        string? Sku = null
     );
 
     private static SalesInvoice AuthorizedInvoice(decimal? globalDiscountPct, params LineSpec[] specs)
@@ -79,13 +81,13 @@ public sealed class SalesFiscalXmlDeclarationTests
                     var line = SalesInvoiceDetail.Create(
                         invoice.Id,
                         TenantId,
-                        $"Producto {i + 1}",
+                        s.Description ?? $"Producto {i + 1}",
                         s.Quantity,
                         s.UnitPrice,
                         s.VatCode,
                         s.ConversionFactor == 1m ? "UNIT" : "CAJA",
                         discountPct: s.DiscountPct,
-                        snapshotSku: $"SKU-{i + 1}",
+                        snapshotSku: s.Sku ?? $"SKU-{i + 1}",
                         conversionFactor: s.ConversionFactor,
                         baseUomCode: "UNIT"
                     );
@@ -783,5 +785,20 @@ public sealed class SalesFiscalXmlDeclarationTests
         draft.ReplaceLines([line], SalesTestFiscalScale.Maximum, UserId);
         draft.ReplaceAdvanceApplications([(Guid.NewGuid(), draft.GrandTotal)], UserId);
         return draft;
+    }
+
+    [Theory]
+    [InlineData(299)]
+    [InlineData(300)]
+    public async Task El_XML_declara_la_descripcion_extensa_completa_y_el_SKU_en_codigoPrincipal(int length)
+    {
+        const string sku = "SKU-NOMBRE-EXTENSO-000025";
+        var description = string.Concat(Enumerable.Repeat("Ñandú café ", 30))[..(length - 1)] + "Z";
+        var invoice = AuthorizedInvoice(new LineSpec(1m, 10m, Description: description, Sku: sku));
+
+        var detail = (await new Pipeline().InvoiceXmlAsync(invoice)).Descendants("detalle").Single();
+
+        detail.Element("descripcion")!.Value.Should().Be(description);
+        detail.Element("codigoPrincipal")!.Value.Should().Be(sku);
     }
 }

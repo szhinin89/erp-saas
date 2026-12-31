@@ -1,5 +1,6 @@
 using ERP.Domain.Common;
 using ERP.Domain.Exceptions;
+using ERP.Domain.Modules.Items.ValueObjects;
 using ERP.Domain.Modules.Purchases.Enums;
 using ERP.Domain.Modules.SriCatalogs.Enums;
 
@@ -12,7 +13,7 @@ public sealed class PurchaseInvoiceDetail : IMustHaveTenant
     public const int VatCodeMaxLen = 10;
     public const int IceCodeMaxLen = 10;
     public const int SkuMaxLen = 50;
-    public const int ItemNameMaxLen = 254;
+    public const int ItemNameMaxLen = ItemCode.DescriptionMaxLength;
     public const int SupplierCodeMaxLen = 50;
     public const int UomCodeMaxLen = 10;
     public const int BaseUomCodeMaxLen = 10;

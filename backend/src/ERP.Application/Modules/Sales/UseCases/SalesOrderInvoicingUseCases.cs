@@ -324,7 +324,7 @@ public sealed class CreateSalesOrderInvoiceHandler(
             order
                 .Lines.Select(l => new SalesLineInput(
                     l.ItemId,
-                    l.Description,
+                    InvoiceDescription(l),
                     l.Quantity,
                     l.UnitPrice,
                     l.VatCode,
@@ -338,6 +338,19 @@ public sealed class CreateSalesOrderInvoiceHandler(
             Notes: order.Notes,
             PaymentTermId: order.PaymentTermId
         );
+
+    /// <summary>
+    /// El pedido admite más texto que la factura: si «SKU — descripción» excede el límite del comprobante se
+    /// envía solo la descripción completa. El SKU viaja en su campo propio; nunca se trunca.
+    /// </summary>
+    private static string InvoiceDescription(SalesOrderLine line)
+    {
+        var prefix = $"{line.ItemSku} — ";
+        return line.Description.Length > SalesInvoiceDetail.DescriptionMaxLen
+            && line.Description.StartsWith(prefix, StringComparison.Ordinal)
+            ? line.Description[prefix.Length..]
+            : line.Description;
+    }
 
     private static Result<SalesOrderInvoiceCreatedDto> Reject(string error, string code) =>
         Result<SalesOrderInvoiceCreatedDto>.ValidationFailure(error, code);

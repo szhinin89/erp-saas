@@ -715,4 +715,25 @@ public sealed class ItemImportProcessorTests
         result.HasBlockingIssue.Should().BeTrue();
         result.Issues.Should().Contain(i => i.FieldName == ItemImportColumns.SupplierItemCode && i.Severity == ImportSeverity.Error);
     }
+
+    [Theory]
+    [InlineData(50, false)]
+    [InlineData(51, false)]
+    [InlineData(300, false)]
+    [InlineData(301, true)]
+    [InlineData(0, true)]
+    public async Task Nombre_importado_admite_hasta_300_sin_truncar(int length, bool blocked)
+    {
+        SetupHappyPathCatalogs();
+        var row = ValidRow();
+        var name = new string('N', length);
+        row[ItemImportColumns.Name] = name;
+
+        var result = await BuildProcessor().ValidateRowAsync(1, row, true, default);
+
+        result.HasBlockingIssue.Should().Be(blocked);
+        var parsed = JsonSerializer.Deserialize<ParsedItemRow>(result.ParsedDataJson)!;
+        (parsed.ShortName, parsed.Description).Should().Be((name, name));
+        result.Issues.Any(i => i.FieldName == ItemImportColumns.Name && i.Severity == ImportSeverity.Error).Should().Be(blocked);
+    }
 }

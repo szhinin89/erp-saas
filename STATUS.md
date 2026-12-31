@@ -515,6 +515,9 @@ cumplimiento exhaustivo de todos los módulos.
   **Aceptación funcional expresa del propietario (2026-12-22):** comprobada desde Impresión de etiquetas
   mediante ArrowDown y Enter. Reapertura puntual terminada; **Ítems restablecido a FROZEN**.
   ProductPicker de Compras intacto; restantes resoluciones preservadas. Producción permanece **NO-GO**.
+- **ITEM-NAME-LENGTH-300 — IMPLEMENTADO (2026-12-31):** nombre de ítem de 50 a 300 caracteres, con descripción y snapshots
+  dependientes a 300 en la [baseline única](docs/database/database.md#migraciones), no aplicada a bases operativas;
+  [contrato](docs/functional/items.md#2-identidad-y-unicidad). Pendientes el gate y la aceptación del propietario.
 - **Limitaciones:** ICE específico sin base física por producto (D2 de ADR-053): FUTURE, fuera del alcance operativo.
 
 <a id="inventario"></a>

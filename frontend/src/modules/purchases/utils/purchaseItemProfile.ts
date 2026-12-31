@@ -1,4 +1,5 @@
 import { normalizeOptionalCode } from "../../../lib/sanitizers";
+import { buildItemLineDescription } from "../../../lib/itemLimits";
 import type { ItemDto } from "../../../types/items";
 import type { PurchaseLineFormValues } from "../schemas/purchaseInvoiceSchema";
 
@@ -45,7 +46,7 @@ export function buildPurchaseItemLabel(input: {
   name?: string | null;
   shortName?: string | null;
 }) {
-  return `${input.sku} \u2014 ${input.name ?? input.shortName ?? ""}`;
+  return buildItemLineDescription(input.sku, input.name ?? input.shortName ?? "");
 }
 
 export function buildPurchaseItemProfile(

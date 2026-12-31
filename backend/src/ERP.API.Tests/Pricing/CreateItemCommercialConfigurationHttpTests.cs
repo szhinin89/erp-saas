@@ -240,4 +240,47 @@ public sealed class CreateItemCommercialConfigurationHttpTests(PresentationPrice
         var sum = digits.Select((c, i) => (c - '0') * (i % 2 == 0 ? 1 : 3)).Sum();
         return digits + (10 - sum % 10) % 10;
     }
+
+    [Fact]
+    public async Task El_nombre_persiste_integro_hasta_300_caracteres_al_crear_y_actualizar()
+    {
+        using var client = f.Client(f.Admin);
+        foreach (var length in new[] { 50, 51, 300 })
+        {
+            var name = string.Concat(Enumerable.Repeat("Ñandú café ", 30))[..(length - 1)] + "Z";
+            var body = await BodyAsync();
+            (body["shortName"], body["description"]) = (name, name);
+            var id = (await Data(await client.PostAsJsonAsync(Url, body), HttpStatusCode.Created)).GetProperty("id").GetGuid();
+            await AssertNameAsync(id, name);
+
+            var renamed = "Y" + name[1..];
+            var update = await client.PutAsJsonAsync($"{Url}/{id}", UpdateBody(body, id, renamed));
+            update.StatusCode.Should().Be(HttpStatusCode.OK, await update.Content.ReadAsStringAsync());
+            await AssertNameAsync(id, renamed);
+
+            var rejected = await client.PutAsJsonAsync($"{Url}/{id}", UpdateBody(body, id, new string('N', 301)));
+            rejected.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+            await AssertNameAsync(id, renamed);
+        }
+
+        var before = await f.SnapshotAsync();
+        foreach (var invalid in new[] { new string('N', 301), "", "   " })
+        {
+            var body = await BodyAsync();
+            body["shortName"] = invalid;
+            (await client.PostAsJsonAsync(Url, body)).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        }
+        (await f.SnapshotAsync()).Should().Equal(before);
+
+        async Task AssertNameAsync(Guid id, string expected)
+        {
+            (await f.QueryAsync(db => db.Items.Where(i => i.Id == id).Select(i => i.Code.ShortName).SingleAsync())).Should().Be(expected);
+            (await Data(await client.GetAsync($"{Url}/{id}"), HttpStatusCode.OK)).GetProperty("shortName").GetString().Should().Be(expected);
+        }
+
+        static Dictionary<string, object?> UpdateBody(Dictionary<string, object?> created, Guid id, string name) => new(created)
+        {
+            ["id"] = id, ["shortName"] = name, ["description"] = "Descripción",
+        };
+    }
 }

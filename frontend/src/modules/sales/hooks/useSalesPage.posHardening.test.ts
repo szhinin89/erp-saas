@@ -294,6 +294,17 @@ describe("POS hardening: real hook, mocked transport only", () => {
     act(() => result.current.removeLine(result.current.lines[0]._key));
     expect(result.current.lines.map((l) => l.itemId)).toEqual(["B"]);
   });
+  it("compone «SKU — descripción» hasta 300 y usa solo la descripción completa si los supera", async () => {
+    const { result } = await setup();
+    const names = [299, 300, 301].map((length) => "N".repeat(length - 6)).concat("N".repeat(300));
+    for (const [i, description] of names.entries())
+      await act(async () => {
+        await result.current.addLineWithItem({ ...item(`SK${i}`), description });
+      });
+    expect(result.current.lines.map((l) => l.description)).toEqual([
+      `SK0 — ${names[0]}`, `SK1 — ${names[1]}`, names[2], names[3],
+    ]);
+  });
   it("Warehouse A to B keeps B when A responds last and invalidates old stock", async () => {
     const { result } = await setup();
     await act(async () => { await result.current.addLineWithItem(item("product")); });

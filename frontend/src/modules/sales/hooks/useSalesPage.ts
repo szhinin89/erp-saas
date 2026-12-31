@@ -23,6 +23,7 @@ import type { ItemWarehouseAvailabilityDto } from "../../inventory/facades/stock
 import { electronicDocumentAccessFacade } from "../../electronicDocuments/facades/electronicDocumentAccessFacade";
 import type { ElectronicDocumentXmlVariant } from "../../electronicDocuments/facades/electronicDocumentAccessFacade";
 import { downloadTextFile } from "../../../lib/download";
+import { buildItemLineDescription } from "../../../lib/itemLimits";
 import type { InvoiceItemSearchResultDto } from "../api/invoiceItemSearchService";
 import {
   customerLookupFacade,
@@ -1144,7 +1145,7 @@ export function useSalesPage() {
         _key: Math.max(lineKey, ...currentLines.map((line) => line._key + 1)),
         itemId: item.id,
         warehouseId: lineWarehouseId,
-        description: `${item.sku} — ${item.description}`,
+        description: buildItemLineDescription(item.sku, item.description),
         quantity: 1,
         vatCode,
         discountPct: 0,

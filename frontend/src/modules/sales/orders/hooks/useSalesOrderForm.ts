@@ -4,6 +4,7 @@ import { useForm, type Path, type UseFormSetError } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useI18n } from "../../../../i18n/i18n";
 import { message } from "../../../../lib/messages";
+import { buildItemLineDescription } from "../../../../lib/itemLimits";
 import { useClientRequestId } from "../../../../lib/idempotency/useClientRequestId";
 import { useActiveBranchStore } from "../../../../store/activeBranchStore";
 import { applyServerErrors } from "../../../lib/validationErrors";
@@ -212,7 +213,7 @@ export function useSalesOrderForm(orderId: string | null, onSaved: (order: Sales
           {
             id: null,
             itemId: item.id,
-            description: `${item.sku} — ${item.description}`,
+            description: buildItemLineDescription(item.sku, item.description),
             participatesInInventory: item.participatesInInventory,
             warehouseId: item.participatesInInventory ? searchWarehouseId : null,
             warehouseName: null,
