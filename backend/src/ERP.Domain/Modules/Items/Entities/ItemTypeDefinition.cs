@@ -3,15 +3,16 @@ using ERP.Domain.Common;
 namespace ERP.Domain.Modules.Items.Entities;
 
 /// <summary>
-/// Catálogo tenant-editable de tipos de ítem (Físico, Servicio, Digital, Kit, Bundle, ...).
-/// Reemplaza el enum cerrado <c>ItemType</c> — el tenant puede crear tipos ilimitados.
+/// Catálogo editable por empresa (Tenant + Company) de tipos de ítem (Físico, Servicio, Digital, Kit, Bundle, ...).
+/// Reemplaza el enum cerrado <c>ItemType</c> — cada empresa puede crear tipos ilimitados.
 /// Sigue exactamente el patrón de <see cref="Sales.Entities.PaymentMethod"/>.
 /// </summary>
-public sealed class ItemTypeDefinition : MasterEntity, ITenantScopedEntity
+public sealed class ItemTypeDefinition : MasterEntity, ITenantScopedEntity, ICompanyScopedEntity
 {
     public const int MaxCodeLength = 30;
     public const int MaxNameLength = 100;
 
+    public Guid CompanyId { get; private set; }
     public string Code { get; private set; } = null!;
     public string Name { get; private set; } = null!;
     public int SortOrder { get; private set; }
@@ -20,12 +21,15 @@ public sealed class ItemTypeDefinition : MasterEntity, ITenantScopedEntity
 
     public static ItemTypeDefinition Create(
         Guid tenantId,
+        Guid companyId,
         string code,
         string name,
         int sortOrder,
         Guid createdBy
     )
     {
+        if (companyId == Guid.Empty)
+            throw new ArgumentException("La empresa es obligatoria.", nameof(companyId));
         if (string.IsNullOrWhiteSpace(code))
             throw new ArgumentException("El código es obligatorio.", nameof(code));
         if (code.Length > MaxCodeLength)
@@ -45,6 +49,7 @@ public sealed class ItemTypeDefinition : MasterEntity, ITenantScopedEntity
         {
             Id = Guid.NewGuid(),
             TenantId = tenantId,
+            CompanyId = companyId,
             Code = code.Trim(),
             Name = name.Trim(),
             SortOrder = sortOrder,
@@ -64,13 +69,14 @@ public sealed class ItemTypeDefinition : MasterEntity, ITenantScopedEntity
     /// </summary>
     public static ItemTypeDefinition CreateSystemSeeded(
         Guid tenantId,
+        Guid companyId,
         string code,
         string name,
         int sortOrder,
         Guid createdBy
     )
     {
-        var entity = Create(tenantId, code, name, sortOrder, createdBy);
+        var entity = Create(tenantId, companyId, code, name, sortOrder, createdBy);
         entity.MarkAsSystemSeeded();
         return entity;
     }

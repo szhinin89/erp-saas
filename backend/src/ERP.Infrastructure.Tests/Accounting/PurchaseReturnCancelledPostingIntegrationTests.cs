@@ -146,7 +146,7 @@ public sealed class PurchaseReturnCancelledPostingIntegrationTests : IAsyncLifet
         db.Warehouses.Add(warehouse);
         await db.SaveChangesAsync();
 
-        var itemType = ItemTypeDefinition.Create(tenant.Id, "MERCH", "Mercadería", 1, _createdBy);
+        var itemType = ItemTypeDefinition.Create(tenant.Id, company.Id, "MERCH", "Mercadería", 1, _createdBy);
         db.Set<ItemTypeDefinition>().Add(itemType);
         await db.SaveChangesAsync();
 

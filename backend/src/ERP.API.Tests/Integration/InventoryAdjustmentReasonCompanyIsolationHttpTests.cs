@@ -173,7 +173,7 @@ public sealed class InventoryAdjustmentReasonCompanyIsolationFixture : IAsyncLif
         await db.SaveChangesAsync();
         WarehouseAId = warehouse.Id;
 
-        var itemType = ItemTypeDefinition.Create(TenantId, "MERCH", "Mercadería", 1, _adminId);
+        var itemType = ItemTypeDefinition.Create(TenantId, CompanyAId, "MERCH", "Mercadería", 1, _adminId);
         db.Set<ItemTypeDefinition>().Add(itemType);
         await db.SaveChangesAsync();
 

@@ -126,7 +126,7 @@ public sealed class LabelCommercialDataTests
     [Fact]
     public async Task Items_resolves_base_unit_and_active_presentation_in_order_with_one_batch_read()
     {
-        var brand = Brand.Create(Tenant, "ACME", "Acme", Actor);
+        var brand = Brand.Create(Tenant, Company, "ACME", "Acme", Actor);
         catalog.Setup(x => x.GetBrandsAsync(Tenant, It.IsAny<CancellationToken>())).ReturnsAsync([brand]);
         var a = Product("A-1", brandId: brand.Id);
         var b = Product("B-1");
@@ -186,7 +186,7 @@ public sealed class LabelCommercialDataTests
     [Fact]
     public async Task Items_does_not_pick_an_arbitrary_barcode_and_ignores_the_no_brand_sentinel()
     {
-        var none = Brand.CreateSystemSeeded(Tenant, Brand.NoAplicaCode, "No aplica", Actor);
+        var none = Brand.CreateSystemSeeded(Tenant, Company, Brand.NoAplicaCode, "No aplica", Actor);
         catalog.Setup(x => x.GetBrandsAsync(Tenant, It.IsAny<CancellationToken>())).ReturnsAsync([none]);
         var item = Product("A-4", brandId: none.Id, barcode: null);
         item.Variants[0].AddBarcode("ABC-1", "Code128", Tenant, Actor);

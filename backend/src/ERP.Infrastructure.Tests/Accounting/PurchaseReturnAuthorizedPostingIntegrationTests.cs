@@ -146,6 +146,7 @@ public sealed partial class PurchaseReturnAuthorizedPostingIntegrationTests : IA
 
         var itemType = ERP.Domain.Modules.Items.Entities.ItemTypeDefinition.Create(
             tenant.Id,
+            company.Id,
             "MERCH",
             "Mercadería",
             1,

@@ -36,7 +36,7 @@ public sealed class ItemImageReactivationTests : IAsyncLifetime
         var other = Company.CreateManaged(_tenant, "1790012345002", "Other company", createdBy: _actor);
         _company = company.Id;
         _otherCompany = other.Id;
-        var type = ItemTypeDefinition.Create(_tenant, "IMAGE", "Image test", 0, _actor);
+        var type = ItemTypeDefinition.Create(_tenant, _company, "IMAGE", "Image test", 0, _actor);
         _type = type.Id;
         db.Tenants.Add(tenant);
         db.Companies.AddRange(company, other);

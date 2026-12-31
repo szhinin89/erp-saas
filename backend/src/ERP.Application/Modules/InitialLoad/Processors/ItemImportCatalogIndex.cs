@@ -4,7 +4,7 @@ using ERP.Domain.Modules.Items.Entities;
 namespace ERP.Application.Modules.InitialLoad.Processors;
 
 /// <summary>
-/// Índice por nombre y código de un catálogo del tenant (marcas o categorías), leído una vez por lote
+/// Índice por nombre y código de un catálogo de la empresa activa (marcas o categorías), leído una vez por lote
 /// y fase y actualizado al crear entradas. Guarda copias, no entidades: sobrevive a la limpieza del
 /// ChangeTracker entre páginas.
 /// </summary>
@@ -31,7 +31,7 @@ internal sealed class ItemImportCatalogIndex
     /// <summary>
     /// Código derivado del nombre. Nombres distintos pueden derivar el mismo código ("Van Camps" y
     /// "Van Camp's"): si está ocupado se usa el primer sufijo libre (-2, -3, …) recortando la base al
-    /// máximo. Se consideran los códigos del tenant (activos e inactivos) y los creados en el lote.
+    /// máximo. Se consideran los códigos de la empresa (activos e inactivos) y los creados en el lote.
     /// </summary>
     public string DeriveCode(string name)
     {

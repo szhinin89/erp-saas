@@ -24,7 +24,8 @@ public sealed class LabelCommercialIdentityPostgreSqlTests : IAsyncLifetime
 {
     private readonly PostgreSqlContainer postgres = new PostgreSqlBuilder().WithImage("postgres:16-alpine").Build();
     private readonly Guid actor = Guid.NewGuid();
-    private Guid tenant, companyA, companyB, type;
+    private Guid tenant, companyA, companyB;
+    private readonly Dictionary<Guid, Guid> types = [];
 
     public async Task InitializeAsync()
     {
@@ -34,11 +35,15 @@ public sealed class LabelCommercialIdentityPostgreSqlTests : IAsyncLifetime
         var t = Tenant.Create("Labels C1", $"lc1-{Guid.NewGuid():N}"[..16], actor);
         var a = Company.CreateManaged(t.Id, "1790012345001", "Labels A", createdBy: actor);
         var b = Company.CreateManaged(t.Id, "1790012345002", "Labels B", createdBy: actor);
-        var itemType = ItemTypeDefinition.Create(t.Id, "LBL", "Etiquetas", 0, actor);
-        (tenant, companyA, companyB, type) = (t.Id, a.Id, b.Id, itemType.Id);
+        (tenant, companyA, companyB) = (t.Id, a.Id, b.Id);
         db.Tenants.Add(t);
         db.Companies.AddRange(a, b);
-        db.ItemTypes.Add(itemType);
+        foreach (var company in new[] { a.Id, b.Id })
+        {
+            var itemType = ItemTypeDefinition.Create(t.Id, company, "LBL", "Etiquetas", 0, actor);
+            types[company] = itemType.Id;
+            db.ItemTypes.Add(itemType);
+        }
         await db.SaveChangesAsync();
     }
 
@@ -55,7 +60,7 @@ public sealed class LabelCommercialIdentityPostgreSqlTests : IAsyncLifetime
     private async Task<Item> Save(Guid company, string sku, bool active = true)
     {
         await using var db = Context(tenant, company);
-        var item = Item.Create(tenant, sku, $"Nombre {sku}", sku, type, "UNIT", ItemTaxConfig.Create("4", "4"),
+        var item = Item.Create(tenant, sku, $"Nombre {sku}", sku, types[company], "UNIT", ItemTaxConfig.Create("4", "4"),
             ItemSaleConfig.Create(), ItemStockConfig.Create(), actor, baseSalePrice: 1m, companyId: company);
         item.AddVariant([], sku, 0, actor).AddBarcode($"0012-{sku}", "Internal", tenant, actor, isPrimary: true);
         item.ReplacePackagingLevels([("Unidad", 1, 1m, "UNIT", null, null, true, true, true),

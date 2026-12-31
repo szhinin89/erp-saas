@@ -169,7 +169,7 @@ public sealed class StockMovementBranchOwnershipIntegrationTests : IAsyncLifetim
     private async Task<Guid> SeedProductAsync()
     {
         await using var db = CreateContext();
-        var itemType = ItemTypeDefinition.Create(_tenantId, $"CLS-{Guid.NewGuid():N}"[..12], "Clasificación", 0, _userId);
+        var itemType = ItemTypeDefinition.Create(_tenantId, _companyId, $"CLS-{Guid.NewGuid():N}"[..12], "Clasificación", 0, _userId);
         var sku = $"SKU-{Guid.NewGuid():N}"[..12];
         var item = Item.Create(_tenantId, sku, sku, sku, itemType.Id, "UNIT", ItemTaxConfig.Create("10", "10"),
             ItemSaleConfig.Create(), ItemStockConfig.Create(stockControlEnabled: true), _userId,

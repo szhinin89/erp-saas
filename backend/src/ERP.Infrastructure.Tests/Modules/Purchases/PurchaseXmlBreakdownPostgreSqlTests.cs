@@ -123,7 +123,7 @@ public sealed class PurchaseXmlBreakdownPostgreSqlTests : IAsyncLifetime
             [original], _createdBy, "01", null,
             new PurchaseReceptionProcessingOutcome(PurchaseReceptionProcessingStatus.Processed, 1, 1, null));
         db.PurchaseReceptionDocuments.Add(source);
-        var itemType = ItemTypeDefinition.Create(_tenantId, "MERCH", "Mercaderia", 1, _createdBy);
+        var itemType = ItemTypeDefinition.Create(_tenantId, _companyId, "MERCH", "Mercaderia", 1, _createdBy);
         db.Set<ItemTypeDefinition>().Add(itemType);
         var lines = new List<PurchaseInvoiceDetail>();
         foreach (var first in new[] { true, false })
@@ -314,7 +314,7 @@ public sealed class PurchaseXmlBreakdownPostgreSqlTests : IAsyncLifetime
                 : scenario == "zero" ? new[] { 0m, 0m, 0m } : new[] { 1m, 1m, 1m };
             // Un costo externo solo se asigna a ítems de la compra (PURCHASE-COST-DISTRIBUTION-CANONICAL-01).
             var code = $"PR-{Guid.NewGuid():N}"[..16];
-            var itemType = ItemTypeDefinition.Create(_tenantId, code, code, 1, _createdBy);
+            var itemType = ItemTypeDefinition.Create(_tenantId, _companyId, code, code, 1, _createdBy);
             var item = Item.Create(_tenantId, code, "Producto", "Producto", itemType.Id, "UNIT",
                 ItemTaxConfig.Create("0", "0"), ItemSaleConfig.Create(), ItemStockConfig.Create(true),
                 _createdBy, companyId: _companyId);

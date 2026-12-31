@@ -168,7 +168,7 @@ public sealed class PurchaseInvoiceConfirmedPostingIntegrationTests : IAsyncLife
     {
         await using var db = CreateContext();
         var code = $"PI-{Guid.NewGuid():N}"[..16];
-        var type = ItemTypeDefinition.Create(_tenantId, code, code, 0, _createdBy);
+        var type = ItemTypeDefinition.Create(_tenantId, _companyId, code, code, 0, _createdBy);
         var item = Item.Create(_tenantId, code, code, code, type.Id, "UNIT",
             ItemTaxConfig.Create("10", "10"), ItemSaleConfig.Create(),
             ItemStockConfig.Create(stockControlEnabled: true), _createdBy,

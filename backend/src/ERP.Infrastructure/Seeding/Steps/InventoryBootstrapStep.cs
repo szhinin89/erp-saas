@@ -10,7 +10,7 @@ namespace ERP.Infrastructure.Seeding.Steps;
 /// <summary>
 /// Configuración mínima del dominio Items: tipos de ítem por defecto (Tipo A) y el registro
 /// protegido "No aplica" de los catálogos operativos Tipo C (Marca, Categoría de ítem) — ver
-/// política de Bootstrap en <c>CLAUDE.md</c>. Todos los pasos son idempotentes.
+/// política de Bootstrap en <c>CLAUDE.md</c>. Todos los pasos son idempotentes por empresa.
 /// </summary>
 public sealed partial class InventoryBootstrapStep : ICompanyBootstrapStep
 {
@@ -41,22 +41,23 @@ public sealed partial class InventoryBootstrapStep : ICompanyBootstrapStep
         CancellationToken cancellationToken = default
     )
     {
-        var (tenantId, _, actorId) = context;
+        var (tenantId, companyId, actorId) = context;
 
-        await SeedDefaultItemTypesAsync(tenantId, actorId, cancellationToken);
-        await SeedNoAplicaBrandAsync(tenantId, actorId, cancellationToken);
-        await SeedNoAplicaCategoryAsync(tenantId, actorId, cancellationToken);
+        await SeedDefaultItemTypesAsync(tenantId, companyId, actorId, cancellationToken);
+        await SeedNoAplicaBrandAsync(tenantId, companyId, actorId, cancellationToken);
+        await SeedNoAplicaCategoryAsync(tenantId, companyId, actorId, cancellationToken);
     }
 
     private async Task SeedDefaultItemTypesAsync(
         Guid tenantId,
+        Guid companyId,
         Guid actorId,
         CancellationToken cancellationToken
     )
     {
         var existingCodes = await _db
             .ItemTypes.IgnoreQueryFilters()
-            .Where(it => it.TenantId == tenantId)
+            .Where(it => it.TenantId == tenantId && it.CompanyId == companyId)
             .Select(it => it.Code)
             .ToListAsync(cancellationToken);
 
@@ -67,11 +68,18 @@ public sealed partial class InventoryBootstrapStep : ICompanyBootstrapStep
         {
             if (existingSet.Contains(code))
             {
-                LogItemTypeSkipped(code, tenantId);
+                LogItemTypeSkipped(code, companyId);
                 continue;
             }
 
-            var it = ItemTypeDefinition.CreateSystemSeeded(tenantId, code, name, sort, actorId);
+            var it = ItemTypeDefinition.CreateSystemSeeded(
+                tenantId,
+                companyId,
+                code,
+                name,
+                sort,
+                actorId
+            );
             _db.ItemTypes.Add(it);
             added++;
         }
@@ -79,43 +87,69 @@ public sealed partial class InventoryBootstrapStep : ICompanyBootstrapStep
         if (added > 0)
         {
             await _db.SaveChangesAsync(cancellationToken);
-            LogItemTypesSeeded(added, tenantId);
+            LogItemTypesSeeded(added, companyId);
         }
     }
 
-    private async Task SeedNoAplicaBrandAsync(Guid tenantId, Guid actorId, CancellationToken ct)
+    private async Task SeedNoAplicaBrandAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid actorId,
+        CancellationToken ct
+    )
     {
         var exists = await _db
             .Brands.IgnoreQueryFilters()
-            .AnyAsync(b => b.TenantId == tenantId && b.Code == Brand.NoAplicaCode, ct);
+            .AnyAsync(
+                b => b.TenantId == tenantId && b.CompanyId == companyId && b.Code == Brand.NoAplicaCode,
+                ct
+            );
 
         if (exists)
         {
-            LogNoAplicaBrandSkipped(tenantId);
+            LogNoAplicaBrandSkipped(companyId);
             return;
         }
 
-        var brand = Brand.CreateSystemSeeded(tenantId, Brand.NoAplicaCode, NoAplicaName, actorId);
+        var brand = Brand.CreateSystemSeeded(
+            tenantId,
+            companyId,
+            Brand.NoAplicaCode,
+            NoAplicaName,
+            actorId
+        );
         _db.Brands.Add(brand);
         await _db.SaveChangesAsync(ct);
 
-        LogNoAplicaBrandSeeded(tenantId, brand.Id);
+        LogNoAplicaBrandSeeded(companyId, brand.Id);
     }
 
-    private async Task SeedNoAplicaCategoryAsync(Guid tenantId, Guid actorId, CancellationToken ct)
+    private async Task SeedNoAplicaCategoryAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid actorId,
+        CancellationToken ct
+    )
     {
         var exists = await _db
             .ItemCategoryNodes.IgnoreQueryFilters()
-            .AnyAsync(c => c.TenantId == tenantId && c.Code == ItemCategoryNode.NoAplicaCode, ct);
+            .AnyAsync(
+                c =>
+                    c.TenantId == tenantId
+                    && c.CompanyId == companyId
+                    && c.Code == ItemCategoryNode.NoAplicaCode,
+                ct
+            );
 
         if (exists)
         {
-            LogNoAplicaCategorySkipped(tenantId);
+            LogNoAplicaCategorySkipped(companyId);
             return;
         }
 
         var category = ItemCategoryNode.CreateSystemSeeded(
             tenantId: tenantId,
+            companyId: companyId,
             code: ItemCategoryNode.NoAplicaCode,
             name: NoAplicaName,
             level: CategoryNodeLevel.Family,
@@ -126,42 +160,42 @@ public sealed partial class InventoryBootstrapStep : ICompanyBootstrapStep
         _db.ItemCategoryNodes.Add(category);
         await _db.SaveChangesAsync(ct);
 
-        LogNoAplicaCategorySeeded(tenantId, category.Id);
+        LogNoAplicaCategorySeeded(companyId, category.Id);
     }
 
     [LoggerMessage(
         Level = LogLevel.Debug,
-        Message = "ItemType {Code} already exists for tenant {TenantId}. Skipping."
+        Message = "ItemType {Code} already exists for company {CompanyId}. Skipping."
     )]
-    private partial void LogItemTypeSkipped(string code, Guid tenantId);
+    private partial void LogItemTypeSkipped(string code, Guid companyId);
 
     [LoggerMessage(
         Level = LogLevel.Information,
-        Message = "{Count} default item type(s) seeded for tenant {TenantId}."
+        Message = "{Count} default item type(s) seeded for company {CompanyId}."
     )]
-    private partial void LogItemTypesSeeded(int count, Guid tenantId);
+    private partial void LogItemTypesSeeded(int count, Guid companyId);
 
     [LoggerMessage(
         Level = LogLevel.Debug,
-        Message = "Brand 'No aplica' already exists for tenant {TenantId}. Skipping."
+        Message = "Brand 'No aplica' already exists for company {CompanyId}. Skipping."
     )]
-    private partial void LogNoAplicaBrandSkipped(Guid tenantId);
+    private partial void LogNoAplicaBrandSkipped(Guid companyId);
 
     [LoggerMessage(
         Level = LogLevel.Information,
-        Message = "Brand 'No aplica' seeded for tenant {TenantId} (id={BrandId})."
+        Message = "Brand 'No aplica' seeded for company {CompanyId} (id={BrandId})."
     )]
-    private partial void LogNoAplicaBrandSeeded(Guid tenantId, Guid brandId);
+    private partial void LogNoAplicaBrandSeeded(Guid companyId, Guid brandId);
 
     [LoggerMessage(
         Level = LogLevel.Debug,
-        Message = "ItemCategoryNode 'No aplica' already exists for tenant {TenantId}. Skipping."
+        Message = "ItemCategoryNode 'No aplica' already exists for company {CompanyId}. Skipping."
     )]
-    private partial void LogNoAplicaCategorySkipped(Guid tenantId);
+    private partial void LogNoAplicaCategorySkipped(Guid companyId);
 
     [LoggerMessage(
         Level = LogLevel.Information,
-        Message = "ItemCategoryNode 'No aplica' seeded for tenant {TenantId} (id={CategoryId})."
+        Message = "ItemCategoryNode 'No aplica' seeded for company {CompanyId} (id={CategoryId})."
     )]
-    private partial void LogNoAplicaCategorySeeded(Guid tenantId, Guid categoryId);
+    private partial void LogNoAplicaCategorySeeded(Guid companyId, Guid categoryId);
 }

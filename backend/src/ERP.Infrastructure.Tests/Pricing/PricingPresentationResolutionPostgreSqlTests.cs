@@ -266,18 +266,19 @@ public sealed class PricingPresentationResolutionPostgreSqlTests(PricingPresenta
         public async Task InitializeAsync()
         {
             await _postgres.StartAsync();
-            Guid type;
+            Guid type, foreignType;
             await using (var db = Context(Guid.Empty, Guid.Empty))
             {
                 await db.Database.MigrateAsync();
                 var t = ERP.Domain.Tenants.Entities.Tenant.Create("Presentation pricing", $"pr-{Guid.NewGuid():N}"[..16], _actor);
                 var a = Company.CreateManaged(t.Id, "1790012345001", "Pricing A", createdBy: _actor);
                 var b = Company.CreateManaged(t.Id, "1790012345002", "Pricing B", createdBy: _actor);
-                var itemType = ItemTypeDefinition.Create(t.Id, "PRP", "Pricing", 0, _actor);
-                (Tenant, CompanyA, CompanyB, type) = (t.Id, a.Id, b.Id, itemType.Id);
+                var itemType = ItemTypeDefinition.Create(t.Id, a.Id, "PRP", "Pricing", 0, _actor);
+                var itemTypeB = ItemTypeDefinition.Create(t.Id, b.Id, "PRP", "Pricing", 0, _actor);
+                (Tenant, CompanyA, CompanyB, type, foreignType) = (t.Id, a.Id, b.Id, itemType.Id, itemTypeB.Id);
                 db.Tenants.Add(t);
                 db.Companies.AddRange(a, b);
-                db.ItemTypes.Add(itemType);
+                db.ItemTypes.AddRange(itemType, itemTypeB);
                 await db.SaveChangesAsync();
             }
 
@@ -331,7 +332,7 @@ public sealed class PricingPresentationResolutionPostgreSqlTests(PricingPresenta
 
             await using (var db = Context(Tenant, CompanyB))
             {
-                Foreign = Add(db, "FOREIGN", 9m, CompanyB, type);
+                Foreign = Add(db, "FOREIGN", 9m, CompanyB, foreignType);
                 var list = PriceList.Create(Tenant, CompanyB, "B", "B", "USD", false, _actor);
                 db.PriceLists.Add(list);
                 await db.SaveChangesAsync();

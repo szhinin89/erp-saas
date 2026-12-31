@@ -66,7 +66,7 @@ public sealed class NegativeSaleCostA2Tests : IAsyncLifetime
         _tenantId = tenant.Id;
         _companyA = companyA.Id;
         _companyB = companyB.Id;
-        var type = ItemTypeDefinition.Create(_tenantId, "CLASS", "Descriptive classification", 0, _actor);
+        var type = ItemTypeDefinition.Create(_tenantId, _companyA, "CLASS", "Descriptive classification", 0, _actor);
         _typeId = type.Id;
         var supplier = BusinessPartner.Create(_tenantId, "04", "1791352688001", 2, "Tenant Supplier", _actor);
         _supplierId = supplier.Id;

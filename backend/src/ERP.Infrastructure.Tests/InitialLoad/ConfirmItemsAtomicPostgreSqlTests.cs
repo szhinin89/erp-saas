@@ -147,14 +147,14 @@ public sealed partial class ConfirmItemsAtomicPostgreSqlTests : IClassFixture<In
         var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
         db.Tenants.Add(tenant);
         db.Companies.Add(company);
-        var type = ItemTypeDefinition.Create(_tenant, "Physical", "Físico", 1, _user);
+        var type = ItemTypeDefinition.Create(_tenant, _company, "Physical", "Físico", 1, _user);
         _type = type.Id;
         db.Set<ItemTypeDefinition>().Add(type);
-        var category = ItemCategoryNode.Create(_tenant, "EXISTING", "Existing Category", CategoryNodeLevel.Category, _user);
+        var category = ItemCategoryNode.Create(_tenant, _company, "EXISTING", "Existing Category", CategoryNodeLevel.Category, _user);
         _category = category.Id;
         category.SetPath("/" + category.Id);
         db.Set<ItemCategoryNode>().Add(category);
-        var brand = Brand.Create(_tenant, "EXISTING", "Existing Brand", _user);
+        var brand = Brand.Create(_tenant, _company, "EXISTING", "Existing Brand", _user);
         _brand = brand.Id;
         db.Set<Brand>().Add(brand);
         await db.SaveChangesAsync();
@@ -274,13 +274,13 @@ public sealed partial class ConfirmItemsAtomicPostgreSqlTests : IClassFixture<In
             if (kind == "brand") (await db.Set<Brand>().SingleAsync(b => b.Id == _brand)).Disable(_user);
             if (kind == "child")
             {
-                var child = ItemCategoryNode.Create(_tenant, "CHILD", "Child", CategoryNodeLevel.Category, _user, parentId: _category);
+                var child = ItemCategoryNode.Create(_tenant, _company, "CHILD", "Child", CategoryNodeLevel.Category, _user, parentId: _category);
                 child.SetPath(category.Path + "/" + child.Id);
                 db.Set<ItemCategoryNode>().Add(child);
             }
             if (kind == "ancestor")
             {
-                var parent = ItemCategoryNode.Create(_tenant, "PARENT", "Parent", CategoryNodeLevel.Category, _user);
+                var parent = ItemCategoryNode.Create(_tenant, _company, "PARENT", "Parent", CategoryNodeLevel.Category, _user);
                 parent.SetPath("/" + parent.Id);
                 parent.Disable(_user);
                 db.Set<ItemCategoryNode>().Add(parent);

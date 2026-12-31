@@ -52,7 +52,7 @@ public sealed partial class LabelsHttpTests
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
         var actor = Guid.NewGuid();
-        var type = ItemTypeDefinition.Create(tenant, "L" + sku[..Math.Min(sku.Length, 8)], "Etiquetas " + sku, 0, actor);
+        var type = ItemTypeDefinition.Create(tenant, companyId, "L" + sku[..Math.Min(sku.Length, 8)], "Etiquetas " + sku, 0, actor);
         db.ItemTypes.Add(type);
         if (!await db.CompanyPrecisionPolicies.IgnoreQueryFilters().AnyAsync(p => p.CompanyId == companyId))
             db.CompanyPrecisionPolicies.Add(ERP.Domain.Configuration.Entities.CompanyPrecisionPolicy.CreateStandardCommercial(tenant, companyId, actor));

@@ -1,5 +1,6 @@
 using ERP.Application.Common;
 using ERP.Application.Items.DTOs;
+using ERP.Application.Items.UseCases.AttributeGroups;
 using ERP.Domain.Modules.Items.Entities;
 using ERP.Domain.Modules.Items.Enums;
 using FluentValidation;
@@ -105,6 +106,13 @@ public interface IAttributeDefinitionRepository
         Guid tenantId,
         CancellationToken cancellationToken = default
     );
+
+    /// <summary>True si todos los identificadores existen en la empresa activa.</summary>
+    Task<bool> AllExistAsync(
+        IReadOnlyCollection<Guid> ids,
+        Guid tenantId,
+        CancellationToken cancellationToken = default
+    );
     Task AddAsync(AttributeDefinition def, CancellationToken cancellationToken = default);
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
 }
@@ -117,18 +125,21 @@ public sealed class CreateAttributeDefinitionCommandHandler
     : IRequestHandler<CreateAttributeDefinitionCommand, Result<AttributeDefinitionDto>>
 {
     private readonly IAttributeDefinitionRepository _repo;
+    private readonly IAttributeGroupRepository _groups;
     private readonly ICurrentTenant _currentTenant;
-    private readonly ICurrentUser _user;
+    private readonly ICurrentCompany _company;
 
     public CreateAttributeDefinitionCommandHandler(
         IAttributeDefinitionRepository repo,
+        IAttributeGroupRepository groups,
         ICurrentTenant tenant,
-        ICurrentUser user
+        ICurrentCompany company
     )
     {
         _repo = repo;
+        _groups = groups;
         _currentTenant = tenant;
-        _user = user;
+        _company = company;
     }
 
     public async Task<Result<AttributeDefinitionDto>> Handle(
@@ -137,6 +148,8 @@ public sealed class CreateAttributeDefinitionCommandHandler
     )
     {
         var sid = _currentTenant.TenantId;
+        if (await _groups.GetByIdAsync(cmd.GroupId, sid, cancellationToken) is null)
+            return Result<AttributeDefinitionDto>.NotFound("Grupo de atributos no encontrado.");
         if (await _repo.ExistsByCodeAsync(cmd.GroupId, cmd.Code, sid, cancellationToken))
             return Result<AttributeDefinitionDto>.Conflict(
                 $"Ya existe un atributo con código '{cmd.Code}' en este grupo."
@@ -147,6 +160,7 @@ public sealed class CreateAttributeDefinitionCommandHandler
         {
             def = AttributeDefinition.Create(
                 sid,
+                _company.CompanyId,
                 cmd.GroupId,
                 cmd.Code,
                 cmd.Name,

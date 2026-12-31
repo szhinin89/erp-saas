@@ -158,7 +158,7 @@ public sealed partial class PurchaseInvoiceAffectedInvoiceResolutionTests : IAsy
         db.Add(warehouse);
         await db.SaveChangesAsync();
 
-        var itemType = ItemTypeDefinition.Create(tenant.Id, "MERCH", "Mercadería", 1, _userId);
+        var itemType = ItemTypeDefinition.Create(tenant.Id, company.Id, "MERCH", "Mercadería", 1, _userId);
         db.Set<ItemTypeDefinition>().Add(itemType);
         await db.SaveChangesAsync();
 

@@ -53,6 +53,7 @@ public sealed class CategoryNodeCatalogConfigurationResolverUsageTests
             .ReturnsAsync(false);
         var parent = ItemCategoryNode.Create(
             TenantId,
+            CompanyId,
             "PARENT",
             "Padre",
             CategoryNodeLevel.Family,

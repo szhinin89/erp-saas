@@ -59,7 +59,7 @@ public sealed class InventoryDocumentConcurrencyPostgreSqlTests : IAsyncLifetime
         var warehouse2 = Warehouse.Create(_tenantId, branch.Id, "Bodega 2", "W2", null, null, null, null, null, null, null, null, null, _actor, _companyId);
         _warehouse1 = warehouse1.Id;
         _warehouse2 = warehouse2.Id;
-        var type = ItemTypeDefinition.Create(_tenantId, "MERCH", "Mercadería", 0, _actor);
+        var type = ItemTypeDefinition.Create(_tenantId, _companyId, "MERCH", "Mercadería", 0, _actor);
         var reason = InventoryAdjustmentReason.Create(_tenantId, _companyId, "CONTEO", "Conteo físico",
             InventoryAdjustmentReason.Ambos, false, 1, _actor);
         _reasonId = reason.Id;

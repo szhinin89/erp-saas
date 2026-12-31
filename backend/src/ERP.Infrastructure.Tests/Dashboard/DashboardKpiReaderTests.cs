@@ -42,7 +42,6 @@ public sealed class DashboardKpiReaderTests : IAsyncLifetime
     private Guid _tenantId;
     private Guid _customerId;
     private Guid _supplierId;
-    private Guid _itemTypeId;
     private readonly Guid _createdBy = Guid.NewGuid();
 
     public async Task InitializeAsync()
@@ -71,17 +70,14 @@ public sealed class DashboardKpiReaderTests : IAsyncLifetime
             "Proveedor Test",
             _createdBy
         );
-        var itemType = ItemTypeDefinition.Create(tenant.Id, "MERCH", "Mercadería", 1, _createdBy);
 
         db.Tenants.Add(tenant);
         db.BusinessPartners.AddRange(customer, supplier);
-        db.Set<ItemTypeDefinition>().Add(itemType);
         await db.SaveChangesAsync();
 
         _tenantId = tenant.Id;
         _customerId = customer.Id;
         _supplierId = supplier.Id;
-        _itemTypeId = itemType.Id;
     }
 
     public async Task DisposeAsync() => await _postgres.DisposeAsync();
@@ -747,12 +743,15 @@ public sealed class DashboardKpiReaderTests : IAsyncLifetime
 
     private async Task<Item> CreateItemAsync(ErpDbContext db, Guid companyId, decimal minStockQty)
     {
+        var itemType = ItemTypeDefinition.Create(
+            _tenantId, companyId, $"M{Guid.NewGuid():N}"[..12], "Mercadería", 1, _createdBy);
+        db.Set<ItemTypeDefinition>().Add(itemType);
         var item = Item.Create(
             _tenantId,
             sku: $"SKU-{Guid.NewGuid():N}"[..12],
             shortName: "Producto Test",
             description: "Producto Test",
-            itemTypeId: _itemTypeId,
+            itemTypeId: itemType.Id,
             defaultUomCode: "UNIT",
             taxConfig: ItemTaxConfig.Create(saleVatCode: "0", purchaseVatCode: "0"),
             saleConfig: ItemSaleConfig.Create(isForSale: true),

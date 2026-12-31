@@ -35,7 +35,7 @@ public sealed class CreateItemCommandValidator : AbstractValidator<CreateItemCom
             .WithMessage("Las observaciones no pueden exceder 500 caracteres.")
             .When(x => x.Observations != null);
 
-        // NOTA: ItemTypeId es un catálogo tenant-editable (item_types) — la existencia +
+        // NOTA: ItemTypeId es un catálogo por empresa (item_types) — la existencia +
         // estado activo del Id se verifica en el Handler (IItemTypeRepository), no
         // aquí, porque FluentValidation síncrono no tiene acceso a base de datos en este
         // proyecto (no existe patrón de validador async establecido).

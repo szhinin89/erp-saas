@@ -1,5 +1,6 @@
 using ERP.Application.Common;
 using ERP.Application.Items.UseCases.AddItemVariant;
+using ERP.Application.Items.UseCases.AttributeDefinitions;
 using ERP.Application.Items.UseCases.Barcodes;
 using ERP.Domain.Modules.Items.Entities;
 using ERP.Domain.Modules.Items.Interfaces;
@@ -127,8 +128,14 @@ public sealed class ItemDomainRuleContractsTests
         repo.Setup(r => r.GetByIdAsync(item.Id, TenantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(item);
 
+        var attributes = new Mock<IAttributeDefinitionRepository>();
+        attributes
+            .Setup(a => a.AllExistAsync(It.IsAny<IReadOnlyCollection<Guid>>(), TenantId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
         var result = await new AddItemVariantCommandHandler(
             repo.Object,
+            attributes.Object,
             Tenant().Object,
             User().Object
         ).Handle(new AddItemVariantCommand(item.Id, [], "SKU-V1", 2), CancellationToken.None);

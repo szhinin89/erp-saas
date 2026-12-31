@@ -146,7 +146,7 @@ public sealed partial class ConfirmInitialStockAtomicPostgreSqlTests : IClassFix
         _wh2 = Warehouse.Create(_tenant, _branch, "Bodega Secundaria", "BOD-02", null, null, null, null, null, null,
             null, null, null, _user, _company);
         db.Warehouses.AddRange(_wh1, _wh2);
-        var type = ItemTypeDefinition.Create(_tenant, "MERCH", "Mercadería", 1, _user);
+        var type = ItemTypeDefinition.Create(_tenant, _company, "MERCH", "Mercadería", 1, _user);
         db.Set<ItemTypeDefinition>().Add(type);
         await db.SaveChangesAsync();
         Item NewItem(string sku) => Item.Create(_tenant, sku, "Producto " + sku, "Producto " + sku, type.Id, "UNIT",

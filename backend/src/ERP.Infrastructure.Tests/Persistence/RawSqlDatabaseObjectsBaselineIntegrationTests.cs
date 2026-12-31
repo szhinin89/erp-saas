@@ -229,7 +229,7 @@ public sealed class RawSqlDatabaseObjectsBaselineIntegrationTests : IAsyncLifeti
             var company = Company.CreateManaged(tenant.Id, "1790012345001", "Similarity Company", createdBy: createdBy);
             companyId = company.Id;
             db.Companies.Add(company);
-            var itemType = ItemTypeDefinition.Create(tenantId, "PHYSICAL", "Fisico", 1, createdBy);
+            var itemType = ItemTypeDefinition.Create(tenantId, company.Id, "PHYSICAL", "Fisico", 1, createdBy);
             var item = Item.Create(
                 tenantId,
                 "SKU-LECHE",

@@ -167,27 +167,6 @@ namespace ERP.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "attribute_groups",
-                columns: table => new
-                {
-                    id = table.Column<Guid>(type: "uuid", nullable: false),
-                    code = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
-                    name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
-                    sort_order = table.Column<int>(type: "integer", nullable: false),
-                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    created_by = table.Column<Guid>(type: "uuid", nullable: false),
-                    updated_by = table.Column<Guid>(type: "uuid", nullable: true),
-                    is_active = table.Column<bool>(type: "boolean", nullable: false),
-                    is_system_seeded = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_attribute_groups", x => x.id);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "barcode_types",
                 schema: "global",
                 columns: table => new
@@ -199,28 +178,6 @@ namespace ERP.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_barcode_types", x => x.code);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "brands",
-                columns: table => new
-                {
-                    id = table.Column<Guid>(type: "uuid", nullable: false),
-                    code = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
-                    name = table.Column<string>(type: "character varying(120)", maxLength: 120, nullable: false),
-                    manufacturer = table.Column<string>(type: "character varying(120)", maxLength: 120, nullable: true),
-                    country_of_origin = table.Column<string>(type: "character varying(80)", maxLength: 80, nullable: true),
-                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    created_by = table.Column<Guid>(type: "uuid", nullable: false),
-                    updated_by = table.Column<Guid>(type: "uuid", nullable: true),
-                    is_active = table.Column<bool>(type: "boolean", nullable: false),
-                    is_system_seeded = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_brands", x => x.id);
                 });
 
             migrationBuilder.CreateTable(
@@ -728,37 +685,6 @@ namespace ERP.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "item_category_nodes",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uuid", nullable: false),
-                    ParentId = table.Column<Guid>(type: "uuid", nullable: true),
-                    Code = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
-                    Name = table.Column<string>(type: "character varying(120)", maxLength: 120, nullable: false),
-                    Description = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
-                    Level = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
-                    Path = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false, defaultValue: "/"),
-                    SortOrder = table.Column<int>(type: "integer", nullable: false, defaultValue: 0),
-                    TenantId = table.Column<Guid>(type: "uuid", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    CreatedBy = table.Column<Guid>(type: "uuid", nullable: false),
-                    UpdatedBy = table.Column<Guid>(type: "uuid", nullable: true),
-                    IsActive = table.Column<bool>(type: "boolean", nullable: false),
-                    is_system_seeded = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_item_category_nodes", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_item_category_nodes_item_category_nodes_ParentId",
-                        column: x => x.ParentId,
-                        principalTable: "item_category_nodes",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "item_margin_statuses",
                 schema: "global",
                 columns: table => new
@@ -770,27 +696,6 @@ namespace ERP.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_item_margin_statuses", x => x.code);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "item_types",
-                columns: table => new
-                {
-                    id = table.Column<Guid>(type: "uuid", nullable: false),
-                    code = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
-                    name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
-                    sort_order = table.Column<int>(type: "integer", nullable: false),
-                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    created_by = table.Column<Guid>(type: "uuid", nullable: false),
-                    updated_by = table.Column<Guid>(type: "uuid", nullable: true),
-                    is_active = table.Column<bool>(type: "boolean", nullable: false),
-                    is_system_seeded = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_item_types", x => x.id);
                 });
 
             migrationBuilder.CreateTable(
@@ -2161,38 +2066,6 @@ namespace ERP.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "attribute_definitions",
-                columns: table => new
-                {
-                    id = table.Column<Guid>(type: "uuid", nullable: false),
-                    group_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    code = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
-                    name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
-                    data_type = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
-                    is_variant_axis = table.Column<bool>(type: "boolean", nullable: false),
-                    allowed_values = table.Column<string>(type: "jsonb", nullable: true),
-                    is_required = table.Column<bool>(type: "boolean", nullable: false),
-                    sort_order = table.Column<int>(type: "integer", nullable: false),
-                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    created_by = table.Column<Guid>(type: "uuid", nullable: false),
-                    updated_by = table.Column<Guid>(type: "uuid", nullable: true),
-                    is_active = table.Column<bool>(type: "boolean", nullable: false),
-                    is_system_seeded = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_attribute_definitions", x => x.id);
-                    table.ForeignKey(
-                        name: "FK_attribute_definitions_attribute_groups_group_id",
-                        column: x => x.group_id,
-                        principalTable: "attribute_groups",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Restrict);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "communication_delivery_attempts",
                 columns: table => new
                 {
@@ -2950,6 +2823,173 @@ namespace ERP.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "attribute_groups",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    company_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    code = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    sort_order = table.Column<int>(type: "integer", nullable: false),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    created_by = table.Column<Guid>(type: "uuid", nullable: false),
+                    updated_by = table.Column<Guid>(type: "uuid", nullable: true),
+                    is_active = table.Column<bool>(type: "boolean", nullable: false),
+                    is_system_seeded = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_attribute_groups", x => x.id);
+                    table.UniqueConstraint("AK_attribute_groups_id_tenant_id_company_id", x => new { x.id, x.tenant_id, x.company_id });
+                    table.ForeignKey(
+                        name: "FK_attribute_groups_company_company_id",
+                        column: x => x.company_id,
+                        principalTable: "company",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "brands",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    company_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    code = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    name = table.Column<string>(type: "character varying(120)", maxLength: 120, nullable: false),
+                    manufacturer = table.Column<string>(type: "character varying(120)", maxLength: 120, nullable: true),
+                    country_of_origin = table.Column<string>(type: "character varying(80)", maxLength: 80, nullable: true),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    created_by = table.Column<Guid>(type: "uuid", nullable: false),
+                    updated_by = table.Column<Guid>(type: "uuid", nullable: true),
+                    is_active = table.Column<bool>(type: "boolean", nullable: false),
+                    is_system_seeded = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_brands", x => x.id);
+                    table.UniqueConstraint("AK_brands_id_tenant_id_company_id", x => new { x.id, x.tenant_id, x.company_id });
+                    table.ForeignKey(
+                        name: "FK_brands_company_company_id",
+                        column: x => x.company_id,
+                        principalTable: "company",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "item_category_nodes",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    CompanyId = table.Column<Guid>(type: "uuid", nullable: false),
+                    ParentId = table.Column<Guid>(type: "uuid", nullable: true),
+                    Code = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    Name = table.Column<string>(type: "character varying(120)", maxLength: 120, nullable: false),
+                    Description = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    Level = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    Path = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false, defaultValue: "/"),
+                    SortOrder = table.Column<int>(type: "integer", nullable: false, defaultValue: 0),
+                    TenantId = table.Column<Guid>(type: "uuid", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    CreatedBy = table.Column<Guid>(type: "uuid", nullable: false),
+                    UpdatedBy = table.Column<Guid>(type: "uuid", nullable: true),
+                    IsActive = table.Column<bool>(type: "boolean", nullable: false),
+                    is_system_seeded = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_item_category_nodes", x => x.Id);
+                    table.UniqueConstraint("AK_item_category_nodes_Id_TenantId_CompanyId", x => new { x.Id, x.TenantId, x.CompanyId });
+                    table.ForeignKey(
+                        name: "FK_item_category_nodes_company_CompanyId",
+                        column: x => x.CompanyId,
+                        principalTable: "company",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_item_category_nodes_item_category_nodes_ParentId_TenantId_C~",
+                        columns: x => new { x.ParentId, x.TenantId, x.CompanyId },
+                        principalTable: "item_category_nodes",
+                        principalColumns: new[] { "Id", "TenantId", "CompanyId" },
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "item_types",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    company_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    code = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
+                    name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    sort_order = table.Column<int>(type: "integer", nullable: false),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    created_by = table.Column<Guid>(type: "uuid", nullable: false),
+                    updated_by = table.Column<Guid>(type: "uuid", nullable: true),
+                    is_active = table.Column<bool>(type: "boolean", nullable: false),
+                    is_system_seeded = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_item_types", x => x.id);
+                    table.UniqueConstraint("AK_item_types_id_tenant_id_company_id", x => new { x.id, x.tenant_id, x.company_id });
+                    table.ForeignKey(
+                        name: "FK_item_types_company_company_id",
+                        column: x => x.company_id,
+                        principalTable: "company",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "attribute_definitions",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    company_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    group_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    code = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    data_type = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    is_variant_axis = table.Column<bool>(type: "boolean", nullable: false),
+                    allowed_values = table.Column<string>(type: "jsonb", nullable: true),
+                    is_required = table.Column<bool>(type: "boolean", nullable: false),
+                    sort_order = table.Column<int>(type: "integer", nullable: false),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    created_by = table.Column<Guid>(type: "uuid", nullable: false),
+                    updated_by = table.Column<Guid>(type: "uuid", nullable: true),
+                    is_active = table.Column<bool>(type: "boolean", nullable: false),
+                    is_system_seeded = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_attribute_definitions", x => x.id);
+                    table.UniqueConstraint("AK_attribute_definitions_id_tenant_id_company_id", x => new { x.id, x.tenant_id, x.company_id });
+                    table.ForeignKey(
+                        name: "FK_attribute_definitions_attribute_groups_group_id_tenant_id_c~",
+                        columns: x => new { x.group_id, x.tenant_id, x.company_id },
+                        principalTable: "attribute_groups",
+                        principalColumns: new[] { "id", "tenant_id", "company_id" },
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_attribute_definitions_company_company_id",
+                        column: x => x.company_id,
+                        principalTable: "company",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "tenant_custom_menus",
                 columns: table => new
                 {
@@ -3623,10 +3663,10 @@ namespace ERP.Infrastructure.Migrations
                     table.PrimaryKey("PK_items", x => x.id);
                     table.UniqueConstraint("AK_items_id_tenant_id_company_id", x => new { x.id, x.tenant_id, x.company_id });
                     table.ForeignKey(
-                        name: "FK_items_brands_brand_id",
-                        column: x => x.brand_id,
+                        name: "FK_items_brands_brand_id_tenant_id_company_id",
+                        columns: x => new { x.brand_id, x.tenant_id, x.company_id },
                         principalTable: "brands",
-                        principalColumn: "id",
+                        principalColumns: new[] { "id", "tenant_id", "company_id" },
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_items_company_company_id",
@@ -3635,16 +3675,16 @@ namespace ERP.Infrastructure.Migrations
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_items_item_category_nodes_category_node_id",
-                        column: x => x.category_node_id,
+                        name: "FK_items_item_category_nodes_category_node_id_tenant_id_compan~",
+                        columns: x => new { x.category_node_id, x.tenant_id, x.company_id },
                         principalTable: "item_category_nodes",
-                        principalColumn: "Id",
+                        principalColumns: new[] { "Id", "TenantId", "CompanyId" },
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_items_item_types_item_type_id",
-                        column: x => x.item_type_id,
+                        name: "FK_items_item_types_item_type_id_tenant_id_company_id",
+                        columns: x => new { x.item_type_id, x.tenant_id, x.company_id },
                         principalTable: "item_types",
-                        principalColumn: "id",
+                        principalColumns: new[] { "id", "tenant_id", "company_id" },
                         onDelete: ReferentialAction.Restrict);
                 });
 
@@ -4273,6 +4313,7 @@ namespace ERP.Infrastructure.Migrations
                     variant_id = table.Column<Guid>(type: "uuid", nullable: false),
                     attribute_definition_id = table.Column<Guid>(type: "uuid", nullable: false),
                     value = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    company_id = table.Column<Guid>(type: "uuid", nullable: false),
                     tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
                     created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
@@ -4283,10 +4324,16 @@ namespace ERP.Infrastructure.Migrations
                 {
                     table.PrimaryKey("PK_item_variant_attributes", x => x.id);
                     table.ForeignKey(
-                        name: "FK_item_variant_attributes_item_variants_variant_id",
-                        column: x => x.variant_id,
+                        name: "FK_item_variant_attributes_attribute_definitions_attribute_def~",
+                        columns: x => new { x.attribute_definition_id, x.tenant_id, x.company_id },
+                        principalTable: "attribute_definitions",
+                        principalColumns: new[] { "id", "tenant_id", "company_id" },
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_item_variant_attributes_item_variants_variant_id_tenant_id_~",
+                        columns: x => new { x.variant_id, x.tenant_id, x.company_id },
                         principalTable: "item_variants",
-                        principalColumn: "id",
+                        principalColumns: new[] { "id", "tenant_id", "company_id" },
                         onDelete: ReferentialAction.Cascade);
                 });
 
@@ -7981,25 +8028,35 @@ namespace ERP.Infrastructure.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_attribute_definitions_group_id",
+                name: "IX_attribute_definitions_company_id",
                 table: "attribute_definitions",
-                column: "group_id");
+                column: "company_id");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_attribute_definitions_group_id_tenant_id_company_id",
+                table: "attribute_definitions",
+                columns: new[] { "group_id", "tenant_id", "company_id" });
 
             migrationBuilder.CreateIndex(
                 name: "ix_attribute_definitions_variant_axis",
                 table: "attribute_definitions",
-                columns: new[] { "tenant_id", "is_variant_axis" });
+                columns: new[] { "tenant_id", "company_id", "is_variant_axis" });
 
             migrationBuilder.CreateIndex(
-                name: "uq_attribute_definitions_subscriber_group_code",
+                name: "uq_attribute_definitions_tenant_company_group_code",
                 table: "attribute_definitions",
-                columns: new[] { "tenant_id", "group_id", "code" },
+                columns: new[] { "tenant_id", "company_id", "group_id", "code" },
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "uq_attribute_groups_subscriber_code",
+                name: "IX_attribute_groups_company_id",
                 table: "attribute_groups",
-                columns: new[] { "tenant_id", "code" },
+                column: "company_id");
+
+            migrationBuilder.CreateIndex(
+                name: "uq_attribute_groups_tenant_company_code",
+                table: "attribute_groups",
+                columns: new[] { "tenant_id", "company_id", "code" },
                 unique: true);
 
             migrationBuilder.CreateIndex(
@@ -8035,9 +8092,14 @@ namespace ERP.Infrastructure.Migrations
                 filter: "is_main_branch = true");
 
             migrationBuilder.CreateIndex(
-                name: "ix_brands_subscriber_code",
+                name: "IX_brands_company_id",
                 table: "brands",
-                columns: new[] { "tenant_id", "code" },
+                column: "company_id");
+
+            migrationBuilder.CreateIndex(
+                name: "uq_brands_tenant_company_code",
+                table: "brands",
+                columns: new[] { "tenant_id", "company_id", "code" },
                 unique: true);
 
             migrationBuilder.CreateIndex(
@@ -8887,35 +8949,35 @@ namespace ERP.Infrastructure.Migrations
                 columns: new[] { "tenant_id", "user_id", "occurred_at_utc" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_item_category_nodes_ParentId",
+                name: "IX_item_category_nodes_CompanyId",
                 table: "item_category_nodes",
-                column: "ParentId");
+                column: "CompanyId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_item_category_nodes_TenantId",
+                name: "IX_item_category_nodes_ParentId_TenantId_CompanyId",
                 table: "item_category_nodes",
-                column: "TenantId");
+                columns: new[] { "ParentId", "TenantId", "CompanyId" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_item_category_nodes_TenantId_Code",
+                name: "IX_item_category_nodes_TenantId_CompanyId_Code",
                 table: "item_category_nodes",
-                columns: new[] { "TenantId", "Code" },
+                columns: new[] { "TenantId", "CompanyId", "Code" },
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_item_category_nodes_TenantId_IsActive",
+                name: "IX_item_category_nodes_TenantId_CompanyId_IsActive",
                 table: "item_category_nodes",
-                columns: new[] { "TenantId", "IsActive" });
+                columns: new[] { "TenantId", "CompanyId", "IsActive" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_item_category_nodes_TenantId_ParentId",
+                name: "IX_item_category_nodes_TenantId_CompanyId_ParentId",
                 table: "item_category_nodes",
-                columns: new[] { "TenantId", "ParentId" });
+                columns: new[] { "TenantId", "CompanyId", "ParentId" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_item_category_nodes_TenantId_Path",
+                name: "IX_item_category_nodes_TenantId_CompanyId_Path",
                 table: "item_category_nodes",
-                columns: new[] { "TenantId", "Path" });
+                columns: new[] { "TenantId", "CompanyId", "Path" });
 
             migrationBuilder.CreateIndex(
                 name: "ix_item_images_item",
@@ -8998,14 +9060,19 @@ namespace ERP.Infrastructure.Migrations
                 filter: "is_active = true");
 
             migrationBuilder.CreateIndex(
-                name: "ix_item_types_tenant_active",
+                name: "IX_item_types_company_id",
                 table: "item_types",
-                columns: new[] { "tenant_id", "is_active" });
+                column: "company_id");
 
             migrationBuilder.CreateIndex(
-                name: "uq_item_types_tenant_code",
+                name: "ix_item_types_tenant_company_active",
                 table: "item_types",
-                columns: new[] { "tenant_id", "code" },
+                columns: new[] { "tenant_id", "company_id", "is_active" });
+
+            migrationBuilder.CreateIndex(
+                name: "uq_item_types_tenant_company_code",
+                table: "item_types",
+                columns: new[] { "tenant_id", "company_id", "code" },
                 unique: true);
 
             migrationBuilder.CreateIndex(
@@ -9013,6 +9080,16 @@ namespace ERP.Infrastructure.Migrations
                 table: "item_unit_conversions",
                 columns: new[] { "item_id", "from_uom_code", "to_uom_code" },
                 unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_item_variant_attributes_attribute_definition_id_tenant_id_c~",
+                table: "item_variant_attributes",
+                columns: new[] { "attribute_definition_id", "tenant_id", "company_id" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_item_variant_attributes_variant_id_tenant_id_company_id",
+                table: "item_variant_attributes",
+                columns: new[] { "variant_id", "tenant_id", "company_id" });
 
             migrationBuilder.CreateIndex(
                 name: "uq_item_variant_attribute",
@@ -9065,14 +9142,29 @@ namespace ERP.Infrastructure.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_items_brand_id",
+                name: "IX_items_brand_id_tenant_id_company_id",
                 table: "items",
-                column: "brand_id");
+                columns: new[] { "brand_id", "tenant_id", "company_id" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_items_category_node_id",
+                name: "IX_items_category_node_id_tenant_id_company_id",
                 table: "items",
-                column: "category_node_id");
+                columns: new[] { "category_node_id", "tenant_id", "company_id" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_items_item_type_id_tenant_id_company_id",
+                table: "items",
+                columns: new[] { "item_type_id", "tenant_id", "company_id" });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_items_tenant_company_category",
+                table: "items",
+                columns: new[] { "tenant_id", "company_id", "category_node_id" });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_items_tenant_company_type",
+                table: "items",
+                columns: new[] { "tenant_id", "company_id", "item_type_id" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_items_company_id",
@@ -9080,24 +9172,9 @@ namespace ERP.Infrastructure.Migrations
                 column: "company_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_items_item_type_id",
-                table: "items",
-                column: "item_type_id");
-
-            migrationBuilder.CreateIndex(
                 name: "ix_items_subscriber",
                 table: "items",
                 column: "tenant_id");
-
-            migrationBuilder.CreateIndex(
-                name: "ix_items_subscriber_category",
-                table: "items",
-                columns: new[] { "tenant_id", "category_node_id" });
-
-            migrationBuilder.CreateIndex(
-                name: "ix_items_subscriber_type",
-                table: "items",
-                columns: new[] { "tenant_id", "item_type_id" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_journal_entries_accounting_period_id",
@@ -13397,9 +13474,6 @@ namespace ERP.Infrastructure.Migrations
                 name: "app_features");
 
             migrationBuilder.DropTable(
-                name: "attribute_definitions");
-
-            migrationBuilder.DropTable(
                 name: "cash_closing_counts");
 
             migrationBuilder.DropTable(
@@ -13515,6 +13589,9 @@ namespace ERP.Infrastructure.Migrations
 
             migrationBuilder.DropTable(
                 name: "item_variant_attributes");
+
+            migrationBuilder.DropTable(
+                name: "attribute_definitions");
 
             migrationBuilder.DropTable(
                 name: "item_variant_barcodes");

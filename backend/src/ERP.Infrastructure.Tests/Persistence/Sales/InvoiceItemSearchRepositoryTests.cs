@@ -44,8 +44,8 @@ public sealed class InvoiceItemSearchRepositoryTests : IAsyncLifetime
 
         _createdBy = Guid.NewGuid();
         var tenant = Tenant.Create("Test Tenant", $"test-{Guid.NewGuid():N}"[..16], _createdBy);
-        var itemType = ItemTypeDefinition.Create(tenant.Id, "PHYSICAL", "Fisico", 1, _createdBy);
         var company = Company.CreateManaged(tenant.Id, "1790012345001", "Item Test Company", createdBy: _createdBy);
+        var itemType = ItemTypeDefinition.Create(tenant.Id, company.Id, "PHYSICAL", "Fisico", 1, _createdBy);
         _companyId = company.Id;
         db.Companies.Add(company);
         db.Tenants.Add(tenant);
@@ -229,14 +229,15 @@ public sealed class InvoiceItemSearchRepositoryTests : IAsyncLifetime
                 $"other-{Guid.NewGuid():N}"[..16],
                 _createdBy
             );
+            var otherCompany = Company.CreateManaged(otherTenant.Id, "1790012345002", "Other Company", createdBy: _createdBy);
             var otherItemType = ItemTypeDefinition.Create(
                 otherTenant.Id,
+                otherCompany.Id,
                 "PHYSICAL",
                 "Fisico",
                 1,
                 _createdBy
             );
-            var otherCompany = Company.CreateManaged(otherTenant.Id, "1790012345002", "Other Company", createdBy: _createdBy);
             db.Companies.Add(otherCompany);
             db.Tenants.Add(otherTenant);
             db.ItemTypes.Add(otherItemType);

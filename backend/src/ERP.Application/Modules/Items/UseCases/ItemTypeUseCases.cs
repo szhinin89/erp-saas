@@ -114,12 +114,19 @@ public sealed class CreateItemTypeHandler
 {
     private readonly IItemTypeRepository _repo;
     private readonly ICurrentTenant _t;
+    private readonly ICurrentCompany _company;
     private readonly ICurrentUser _u;
 
-    public CreateItemTypeHandler(IItemTypeRepository repo, ICurrentTenant t, ICurrentUser u)
+    public CreateItemTypeHandler(
+        IItemTypeRepository repo,
+        ICurrentTenant t,
+        ICurrentCompany company,
+        ICurrentUser u
+    )
     {
         _repo = repo;
         _t = t;
+        _company = company;
         _u = u;
     }
 
@@ -131,7 +138,14 @@ public sealed class CreateItemTypeHandler
                 $"Ya existe un tipo de ítem con código '{cmd.Code}'."
             );
 
-        var entity = ItemTypeDefinition.Create(tid, cmd.Code, cmd.Name, cmd.SortOrder, _u.UserId);
+        var entity = ItemTypeDefinition.Create(
+            tid,
+            _company.CompanyId,
+            cmd.Code,
+            cmd.Name,
+            cmd.SortOrder,
+            _u.UserId
+        );
 
         await _repo.AddAsync(entity, ct);
         await _repo.SaveChangesAsync(ct);

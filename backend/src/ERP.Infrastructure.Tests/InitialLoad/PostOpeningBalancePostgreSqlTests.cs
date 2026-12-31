@@ -140,7 +140,7 @@ public sealed class PostOpeningBalancePostgreSqlTests : IClassFixture<InitialLoa
         // tenant + company (mismo patrón que ConfirmInitialStockAtomicPostgreSqlTests).
         var warehouse = Warehouse.Create(_tenant, _branch, "Bodega Principal", "BOD-01", null, null, null, null, null,
             null, null, null, null, _user, _company, isMain: true);
-        var itemType = ItemTypeDefinition.Create(_tenant, "MERCH", "Mercadería", 1, _user);
+        var itemType = ItemTypeDefinition.Create(_tenant, _company, "MERCH", "Mercadería", 1, _user);
         db.Warehouses.Add(warehouse);
         db.Set<ItemTypeDefinition>().Add(itemType);
         await db.SaveChangesAsync();

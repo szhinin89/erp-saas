@@ -40,6 +40,9 @@ de `Program.cs` que no pase por el orquestador correspondiente.
 2. **Idempotente**: verifica existencia (`AnyAsync`/`FirstOrDefaultAsync`) antes de
    insertar. Debe ser seguro ejecutarlo en cada arranque (Global) o si se reintenta la
    creación de la misma empresa (Empresa).
+   La existencia se comprueba por tenant **y empresa**: lo creado para una empresa no cuenta
+   para otra del mismo tenant (p. ej. `InventoryBootstrapStep`: tipos de ítem y marca/categoría
+   `NO_APLICA`).
 3. **Sin dependencias directas a otro step**: si necesita algo creado por un step
    anterior, lo **consulta desde la base de datos** (nunca inyecta el tipo del otro step
    en su constructor — verificado por

@@ -147,9 +147,9 @@ public sealed partial class ConfirmItemsAtomicPostgreSqlTests
         await using (var scope = _services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
-            var brand = Brand.Create(_tenant, "OLD", "existing brand", _user);
+            var brand = Brand.Create(_tenant, _company, "OLD", "existing brand", _user);
             brand.Disable(_user);
-            var category = ItemCategoryNode.Create(_tenant, "OLD", "existing category", CategoryNodeLevel.Category, _user);
+            var category = ItemCategoryNode.Create(_tenant, _company, "OLD", "existing category", CategoryNodeLevel.Category, _user);
             category.SetPath("/" + category.Id);
             category.Disable(_user);
             db.AddRange(brand, category);

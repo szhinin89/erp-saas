@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { useAuthStore } from "../../../store/authStore";
 
 export type ItemTabId = "resumen" | "listado" | "nuevo";
 
@@ -42,3 +43,9 @@ export const useItemUiStore = create<ItemUiState>((set) => ({
   setFilterIsActive: (v) => set({ filterIsActive: v }),
   setFilterItemTypeId: (v) => set({ filterItemTypeId: v }),
 }));
+
+// El tipo de ítem es catálogo de la empresa: su filtro no sobrevive al cambio de empresa.
+useAuthStore.subscribe((state, previous) => {
+  if (state.user?.companyId !== previous.user?.companyId)
+    useItemUiStore.setState({ filterItemTypeId: undefined });
+});

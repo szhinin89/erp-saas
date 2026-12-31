@@ -518,6 +518,11 @@ cumplimiento exhaustivo de todos los módulos.
 - **ITEM-NAME-LENGTH-300 — IMPLEMENTADO (2026-12-31):** nombre de ítem de 50 a 300 caracteres, con descripción y snapshots
   dependientes a 300 en la [baseline única](docs/database/database.md#migraciones), no aplicada a bases operativas;
   [contrato](docs/functional/items.md#2-identidad-y-unicidad). Pendientes el gate y la aceptación del propietario.
+- **ITEM-CATALOG-COMPANY-SCOPE-01 — READY FOR INDEPENDENT REVIEW (2026-12-31):** marcas, categorías, tipos de ítem, grupos y
+  definiciones de atributos pasan de tenant a tenant + empresa ([ADR-040](docs/decisions/ADR-040-item-company-scope-inventory-nature.md), [Ítems § 1](docs/functional/items.md#1-alcance-y-aislamiento)),
+  en la [baseline única](docs/database/database.md#migraciones). La adaptación de una base existente se probó solo en
+  PostgreSQL desechable y no se ha aplicado a ninguna base del propietario. Pendientes la revisión independiente, el gate y
+  la aceptación del propietario.
 - **Limitaciones:** ICE específico sin base física por producto (D2 de ADR-053): FUTURE, fuera del alcance operativo.
 
 <a id="inventario"></a>

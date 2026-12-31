@@ -171,7 +171,7 @@ public sealed class InventoryAdjustmentsFlowFixture : IAsyncLifetime
         await db.SaveChangesAsync();
         WarehouseId = warehouse.Id;
 
-        var itemType = ItemTypeDefinition.Create(TenantId, "MERCH", "Mercadería", 1, _adminId);
+        var itemType = ItemTypeDefinition.Create(TenantId, CompanyId, "MERCH", "Mercadería", 1, _adminId);
         db.Set<ItemTypeDefinition>().Add(itemType);
         await db.SaveChangesAsync();
 

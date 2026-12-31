@@ -24,6 +24,9 @@ vi.mock("../../../lib/messages", () => ({
   message: { confirm: vi.fn(), success: vi.fn(), error: vi.fn() },
 }));
 
+const invalidateOptions = vi.hoisted(() => vi.fn());
+vi.mock("../hooks/useItemTypeOptions", () => ({ invalidateItemTypeOptionsCache: invalidateOptions }));
+
 vi.mock("../api/itemTypeService", () => ({
   itemTypeService: {
     list: vi.fn(),
@@ -71,6 +74,7 @@ describe("ItemTypesPage — desactivar con confirmación", () => {
       cancelLabel: "Cancelar",
     });
     expect(service.toggle).not.toHaveBeenCalled();
+    expect(invalidateOptions).not.toHaveBeenCalled();
   });
 
   it("confirmar envía una única petición aunque se pulse dos veces", async () => {
@@ -82,6 +86,7 @@ describe("ItemTypesPage — desactivar con confirmación", () => {
     expect(message.confirm).toHaveBeenCalledTimes(1);
     expect(service.toggle).toHaveBeenCalledTimes(1);
     expect(service.toggle).toHaveBeenCalledWith("t-1");
+    expect(invalidateOptions).toHaveBeenCalledTimes(1);
   });
 
   it("deshabilita los botones de estado mientras la petición está pendiente", async () => {

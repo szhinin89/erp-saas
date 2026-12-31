@@ -108,13 +108,13 @@ public sealed class OpeningBalanceDatePostgreSqlTests : IClassFixture<InitialLoa
             countryId: null, provinceId: null, cantonId: null, parishId: null, latitude: null, longitude: null,
             openingDate: null, internalNotes: null, isMainBranch: true, createdBy: _user, companyId: _otherCompany);
         db.Branches.AddRange(branch, otherBranch);
-        var type = ItemTypeDefinition.Create(_tenant, "MERCH", "Mercadería", 1, _user);
-        db.Set<ItemTypeDefinition>().Add(type);
         await db.SaveChangesAsync();
         _branch = branch.Id;
         _otherBranch = otherBranch.Id;
         foreach (var (companyId, branchId) in new[] { (_company, _branch), (_otherCompany, _otherBranch) })
         {
+            var type = ItemTypeDefinition.Create(_tenant, companyId, "MERCH", "Mercadería", 1, _user);
+            db.Set<ItemTypeDefinition>().Add(type);
             var item = Item.Create(_tenant, "IL5O-" + companyId.ToString("N")[..6], "Producto", "Producto", type.Id,
                 "UNIT", ItemTaxConfig.Create(saleVatCode: "4", purchaseVatCode: "4"), ItemSaleConfig.Create(isForSale: true),
                 ItemStockConfig.Create(stockControlEnabled: true), _user, companyId: companyId);

@@ -505,7 +505,7 @@ public sealed class PresentationPricesHttpTests(PresentationPricesHttpTests.Fixt
                 CompanyPrecisionPolicy.CreateStandardCommercial(_tenant, _other, _actor));
             _branch = await BranchAsync(db, _company);
             _otherBranch = await BranchAsync(db, _other);
-            var type = ItemTypeDefinition.Create(_tenant, "PP", "Precios", 1, _actor);
+            var type = ItemTypeDefinition.Create(_tenant, _company, "PP", "Precios", 1, _actor);
             db.Add(type);
             db.SriVatRates.Add(new() { Code = VatCode, Name = "IVA prueba 15%", Percentage = 15m, IsActive = true });
             var warehouse = Warehouse.Create(_tenant, _branch, "Bodega", "BOD-01", null, null, null, null, null, null, null, null, null, _actor, companyId: _company);
@@ -525,9 +525,9 @@ public sealed class PresentationPricesHttpTests(PresentationPricesHttpTests.Fixt
         public async Task<(Guid Type, Guid Category, Guid Brand)> CatalogAsync()
         {
             using var scope = Scope(out var db);
-            var category = ItemCategoryNode.Create(_tenant, $"C{Guid.NewGuid():N}"[..10], "Bebidas", CategoryNodeLevel.Category, _actor);
+            var category = ItemCategoryNode.Create(_tenant, _company, $"C{Guid.NewGuid():N}"[..10], "Bebidas", CategoryNodeLevel.Category, _actor);
             category.SetPath("/" + category.Id);
-            var brand = Brand.Create(_tenant, $"B{Guid.NewGuid():N}"[..10], "Marca", _actor);
+            var brand = Brand.Create(_tenant, _company, $"B{Guid.NewGuid():N}"[..10], "Marca", _actor);
             db.AddRange(category, brand);
             await db.SaveChangesAsync();
             return (_type, category.Id, brand.Id);

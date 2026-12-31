@@ -99,16 +99,17 @@ public sealed class IgnoreQueryFiltersScopeIntegrationTests : IAsyncLifetime
         );
         var paymentTermA = PaymentTerm.Create(tenantA.Id, "CONT", "Contado", 1, 0, _actorId);
         var paymentTermB = PaymentTerm.Create(tenantB.Id, "CONT", "Contado", 1, 0, _actorId);
-        var itemTypeA = ItemTypeDefinition.Create(tenantA.Id, "MERCH", "Mercadería", 1, _actorId);
-        var itemTypeB = ItemTypeDefinition.Create(tenantB.Id, "MERCH", "Mercadería", 1, _actorId);
+        var itemTypeA = ItemTypeDefinition.Create(tenantA.Id, companyA.Id, "MERCH", "Mercadería", 1, _actorId);
+        var itemTypeCompanyB = ItemTypeDefinition.Create(tenantA.Id, companyB.Id, "MERCH", "Mercadería", 1, _actorId);
+        var itemTypeB = ItemTypeDefinition.Create(tenantB.Id, companyC.Id, "MERCH", "Mercadería", 1, _actorId);
         db.BusinessPartners.AddRange(supplierA, supplierB);
         db.PaymentTerms.AddRange(paymentTermA, paymentTermB);
-        db.ItemTypes.AddRange(itemTypeA, itemTypeB);
+        db.ItemTypes.AddRange(itemTypeA, itemTypeCompanyB, itemTypeB);
         await db.SaveChangesAsync();
 
         var itemA = CreateItem(tenantA.Id, companyA.Id, itemTypeA.Id, "ITEM-A");
         var itemB = CreateItem(tenantB.Id, companyC.Id, itemTypeB.Id, "ITEM-C");
-        var itemCompanyB = CreateItem(tenantA.Id, companyB.Id, itemTypeA.Id, "ITEM-A");
+        var itemCompanyB = CreateItem(tenantA.Id, companyB.Id, itemTypeCompanyB.Id, "ITEM-A");
         db.Items.AddRange(itemA, itemCompanyB, itemB);
         await db.SaveChangesAsync();
 

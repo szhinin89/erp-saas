@@ -412,16 +412,16 @@ public sealed class PresentationPricePostgreSqlTests(PresentationPricePostgreSql
         {
             var actor = Guid.NewGuid();
             var tenant = Tenant.Create("Presentation prices", $"pp-{Guid.NewGuid():N}"[..16], actor);
-            var type = ItemTypeDefinition.Create(tenant.Id, "PP", "PP", 0, actor);
             db.Tenants.Add(tenant);
-            db.ItemTypes.Add(type);
             var owners = new List<Owner>();
             foreach (var ruc in new[] { $"179001234500{firstRuc}", $"179001234500{firstRuc + 1}" })
             {
                 var company = Company.CreateManaged(tenant.Id, ruc, $"Company {ruc}", createdBy: actor);
+                var type = ItemTypeDefinition.Create(tenant.Id, company.Id, "PP", "PP", 0, actor);
                 var list = PriceList.Create(tenant.Id, company.Id, "L1", "Lista 1", "USD", false, actor);
                 var unassigned = PriceList.Create(tenant.Id, company.Id, "L2", "Lista 2", "USD", false, actor);
                 db.Companies.Add(company);
+                db.ItemTypes.Add(type);
                 db.PriceLists.AddRange(list, unassigned);
                 var owner = new Owner(tenant.Id, company.Id, type.Id, list.Id, unassigned.Id);
                 AddPresentation(db, owner, $"SEED-{ruc}", actor);

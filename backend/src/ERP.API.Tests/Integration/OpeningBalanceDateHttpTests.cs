@@ -87,7 +87,7 @@ public sealed class OpeningBalanceDateHttpTests : IAsyncLifetime
             countryId: null, provinceId: null, cantonId: null, parishId: null, latitude: null, longitude: null,
             openingDate: null, internalNotes: null, isMainBranch: true, createdBy: _adminId, companyId: company.Id);
         db.Branches.Add(branch);
-        var type = ItemTypeDefinition.Create(_tenantId, "M" + company.Id.ToString("N")[..5], "Mercadería", 1, _adminId);
+        var type = ItemTypeDefinition.Create(_tenantId, company.Id, "M" + company.Id.ToString("N")[..5], "Mercadería", 1, _adminId);
         db.Set<ItemTypeDefinition>().Add(type);
         await db.SaveChangesAsync();
 

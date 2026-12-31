@@ -44,7 +44,7 @@ public sealed class CreateItemCommandHandlerTests
 
         var itemTypes = new Mock<IItemTypeRepository>();
         itemTypes.Setup(r => r.GetByIdAsync(TenantId, ItemTypeId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ItemTypeDefinition.Create(TenantId, "FISICO", "Físico", 1, UserId));
+            .ReturnsAsync(ItemTypeDefinition.Create(TenantId, CompanyId, "FISICO", "Físico", 1, UserId));
 
         var sri = new Mock<ISriCatalogResolver>();
         sri.Setup(x => x.ResolveVatRatesAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))

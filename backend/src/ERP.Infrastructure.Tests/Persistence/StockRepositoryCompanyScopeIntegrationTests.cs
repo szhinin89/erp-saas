@@ -43,7 +43,7 @@ public sealed class StockRepositoryCompanyScopeIntegrationTests : IAsyncLifetime
     private Guid _warehouseAId;
     private Guid _warehouseBId;
     private Guid _productId;
-    private Guid _itemTypeId;
+    private readonly Dictionary<Guid, Guid> _itemTypeIds = [];
     private readonly Guid _userId = Guid.NewGuid();
 
     public async Task InitializeAsync()
@@ -172,10 +172,13 @@ public sealed class StockRepositoryCompanyScopeIntegrationTests : IAsyncLifetime
         _companyBId = companyB.Id;
         _warehouseAId = warehouseA.Id;
         _warehouseBId = warehouseB.Id;
-        var itemType = ItemTypeDefinition.Create(_tenantId, "CLASS", "Clasificación", 0, _userId);
-        db.Set<ItemTypeDefinition>().Add(itemType);
+        foreach (var companyId in new[] { _companyAId, _companyBId })
+        {
+            var itemType = ItemTypeDefinition.Create(_tenantId, companyId, "CLASS", "Clasificación", 0, _userId);
+            db.Set<ItemTypeDefinition>().Add(itemType);
+            _itemTypeIds[companyId] = itemType.Id;
+        }
         await db.SaveChangesAsync();
-        _itemTypeId = itemType.Id;
         _productId = await SeedProductAsync(_companyAId);
 
         // Stock/Kardex de la Empresa A únicamente.
@@ -211,7 +214,7 @@ public sealed class StockRepositoryCompanyScopeIntegrationTests : IAsyncLifetime
     {
         await using var db = CreateContext(companyId);
         var sku = $"SKU-{Guid.NewGuid():N}"[..12];
-        var item = Item.Create(_tenantId, sku, sku, sku, _itemTypeId, "UNIT", ItemTaxConfig.Create("10", "10"),
+        var item = Item.Create(_tenantId, sku, sku, sku, _itemTypeIds[companyId], "UNIT", ItemTaxConfig.Create("10", "10"),
             ItemSaleConfig.Create(), ItemStockConfig.Create(stockControlEnabled: true), _userId,
             companyId: companyId, nature: ItemNature.Product);
         db.Set<Item>().Add(item);

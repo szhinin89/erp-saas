@@ -1398,11 +1398,11 @@ public sealed partial class SalesOrderInvoicingApiTests : IClassFixture<SalesRet
         await using var db = Db(out var scope);
         using var _ = scope;
         var by = Guid.NewGuid();
-        var typeId = await db.Set<ItemTypeDefinition>().Where(t => t.TenantId == _f.TenantId)
+        var typeId = await db.Set<ItemTypeDefinition>().Where(t => t.TenantId == _f.TenantId && t.CompanyId == _f.CompanyId)
             .Select(t => t.Id).FirstAsync();
-        var category = ItemCategoryNode.Create(_f.TenantId, $"C{Guid.NewGuid():N}"[..10], "Bebidas", CategoryNodeLevel.Category, by);
+        var category = ItemCategoryNode.Create(_f.TenantId, _f.CompanyId, $"C{Guid.NewGuid():N}"[..10], "Bebidas", CategoryNodeLevel.Category, by);
         category.SetPath("/" + category.Id);
-        var brand = Brand.Create(_f.TenantId, $"B{Guid.NewGuid():N}"[..10], "Marca bebidas", by);
+        var brand = Brand.Create(_f.TenantId, _f.CompanyId, $"B{Guid.NewGuid():N}"[..10], "Marca bebidas", by);
         db.Set<ItemCategoryNode>().Add(category);
         db.Set<Brand>().Add(brand);
         await db.SaveChangesAsync();
@@ -1471,17 +1471,15 @@ public sealed partial class SalesOrderInvoicingApiTests : IClassFixture<SalesRet
             createdBy: by
         );
         db.Companies.Add(company);
+        var type = ItemTypeDefinition.Create(_f.TenantId, company.Id, "MERCH", "Mercadería", 1, by);
+        db.Add(type);
         await db.SaveChangesAsync();
-        var typeId = await db.Set<ItemTypeDefinition>()
-            .Where(t => t.TenantId == _f.TenantId)
-            .Select(t => t.Id)
-            .FirstAsync();
         var item = Item.Create(
             _f.TenantId,
             $"PX-{Guid.NewGuid():N}"[..14],
             "Item ajeno",
             "Item ajeno",
-            typeId,
+            type.Id,
             "UNIT",
             ItemTaxConfig.Create(saleVatCode: _f.VatCode, purchaseVatCode: null),
             ItemSaleConfig.Create(isForSale: true, maxDiscountPercent: null),
@@ -1540,7 +1538,7 @@ public sealed partial class SalesOrderInvoicingApiTests : IClassFixture<SalesRet
         using var _ = scope;
         var by = Guid.NewGuid();
         var typeId = await db.Set<ItemTypeDefinition>()
-            .Where(t => t.TenantId == _f.TenantId)
+            .Where(t => t.TenantId == _f.TenantId && t.CompanyId == _f.CompanyId)
             .Select(t => t.Id)
             .FirstAsync();
         var item = Item.Create(

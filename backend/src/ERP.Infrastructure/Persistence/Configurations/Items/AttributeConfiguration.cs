@@ -1,3 +1,4 @@
+using ERP.Domain.Modules.Company.Entities;
 using ERP.Domain.Modules.Items.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -13,6 +14,13 @@ public sealed class AttributeGroupConfiguration : IEntityTypeConfiguration<Attri
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).HasColumnName("id");
         builder.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+        builder.Property(x => x.CompanyId).HasColumnName("company_id").IsRequired();
+        builder.HasAlternateKey(x => new { x.Id, x.TenantId, x.CompanyId });
+        builder
+            .HasOne<Company>()
+            .WithMany()
+            .HasForeignKey(x => x.CompanyId)
+            .OnDelete(DeleteBehavior.Restrict);
         builder.Property(x => x.Code).HasColumnName("code").HasMaxLength(50).IsRequired();
         builder.Property(x => x.Name).HasColumnName("name").HasMaxLength(100).IsRequired();
         builder.Property(x => x.SortOrder).HasColumnName("sort_order").IsRequired();
@@ -28,9 +36,9 @@ public sealed class AttributeGroupConfiguration : IEntityTypeConfiguration<Attri
         builder.Property(x => x.UpdatedBy).HasColumnName("updated_by");
 
         builder
-            .HasIndex(x => new { x.TenantId, x.Code })
+            .HasIndex(x => new { x.TenantId, x.CompanyId, x.Code })
             .IsUnique()
-            .HasDatabaseName("uq_attribute_groups_subscriber_code");
+            .HasDatabaseName("uq_attribute_groups_tenant_company_code");
     }
 }
 
@@ -43,6 +51,13 @@ public sealed class AttributeDefinitionConfiguration : IEntityTypeConfiguration<
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).HasColumnName("id");
         builder.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+        builder.Property(x => x.CompanyId).HasColumnName("company_id").IsRequired();
+        builder.HasAlternateKey(x => new { x.Id, x.TenantId, x.CompanyId });
+        builder
+            .HasOne<Company>()
+            .WithMany()
+            .HasForeignKey(x => x.CompanyId)
+            .OnDelete(DeleteBehavior.Restrict);
         builder.Property(x => x.GroupId).HasColumnName("group_id").IsRequired();
         builder.Property(x => x.Code).HasColumnName("code").HasMaxLength(50).IsRequired();
         builder.Property(x => x.Name).HasColumnName("name").HasMaxLength(100).IsRequired();
@@ -73,21 +88,23 @@ public sealed class AttributeDefinitionConfiguration : IEntityTypeConfiguration<
         builder
             .HasOne<AttributeGroup>()
             .WithMany()
-            .HasForeignKey(x => x.GroupId)
+            .HasForeignKey(x => new { x.GroupId, x.TenantId, x.CompanyId })
+            .HasPrincipalKey(x => new { x.Id, x.TenantId, x.CompanyId })
             .OnDelete(DeleteBehavior.Restrict);
 
         builder
             .HasIndex(x => new
             {
                 x.TenantId,
+                x.CompanyId,
                 x.GroupId,
                 x.Code,
             })
             .IsUnique()
-            .HasDatabaseName("uq_attribute_definitions_subscriber_group_code");
+            .HasDatabaseName("uq_attribute_definitions_tenant_company_group_code");
 
         builder
-            .HasIndex(x => new { x.TenantId, x.IsVariantAxis })
+            .HasIndex(x => new { x.TenantId, x.CompanyId, x.IsVariantAxis })
             .HasDatabaseName("ix_attribute_definitions_variant_axis");
     }
 }

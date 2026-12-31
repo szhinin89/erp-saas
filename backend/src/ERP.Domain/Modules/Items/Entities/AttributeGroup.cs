@@ -4,18 +4,27 @@ namespace ERP.Domain.Modules.Items.Entities;
 
 /// <summary>
 /// Grupo de atributos (ej: "Dimensiones", "Variantes", "eCommerce").
-/// tenantId nullable: NULL = grupo global del sistema, UUID = grupo del tenant.
+/// Scope: Tenant + Company; las sucursales comparten los grupos de su empresa.
 /// </summary>
-public sealed class AttributeGroup : MasterEntity, ITenantScopedEntity
+public sealed class AttributeGroup : MasterEntity, ITenantScopedEntity, ICompanyScopedEntity
 {
+    public Guid CompanyId { get; private set; }
     public string Code { get; private set; } = null!;
     public string Name { get; private set; } = null!;
     public int SortOrder { get; private set; }
 
     private AttributeGroup() { }
 
-    public static AttributeGroup Create(Guid tenantId, string code, string name, int sortOrder = 0)
+    public static AttributeGroup Create(
+        Guid tenantId,
+        Guid companyId,
+        string code,
+        string name,
+        int sortOrder = 0
+    )
     {
+        if (companyId == Guid.Empty)
+            throw new ArgumentException("La empresa es obligatoria.", nameof(companyId));
         if (string.IsNullOrWhiteSpace(code))
             throw new ArgumentException("El código del grupo es obligatorio.", nameof(code));
         if (code.Length > 50)
@@ -26,6 +35,7 @@ public sealed class AttributeGroup : MasterEntity, ITenantScopedEntity
         var group = new AttributeGroup
         {
             TenantId = tenantId,
+            CompanyId = companyId,
             Code = code.Trim().ToUpperInvariant(),
             Name = name.Trim(),
             SortOrder = sortOrder,

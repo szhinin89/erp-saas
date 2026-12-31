@@ -8,8 +8,9 @@ namespace ERP.Domain.Modules.Items.Entities;
 /// IsVariantAxis=true → el atributo define una dimensión de variante.
 /// AllowedValues: JSON serializado [{value, label}] para DataType=List.
 /// </summary>
-public sealed class AttributeDefinition : MasterEntity, ITenantScopedEntity
+public sealed class AttributeDefinition : MasterEntity, ITenantScopedEntity, ICompanyScopedEntity
 {
+    public Guid CompanyId { get; private set; }
     public Guid GroupId { get; private set; }
     public string Code { get; private set; } = null!;
     public string Name { get; private set; } = null!;
@@ -23,6 +24,7 @@ public sealed class AttributeDefinition : MasterEntity, ITenantScopedEntity
 
     public static AttributeDefinition Create(
         Guid tenantId,
+        Guid companyId,
         Guid groupId,
         string code,
         string name,
@@ -33,6 +35,8 @@ public sealed class AttributeDefinition : MasterEntity, ITenantScopedEntity
         int sortOrder = 0
     )
     {
+        if (companyId == Guid.Empty)
+            throw new ArgumentException("La empresa es obligatoria.", nameof(companyId));
         if (string.IsNullOrWhiteSpace(code))
             throw new ArgumentException("El código del atributo es obligatorio.", nameof(code));
         if (code.Length > 50)
@@ -48,6 +52,7 @@ public sealed class AttributeDefinition : MasterEntity, ITenantScopedEntity
         var def = new AttributeDefinition
         {
             TenantId = tenantId,
+            CompanyId = companyId,
             GroupId = groupId,
             Code = code.Trim().ToUpperInvariant(),
             Name = name.Trim(),

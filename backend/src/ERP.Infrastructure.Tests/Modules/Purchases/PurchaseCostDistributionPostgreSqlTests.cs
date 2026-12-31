@@ -64,7 +64,7 @@ public sealed class PurchaseCostDistributionPostgreSqlTests : IAsyncLifetime
         var supplier = BusinessPartner.Create(tenant.Id, TaxIdentification.SriRuc, "1791352688001", 2,
             "Proveedor Costos", _userId);
         var paymentTerm = PaymentTerm.Create(tenant.Id, "CONT", "Contado", 1, 0, _userId);
-        var type = ItemTypeDefinition.Create(tenant.Id, "COST-PROD", "COST-PROD", 0, _userId);
+        var type = ItemTypeDefinition.Create(tenant.Id, company.Id, "COST-PROD", "COST-PROD", 0, _userId);
         _product = Item.Create(tenant.Id, "COST-PROD", "Producto", "Producto", type.Id, "UNIT",
             ItemTaxConfig.Create("0", "0"), ItemSaleConfig.Create(), ItemStockConfig.Create(stockControlEnabled: true),
             _userId, companyId: company.Id, nature: ItemNature.Product);

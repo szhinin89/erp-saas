@@ -77,16 +77,19 @@ public sealed class CreateAttributeGroupCommandHandler
 {
     private readonly IAttributeGroupRepository _r;
     private readonly ICurrentTenant _s;
+    private readonly ICurrentCompany _company;
     private readonly ICurrentUser _u;
 
     public CreateAttributeGroupCommandHandler(
         IAttributeGroupRepository r,
         ICurrentTenant s,
+        ICurrentCompany company,
         ICurrentUser u
     )
     {
         _r = r;
         _s = s;
+        _company = company;
         _u = u;
     }
 
@@ -98,7 +101,13 @@ public sealed class CreateAttributeGroupCommandHandler
         var sid = _s.TenantId;
         if (await _r.ExistsByCodeAsync(cmd.Code, sid, cancellationToken))
             return Result<AttributeGroupDto>.Conflict($"Código '{cmd.Code}' duplicado.");
-        var g = AttributeGroup.Create(sid, cmd.Code, cmd.Name, cmd.SortOrder);
+        var g = AttributeGroup.Create(
+            sid,
+            _company.CompanyId,
+            cmd.Code,
+            cmd.Name,
+            cmd.SortOrder
+        );
         await _r.AddAsync(g, cancellationToken);
         await _r.SaveChangesAsync(cancellationToken);
         return Result<AttributeGroupDto>.Success(

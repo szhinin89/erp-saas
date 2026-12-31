@@ -29,7 +29,7 @@ public sealed class ItemCompanyScopeA1Tests : IAsyncLifetime
     private Guid _tenantId;
     private Guid _companyA;
     private Guid _companyB;
-    private Guid _typeId;
+    private readonly Dictionary<Guid, Guid> _typeIds = [];
     private Guid _supplierId;
     private Guid _warehouse1;
     private Guid _warehouse2;
@@ -46,8 +46,6 @@ public sealed class ItemCompanyScopeA1Tests : IAsyncLifetime
         _tenantId = tenant.Id;
         _companyA = companyA.Id;
         _companyB = companyB.Id;
-        var type = ItemTypeDefinition.Create(_tenantId, "CLASS", "Descriptive classification", 0, _actor);
-        _typeId = type.Id;
         var supplier = BusinessPartner.Create(_tenantId, "04", "1791352688001", 2, "Tenant Supplier", _actor);
         _supplierId = supplier.Id;
         var branch = Branch.Create(_tenantId, "A1 Branch", "Address", "A1", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, true, _actor, companyId: _companyA);
@@ -59,7 +57,12 @@ public sealed class ItemCompanyScopeA1Tests : IAsyncLifetime
         db.Companies.AddRange(companyA, companyB);
         db.Branches.Add(branch);
         db.Warehouses.AddRange(warehouse1, warehouse2);
-        db.ItemTypes.Add(type);
+        foreach (var company in new[] { _companyA, _companyB })
+        {
+            var type = ItemTypeDefinition.Create(_tenantId, company, "CLASS", "Descriptive classification", 0, _actor);
+            _typeIds[company] = type.Id;
+            db.ItemTypes.Add(type);
+        }
         db.BusinessPartners.Add(supplier);
         await db.SaveChangesAsync();
     }
@@ -71,7 +74,7 @@ public sealed class ItemCompanyScopeA1Tests : IAsyncLifetime
         new CurrentTenant(_tenantId), new NoOpPublisher(), new CurrentCompany(companyId));
 
     private Item Product(Guid company, string sku, bool control = true, ItemNature nature = ItemNature.Product) =>
-        Item.Create(_tenantId, sku, sku, sku, _typeId, "UNIT", ItemTaxConfig.Create("10", "10"), ItemSaleConfig.Create(),
+        Item.Create(_tenantId, sku, sku, sku, _typeIds[company], "UNIT", ItemTaxConfig.Create("10", "10"), ItemSaleConfig.Create(),
             ItemStockConfig.Create(stockControlEnabled: control), _actor, companyId: company, nature: nature);
 
     private async Task<Item> Save(Guid company, string sku, string? barcode = null, string? variantSku = null, string? supplierCode = null)
@@ -117,7 +120,7 @@ public sealed class ItemCompanyScopeA1Tests : IAsyncLifetime
         (await new ItemRepository(otherCompany).BarcodeExistsAsync(code, _tenantId, _companyB)).Should().BeTrue();
         var otherTenant = Tenant.Create("A5 Other Tenant", $"a5-{Guid.NewGuid():N}"[..16], _actor);
         var company = Company.CreateManaged(otherTenant.Id, "1790012345003", "A5 Other Company", createdBy: _actor);
-        var type = ItemTypeDefinition.Create(otherTenant.Id, "A5-CLASS", "Classification", 0, _actor);
+        var type = ItemTypeDefinition.Create(otherTenant.Id, company.Id, "A5-CLASS", "Classification", 0, _actor);
         await using var foreign = new ErpDbContext(
             new DbContextOptionsBuilder<ErpDbContext>().UseNpgsql(_postgres.GetConnectionString()).Options,
             new CurrentTenant(otherTenant.Id), new NoOpPublisher(), new CurrentCompany(company.Id));
@@ -173,8 +176,8 @@ public sealed class ItemCompanyScopeA1Tests : IAsyncLifetime
         await using (var owner = Context(_companyA))
         {
             var item = a;
-            var group = AttributeGroup.Create(_tenantId, "AXIS", "Axis");
-            var attribute = AttributeDefinition.Create(_tenantId, group.Id, "SIZE", "Size", ERP.Domain.Modules.Items.Enums.AttributeDataType.Text, isVariantAxis: true);
+            var group = AttributeGroup.Create(_tenantId, _companyA, "AXIS", "Axis");
+            var attribute = AttributeDefinition.Create(_tenantId, _companyA, group.Id, "SIZE", "Size", ERP.Domain.Modules.Items.Enums.AttributeDataType.Text, isVariantAxis: true);
             owner.Set<AttributeGroup>().Add(group);
             owner.Set<AttributeDefinition>().Add(attribute);
             item.AddVariant([(attribute.Id, "L")], "FOREIGN-L", 1, _actor);
@@ -221,8 +224,8 @@ public sealed class ItemCompanyScopeA1Tests : IAsyncLifetime
         await using var db = Context(_companyA);
         var repo = new ItemRepository(db);
         var item = (await repo.GetByIdAsync(saved.Id, _tenantId))!;
-        var group = AttributeGroup.Create(_tenantId, "NEW-AXIS", "Axis");
-        var attribute = AttributeDefinition.Create(_tenantId, group.Id, "NEW-SIZE", "Size", ERP.Domain.Modules.Items.Enums.AttributeDataType.Text, isVariantAxis: true);
+        var group = AttributeGroup.Create(_tenantId, _companyA, "NEW-AXIS", "Axis");
+        var attribute = AttributeDefinition.Create(_tenantId, _companyA, group.Id, "NEW-SIZE", "Size", ERP.Domain.Modules.Items.Enums.AttributeDataType.Text, isVariantAxis: true);
         db.Set<AttributeGroup>().Add(group);
         db.Set<AttributeDefinition>().Add(attribute);
         var variant = item.AddVariant([(attribute.Id, "L")], "NEW-VARIANT", 1, _actor);
@@ -230,6 +233,7 @@ public sealed class ItemCompanyScopeA1Tests : IAsyncLifetime
         await repo.SaveChangesAsync();
         (await db.ItemVariants.CountAsync()).Should().Be(2);
         db.Entry(variant).Property<Guid>("CompanyId").CurrentValue.Should().Be(_companyA);
+        db.Entry(variant.Attributes.Single()).Property<Guid>("CompanyId").CurrentValue.Should().Be(_companyA);
     }
 
     [Fact]

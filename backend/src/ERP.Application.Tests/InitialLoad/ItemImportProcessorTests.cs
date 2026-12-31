@@ -63,7 +63,7 @@ public sealed class ItemImportProcessorTests
 
     private void SetupHappyPathCatalogs()
     {
-        var itemType = ItemTypeDefinition.Create(TenantId, "Physical", "Físico", 1, Guid.NewGuid());
+        var itemType = ItemTypeDefinition.Create(TenantId, CompanyId, "Physical", "Físico", 1, Guid.NewGuid());
         _itemTypeRepo
             .Setup(x => x.GetByCodeAsync(TenantId, "Physical", It.IsAny<CancellationToken>()))
             .ReturnsAsync(itemType);
@@ -83,6 +83,7 @@ public sealed class ItemImportProcessorTests
 
         var category = ItemCategoryNode.Create(
             TenantId,
+            CompanyId,
             "CAT-001",
             "Bebidas",
             CategoryNodeLevel.Category,
@@ -93,7 +94,7 @@ public sealed class ItemImportProcessorTests
             .ReturnsAsync([category]);
 
         _catalogRepo.Setup(x => x.BarcodeTypeExistsAndActiveAsync("Internal", It.IsAny<CancellationToken>())).ReturnsAsync(true);
-        var brand = Brand.Create(TenantId, "MARCA-001", "Marca Uno", Guid.NewGuid());
+        var brand = Brand.Create(TenantId, CompanyId, "MARCA-001", "Marca Uno", Guid.NewGuid());
         _catalogRepo
             .Setup(x => x.GetBrandsAsync(TenantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync([brand]);
@@ -579,9 +580,9 @@ public sealed class ItemImportProcessorTests
     {
         SetupHappyPathCatalogs();
         _categoryRepo.Setup(x => x.GetAllAsync(TenantId, false, It.IsAny<CancellationToken>()))
-            .ReturnsAsync([ItemCategoryNode.Create(TenantId, "NO_APLICA", "No aplica", CategoryNodeLevel.Category, Guid.NewGuid())]);
+            .ReturnsAsync([ItemCategoryNode.Create(TenantId, CompanyId, "NO_APLICA", "No aplica", CategoryNodeLevel.Category, Guid.NewGuid())]);
         _catalogRepo.Setup(x => x.GetBrandsAsync(TenantId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync([Brand.Create(TenantId, "NO_APLICA", "No aplica", Guid.NewGuid())]);
+            .ReturnsAsync([Brand.Create(TenantId, CompanyId, "NO_APLICA", "No aplica", Guid.NewGuid())]);
         var row = ValidRow();
         row[ItemImportColumns.CategoryName] = row[ItemImportColumns.BrandName] = "No aplica";
         row[ItemImportColumns.SaleVatCode] = row[ItemImportColumns.PurchaseVatCode] = null;
@@ -785,7 +786,7 @@ public sealed class ItemImportProcessorTests
     {
         SetupHappyPathCatalogs();
         _catalogRepo.Setup(x => x.GetBrandsAsync(TenantId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(used.Select((code, i) => Brand.Create(TenantId, code, "Ocupada " + i, Guid.NewGuid())).ToList());
+            .ReturnsAsync(used.Select((code, i) => Brand.Create(TenantId, CompanyId, code, "Ocupada " + i, Guid.NewGuid())).ToList());
         CreateBrandCommand? sent = null;
         _mediator.Setup(x => x.Send(It.IsAny<CreateBrandCommand>(), It.IsAny<CancellationToken>()))
             .Callback<IRequest<Result<BrandDto>>, CancellationToken>((command, _) => sent = (CreateBrandCommand)command)

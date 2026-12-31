@@ -52,7 +52,7 @@ public sealed class ItemPackagingLevelsPostgreSqlTests : IAsyncLifetime
         await db.SaveChangesAsync();
 
         await using var seed = Context();
-        var type = ItemTypeDefinition.Create(_tenant, "PKG", "Packaging", 0, _actor);
+        var type = ItemTypeDefinition.Create(_tenant, _company, "PKG", "Packaging", 0, _actor);
         var item = Item.Create(_tenant, "PKG-001", "Producto", "Producto", type.Id, "UNIT",
             ItemTaxConfig.Create("4", "4"), ItemSaleConfig.Create(), ItemStockConfig.Create(), _actor,
             companyId: _company);

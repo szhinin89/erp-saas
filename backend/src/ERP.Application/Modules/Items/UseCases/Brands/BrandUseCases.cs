@@ -56,12 +56,19 @@ public sealed class CreateBrandCommandHandler
 {
     private readonly IItemCatalogRepository _c;
     private readonly ICurrentTenant _s;
+    private readonly ICurrentCompany _company;
     private readonly ICurrentUser _u;
 
-    public CreateBrandCommandHandler(IItemCatalogRepository c, ICurrentTenant s, ICurrentUser u)
+    public CreateBrandCommandHandler(
+        IItemCatalogRepository c,
+        ICurrentTenant s,
+        ICurrentCompany company,
+        ICurrentUser u
+    )
     {
         _c = c;
         _s = s;
+        _company = company;
         _u = u;
     }
 
@@ -75,6 +82,7 @@ public sealed class CreateBrandCommandHandler
             return Result<BrandDto>.Conflict($"Código '{cmd.Code}' duplicado.");
         var b = Brand.Create(
             sid,
+            _company.CompanyId,
             cmd.Code,
             cmd.Name,
             _u.UserId,

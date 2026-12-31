@@ -1079,6 +1079,8 @@ Si el socio no tiene el rol activo del contexto (enlace cruzado) se muestra un a
   `message.confirm` + `beforeunload`). El cambio de empresa, cerrar sesión y volver al Admin Core consultan
   antes de actuar (`useDiscardConfirmation`); los eventos automáticos de sesión nunca se bloquean y `?tab=` no
   bloquea. Limitaciones vigentes en [STATUS](../../STATUS.md).
+- **Datos por empresa:** `useCompanyScopedAsync` vuelve a consultar al cambiar la sesión empresarial y no expone
+  los datos de la anterior mientras llega la respuesta nueva. Una caché de módulo se asocia a `companySessionKey`.
 - **Códigos con descripción:** la ficha nunca muestra códigos técnicos crudos (p. ej. el tipo de
   identificación SRI `04`): los traduce con el catálogo oficial vigente (`sri_id_type`, sustento tributario,
   categorías de cliente, tipos de entidad legal) mediante `describeCatalogCode`; sin catálogo cargado no

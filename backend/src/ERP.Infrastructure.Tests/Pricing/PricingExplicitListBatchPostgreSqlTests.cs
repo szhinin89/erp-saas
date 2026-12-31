@@ -37,7 +37,7 @@ public sealed class PricingExplicitListBatchPostgreSqlTests : IAsyncLifetime
         new("StandardCommercial", 2, 4, 4, 2, 6, 6, 6, 0.01m, false, null, null, 2, 2, 2, 2, 2, 2);
     private readonly PostgreSqlContainer postgres = new PostgreSqlBuilder().WithImage("postgres:16-alpine").Build();
     private readonly Guid actor = Guid.NewGuid();
-    private Guid tenant, companyA, companyB, type;
+    private Guid tenant, companyA, companyB, type, foreignType;
     private readonly Dictionary<string, Guid> items = [];
     private readonly Dictionary<string, Guid> lists = [];
 
@@ -50,11 +50,12 @@ public sealed class PricingExplicitListBatchPostgreSqlTests : IAsyncLifetime
             var t = Tenant.Create("Pricing batch", $"pb-{Guid.NewGuid():N}"[..16], actor);
             var a = Company.CreateManaged(t.Id, "1790012345001", "Pricing A", createdBy: actor);
             var b = Company.CreateManaged(t.Id, "1790012345002", "Pricing B", createdBy: actor);
-            var itemType = ItemTypeDefinition.Create(t.Id, "PRB", "Pricing", 0, actor);
-            (tenant, companyA, companyB, type) = (t.Id, a.Id, b.Id, itemType.Id);
+            var itemType = ItemTypeDefinition.Create(t.Id, a.Id, "PRB", "Pricing", 0, actor);
+            var itemTypeB = ItemTypeDefinition.Create(t.Id, b.Id, "PRB", "Pricing", 0, actor);
+            (tenant, companyA, companyB, type, foreignType) = (t.Id, a.Id, b.Id, itemType.Id, itemTypeB.Id);
             db.Tenants.Add(t);
             db.Companies.AddRange(a, b);
-            db.ItemTypes.Add(itemType);
+            db.ItemTypes.AddRange(itemType, itemTypeB);
             await db.SaveChangesAsync();
         }
 
@@ -96,7 +97,7 @@ public sealed class PricingExplicitListBatchPostgreSqlTests : IAsyncLifetime
 
         await using (var db = Context(tenant, companyB))
         {
-            var foreign = Item.Create(tenant, "FOREIGN", "FOREIGN", "FOREIGN", type, "UNIT", ItemTaxConfig.Create("4", "4"),
+            var foreign = Item.Create(tenant, "FOREIGN", "FOREIGN", "FOREIGN", foreignType, "UNIT", ItemTaxConfig.Create("4", "4"),
                 ItemSaleConfig.Create(), ItemStockConfig.Create(), actor, baseSalePrice: 9m, companyId: companyB);
             var list = PriceList.Create(tenant, companyB, "B", "B", "USD", false, actor);
             db.Items.Add(foreign);

@@ -10686,6 +10686,10 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("code");
 
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -10746,14 +10750,16 @@ namespace ERP.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("GroupId");
+                    b.HasIndex("CompanyId");
 
-                    b.HasIndex("TenantId", "IsVariantAxis")
+                    b.HasIndex("GroupId", "TenantId", "CompanyId");
+
+                    b.HasIndex("TenantId", "CompanyId", "IsVariantAxis")
                         .HasDatabaseName("ix_attribute_definitions_variant_axis");
 
-                    b.HasIndex("TenantId", "GroupId", "Code")
+                    b.HasIndex("TenantId", "CompanyId", "GroupId", "Code")
                         .IsUnique()
-                        .HasDatabaseName("uq_attribute_definitions_subscriber_group_code");
+                        .HasDatabaseName("uq_attribute_definitions_tenant_company_group_code");
 
                     b.ToTable("attribute_definitions", (string)null);
                 });
@@ -10770,6 +10776,10 @@ namespace ERP.Infrastructure.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("code");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -10813,9 +10823,11 @@ namespace ERP.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("CompanyId");
+
+                    b.HasIndex("TenantId", "CompanyId", "Code")
                         .IsUnique()
-                        .HasDatabaseName("uq_attribute_groups_subscriber_code");
+                        .HasDatabaseName("uq_attribute_groups_tenant_company_code");
 
                     b.ToTable("attribute_groups", (string)null);
                 });
@@ -10895,6 +10907,10 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("code");
 
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
                     b.Property<string>("CountryOfOrigin")
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)")
@@ -10943,9 +10959,11 @@ namespace ERP.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("CompanyId");
+
+                    b.HasIndex("TenantId", "CompanyId", "Code")
                         .IsUnique()
-                        .HasDatabaseName("ix_brands_subscriber_code");
+                        .HasDatabaseName("uq_brands_tenant_company_code");
 
                     b.ToTable("brands", (string)null);
                 });
@@ -11025,22 +11043,22 @@ namespace ERP.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BrandId");
-
-                    b.HasIndex("CategoryNodeId");
-
                     b.HasIndex("CompanyId");
-
-                    b.HasIndex("ItemTypeId");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_items_subscriber");
 
-                    b.HasIndex("TenantId", "CategoryNodeId")
-                        .HasDatabaseName("ix_items_subscriber_category");
+                    b.HasIndex("BrandId", "TenantId", "CompanyId");
 
-                    b.HasIndex("TenantId", "ItemTypeId")
-                        .HasDatabaseName("ix_items_subscriber_type");
+                    b.HasIndex("CategoryNodeId", "TenantId", "CompanyId");
+
+                    b.HasIndex("ItemTypeId", "TenantId", "CompanyId");
+
+                    b.HasIndex("TenantId", "CompanyId", "CategoryNodeId")
+                        .HasDatabaseName("ix_items_tenant_company_category");
+
+                    b.HasIndex("TenantId", "CompanyId", "ItemTypeId")
+                        .HasDatabaseName("ix_items_tenant_company_type");
 
                     b.ToTable("items", (string)null);
                 });
@@ -11129,6 +11147,9 @@ namespace ERP.Infrastructure.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -11184,18 +11205,18 @@ namespace ERP.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ParentId");
+                    b.HasIndex("CompanyId");
 
-                    b.HasIndex("TenantId");
+                    b.HasIndex("ParentId", "TenantId", "CompanyId");
 
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("TenantId", "CompanyId", "Code")
                         .IsUnique();
 
-                    b.HasIndex("TenantId", "IsActive");
+                    b.HasIndex("TenantId", "CompanyId", "IsActive");
 
-                    b.HasIndex("TenantId", "ParentId");
+                    b.HasIndex("TenantId", "CompanyId", "ParentId");
 
-                    b.HasIndex("TenantId", "Path");
+                    b.HasIndex("TenantId", "CompanyId", "Path");
 
                     b.ToTable("item_category_nodes", (string)null);
                 });
@@ -11635,6 +11656,10 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("code");
 
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -11677,12 +11702,14 @@ namespace ERP.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TenantId", "Code")
-                        .IsUnique()
-                        .HasDatabaseName("uq_item_types_tenant_code");
+                    b.HasIndex("CompanyId");
 
-                    b.HasIndex("TenantId", "IsActive")
-                        .HasDatabaseName("ix_item_types_tenant_active");
+                    b.HasIndex("TenantId", "CompanyId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("uq_item_types_tenant_company_code");
+
+                    b.HasIndex("TenantId", "CompanyId", "IsActive")
+                        .HasDatabaseName("ix_item_types_tenant_company_active");
 
                     b.ToTable("item_types", (string)null);
                 });
@@ -11837,6 +11864,10 @@ namespace ERP.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("attribute_definition_id");
 
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -11872,6 +11903,10 @@ namespace ERP.Infrastructure.Migrations
                     b.HasIndex("VariantId", "AttributeDefinitionId")
                         .IsUnique()
                         .HasDatabaseName("uq_item_variant_attribute");
+
+                    b.HasIndex("AttributeDefinitionId", "TenantId", "CompanyId");
+
+                    b.HasIndex("VariantId", "TenantId", "CompanyId");
 
                     b.ToTable("item_variant_attributes", (string)null);
                 });
@@ -24051,34 +24086,62 @@ namespace ERP.Infrastructure.Migrations
 
             modelBuilder.Entity("ERP.Domain.Modules.Items.Entities.AttributeDefinition", b =>
                 {
-                    b.HasOne("ERP.Domain.Modules.Items.Entities.AttributeGroup", null)
-                        .WithMany()
-                        .HasForeignKey("GroupId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("ERP.Domain.Modules.Items.Entities.Item", b =>
-                {
-                    b.HasOne("ERP.Domain.Modules.Items.Entities.Brand", null)
-                        .WithMany()
-                        .HasForeignKey("BrandId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("ERP.Domain.Modules.Items.Entities.ItemCategoryNode", null)
-                        .WithMany()
-                        .HasForeignKey("CategoryNodeId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("ERP.Domain.Modules.Company.Entities.Company", null)
                         .WithMany()
                         .HasForeignKey("CompanyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("ERP.Domain.Modules.Items.Entities.AttributeGroup", null)
+                        .WithMany()
+                        .HasForeignKey("GroupId", "TenantId", "CompanyId")
+                        .HasPrincipalKey("Id", "TenantId", "CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ERP.Domain.Modules.Items.Entities.AttributeGroup", b =>
+                {
+                    b.HasOne("ERP.Domain.Modules.Company.Entities.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ERP.Domain.Modules.Items.Entities.Brand", b =>
+                {
+                    b.HasOne("ERP.Domain.Modules.Company.Entities.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ERP.Domain.Modules.Items.Entities.Item", b =>
+                {
+                    b.HasOne("ERP.Domain.Modules.Company.Entities.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ERP.Domain.Modules.Items.Entities.Brand", null)
+                        .WithMany()
+                        .HasForeignKey("BrandId", "TenantId", "CompanyId")
+                        .HasPrincipalKey("Id", "TenantId", "CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ERP.Domain.Modules.Items.Entities.ItemCategoryNode", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryNodeId", "TenantId", "CompanyId")
+                        .HasPrincipalKey("Id", "TenantId", "CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("ERP.Domain.Modules.Items.Entities.ItemTypeDefinition", null)
                         .WithMany()
-                        .HasForeignKey("ItemTypeId")
+                        .HasForeignKey("ItemTypeId", "TenantId", "CompanyId")
+                        .HasPrincipalKey("Id", "TenantId", "CompanyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -24233,9 +24296,16 @@ namespace ERP.Infrastructure.Migrations
 
             modelBuilder.Entity("ERP.Domain.Modules.Items.Entities.ItemCategoryNode", b =>
                 {
+                    b.HasOne("ERP.Domain.Modules.Company.Entities.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("ERP.Domain.Modules.Items.Entities.ItemCategoryNode", null)
                         .WithMany()
-                        .HasForeignKey("ParentId")
+                        .HasForeignKey("ParentId", "TenantId", "CompanyId")
+                        .HasPrincipalKey("Id", "TenantId", "CompanyId")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
@@ -24297,6 +24367,15 @@ namespace ERP.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ERP.Domain.Modules.Items.Entities.ItemTypeDefinition", b =>
+                {
+                    b.HasOne("ERP.Domain.Modules.Company.Entities.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ERP.Domain.Modules.Items.Entities.ItemUnitConversion", b =>
                 {
                     b.HasOne("ERP.Domain.Modules.Items.Entities.Item", null)
@@ -24318,9 +24397,17 @@ namespace ERP.Infrastructure.Migrations
 
             modelBuilder.Entity("ERP.Domain.Modules.Items.Entities.ItemVariantAttribute", b =>
                 {
+                    b.HasOne("ERP.Domain.Modules.Items.Entities.AttributeDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("AttributeDefinitionId", "TenantId", "CompanyId")
+                        .HasPrincipalKey("Id", "TenantId", "CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("ERP.Domain.Modules.Items.Entities.ItemVariant", null)
                         .WithMany("Attributes")
-                        .HasForeignKey("VariantId")
+                        .HasForeignKey("VariantId", "TenantId", "CompanyId")
+                        .HasPrincipalKey("Id", "TenantId", "CompanyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

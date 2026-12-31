@@ -217,7 +217,7 @@ public sealed partial class PurchaseRetentionConfirmIntegrationTests(ITestOutput
         );
         db.EmissionPoints.Add(emissionPoint);
 
-        var itemType = ItemTypeDefinition.Create(_tenantId, "MERCH", "Mercadería", 1, _userId);
+        var itemType = ItemTypeDefinition.Create(_tenantId, _companyId, "MERCH", "Mercadería", 1, _userId);
         db.Set<ItemTypeDefinition>().Add(itemType);
         await db.SaveChangesAsync();
         _emissionPointId = emissionPoint.Id;

@@ -8,7 +8,9 @@ Código: `ERP.Domain/Modules/Items`, `ERP.Application/Modules/Items`, `ERP.Infra
 
 - `Item` pertenece a Tenant + Company, sin BranchId; las sucursales comparten el catálogo de su empresa. La empresa sale del contexto autenticado, es inmutable y sin contexto válido las lecturas devuelven vacío.
 - Hijos (variantes, barcodes, imágenes, conversiones, empaques, códigos de proveedor, impuestos especiales, sustitutos) heredan el alcance de su Item mediante el filtro global.
-- Catálogos de clasificación (Brand, ItemCategoryNode, AttributeGroup, AttributeDefinition, ItemTypeDefinition) son Tenant-wide. BarcodeTypeDefinition e ItemMarginStatusDefinition son catálogos globales.
+- Catálogos de clasificación (Brand, ItemCategoryNode, AttributeGroup, AttributeDefinition, ItemTypeDefinition): Tenant + Company, con el mismo filtro, sin BranchId. Una empresa no ve, modifica ni referencia los de otra: por la API responden como inexistentes y PostgreSQL rechaza la referencia mediante claves foráneas compuestas (producto → tipo, marca y categoría; categoría → padre; atributo → grupo; atributo de variante → variante y definición). El código es único por empresa (el de un atributo, por grupo) y puede repetirse en otra.
+- Cada empresa nueva recibe sus propios tipos `Physical`, `Service`, `Digital`, `Kit` y `Bundle`, y la marca y la categoría protegidas `NO_APLICA` ([bootstrap](../../backend/src/ERP.Infrastructure/Seeding/README.md)).
+- BarcodeTypeDefinition e ItemMarginStatusDefinition son catálogos globales.
 - Pricing y sustitutos solo aceptan Items de la misma empresa.
 
 ## 2. Identidad y unicidad
@@ -26,13 +28,13 @@ Código: `ERP.Domain/Modules/Items`, `ERP.Application/Modules/Items`, `ERP.Infra
 
 - Valores: `Product` y `Service`. Se fija al crear; `UpdateItem` no la modifica.
 - `Product` participa en Inventory (`ParticipatesInInventory`). `Service` no usa bodega ni genera stock, Kardex ni costo; su `StockControlEnabled` se fuerza a OFF.
-- `ItemTypeDefinition` es solo clasificación (catálogo tenant-editable, existente y activo al crear); no determina comportamiento.
+- `ItemTypeDefinition` es solo clasificación (catálogo editable por empresa, existente y activo al crear); no determina comportamiento.
 
 ## 4. Configuración
 
 - Obligatorios al crear: tipo de ítem, unidad base (≤ 10, mayúsculas), categoría, marca, IVA de venta e IVA de compra. El IVA se valida contra el catálogo SRI vigente al día de la empresa. ICE e IRBPNR opcionales: cada código debe existir activo en su catálogo SRI y habilitar cálculo operativo (porcentual con porcentaje o específico con valor unitario); si no, se rechaza.
 - Categoría: debe existir, estar activa, ser hoja (sin hijos activos) y no pertenecer a una rama deshabilitada. La profundidad máxima del árbol se resuelve por empresa (`ResolveMaxCategoryDepthAsync`).
-- Marca: debe existir y estar activa.
+- Marca: debe existir y estar activa al crear; al editar basta con que exista en la empresa (un producto conserva su marca inactiva).
 - Venta (`ItemSaleConfig`): vendible, descuento máximo 0–100, disponibilidad Web/POS/Mobile, e-commerce, favorito.
 - Stock (`ItemStockConfig`): `StockControlEnabled`, decimales en cantidad/venta, stock mínimo/máximo ≥ 0 con mínimo ≤ máximo.
 - `BaseSalePrice` ≥ 0 o null; es el precio base SSOT que consume Pricing. Cambiarlo genera `ItemPriceChangedEvent` solo si el valor cambia. La confirmación de una compra puede actualizarlo ([purchases.md § 4](./purchases.md#4-confirmación)).

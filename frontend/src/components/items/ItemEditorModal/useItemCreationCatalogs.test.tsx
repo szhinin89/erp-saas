@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 
 const mocks = vi.hoisted(() => ({
   brands: vi.fn(),
@@ -24,6 +24,7 @@ vi.mock("../../../modules/items/hooks/useItemTypeOptions", () => ({
   useItemTypeOptions: () => ({ data: [{ id: "t1", name: "Mercadería" }], loading: false, error: null }),
 }));
 
+import { useAuthStore } from "../../../store/authStore";
 import { toLeafCategoryOptions, useItemCreationCatalogs } from "./useItemCreationCatalogs";
 import type { CategoryNodeDto } from "../../../modules/items/catalog/api/categoryNodeService";
 
@@ -84,6 +85,23 @@ describe("useItemCreationCatalogs", () => {
     await waitFor(() => expect(result.current.ready).toBe(true));
     expect(result.current.brandOptions).toEqual([]);
     expect(result.current.barcodeTypeOptions).toEqual([]);
+  });
+
+  it("al cambiar de empresa no expone marcas ni categorías de la anterior mientras cargan las nuevas", async () => {
+    const { result } = renderHook(() => useItemCreationCatalogs());
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    let resolveBrands!: (v: unknown) => void;
+    mocks.brands.mockReturnValue(new Promise((resolve) => { resolveBrands = resolve; }));
+    mocks.tree.mockResolvedValue({ nodes: [node("n2", "Otra", "/n2/", null)], maxDepth: 3 });
+
+    act(() => useAuthStore.getState().incrementCompanySession());
+    expect(result.current.brandOptions).toEqual([]);
+    expect(result.current.categoryOptions).toEqual([]);
+    expect(result.current.ready).toBe(false);
+
+    await act(async () => resolveBrands([{ id: "b2", name: "Marca 2" }]));
+    await waitFor(() => expect(result.current.brandOptions).toEqual([{ id: "b2", name: "Marca 2" }]));
+    expect(result.current.categoryOptions).toEqual([{ id: "n2", name: "Otra" }]);
   });
 
   it("toLeafCategoryOptions: solo hojas activas, con ruta legible desde path", () => {

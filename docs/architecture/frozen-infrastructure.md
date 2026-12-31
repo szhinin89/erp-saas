@@ -186,15 +186,15 @@ Todos los códigos tributarios provienen exclusivamente de los catálogos oficia
 
 ## Tipos de Ítem (Item Types)
 
-Decisión arquitectónica congelada 2026-07-04. Reemplaza el enum C# fijo `ItemType { Physical, Service, Digital, Kit, Bundle }` (eliminado) por un catálogo tenant-editable.
+Decisión arquitectónica congelada 2026-07-04. Reemplaza el enum C# fijo `ItemType { Physical, Service, Digital, Kit, Bundle }` (eliminado) por un catálogo editable. Alcance por empresa desde 2026-12-31 ([ADR-040](../decisions/ADR-040-item-company-scope-inventory-nature.md)).
 
 ### Reglas permanentes
 
 **Regla 1 — Catálogo, no enum**
-`ItemTypeDefinition` (`Id, TenantId, Code, Name, SortOrder, IsActive`) es la única fuente de verdad de los tipos de ítem. Cada tenant administra su propio catálogo (crear/editar/activar/desactivar/ordenar) vía `api/v1/item-types`, sin tocar código para agregar un tipo nuevo.
+`ItemTypeDefinition` (`Id, TenantId, CompanyId, Code, Name, SortOrder, IsActive`) es la única fuente de verdad de los tipos de ítem. Cada empresa administra su propio catálogo (crear/editar/activar/desactivar/ordenar) vía `api/v1/item-types`, sin tocar código para agregar un tipo nuevo.
 
 **Regla 2 — Relación por Id, nunca por texto**
-`items.item_type_id (uuid)` es la única columna de relación, con FK física a `item_types.id`. Prohibido persistir o comparar por `Code`/`Name` como si fueran el identificador de la relación.
+`items.item_type_id (uuid)` es la única columna de relación, con FK física compuesta (`item_type_id, tenant_id, company_id`) a `item_types`: un producto solo usa tipos de su empresa. Prohibido persistir o comparar por `Code`/`Name` como si fueran el identificador de la relación.
 
 **Regla 3 — Clasificación pura, sin comportamiento**
 `ItemTypeDefinition` no controla inventario, venta, compra ni ningún comportamiento funcional (decisión explícita 2026-07-04). El comportamiento por ítem vive exclusivamente en `ItemStockConfig`/`SaleConfig`, independientes del tipo. Evolucionar esto a flags de comportamiento (`EsServicio`, `PermiteVenta`, etc.) requiere una ADR nueva, no una extensión menor.
@@ -210,7 +210,7 @@ Decisión arquitectónica congelada 2026-07-04. Reemplaza el enum C# fijo `ItemT
 | `IItemTypeRepository`/`ItemTypeRepository` | `ERP.Domain` / `ERP.Infrastructure/Persistence/Repositories/Items/` | FROZEN |
 | `ItemTypeUseCases.cs` (CQRS completo) | `ERP.Application/Modules/Items/UseCases/` | FROZEN |
 | `ItemTypesController.cs` (`api/v1/item-types`) | `ERP.API/Controllers/` | FROZEN |
-| FK `items.item_type_id → item_types.id` | `FK_items_item_types_item_type_id` en la baseline única `20261101012214_InitialProductionBaseline` | FROZEN |
+| FK `items (item_type_id, tenant_id, company_id) → item_types` | `FK_items_item_types_item_type_id_tenant_id_company_id` en la baseline única `20261101012214_InitialProductionBaseline` | FROZEN |
 | `itemTypeService.ts` / `useItemTypeOptions.ts` | `frontend/src/modules/items/api/` y `hooks/` | FROZEN |
 | `ItemTypesPage.tsx` (`/inventory/item-types`) | `frontend/src/modules/items/pages/` | FROZEN |
 
@@ -218,7 +218,7 @@ Decisión arquitectónica congelada 2026-07-04. Reemplaza el enum C# fijo `ItemT
 
 - Reintroducir un enum fijo de tipos de ítem en backend o frontend.
 - Guardar, filtrar o comparar por `Code`/`Name` del tipo de ítem como si fuera el identificador de relación (`item.itemType === 'Service'` y equivalentes).
-- Implementar un segundo fetch independiente a `/api/v1/item-types` fuera de `useItemTypeOptions()`/`itemTypeService.ts`.
+- Implementar un segundo fetch independiente a `/api/v1/item-types` fuera de `useItemTypeOptions()`/`itemTypeService.ts`. Su caché pertenece a la sesión empresarial (`companySessionKey`) y se invalida al modificar un tipo.
 - Agregar flags de comportamiento a `ItemTypeDefinition` sin una ADR formal.
 - Incluir `itemTypeId` en el payload de actualización de ítem (`UpdateItemCommand` no lo acepta — es inmutable post-creación).
 

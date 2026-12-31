@@ -156,7 +156,7 @@ public sealed class AuthorizePurchaseReturnLockAConcurrencyTests : IAsyncLifetim
         db.Set<Domain.MasterData.Entities.BusinessPartnerRole>().Add(supplierRole);
         await db.SaveChangesAsync();
 
-        var itemType = ItemTypeDefinition.Create(_tenantId, "MERCH", "Mercadería", 1, _userId);
+        var itemType = ItemTypeDefinition.Create(_tenantId, _companyId, "MERCH", "Mercadería", 1, _userId);
         db.Set<ItemTypeDefinition>().Add(itemType);
         await db.SaveChangesAsync();
 

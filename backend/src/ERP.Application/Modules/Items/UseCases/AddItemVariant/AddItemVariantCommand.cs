@@ -1,5 +1,6 @@
 using ERP.Application.Common;
 using ERP.Application.Items.DTOs;
+using ERP.Application.Items.UseCases.AttributeDefinitions;
 using ERP.Domain.Exceptions;
 using ERP.Domain.Modules.Items.Interfaces;
 using FluentValidation;
@@ -45,16 +46,19 @@ public sealed class AddItemVariantCommandHandler
     : IRequestHandler<AddItemVariantCommand, Result<ItemVariantDto>>
 {
     private readonly IItemRepository _repository;
+    private readonly IAttributeDefinitionRepository _attributes;
     private readonly ICurrentTenant _currentTenant;
     private readonly ICurrentUser _user;
 
     public AddItemVariantCommandHandler(
         IItemRepository repository,
+        IAttributeDefinitionRepository attributes,
         ICurrentTenant tenant,
         ICurrentUser user
     )
     {
         _repository = repository;
+        _attributes = attributes;
         _currentTenant = tenant;
         _user = user;
     }
@@ -71,6 +75,15 @@ public sealed class AddItemVariantCommandHandler
         );
         if (item is null)
             return Result<ItemVariantDto>.NotFound("Ítem no encontrado.");
+
+        if (
+            !await _attributes.AllExistAsync(
+                cmd.Attributes.Select(a => a.AttributeDefinitionId).ToList(),
+                _currentTenant.TenantId,
+                cancellationToken
+            )
+        )
+            return Result<ItemVariantDto>.NotFound("Atributo no encontrado.");
 
         var axisAttributes = cmd
             .Attributes.Select(a => (a.AttributeDefinitionId, a.Value))

@@ -73,6 +73,8 @@ R12). Verificada contra un oráculo (PostgreSQL 16 desechable: cadena anterior d
 6 triggers, 3 funciones con cuerpo idéntico, extensiones `btree_gist`/`pg_trgm`, 217 tablas) y hash de datos de las
 217 tablas idéntico (independiente del orden de filas y columnas). Única diferencia de `pg_dump --schema-only`: orden
 físico de las columnas antes añadidas con `AddColumn` en `company` y `electronic_documents`, sin efecto.
+Los catálogos de Ítems por empresa (2026-12-31, [ADR-040](../decisions/ADR-040-item-company-scope-inventory-nature.md)) están incorporados en la misma
+baseline, sin migración adicional; una base creada antes requiere adaptación manual, no aplicada a bases operativas.
 `sri_normative_source.introduced_in_migration` conserva el nombre `InitialProductionBaseline`.
 
 ERP ZH V1 utiliza esta migración como única cadena para una instalación nueva (`dotnet ef database update` o

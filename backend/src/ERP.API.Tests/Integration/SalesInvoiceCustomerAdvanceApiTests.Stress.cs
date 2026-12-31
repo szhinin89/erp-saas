@@ -187,7 +187,7 @@ public sealed partial class SalesInvoiceCustomerAdvanceApiTests
         using var scope = _f.CreateDbScope();
         var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
         var itemTypeId = await db.Set<ItemTypeDefinition>().IgnoreQueryFilters()
-            .Where(t => t.TenantId == _f.TenantId && t.Code == "MERCH").Select(t => t.Id).SingleAsync();
+            .Where(t => t.TenantId == _f.TenantId && t.CompanyId == _f.CompanyId && t.Code == "MERCH").Select(t => t.Id).SingleAsync();
         var item = Item.Create(_f.TenantId, sku: $"STR-{Guid.NewGuid():N}"[..12], shortName: "Producto estrés",
             description: "Producto estrés", itemTypeId: itemTypeId, defaultUomCode: "UNIT",
             taxConfig: ItemTaxConfig.Create(saleVatCode: _f.VatCode, purchaseVatCode: null),

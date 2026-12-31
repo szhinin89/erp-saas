@@ -1077,7 +1077,7 @@ public sealed class SalesOrderApiTests : IClassFixture<SalesReturnFlowFixture>
         using var _ = scope;
         var by = Guid.NewGuid();
         var typeId = await db.Set<ItemTypeDefinition>()
-            .Where(t => t.TenantId == _f.TenantId)
+            .Where(t => t.TenantId == _f.TenantId && t.CompanyId == _f.CompanyId)
             .Select(t => t.Id)
             .FirstAsync();
         var item = Item.Create(

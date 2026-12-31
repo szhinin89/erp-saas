@@ -99,7 +99,7 @@ public sealed class PriceListItemAuditIntegrationTests : IAsyncLifetime
         await using var scope = _serviceProvider.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
         var code = $"PL-{Guid.NewGuid():N}"[..16];
-        var type = ItemTypeDefinition.Create(_tenantId, code, code, 0, _userId);
+        var type = ItemTypeDefinition.Create(_tenantId, _companyId, code, code, 0, _userId);
         var item = Item.Create(_tenantId, code, code, code, type.Id, "UNIT",
             ItemTaxConfig.Create("10", "10"), ItemSaleConfig.Create(),
             ItemStockConfig.Create(stockControlEnabled: true), _userId,

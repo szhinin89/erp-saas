@@ -61,7 +61,7 @@ public sealed class UpdateItemCommandHandlerTests
         var itemTypeRepo = new Mock<IItemTypeRepository>();
         itemTypeRepo
             .Setup(r => r.GetByIdAsync(TenantId, ItemTypeId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ItemTypeDefinition.Create(TenantId, "FISICO", "Físico", 1, UserId));
+            .ReturnsAsync(ItemTypeDefinition.Create(TenantId, Guid.NewGuid(), "FISICO", "Físico", 1, UserId));
 
         var tenant = new Mock<ICurrentTenant>();
         tenant.SetupGet(t => t.TenantId).Returns(TenantId);
@@ -82,6 +82,7 @@ public sealed class UpdateItemCommandHandlerTests
         var handler = new UpdateItemCommandHandler(
             repo.Object,
             categoryRepo.Object,
+            Mock.Of<IItemCatalogRepository>(),
             itemTypeRepo.Object,
             tenant.Object,
             user.Object,

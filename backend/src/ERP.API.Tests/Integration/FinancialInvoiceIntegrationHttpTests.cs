@@ -243,11 +243,13 @@ public sealed class FinancialInvoiceIntegrationFixture : IAsyncLifetime
 
             var vatCode = await db.SriVatRates.AsNoTracking()
                 .Where(v => v.IsActive && v.Percentage == 15m).OrderBy(v => v.Code).Select(v => v.Code).FirstAsync();
-            var serviceType = ItemTypeDefinition.Create(zh.Id, "SERV", "Servicio", 1, _seedActor);
-            db.Set<ItemTypeDefinition>().Add(serviceType);
+            var serviceTypes = new[] { issuer.Id, second.Id }.ToDictionary(
+                company => company,
+                company => ItemTypeDefinition.Create(zh.Id, company, "SERV", "Servicio", 1, _seedActor));
+            db.Set<ItemTypeDefinition>().AddRange(serviceTypes.Values);
             await db.SaveChangesAsync();
             Item NewItem(Guid company, string name, ItemNature nature) => Item.Create(
-                zh.Id, sku: $"SKU-{Guid.NewGuid():N}"[..12], shortName: name, description: name, itemTypeId: serviceType.Id,
+                zh.Id, sku: $"SKU-{Guid.NewGuid():N}"[..12], shortName: name, description: name, itemTypeId: serviceTypes[company].Id,
                 defaultUomCode: "UNIT", taxConfig: ItemTaxConfig.Create(saleVatCode: vatCode, purchaseVatCode: null),
                 saleConfig: ItemSaleConfig.Create(isForSale: true), stockConfig: ItemStockConfig.Create(stockControlEnabled: false),
                 createdBy: _seedActor, companyId: company, nature: nature);

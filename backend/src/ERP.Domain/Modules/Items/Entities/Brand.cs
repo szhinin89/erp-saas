@@ -2,7 +2,7 @@ using ERP.Domain.Common;
 
 namespace ERP.Domain.Modules.Items.Entities;
 
-public class Brand : MasterEntity, ITenantScopedEntity
+public class Brand : MasterEntity, ITenantScopedEntity, ICompanyScopedEntity
 {
     public const int MaxCodeLength = 20;
     public const int MaxNameLength = 120;
@@ -16,6 +16,7 @@ public class Brand : MasterEntity, ITenantScopedEntity
     /// </summary>
     public const string NoAplicaCode = "NO_APLICA";
 
+    public Guid CompanyId { get; private set; }
     public string Code { get; private set; } = null!;
     public string Name { get; private set; } = null!;
     public string? Manufacturer { get; private set; }
@@ -25,6 +26,7 @@ public class Brand : MasterEntity, ITenantScopedEntity
 
     public static Brand Create(
         Guid tenantId,
+        Guid companyId,
         string code,
         string name,
         Guid createdBy,
@@ -32,10 +34,14 @@ public class Brand : MasterEntity, ITenantScopedEntity
         string? countryOfOrigin = null
     )
     {
+        if (companyId == Guid.Empty)
+            throw new ArgumentException("La empresa es obligatoria.", nameof(companyId));
+
         var brand = new Brand
         {
             Id = Guid.NewGuid(),
             TenantId = tenantId,
+            CompanyId = companyId,
             Code = code.Trim().ToUpperInvariant(),
             Name = name.Trim(),
             Manufacturer = manufacturer?.Trim() is { Length: > 0 } m ? m : null,
@@ -53,6 +59,7 @@ public class Brand : MasterEntity, ITenantScopedEntity
     /// </summary>
     public static Brand CreateSystemSeeded(
         Guid tenantId,
+        Guid companyId,
         string code,
         string name,
         Guid createdBy,
@@ -60,7 +67,7 @@ public class Brand : MasterEntity, ITenantScopedEntity
         string? countryOfOrigin = null
     )
     {
-        var brand = Create(tenantId, code, name, createdBy, manufacturer, countryOfOrigin);
+        var brand = Create(tenantId, companyId, code, name, createdBy, manufacturer, countryOfOrigin);
         brand.MarkAsSystemSeeded();
         return brand;
     }

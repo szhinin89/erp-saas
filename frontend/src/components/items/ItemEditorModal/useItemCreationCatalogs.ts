@@ -1,4 +1,5 @@
 import { useAsync } from "../../../hooks/useAsync";
+import { useCompanyScopedAsync } from "../../../hooks/useCompanyScopedAsync";
 import { useItemTypeOptions } from "../../../modules/items/hooks/useItemTypeOptions";
 import {
   barcodeTypeService,
@@ -61,11 +62,12 @@ export function toLeafCategoryOptions(nodes: CategoryNodeDto[]): CategoryOption[
 export function useItemCreationCatalogs() {
   const itemTypesState = useItemTypeOptions();
 
-  const brandsState = useAsync(() =>
+  // Tipo, marca y categoría son catálogos de la empresa activa; el resto es catálogo GLOBAL.
+  const brandsState = useCompanyScopedAsync(() =>
     brandService.list().catch(() => [] as BrandDto[]),
   );
 
-  const categoriesState = useAsync(() =>
+  const categoriesState = useCompanyScopedAsync(() =>
     categoryNodeService
       .getTree()
       .then((tree) => tree.nodes)

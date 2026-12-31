@@ -144,6 +144,7 @@ public sealed class CreateCategoryNodeCommandHandler
 
         var node = ItemCategoryNode.Create(
             tenantId,
+            _company.CompanyId,
             cmd.Code,
             cmd.Name,
             level,

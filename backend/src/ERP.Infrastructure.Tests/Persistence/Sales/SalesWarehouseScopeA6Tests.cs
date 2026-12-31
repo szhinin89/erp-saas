@@ -239,7 +239,7 @@ public sealed class SalesWarehouseA6Fixture : IAsyncLifetime
         WarehouseA = a.Id; WarehouseB = b.Id;
         Invalid["missing"] = Guid.NewGuid(); Invalid["empty"] = Guid.Empty;
         Invalid["branch"] = crossBranch.Id; Invalid["company"] = crossCompany.Id; Invalid["tenant"] = crossTenant.Id;
-        var type = ItemTypeDefinition.Create(TenantId, "A6", "A6", 0, _actor);
+        var type = ItemTypeDefinition.Create(TenantId, CompanyId, "A6", "A6", 0, _actor);
         var item = Item.Create(TenantId, "A6-PRODUCT", "A6 product", "A6 product", type.Id, "UNIT",
             ItemTaxConfig.Create("10", "10"), ItemSaleConfig.Create(), ItemStockConfig.Create(), _actor, companyId: CompanyId);
         ItemId = item.Id;

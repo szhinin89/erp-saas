@@ -325,7 +325,7 @@ public sealed class SalesReturnFlowFixture : IAsyncLifetime
 
         // Ítem vendible con VAT real (Infraestructura CLOSED — Configuración Tributaria: el ítem
         // es la única fuente de verdad del código IVA de la línea).
-        var itemType = ItemTypeDefinition.Create(TenantId, "MERCH", "Mercadería", 1, _adminId);
+        var itemType = ItemTypeDefinition.Create(TenantId, CompanyId, "MERCH", "Mercadería", 1, _adminId);
         db.Set<ItemTypeDefinition>().Add(itemType);
         await db.SaveChangesAsync();
 

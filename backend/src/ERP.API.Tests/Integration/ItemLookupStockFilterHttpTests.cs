@@ -80,9 +80,10 @@ public sealed class ItemLookupStockFilterFixture : IAsyncLifetime
                 _adminId
             );
             db.IdentityUsers.Add(user);
-            var itemType = ItemTypeDefinition.Create(TenantId, "MERCH", "Mercadería", 1, _adminId);
+            var itemType = ItemTypeDefinition.Create(TenantId, company.Id, "MERCH", "Mercadería", 1, _adminId);
             var foreignType = ItemTypeDefinition.Create(
                 ForeignTenantId,
+                foreignCompany.Id,
                 "MERCH",
                 "Mercadería",
                 1,

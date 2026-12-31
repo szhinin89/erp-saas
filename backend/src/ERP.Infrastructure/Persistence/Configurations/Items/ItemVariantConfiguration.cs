@@ -35,7 +35,8 @@ public sealed class ItemVariantConfiguration : IEntityTypeConfiguration<ItemVari
         builder
             .HasMany(x => x.Attributes)
             .WithOne()
-            .HasForeignKey(nameof(ItemVariantAttribute.VariantId))
+            .HasPrincipalKey("Id", "TenantId", "CompanyId")
+            .HasForeignKey("VariantId", "TenantId", "CompanyId")
             .OnDelete(DeleteBehavior.Cascade);
 
         builder
@@ -63,6 +64,13 @@ public sealed class ItemVariantAttributeConfiguration
     public void Configure(EntityTypeBuilder<ItemVariantAttribute> builder)
     {
         builder.ToTable("item_variant_attributes");
+        builder.Property<Guid>("CompanyId").HasColumnName("company_id").IsRequired();
+        builder
+            .HasOne<AttributeDefinition>()
+            .WithMany()
+            .HasForeignKey("AttributeDefinitionId", "TenantId", "CompanyId")
+            .HasPrincipalKey(x => new { x.Id, x.TenantId, x.CompanyId })
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).HasColumnName("id");

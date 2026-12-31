@@ -197,7 +197,7 @@ public sealed partial class SalesOrderInvoicingApiTests
             }
             var company = ERP.Domain.Modules.Company.Entities.Company.CreateManaged(tenant, $"177{Guid.NewGuid():N}"[..13], "Ajena S.A.", createdBy: by);
             db.Add(company);
-            var type = ItemTypeDefinition.Create(tenant, $"T{Guid.NewGuid():N}"[..8], "Tipo", 1, by);
+            var type = ItemTypeDefinition.Create(tenant, company.Id, $"T{Guid.NewGuid():N}"[..8], "Tipo", 1, by);
             db.Add(type);
             var partner = BusinessPartner.Create(tenant, "06", $"P{Guid.NewGuid():N}"[..12], 1, "Cliente ajeno", by);
             db.Add(partner);

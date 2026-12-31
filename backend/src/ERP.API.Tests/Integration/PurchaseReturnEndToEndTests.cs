@@ -190,6 +190,7 @@ public sealed partial class PurchaseReturnEndToEndTests : IAsyncLifetime
 
         var itemType = ERP.Domain.Modules.Items.Entities.ItemTypeDefinition.Create(
             _tenantId,
+            _companyId,
             "MERCH",
             "Mercadería",
             1,

@@ -1,3 +1,4 @@
+using ERP.Domain.Modules.Company.Entities;
 using ERP.Domain.Modules.Items.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -11,6 +12,12 @@ public sealed class ItemCategoryNodeConfiguration : IEntityTypeConfiguration<Ite
         builder.ToTable("item_category_nodes");
 
         builder.HasKey(e => e.Id);
+        builder.HasAlternateKey(e => new { e.Id, e.TenantId, e.CompanyId });
+        builder
+            .HasOne<Company>()
+            .WithMany()
+            .HasForeignKey(e => e.CompanyId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(e => e.Code).HasMaxLength(20).IsRequired();
         builder.Property(e => e.Name).HasMaxLength(120).IsRequired();
@@ -27,13 +34,13 @@ public sealed class ItemCategoryNodeConfiguration : IEntityTypeConfiguration<Ite
         builder
             .HasOne<ItemCategoryNode>()
             .WithMany()
-            .HasForeignKey(e => e.ParentId)
+            .HasForeignKey(e => new { e.ParentId, e.TenantId, e.CompanyId })
+            .HasPrincipalKey(e => new { e.Id, e.TenantId, e.CompanyId })
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasIndex(e => e.TenantId);
-        builder.HasIndex(e => new { e.TenantId, e.Code }).IsUnique();
-        builder.HasIndex(e => new { e.TenantId, e.ParentId });
-        builder.HasIndex(e => new { e.TenantId, e.Path });
-        builder.HasIndex(e => new { e.TenantId, e.IsActive });
+        builder.HasIndex(e => new { e.TenantId, e.CompanyId, e.Code }).IsUnique();
+        builder.HasIndex(e => new { e.TenantId, e.CompanyId, e.ParentId });
+        builder.HasIndex(e => new { e.TenantId, e.CompanyId, e.Path });
+        builder.HasIndex(e => new { e.TenantId, e.CompanyId, e.IsActive });
     }
 }

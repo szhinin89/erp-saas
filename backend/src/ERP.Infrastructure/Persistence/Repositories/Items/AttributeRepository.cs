@@ -85,6 +85,17 @@ public sealed class AttributeDefinitionRepository : IAttributeDefinitionReposito
             .AnyAsync(x => x.GroupId == groupId && x.Code == normalized, cancellationToken);
     }
 
+    public async Task<bool> AllExistAsync(
+        IReadOnlyCollection<Guid> ids,
+        Guid tenantId,
+        CancellationToken cancellationToken
+    )
+    {
+        var distinct = ids.Distinct().ToArray();
+        return await Scoped(tenantId).CountAsync(x => distinct.Contains(x.Id), cancellationToken)
+            == distinct.Length;
+    }
+
     public async Task AddAsync(AttributeDefinition def, CancellationToken cancellationToken) =>
         await _context.AttributeDefinitions.AddAsync(def, cancellationToken);
 

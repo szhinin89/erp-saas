@@ -24,7 +24,7 @@ public sealed class ItemConfiguration : IEntityTypeConfiguration<Item>
         builder.HasAlternateKey(x => new { x.Id, x.TenantId, x.CompanyId });
         builder.HasOne<ERP.Domain.Modules.Company.Entities.Company>().WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
 
-        // ── ItemTypeId — FK a catálogo tenant-editable (item_types.id) ─
+        // ── ItemTypeId — FK a catálogo por empresa (item_types) ─
         builder.Property(x => x.ItemTypeId).HasColumnName("item_type_id").IsRequired();
 
         builder.Property(x => x.Observations).HasColumnName("observations").HasColumnType("text");
@@ -188,35 +188,37 @@ public sealed class ItemConfiguration : IEntityTypeConfiguration<Item>
         builder.HasIndex(x => x.TenantId).HasDatabaseName("ix_items_subscriber");
 
         builder
-            .HasIndex(x => new { x.TenantId, x.ItemTypeId })
-            .HasDatabaseName("ix_items_subscriber_type");
+            .HasIndex(x => new { x.TenantId, x.CompanyId, x.ItemTypeId })
+            .HasDatabaseName("ix_items_tenant_company_type");
 
         builder
-            .HasIndex(x => new { x.TenantId, x.CategoryNodeId })
-            .HasDatabaseName("ix_items_subscriber_category");
+            .HasIndex(x => new { x.TenantId, x.CompanyId, x.CategoryNodeId })
+            .HasDatabaseName("ix_items_tenant_company_category");
 
         // UNIQUE(tenant_id, company_id, sku) is created explicitly by the A1 migration
         // because SKU belongs to the table-split ItemCode owned value object.
 
-        // ── Integridad referencial de clasificación ─────────────────────────
+        // ── Integridad referencial de clasificación (misma empresa) ─────────
         builder
             .HasOne<ItemCategoryNode>()
             .WithMany()
-            .HasForeignKey(x => x.CategoryNodeId)
+            .HasForeignKey(x => new { x.CategoryNodeId, x.TenantId, x.CompanyId })
+            .HasPrincipalKey(x => new { x.Id, x.TenantId, x.CompanyId })
             .OnDelete(DeleteBehavior.Restrict);
 
         builder
             .HasOne<Brand>()
             .WithMany()
-            .HasForeignKey(x => x.BrandId)
+            .HasForeignKey(x => new { x.BrandId, x.TenantId, x.CompanyId })
+            .HasPrincipalKey(x => new { x.Id, x.TenantId, x.CompanyId })
             .OnDelete(DeleteBehavior.Restrict);
 
-        // ── FK física a item_types(id) ────────────────────────────────────────
+        // ── FK física a item_types (misma empresa) ───────────────────────────
         builder
             .HasOne<ItemTypeDefinition>()
             .WithMany()
-            .HasForeignKey(x => x.ItemTypeId)
-            .HasPrincipalKey(t => t.Id)
+            .HasForeignKey(x => new { x.ItemTypeId, x.TenantId, x.CompanyId })
+            .HasPrincipalKey(x => new { x.Id, x.TenantId, x.CompanyId })
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

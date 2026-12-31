@@ -106,7 +106,7 @@ public sealed class ItemRepositorySupplierCodeMatchTests : IAsyncLifetime
         await using var db = CreateContext(_tenantId);
         var supplierA = BusinessPartner.Create(_tenantId, "04", "1791352688001", 2, "Proveedor A", _createdBy);
         var supplierB = BusinessPartner.Create(_tenantId, "04", "1791352688002", 2, "Proveedor B", _createdBy);
-        var itemType = ItemTypeDefinition.Create(_tenantId, "PHYSICAL", "Fisico", 1, _createdBy);
+        var itemType = ItemTypeDefinition.Create(_tenantId, _companyId, "PHYSICAL", "Fisico", 1, _createdBy);
         Item Product(string sku, string name) => Item.Create(_tenantId, sku, name, name, itemType.Id, "UNIT",
             ItemTaxConfig.Create("10", "10"), ItemSaleConfig.Create(), ItemStockConfig.Create(),
             _createdBy, companyId: _companyId);
@@ -156,6 +156,7 @@ public sealed class ItemRepositorySupplierCodeMatchTests : IAsyncLifetime
 
             var itemType = ItemTypeDefinition.Create(
                 _tenantId,
+                _companyId,
                 "PHYSICAL",
                 "Fisico",
                 1,
@@ -217,7 +218,7 @@ public sealed class ItemRepositorySupplierCodeMatchTests : IAsyncLifetime
             db.Companies.Add(foreignCompany);
             var a = BusinessPartner.Create(_tenantId, "04", "1791352688011", 2, "Proveedor A", _createdBy);
             var b = BusinessPartner.Create(_tenantId, "04", "1791352688012", 2, "Proveedor B", _createdBy);
-            var itemType = ItemTypeDefinition.Create(_tenantId, "PHYSICAL", "Fisico", 1, _createdBy);
+            var itemType = ItemTypeDefinition.Create(_tenantId, _companyId, "PHYSICAL", "Fisico", 1, _createdBy);
             var owner = Item.Create(_tenantId, "SKU-OWN", "Arroz Owner", "Arroz Owner", itemType.Id, "UNIT",
                 ItemTaxConfig.Create("10", "10"), ItemSaleConfig.Create(), ItemStockConfig.Create(),
                 _createdBy, companyId: _companyId);
@@ -238,13 +239,15 @@ public sealed class ItemRepositorySupplierCodeMatchTests : IAsyncLifetime
             barcodeId = variant.Barcodes.Single().Id;
             boxId = owner.PackagingLevels.Single(p => !p.IsBaseUnit).Id;
 
-            var foreign = Item.Create(_tenantId, "FOREIGN", "Foreign", "Foreign", itemType.Id, "UNIT",
+            var foreignType = ItemTypeDefinition.Create(_tenantId, foreignCompanyId, "PHYSICAL", "Fisico", 1, _createdBy);
+            var foreign = Item.Create(_tenantId, "FOREIGN", "Foreign", "Foreign", foreignType.Id, "UNIT",
                 ItemTaxConfig.Create("10", "10"), ItemSaleConfig.Create(), ItemStockConfig.Create(),
                 _createdBy, companyId: foreignCompanyId);
             foreign.AddVariant(Array.Empty<(Guid, string)>(), null, 0, _createdBy)
                 .AddBarcode("FOREIGN-BC", "Internal", _tenantId, _createdBy, true);
             foreignId = foreign.Id;
             await using var foreignDb = CreateContext(_tenantId, foreignCompanyId);
+            foreignDb.ItemTypes.Add(foreignType);
             foreignDb.Items.Add(foreign);
             await foreignDb.SaveChangesAsync();
         }

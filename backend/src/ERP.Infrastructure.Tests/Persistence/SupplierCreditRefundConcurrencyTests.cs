@@ -160,6 +160,7 @@ public sealed class SupplierCreditRefundConcurrencyTests : IAsyncLifetime
 
         var itemType = ERP.Domain.Modules.Items.Entities.ItemTypeDefinition.Create(
             _tenantId,
+            _companyId,
             "MERCH",
             "Mercadería",
             1,

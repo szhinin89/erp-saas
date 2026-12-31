@@ -12,6 +12,7 @@ import { ZHDataTable, type ZHDataTableColumn } from "../../../components/zh/ZHDa
 import {  ConfigTabsLayout } from "../../../components/shared/ConfigTabsLayout";
 import {  message } from "../../../lib/messages";
 import {  itemTypeService, type ItemTypeDto } from "../api/itemTypeService";
+import { invalidateItemTypeOptionsCache } from "../hooks/useItemTypeOptions";
 
 import "../../../styles/shared/items-catalog.css";
 
@@ -111,6 +112,7 @@ export function ItemTypesPage() {
           t("itemTypes.created.success", "Tipo de ítem creado correctamente."),
         );
       }
+      invalidateItemTypeOptionsCache();
       resetForm();
       setActiveTab("list");
       void fetchItems();
@@ -154,6 +156,7 @@ export function ItemTypesPage() {
       }
       setTogglingId(it.id);
       await itemTypeService.toggle(it.id);
+      invalidateItemTypeOptionsCache();
       message.success(
         it.isActive
           ? t("itemTypes.toggle.disabled", "Tipo de ítem desactivado.")

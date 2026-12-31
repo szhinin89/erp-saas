@@ -290,14 +290,15 @@ public sealed partial class ResolvePurchaseReceptionLinesIntegrationTests : IAsy
             "Distribuidora XML",
             _userId
         );
-        var itemType = ItemTypeDefinition.Create(tenant.Id, "MERCH", "Mercadería", 1, _userId);
+        var itemType = ItemTypeDefinition.Create(tenant.Id, company.Id, "MERCH", "Mercadería", 1, _userId);
         var brands = new[]
         {
-            Brand.Create(tenant.Id, "MA", "Marca A", _userId),
-            Brand.Create(tenant.Id, "MB", "Marca B", _userId),
+            Brand.Create(tenant.Id, company.Id, "MA", "Marca A", _userId),
+            Brand.Create(tenant.Id, company.Id, "MB", "Marca B", _userId),
         };
         var parent = ItemCategoryNode.Create(
             tenant.Id,
+            company.Id,
             "ABA",
             "Abarrotes",
             CategoryNodeLevel.Family,
@@ -313,6 +314,7 @@ public sealed partial class ResolvePurchaseReceptionLinesIntegrationTests : IAsy
         {
             ItemCategoryNode.Create(
                 tenant.Id,
+                company.Id,
                 "GRA",
                 "Granos",
                 CategoryNodeLevel.Category,
@@ -321,6 +323,7 @@ public sealed partial class ResolvePurchaseReceptionLinesIntegrationTests : IAsy
             ),
             ItemCategoryNode.Create(
                 tenant.Id,
+                company.Id,
                 "BEB",
                 "Bebidas",
                 CategoryNodeLevel.Category,

@@ -12,6 +12,7 @@ public sealed class UpdateItemCommandHandler : IRequestHandler<UpdateItemCommand
 {
     private readonly IItemRepository _repository;
     private readonly ICategoryNodeRepository _categoryNodeRepo;
+    private readonly IItemCatalogRepository _catalogRepo;
     private readonly IItemTypeRepository _itemTypeRepo;
     private readonly ICurrentTenant _currentTenant;
     private readonly ICurrentUser _user;
@@ -24,6 +25,7 @@ public sealed class UpdateItemCommandHandler : IRequestHandler<UpdateItemCommand
     public UpdateItemCommandHandler(
         IItemRepository repository,
         ICategoryNodeRepository categoryNodeRepo,
+        IItemCatalogRepository catalogRepo,
         IItemTypeRepository itemTypeRepo,
         ICurrentTenant tenant,
         ICurrentUser user,
@@ -36,6 +38,7 @@ public sealed class UpdateItemCommandHandler : IRequestHandler<UpdateItemCommand
     {
         _repository = repository;
         _categoryNodeRepo = categoryNodeRepo;
+        _catalogRepo = catalogRepo;
         _itemTypeRepo = itemTypeRepo;
         _currentTenant = tenant;
         _user = user;
@@ -83,6 +86,10 @@ public sealed class UpdateItemCommandHandler : IRequestHandler<UpdateItemCommand
             if (catValidation is not null)
                 return catValidation;
         }
+
+        // La edición solo exige que la marca exista en la empresa; una marca ya deshabilitada se conserva.
+        if (cmd.BrandId is { } brandId && await _catalogRepo.GetBrandByIdAsync(brandId, cancellationToken) is null)
+            return Result<ItemDto>.NotFound("La marca seleccionada no existe.");
 
         try
         {

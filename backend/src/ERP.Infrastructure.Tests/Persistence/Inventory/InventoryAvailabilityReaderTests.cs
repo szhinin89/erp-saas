@@ -75,22 +75,23 @@ public sealed class InventoryAvailabilityReaderTests : IAsyncLifetime
         var ft = NewWarehouse(foreignTenant.Id, foreignTenantCompany.Id, foreignTenantBranch.Id, "FT");
         _warehouseA = a.Id; _warehouseB = b.Id; _foreignCompanyWarehouse = fc.Id; _foreignTenantWarehouse = ft.Id;
 
-        var type = ItemTypeDefinition.Create(tenant.Id, "AV", "AV", 0, _actor);
+        var type = ItemTypeDefinition.Create(tenant.Id, company.Id, "AV", "AV", 0, _actor);
+        var foreignCompanyType = ItemTypeDefinition.Create(tenant.Id, foreignCompany.Id, "AV", "AV", 0, _actor);
         _typeId = type.Id;
         _branchId = branch.Id;
-        var foreignType = ItemTypeDefinition.Create(foreignTenant.Id, "AV", "AV", 0, _actor);
+        var foreignType = ItemTypeDefinition.Create(foreignTenant.Id, foreignTenantCompany.Id, "AV", "AV", 0, _actor);
         var stocked = NewItem(tenant.Id, company.Id, type.Id, "AV-STOCK", "Producto stock");
         var noRecord = NewItem(tenant.Id, company.Id, type.Id, "AV-NOREC", "Producto sin registro");
         var zero = NewItem(tenant.Id, company.Id, type.Id, "AV-ZERO", "Producto cero");
         var negative = NewItem(tenant.Id, company.Id, type.Id, "AV-NEG", "Producto negativo");
         var service = NewItem(tenant.Id, company.Id, type.Id, "AV-SERV", "Servicio", ItemNature.Service);
-        var foreignCompanyProduct = NewItem(tenant.Id, foreignCompany.Id, type.Id, "AV-FC", "Producto otra empresa");
+        var foreignCompanyProduct = NewItem(tenant.Id, foreignCompany.Id, foreignCompanyType.Id, "AV-FC", "Producto otra empresa");
         var foreignTenantProduct = NewItem(foreignTenant.Id, foreignTenantCompany.Id, foreignType.Id, "AV-FT", "Producto otro tenant");
         _stocked = stocked.Id; _noRecord = noRecord.Id; _zero = zero.Id; _negative = negative.Id; _service = service.Id;
         _foreignCompanyProduct = foreignCompanyProduct.Id; _foreignTenantProduct = foreignTenantProduct.Id;
 
         db.AddRange(tenant, foreignTenant, company, foreignCompany, foreignTenantCompany,
-            branch, foreignCompanyBranch, foreignTenantBranch, a, b, fc, ft, type, foreignType,
+            branch, foreignCompanyBranch, foreignTenantBranch, a, b, fc, ft, type, foreignCompanyType, foreignType,
             stocked, noRecord, zero, negative, service, foreignCompanyProduct, foreignTenantProduct);
         await db.SaveChangesAsync();
 

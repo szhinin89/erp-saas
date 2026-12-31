@@ -191,7 +191,7 @@ public sealed class WarehouseBranchReassignmentFixture : IAsyncLifetime
         await db.SaveChangesAsync();
         WarehouseBId = warehouseB.Id;
 
-        var type = ItemTypeDefinition.Create(TenantId, "M" + CompanyAId.ToString("N")[..5], "Mercadería", 1, _adminId);
+        var type = ItemTypeDefinition.Create(TenantId, CompanyAId, "M" + CompanyAId.ToString("N")[..5], "Mercadería", 1, _adminId);
         db.Set<ItemTypeDefinition>().Add(type);
         await db.SaveChangesAsync();
         var item = Item.Create(TenantId, "WBR-" + CompanyAId.ToString("N")[..6], "Producto", "Producto", type.Id,

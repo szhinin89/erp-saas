@@ -3,7 +3,7 @@ using ERP.Domain.Modules.Items.Enums;
 
 namespace ERP.Domain.Modules.Items.Entities;
 
-public sealed class ItemCategoryNode : MasterEntity, ITenantScopedEntity
+public sealed class ItemCategoryNode : MasterEntity, ITenantScopedEntity, ICompanyScopedEntity
 {
     /// <summary>
     /// Código reservado del nodo raíz "No aplica" que crea el Bootstrap de empresa (catálogo
@@ -12,6 +12,7 @@ public sealed class ItemCategoryNode : MasterEntity, ITenantScopedEntity
     /// </summary>
     public const string NoAplicaCode = "NO_APLICA";
 
+    public Guid CompanyId { get; private set; }
     public Guid? ParentId { get; private set; }
     public string Code { get; private set; } = null!;
     public string Name { get; private set; } = null!;
@@ -24,6 +25,7 @@ public sealed class ItemCategoryNode : MasterEntity, ITenantScopedEntity
 
     public static ItemCategoryNode Create(
         Guid tenantId,
+        Guid companyId,
         string code,
         string name,
         CategoryNodeLevel level,
@@ -33,6 +35,8 @@ public sealed class ItemCategoryNode : MasterEntity, ITenantScopedEntity
         int sortOrder = 0
     )
     {
+        if (companyId == Guid.Empty)
+            throw new ArgumentException("La empresa es obligatoria.", nameof(companyId));
         if (string.IsNullOrWhiteSpace(code))
             throw new ArgumentException("El código del nodo es obligatorio.", nameof(code));
         if (code.Length > 20)
@@ -45,6 +49,7 @@ public sealed class ItemCategoryNode : MasterEntity, ITenantScopedEntity
         var node = new ItemCategoryNode
         {
             TenantId = tenantId,
+            CompanyId = companyId,
             ParentId = parentId,
             Code = code.Trim().ToUpperInvariant(),
             Name = name.Trim(),
@@ -64,6 +69,7 @@ public sealed class ItemCategoryNode : MasterEntity, ITenantScopedEntity
     /// </summary>
     public static ItemCategoryNode CreateSystemSeeded(
         Guid tenantId,
+        Guid companyId,
         string code,
         string name,
         CategoryNodeLevel level,
@@ -73,7 +79,17 @@ public sealed class ItemCategoryNode : MasterEntity, ITenantScopedEntity
         int sortOrder = 0
     )
     {
-        var node = Create(tenantId, code, name, level, createdBy, parentId, description, sortOrder);
+        var node = Create(
+            tenantId,
+            companyId,
+            code,
+            name,
+            level,
+            createdBy,
+            parentId,
+            description,
+            sortOrder
+        );
         node.MarkAsSystemSeeded();
         return node;
     }
