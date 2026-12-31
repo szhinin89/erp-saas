@@ -101,8 +101,8 @@ const calculated = (request: { lines: unknown[] }) => {
 };
 
 /** Guarda cuando el cálculo del servidor ya corresponde a lo escrito. */
-const save = async () => {
-  const button = screen.getByRole("button", { name: "Guardar pedido" }) as HTMLButtonElement;
+const save = async (name = "Guardar pedido") => {
+  const button = screen.getByRole("button", { name }) as HTMLButtonElement;
   await waitFor(() => expect(button.disabled).toBe(false), { timeout: 2000 });
   fireEvent.click(button);
   return button;
@@ -157,14 +157,14 @@ describe("SalesOrderFormPage", () => {
     granted.clear();
     view("/sales/orders/new");
 
-    expect(screen.queryByRole("button", { name: "Guardar pedido" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Guardar/ })).toBeNull();
     expect(paymentTermLookupFacade.list).not.toHaveBeenCalled();
   });
 
   it("no envía un pedido incompleto y señala lo que falta", async () => {
     view("/sales/orders/new");
 
-    fireEvent.click(screen.getByRole("button", { name: "Guardar pedido" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar y ver" }));
 
     expect(await screen.findByText("Seleccione un cliente.")).toBeTruthy();
     expect(screen.getByText("Agregue al menos un producto o servicio.")).toBeTruthy();
@@ -178,7 +178,7 @@ describe("SalesOrderFormPage", () => {
 
     fireEvent.click(screen.getByText("elegir cliente"));
     await addServiceLine();
-    await save();
+    await save("Guardar y ver");
 
     await waitFor(() => expect(salesOrderService.create).toHaveBeenCalledTimes(1));
     const payload = vi.mocked(salesOrderService.create).mock.calls[0][0];
@@ -214,9 +214,9 @@ describe("SalesOrderFormPage", () => {
     fireEvent.click(screen.getByText("elegir cliente"));
     await addServiceLine();
 
-    await save();
+    await save("Guardar y ver");
     expect(await screen.findByText(/excede el descuento máximo/)).toBeTruthy();
-    await save();
+    await save("Guardar y ver");
     await waitFor(() => expect(salesOrderService.create).toHaveBeenCalledTimes(2));
 
     const [first, second] = vi.mocked(salesOrderService.create).mock.calls;

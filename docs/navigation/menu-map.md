@@ -248,6 +248,8 @@ Compras/Inventario/Contabilidad.
   `sales.orders.view`; `sales.view` no las concede. La categoría «Ventas» es visible con cualquiera de los dos.
   F1-B agrega a la pantalla las acciones asignables `sales.orders.invoice` y `sales.orders.selection.release`, sin
   rutas nuevas; facturar exige además `sales.create` y abrir la factura, `sales.view`.
+  Con `sales.orders.create`, `/sales/orders` abre `/sales/orders/new`; `/sales/orders?view=list` abre el listado
+  ([Pedidos §10](../functional/sales-orders.md#10-persistencia-y-navegación)).
 
 - Ruta nueva en SALES-POS-WORKSPACE-01 (sin URL anterior; no aplica redirect): `/sales/invoices`
   («Facturas de venta», `SortOrder` 15), con el mismo permiso `sales.view`, capability `sales.invoicing` y

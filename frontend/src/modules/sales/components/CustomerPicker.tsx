@@ -20,6 +20,8 @@ type Props = {
   onEditSelected?: () => void;
   /** Título/aria-label del botón editar. Default del componente global: "Editar". */
   editLabel?: string;
+  /** Enfoca el buscador al montarse. */
+  autoFocus?: boolean;
 };
 
 export function CustomerPicker({
@@ -29,6 +31,7 @@ export function CustomerPicker({
   onCreateNew,
   onEditSelected,
   editLabel,
+  autoFocus,
 }: Props) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<CustomerPickerRow[]>([]);
@@ -162,6 +165,7 @@ export function CustomerPicker({
           onKeyDown={handleKeyDown}
           placeholder="Buscar por RUC, razón social o nombre..."
           disabled={disabled}
+          autoFocus={autoFocus}
         />
         {loading && (
           <span className="zh-picker__loading">

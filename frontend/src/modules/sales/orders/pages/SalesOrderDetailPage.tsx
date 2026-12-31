@@ -13,6 +13,7 @@ import { useI18n } from "../../../../i18n/i18n";
 import { formatDate } from "../../../../lib/formatters/dateFormatters";
 import { formatApiRequestError } from "../../../lib/apiError";
 import {
+  SALES_ORDERS_LIST_ROUTE,
   SALES_ORDERS_ROUTE,
   SALES_ORDER_PERMISSIONS,
   salesOrderService,
@@ -70,7 +71,7 @@ export function SalesOrderDetailPage() {
       subtitle={order?.customerName}
       action={
         <div className="so-actions">
-          <ZHBtn type="button" variant="ghost" onClick={() => navigate(SALES_ORDERS_ROUTE)}>
+          <ZHBtn type="button" variant="ghost" onClick={() => navigate(SALES_ORDERS_LIST_ROUTE)}>
             {t("common.back")}
           </ZHBtn>
           {canCancel ? (

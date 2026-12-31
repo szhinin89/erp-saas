@@ -621,6 +621,8 @@ con saldo 0.49 en cuotas 0.25 + 0.24. El extracto conciliado en el ERP no acredi
 ### Pedidos de venta
 
 - **Estado:** versión actual (pedido, facturación completa y trazabilidad) **CLOSED** (2026-11-28); ZH-SALES-ORDER-UI-01 implementado.
+- **SALES-ORDER-UX-01 (2026-12-30):** implementado con diseño aprobado por el propietario; aceptación funcional pendiente.
+  Acceso directo al alta y registro consecutivo de pedidos, solo frontend; [comportamiento](docs/functional/sales-orders.md#10-persistencia-y-navegación).
 - **Fuente:** [Pedidos](docs/functional/sales-orders.md), [ADR-049](docs/decisions/ADR-049-sales-order-v1-architecture.md).
 - **Limitaciones:** facturación completa (sin parcial); facturar exige turno de caja abierto; sin reservas,
   preparación ni entregas; condición de crédito congelada no se normaliza a Contado.

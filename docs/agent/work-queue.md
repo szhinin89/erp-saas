@@ -22,6 +22,8 @@ a **FROZEN**; evidencia técnica y aceptación en [STATUS](../../STATUS.md#ítem
 
 ## A. Aceptaciones y validaciones funcionales
 
+- SALES-ORDER-UX-01 (implementado el 2026-12-30): pendiente la aceptación funcional del propietario.
+  [Estado](../../STATUS.md#pedidos-de-venta).
 - ZH Label Engine (motor, UX y UI aceptados por el propietario el 2026-12-19; [estado](../../STATUS.md#etiquetas),
   [contrato](../architecture/label-engine.md)). LABELS-UX-01/02/03 **CLOSED documental (2026-12-22)**:
   revisión estática independiente favorable de ChatGPT del 2026-12-22 y aceptaciones del propietario

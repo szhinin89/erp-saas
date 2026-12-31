@@ -10,7 +10,11 @@ import { ZhDateInput, ZhSelect, ZhTextarea } from "../../../../components/zh/inp
 import { usePermissionsUi } from "../../../../access/usePermissionsUi";
 import { useI18n } from "../../../../i18n/i18n";
 import { CustomerPicker } from "../../components/CustomerPicker";
-import { SALES_ORDERS_ROUTE, SALES_ORDER_PERMISSIONS } from "../api/salesOrderService";
+import {
+  SALES_ORDERS_LIST_ROUTE,
+  SALES_ORDERS_ROUTE,
+  SALES_ORDER_PERMISSIONS,
+} from "../api/salesOrderService";
 import { SalesOrderLinesEditor } from "../components/SalesOrderLinesEditor";
 import { SalesOrderTotals } from "../components/SalesOrderTotals";
 import { useSalesOrderForm } from "../hooks/useSalesOrderForm";
@@ -49,7 +53,8 @@ function SalesOrderForm({ orderId }: { orderId: string | null }) {
   } = form;
   const calculation = useSalesOrderTotals(control);
   const calculating = calculation.status === "calculating";
-  const back = orderId ? `${SALES_ORDERS_ROUTE}/${orderId}` : SALES_ORDERS_ROUTE;
+  const saveDisabled = busy || calculating || calculation.status === "error";
+  const back = orderId ? `${SALES_ORDERS_ROUTE}/${orderId}` : SALES_ORDERS_LIST_ROUTE;
   const title = orderId
     ? `${t("sales.orders.form.editTitle")} ${order?.orderNumber ?? ""}`.trim()
     : t("sales.orders.new");
@@ -63,7 +68,7 @@ function SalesOrderForm({ orderId }: { orderId: string | null }) {
       subtitle={t("sales.orders.form.subtitle")}
       action={
         <ZHBtn type="button" variant="ghost" onClick={() => navigate(back)}>
-          {t("common.back")}
+          {t(orderId ? "common.back" : "sales.orders.form.viewOrders")}
         </ZHBtn>
       }
     >
@@ -87,7 +92,12 @@ function SalesOrderForm({ orderId }: { orderId: string | null }) {
         />
       ) : (
         <FormProvider {...form}>
-          <form className="zh-stack shell-sticky-context" noValidate onSubmit={(event) => void state.submit(event)}>
+          <form
+            key={state.entryKey}
+            className="zh-stack shell-sticky-context"
+            noValidate
+            onSubmit={(event) => void state.submit(event, orderId ? "view" : "new")}
+          >
             {state.catalogError ? (
               <ZHPageNotice variant="warning" message={state.catalogError} />
             ) : null}
@@ -124,6 +134,7 @@ function SalesOrderForm({ orderId }: { orderId: string | null }) {
                         <CustomerPicker
                           value={field.value || null}
                           disabled={busy}
+                          autoFocus={state.entryKey > 0}
                           onChange={(customer) => void state.changeCustomer(customer?.id ?? "")}
                         />
                       )
@@ -224,12 +235,20 @@ function SalesOrderForm({ orderId }: { orderId: string | null }) {
                 >
                   {t("common.cancel")}
                 </ZHBtn>
-                <ZHBtn
-                  type="submit"
-                  variant="primary"
-                  disabled={busy || calculating || calculation.status === "error"}
-                >
-                  {saving ? t("common.saving") : t("sales.orders.form.save")}
+                {orderId ? null : (
+                  <ZHBtn
+                    type="button"
+                    variant="secondary"
+                    disabled={saveDisabled}
+                    onClick={() => void state.submit(undefined, "view")}
+                  >
+                    {t("sales.orders.form.saveAndView")}
+                  </ZHBtn>
+                )}
+                <ZHBtn type="submit" variant="primary" disabled={saveDisabled}>
+                  {saving
+                    ? t("common.saving")
+                    : t(orderId ? "sales.orders.form.save" : "sales.orders.form.saveAndNew")}
                 </ZHBtn>
               </div>
             </div>

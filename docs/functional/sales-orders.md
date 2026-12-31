@@ -123,3 +123,13 @@ liberados y facturas anuladas; Facturación muestra el origen («Origen: PED-…
 
 Tablas del pedido y de vínculos en la baseline única. Menú Ventas → «Gestión de Ventas» (`/sales/orders`, alta,
 detalle y edición); textos es/en. Navegación en [MENU_MAP](../navigation/menu-map.md).
+
+- **Acceso inicial:** con `sales.orders.create`, `/sales/orders` abre el alta sin montar ni consultar el listado; sin ese
+  permiso muestra el listado. `/sales/orders?view=list` es la consulta explícita: la usan «Consultar pedidos» y
+  «Cancelar» en el alta y «Volver» en el detalle.
+- **Alta:** «Guardar y nuevo» (acción principal, también al enviar con Enter) guarda y deja el formulario como recién
+  abierto, con el foco en el cliente y sin volver a pedir los catálogos; «Guardar y ver» abre el detalle. La bodega del
+  buscador se conserva solo si es válida para la sucursal activa; al cambiar de sucursal o empresa se limpia. La edición conserva «Guardar pedido».
+- El formulario solo se limpia cuando el servidor confirma. Ante un error o una respuesta incierta conserva los datos y el
+  `clientRequestId`; tras un éxito, el pedido siguiente usa otro aunque sus datos sean idénticos. Una respuesta pendiente
+  del pedido anterior no altera el nuevo.

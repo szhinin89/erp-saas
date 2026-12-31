@@ -5,6 +5,8 @@ import type { SalesItemPricingDto } from "../../api/salesItemPricingService";
 
 /** Ruta de la pantalla «Gestión de Ventas» (Órdenes de Pedido). */
 export const SALES_ORDERS_ROUTE = "/sales/orders";
+/** Consulta explícita del listado: la ruta base sin `view` abre el alta a quien puede crear. */
+export const SALES_ORDERS_LIST_ROUTE = `${SALES_ORDERS_ROUTE}?view=list`;
 
 /** Permisos propios de pedidos: ninguno concede Facturación ni se concede desde ella. */
 export const SALES_ORDER_PERMISSIONS = {

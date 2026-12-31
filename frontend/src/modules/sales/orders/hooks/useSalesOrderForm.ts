@@ -30,6 +30,9 @@ import {
 
 const FORM_FIELDS = ["orderDate", "customerId", "paymentTermId", "notes", "lines"];
 
+/** Qué hacer tras guardar: abrir el detalle o preparar otro pedido. */
+export type SalesOrderSaveIntent = "view" | "new";
+
 /** Estado del formulario de alta y edición de un pedido en borrador. */
 export function useSalesOrderForm(orderId: string | null, onSaved: (order: SalesOrderDto) => void) {
   const { t } = useI18n();
@@ -51,7 +54,12 @@ export function useSalesOrderForm(orderId: string | null, onSaved: (order: Sales
   const [paymentTerms, setPaymentTerms] = useState<PaymentTermDto[]>([]);
   const [catalogError, setCatalogError] = useState("");
   const [searchWarehouseId, setSearchWarehouseId] = useState("");
+  /** Sucursal a la que pertenecen las bodegas cargadas. */
+  const warehousesBranch = useRef<string | undefined>(undefined);
   const busy = useRef(false);
+  /** Identifica el pedido en captura: cambia al preparar otro y descarta respuestas del anterior. */
+  const entry = useRef(0);
+  const [entryKey, setEntryKey] = useState(0);
   const priceRequests = useRef(0);
   const [resolvingPrices, setResolvingPrices] = useState(false);
   const trackPrice = useCallback((delta: number) => {
@@ -95,6 +103,11 @@ export function useSalesOrderForm(orderId: string | null, onSaved: (order: Sales
   }, [getValues, setValue, t, trackPrice]);
   const clientRequest = useClientRequestId();
 
+  // La bodega elegida nunca pasa a otra sucursal (ni a otra empresa, que siempre cambia de sucursal).
+  useEffect(() => {
+    setSearchWarehouseId("");
+  }, [branchId]);
+
   // Bodegas y condiciones de pago conservan sus propios permisos: se avisa si faltan.
   useEffect(() => {
     let active = true;
@@ -109,7 +122,9 @@ export function useSalesOrderForm(orderId: string | null, onSaved: (order: Sales
     warehouseLookupFacade
       .list("active", undefined, branchId)
       .then((found) => {
-        if (active) setWarehouses(found);
+        if (!active) return;
+        warehousesBranch.current = branchId;
+        setWarehouses(found);
       })
       .catch(report);
     paymentTermLookupFacade
@@ -145,10 +160,13 @@ export function useSalesOrderForm(orderId: string | null, onSaved: (order: Sales
   /** Cliente elegido por el usuario: propone su condición de pago; no modifica precios ya puestos. */
   const changeCustomer = useCallback(
     async (customerId: string) => {
+      const requestedFor = entry.current;
       setValue("customerId", customerId, { shouldDirty: true, shouldValidate: !!customerId });
       if (!customerId) return;
       try {
         const settings = await businessPartnerLookupFacade.getSalesSettings(customerId);
+        // Tampoco altera un pedido que ya se está guardando: un reintento debe enviar lo mismo.
+        if (requestedFor !== entry.current || busy.current) return;
         const termId = settings?.paymentTermId;
         if (termId && getValues("customerId") === customerId)
           setValue("paymentTermId", termId, { shouldDirty: true, shouldValidate: true });
@@ -217,9 +235,8 @@ export function useSalesOrderForm(orderId: string | null, onSaved: (order: Sales
     [form.formState.isSubmitted, getValues, searchWarehouseId, setValue, t, trackPrice],
   );
 
-  const submitValidated = handleSubmit(async (values) => {
-    if (busy.current || priceRequests.current > 0) return;
-    busy.current = true;
+  /** Guarda el pedido; `true` solo si el servidor lo confirmó. */
+  const persist = useCallback(async (values: SalesOrderFormValues, intent: SalesOrderSaveIntent) => {
     setSaving(true);
     setSubmitError("");
     try {
@@ -232,9 +249,12 @@ export function useSalesOrderForm(orderId: string | null, onSaved: (order: Sales
           });
       clientRequest.complete();
       message.success(t(order ? "sales.orders.form.updated" : "sales.orders.form.created"));
-      reset(values);
-      markNavigationSaved();
-      onSaved(saved);
+      if (intent === "view") {
+        reset(values);
+        markNavigationSaved();
+        onSaved(saved);
+      }
+      return true;
     } catch (err: unknown) {
       const unmatched: string[] = [];
       const toForm: UseFormSetError<SalesOrderFormValues> = (name, error) => {
@@ -249,19 +269,41 @@ export function useSalesOrderForm(orderId: string | null, onSaved: (order: Sales
             formatApiRequestError(err, { generic: t("sales.orders.form.saveError") }),
         );
       else if (unmatched.length) setSubmitError(unmatched.join(" "));
+      return false;
+    }
+  }, [clientRequest, markNavigationSaved, onSaved, order, reset, setError, t]);
+
+  /**
+   * Deja el formulario como recién abierto, sin volver a pedir los catálogos. Conserva la bodega del
+   * buscador solo si figura entre las cargadas para la sucursal activa.
+   */
+  const startNewOrder = useCallback(() => {
+    entry.current += 1;
+    setEntryKey(entry.current);
+    setSearchWarehouseId((current) =>
+      warehousesBranch.current === branchId && warehouses.some((w) => w.id === current) ? current : "",
+    );
+    reset(emptySalesOrderValues());
+  }, [branchId, reset, warehouses]);
+
+  const submit = useCallback(async (event?: BaseSyntheticEvent, intent: SalesOrderSaveIntent = "view") => {
+    if (priceRequests.current > 0 || busy.current) {
+      event?.preventDefault();
+      return;
+    }
+    busy.current = true;
+    let saved = false;
+    try {
+      await handleSubmit(async (values) => {
+        saved = await persist(values, intent);
+      })(event);
+      // Después de handleSubmit, que al terminar marca el formulario como enviado.
+      if (saved && intent === "new") startNewOrder();
     } finally {
       busy.current = false;
       setSaving(false);
     }
-  });
-
-  const submit = useCallback((event?: BaseSyntheticEvent) => {
-    if (priceRequests.current > 0 || busy.current) {
-      event?.preventDefault();
-      return Promise.resolve();
-    }
-    return submitValidated(event);
-  }, [submitValidated]);
+  }, [handleSubmit, persist, startNewOrder]);
 
   // Los datos ya registrados en el pedido siguen disponibles aunque el catálogo no los incluya o
   // no esté permitido; el servidor vuelve a validarlos al guardar.
@@ -285,6 +327,7 @@ export function useSalesOrderForm(orderId: string | null, onSaved: (order: Sales
   return useMemo(
     () => ({
       form,
+      entryKey,
       order,
       loading,
       loadError,
@@ -304,6 +347,7 @@ export function useSalesOrderForm(orderId: string | null, onSaved: (order: Sales
     }),
     [
       form,
+      entryKey,
       order,
       loading,
       loadError,
