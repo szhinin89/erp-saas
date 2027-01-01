@@ -189,6 +189,8 @@ public sealed partial class SalesInvoiceCashReceivableSplitAndCancelReversalInte
                 _createdBy
             )
         );
+        // La anulación y la devolución se fechan con el día real de la empresa.
+        await ERP.Infrastructure.Tests.Common.CompanyFiscalPeriods.EnsureThroughTodayAsync(db, _tenantId, _companyId, _createdBy);
     }
 
     public async Task DisposeAsync() => await _postgres.DisposeAsync();

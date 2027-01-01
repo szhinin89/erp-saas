@@ -266,8 +266,10 @@ public sealed class FinancialInvoiceIntegrationFixture : IAsyncLifetime
             db.GlobalUserRoles.Add(GlobalUserRole.Create(global.Id, "Admin", _seedActor));
             GlobalAdmin = global.Id;
 
-            await new AccountingBootstrapStep(db, new AlwaysTodayCompanyClock(), NullLogger<AccountingBootstrapStep>.Instance)
-                .ExecuteAsync(new ERP.Application.Common.Interfaces.CompanyBootstrapContext(zh.Id, issuer.Id, _seedActor));
+            await FiscalPeriodTestData.BootstrapAccountingAsync(
+                db,
+                scope.ServiceProvider.GetRequiredService<ERP.Application.Common.Services.ICompanyClock>(),
+                new ERP.Application.Common.Interfaces.CompanyBootstrapContext(zh.Id, issuer.Id, _seedActor));
             await db.SaveChangesAsync();
 
             // ZH-PLATFORM-F5-C — transferencia (no física), cuentas bancarias de la empresa facturadora (activa e

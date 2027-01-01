@@ -46,6 +46,7 @@ public sealed class RetentionsPostingRuleSeedIntegrationTests : IAsyncLifetime
     private Guid _tenantId;
     private Guid _companyId;
     private Guid _createdBy;
+    private DateOnly _issueDate;
 
     public async Task InitializeAsync()
     {
@@ -80,14 +81,17 @@ public sealed class RetentionsPostingRuleSeedIntegrationTests : IAsyncLifetime
         // toda Company nueva: Plan de Cuentas retail + AccountingPeriod + MinimalPostingRules
         // (incluye "Retentions"/"DocumentIssued" desde RETENTIONS-POSTING-RULE-SEED-01H). Sin
         // ningún fixture local de PostingRule.
+        var clock = new ERP.Infrastructure.Tests.Seeding.AlwaysTodayCompanyClock();
         var bootstrapStep = new AccountingBootstrapStep(
             db,
-            new ERP.Infrastructure.Tests.Seeding.AlwaysTodayCompanyClock(),
+            clock,
             NullLogger<AccountingBootstrapStep>.Instance
         );
         await bootstrapStep.ExecuteAsync(
             new CompanyBootstrapContext(_tenantId, _companyId, _createdBy)
         );
+        // Emisión dentro del ejercicio que acaba de sembrar el bootstrap: mismo reloj, nunca el día UTC.
+        _issueDate = await clock.TodayAsync(_companyId, _tenantId);
     }
 
     public async Task DisposeAsync() => await _postgres.DisposeAsync();
@@ -191,7 +195,7 @@ public sealed class RetentionsPostingRuleSeedIntegrationTests : IAsyncLifetime
             totalRetainedVat: 10.5m,
             totalRetainedIncome: 0m,
             totalRetained: 10.5m,
-            issueDate: new DateOnly(DateTime.UtcNow.Year, 1, 15)
+            issueDate: _issueDate
         );
 
         await PublishAndPostAsync(db, publisher, evt);
@@ -268,7 +272,7 @@ public sealed class RetentionsPostingRuleSeedIntegrationTests : IAsyncLifetime
             totalRetainedVat: 5m,
             totalRetainedIncome: 0m,
             totalRetained: 5m,
-            issueDate: new DateOnly(DateTime.UtcNow.Year, 1, 15)
+            issueDate: _issueDate
         );
 
         await PublishAndPostAsync(db, publisher, evt);

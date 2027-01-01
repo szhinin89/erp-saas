@@ -154,6 +154,8 @@ public sealed partial class SupplierCreditRefundPostingIntegrationTests : IAsync
                 _userId
             )
         );
+        // La reversa del reembolso se fecha con el día real de la empresa.
+        await ERP.Infrastructure.Tests.Common.CompanyFiscalPeriods.EnsureThroughTodayAsync(db, _tenantId, _companyId, _userId);
 
         var accounts = await db
             .Accounts.Where(a => a.CompanyId == _companyId)

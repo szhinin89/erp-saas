@@ -245,6 +245,8 @@ public sealed partial class PurchaseRetentionConfirmIntegrationTests(ITestOutput
             new ERP.Infrastructure.Tests.Seeding.AlwaysTodayCompanyClock(),
             NullLogger<AccountingBootstrapStep>.Instance
         ).ExecuteAsync(new CompanyBootstrapContext(_tenantId, _companyId, _userId));
+        // Las reversas por anulación y las devoluciones se fechan con el día real de la empresa.
+        await ERP.Infrastructure.Tests.Common.CompanyFiscalPeriods.EnsureThroughTodayAsync(db, _tenantId, _companyId, _userId);
     }
 
     public async Task DisposeAsync() => await _postgres.DisposeAsync();
@@ -1009,8 +1011,10 @@ public sealed partial class PurchaseRetentionConfirmIntegrationTests(ITestOutput
         (await ConfirmAsync(invoiceId, VatIntent())).IsSuccess.Should().BeTrue();
         await using (var db = CreateContext())
         {
+            // El reverso se fecha con el día de la empresa: se cierra el período que lo contiene.
+            var reversalDate = await new CompanyClock(db).TodayAsync(_companyId, _tenantId);
             var period = await db.AccountingPeriods.SingleAsync(p =>
-                p.CompanyId == _companyId && p.StartDate <= IssueDate && p.EndDate >= IssueDate
+                p.CompanyId == _companyId && p.StartDate <= reversalDate && p.EndDate >= reversalDate
             );
             period.Close(_userId, ERP.Domain.Modules.Accounting.ValueObjects.JournalEntryClosureReadiness.Ready);
             await db.SaveChangesAsync();

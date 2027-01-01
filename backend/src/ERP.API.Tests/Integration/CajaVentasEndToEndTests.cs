@@ -26,7 +26,6 @@ using ERP.Infrastructure.Seeding.Steps;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ERP.API.Tests.Integration;
 
@@ -65,6 +64,9 @@ public sealed class CajaVentasFlowFixture : IAsyncLifetime
     public Guid PaymentMethodId { get; private set; }
     public string VatCode { get; private set; } = null!;
     public decimal VatPercentage { get; private set; }
+
+    /// <summary>Día de negocio de la empresa: mismo reloj que siembra los períodos contables.</summary>
+    public DateOnly Today { get; private set; }
 
     private Guid _adminId;
 
@@ -319,12 +321,13 @@ public sealed class CajaVentasFlowFixture : IAsyncLifetime
         // (API-TESTS-POSTING-RULE-NOT-FOUND-01) — se invoca aquí el mismo seeding oficial que
         // CompanyProvisioningService dispara en producción, nunca una PostingRule suelta
         // hardcodeada en el fixture.
-        var accountingBootstrap = new AccountingBootstrapStep(
+        _baseFactory.MutableTenant.TenantId = TenantId;
+        _baseFactory.MutableCompany.CompanyId = CompanyId;
+        var clock = scope.ServiceProvider.GetRequiredService<ERP.Application.Common.Services.ICompanyClock>();
+        Today = await clock.TodayAsync(CompanyId, TenantId);
+        await FiscalPeriodTestData.BootstrapAccountingAsync(
             db,
-            new AlwaysTodayCompanyClock(),
-            NullLogger<AccountingBootstrapStep>.Instance
-        );
-        await accountingBootstrap.ExecuteAsync(
+            clock,
             new CompanyBootstrapContext(TenantId, CompanyId, _adminId)
         );
 
@@ -580,9 +583,7 @@ public sealed class CajaVentasEndToEndTests : IClassFixture<CajaVentasFlowFixtur
             new
             {
                 customerId = _f.CustomerId,
-                issueDate = DateOnly
-                    .FromDateTime(DateTime.UtcNow.AddDays(-1))
-                    .ToString("yyyy-MM-dd"),
+                issueDate = _f.Today.AddDays(-1).ToString("yyyy-MM-dd"),
                 lines = new[]
                 {
                     new
@@ -770,9 +771,7 @@ public sealed class CajaVentasEndToEndTests : IClassFixture<CajaVentasFlowFixtur
             new
             {
                 customerId = _f.CustomerId,
-                issueDate = DateOnly
-                    .FromDateTime(DateTime.UtcNow.AddDays(-1))
-                    .ToString("yyyy-MM-dd"),
+                issueDate = _f.Today.AddDays(-1).ToString("yyyy-MM-dd"),
                 emissionPointId = bogusEmissionPointId,
                 cashSessionId = bogusCashSessionId,
                 cashRegisterId = bogusCashRegisterId,

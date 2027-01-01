@@ -23,7 +23,6 @@ using ERP.Infrastructure.Seeding.Steps;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ERP.API.Tests.Integration;
 
@@ -467,11 +466,11 @@ public sealed class CustomerAdvanceOpeningBalanceApiTests : IAsyncLifetime
         );
         await db.SaveChangesAsync();
 
-        await new AccountingBootstrapStep(
+        await FiscalPeriodTestData.BootstrapAccountingAsync(
             db,
-            new AlwaysTodayCompanyClock(),
-            NullLogger<AccountingBootstrapStep>.Instance
-        ).ExecuteAsync(new CompanyBootstrapContext(_tenantId, _companyId, admin));
+            scope.ServiceProvider.GetRequiredService<ERP.Application.Common.Services.ICompanyClock>(),
+            new CompanyBootstrapContext(_tenantId, _companyId, admin)
+        );
 
         var accounts = (
             await db
@@ -499,26 +498,7 @@ public sealed class CustomerAdvanceOpeningBalanceApiTests : IAsyncLifetime
         _receivablesAccountId = accounts["1.1.03.001"];
 
         // Primeros días de enero: las fechas pasadas de la prueba caen en el año anterior.
-        var past = Today.AddDays(-10);
-        if (
-            !await db
-                .AccountingPeriods.IgnoreQueryFilters()
-                .AnyAsync(p => p.CompanyId == _companyId && p.FiscalYear == past.Year)
-        )
-        {
-            db.AccountingPeriods.Add(
-                AccountingPeriod.Create(
-                    _tenantId,
-                    _companyId,
-                    past.Year,
-                    1,
-                    new DateOnly(past.Year, 1, 1),
-                    new DateOnly(past.Year, 12, 31),
-                    admin
-                )
-            );
-            await db.SaveChangesAsync();
-        }
+        await FiscalPeriodTestData.EnsurePeriodsAsync(db, _tenantId, _companyId, Today.AddDays(-10));
 
         _client = _factory.CreateClient();
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(

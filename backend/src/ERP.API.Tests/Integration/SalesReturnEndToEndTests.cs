@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using ERP.API.Tests.Support;
 using ERP.Application.Common.Interfaces;
+using ERP.Application.Common.Services;
 using ERP.Domain.Access.Entities;
 using ERP.Domain.Branches.Entities;
 using ERP.Domain.MasterData.Entities;
@@ -27,7 +28,6 @@ using ERP.Infrastructure.Seeding.Steps;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ERP.API.Tests.Integration;
 
@@ -47,9 +47,13 @@ public sealed class SalesReturnFlowFixture : IAsyncLifetime
 {
     // Punto físico solo para no ejercitar el pipeline SRI; la política fiscal física no es el
     // objeto de este flujo (la real: CompanyOperationalReadinessBranchHttpTests).
-    private readonly PostgreSqlTestWebAppFactory _baseFactory = new(
-        physicalEmissionPolicy: PhysicalEmissionTestData.Satisfied()
-    );
+    private readonly PostgreSqlTestWebAppFactory _baseFactory;
+
+    public SalesReturnFlowFixture() => _baseFactory = new(physicalEmissionPolicy: PhysicalEmissionTestData.Satisfied());
+
+    /// <summary>Mismo fixture con el "ahora" del host fijado (frontera de fecha o de ejercicio).</summary>
+    internal SalesReturnFlowFixture(TimeProvider time) =>
+        _baseFactory = new(physicalEmissionPolicy: PhysicalEmissionTestData.Satisfied(), time: time);
 
     public Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> Factory => _baseFactory;
     public HttpClient Client { get; private set; } = null!;
@@ -70,6 +74,9 @@ public sealed class SalesReturnFlowFixture : IAsyncLifetime
     public string VatCode { get; private set; } = null!;
     public decimal VatPercentage { get; private set; }
 
+    /// <summary>"Hoy" de la empresa (ICompanyClock de la API), dentro del ejercicio que siembra el bootstrap.</summary>
+    public DateOnly Today { get; private set; }
+
     private Guid _adminId;
 
     public async Task InitializeAsync()
@@ -87,9 +94,6 @@ public sealed class SalesReturnFlowFixture : IAsyncLifetime
             "Bearer",
             TestJwtFactory.CreateSessionJwt(TenantId, Guid.NewGuid())
         );
-
-        _baseFactory.MutableTenant.TenantId = TenantId;
-        _baseFactory.MutableCompany.CompanyId = CompanyId;
     }
 
     public async Task DisposeAsync() => await Factory.DisposeAsync();
@@ -126,6 +130,10 @@ public sealed class SalesReturnFlowFixture : IAsyncLifetime
         db.Companies.Add(company);
         await db.SaveChangesAsync();
         CompanyId = company.Id;
+        _baseFactory.MutableTenant.TenantId = TenantId;
+        _baseFactory.MutableCompany.CompanyId = CompanyId;
+        var clock = scope.ServiceProvider.GetRequiredService<ICompanyClock>();
+        Today = await clock.TodayAsync(CompanyId, TenantId);
 
         // La creación real de una empresa aprovisiona una política de precisión.
         // Este fixture debe reproducir ese invariante porque StockRepository resuelve
@@ -358,7 +366,7 @@ public sealed class SalesReturnFlowFixture : IAsyncLifetime
             StockMovementType.PurchaseEntry,
             100_000m,
             "UNIT",
-            DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-2)),
+            Today.AddDays(-2),
             "STOCK-INICIAL-E2E",
             null,
             null,
@@ -379,12 +387,9 @@ public sealed class SalesReturnFlowFixture : IAsyncLifetime
         // CompanyProvisioningService dispara en producción (mismo patrón que los tests verdes de
         // ERP.Infrastructure.Tests, p. ej. AccountingBootstrapStepTests), nunca una PostingRule
         // suelta hardcodeada en el fixture.
-        var accountingBootstrap = new AccountingBootstrapStep(
+        await FiscalPeriodTestData.BootstrapAccountingAsync(
             db,
-            new AlwaysTodayCompanyClock(),
-            NullLogger<AccountingBootstrapStep>.Instance
-        );
-        await accountingBootstrap.ExecuteAsync(
+            clock,
             new CompanyBootstrapContext(TenantId, CompanyId, _adminId)
         );
     }

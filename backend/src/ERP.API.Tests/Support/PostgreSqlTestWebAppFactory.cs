@@ -25,6 +25,8 @@ internal sealed class PostgreSqlTestWebAppFactory : WebApplicationFactory<Progra
     private readonly bool _useHttpCompanyContext;
     private readonly ERP.Application.Modules.Company.PhysicalEmission.IPhysicalEmissionRequirementsValidator? _physicalEmissionPolicy;
 
+    private readonly TimeProvider? _time;
+
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
         .WithImage("postgres:16-alpine")
         .WithDatabase("erp_test")
@@ -36,13 +38,16 @@ internal sealed class PostgreSqlTestWebAppFactory : WebApplicationFactory<Progra
     /// Sustituye la política fiscal física solo en E2E cuyo objeto no es esa política (ver
     /// <see cref="PhysicalEmissionTestData.Satisfied"/>); null = política real.
     /// </param>
+    /// <param name="time">Instante "ahora" del host (ICompanyClock) en pruebas de frontera; null = reloj real.</param>
     public PostgreSqlTestWebAppFactory(
         bool useHttpCompanyContext = false,
-        ERP.Application.Modules.Company.PhysicalEmission.IPhysicalEmissionRequirementsValidator? physicalEmissionPolicy = null
+        ERP.Application.Modules.Company.PhysicalEmission.IPhysicalEmissionRequirementsValidator? physicalEmissionPolicy = null,
+        TimeProvider? time = null
     )
     {
         _useHttpCompanyContext = useHttpCompanyContext;
         _physicalEmissionPolicy = physicalEmissionPolicy;
+        _time = time;
     }
 
     public MutableCurrentTenant MutableTenant { get; } = new();
@@ -148,6 +153,13 @@ internal sealed class PostgreSqlTestWebAppFactory : WebApplicationFactory<Progra
                 )
                     services.Remove(d);
                 services.AddSingleton(physicalEmissionPolicy);
+            }
+
+            if (_time is { } time)
+            {
+                foreach (var d in services.Where(x => x.ServiceType == typeof(TimeProvider)).ToList())
+                    services.Remove(d);
+                services.AddSingleton(time);
             }
 
             foreach (var d in services.Where(x => x.ServiceType == typeof(ICurrentTenant)).ToList())

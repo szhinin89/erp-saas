@@ -239,11 +239,10 @@ public sealed class InventoryAdjustmentsFlowFixture : IAsyncLifetime
             )
         );
         await db.SaveChangesAsync();
-        await new ERP.Infrastructure.Seeding.Steps.AccountingBootstrapStep(
+        await FiscalPeriodTestData.BootstrapAccountingAsync(
             db,
-            new AlwaysTodayCompanyClock(),
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<ERP.Infrastructure.Seeding.Steps.AccountingBootstrapStep>.Instance
-        ).ExecuteAsync(new ERP.Application.Common.Interfaces.CompanyBootstrapContext(TenantId, CompanyId, _adminId));
+            scope.ServiceProvider.GetRequiredService<ERP.Application.Common.Services.ICompanyClock>(),
+            new ERP.Application.Common.Interfaces.CompanyBootstrapContext(TenantId, CompanyId, _adminId));
     }
 
     /// <summary>

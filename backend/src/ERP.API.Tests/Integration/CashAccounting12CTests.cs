@@ -1,5 +1,5 @@
+using ERP.API.Tests.Support;
 using ERP.Application.Common.Services;
-using ERP.Application.Modules.Accounting.UseCases.AccountingPeriods;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -88,44 +88,16 @@ public sealed class CashAccounting12CTests : IClassFixture<FinancialCommandIdemp
 
         // El bootstrap siembra el ejercicio de la zona original: en el cambio de año la nueva fecha
         // local puede caer en el ejercicio contiguo.
-        var periods = await db.AccountingPeriods.IgnoreQueryFilters()
-            .Where(p => p.TenantId == _f.TenantId && p.CompanyId == _f.CompanyId).ToListAsync();
-        db.AccountingPeriods.AddRange(MissingPeriods(periods, LocalDate(DateTime.UtcNow, timezone)));
-        await db.SaveChangesAsync();
+        await FiscalPeriodTestData.EnsurePeriodsAsync(
+            db, _f.TenantId, _f.CompanyId, LocalDate(DateTime.UtcNow, timezone));
         return previous;
     }
 
     private static DateOnly LocalDate(DateTime utcInstant, string timezone) =>
         CompanyTimeZone.LocalDate(utcInstant, CompanyTimeZone.Resolve(timezone));
 
-    /// <summary>
-    /// Períodos que faltan para contabilizar en <paramref name="date"/>: anual antes de
-    /// <see cref="AccountingPeriodStructure.MonthlyFromFiscalYear"/>, mensuales desde entonces.
-    /// </summary>
-    private List<AccountingPeriod> MissingPeriods(IEnumerable<AccountingPeriod> existing, DateOnly date)
-    {
-        var periods = existing.ToList();
-        if (periods.Any(p => p.FiscalYear == date.Year))
-            return [];
-
-        IReadOnlyList<AccountingPeriodStructure.Slot> slots = date.Year >= AccountingPeriodStructure.MonthlyFromFiscalYear
-            ? AccountingPeriodStructure.MonthlyLayout(date.Year)
-            : [new(date.Year, 1, new DateOnly(date.Year, 1, 1), new DateOnly(date.Year, 12, 31))];
-
-        // Un ejercicio anterior se valida de diciembre a enero: cada período debe ser contiguo al siguiente.
-        if (periods.Any(p => p.FiscalYear > date.Year))
-            slots = slots.Reverse().ToList();
-        var missing = new List<AccountingPeriod>();
-        foreach (var slot in slots)
-        {
-            AccountingPeriodStructure.Validate(periods, slot).Should().BeNull();
-            var period = AccountingPeriod.Create(_f.TenantId, _f.CompanyId, slot.FiscalYear, slot.PeriodNumber,
-                slot.StartDate, slot.EndDate, Guid.NewGuid());
-            periods.Add(period);
-            missing.Add(period);
-        }
-        return missing;
-    }
+    private List<AccountingPeriod> MissingPeriods(IEnumerable<AccountingPeriod> existing, DateOnly date) =>
+        FiscalPeriodTestData.MissingPeriods(existing, _f.TenantId, _f.CompanyId, date);
 
     /// <summary>Transición 2026–2027 con instantes fijos: independiente de la fecha en que se ejecute.</summary>
     [Theory]

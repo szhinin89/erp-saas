@@ -143,6 +143,8 @@ public sealed class SupplierCreditApplyPayablesIntegrationTests : IAsyncLifetime
             new ERP.Infrastructure.Tests.Seeding.AlwaysTodayCompanyClock(),
             NullLogger<AccountingBootstrapStep>.Instance
         ).ExecuteAsync(new CompanyBootstrapContext(_tenantId, _companyId, _userId));
+        // La aplicación y su reversa se fechan con el día real de la empresa.
+        await ERP.Infrastructure.Tests.Common.CompanyFiscalPeriods.EnsureThroughTodayAsync(db, _tenantId, _companyId, _userId);
         var accounts = await db
             .Accounts.Where(a => a.CompanyId == _companyId)
             .ToDictionaryAsync(a => a.Code.Value, a => a.Id);

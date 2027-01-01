@@ -502,6 +502,8 @@ public sealed partial class RetentionExpenseEndToEndTests : IAsyncLifetime
             NullLogger<AccountingBootstrapStep>.Instance
         );
         await step.ExecuteAsync(new CompanyBootstrapContext(_tenantId, _companyId, _createdBy));
+        // Las reversas por anulación se fechan con el día real de la empresa.
+        await ERP.Infrastructure.Tests.Common.CompanyFiscalPeriods.EnsureThroughTodayAsync(db, _tenantId, _companyId, _createdBy);
     }
 
     // ── Construcción de gasto Draft (bypassa CreateDraftCommand: fixture directo de dominio) ──

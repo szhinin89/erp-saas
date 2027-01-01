@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using ERP.API.Tests.Support;
 using ERP.Application.Common.Interfaces;
+using ERP.Application.Common.Services;
 using ERP.Domain.Access.Entities;
 using ERP.Domain.Branches.Entities;
 using ERP.Domain.MasterData.Entities;
@@ -22,7 +23,6 @@ using ERP.Infrastructure.Persistence;
 using ERP.Infrastructure.Seeding.Steps;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ERP.API.Tests.Integration;
 
@@ -38,9 +38,13 @@ public sealed class FinancialCommandIdempotencyFixture : IAsyncLifetime
 {
     // Punto físico solo para no ejercitar el pipeline SRI; la política fiscal física no es el
     // objeto de este flujo (la real: CompanyOperationalReadinessBranchHttpTests).
-    private readonly PostgreSqlTestWebAppFactory _baseFactory = new(
-        physicalEmissionPolicy: PhysicalEmissionTestData.Satisfied()
-    );
+    private readonly PostgreSqlTestWebAppFactory _baseFactory;
+
+    public FinancialCommandIdempotencyFixture() => _baseFactory = new(physicalEmissionPolicy: PhysicalEmissionTestData.Satisfied());
+
+    /// <summary>Mismo fixture con el "ahora" del host fijado (frontera de fecha o de ejercicio).</summary>
+    internal FinancialCommandIdempotencyFixture(TimeProvider time) =>
+        _baseFactory = new(physicalEmissionPolicy: PhysicalEmissionTestData.Satisfied(), time: time);
 
     public Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> Factory => _baseFactory;
 
@@ -54,8 +58,8 @@ public sealed class FinancialCommandIdempotencyFixture : IAsyncLifetime
     public Guid CashAccountId { get; private set; }
     public Guid ManualIncomeReasonId { get; private set; }
 
-    /// <summary>Fecha operativa dentro del período contable que siembra el bootstrap (año en curso).</summary>
-    public DateOnly Today { get; } = DateOnly.FromDateTime(DateTime.UtcNow);
+    /// <summary>"Hoy" de la empresa (ICompanyClock de la API), dentro del ejercicio que siembra el bootstrap.</summary>
+    public DateOnly Today { get; private set; }
 
     private Guid _adminId;
     private Guid _anchorSessionId;
@@ -69,9 +73,6 @@ public sealed class FinancialCommandIdempotencyFixture : IAsyncLifetime
         await _baseFactory.InitializeAsync();
         await _baseFactory.MigrateAsync();
         await SeedAsync();
-
-        _baseFactory.MutableTenant.TenantId = TenantId;
-        _baseFactory.MutableCompany.CompanyId = CompanyId;
     }
 
     public async Task DisposeAsync() => await Factory.DisposeAsync();
@@ -108,6 +109,10 @@ public sealed class FinancialCommandIdempotencyFixture : IAsyncLifetime
         );
         await db.SaveChangesAsync();
         CompanyId = company.Id;
+        _baseFactory.MutableTenant.TenantId = TenantId;
+        _baseFactory.MutableCompany.CompanyId = CompanyId;
+        var clock = scope.ServiceProvider.GetRequiredService<ICompanyClock>();
+        Today = await clock.TodayAsync(CompanyId, TenantId);
 
         var branch = Branch.Create(
             TenantId,
@@ -214,11 +219,11 @@ public sealed class FinancialCommandIdempotencyFixture : IAsyncLifetime
         await db.SaveChangesAsync();
         CashAccountId = cashAccount.Id;
 
-        await new AccountingBootstrapStep(
+        await FiscalPeriodTestData.BootstrapAccountingAsync(
             db,
-            new AlwaysTodayCompanyClock(),
-            NullLogger<AccountingBootstrapStep>.Instance
-        ).ExecuteAsync(new CompanyBootstrapContext(TenantId, CompanyId, _adminId));
+            clock,
+            new CompanyBootstrapContext(TenantId, CompanyId, _adminId)
+        );
         await new PrecisionPolicyBootstrapStep(db).ExecuteAsync(
             new CompanyBootstrapContext(TenantId, CompanyId, _adminId)
         );

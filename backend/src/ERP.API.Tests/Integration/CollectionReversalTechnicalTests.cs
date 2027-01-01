@@ -266,6 +266,41 @@ public sealed class CollectionReversalTechnicalTests(FinancialCommandIdempotency
         finally { await isolated.DisposeAsync(); }
     }
 
+    /// <summary>
+    /// Cambio de ejercicio con el reloj del host fijado: el cobro se contabiliza en el "hoy" de la empresa, no
+    /// en el día UTC. La reversa queda fuera: se fecha con el timestamp real Payment.ReversedAtUtc.
+    /// </summary>
+    [Theory]
+    [InlineData("2027-01-01T00:30:00Z", "2026-12-31")]
+    [InlineData("2027-01-01T05:30:00Z", "2027-01-01")]
+    public async Task Fiscal_year_boundary_posts_collection_in_company_period(string utcInstant, string expectedToday)
+    {
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+        var expected = DateOnly.ParseExact(expectedToday, "yyyy-MM-dd", culture);
+        var isolated = new FinancialCommandIdempotencyFixture(new FixedTimeProvider(DateTimeOffset.Parse(utcInstant, culture)));
+        await isolated.InitializeAsync();
+        try
+        {
+            isolated.Today.Should().Be(expected);
+            await new CollectionReversalTechnicalTests(isolated, output).FiscalYearScenario();
+        }
+        finally { await isolated.DisposeAsync(); }
+    }
+
+    private async Task FiscalYearScenario()
+    {
+        var op = await f.CreateOperatorAsync();
+        var ar = await f.CreateReceivableAsync(100m);
+        var client = f.CreateClient(op.UserId);
+        var id = await Collect(client, ar, 40m);
+        using var scope = f.CreateDbScope();
+        var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+        var entry = await db.JournalEntries.AsNoTracking().SingleAsync(x => x.SourceEventId == id && x.SourceEventType == "CollectionApplied");
+        var period = await db.AccountingPeriods.AsNoTracking().SingleAsync(x => x.StartDate <= f.Today && x.EndDate >= f.Today);
+        entry.EntryDate.Should().Be(f.Today);
+        entry.AccountingPeriodId.Should().Be(period.Id);
+    }
+
     private async Task ClosedPeriodScenario()
     {
         var op = await f.CreateOperatorAsync();

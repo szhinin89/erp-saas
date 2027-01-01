@@ -111,9 +111,10 @@ public sealed class AccountingBootstrapStepTests
     {
         var dbName = Guid.NewGuid().ToString();
         await using var db = NewDbContext(dbName);
+        var clock = new ERP.Infrastructure.Tests.Seeding.AlwaysTodayCompanyClock();
         var step = new AccountingBootstrapStep(
             db,
-            new ERP.Infrastructure.Tests.Seeding.AlwaysTodayCompanyClock(),
+            clock,
             NullLogger<AccountingBootstrapStep>.Instance
         );
 
@@ -153,10 +154,53 @@ public sealed class AccountingBootstrapStepTests
             .AccountingPeriods.Where(p => p.CompanyId == _companyId)
             .ToListAsync();
         periods.Should().ContainSingle();
-        periods[0].FiscalYear.Should().Be(DateTime.UtcNow.Year);
-        periods[0].StartDate.Should().Be(new DateOnly(DateTime.UtcNow.Year, 1, 1));
-        periods[0].EndDate.Should().Be(new DateOnly(DateTime.UtcNow.Year, 12, 31));
+        var fiscalYear = (await clock.TodayAsync(_companyId, _tenantId)).Year;
+        periods[0].FiscalYear.Should().Be(fiscalYear);
+        periods[0].StartDate.Should().Be(new DateOnly(fiscalYear, 1, 1));
+        periods[0].EndDate.Should().Be(new DateOnly(fiscalYear, 12, 31));
         periods[0].Status.Should().Be(PeriodStatus.Open);
+    }
+
+    /// <summary>
+    /// Cambio de ejercicio con CompanyClock real e instante fijo: el ejercicio sembrado es el del día de
+    /// la empresa (America/Guayaquil), aunque UTC ya esté en enero.
+    /// </summary>
+    [Theory]
+    [InlineData("2027-01-01T04:59:59Z", "2026-12-31", 1)] // UTC en enero, Ecuador en diciembre
+    [InlineData("2027-01-01T05:00:00Z", "2027-01-01", 12)] // Ecuador ya cambió de ejercicio
+    [InlineData("2028-01-01T04:59:59Z", "2027-12-31", 12)]
+    [InlineData("2028-01-01T05:00:00Z", "2028-01-01", 12)]
+    public async Task Cambio_de_ejercicio_siembra_el_ano_del_dia_de_la_empresa_y_no_el_de_UTC(
+        string utcInstant,
+        string expectedToday,
+        int expectedPeriods
+    )
+    {
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+        await using var db = NewDbContext(Guid.NewGuid().ToString());
+        var company = ERP.Domain.Modules.Company.Entities.Company.CreateManaged(
+            _tenantId,
+            "1790012345001",
+            "Cambio de ejercicio S.A.",
+            createdBy: _actorId
+        );
+        db.Companies.Add(company);
+        await db.SaveChangesAsync();
+        var clock = new ERP.Infrastructure.Persistence.Services.CompanyClock(
+            db,
+            new ERP.Infrastructure.Tests.Common.FixedTimeProvider(DateTimeOffset.Parse(utcInstant, culture))
+        );
+
+        await new AccountingBootstrapStep(db, clock, NullLogger<AccountingBootstrapStep>.Instance)
+            .ExecuteAsync(new CompanyBootstrapContext(_tenantId, company.Id, _actorId));
+
+        var today = DateOnly.ParseExact(expectedToday, "yyyy-MM-dd", culture);
+        (await clock.TodayAsync(company.Id, _tenantId)).Should().Be(today);
+        var periods = await db.AccountingPeriods.IgnoreQueryFilters()
+            .Where(p => p.CompanyId == company.Id).ToListAsync();
+        periods.Should().HaveCount(expectedPeriods);
+        periods.Should().OnlyContain(p => p.FiscalYear == today.Year && p.Status == PeriodStatus.Open);
+        periods.Should().ContainSingle(p => p.StartDate <= today && p.EndDate >= today);
     }
 
     [Fact]

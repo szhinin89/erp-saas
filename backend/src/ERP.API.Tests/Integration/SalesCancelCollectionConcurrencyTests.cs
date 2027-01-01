@@ -109,9 +109,7 @@ public sealed class SalesCancelCollectionConcurrencyTests : IClassFixture<SalesR
             new
             {
                 customerId = _f.CustomerId,
-                issueDate = DateOnly
-                    .FromDateTime(DateTime.UtcNow.AddDays(-1))
-                    .ToString("yyyy-MM-dd"),
+                issueDate = _f.Today.AddDays(-1).ToString("yyyy-MM-dd"),
                 paymentTermId = _f.CreditPaymentTermId,
                 lines = new[]
                 {
@@ -189,7 +187,7 @@ public sealed class SalesCancelCollectionConcurrencyTests : IClassFixture<SalesR
                 {
                     customerId = _f.CustomerId,
                     amount,
-                    paymentDate = DateOnly.FromDateTime(DateTime.UtcNow),
+                    paymentDate = _f.Today,
                     paymentMethodId = _f.PaymentMethodId,
                     reference = (string?)null,
                     lines = new[]
@@ -871,6 +869,59 @@ public sealed class SalesCancelCollectionConcurrencyTests : IClassFixture<SalesR
             .And.BeGreaterThan(0);
         after.CancelStockMovements.Should().Be(1);
         AssertValid(after);
+    }
+
+    /// <summary>
+    /// Cambio de ejercicio con el reloj del host fijado: la factura es del día anterior y el cobro, del
+    /// "hoy" de la empresa, que no es el día UTC mientras Ecuador sigue en diciembre. Las reversas quedan
+    /// fuera: se fechan con el timestamp real del dominio, que este reloj no fija.
+    /// </summary>
+    [Theory]
+    [InlineData("2027-01-01T00:30:00Z", "2026-12-31")]
+    [InlineData("2027-01-01T05:30:00Z", "2027-01-01")]
+    public async Task Cambio_de_ejercicio_contabiliza_factura_y_cobro_en_su_periodo(
+        string utcInstant,
+        string expectedToday
+    )
+    {
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+        var isolated = new SalesReturnFlowFixture(
+            new FixedTimeProvider(DateTimeOffset.Parse(utcInstant, culture))
+        );
+        await isolated.InitializeAsync();
+        try
+        {
+            isolated.Today.Should().Be(DateOnly.ParseExact(expectedToday, "yyyy-MM-dd", culture));
+            await new SalesCancelCollectionConcurrencyTests(isolated, _out).FiscalYearScenarioAsync();
+        }
+        finally
+        {
+            await isolated.DisposeAsync();
+        }
+    }
+
+    private async Task FiscalYearScenarioAsync()
+    {
+        var invoice = await CreateCreditInvoiceAsync();
+        var collected = await CollectAsync(invoice, 50m);
+        collected.Status.Should().Be(HttpStatusCode.Created);
+
+        var state = await StateAsync(invoice);
+        AssertValid(state);
+        state.InvoiceJournalEntries.Should().BeGreaterThan(0);
+
+        using var scope = _f.CreateDbScope();
+        var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+        var periods = await db.AccountingPeriods.IgnoreQueryFilters().AsNoTracking()
+            .Where(p => p.CompanyId == _f.CompanyId).ToDictionaryAsync(p => p.Id);
+        var entries = await db.JournalEntries.IgnoreQueryFilters().AsNoTracking()
+            .Where(j => j.CompanyId == _f.CompanyId).ToListAsync();
+        entries.Should().OnlyContain(j => periods[j.AccountingPeriodId!.Value].StartDate <= j.EntryDate
+            && periods[j.AccountingPeriodId!.Value].EndDate >= j.EntryDate);
+        entries.Where(j => j.SourceEventId == invoice.Id && j.SourceEventType == "InvoiceIssued")
+            .Should().ContainSingle().Which.EntryDate.Should().Be(_f.Today.AddDays(-1));
+        entries.Should().ContainSingle(j => j.SourceEventId == collected.Id
+            && j.SourceEventType == "CollectionApplied").Which.EntryDate.Should().Be(_f.Today);
     }
 
     [Fact]
