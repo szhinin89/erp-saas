@@ -142,6 +142,12 @@ export function ImportWizardPage({
     importType === "InitialStock" ||
     importType === "InitialReceivables" ||
     importType === "InitialPayables";
+  // Solo en revisión: tras confirmar, los códigos del preview ya pertenecen a los productos importados.
+  const reviewsItemCodes =
+    importType === "Items" &&
+    step === "validated" &&
+    batch?.status === "Validated" &&
+    !confirmResult;
   const previewRows = preview?.items ?? [];
   const previewIssues = previewRows.flatMap((row) => row.issues);
   // Un mismo valor repetido en varias filas se crea una sola vez: contar valores distintos, no filas.
@@ -182,15 +188,17 @@ export function ImportWizardPage({
         </ZHBtn>
       }
     >
-      {importType === "Items" && <ItemCodeConflicts codes={previewRows.flatMap(r => r.itemCodes ?? [])}
-        refreshKey={`${batch?.status}:${error ?? ""}`} />}
-      {error && (
+      {reviewsItemCodes && <ItemCodeConflicts codes={previewRows.flatMap(r => r.itemCodes ?? [])}
+        refreshKey={error ?? ""} />}
+      {error && (step === "done" ? (
+        <ZHPageNotice variant="warning" message={error} />
+      ) : (
         <ZHPageNotice
           variant="error"
           message="No se pudo completar la operación."
           detail={error}
         />
-      )}
+      ))}
 
       {step === "done" && confirmResult ? (
         <ZHCard title="Importación confirmada">

@@ -20,6 +20,7 @@ type WizardStep =
 const POLL_INTERVAL_MS = 2000;
 const PREVIEW_PAGE_SIZE = 25;
 const GENERIC_ERROR = { generic: "No se pudo completar la operación." };
+const STATUS_REFRESH_ERROR = "No se pudo actualizar el estado del lote.";
 
 /**
  * Wizard genérico de Carga Inicial (INITIAL-LOAD-ARCH-01) — un archivo → validar → preview →
@@ -175,8 +176,12 @@ export function useImportWizard(importType: ImportType, templateFileName: string
           importedRows: result.importedRows,
           failedRows: result.failedRows,
         });
-        const b = await initialLoadService.getStatus(batch.id);
-        setBatch(b);
+        // La importación ya quedó confirmada: un fallo al releer el lote no la convierte en error.
+        try {
+          setBatch(await initialLoadService.getStatus(batch.id));
+        } catch {
+          setError(STATUS_REFRESH_ERROR);
+        }
         setStep("done");
       }
     } catch (err) {
