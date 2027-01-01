@@ -173,9 +173,17 @@ public sealed class CreateItemCommercialConfigurationHttpTests(PresentationPrice
     {
         using var other = f.Client(f.OtherAdmin, other: true);
         var body = await BodyAsync(new { presentations = new[] { Box }, priceListIds = new[] { f.List } });
+        // Clasificación propia de la otra empresa: lo único ajeno de la solicitud es la lista.
+        async Task<Guid> OwnAsync(string url, object catalog) =>
+            (await Data(await other.PostAsJsonAsync(url, catalog), HttpStatusCode.Created)).GetProperty("id").GetGuid();
+        body["itemTypeId"] = await OwnAsync("/api/v1/item-types", new { code = "PP", name = "Precios" });
+        body["brandId"] = await OwnAsync("/api/v1/catalog/brands", new { code = "PP", name = "Marca" });
+        body["categoryNodeId"] = await OwnAsync("/api/v1/catalog/category-nodes", new { code = "PP", name = "Bebidas", level = "Category" });
         var before = await f.SnapshotAsync();
 
-        (await other.PostAsJsonAsync(Url, body)).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        var rejected = await other.PostAsJsonAsync(Url, body);
+        rejected.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await rejected.Content.ReadAsStringAsync()).Should().Contain("listas de precios seleccionadas no existen");
         (await f.SnapshotAsync()).Should().Equal(before);
 
         // Lo que crea la otra empresa no es visible desde esta.
